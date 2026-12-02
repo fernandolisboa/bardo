@@ -594,6 +594,8 @@ pub enum CostPurpose {
     /// Claude answering the user's request about a scene in its scene chat
     /// (#368), with the scene's image attached.
     SceneChat,
+    /// A video provider editing a scene's clip from its scene chat (#370).
+    ClipEdit,
 }
 
 /// The rate-table model of a post X bills without a link in its text.
@@ -644,7 +646,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 35] = [
+    pub const ALL: [CostPurpose; 36] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -680,6 +682,7 @@ impl CostPurpose {
         CostPurpose::ProductConcept,
         CostPurpose::WorldPicture,
         CostPurpose::SceneChat,
+        CostPurpose::ClipEdit,
     ];
 
     /// Stable identifier for storage. Never change one.
@@ -720,6 +723,7 @@ impl CostPurpose {
             CostPurpose::ProductConcept => "product_concept",
             CostPurpose::WorldPicture => "world_picture",
             CostPurpose::SceneChat => "scene_chat",
+            CostPurpose::ClipEdit => "clip_edit",
         }
     }
 }
@@ -1296,6 +1300,7 @@ mod tests {
         );
         assert_eq!(Meter::VideoSeconds.code().parse(), Ok(Meter::VideoSeconds));
         assert_eq!("scene_clip".parse(), Ok(CostPurpose::SceneClip));
+        assert_eq!("clip_edit".parse(), Ok(CostPurpose::ClipEdit));
     }
 
     #[test]

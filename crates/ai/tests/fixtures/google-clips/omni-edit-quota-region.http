@@ -1,0 +1,10 @@
+HTTP/2 429
+content-type: application/json; charset=UTF-8
+
+{
+  "error": {
+    "code": 429,
+    "message": "Quota exceeded for quota metric 'Generate Content API requests per minute' and limit 'GenerateContent request limit per minute for a region' of service 'generativelanguage.googleapis.com'.",
+    "status": "RESOURCE_EXHAUSTED"
+  }
+}

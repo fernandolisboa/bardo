@@ -948,7 +948,7 @@ pub const CLIPS: Tour = {
     const SCENE: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Clips,
-        version: 5,
+        version: 6,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "animate", control(Control::ClipsAnimate))
@@ -963,7 +963,7 @@ pub const CLIPS: Tour = {
             at_stage(AT, "review", control(Control::ClipReview))
                 .missing(SCENE)
                 .learn(PAGE, "review"),
-            // The scene chat on the clip (#369).
+            // The scene chat on the clip (#369, #370).
             at_stage(AT, "chat", control(Control::SceneChat))
                 .missing(SCENE)
                 .learn(PAGE, "chat"),

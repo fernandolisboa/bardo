@@ -8,6 +8,10 @@
 //! A channel picks the provider and model its clips use; any scene can pick
 //! another. Each provider adapter lists the models it offers and the clip
 //! lengths each allows.
+//!
+//! A provider may also edit a clip (#370): the scene's clip goes to it with
+//! an English instruction, and the clip it makes keeps the rest of the
+//! picture and the motion. It is submitted and polled like any clip.
 
 use std::fmt;
 use std::sync::Arc;
@@ -348,6 +352,104 @@ pub fn no_last_frame(model: &str) -> ProviderFailure {
     )
 }
 
+/// A clip to edit (#370): the scene's clip as Bardo saved it, an MP4 file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipVideo {
+    pub bytes: Vec<u8>,
+}
+
+/// A clip handed to the provider ahead of an edit, as the provider refers
+/// to it (Google's Files API gives an address). Saved with the job, so a
+/// resubmission sends the very same request. A provider that takes a small
+/// clip inline with the submission stages nothing and reads
+/// [`ClipEditRequest::clip`] instead.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StagedVideo(pub String);
+
+/// What to change in a clip (#370).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipEditRequest {
+    /// The model that edits, as the provider names it: one of
+    /// [`ClipEditing::models`].
+    pub model: String,
+    /// What to change, in English: "Make the cup on the table white."
+    pub instruction: String,
+    pub video: StagedVideo,
+    /// The clip itself, for providers that take it inline.
+    pub clip: ClipVideo,
+    /// The clip's frame shape, which the edit keeps.
+    pub aspect: AspectRatio,
+    /// The clip's length in whole seconds, which the edit keeps.
+    pub seconds: u32,
+}
+
+/// How far a clip's frame may be from 16:9 or 9:16 and still be taken for
+/// it: a clip of a 1344 × 768 image (1.75) is a 16:9 clip.
+const SHAPE_TOLERANCE: f64 = 0.03;
+
+/// The frame shape of a clip `width` × `height`: 16:9 or 9:16 within a few
+/// percent; `None` for any other (square, 4:3).
+pub fn clip_shape(width: u32, height: u32) -> Option<AspectRatio> {
+    if width == 0 || height == 0 {
+        return None;
+    }
+    let ratio = f64::from(width.max(height)) / f64::from(width.min(height));
+    let wide = 16.0 / 9.0;
+    if (ratio - wide).abs() / wide > SHAPE_TOLERANCE {
+        return None;
+    }
+    Some(shape_of(width, height))
+}
+
+/// The clips a provider edits (#370).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipEditing {
+    /// The models that edit, the provider's default first: each at its
+    /// own resolution and price.
+    pub models: Vec<ClipModelRef>,
+    /// The shortest clip it takes: it makes and bills at least that much.
+    pub shortest: Duration,
+    /// The longest clip it takes.
+    pub longest: Duration,
+}
+
+impl ClipEditing {
+    /// A clip whose length a container states a little over its seconds
+    /// (a 15-second clip read as 15.04) is still that long.
+    const LENGTH_SLACK: Duration = Duration::from_millis(250);
+
+    /// The model that edits a clip of a scene whose clips use `scene`:
+    /// that one when it edits too (the same resolution, the same price
+    /// per second), else the default.
+    pub fn model_for(&self, scene: Option<&ClipModelRef>) -> Option<&ClipModelRef> {
+        scene
+            .and_then(|scene| self.models.iter().find(|model| *model == scene))
+            .or_else(|| self.models.first())
+    }
+
+    /// The shape of a clip `width` × `height` and `length` long, when the
+    /// provider edits it; `None` when it is too short, too long or of
+    /// another shape.
+    pub fn takes(&self, width: u32, height: u32, length: Duration) -> Option<AspectRatio> {
+        if length.is_zero()
+            || length + Self::LENGTH_SLACK < self.shortest
+            || length > self.longest + Self::LENGTH_SLACK
+        {
+            return None;
+        }
+        clip_shape(width, height)
+    }
+}
+
+/// Why a clip edit goes nowhere: the provider edits no clips. Nothing was
+/// sent.
+pub fn no_clip_edit(provider: Provider) -> ProviderFailure {
+    ProviderFailure::new(
+        crate::ProviderFailureKind::NotAllowed,
+        format!("{provider} does not edit clips"),
+    )
+}
+
 /// The provider's id for submitted work.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClipHandle(pub String);
@@ -447,6 +549,32 @@ pub trait ClipGenerator: Send + Sync {
         Ok(None)
     }
 
+    /// The clips it edits (#370); `None` when it edits none.
+    fn clip_editing(&self) -> Option<ClipEditing> {
+        None
+    }
+
+    /// Hands a clip to edit to the provider. Free: an upload, not work.
+    fn stage_video(
+        &self,
+        _key: &ApiKey,
+        _video: &ClipVideo,
+    ) -> Result<StagedVideo, ProviderFailure> {
+        Err(no_clip_edit(self.provider()))
+    }
+
+    /// Starts a clip edit, under the same promise as `submit` (a provider
+    /// that does not keep it says so with `dedupes_submissions`). A
+    /// provider that edits no clips refuses it with nothing sent.
+    fn submit_edit(
+        &self,
+        _key: &ApiKey,
+        _request: &ClipEditRequest,
+        _submission: &str,
+    ) -> Result<ClipSubmission, ProviderFailure> {
+        Err(no_clip_edit(self.provider()))
+    }
+
     fn status(&self, key: &ApiKey, handle: &ClipHandle) -> Result<ClipStatus, ProviderFailure>;
 
     /// Downloads a finished clip from where `ClipStatus::Done` said. Some
@@ -506,6 +634,23 @@ impl<T: ClipGenerator + ?Sized> ClipGenerator for Arc<T> {
         request: &ClipRequest,
     ) -> Result<Option<ClipHandle>, ProviderFailure> {
         (**self).find_submitted(key, request)
+    }
+
+    fn clip_editing(&self) -> Option<ClipEditing> {
+        (**self).clip_editing()
+    }
+
+    fn stage_video(&self, key: &ApiKey, video: &ClipVideo) -> Result<StagedVideo, ProviderFailure> {
+        (**self).stage_video(key, video)
+    }
+
+    fn submit_edit(
+        &self,
+        key: &ApiKey,
+        request: &ClipEditRequest,
+        submission: &str,
+    ) -> Result<ClipSubmission, ProviderFailure> {
+        (**self).submit_edit(key, request, submission)
     }
 
     fn status(&self, key: &ApiKey, handle: &ClipHandle) -> Result<ClipStatus, ProviderFailure> {
@@ -728,6 +873,70 @@ mod tests {
     }
 
     #[test]
+    fn a_clip_is_16_9_or_9_16_within_a_few_percent() {
+        assert_eq!(clip_shape(1280, 720), Some(AspectRatio::Landscape));
+        assert_eq!(clip_shape(720, 1280), Some(AspectRatio::Vertical));
+        assert_eq!(clip_shape(1920, 1080), Some(AspectRatio::Landscape));
+        // Drawn at 1344 × 768 and animated as it is.
+        assert_eq!(clip_shape(1344, 768), Some(AspectRatio::Landscape));
+        assert_eq!(clip_shape(768, 1344), Some(AspectRatio::Vertical));
+        for (width, height) in [
+            (1024, 1024),
+            (1440, 1080),
+            (1080, 1350),
+            (2560, 1080),
+            (0, 720),
+        ] {
+            assert_eq!(clip_shape(width, height), None, "{width} × {height}");
+        }
+    }
+
+    #[test]
+    fn an_edit_takes_a_clip_of_up_to_its_length_and_names_the_scenes_model_when_it_edits() {
+        let model = |id: &str| ClipModelRef::new(Provider::Gemini, id).unwrap();
+        let editing = ClipEditing {
+            models: vec![model("omni/720p"), model("omni/1080p")],
+            shortest: secs(3),
+            longest: secs(15),
+        };
+        assert_eq!(
+            editing.takes(1280, 720, secs(15)),
+            Some(AspectRatio::Landscape)
+        );
+        assert_eq!(
+            editing.takes(720, 1280, Duration::from_millis(15_040)),
+            Some(AspectRatio::Vertical),
+            "a container a little over its seconds"
+        );
+        assert_eq!(editing.takes(1280, 720, secs(16)), None, "too long");
+        assert_eq!(editing.takes(1280, 720, Duration::ZERO), None);
+        assert_eq!(editing.takes(1280, 720, secs(2)), None, "too short");
+        assert_eq!(
+            editing.takes(1280, 720, Duration::from_millis(2_900)),
+            Some(AspectRatio::Landscape),
+            "a 3-second clip read a little short"
+        );
+        assert_eq!(editing.takes(1080, 1080, secs(5)), None, "square");
+
+        assert_eq!(
+            editing.model_for(Some(&model("omni/1080p"))),
+            Some(&model("omni/1080p"))
+        );
+        let elsewhere = ClipModelRef::new(Provider::Kling, "omni/1080p").unwrap();
+        assert_eq!(
+            editing.model_for(Some(&elsewhere)),
+            Some(&model("omni/720p"))
+        );
+        assert_eq!(editing.model_for(None), Some(&model("omni/720p")));
+        let none = ClipEditing {
+            models: Vec::new(),
+            shortest: secs(3),
+            longest: secs(15),
+        };
+        assert_eq!(none.model_for(None), None);
+    }
+
+    #[test]
     fn polling_starts_at_two_seconds_and_slows_to_ten() {
         struct Polls;
         impl ClipGenerator for Polls {
@@ -759,6 +968,14 @@ mod tests {
                 unreachable!()
             }
         }
+        // Edits nothing unless it says so, and refuses an edit unsent.
+        assert_eq!(Polls.clip_editing(), None);
+        let video = ClipVideo { bytes: Vec::new() };
+        let key = ApiKey::parse(Provider::Higgsfield, "key-id:key-secret").unwrap();
+        assert_eq!(
+            Polls.stage_video(&key, &video).unwrap_err().kind,
+            crate::ProviderFailureKind::NotAllowed
+        );
         let delays: Vec<_> = (0..6).map(|n| Polls.poll_delay(n).as_millis()).collect();
         assert_eq!(delays, [2_000, 3_000, 4_500, 6_750, 10_000, 10_000]);
         assert_eq!(Polls.poll_delay(u32::MAX), secs(10));

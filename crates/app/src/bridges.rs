@@ -253,6 +253,7 @@ impl BridgePayload {
             model: self.model.clone(),
             had: None,
             motion: None,
+            edit: None,
         }
     }
 }
@@ -345,7 +346,7 @@ impl ClipRequests for BridgeJob<'_> {
         &self.handler.costs
     }
 
-    fn purpose(&self) -> CostPurpose {
+    fn purpose(&self, _order: &ClipOrder) -> CostPurpose {
         CostPurpose::BridgeClip
     }
 
@@ -511,6 +512,7 @@ impl BridgeJob<'_> {
                 image_file: first_name,
                 staged: None,
                 staged_last: None,
+                staged_at: None,
                 request: None,
                 quote_micros: None,
                 sent_at: None,
@@ -555,7 +557,13 @@ impl BridgeJob<'_> {
                 frame: last,
             }),
         };
-        self.send(&order, generator, key, &request, cx)
+        self.send(
+            &order,
+            generator,
+            key,
+            crate::clips::Ask::Clip(&request),
+            cx,
+        )
     }
 
     /// The bridge's two frames as JPEGs, the last the same size as the

@@ -894,3 +894,213 @@ fn an_option_without_the_text_it_sends_is_left_out_of_a_paid_reply() {
         .collect();
     assert_eq!(kinds, [ChatOptionKind::EditImageThenClip]);
 }
+
+const WHITE_CUP_EDIT: &str = "Make the cup on the console white. Keep everything else the same.";
+
+/// Claude's answer to a request about the clip that edits it, recommended,
+/// or makes a new one.
+fn clip_edit_answer() -> String {
+    serde_json::json!({
+        "reply": "I'll make the cup white in the clip and keep the rest.",
+        "kind": "proposal",
+        "options": [
+            {
+                "kind": "edit_clip",
+                "instruction": WHITE_CUP_EDIT,
+                "prompt": "",
+                "motion": "",
+            },
+            {
+                "kind": "new_clip",
+                "instruction": "",
+                "prompt": "",
+                "motion": NEW_MOTION,
+            },
+        ],
+        "recommended": 0,
+    })
+    .to_string()
+}
+
+/// The fake clip provider edits clips, and the clips it makes read as
+/// `width` by `height`, `length` long.
+fn clips_read_as(h: &Harness, width: u32, height: u32, length: Duration) {
+    use bardo_media::ffmpeg::{MediaInfo, VideoStream};
+    h.clips.edit_clips();
+    h.media.probes.lock().unwrap().insert(
+        String::from_utf8_lossy(crate::testing::CLIP).into_owned(),
+        MediaInfo {
+            duration: length,
+            video: Some(VideoStream {
+                codec: "h264".into(),
+                width,
+                height,
+                frame_rate: (24, 1),
+            }),
+            audio: None,
+        },
+    );
+}
+
+fn kinds(reply: &SceneChatMessage) -> Vec<ChatOptionKind> {
+    reply
+        .proposal()
+        .unwrap()
+        .options()
+        .iter()
+        .map(|option| option.kind)
+        .collect()
+}
+
+#[test]
+fn editing_the_clip_is_offered_only_for_a_short_clip_of_a_video_shape() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, plan) = animated_project(&h, &app);
+    let clip = plan.scenes()[2].clip().unwrap().clone();
+    let estimate = |app: &Bardo| app.scene_chat(project.id, 2).unwrap().edit_clip_estimate;
+
+    // No provider edits clips: Claude is not offered it, and an edit it
+    // proposes anyway is left out.
+    assert!(estimate(&app).is_none());
+    ask_clip(&h, &app, project.id, clip_edit_answer());
+    assert!(
+        !h.text
+            .requests()
+            .last()
+            .unwrap()
+            .prompt
+            .contains("`edit_clip`")
+    );
+    assert_eq!(
+        kinds(&last_reply(&app, project.id)),
+        [ChatOptionKind::NewClip]
+    );
+
+    clips_read_as(&h, 1000, 1000, clip.recorded());
+    assert!(estimate(&app).is_none(), "a square clip");
+    clips_read_as(&h, 1280, 720, Duration::from_secs(16));
+    assert!(estimate(&app).is_none(), "longer than 15 seconds");
+    h.media.probes.lock().unwrap().clear();
+    assert!(estimate(&app).is_none(), "a clip that does not read");
+
+    clips_read_as(&h, 1280, 720, clip.recorded());
+    assert_eq!(
+        estimate(&app).unwrap().total(),
+        bardo_domain::Money::from_cents(u64::from(clip.seconds) * 10),
+        "the clip's seconds at the rate of its model"
+    );
+    ask_clip(&h, &app, project.id, clip_edit_answer());
+    let prompt = h.text.requests().last().unwrap().prompt.clone();
+    assert!(prompt.contains("`edit_clip`"), "{prompt}");
+    let reply = last_reply(&app, project.id);
+    assert_eq!(
+        kinds(&reply),
+        [ChatOptionKind::EditClip, ChatOptionKind::NewClip]
+    );
+    assert_eq!(reply.proposal().unwrap().recommended(), 0);
+}
+
+#[test]
+fn editing_the_clip_sends_it_with_claudes_change_at_the_price_shown_and_keeps_the_rest() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, plan) = animated_project(&h, &app);
+    let scene = plan.scenes()[2].clone();
+    let clip = scene.clip().unwrap().clone();
+    clips_read_as(&h, 1280, 720, clip.recorded());
+    ask_clip(&h, &app, project.id, clip_edit_answer());
+    let reply = last_reply(&app, project.id);
+    let price = app
+        .scene_chat(project.id, 2)
+        .unwrap()
+        .edit_clip_estimate
+        .unwrap()
+        .total();
+    let animated = h.clips.submissions().len();
+    let drawn = h.images.prompts().len();
+
+    let job = app
+        .apply_scene_chat_option(project.id, reply.id, 0, BudgetConsent::Ask)
+        .unwrap();
+    done(&app, job);
+
+    let edits = h.clips.edits();
+    assert_eq!(edits.len(), 1, "sent once");
+    assert_eq!(edits[0].instruction, WHITE_CUP_EDIT);
+    assert_eq!(edits[0].aspect, bardo_domain::AspectRatio::Landscape);
+    assert_eq!(edits[0].seconds, clip.seconds);
+    assert_eq!(
+        edits[0].clip.bytes,
+        h.files.read(project.id, &clip.file).unwrap()
+    );
+    assert_eq!(h.clips.submissions().len(), animated + 1, "the edit only");
+    assert_eq!(h.images.prompts().len(), drawn, "nothing drawn");
+    assert_eq!(
+        paid_by(&h, &project, &[job]),
+        price,
+        "the price shown is the price recorded"
+    );
+    assert!(
+        h.db.project_costs(project.id)
+            .unwrap()
+            .iter()
+            .any(|record| record.job == Some(job) && record.purpose == CostPurpose::ClipEdit)
+    );
+    assert_eq!(applied(&app, project.id), Some(AppliedState::ClipReview));
+    assert!(!app.scene_chat(project.id, 2).unwrap().lines[1].applies);
+
+    let plan = app.accept_scene_clip(project.id, 2).unwrap();
+    let after = &plan.scenes()[2];
+    assert_ne!(after.clip().unwrap().generation.id, clip.generation.id);
+    assert_eq!(after.motion_prompt(), scene.motion_prompt(), "motion kept");
+    assert_eq!(after.prompt(), scene.prompt());
+    assert_eq!(
+        after.image().unwrap().generation.id,
+        scene.image().unwrap().generation.id,
+        "the image stays"
+    );
+    assert_eq!(applied(&app, project.id), Some(AppliedState::Used));
+}
+
+#[test]
+fn keeping_the_current_clip_after_an_edit_leaves_the_scene_as_it_was() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, plan) = animated_project(&h, &app);
+    let clip = plan.scenes()[2].clip().unwrap().clone();
+    clips_read_as(&h, 1280, 720, clip.recorded());
+    ask_clip(&h, &app, project.id, clip_edit_answer());
+    let reply = last_reply(&app, project.id);
+    done(
+        &app,
+        app.apply_scene_chat_option(project.id, reply.id, 0, BudgetConsent::Ask)
+            .unwrap(),
+    );
+
+    let plan = app.reject_scene_clip(project.id, 2).unwrap();
+    assert_eq!(
+        plan.scenes()[2].clip().unwrap().generation.id,
+        clip.generation.id
+    );
+    assert_eq!(applied(&app, project.id), Some(AppliedState::Kept));
+    assert!(app.scene_chat(project.id, 2).unwrap().lines[1].applies);
+}
+
+#[test]
+fn an_edit_of_a_clip_that_no_longer_reads_as_editable_is_refused_before_it_is_paid() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, plan) = animated_project(&h, &app);
+    let clip = plan.scenes()[2].clip().unwrap().clone();
+    clips_read_as(&h, 1280, 720, clip.recorded());
+    ask_clip(&h, &app, project.id, clip_edit_answer());
+    let reply = last_reply(&app, project.id);
+
+    h.media.probes.lock().unwrap().clear();
+    assert!(matches!(
+        app.apply_scene_chat_option(project.id, reply.id, 0, BudgetConsent::Ask),
+        Err(SceneChatError::ClipNotEditable)
+    ));
+    assert!(h.clips.edits().is_empty());
+}

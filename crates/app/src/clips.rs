@@ -29,6 +29,12 @@
 //! queue tells the handler when the user retries (`asked_again`), in the
 //! same save as the retry, and only then are the notes dropped.
 //!
+//! A clip edit (#370) is an order of the same job: the scene's clip goes to
+//! a provider that edits clips (Gemini Omni) with an English instruction,
+//! under the same once-only, cost and review rules, and the edited clip
+//! waits for review beside the current one. The scene's image is left as
+//! it is.
+//!
 //! A clip is billed when its provider makes it, not when Bardo fetches it,
 //! so its cost is recorded when the provider accepts the request: a clip
 //! still being made counts against the video's cap and the budgets, and so
@@ -49,13 +55,13 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, ClipGenerator, ClipHandle, ClipImage, ClipLength, ClipModel, ClipModelRef, ClipRequest,
-    ClipStatus, ClipSubmission, CostPurpose, CostRecordId, Generation, GenerationId, ImageFormat,
-    Job, JobFailure, JobFailureKind, JobId, JobKind, Metered, Money, NarrationRepository,
-    ProductionMode, ProfileId, Progress, ProjectFiles, Provider, ProviderFailure,
-    ProviderFailureKind, RepositoryError, Scene, SceneClip, ScenePlan, ScenePlanId,
-    ScenePlanRepository, ScenePrompt, SecretStore, StagedImage, StretchLimit, TokenUsage,
-    VideoProject, VideoProjectId,
+    ApiKey, AspectRatio, ClipEditRequest, ClipGenerator, ClipHandle, ClipImage, ClipLength,
+    ClipModel, ClipModelRef, ClipRequest, ClipStatus, ClipSubmission, ClipVideo, CostPurpose,
+    CostRecordId, Generation, GenerationId, ImageFormat, Job, JobFailure, JobFailureKind, JobId,
+    JobKind, Metered, Money, NarrationRepository, ProductionMode, ProfileId, Progress,
+    ProjectFiles, Provider, ProviderFailure, ProviderFailureKind, RepositoryError, Scene,
+    SceneClip, ScenePlan, ScenePlanId, ScenePlanRepository, ScenePrompt, SecretStore, StagedImage,
+    StagedVideo, StretchLimit, TokenUsage, VideoProject, VideoProjectId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -180,7 +186,36 @@ pub(crate) struct ClipOrder {
     /// uses the clip.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) motion: Option<String>,
+    /// A clip edit (#370): the scene's clip edited as the instruction
+    /// says, by the order's model (one that edits clips), instead of its
+    /// image animated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) edit: Option<EditOrder>,
 }
+
+/// What a clip edit changes, fixed when it is applied (its price was
+/// agreed to for this clip).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct EditOrder {
+    /// The generation of the clip to edit: the scene's clip then. Another
+    /// clip by the time it is sent is not edited.
+    pub(crate) clip: String,
+    /// What to change, in English.
+    pub(crate) instruction: String,
+    /// The clip's frame shape, as read from its file.
+    pub(crate) aspect: String,
+}
+
+impl EditOrder {
+    fn aspect(&self) -> AspectRatio {
+        self.aspect.parse().unwrap_or(AspectRatio::Landscape)
+    }
+}
+
+/// How long an uploaded clip is used for an edit after it was handed over:
+/// Google keeps an upload 48 hours, and a job retried later hands it over
+/// again (uploads are free).
+const STAGED_VIDEO_SECS: u64 = 24 * 60 * 60;
 
 impl ClipOrder {
     /// What the scene's clip is asked to do: the order's motion prompt
@@ -240,6 +275,10 @@ pub(crate) struct ClipRun {
     /// handed over: a bridge's (#363), never a scene's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) staged_last: Option<String>,
+    /// When a clip to edit was handed over (Unix seconds) (#370): an
+    /// upload the provider keeps for a while only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) staged_at: Option<u64>,
     /// The provider's request id, once submitted.
     pub(crate) request: Option<String>,
     /// What the provider said the clip costs, in micro-dollars.
@@ -284,6 +323,7 @@ impl ClipRun {
         self.submission += 1;
         self.staged = None;
         self.staged_last = None;
+        self.staged_at = None;
         self.request = None;
         self.quote_micros = None;
         self.sent_at = None;
@@ -556,6 +596,61 @@ impl ClipHandler {
     }
 }
 
+/// What a submission asks of the provider: a clip animated from an image,
+/// or a clip edited (#370).
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Ask<'a> {
+    Clip(&'a ClipRequest),
+    Edit(&'a ClipEditRequest),
+}
+
+impl Ask<'_> {
+    fn submit(
+        self,
+        generator: &Arc<dyn ClipGenerator>,
+        key: &ApiKey,
+        submission: &str,
+    ) -> Result<ClipSubmission, ProviderFailure> {
+        match self {
+            Ask::Clip(request) => generator.submit(key, request, submission),
+            Ask::Edit(request) => generator.submit_edit(key, request, submission),
+        }
+    }
+
+    fn check(
+        self,
+        generator: &Arc<dyn ClipGenerator>,
+        key: &ApiKey,
+    ) -> Result<(), ProviderFailure> {
+        match self {
+            Ask::Clip(request) => generator.check_submit(key, request),
+            Ask::Edit(_) => Ok(()),
+        }
+    }
+
+    /// Whether a lost submission can be looked for: an edit is listed
+    /// nowhere Bardo can look, whatever the provider lists of its clips.
+    fn listed(self, generator: &Arc<dyn ClipGenerator>) -> bool {
+        match self {
+            Ask::Clip(_) => generator.lists_submissions(),
+            Ask::Edit(_) => false,
+        }
+    }
+
+    /// The clip a lost submission started, where the provider lists them;
+    /// an edit is listed nowhere Bardo can look.
+    fn find(
+        self,
+        generator: &Arc<dyn ClipGenerator>,
+        key: &ApiKey,
+    ) -> Result<Option<ClipHandle>, ProviderFailure> {
+        match self {
+            Ask::Clip(request) => generator.find_submitted(key, request),
+            Ask::Edit(_) => Ok(None),
+        }
+    }
+}
+
 /// How one paid clip is asked for, whatever it is for (a scene of the plan,
 /// or a bridge over a cut in the editor): sent once (ADR-0030), a lost
 /// answer looked for where the provider can and never sent again by
@@ -577,8 +672,8 @@ pub(crate) trait ClipRequests {
 
     fn costs(&self) -> &CostBook;
 
-    /// What the clip is paid for.
-    fn purpose(&self) -> CostPurpose;
+    /// What the clip of `order` is paid for.
+    fn purpose(&self, order: &ClipOrder) -> CostPurpose;
 
     /// What a failure of the request names: "Scene 3", "The bridge".
     fn label(&self, order: &ClipOrder) -> String;
@@ -626,13 +721,14 @@ pub(crate) trait ClipRequests {
     }
 
     /// Whether a submission was noted as sent with no answer, to a provider
-    /// that offers no way to look for it: it ends there (`may_have_started`),
-    /// before anything is read, checked or sent.
+    /// that offers no way to look for it (an edit is looked for nowhere): it
+    /// ends there (`may_have_started`), before anything is read, checked or
+    /// sent.
     fn ends_unseen(&mut self, order: &ClipOrder, generator: &Arc<dyn ClipGenerator>) -> bool {
         self.run_of(order.scene)
             .is_some_and(|run| run.sent_at.is_some())
             && !generator.dedupes_submissions()
-            && !generator.lists_submissions()
+            && (order.edit.is_some() || !generator.lists_submissions())
     }
 
     /// Asks how the request `request` is going, and saves the clip when it
@@ -693,7 +789,7 @@ pub(crate) trait ClipRequests {
         order: &ClipOrder,
         generator: &Arc<dyn ClipGenerator>,
         key: &mut ApiKey,
-        request: &ClipRequest,
+        request: Ask<'_>,
         cx: &mut JobContext,
     ) -> Result<Step, JobFailure> {
         let number = self
@@ -714,7 +810,7 @@ pub(crate) trait ClipRequests {
             .sent_at = Some(now_secs());
         self.save_state(cx)?;
         match self.call(generator, key, |key| {
-            generator.submit(key, request, &submission)
+            request.submit(generator, key, &submission)
         }) {
             Ok(submitted) => self.submitted(order, submitted, cx),
             Err(failure) => {
@@ -740,13 +836,13 @@ pub(crate) trait ClipRequests {
         order: &ClipOrder,
         generator: &Arc<dyn ClipGenerator>,
         key: &mut ApiKey,
-        request: &ClipRequest,
+        request: Ask<'_>,
         submission: &str,
         cx: &mut JobContext,
     ) -> Result<Step, JobFailure> {
         let provider = generator.provider();
         if let Some(sent_at) = self.run_of(order.scene).and_then(|run| run.sent_at) {
-            return match self.call(generator, key, |key| generator.find_submitted(key, request)) {
+            return match self.call(generator, key, |key| request.find(generator, key)) {
                 Ok(Some(handle)) => {
                     tracing::info!(scene = order.scene, "found the clip a lost answer started");
                     self.submitted(
@@ -788,8 +884,7 @@ pub(crate) trait ClipRequests {
                 Err(failure) => Err(self.failure(order, failure)),
             };
         }
-        if let Err(failure) = self.call(generator, key, |key| generator.check_submit(key, request))
-        {
+        if let Err(failure) = self.call(generator, key, |key| request.check(generator, key)) {
             return self.submit_failed(order, failure, cx);
         }
         if cx.should_stop() {
@@ -800,14 +895,13 @@ pub(crate) trait ClipRequests {
             .sent_at = Some(now_secs());
         self.save_state(cx)?;
         match self.call(generator, key, |key| {
-            generator.submit(key, request, submission)
+            request.submit(generator, key, submission)
         }) {
             Ok(submitted) => self.submitted(order, submitted, cx),
             // It may have started. The note stays, and the queue comes
             // back to look for the clip.
             Err(failure)
-                if failure.kind == ProviderFailureKind::AnswerLost
-                    && generator.lists_submissions() =>
+                if failure.kind == ProviderFailureKind::AnswerLost && request.listed(generator) =>
             {
                 let waiting = ProviderFailure::new(
                     ProviderFailureKind::Unreachable,
@@ -904,7 +998,7 @@ pub(crate) trait ClipRequests {
             PaidCall {
                 provider: order.provider.parse().map_err(unexpected)?,
                 model: &order.model,
-                purpose: self.purpose(),
+                purpose: self.purpose(order),
                 usage: Metered::video_seconds(u64::from(run.seconds)),
                 job: Some(self.job()),
                 reported: run.quote_micros.map(Money::from_micros),
@@ -1057,8 +1151,11 @@ impl ClipRequests for ClipJob<'_> {
         &self.handler.costs
     }
 
-    fn purpose(&self) -> CostPurpose {
-        CostPurpose::SceneClip
+    fn purpose(&self, order: &ClipOrder) -> CostPurpose {
+        match order.edit {
+            Some(_) => CostPurpose::ClipEdit,
+            None => CostPurpose::SceneClip,
+        }
     }
 
     fn label(&self, order: &ClipOrder) -> String {
@@ -1113,16 +1210,19 @@ impl ClipRequests for ClipJob<'_> {
                 provider,
                 model: order.model.clone(),
                 template: plan.generation.template,
-                instructions: format!(
-                    "Image to video, {} s{}, from {}",
-                    run.seconds,
-                    if run.stretch_percent > 0 {
-                        " (played slowed to fit the scene)"
-                    } else {
-                        ""
-                    },
-                    run.image_file
-                ),
+                instructions: match order.edit {
+                    Some(_) => format!("Clip edit, {} s, of {}", run.seconds, run.image_file),
+                    None => format!(
+                        "Image to video, {} s{}, from {}",
+                        run.seconds,
+                        if run.stretch_percent > 0 {
+                            " (played slowed to fit the scene)"
+                        } else {
+                            ""
+                        },
+                        run.image_file
+                    ),
+                },
                 prompt: run.prompt,
                 output: file,
                 usage: TokenUsage::default(),
@@ -1331,6 +1431,9 @@ impl ClipJob<'_> {
             if !maybe_sent && self.out_of_date()? {
                 return Ok(Step::Failed(crate::scenes::out_of_date("clips")));
             }
+            if let Some(edit) = &order.edit {
+                return self.submit_edit(order, edit, scene, generator, &mut key, cx);
+            }
             return self.submit(order, scene, generator, &mut key, cx);
         };
         self.poll(order, generator, &mut key, request, cx)
@@ -1432,7 +1535,138 @@ impl ClipJob<'_> {
             seconds: run.seconds,
             last: None,
         };
-        self.send(order, generator, key, &request, cx)
+        self.send(order, generator, key, Ask::Clip(&request), cx)
+    }
+
+    /// Hands the scene's clip over (once per submission) and submits its
+    /// edit (#370). The clip edited is the one the edit was applied to:
+    /// once the scene has another (or none), there is nothing to edit.
+    fn submit_edit(
+        &mut self,
+        order: &ClipOrder,
+        edit: &EditOrder,
+        scene: &Scene,
+        generator: &Arc<dyn ClipGenerator>,
+        key: &mut ApiKey,
+        cx: &mut JobContext,
+    ) -> Result<Step, JobFailure> {
+        if self.ends_unseen(order, generator) {
+            return self.may_have_started(
+                order,
+                "Bardo stopped while the submission was on its way",
+                cx,
+            );
+        }
+        let unanswered = self
+            .run_of(order.scene)
+            .is_some_and(|run| run.sent_at.is_some());
+        let left = order
+            .had
+            .as_ref()
+            .is_some_and(|had| animated_since(scene, self.job, had));
+        if (left || scene.is_composed()) && !unanswered {
+            return Ok(Step::Left);
+        }
+        // The product in use is never edited (ADR-0049): its new clip is
+        // made from the checked picture instead.
+        if scene.shows_product_in_use() && !unanswered {
+            let failure = ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                "a scene of the product in use is not edited: ask for a new clip instead",
+            );
+            return self.scene_failed(order, failure, cx);
+        }
+        let Some(clip) = scene
+            .clip()
+            .filter(|clip| clip.generation.id.to_string() == edit.clip)
+            .cloned()
+        else {
+            // A submission that may be out cannot be sent again as it was.
+            if unanswered {
+                return self.may_have_started(
+                    order,
+                    "the clip it edits is no longer the scene's, so it is not sent again",
+                    cx,
+                );
+            }
+            let failure = ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                "the scene's clip changed since the edit was asked for: ask for it again",
+            );
+            return self.scene_failed(order, failure, cx);
+        };
+        if generator.clip_editing().is_none() {
+            return self.scene_failed(order, bardo_domain::no_clip_edit(generator.provider()), cx);
+        }
+        // A clip handed over and not sent is handed over again when it was
+        // another clip, or an upload the provider may no longer keep.
+        if let Some(run) = self.run_of(order.scene)
+            && run.sent_at.is_none()
+            && run.staged.is_some()
+            && (run.image_file != clip.file
+                || run.prompt != edit.instruction
+                || run
+                    .staged_at
+                    .is_none_or(|at| now_secs().saturating_sub(at) > STAGED_VIDEO_SECS))
+        {
+            run.staged = None;
+        }
+        let bytes = self
+            .handler
+            .files
+            .read(self.project, &clip.file)
+            .map_err(unexpected)?;
+        let video = ClipVideo { bytes };
+        let staged = match self.run_of(order.scene).and_then(|run| run.staged.clone()) {
+            Some(staged) => staged,
+            None => {
+                let staged =
+                    match self.call(generator, key, |key| generator.stage_video(key, &video)) {
+                        Ok(staged) => staged.0,
+                        Err(failure) => return self.submit_failed(order, failure, cx),
+                    };
+                let fields = ClipRun {
+                    scene: order.scene,
+                    submission: 1,
+                    prompt: edit.instruction.clone(),
+                    seconds: clip.seconds,
+                    stretch_percent: clip.stretch.map_or(0, StretchLimit::percent),
+                    source_image: clip.source_image.to_string(),
+                    image_file: clip.file.clone(),
+                    staged: Some(staged.clone()),
+                    staged_last: None,
+                    staged_at: Some(now_secs()),
+                    request: None,
+                    quote_micros: None,
+                    sent_at: None,
+                    cost: None,
+                };
+                match self.run_of(order.scene) {
+                    Some(run) => {
+                        *run = ClipRun {
+                            submission: run.submission,
+                            ..fields
+                        };
+                    }
+                    None => self.state.scenes.push(fields),
+                }
+                self.save_state(cx)?;
+                staged
+            }
+        };
+        let run = self
+            .run_of(order.scene)
+            .expect("staging adds the scene's run")
+            .clone();
+        let request = ClipEditRequest {
+            model: order.model.clone(),
+            instruction: run.prompt.clone(),
+            video: StagedVideo(staged),
+            clip: video,
+            aspect: edit.aspect(),
+            seconds: run.seconds,
+        };
+        self.send(order, generator, key, Ask::Edit(&request), cx)
     }
 
     /// Records the cost of every request the provider accepted, each
@@ -1539,6 +1773,7 @@ impl ClipJob<'_> {
                 image_file,
                 staged: Some(staged.clone()),
                 staged_last: None,
+                staged_at: None,
                 request: None,
                 quote_micros: None,
                 sent_at: None,
@@ -1739,6 +1974,21 @@ impl Bardo {
                     return None;
                 }
                 let provider: Provider = order.provider.parse().ok()?;
+                // An edit of the clip it was applied to, as long as that
+                // clip; nothing once the scene has another.
+                if let Some(edit) = &order.edit {
+                    if scene.shows_product_in_use() {
+                        return None;
+                    }
+                    let clip = scene
+                        .clip()
+                        .filter(|clip| clip.generation.id.to_string() == edit.clip)?;
+                    return Some(
+                        PlannedCall::new(provider, CostPurpose::ClipEdit, 1)
+                            .with_model(&order.model)
+                            .with_video_seconds(clip.seconds),
+                    );
+                }
                 let model = models.iter().find(|model| {
                     model.id.provider() == provider && model.id.model() == order.model
                 })?;
@@ -1942,6 +2192,126 @@ impl Bardo {
         Ok(clip_calls(&view.scenes, &[index]).pop())
     }
 
+    /// How scene `index`'s clip would be edited (#370): by the first
+    /// provider that edits clips and has a key saved, at the resolution of
+    /// the scene's model when that provider edits at it, for a clip that
+    /// provider takes (its length, its shape read from the file). `None`
+    /// when it cannot be edited.
+    pub(crate) fn clip_edit_plan(
+        &self,
+        project: &VideoProject,
+        plan: &ScenePlan,
+        index: usize,
+    ) -> Result<Option<ClipEditPlan>, SceneError> {
+        let scene = plan.scene(index)?;
+        // The product in use is never edited: its picture was checked.
+        let Some(clip) = scene.clip().filter(|_| !scene.shows_product_in_use()) else {
+            return Ok(None);
+        };
+        let Some((generator, editing)) = self.clips.iter().find_map(|generator| {
+            let editing = generator.clip_editing()?;
+            (self.work_key_state(generator.provider()) != KeyState::NotSet)
+                .then_some((generator, editing))
+        }) else {
+            return Ok(None);
+        };
+        let view = self.clips_view(project, Some(plan))?;
+        let scene_model = view.scenes[index].model.as_ref().map(|model| &model.id);
+        let Some(model) = editing.model_for(scene_model).cloned() else {
+            return Ok(None);
+        };
+        // Priced and asked for as the clip's seconds: the provider makes
+        // and bills at least `shortest`.
+        let seconds = std::time::Duration::from_secs(u64::from(clip.seconds));
+        if seconds < editing.shortest || seconds > editing.longest {
+            return Ok(None);
+        }
+        let Some(aspect) = self.editable_shape(&editing, clip) else {
+            return Ok(None);
+        };
+        let call = PlannedCall::new(generator.provider(), CostPurpose::ClipEdit, 1)
+            .with_model(model.model())
+            .with_video_seconds(clip.seconds);
+        Ok(Some(ClipEditPlan {
+            clip: clip.generation.id,
+            model,
+            aspect,
+            call,
+        }))
+    }
+
+    /// The shape of `clip` when `editing` takes it, read from its file:
+    /// `None` when it is too long, of another shape, or cannot be read.
+    fn editable_shape(
+        &self,
+        editing: &bardo_domain::ClipEditing,
+        clip: &SceneClip,
+    ) -> Option<AspectRatio> {
+        let path = self.files.path(clip.generation.project, &clip.file);
+        let info = self
+            .media
+            .probe(&path)
+            .inspect_err(|error| tracing::debug!("the clip to edit will not read: {error}"))
+            .ok()?;
+        let video = info.video?;
+        editing.takes(video.width, video.height, info.duration)
+    }
+
+    /// Starts a job that edits scene `index`'s clip as `instruction` says
+    /// (#370), with the provider that edits clips. The edited clip waits
+    /// for review beside the current one; the scene's image stays. Past
+    /// the provider's budget it needs `consent`.
+    pub(crate) fn edit_scene_clip(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        instruction: &str,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
+        let (plan, view) = self.clips_of(project)?;
+        let video = self.scenes_project(project)?;
+        let scene = plan.scene(index)?;
+        if !scene.product_checked() {
+            return Err(SceneError::ProductUnchecked);
+        }
+        if view.scenes[index].is_busy() {
+            return Err(SceneError::Busy);
+        }
+        let edit = self
+            .clip_edit_plan(&video, &plan, index)?
+            .ok_or(SceneError::ClipNotEditable)?;
+        self.require_key(edit.call.provider)?;
+        self.check_video_budget(project, std::slice::from_ref(&edit.call), consent)?
+            .map_err(SceneError::OverBudget)?;
+        let order = ClipOrder {
+            scene: index,
+            provider: edit.call.provider.code().to_owned(),
+            model: edit.model.model().to_owned(),
+            had: Some(
+                scene
+                    .clip()
+                    .into_iter()
+                    .chain(scene.pending_clip())
+                    .map(|clip| clip.generation.id.to_string())
+                    .collect(),
+            ),
+            motion: None,
+            edit: Some(EditOrder {
+                clip: edit.clip.to_string(),
+                instruction: instruction.trim().to_owned(),
+                aspect: edit.aspect.code().to_owned(),
+            }),
+        };
+        let payload = ClipsPayload {
+            project: plan.project.to_string(),
+            plan: plan.id.to_string(),
+            scenes: vec![order],
+            stretch_percent: view.stretch.map_or(0, StretchLimit::percent),
+        };
+        let job = Job::new(self.profile.id, JobKind::SceneClips, to_json(&payload));
+        Ok(self.jobs.enqueue(job)?)
+    }
+
     /// Starts a job that animates every scene with an image and no clip.
     /// Past the provider's budget it needs `consent`.
     pub fn generate_missing_clips(
@@ -2000,6 +2370,7 @@ impl Bardo {
                         .collect(),
                 ),
                 motion: motion.map(str::to_owned),
+                edit: None,
             });
         }
         self.check_video_budget(plan.project, &clip_calls(views, &scenes), consent)?
@@ -2120,6 +2491,18 @@ impl Bardo {
     pub fn scene_clip_path(&self, clip: &SceneClip) -> PathBuf {
         self.files.path(clip.generation.project, &clip.file)
     }
+}
+
+/// How a scene's clip would be edited (#370).
+#[derive(Debug, Clone)]
+pub(crate) struct ClipEditPlan {
+    /// The clip edited: the scene's now.
+    pub(crate) clip: GenerationId,
+    /// The model that edits it.
+    pub(crate) model: ClipModelRef,
+    pub(crate) aspect: AspectRatio,
+    /// What the edit costs: the clip's seconds at the model's rate.
+    pub(crate) call: PlannedCall,
 }
 
 /// The offered model a saved choice names today (`current_clip_model`),
@@ -5053,5 +5436,196 @@ mod tests {
             app.edit_scene_motion_prompt(project.id, 0, &too_long),
             Err(SceneError::Invalid(_))
         ));
+    }
+
+    /// The probe of a clip made by the fake providers: `width` by
+    /// `height`, `length` long.
+    fn clip_reads_as(h: &Harness, width: u32, height: u32, length: Duration) {
+        use bardo_media::ffmpeg::{MediaInfo, VideoStream};
+        h.media.probes.lock().unwrap().insert(
+            String::from_utf8_lossy(CLIP).into_owned(),
+            MediaInfo {
+                duration: length,
+                video: Some(VideoStream {
+                    codec: "h264".into(),
+                    width,
+                    height,
+                    frame_rate: (24, 1),
+                }),
+                audio: None,
+            },
+        );
+    }
+
+    /// `sent_blind` with a provider that edits clips too (as Google's), and
+    /// scene 2's clip made with it, in use, and a 16:9 clip of its seconds.
+    fn edit_ready(h: &mut Harness) -> (Arc<FakeClips>, Bardo, VideoProject, SceneClip) {
+        let (clips, app, project) = sent_blind(
+            h,
+            FakeClips {
+                editing: std::sync::atomic::AtomicBool::new(true),
+                ..FakeClips::default()
+            },
+        );
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 2, BudgetConsent::Confirmed)
+                .unwrap(),
+        );
+        let plan = app.accept_scene_clip(project.id, 2).unwrap();
+        let clip = plan.scenes()[2].clip().unwrap().clone();
+        clip_reads_as(h, 1280, 720, clip.recorded());
+        (clips, app, project, clip)
+    }
+
+    fn edits_in_costs(h: &Harness, project: &VideoProject) -> usize {
+        h.db.project_costs(project.id)
+            .unwrap()
+            .into_iter()
+            .filter(|record| record.purpose == CostPurpose::ClipEdit)
+            .count()
+    }
+
+    #[test]
+    fn an_edit_hands_the_clip_over_and_its_result_waits_beside_it() {
+        let mut h = Harness::new();
+        let (clips, app, project, clip) = edit_ready(&mut h);
+        let image = plan_of(&app, &project).scenes()[2].image().unwrap().clone();
+
+        done(
+            &app,
+            app.edit_scene_clip(
+                project.id,
+                2,
+                " Make the cup white ",
+                BudgetConsent::Confirmed,
+            )
+            .unwrap(),
+        );
+
+        let edits = clips.edits();
+        assert_eq!(edits.len(), 1);
+        assert_eq!(edits[0].instruction, "Make the cup white");
+        assert_eq!(edits[0].aspect, AspectRatio::Landscape);
+        assert_eq!(edits[0].seconds, clip.seconds);
+        assert_eq!(edits[0].model, "fake/range");
+        assert_eq!(edits[0].clip.bytes, CLIP);
+        assert_eq!(clips.staged_videos.lock().unwrap().len(), 1);
+        assert_eq!(edits_in_costs(&h, &project), 1);
+        let plan = plan_of(&app, &project);
+        let scene = &plan.scenes()[2];
+        assert_eq!(scene.clip().unwrap().generation.id, clip.generation.id);
+        let pending = scene.pending_clip().expect("the edit waits for review");
+        assert_eq!(pending.seconds, clip.seconds);
+        assert_eq!(scene.image().unwrap().generation.id, image.generation.id);
+    }
+
+    #[test]
+    fn an_edit_whose_answer_is_lost_may_have_started_and_is_not_sent_again() {
+        let mut h = Harness::new();
+        let (clips, app, project, clip) = edit_ready(&mut h);
+        *clips.lost.lock().unwrap() = 1;
+        let sent = sends(&clips);
+
+        let job = wait_done(
+            &app,
+            app.edit_scene_clip(
+                project.id,
+                2,
+                "Make the cup white",
+                BudgetConsent::Confirmed,
+            )
+            .unwrap(),
+        );
+
+        assert_eq!(job.state(), JobState::Failed);
+        assert_eq!(job.failure().unwrap().kind, JobFailureKind::AnswerLost);
+        assert_eq!(sends(&clips), sent + 1, "sent once");
+        assert_eq!(
+            *clips.lookups.lock().unwrap(),
+            0,
+            "an edit is listed nowhere"
+        );
+        assert_eq!(edits_in_costs(&h, &project), 1, "it may have been made");
+        let plan = plan_of(&app, &project);
+        assert!(plan.scenes()[2].clip_failure().is_some());
+        assert!(plan.scenes()[2].pending_clip().is_none());
+        assert_eq!(
+            plan.scenes()[2].clip().unwrap().generation.id,
+            clip.generation.id
+        );
+    }
+
+    #[test]
+    fn an_edit_that_could_not_be_handed_over_is_not_sent_after_the_clip_changed() {
+        let mut h = Harness::new();
+        let (clips, app, project, _) = edit_ready(&mut h);
+        *clips.stage_failure.lock().unwrap() = Some(ProviderFailure::new(
+            ProviderFailureKind::NotAllowed,
+            "HTTP 400: the video could not be read",
+        ));
+        let id = app
+            .edit_scene_clip(
+                project.id,
+                2,
+                "Make the cup white",
+                BudgetConsent::Confirmed,
+            )
+            .unwrap();
+        assert_eq!(wait_done(&app, id).state(), JobState::Failed);
+        assert!(clips.edits().is_empty());
+
+        // Another clip is used meanwhile: the edit was of the one before.
+        *clips.stage_failure.lock().unwrap() = None;
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 2, BudgetConsent::Confirmed)
+                .unwrap(),
+        );
+        app.accept_scene_clip(project.id, 2).unwrap();
+        let sent = sends(&clips);
+        app.retry_job(id).unwrap();
+        wait_done(&app, id);
+        assert_eq!(sends(&clips), sent, "nothing sent");
+        assert!(clips.edits().is_empty());
+        assert_eq!(edits_in_costs(&h, &project), 0);
+        assert!(plan_of(&app, &project).scenes()[2].pending_clip().is_none());
+    }
+
+    #[test]
+    fn a_square_short_long_or_unreadable_clip_is_not_edited() {
+        let mut h = Harness::new();
+        let (clips, app, project, clip) = edit_ready(&mut h);
+        let refused = |app: &Bardo| {
+            matches!(
+                app.edit_scene_clip(
+                    project.id,
+                    2,
+                    "Make the cup white",
+                    BudgetConsent::Confirmed
+                ),
+                Err(SceneError::ClipNotEditable)
+            )
+        };
+        clip_reads_as(&h, 1000, 1000, clip.recorded());
+        assert!(refused(&app), "square");
+        clip_reads_as(&h, 720, 1280, Duration::from_secs(16));
+        assert!(refused(&app), "longer than 15 seconds");
+        clip_reads_as(&h, 720, 1280, Duration::from_secs(2));
+        assert!(refused(&app), "shorter than 3 seconds");
+        h.media.probes.lock().unwrap().clear();
+        assert!(refused(&app), "unreadable");
+        clip_reads_as(&h, 720, 1280, clip.recorded());
+        done(
+            &app,
+            app.edit_scene_clip(
+                project.id,
+                2,
+                "Make the cup white",
+                BudgetConsent::Confirmed,
+            )
+            .unwrap(),
+        );
+        assert_eq!(clips.edits()[0].aspect, AspectRatio::Vertical, "9:16");
     }
 }

@@ -35,6 +35,28 @@ key:
 - `not-found.http` (an interaction Google no longer keeps),
   `download-expired.http`.
 
+Clip edits (#370), written from the documented shapes (aistudio.google.com/docs:
+Gemini Omni Flash, "Edit your own videos" and its limitations; the Files API
+guide and reference, resumable upload; API errors; read on 2026-12-02):
+
+- `files-upload-start.http` (the resumable upload's first answer: the
+  address to send the bytes to, in `x-goog-upload-url`),
+  `files-upload-processing.http` (the upload's last answer: the file, still
+  being processed), `files-get-active.http` and `files-get-failed.http`
+  (`files.get` once processed, or not).
+- `omni-edit-region.http`: the Gemini API's refusal of a request from where
+  it is not offered (400 `FAILED_PRECONDITION`, "User location is not
+  supported"); `omni-edit-failed-region.http`: an edit that ended failed for
+  the region limit on uploaded videos (the message is an example).
+- Synthetic: `files-upload-start-elsewhere.http` (an upload address off
+  Google's host, which the adapter refuses to send the clip to), and
+  `omni-edit-quota-region.http` (a per-minute limit whose words mention a
+  region, as Google's quota messages do, which stays a limit).
+
+The edit submission itself is answered as a new clip's (`omni-submit.http`).
+Re-record these with a real key and an account outside the EEA, Switzerland
+and the UK.
+
 Kept from an earlier shape of the API: `omni-queued.http`. The reference no
 longer lists `queued` among the statuses; the adapter still reads it.
 

@@ -2415,6 +2415,9 @@ pub(crate) mod testing {
     pub(crate) struct FakeClipRequest {
         pub(crate) request: ClipRequest,
         pub(crate) submission: String,
+        /// For a clip edit (#370), what was asked; `request` then holds its
+        /// instruction as the prompt and no image.
+        pub(crate) edit: Option<bardo_domain::ClipEditRequest>,
     }
 
     /// A provider call a test holds open, as one still on its way when the
@@ -2509,9 +2512,29 @@ pub(crate) mod testing {
         /// The provider no longer knows any request: every status answers
         /// that it is lost.
         pub(crate) forgot: std::sync::atomic::AtomicBool,
+        /// Edits clips of up to 15 seconds with either model (#370).
+        pub(crate) editing: std::sync::atomic::AtomicBool,
+        /// The clips handed over to edit.
+        pub(crate) staged_videos: Mutex<Vec<bardo_domain::ClipVideo>>,
     }
 
     impl FakeClips {
+        /// The clip edits submitted, in order.
+        pub(crate) fn edits(&self) -> Vec<bardo_domain::ClipEditRequest> {
+            self.requests
+                .lock()
+                .unwrap()
+                .iter()
+                .filter_map(|sent| sent.edit.clone())
+                .collect()
+        }
+
+        /// Edits clips from now on.
+        pub(crate) fn edit_clips(&self) {
+            self.editing
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+
         pub(crate) fn submissions(&self) -> Vec<ClipRequest> {
             self.requests
                 .lock()
@@ -2670,6 +2693,7 @@ pub(crate) mod testing {
                     requests.push(FakeClipRequest {
                         request: request.clone(),
                         submission: submission.to_owned(),
+                        edit: None,
                     });
                     requests.len() - 1
                 }
@@ -2685,6 +2709,87 @@ pub(crate) mod testing {
 
         fn dedupes_submissions(&self) -> bool {
             !self.no_idempotency
+        }
+
+        fn clip_editing(&self) -> Option<bardo_domain::ClipEditing> {
+            self.editing
+                .load(std::sync::atomic::Ordering::SeqCst)
+                .then(|| bardo_domain::ClipEditing {
+                    models: self.models().into_iter().map(|model| model.id).collect(),
+                    shortest: Duration::from_secs(3),
+                    longest: Duration::from_secs(15),
+                })
+        }
+
+        fn stage_video(
+            &self,
+            key: &ApiKey,
+            video: &bardo_domain::ClipVideo,
+        ) -> Result<bardo_domain::StagedVideo, ProviderFailure> {
+            self.keys.lock().unwrap().push(key.expose().to_owned());
+            if self.clip_editing().is_none() {
+                return Err(bardo_domain::no_clip_edit(self.provider()));
+            }
+            if let Some(failure) = self.stage_failure.lock().unwrap().clone() {
+                return Err(failure);
+            }
+            let mut staged = self.staged_videos.lock().unwrap();
+            staged.push(video.clone());
+            Ok(bardo_domain::StagedVideo(format!(
+                "https://fake/video-{}",
+                staged.len()
+            )))
+        }
+
+        fn submit_edit(
+            &self,
+            key: &ApiKey,
+            request: &bardo_domain::ClipEditRequest,
+            submission: &str,
+        ) -> Result<ClipSubmission, ProviderFailure> {
+            self.keys.lock().unwrap().push(key.expose().to_owned());
+            if self.clip_editing().is_none() {
+                return Err(bardo_domain::no_clip_edit(self.provider()));
+            }
+            if let Some(failure) = self.submit_failure.lock().unwrap().clone() {
+                return Err(failure);
+            }
+            *self.sends.lock().unwrap() += 1;
+            self.pause.pass(ClipCall::Submit);
+            if Self::take(&self.unseen) {
+                return Err(ProviderFailure::new(
+                    bardo_domain::ProviderFailureKind::AnswerLost,
+                    "timed out reading the answer",
+                ));
+            }
+            let mut requests = self.requests.lock().unwrap();
+            requests.push(FakeClipRequest {
+                request: ClipRequest {
+                    model: request.model.clone(),
+                    prompt: request.instruction.clone(),
+                    image: StagedImage(request.video.0.clone()),
+                    first_frame: ClipImage {
+                        bytes: Vec::new(),
+                        format: bardo_domain::ImageFormat::Png,
+                    },
+                    seconds: request.seconds,
+                    aspect: request.aspect,
+                    last: None,
+                },
+                submission: submission.to_owned(),
+                edit: Some(request.clone()),
+            });
+            let index = requests.len() - 1;
+            if Self::take(&self.lost) {
+                return Err(ProviderFailure::new(
+                    bardo_domain::ProviderFailureKind::AnswerLost,
+                    "timed out reading the answer",
+                ));
+            }
+            Ok(ClipSubmission {
+                handle: ClipHandle(format!("req-{index}")),
+                quote: *self.quote.lock().unwrap(),
+            })
         }
 
         fn lists_submissions(&self) -> bool {
