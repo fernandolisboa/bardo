@@ -98,18 +98,19 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     AdRepository, AgentTask, BackupStore, CaptureRepository, ChannelRepository, ChapterRepository,
-    ClipGenerator, ConnectionSecrets, ConsentReceiver, CostRepository, CutSuggestionRepository,
-    DecisionEngine, ExportFiles, ExportRepository, ImageGenerator, InsightsReader, JobRepository,
-    KeyChecker, LayoutId, LocalizationRepository, MarketData, MediaAssetRepository, MusicGenerator,
-    MusicPromptRepository, MusicTrackRepository, NarrationRepository, NetworkAccountRepository,
-    NetworkConnectionRepository, NetworkSignIn, NicheResearchRepository, OwnerAnalytics, Persona,
-    PersonaRepository, ProductRepository, ProfileRepository, ProjectFiles, ProjectRepository,
-    PublicationRepository, RUNNER_ALIVE, Redactor, RenderRepository, RepositoryError, RunnerRole,
-    ScenePlanRepository, ScriptRepository, SecretStore, SpeechAligner, SpeechSynthesizer,
-    SpeechTranscriber, StagingRepository, TemplateRepository, TextGenerator, ThemeRepository,
-    ThumbnailRepository, TimelineRepository, TourProgressRepository, UiLanguage, UiThemePreference,
-    UserProfile, VideoStats, VideoUploader, VoiceChanger, VoiceIsolator, VoiceLibrary,
-    VoicePreviews, VoiceSampleStore, YouTubeDataStore, Zone, running_since,
+    ChatPlacement, ClipGenerator, ConnectionSecrets, ConsentReceiver, CostRepository,
+    CutSuggestionRepository, DecisionEngine, ExportFiles, ExportRepository, ImageGenerator,
+    InsightsReader, JobRepository, KeyChecker, LayoutId, LocalizationRepository, MarketData,
+    MediaAssetRepository, MusicGenerator, MusicPromptRepository, MusicTrackRepository,
+    NarrationRepository, NetworkAccountRepository, NetworkConnectionRepository, NetworkSignIn,
+    NicheResearchRepository, OwnerAnalytics, Persona, PersonaRepository, ProductRepository,
+    ProfileRepository, ProjectFiles, ProjectRepository, PublicationRepository, RUNNER_ALIVE,
+    Redactor, RenderRepository, RepositoryError, RunnerRole, ScenePlanRepository, ScriptRepository,
+    SecretStore, SpeechAligner, SpeechSynthesizer, SpeechTranscriber, StagingRepository,
+    TemplateRepository, TextGenerator, ThemeRepository, ThumbnailRepository, TimelineRepository,
+    TourProgressRepository, UiLanguage, UiThemePreference, UserProfile, VideoStats, VideoUploader,
+    VoiceChanger, VoiceIsolator, VoiceLibrary, VoicePreviews, VoiceSampleStore, YouTubeDataStore,
+    Zone, running_since,
 };
 use bardo_domain::{InstallerRunner, InstallerStore, PlanSignIn, ReleaseFeed, VisionModels};
 use bardo_media::{AudioOutput, MediaEngine};
@@ -1544,6 +1545,28 @@ impl Bardo {
         }
         let updated = UserProfile {
             ui_layout: layout,
+            ..self.profile.clone()
+        };
+        self.profiles.save(&updated)?;
+        self.profile = updated;
+        Ok(())
+    }
+
+    /// Where the scene chat opens (#371), as chosen; a narrow window shows
+    /// it beside the scene whatever the choice
+    /// ([`ChatPlacement::shown`]).
+    pub fn chat_placement(&self) -> ChatPlacement {
+        self.profile.chat_placement
+    }
+
+    /// Changes where the scene chat opens and remembers it. On failure the
+    /// current placement stays.
+    pub fn set_chat_placement(&mut self, placement: ChatPlacement) -> Result<(), AppError> {
+        if placement == self.profile.chat_placement {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            chat_placement: placement,
             ..self.profile.clone()
         };
         self.profiles.save(&updated)?;
@@ -4078,6 +4101,30 @@ mod tests {
 
         assert!(app.set_ui_layout(LayoutId::Studio).is_err());
         assert_eq!(app.ui_layout(), LayoutId::Workspace);
+    }
+
+    #[test]
+    fn the_scene_chat_opens_beside_the_scene_until_moved_and_remembers_it() {
+        let profiles = FakeProfiles::default();
+        let mut app = start(&profiles, None);
+        assert_eq!(app.chat_placement(), ChatPlacement::Beside);
+
+        app.set_chat_placement(ChatPlacement::Bottom).unwrap();
+        assert_eq!(app.chat_placement(), ChatPlacement::Bottom);
+        assert_eq!(
+            start(&profiles, None).chat_placement(),
+            ChatPlacement::Bottom
+        );
+    }
+
+    #[test]
+    fn failed_save_keeps_the_current_chat_placement() {
+        let profiles = FakeProfiles::default();
+        let mut app = start(&profiles, None);
+        profiles.fail_saves.set(true);
+
+        assert!(app.set_chat_placement(ChatPlacement::Floating).is_err());
+        assert_eq!(app.chat_placement(), ChatPlacement::Beside);
     }
 
     #[test]

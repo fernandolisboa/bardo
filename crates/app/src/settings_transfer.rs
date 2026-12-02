@@ -22,12 +22,12 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, AppCredentials, Budget, CaptionHighlight, ChannelDraft, ClipFit, ClipModelRef,
-    ConnectedIdentity, ConnectionStatus, DecisionEngineId, LayoutId, Meter, MetricsSyncOnStart,
-    Money, MotionDefault, Network, NetworkAccount, NetworkAccountDraft, NetworkConnection, Persona,
-    Product, ProductBrief, ProductDraft, ProductKind, ProductOwnership, ProductionMode, Provider,
-    Rate, Resolution, Score, StretchLimit, StyleChoice, ThumbnailLook, TokenSet, Transition,
-    UiLanguage, UiThemePreference, VideoFormat, VoiceFlag,
+    ApiKey, AppCredentials, Budget, CaptionHighlight, ChannelDraft, ChatPlacement, ClipFit,
+    ClipModelRef, ConnectedIdentity, ConnectionStatus, DecisionEngineId, LayoutId, Meter,
+    MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount, NetworkAccountDraft,
+    NetworkConnection, Persona, Product, ProductBrief, ProductDraft, ProductKind, ProductOwnership,
+    ProductionMode, Provider, Rate, Resolution, Score, StretchLimit, StyleChoice, ThumbnailLook,
+    TokenSet, Transition, UiLanguage, UiThemePreference, VideoFormat, VoiceFlag,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};
@@ -376,6 +376,8 @@ struct PreferencesEntry {
     video_summary: Option<bool>,
     #[serde(default)]
     decision_engine: Option<String>,
+    #[serde(default)]
+    chat_placement: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -955,6 +957,7 @@ impl Bardo {
                 update_check: Some(profile.update_check),
                 video_summary: Some(profile.video_summary),
                 decision_engine: Some(profile.decision_engine.code().to_owned()),
+                chat_placement: Some(profile.chat_placement.code().to_owned()),
             });
         }
         if has(SettingsItem::Costs) {
@@ -1387,6 +1390,14 @@ impl Bardo {
         if let Some(shown) = entry.video_summary {
             self.set_video_summary_shown(shown).map_err(failed)?;
         }
+        // A placement this copy does not know keeps the current one.
+        if let Some(placement) = entry
+            .chat_placement
+            .as_deref()
+            .and_then(|code| code.parse::<ChatPlacement>().ok())
+        {
+            self.set_chat_placement(placement).map_err(failed)?;
+        }
         // An engine this copy does not offer keeps the current one.
         if let Some(engine) = entry
             .decision_engine
@@ -1659,6 +1670,7 @@ mod tests {
         app.set_ui_layout(LayoutId::Studio).unwrap();
         app.set_auto_backup(false).unwrap();
         app.set_video_summary_shown(false).unwrap();
+        app.set_chat_placement(ChatPlacement::Floating).unwrap();
         app.set_budget(Provider::Claude, "25").unwrap();
         let persona = app
             .create_persona(PersonaDraft {
@@ -2012,6 +2024,7 @@ mod tests {
         assert_eq!(other.ui_layout(), LayoutId::Studio);
         assert!(!other.profile().auto_backup);
         assert!(!other.video_summary_shown());
+        assert_eq!(other.chat_placement(), ChatPlacement::Floating);
         let budgets = other.cost_book.costs.budgets(owner).unwrap();
         assert_eq!(budgets.len(), 1);
         assert_eq!(budgets[0].monthly, Money::from_cents(2500));

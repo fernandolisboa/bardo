@@ -1,6 +1,6 @@
 use bardo_domain::{
-    DecisionEngineId, LayoutId, MetricsSyncOnStart, PrivacyConsent, ProfileId, ProfileRepository,
-    RepositoryError, Score, UiLanguage, UiThemePreference, UserProfile,
+    ChatPlacement, DecisionEngineId, LayoutId, MetricsSyncOnStart, PrivacyConsent, ProfileId,
+    ProfileRepository, RepositoryError, Score, UiLanguage, UiThemePreference, UserProfile,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -15,7 +15,7 @@ impl ProfileRepository for Database {
                 "SELECT id, ui_language, ui_theme, ui_layout, metrics_sync, cut_suggestion_floor,
                         offer_screen_tours, background_agent, auto_backup, update_check,
                         privacy_version, privacy_accepted_at, decision_engine,
-                        video_summary
+                        video_summary, chat_placement
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -35,6 +35,7 @@ impl ProfileRepository for Database {
                         row.get::<_, Option<i64>>(11)?,
                         row.get::<_, String>(12)?,
                         row.get::<_, bool>(13)?,
+                        row.get::<_, String>(14)?,
                     ))
                 },
             )
@@ -56,6 +57,7 @@ impl ProfileRepository for Database {
             privacy_accepted_at,
             decision_engine,
             video_summary,
+            chat_placement,
         )) = row
         else {
             return Ok(None);
@@ -73,6 +75,7 @@ impl ProfileRepository for Database {
             auto_backup,
             update_check,
             video_summary,
+            chat_placement: ChatPlacement::from_code_or_default(&chat_placement),
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -90,8 +93,8 @@ impl ProfileRepository for Database {
                                            cut_suggestion_floor, offer_screen_tours,
                                            background_agent, auto_backup, update_check,
                                            privacy_version, privacy_accepted_at,
-                                           decision_engine, video_summary)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+                                           decision_engine, video_summary, chat_placement)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -105,7 +108,8 @@ impl ProfileRepository for Database {
                      privacy_version = excluded.privacy_version,
                      privacy_accepted_at = excluded.privacy_accepted_at,
                      decision_engine = excluded.decision_engine,
-                     video_summary = excluded.video_summary",
+                     video_summary = excluded.video_summary,
+                     chat_placement = excluded.chat_placement",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -123,6 +127,7 @@ impl ProfileRepository for Database {
                         .map(|consent| to_unix_millis(consent.accepted_at)),
                     profile.decision_engine.code(),
                     profile.video_summary,
+                    profile.chat_placement.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -212,6 +217,29 @@ mod tests {
         profile.video_summary = false;
         db.save(&profile).unwrap();
         assert_eq!(db.load_default().unwrap(), Some(profile));
+    }
+
+    #[test]
+    fn the_chat_placement_is_saved_and_unknown_values_read_as_beside() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        assert_eq!(
+            db.load_default().unwrap().unwrap().chat_placement,
+            ChatPlacement::Beside
+        );
+
+        profile.chat_placement = ChatPlacement::Floating;
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap(), Some(profile));
+
+        db.conn()
+            .execute("UPDATE user_profile SET chat_placement = 'sidebar'", [])
+            .unwrap();
+        assert_eq!(
+            db.load_default().unwrap().unwrap().chat_placement,
+            ChatPlacement::Beside
+        );
     }
 
     #[test]

@@ -15,16 +15,16 @@ use bardo_domain::VideoLength;
 use bardo_domain::{AdAngleFieldError, AdFramework, BriefFieldError, BriefNotReady};
 use bardo_domain::{
     AnalysisPart, ApiKeyError, AppCredentialsFieldError, AspectRatio, BackdropDirection,
-    CaptionHighlight, CaptionStyle, CaptureProblem, ChannelFieldError, ContentLanguage, Country,
-    DateOrder, Decibels, DecisionEngineId, JobFailureKind, JobKind, JobState, KeyCheckOutcome,
-    LayoutId, LocalTime, LookDescriptionError, LookImageError, MetadataProblem, Meter,
-    MetricsSyncOnStart, Money, MoneyError, Month, MotionKind, MotionStrength,
-    MusicPromptFieldError, Network, NetworkAccountFieldError, NicheSeedError, Outbound,
-    PastedTokenError, PersonaFieldError, PostLinkError, ProductLayout, Provider, RateFieldError,
-    SceneFieldError, ScheduleProblem, Score, ScriptFieldError, Share, ShotPlacement,
-    SignInFailureKind, TakeMode, TemplateKind, TemplateProblem, TemplateVariable, ThemeFamily,
-    ThemeFieldError, ThemeMode, TourId, TransitionKind, UiLanguage, UiTheme, VideoFormat,
-    Visibility, VoiceCategory, VoiceFlag,
+    CaptionHighlight, CaptionStyle, CaptureProblem, ChannelFieldError, ChatPlacement,
+    ContentLanguage, Country, DateOrder, Decibels, DecisionEngineId, JobFailureKind, JobKind,
+    JobState, KeyCheckOutcome, LayoutId, LocalTime, LookDescriptionError, LookImageError,
+    MetadataProblem, Meter, MetricsSyncOnStart, Money, MoneyError, Month, MotionKind,
+    MotionStrength, MusicPromptFieldError, Network, NetworkAccountFieldError, NicheSeedError,
+    Outbound, PastedTokenError, PersonaFieldError, PostLinkError, ProductLayout, Provider,
+    RateFieldError, SceneFieldError, ScheduleProblem, Score, ScriptFieldError, Share,
+    ShotPlacement, SignInFailureKind, TakeMode, TemplateKind, TemplateProblem, TemplateVariable,
+    ThemeFamily, ThemeFieldError, ThemeMode, TourId, TransitionKind, UiLanguage, UiTheme,
+    VideoFormat, Visibility, VoiceCategory, VoiceFlag,
 };
 use bardo_domain::{
     BytePlusField, BytePlusFieldError, ChapterFieldError, ChapterProblem, LookAssetError,
@@ -2305,6 +2305,18 @@ pub enum Text {
     UiLayoutName(LayoutId),
     UiLayoutDescription(LayoutId),
     UiLayoutNotSaved,
+    /// Settings › Appearance: where the scene chat opens (#371).
+    AppearanceChatPlacement,
+    AppearanceChatPlacementHint,
+    ChatPlacementName(ChatPlacement),
+    ChatPlacementDescription(ChatPlacement),
+    ChatPlacementNotSaved,
+    /// The chat's own placement switch, and why a narrow window keeps it
+    /// beside the scene.
+    SceneChatPlacement,
+    SceneChatNarrow,
+    SceneChatResize,
+    SceneChatMove,
     StatusJobs,
     StatusOneJob,
     StatusNoJobs,
@@ -6168,6 +6180,23 @@ impl Text {
                 LayoutId::Studio => "ui_layout.description.studio",
             },
             Text::UiLayoutNotSaved => "ui_layout.not_saved",
+            Text::AppearanceChatPlacement => "appearance.chat_placement.title",
+            Text::AppearanceChatPlacementHint => "appearance.chat_placement.hint",
+            Text::ChatPlacementName(placement) => match placement {
+                ChatPlacement::Beside => "chat_placement.beside",
+                ChatPlacement::Bottom => "chat_placement.bottom",
+                ChatPlacement::Floating => "chat_placement.floating",
+            },
+            Text::ChatPlacementDescription(placement) => match placement {
+                ChatPlacement::Beside => "chat_placement.description.beside",
+                ChatPlacement::Bottom => "chat_placement.description.bottom",
+                ChatPlacement::Floating => "chat_placement.description.floating",
+            },
+            Text::ChatPlacementNotSaved => "chat_placement.not_saved",
+            Text::SceneChatPlacement => "scenes.chat.placement",
+            Text::SceneChatNarrow => "scenes.chat.narrow",
+            Text::SceneChatResize => "scenes.chat.resize",
+            Text::SceneChatMove => "scenes.chat.move",
             Text::StatusJobs => "status.jobs",
             Text::StatusOneJob => "status.one_job",
             Text::StatusNoJobs => "status.no_jobs",
@@ -10093,6 +10122,17 @@ mod tests {
         ]);
         texts.extend(LayoutId::ALL.map(Text::UiLayoutName));
         texts.extend(LayoutId::ALL.map(Text::UiLayoutDescription));
+        texts.extend([
+            Text::AppearanceChatPlacement,
+            Text::AppearanceChatPlacementHint,
+            Text::ChatPlacementNotSaved,
+            Text::SceneChatPlacement,
+            Text::SceneChatNarrow,
+            Text::SceneChatResize,
+            Text::SceneChatMove,
+        ]);
+        texts.extend(ChatPlacement::ALL.map(Text::ChatPlacementName));
+        texts.extend(ChatPlacement::ALL.map(Text::ChatPlacementDescription));
         texts.push(Text::StageScriptMissing);
         texts.push(Text::StageScriptToReview);
         texts.push(Text::StageScriptWords);

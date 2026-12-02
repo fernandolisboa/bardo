@@ -1143,6 +1143,10 @@ clip_used = "Você usou o novo clipe."
 clip_kept = "Você manteve o clipe atual."
 image_kept_no_clip = "Você manteve a imagem atual, então nenhum clipe foi feito."
 image_only = "Você usou a nova imagem, mas o clipe não começou: agora custaria mais do que o mostrado, atingiria um orçamento ou não pôde ser feito. Anime a cena de novo para fazê-lo."
+placement = "Onde o chat aparece"
+narrow = "A janela está pequena, então o chat aparece ao lado da cena. Aumente-a para ver o chat onde você escolheu."
+resize = "Arraste para deixar o chat mais alto ou mais baixo"
+move = "Arraste para mover o chat"
 
 [scenes.chat.option]
 edit_image = "Editar esta imagem"
@@ -2229,6 +2233,21 @@ brief = "Depois de confirmar o briefing"
 [appearance.layout]
 title = "Layout"
 hint = "Onde cada tela coloca suas partes. As telas fazem as mesmas coisas em todo layout; trocar mantém a tela e a seleção em que você está."
+
+[appearance.chat_placement]
+title = "Chat da cena"
+hint = "Onde Ajustar com IA abre o chat da cena. Embaixo e flutuante, o chat acompanha a cena que você escolhe; numa janela pequena ele aparece ao lado da cena."
+
+[chat_placement]
+beside = "Ao lado da cena"
+bottom = "Embaixo"
+floating = "Flutuante"
+not_saved = "Não foi possível salvar onde o chat aparece. Tente de novo."
+
+[chat_placement.description]
+beside = "Nos detalhes da cena, sob a imagem ou o clipe."
+bottom = "Um painel sob as cenas, da largura da tela. Arraste a borda de cima para mudar a altura."
+floating = "Uma caixa ao lado da cena escolhida. Arraste-a para onde quiser."
 
 [ui_layout]
 workspace = "Workspace"
@@ -3803,6 +3822,10 @@ body = "Troca entre um tema claro e um escuro, à sua escolha, quando o Windows 
 [tour.appearance.language]
 title = "Idioma da interface"
 body = "As palavras do próprio Bardo, este guia incluído, em português ou inglês. O que o Claude escreve segue o idioma de cada canal."
+
+[tour.appearance.chat-placement]
+title = "Chat da cena"
+body = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel embaixo ou numa caixa flutuante ao lado da cena. O cabeçalho do chat tem a mesma escolha."
 
 [tour.appearance.tours]
 title = "Tours em telas novas"

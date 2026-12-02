@@ -8,6 +8,7 @@ mod workspace;
 
 use bardo_app::Step;
 use bardo_app::bardo_domain::LayoutId;
+use gpui_kit::component::v_flex;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Div, Global, KeyDownEvent, Stateful, div, px};
 
@@ -50,6 +51,8 @@ const SCREEN_MIN_BESIDE_JOBS: f32 = 640.;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Room {
     pub window: f32,
+    /// The window's height, in logical pixels.
+    pub height: f32,
     pub jobs_open: bool,
 }
 
@@ -60,6 +63,7 @@ impl Default for Room {
     fn default() -> Self {
         Self {
             window: 1260.,
+            height: 780.,
             jobs_open: false,
         }
     }
@@ -136,11 +140,42 @@ pub fn shell(
 }
 
 /// A screen from its parts.
-pub fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
-    match current(cx) {
+pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
+    let dock = parts.dock.take();
+    let overlay = parts.overlay.take();
+    let screen = match current(cx) {
         LayoutId::Workspace => workspace::screen(parts, cx),
         LayoutId::Studio => studio::screen(parts, cx),
+    };
+    if dock.is_none() && overlay.is_none() {
+        return screen;
     }
+    // The screen takes what the dock leaves; the overlay places itself.
+    v_flex()
+        .size_full()
+        .child(v_flex().flex_1().min_h_0().w_full().child(screen))
+        .children(dock)
+        .children(overlay)
+        .into_any_element()
+}
+
+/// The narrowest and the shortest window the scene chat docks at the
+/// bottom or floats in (#371): below them, as in Workspace's rail of
+/// icons, the screen has no room to spare and the chat shows beside the
+/// scene.
+const CHAT_PLACED_FROM: f32 = 960.;
+const CHAT_PLACED_FROM_HEIGHT: f32 = 700.;
+
+/// The window's width, in logical pixels.
+pub fn window_width(cx: &App) -> f32 {
+    room(cx).window
+}
+
+/// Whether the window is too narrow or too short for the scene chat to
+/// dock or float.
+pub fn narrow_for_chat(cx: &App) -> bool {
+    let room = room(cx);
+    room.window < CHAT_PLACED_FROM || room.height < CHAT_PLACED_FROM_HEIGHT
 }
 
 /// `items` taking ↑/↓ and Enter while focused; a click on them focuses
@@ -197,7 +232,11 @@ mod tests {
     use super::*;
 
     fn room(window: f32, jobs_open: bool) -> Room {
-        Room { window, jobs_open }
+        Room {
+            window,
+            height: 780.,
+            jobs_open,
+        }
     }
 
     #[test]

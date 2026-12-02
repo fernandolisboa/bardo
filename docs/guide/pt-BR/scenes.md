@@ -111,14 +111,14 @@ No corte, o cartão aparece da primeira palavra da chamada para ação até 1,5 
 <a id="chat"></a>
 ## Ajustar com IA
 
-**Ajustar com IA**, embaixo da imagem da cena, abre o chat da cena no inspetor. Escreva o que deve mudar, com suas palavras: *deixe a xícara da mesa branca*, *feche os olhos dela*, *luz mais quente*. O Claude olha a imagem e a cena e responde com o que entendeu, no idioma do app:
+**Ajustar com IA**, embaixo da imagem da cena, abre o chat da cena: ao lado da cena no inspetor, ou onde você escolheu em [Configurações › Aparência](settings.md#chat-placement) (um painel embaixo, ou uma caixa flutuante ao lado da cena). Escreva o que deve mudar, com suas palavras: *deixe a xícara da mesa branca*, *feche os olhos dela*, *luz mais quente*. O Claude olha a imagem e a cena e responde com o que entendeu, no idioma do app:
 
 - Quando o pedido é claro, ele propõe **Editar esta imagem**, com o preço da edição e a instrução em inglês que o modelo de imagem recebe. **Aplicar** edita a imagem atual e mantém todo o resto: a imagem vai para o modelo como referência, só com a mudança pedida.
 - Quando não é (qual das duas xícaras?), ele pergunta, e você responde no chat.
 
 Enviar paga só a resposta do Claude, pelo preço em **Enviar**; nada é desenhado até você aplicar uma opção, e passando de um orçamento o Bardo pergunta antes, como em **Desenhar de novo**. A imagem editada espera ao lado da atual como toda [imagem nova](#redraw): **Usar a nova imagem** a substitui e põe a edição no prompt da cena, então desenhar a cena de novo a mantém; **Manter a atual** deixa a cena como estava, e a opção pode ser aplicada de novo. Uma opção proposta para uma imagem que a cena não mostra mais não se aplica: envie o pedido de novo. Enquanto uma imagem nova espera revisão, nenhuma opção se aplica: use-a ou mantenha a atual antes. O preço de **Aplicar** inclui, como o de **Desenhar de novo**, os retratos que a cena ainda não tem e que são desenhados antes.
 
-Na etapa [Clipes](clips.md#chat) o mesmo chat ajusta o clipe da cena: uma edição do próprio clipe, um novo clipe com outro movimento, ou uma edição da imagem e um novo clipe dela. O chat fica com a cena enquanto o plano fica, também depois de [ajustá-lo](#fit) a uma nova narração; planejar as cenas de novo o leva embora. As respostas seguem o [template](templates.md) **Chat da cena**. Uma cena que o Bardo compõe a partir da imagem do próprio produto (a [foto do produto de um anúncio](#ad)) não tem chat: nenhum modelo a altera.
+Na etapa [Clipes](clips.md#chat) o mesmo chat ajusta o clipe da cena: uma edição do próprio clipe, um novo clipe com outro movimento, ou uma edição da imagem e um novo clipe dela. O chat fica com a cena enquanto o plano fica, também depois de [ajustá-lo](#fit) a uma nova narração; planejar as cenas de novo o leva embora. Embaixo e flutuante, o chat acompanha a cena que você escolhe na grade ou na tabela, então sempre fala da cena do inspetor. As respostas seguem o [template](templates.md) **Chat da cena**. Uma cena que o Bardo compõe a partir da imagem do próprio produto (a [foto do produto de um anúncio](#ad)) não tem chat: nenhum modelo a altera.
 
 <a id="cast"></a>
 ## Pessoas que voltam

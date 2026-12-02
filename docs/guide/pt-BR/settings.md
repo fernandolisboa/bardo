@@ -16,7 +16,7 @@ tour: appearance
 - **Chaves de API**: o motor de decisão e uma chave por provedor de IA, guardada no Gerenciador de Credenciais do Windows. Veja [Suas chaves de API](api-keys.md).
 - **Redes**: os apps com que o Bardo entra no YouTube, no Instagram e no TikTok. Veja [Credenciais de app das redes](app-credentials.md).
 - **Publicação**: se os Reels agendados saem com o Bardo fechado. Veja [Publicar com o Bardo fechado](background-agent.md).
-- **Aparência**: o layout, o tema, o idioma da interface e os tours guiados, abaixo.
+- **Aparência**: o layout, o tema, o idioma da interface, onde o chat da cena abre e os tours guiados, abaixo.
 - **Métricas**: quando os números dos seus posts sincronizam sozinhos. Veja [Sincronizar métricas](metrics-sync.md).
 - **Armazenamento**: a pasta base, onde os projetos novos ganham a pasta deles. Veja [Armazenamento](storage.md).
 - **Backup**: o backup do seu trabalho, os backups automáticos semanais e a restauração. Veja [Backup e restauração](backup.md).
@@ -59,6 +59,17 @@ Os temas de terminal desenham tudo numa fonte monoespaçada, com cantos retos. *
 ## Idioma da interface
 
 O idioma da interface define as palavras do próprio Bardo: as telas, as mensagens e este guia. Num perfil novo ele segue o Windows quando o Windows está em português, e fica em inglês nos outros casos. Ele não muda o que o Claude escreve para um canal: isso segue o idioma do próprio canal, definido em [Canais](channels.md#market).
+
+<a id="chat-placement"></a>
+## Chat da cena
+
+Onde **Ajustar com IA** abre o [chat da cena](scenes.md#chat), nas etapas Cenas e Clipes:
+
+- **Ao lado da cena** (o padrão): nos detalhes da cena, sob a imagem ou o clipe, para o que está sendo mudado ficar à vista.
+- **Embaixo**: um painel sob as cenas, da largura da tela, com uma imagem da cena à esquerda. Arraste a borda de cima para deixá-lo mais alto ou mais baixo; **Voltar para a cena** o fecha.
+- **Flutuante**: uma caixa sobre a tela ao lado da cena escolhida, que se move com a sua escolha. Arraste a barra de cima para pô-la onde quiser: aí ela fica ali enquanto você escolhe outras cenas, até você fechá-la.
+
+Embaixo e flutuante, o chat acompanha a cena que você escolhe, então escolher outra cena mostra o chat dela. O cabeçalho do chat tem a mesma escolha, no menu ao lado de **Voltar para a cena**, e qualquer um dos dois lugares salva a escolha no seu perfil. Numa janela pequena (com menos de 960 pixels de largura ou 700 de altura) o painel e a caixa cobririam as cenas, então o chat aparece ao lado da cena e avisa; aumentar a janela o põe de volta onde você escolheu.
 
 <a id="tours"></a>
 ## Tours guiados

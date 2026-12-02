@@ -1143,6 +1143,10 @@ clip_used = "You used the new clip."
 clip_kept = "You kept the current clip."
 image_kept_no_clip = "You kept the current image, so no clip was made."
 image_only = "You used the new image, but its clip did not start: it would now cost more than shown, reach a budget, or could not be made. Animate the scene again to make it."
+placement = "Where the chat shows"
+narrow = "The window is small, so the chat shows beside the scene. Make it bigger to see the chat where you chose."
+resize = "Drag to make the chat taller or shorter"
+move = "Drag to move the chat"
 
 [scenes.chat.option]
 edit_image = "Edit this image"
@@ -2229,6 +2233,21 @@ brief = "After the brief is confirmed"
 [appearance.layout]
 title = "Layout"
 hint = "Where every screen places its parts. The screens do the same things in every layout; switching keeps the screen and the selection you are on."
+
+[appearance.chat_placement]
+title = "Scene chat"
+hint = "Where Adjust with AI opens the scene chat. At the bottom and floating, the chat follows the scene you pick; in a small window it shows beside the scene."
+
+[chat_placement]
+beside = "Beside the scene"
+bottom = "At the bottom"
+floating = "Floating"
+not_saved = "Couldn't save where the chat shows. Try again."
+
+[chat_placement.description]
+beside = "In the scene's details, under its image or clip."
+bottom = "A dock under the scenes, as wide as the screen. Drag its top edge to resize it."
+floating = "A box next to the picked scene. Drag it anywhere."
 
 [ui_layout]
 workspace = "Workspace"
@@ -3803,6 +3822,10 @@ body = "Switches between a light and a dark theme of your choice when Windows sw
 [tour.appearance.language]
 title = "Interface language"
 body = "Bardo's own words, this guide included, in English or Portuguese. What Claude writes follows each channel's language instead."
+
+[tour.appearance.chat-placement]
+title = "Scene chat"
+body = "Where Adjust with AI opens the scene chat: beside the scene, in a dock at the bottom, or in a floating box next to the scene. The chat's header has the same choice."
 
 [tour.appearance.tours]
 title = "Tours on new screens"

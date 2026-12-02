@@ -1052,6 +1052,7 @@ impl Render for Shell {
         layout::set_room(
             layout::Room {
                 window: window.viewport_size().width.into(),
+                height: window.viewport_size().height.into(),
                 jobs_open: self.jobs_open,
             },
             cx,
@@ -1116,6 +1117,7 @@ impl Shell {
     fn render_editor(&self, editor: &Entity<EditorScreen>, window: &Window) -> AnyElement {
         let room = layout::Room {
             window: window.viewport_size().width.into(),
+            height: window.viewport_size().height.into(),
             jobs_open: self.jobs_open,
         };
         let jobs = self.jobs_open.then(|| self.jobs.clone().into_any_element());

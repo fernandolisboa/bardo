@@ -252,9 +252,124 @@ impl FromStr for LayoutId {
     }
 }
 
+/// Where the scene chat opens (CONTEXT.md, "Chat placement"): a profile
+/// setting, like the layout, that moves the chat and never changes what
+/// it does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ChatPlacement {
+    /// In the inspector, under the scene's picture or clip.
+    #[default]
+    Beside,
+    /// A dock under the scenes, as wide as the screen.
+    Bottom,
+    /// A box over the screen next to the picked scene, which follows the
+    /// selection.
+    Floating,
+}
+
+impl ChatPlacement {
+    pub const ALL: [ChatPlacement; 3] = [
+        ChatPlacement::Beside,
+        ChatPlacement::Bottom,
+        ChatPlacement::Floating,
+    ];
+
+    /// Stable code, used in storage and the settings file.
+    pub fn code(self) -> &'static str {
+        match self {
+            ChatPlacement::Beside => "beside",
+            ChatPlacement::Bottom => "bottom",
+            ChatPlacement::Floating => "floating",
+        }
+    }
+
+    /// Reads the stored form; a placement this version does not know (one
+    /// removed later, a hand-edited value) gives the default.
+    pub fn from_code_or_default(code: &str) -> Self {
+        code.parse().unwrap_or_default()
+    }
+
+    /// Where the chat shows in a window that is `narrow` or not: the dock
+    /// and the box need room a narrow window lacks, so there the chat
+    /// stays beside the scene. The choice itself is kept.
+    pub fn shown(self, narrow: bool) -> Self {
+        if narrow { ChatPlacement::Beside } else { self }
+    }
+
+    /// Whether the chat follows the picked scene: the dock and the box do,
+    /// so they always speak of the scene in the inspector. Beside the
+    /// scene, the chat is part of its scene's inspector already.
+    pub fn follows_selection(self) -> bool {
+        self != ChatPlacement::Beside
+    }
+}
+
+impl fmt::Display for ChatPlacement {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown chat placement: {0}")]
+pub struct UnknownChatPlacement(pub String);
+
+impl FromStr for ChatPlacement {
+    type Err = UnknownChatPlacement;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        ChatPlacement::ALL
+            .into_iter()
+            .find(|placement| placement.code() == s)
+            .ok_or_else(|| UnknownChatPlacement(s.to_owned()))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chat_placement_codes_round_trip_and_are_distinct() {
+        for placement in ChatPlacement::ALL {
+            assert_eq!(placement.code().parse(), Ok(placement));
+        }
+        let mut codes: Vec<_> = ChatPlacement::ALL.iter().map(|p| p.code()).collect();
+        codes.sort();
+        codes.dedup();
+        assert_eq!(codes.len(), ChatPlacement::ALL.len());
+    }
+
+    #[test]
+    fn the_chat_opens_beside_the_scene_unless_chosen_otherwise() {
+        assert_eq!(ChatPlacement::default(), ChatPlacement::Beside);
+        for code in ["", "right", "Bottom", "dock", "floating "] {
+            assert_eq!(
+                ChatPlacement::from_code_or_default(code),
+                ChatPlacement::Beside,
+                "{code}"
+            );
+        }
+        assert_eq!(
+            ChatPlacement::from_code_or_default("floating"),
+            ChatPlacement::Floating
+        );
+    }
+
+    #[test]
+    fn a_narrow_window_keeps_the_chat_beside_the_scene() {
+        for placement in ChatPlacement::ALL {
+            assert_eq!(placement.shown(true), ChatPlacement::Beside);
+            assert_eq!(placement.shown(false), placement);
+        }
+    }
+
+    #[test]
+    fn the_dock_and_the_box_follow_the_selection() {
+        assert!(!ChatPlacement::Beside.follows_selection());
+        assert!(ChatPlacement::Bottom.follows_selection());
+        assert!(ChatPlacement::Floating.follows_selection());
+    }
 
     #[test]
     fn theme_codes_round_trip_and_are_distinct() {

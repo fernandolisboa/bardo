@@ -159,8 +159,8 @@ pub use ad_review::{
 };
 pub use agent_task::{AgentTask, AgentTaskError};
 pub use appearance::{
-    LayoutId, ThemeFamily, ThemeMode, UiTheme, UiThemePreference, UnknownLayout, UnknownUiTheme,
-    UnknownUiThemePreference,
+    ChatPlacement, LayoutId, ThemeFamily, ThemeMode, UiTheme, UiThemePreference,
+    UnknownChatPlacement, UnknownLayout, UnknownUiTheme, UnknownUiThemePreference,
 };
 pub use backup::{
     AUTOMATIC_BACKUP_EVERY, AUTOMATIC_BACKUPS_KEPT, BackupError, BackupInfo, BackupOptions,
