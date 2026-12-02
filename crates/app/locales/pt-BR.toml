@@ -1123,6 +1123,9 @@ kept = "Você manteve a imagem atual."
 applied_failed = "Não desenhada:"
 applied_stopped = "A edição foi cancelada."
 ended = "Esta edição terminou sem uma nova imagem esperando revisão."
+clip_failed = "Não feito:"
+clip_stopped = "O clipe foi cancelado."
+clip_ended = "Este clipe terminou sem um novo clipe esperando revisão."
 stale_option = "Propostas para uma imagem ou um clipe anterior. Envie seu pedido de novo para ajustar este."
 reply_failed = "O Claude não respondeu:"
 reply_cancelled = "A resposta foi cancelada. Envie seu pedido de novo ou tente de novo em Tarefas."
@@ -1138,7 +1141,7 @@ clip_review = "O novo clipe espera sua revisão."
 clip_used = "Você usou o novo clipe."
 clip_kept = "Você manteve o clipe atual."
 image_kept_no_clip = "Você manteve a imagem atual, então nenhum clipe foi feito."
-image_only = "Você usou a nova imagem, mas o clipe não começou. Anime a cena de novo para fazê-lo."
+image_only = "Você usou a nova imagem, mas o clipe não começou: agora custaria mais do que o mostrado, atingiria um orçamento ou não pôde ser feito. Anime a cena de novo para fazê-lo."
 
 [scenes.chat.option]
 edit_image = "Editar esta imagem"
@@ -1159,6 +1162,7 @@ missing_key = "Salve uma chave do Claude em Configurações para usar o chat da 
 not_saved = "Não foi possível salvar a mensagem. Tente de novo."
 no_clip = "Anime esta cena primeiro; o chat ajusta o clipe."
 pending_clip = "Um novo clipe espera revisão. Use-o ou mantenha o atual antes."
+product_scene = "Esta cena mostra o produto: edite a imagem no chat da imagem, confira-a com o produto e depois peça um novo clipe."
 
 [scenes.pending]
 title = "Nova imagem para revisar"

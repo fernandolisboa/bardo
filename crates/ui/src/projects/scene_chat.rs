@@ -665,6 +665,14 @@ fn applied_line(
         }
         AppliedState::Kept => (Tone::Info, tr(bardo, Text::SceneChatKept)),
         AppliedState::ImageOnly => (Tone::Warning, tr(bardo, Text::SceneChatImageOnly)),
+        AppliedState::Failed(Some(failure)) if of_clip => (
+            Tone::Danger,
+            failed_line(bardo, Text::SceneChatClipFailed, failure),
+        ),
+        AppliedState::Failed(None) if of_clip => {
+            (Tone::Info, tr(bardo, Text::SceneChatClipStopped))
+        }
+        AppliedState::Ended if of_clip => (Tone::Info, tr(bardo, Text::SceneChatClipEnded)),
         AppliedState::Failed(Some(failure)) => (
             Tone::Danger,
             failed_line(bardo, Text::SceneChatAppliedFailed, failure),

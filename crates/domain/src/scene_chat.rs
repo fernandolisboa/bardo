@@ -15,7 +15,7 @@ use std::time::SystemTime;
 
 use serde_json::{Value, json};
 
-use crate::{GenerationId, JobId, RepositoryError, ScenePlanId};
+use crate::{GenerationId, JobId, Money, RepositoryError, ScenePlanId};
 
 uuid_id!(
     /// Identifies one message of a scene chat.
@@ -131,7 +131,7 @@ pub struct ChatOption {
 impl ChatOption {
     /// Whether it holds the texts its kind sends: an image edit its
     /// instruction and prompt, a new clip its motion prompt.
-    fn is_complete(&self) -> bool {
+    pub fn is_complete(&self) -> bool {
         let filled = |text: &str| !text.trim().is_empty();
         match self.kind {
             ChatOptionKind::EditImage | ChatOptionKind::EditImageThenClip => {
@@ -304,6 +304,10 @@ pub struct Applied {
     /// For *Edit the image, then a new clip*, the clip job started once
     /// the new image was used.
     pub then: Option<JobId>,
+    /// For *Edit the image, then a new clip*, the clip's price the user
+    /// agreed to when applying it; `None` when it had no rate. A clip
+    /// that would cost more by the time the image is used is not started.
+    pub agreed: Option<Money>,
     pub outcome: Option<ChatOutcome>,
 }
 
@@ -494,8 +498,21 @@ impl SceneChatMessage {
                 option,
                 job,
                 then: None,
+                agreed: None,
                 outcome: None,
             });
+        }
+    }
+
+    /// Notes the clip price the user agreed to when applying *Edit the
+    /// image, then a new clip* (`None`: it had no rate).
+    pub fn agree_clip_price(&mut self, price: Option<Money>) {
+        if let ChatEntry::Reply {
+            applied: Some(applied),
+            ..
+        } = &mut self.entry
+        {
+            applied.agreed = price;
         }
     }
 
@@ -586,6 +603,9 @@ impl SceneChatMessage {
                 "job": applied.job.to_string(),
                 "outcome": applied.outcome.map(ChatOutcome::code),
             });
+            if let Some(agreed) = applied.agreed {
+                value["applied"]["agreed_micros"] = json!(agreed.micros());
+            }
             if let Some(then) = applied.then {
                 value["applied"]["then"] = json!(then.to_string());
             }
@@ -636,6 +656,7 @@ impl SceneChatMessage {
                     Some(then) => Some(uuid::Uuid::parse_str(then).ok()?.into()),
                     None => None,
                 },
+                agreed: applied["agreed_micros"].as_u64().map(Money::from_micros),
                 outcome: match &applied["outcome"] {
                     Value::Null => None,
                     outcome => Some(ChatOutcome::from_code(outcome.as_str()?)?),
@@ -871,8 +892,10 @@ mod tests {
         let mut clip = clip_reply(GenerationId::new(), GenerationId::new());
         let job = JobId::new();
         clip.apply(1, job);
+        clip.agree_clip_price(Some(Money::from_cents(60)));
         clip.settle(job, ChatOutcome::Used);
         clip.animating(Some(JobId::new()));
+        assert_eq!(clip.applied().unwrap().agreed, Some(Money::from_cents(60)));
         let stored = SceneChatMessage::entry_from_json(&clip.reply_json().unwrap()).unwrap();
         assert_eq!(stored, clip.entry);
     }

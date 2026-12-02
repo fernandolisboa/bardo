@@ -842,3 +842,55 @@ fn a_clip_option_proposed_for_an_older_clip_no_longer_applies() {
         Err(SceneChatError::Apply(ChatApplyError::OutOfDate))
     ));
 }
+
+#[test]
+fn the_two_step_clip_does_not_start_at_a_higher_price_than_agreed() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = animated_project(&h, &app);
+    let mut answer: serde_json::Value = serde_json::from_str(&clip_answer()).unwrap();
+    answer["options"][2]["motion"] = NEW_MOTION.into();
+    ask_clip(&h, &app, project.id, answer.to_string());
+    let reply = last_reply(&app, project.id);
+    let image_job = app
+        .apply_scene_chat_option(project.id, reply.id, 1, BudgetConsent::Ask)
+        .unwrap();
+    done(&app, image_job);
+    let submitted = h.clips.submissions().len();
+
+    // The clip's rate went up while the new image waited for review.
+    app.save_rate(
+        Provider::Higgsfield,
+        "fake/",
+        bardo_domain::Meter::VideoSeconds,
+        "0.50",
+    )
+    .unwrap();
+    let plan = app.accept_scene_image(project.id, 2).unwrap();
+
+    assert_eq!(h.clips.submissions().len(), submitted, "no clip was sent");
+    assert_eq!(applied(&app, project.id), Some(AppliedState::ImageOnly));
+    // Animating again makes the clip that was asked for.
+    assert_eq!(plan.scenes()[2].motion_prompt().as_str(), NEW_MOTION);
+    let saved = h.db.scene_plan(project.id).unwrap().unwrap();
+    assert_eq!(saved.scenes()[2].motion_prompt().as_str(), NEW_MOTION);
+}
+
+#[test]
+fn an_option_without_the_text_it_sends_is_left_out_of_a_paid_reply() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = animated_project(&h, &app);
+    let mut answer: serde_json::Value = serde_json::from_str(&clip_answer()).unwrap();
+    answer["options"][1]["motion"] = "".into();
+    ask_clip(&h, &app, project.id, answer.to_string());
+
+    let reply = last_reply(&app, project.id);
+    let proposal = reply.proposal().expect("a proposal");
+    let kinds: Vec<_> = proposal
+        .options()
+        .iter()
+        .map(|option| option.kind)
+        .collect();
+    assert_eq!(kinds, [ChatOptionKind::EditImageThenClip]);
+}
