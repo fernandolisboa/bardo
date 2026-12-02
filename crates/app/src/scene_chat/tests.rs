@@ -43,7 +43,7 @@ fn question_answer() -> String {
 fn ask(h: &Harness, app: &Bardo, project: VideoProjectId, text: &str, answer: String) -> JobId {
     h.answer(answer);
     let job = app
-        .send_scene_chat(project, 2, text, BudgetConsent::Ask)
+        .send_scene_chat(project, 2, ChatTarget::Image, text, BudgetConsent::Ask)
         .unwrap();
     done(app, job);
     job
@@ -284,7 +284,13 @@ fn a_scene_without_an_image_takes_no_request() {
         ChatAvailability::NoImage
     );
     assert!(matches!(
-        app.send_scene_chat(project.id, 2, WHITE_CUP, BudgetConsent::Ask),
+        app.send_scene_chat(
+            project.id,
+            2,
+            ChatTarget::Image,
+            WHITE_CUP,
+            BudgetConsent::Ask
+        ),
         Err(SceneChatError::NoImage)
     ));
     assert_eq!(h.text.requests().len(), asked);
@@ -298,12 +304,12 @@ fn an_empty_or_long_request_is_refused_before_anything_is_paid() {
     let asked = h.text.requests().len();
 
     let empty = app
-        .send_scene_chat(project.id, 2, "   ", BudgetConsent::Ask)
+        .send_scene_chat(project.id, 2, ChatTarget::Image, "   ", BudgetConsent::Ask)
         .unwrap_err();
     assert_eq!(empty.message(), Text::SceneChatEmpty);
     let long = "a".repeat(bardo_domain::MAX_CHAT_REQUEST_CHARS + 1);
     let long = app
-        .send_scene_chat(project.id, 2, &long, BudgetConsent::Ask)
+        .send_scene_chat(project.id, 2, ChatTarget::Image, &long, BudgetConsent::Ask)
         .unwrap_err();
     assert_eq!(long.message(), Text::SceneChatTooLong);
     assert_eq!(h.text.requests().len(), asked);
@@ -320,12 +326,24 @@ fn a_reply_on_its_way_holds_the_next_request_and_one_that_arrives_as_it_is_cance
     let asked = h.text.requests().len();
     h.answer(proposal_answer());
     let id = arriving::cancelled(&app, &h.text, || {
-        app.send_scene_chat(project.id, 2, WHITE_CUP, BudgetConsent::Ask)
-            .unwrap()
+        app.send_scene_chat(
+            project.id,
+            2,
+            ChatTarget::Image,
+            WHITE_CUP,
+            BudgetConsent::Ask,
+        )
+        .unwrap()
     });
 
     assert!(matches!(
-        app.send_scene_chat(project.id, 2, "And the walls", BudgetConsent::Ask),
+        app.send_scene_chat(
+            project.id,
+            2,
+            ChatTarget::Image,
+            "And the walls",
+            BudgetConsent::Ask
+        ),
         Err(SceneChatError::Busy)
     ));
     // Another scene's chat is free.
@@ -354,7 +372,13 @@ fn an_unusable_answer_fails_the_reply_and_a_retry_asks_again() {
     let (project, _) = h.drawn_project(&app);
     h.answer("not json".to_owned());
     let job = app
-        .send_scene_chat(project.id, 2, WHITE_CUP, BudgetConsent::Ask)
+        .send_scene_chat(
+            project.id,
+            2,
+            ChatTarget::Image,
+            WHITE_CUP,
+            BudgetConsent::Ask,
+        )
         .unwrap();
     let failed = wait_done(&app, job);
     assert_eq!(failed.state(), JobState::Failed);
@@ -456,4 +480,417 @@ fn a_prompt_the_user_edited_after_the_proposal_is_kept_when_the_edit_is_used() {
 
     assert_eq!(plan.scenes()[2].prompt().as_str(), mine);
     assert_eq!(applied(&app, project.id), Some(AppliedState::Used));
+}
+
+// The clip (#369).
+
+const SLOWER: &str = "Slower camera";
+const NEW_MOTION: &str = "A very slow push in on the console";
+
+/// A drawn project whose scene 2 (the lost signal) has a clip in use,
+/// clips priced at US$0.10 a second.
+fn animated_project(h: &Harness, app: &Bardo) -> (VideoProject, ScenePlan) {
+    let (project, _) = h.drawn_project(app);
+    app.save_rate(
+        Provider::Higgsfield,
+        "fake/",
+        bardo_domain::Meter::VideoSeconds,
+        "0.10",
+    )
+    .unwrap();
+    done(
+        app,
+        app.generate_scene_clip(project.id, 2, BudgetConsent::Ask)
+            .unwrap(),
+    );
+    let plan = app.accept_scene_clip(project.id, 2).unwrap();
+    (project, plan)
+}
+
+/// Claude's answer to a request about the clip: both ways, the new clip
+/// recommended, and an image edit, which a clip request does not offer.
+fn clip_answer() -> String {
+    serde_json::json!({
+        "reply": "I'll slow the camera down and keep the rest.",
+        "kind": "proposal",
+        "options": [
+            {
+                "kind": "edit_image",
+                "instruction": "Make the cup white. Keep everything else the same.",
+                "prompt": "A control room, a white cup",
+                "motion": "",
+            },
+            {
+                "kind": "new_clip",
+                "instruction": "",
+                "prompt": "",
+                "motion": NEW_MOTION,
+            },
+            {
+                "kind": "edit_image_then_clip",
+                "instruction": "Make the cup on the console white. Keep everything else the same.",
+                "prompt": "A control room after the signal is lost, a white cup on the console",
+                "motion": "",
+            },
+        ],
+        "recommended": 1,
+    })
+    .to_string()
+}
+
+fn ask_clip(h: &Harness, app: &Bardo, project: VideoProjectId, answer: String) -> JobId {
+    h.answer(answer);
+    let job = app
+        .send_scene_chat(project, 2, ChatTarget::Clip, SLOWER, BudgetConsent::Ask)
+        .unwrap();
+    done(app, job);
+    job
+}
+
+/// What the costs of `job` add up to.
+fn paid_by(h: &Harness, project: &VideoProject, jobs: &[JobId]) -> bardo_domain::Money {
+    h.db.project_costs(project.id)
+        .unwrap()
+        .into_iter()
+        .filter(|record| record.job.is_some_and(|job| jobs.contains(&job)))
+        .map(|record| record.cost.amount())
+        .fold(bardo_domain::Money::ZERO, |sum, amount| {
+            sum.saturating_add(amount)
+        })
+}
+
+#[test]
+fn a_request_about_the_clip_shows_claude_its_frames_and_motion_and_pays_for_no_clip() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, plan) = animated_project(&h, &app);
+    let clip = plan.scenes()[2].clip().unwrap().clone();
+    let sent = h.clips.submissions().len();
+
+    let view = app.scene_chat(project.id, 2).unwrap();
+    assert_eq!(view.clip_availability, ChatAvailability::Open);
+    assert!(view.takes(ChatTarget::Clip));
+    let seconds = u64::from(clip.seconds);
+    assert_eq!(
+        view.clip_estimate.as_ref().unwrap().total(),
+        bardo_domain::Money::from_cents(seconds * 10),
+        "one clip of the scene's length at its model's rate"
+    );
+    assert_eq!(
+        view.edit_then_clip_estimate.as_ref().unwrap().total(),
+        view.edit_estimate
+            .total()
+            .saturating_add(view.clip_estimate.as_ref().unwrap().total())
+    );
+
+    ask_clip(&h, &app, project.id, clip_answer());
+
+    let request = h.text.requests().last().unwrap().clone();
+    assert_eq!(request.images.len(), 4, "the image and three clip frames");
+    let frames = h.media.frames.lock().unwrap().clone();
+    let at: Vec<Duration> = frames.iter().map(|(_, at, _)| *at).collect();
+    let length = clip.recorded();
+    assert_eq!(
+        at,
+        [
+            Duration::ZERO,
+            length / 2,
+            length - Duration::from_millis(100)
+        ],
+        "first, middle and last"
+    );
+    assert!(frames[0].0.ends_with(&clip.file));
+    assert!(
+        request
+            .prompt
+            .contains(plan.scenes()[2].motion_prompt().as_str())
+    );
+    assert!(request.prompt.contains("`new_clip`"));
+    assert!(request.prompt.contains("`edit_image_then_clip`"));
+    assert!(!request.prompt.contains("`edit_image` ("));
+    assert!(request.prompt.contains("is not a reference shot"));
+    assert_eq!(h.clips.submissions().len(), sent, "no clip made yet");
+
+    let reply = last_reply(&app, project.id);
+    let proposal = reply.proposal().unwrap();
+    let kinds: Vec<_> = proposal
+        .options()
+        .iter()
+        .map(|option| option.kind)
+        .collect();
+    assert_eq!(
+        kinds,
+        [ChatOptionKind::NewClip, ChatOptionKind::EditImageThenClip],
+        "an image edit is no way to change a clip"
+    );
+    assert_eq!(proposal.recommended(), 0, "the new clip, as Claude said");
+    assert_eq!(proposal.clip(), Some(clip.generation.id));
+    assert_eq!(
+        proposal.from_motion(),
+        Some(plan.scenes()[2].motion_prompt().as_str())
+    );
+    assert!(app.scene_chat(project.id, 2).unwrap().lines[1].applies);
+}
+
+#[test]
+fn a_clip_whose_file_is_gone_is_asked_about_with_the_image_only() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, plan) = animated_project(&h, &app);
+    let clip = plan.scenes()[2].clip().unwrap().clone();
+    h.files.remove(project.id, &clip.file).unwrap();
+
+    ask_clip(&h, &app, project.id, clip_answer());
+
+    let request = h.text.requests().last().unwrap().clone();
+    assert_eq!(request.images.len(), 1, "the scene's image only");
+    assert!(h.media.frames.lock().unwrap().is_empty());
+    assert!(last_reply(&app, project.id).proposal().is_some());
+}
+
+#[test]
+fn a_scene_without_a_clip_takes_no_request_about_it() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let view = app.scene_chat(project.id, 2).unwrap();
+    assert_eq!(view.availability, ChatAvailability::Open);
+    assert_eq!(view.clip_availability, ChatAvailability::NoClip);
+    let asked = h.text.requests().len();
+    assert!(matches!(
+        app.send_scene_chat(project.id, 2, ChatTarget::Clip, SLOWER, BudgetConsent::Ask),
+        Err(SceneChatError::NoClip)
+    ));
+    assert_eq!(h.text.requests().len(), asked);
+}
+
+#[test]
+fn a_new_clip_animates_the_same_image_with_the_new_motion_at_the_price_shown() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, plan) = animated_project(&h, &app);
+    let image = plan.scenes()[2].image().unwrap().clone();
+    let motion = plan.scenes()[2].motion_prompt().clone();
+    ask_clip(&h, &app, project.id, clip_answer());
+    let reply = last_reply(&app, project.id);
+    let price = app
+        .scene_chat(project.id, 2)
+        .unwrap()
+        .clip_estimate
+        .unwrap()
+        .total();
+    let drawn = h.images.prompts().len();
+
+    let job = app
+        .apply_scene_chat_option(project.id, reply.id, 0, BudgetConsent::Ask)
+        .unwrap();
+    done(&app, job);
+
+    let sent = h.clips.submissions().last().unwrap().clone();
+    assert_eq!(sent.prompt, NEW_MOTION);
+    assert_eq!(
+        sent.first_frame.bytes,
+        h.files.read(project.id, &image.file).unwrap()
+    );
+    assert_eq!(h.images.prompts().len(), drawn, "nothing drawn");
+    assert_eq!(
+        paid_by(&h, &project, &[job]),
+        price,
+        "the price shown is the price recorded"
+    );
+    let plan = app.scenes(project.id).unwrap().plan.unwrap();
+    assert_eq!(
+        plan.scenes()[2].motion_prompt(),
+        &motion,
+        "the motion prompt waits for the clip's review"
+    );
+    assert_eq!(applied(&app, project.id), Some(AppliedState::ClipReview));
+    assert!(!app.scene_chat(project.id, 2).unwrap().lines[1].applies);
+
+    let plan = app.accept_scene_clip(project.id, 2).unwrap();
+    assert_eq!(plan.scenes()[2].motion_prompt().as_str(), NEW_MOTION);
+    assert_eq!(applied(&app, project.id), Some(AppliedState::Used));
+}
+
+#[test]
+fn keeping_the_current_clip_leaves_the_motion_prompt_and_the_options_open() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, plan) = animated_project(&h, &app);
+    let motion = plan.scenes()[2].motion_prompt().clone();
+    ask_clip(&h, &app, project.id, clip_answer());
+    let reply = last_reply(&app, project.id);
+    done(
+        &app,
+        app.apply_scene_chat_option(project.id, reply.id, 0, BudgetConsent::Ask)
+            .unwrap(),
+    );
+    // While the new clip waits, no option applies.
+    assert!(matches!(
+        app.apply_scene_chat_option(project.id, reply.id, 1, BudgetConsent::Ask),
+        Err(SceneChatError::PendingClip)
+    ));
+
+    let plan = app.reject_scene_clip(project.id, 2).unwrap();
+    assert_eq!(plan.scenes()[2].motion_prompt(), &motion);
+    assert_eq!(applied(&app, project.id), Some(AppliedState::Kept));
+    assert!(app.scene_chat(project.id, 2).unwrap().lines[1].applies);
+}
+
+#[test]
+fn the_two_step_option_never_animates_an_image_the_user_did_not_use() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = animated_project(&h, &app);
+    ask_clip(&h, &app, project.id, clip_answer());
+    let reply = last_reply(&app, project.id);
+    let sent = h.clips.submissions().len();
+
+    let job = app
+        .apply_scene_chat_option(project.id, reply.id, 1, BudgetConsent::Ask)
+        .unwrap();
+    done(&app, job);
+    let edit = h.images.prompts().last().unwrap().clone();
+    assert!(edit.contains("Make the cup on the console white"));
+    assert_eq!(applied(&app, project.id), Some(AppliedState::Review));
+    assert_eq!(
+        h.clips.submissions().len(),
+        sent,
+        "no clip before the image is used"
+    );
+
+    app.reject_scene_image(project.id, 2).unwrap();
+    assert_eq!(applied(&app, project.id), Some(AppliedState::Kept));
+    assert_eq!(
+        h.clips.submissions().len(),
+        sent,
+        "the kept image ends the option"
+    );
+    assert!(
+        app.jobs()
+            .iter()
+            .all(|job| job.kind() != JobKind::SceneClips || !job.state().is_active())
+    );
+}
+
+#[test]
+fn the_two_step_option_animates_the_used_image_at_the_clip_price_shown() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = animated_project(&h, &app);
+    ask_clip(&h, &app, project.id, clip_answer());
+    let reply = last_reply(&app, project.id);
+    let clip_price = app
+        .scene_chat(project.id, 2)
+        .unwrap()
+        .clip_estimate
+        .unwrap()
+        .total();
+
+    let image_job = app
+        .apply_scene_chat_option(project.id, reply.id, 1, BudgetConsent::Ask)
+        .unwrap();
+    done(&app, image_job);
+    let plan = app.accept_scene_image(project.id, 2).unwrap();
+    let used = plan.scenes()[2].image().unwrap().clone();
+    assert_eq!(
+        plan.scenes()[2].prompt().as_str(),
+        "A control room after the signal is lost, a white cup on the console"
+    );
+
+    // Its clip started by itself, from the image just used.
+    let message = last_reply(&app, project.id);
+    let clip_job = message.applied().unwrap().then.expect("the clip job");
+    done(&app, clip_job);
+    let sent = h.clips.submissions().last().unwrap().clone();
+    assert_eq!(
+        sent.first_frame.bytes,
+        h.files.read(project.id, &used.file).unwrap()
+    );
+    assert_eq!(
+        sent.prompt,
+        plan.scenes()[2].motion_prompt().as_str(),
+        "an empty motion keeps the scene's"
+    );
+    assert_eq!(applied(&app, project.id), Some(AppliedState::ClipReview));
+    // The option's price is the edit's and the clip's (the first test);
+    // the clip records what it showed. (The fake image model has no rate
+    // here: an edit's own price is that of *Edit this image*, #368.)
+    assert_eq!(paid_by(&h, &project, &[clip_job]), clip_price);
+
+    app.accept_scene_clip(project.id, 2).unwrap();
+    assert_eq!(applied(&app, project.id), Some(AppliedState::Used));
+}
+
+#[test]
+fn a_clip_option_proposed_for_an_older_clip_no_longer_applies() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = animated_project(&h, &app);
+    ask_clip(&h, &app, project.id, clip_answer());
+    let reply = last_reply(&app, project.id);
+    done(
+        &app,
+        app.generate_scene_clip(project.id, 2, BudgetConsent::Ask)
+            .unwrap(),
+    );
+    app.accept_scene_clip(project.id, 2).unwrap();
+
+    assert!(!app.scene_chat(project.id, 2).unwrap().lines[1].applies);
+    assert!(matches!(
+        app.apply_scene_chat_option(project.id, reply.id, 0, BudgetConsent::Ask),
+        Err(SceneChatError::Apply(ChatApplyError::OutOfDate))
+    ));
+}
+
+#[test]
+fn the_two_step_clip_does_not_start_at_a_higher_price_than_agreed() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = animated_project(&h, &app);
+    let mut answer: serde_json::Value = serde_json::from_str(&clip_answer()).unwrap();
+    answer["options"][2]["motion"] = NEW_MOTION.into();
+    ask_clip(&h, &app, project.id, answer.to_string());
+    let reply = last_reply(&app, project.id);
+    let image_job = app
+        .apply_scene_chat_option(project.id, reply.id, 1, BudgetConsent::Ask)
+        .unwrap();
+    done(&app, image_job);
+    let submitted = h.clips.submissions().len();
+
+    // The clip's rate went up while the new image waited for review.
+    app.save_rate(
+        Provider::Higgsfield,
+        "fake/",
+        bardo_domain::Meter::VideoSeconds,
+        "0.50",
+    )
+    .unwrap();
+    let plan = app.accept_scene_image(project.id, 2).unwrap();
+
+    assert_eq!(h.clips.submissions().len(), submitted, "no clip was sent");
+    assert_eq!(applied(&app, project.id), Some(AppliedState::ImageOnly));
+    // Animating again makes the clip that was asked for.
+    assert_eq!(plan.scenes()[2].motion_prompt().as_str(), NEW_MOTION);
+    let saved = h.db.scene_plan(project.id).unwrap().unwrap();
+    assert_eq!(saved.scenes()[2].motion_prompt().as_str(), NEW_MOTION);
+}
+
+#[test]
+fn an_option_without_the_text_it_sends_is_left_out_of_a_paid_reply() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = animated_project(&h, &app);
+    let mut answer: serde_json::Value = serde_json::from_str(&clip_answer()).unwrap();
+    answer["options"][1]["motion"] = "".into();
+    ask_clip(&h, &app, project.id, answer.to_string());
+
+    let reply = last_reply(&app, project.id);
+    let proposal = reply.proposal().expect("a proposal");
+    let kinds: Vec<_> = proposal
+        .options()
+        .iter()
+        .map(|option| option.kind)
+        .collect();
+    assert_eq!(kinds, [ChatOptionKind::EditImageThenClip]);
 }

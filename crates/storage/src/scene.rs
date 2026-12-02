@@ -1771,6 +1771,7 @@ mod tests {
                 kind: bardo_domain::ChatOptionKind::EditImage,
                 instruction: "Make the cup white.".into(),
                 prompt: "The engineer, a white cup.".into(),
+                motion: String::new(),
             }],
             0,
             image,

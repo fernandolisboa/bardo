@@ -63,9 +63,10 @@ pub enum TemplateKind {
     /// opened by the hook, from the Brief stage's claims only, ending on
     /// the call to action. Every other project's come from `Metadata`.
     AdMetadata,
-    /// Claude's answer to the user's request about a scene's image in its
-    /// scene chat (#368): a question, or a proposal of options, each with
-    /// the English instruction it would send.
+    /// Claude's answer to the user's request about a scene's image or
+    /// clip in its scene chat (#368, #369): a question, or a proposal of
+    /// options, each with the English instruction or motion prompt it
+    /// would send.
     SceneChat,
 }
 

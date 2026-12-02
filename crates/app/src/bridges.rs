@@ -252,6 +252,7 @@ impl BridgePayload {
             provider: self.provider.clone(),
             model: self.model.clone(),
             had: None,
+            motion: None,
         }
     }
 }

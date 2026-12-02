@@ -1,10 +1,12 @@
-//! The scene chat on the Scenes stage (#368, ADR-0049): beside the picked
-//! scene's image, the user writes what should change, Claude answers with
-//! what it understood and the options with their prices, and applying one
-//! starts the edit, whose image waits for review like every new image.
+//! The scene chat on the Scenes and Clips stages (#368, #369, ADR-0049):
+//! beside the picked scene's image or clip, the user writes what should
+//! change, Claude answers with what it understood and the options with
+//! their prices, and applying one starts the edit or the new clip, which
+//! waits for review like every new image and clip.
 
 use bardo_app::bardo_domain::{
-    ChatOptionKind, JobFailure, SceneChatMessageId, ScenePlanId, VideoProjectId,
+    Applied, ChatOptionKind, ChatTarget, JobFailure, SceneChatMessageId, ScenePlanId,
+    VideoProjectId,
 };
 use bardo_app::{
     AppliedState, BudgetConsent, ChatAvailability, ChatLine, Control, SceneChatView, SceneError,
@@ -36,6 +38,8 @@ pub(super) enum ChatAsk {
 pub(super) struct SceneChat {
     /// The scene whose chat is open: its plan and position.
     open: Option<(ScenePlanId, usize)>,
+    /// What the next request is about: the image, or the clip (#369).
+    target: ChatTarget,
     view: Option<SceneChatView>,
     /// The request being typed; made again on each open, so its
     /// placeholder is in the language of the moment.
@@ -49,6 +53,7 @@ impl SceneChat {
     pub(super) fn new() -> Self {
         Self {
             open: None,
+            target: ChatTarget::Image,
             view: None,
             input: None,
             error: None,
@@ -92,7 +97,13 @@ impl ProjectsScreen {
         }
     }
 
-    fn open_scene_chat(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+    fn open_scene_chat(
+        &mut self,
+        index: usize,
+        target: ChatTarget,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some((id, plan)) = self.project.zip(
             self.scenes
                 .as_ref()
@@ -103,17 +114,38 @@ impl ProjectsScreen {
         };
         self.scene_chat.reset();
         self.scene_chat.open = Some((plan, index));
+        self.set_chat_target(target, window, cx);
+        self.load_scene_chat(id, cx);
+        cx.notify();
+    }
+
+    /// Points the open chat's next request at `target`; what is typed
+    /// stays, under the target's placeholder.
+    fn set_chat_target(&mut self, target: ChatTarget, window: &mut Window, cx: &mut Context<Self>) {
+        self.scene_chat.target = target;
+        self.scene_chat.error = None;
+        self.scene_chat.ask = None;
+        let typed = self
+            .scene_chat
+            .input
+            .as_ref()
+            .map(|input| input.read(cx).value().to_string())
+            .unwrap_or_default();
         let placeholder = self
             .bardo
             .read(cx)
-            .text(Text::SceneChatPlaceholder)
+            .text(match target {
+                ChatTarget::Image => Text::SceneChatPlaceholder,
+                ChatTarget::Clip => Text::SceneChatPlaceholderClip,
+            })
             .to_string();
         self.scene_chat.input = Some(cx.new(|cx| {
-            TextareaState::new(window, cx)
+            let mut input = TextareaState::new(window, cx)
                 .auto_grow(2, 6)
-                .placeholder(placeholder)
+                .placeholder(placeholder);
+            input.set_value(typed, window, cx);
+            input
         }));
-        self.load_scene_chat(id, cx);
         cx.notify();
     }
 
@@ -144,7 +176,7 @@ impl ProjectsScreen {
                     .as_ref()
                     .map(|input| input.read(cx).value().to_string())
                     .unwrap_or_default();
-                bardo.send_scene_chat(id, index, &text, consent)
+                bardo.send_scene_chat(id, index, self.scene_chat.target, &text, consent)
             }
             ChatAsk::Apply(message, option) => {
                 bardo.apply_scene_chat_option(id, *message, *option, consent)
@@ -176,12 +208,14 @@ impl ProjectsScreen {
     }
 
     /// The chat part of scene `index`'s inspector: the button that opens
-    /// it, or the open chat. `None` for a scene without an image and no
-    /// chat open.
+    /// it on `target` (the stage's: the image on Scenes, the clip on
+    /// Clips), or the open chat, whichever stage opened it. `None` while
+    /// `can_open` is false (no image, or no clip) and no chat is open.
     pub(super) fn render_scene_chat(
         &self,
         index: usize,
-        has_image: bool,
+        target: ChatTarget,
+        can_open: bool,
         editing: bool,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
@@ -193,7 +227,7 @@ impl ProjectsScreen {
         if !self.scene_chat.is_open(plan, index) {
             let bardo = self.bardo.read(cx);
             // The prompt being typed would be written over by an edit.
-            return (has_image && !editing).then(|| {
+            return (can_open && !editing).then(|| {
                 kit::anchor(
                     TourAnchor::Control(Control::SceneChat),
                     h_flex().child(
@@ -202,13 +236,14 @@ impl ProjectsScreen {
                             .small()
                             .label(tr(bardo, Text::SceneChatOpen))
                             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.open_scene_chat(index, window, cx)
+                                this.open_scene_chat(index, target, window, cx)
                             })),
                     ),
                 )
                 .into_any_element()
             });
         }
+        let target = self.scene_chat.target;
         // An option is not applied while the scenes are at work, the chat
         // takes nothing (an out-of-date plan) or the prompt is being typed.
         let blocked = editing
@@ -231,6 +266,42 @@ impl ProjectsScreen {
         let theme = cx.theme();
         let view = self.scene_chat.view.as_ref();
         let template = view.map_or(1, |view| view.template);
+        let title = match target {
+            ChatTarget::Image => Text::SceneChatTitle,
+            ChatTarget::Clip => Text::SceneChatTitleClip,
+        };
+        // The target switch: the clip only once the scene has one.
+        let has_clip = view.is_some_and(|view| {
+            view.clip_availability != ChatAvailability::NoClip
+                && view.clip_availability != ChatAvailability::NoImage
+        });
+        let switch = (has_clip || target == ChatTarget::Clip).then(|| {
+            let tab = |which: ChatTarget, id: &'static str, label: Text| {
+                let picked = which == target;
+                Button::new((id, index))
+                    .xsmall()
+                    .when(picked, |button| button.primary())
+                    .when(!picked, |button| button.ghost())
+                    .label(tr(bardo, label))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        if this.scene_chat.target != which {
+                            this.set_chat_target(which, window, cx);
+                        }
+                    }))
+            };
+            h_flex()
+                .gap_1()
+                .child(tab(
+                    ChatTarget::Image,
+                    "scene-chat-image",
+                    Text::SceneChatTargetImage,
+                ))
+                .child(tab(
+                    ChatTarget::Clip,
+                    "scene-chat-clip",
+                    Text::SceneChatTargetClip,
+                ))
+        });
         let header = h_flex()
             .gap_2()
             .items_center()
@@ -239,7 +310,7 @@ impl ProjectsScreen {
                 div()
                     .text_sm()
                     .font_weight(gpui_kit::FontWeight::MEDIUM)
-                    .child(tr(bardo, Text::SceneChatTitle)),
+                    .child(tr(bardo, title)),
             )
             .child(guide::info(
                 bardo,
@@ -247,7 +318,10 @@ impl ProjectsScreen {
                 SharedString::from(
                     bardo.text_with(Text::SceneChatHint, &[("n", &template.to_string())]),
                 ),
-                guide::refs::SCENES_CHAT,
+                match target {
+                    ChatTarget::Image => guide::refs::SCENES_CHAT,
+                    ChatTarget::Clip => guide::refs::CLIPS_CHAT,
+                },
             ))
             .child(div().flex_1())
             .child(
@@ -257,6 +331,7 @@ impl ProjectsScreen {
                     .label(tr(bardo, Text::SceneChatClose))
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_scene_chat(cx))),
             );
+        let header = v_flex().gap_1().child(header).children(switch);
 
         let answering = view.is_some_and(SceneChatView::is_answering);
         let lines = if lines.is_empty() {
@@ -264,7 +339,13 @@ impl ProjectsScreen {
                 div()
                     .text_xs()
                     .text_color(theme.muted_foreground)
-                    .child(tr(bardo, Text::SceneChatNoMessages))
+                    .child(tr(
+                        bardo,
+                        match target {
+                            ChatTarget::Image => Text::SceneChatNoMessages,
+                            ChatTarget::Clip => Text::SceneChatNoMessagesClip,
+                        },
+                    ))
                     .into_any_element(),
             ]
         } else {
@@ -297,10 +378,14 @@ impl ProjectsScreen {
                 .text_xs()
                 .into_any_element()
         });
-        let availability = view.map_or(ChatAvailability::Open, |view| view.availability);
+        let availability = view.map_or(ChatAvailability::Open, |view| match target {
+            ChatTarget::Image => view.availability,
+            ChatTarget::Clip => view.clip_availability,
+        });
         let closed_note = match availability {
             ChatAvailability::Open => None,
             ChatAvailability::NoImage => Some(Text::SceneChatNoImage),
+            ChatAvailability::NoClip => Some(Text::SceneChatNoClip),
             ChatAvailability::Composed => Some(Text::SceneChatComposed),
             ChatAvailability::OutOfDate => Some(SceneError::PlanOutOfDate.message()),
         }
@@ -429,7 +514,6 @@ impl ProjectsScreen {
             )
             .child(SharedString::from(message.text.clone()));
         let options = message.proposal().map(|proposal| {
-            let price = bardo.money(view.edit_estimate.total());
             let applied = message.applied();
             v_flex()
                 .gap_1()
@@ -441,7 +525,27 @@ impl ProjectsScreen {
                         .map(|(option, choice)| {
                             let name = match choice.kind {
                                 ChatOptionKind::EditImage => Text::SceneChatOptionEditImage,
+                                ChatOptionKind::NewClip => Text::SceneChatOptionNewClip,
+                                ChatOptionKind::EditImageThenClip => {
+                                    Text::SceneChatOptionEditThenClip
+                                }
                             };
+                            let price = view
+                                .option_estimate(choice.kind)
+                                .map(|estimate| bardo.money(estimate.total()));
+                            let label = match &price {
+                                Some(price) => {
+                                    bardo.text_with(Text::SceneChatApply, &[("price", price)])
+                                }
+                                None => bardo.text(Text::SceneChatApplyUnpriced).to_string(),
+                            };
+                            // What it sends: the image edit's instruction,
+                            // else the new clip's motion.
+                            let sent = match choice.kind {
+                                ChatOptionKind::NewClip => choice.motion.clone(),
+                                _ => choice.instruction.clone(),
+                            };
+                            let two_step = choice.kind == ChatOptionKind::EditImageThenClip;
                             let recommended = option == proposal.recommended();
                             let chosen = applied.as_ref().is_some_and(|a| a.option == option);
                             let id = message.id;
@@ -472,24 +576,29 @@ impl ProjectsScreen {
                                     div()
                                         .text_xs()
                                         .text_color(theme.muted_foreground)
-                                        .child(SharedString::from(choice.instruction.clone())),
+                                        .child(SharedString::from(sent)),
                                 )
+                                .when(two_step, |column| {
+                                    column.child(
+                                        div()
+                                            .text_xs()
+                                            .text_color(theme.muted_foreground)
+                                            .child(tr(bardo, Text::SceneChatTwoStepNote)),
+                                    )
+                                })
                                 .child(
                                     h_flex().child(
                                         self.paid(
                                             Button::new(("apply-scene-chat", n * 10 + option))
-                                                .disabled(!line.applies || blocked),
+                                                .disabled(
+                                                    !line.applies || blocked || price.is_none(),
+                                                ),
                                             cx,
                                         )
                                         .when(recommended, |button| button.primary())
                                         .when(!recommended, |button| button.outline())
                                         .xsmall()
-                                        .label(SharedString::from(
-                                            bardo.text_with(
-                                                Text::SceneChatApply,
-                                                &[("price", &price)],
-                                            ),
-                                        ))
+                                        .label(SharedString::from(label))
                                         .on_click(
                                             cx.listener(move |this, _: &ClickEvent, window, cx| {
                                                 this.run_scene_chat(
@@ -503,11 +612,11 @@ impl ProjectsScreen {
                                     ),
                                 )
                                 .when(chosen, |column| {
-                                    column.children(
-                                        line.applied
-                                            .as_ref()
-                                            .map(|state| applied_line(bardo, state, cx)),
-                                    )
+                                    column.children(line.applied.as_ref().zip(applied).map(
+                                        |(state, applied)| {
+                                            applied_line(bardo, state, choice.kind, applied, cx)
+                                        },
+                                    ))
                                 })
                         }),
                 )
@@ -532,13 +641,38 @@ impl ProjectsScreen {
     }
 }
 
-/// Where an applied option stands, as a short line.
-fn applied_line(bardo: &bardo_app::Bardo, state: &AppliedState, cx: &App) -> AnyElement {
+/// Where an applied option of `kind` stands, as a short line.
+fn applied_line(
+    bardo: &bardo_app::Bardo,
+    state: &AppliedState,
+    kind: ChatOptionKind,
+    applied: Applied,
+    cx: &App,
+) -> AnyElement {
+    // Whether the review that ended was of a clip: a new clip's, or the
+    // two-step option's once its clip was made.
+    let of_clip = kind == ChatOptionKind::NewClip || applied.then.is_some();
     let (tone, text): (Tone, SharedString) = match state {
         AppliedState::Working => (Tone::Info, tr(bardo, Text::SceneChatWorking)),
         AppliedState::Review => (Tone::Warning, tr(bardo, Text::SceneChatReview)),
+        AppliedState::Animating => (Tone::Info, tr(bardo, Text::SceneChatAnimating)),
+        AppliedState::ClipReview => (Tone::Warning, tr(bardo, Text::SceneChatClipReview)),
+        AppliedState::Used if of_clip => (Tone::Success, tr(bardo, Text::SceneChatClipUsed)),
         AppliedState::Used => (Tone::Success, tr(bardo, Text::SceneChatUsed)),
+        AppliedState::Kept if of_clip => (Tone::Info, tr(bardo, Text::SceneChatClipKept)),
+        AppliedState::Kept if kind.makes_clip() => {
+            (Tone::Info, tr(bardo, Text::SceneChatImageKeptNoClip))
+        }
         AppliedState::Kept => (Tone::Info, tr(bardo, Text::SceneChatKept)),
+        AppliedState::ImageOnly => (Tone::Warning, tr(bardo, Text::SceneChatImageOnly)),
+        AppliedState::Failed(Some(failure)) if of_clip => (
+            Tone::Danger,
+            failed_line(bardo, Text::SceneChatClipFailed, failure),
+        ),
+        AppliedState::Failed(None) if of_clip => {
+            (Tone::Info, tr(bardo, Text::SceneChatClipStopped))
+        }
+        AppliedState::Ended if of_clip => (Tone::Info, tr(bardo, Text::SceneChatClipEnded)),
         AppliedState::Failed(Some(failure)) => (
             Tone::Danger,
             failed_line(bardo, Text::SceneChatAppliedFailed, failure),

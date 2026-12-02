@@ -430,7 +430,7 @@ pub use scene::{
 pub use scene_chat::{
     Applied, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatEntry, ChatOption, ChatOptionKind,
     ChatOutcome, ChatReply, ChatRequestError, ChatTarget, MAX_CHAT_REQUEST_CHARS, Proposal,
-    ProposalError, SceneChatMessage, SceneChatMessageId, SceneChatRepository,
+    ProposalError, SceneChatMessage, SceneChatMessageId, SceneChatRepository, Settled,
 };
 pub use scene_kind::{ComposedShot, KindChange, ProductPictures, SceneKind, SceneKindError};
 pub use scene_plan_size::ScenePlanSize;

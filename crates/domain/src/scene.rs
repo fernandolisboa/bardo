@@ -1273,7 +1273,13 @@ impl Scene {
     /// product in use, first that the product stays as it is (first, so a
     /// provider that keeps only the start of a long prompt keeps it).
     pub fn clip_prompt(&self) -> String {
-        let motion = self.motion_prompt().as_str();
+        self.clip_prompt_with(self.motion_prompt().as_str())
+    }
+
+    /// What its clip is asked to do when moved by `motion` instead of its
+    /// motion prompt (a scene chat's new clip, #369), with the product
+    /// rule first as [`Scene::clip_prompt`] puts it.
+    pub fn clip_prompt_with(&self, motion: &str) -> String {
         match self.shows_product_in_use() {
             true => format!("{PRODUCT_MOTION_RULE} {}", motion.trim_start()),
             false => motion.to_owned(),
