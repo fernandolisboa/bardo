@@ -1106,7 +1106,7 @@ image_record = "{model} · {tokens} tokens · image prompt template version {n}"
 open = "Adjust with AI"
 close = "Back to the scene"
 title = "Adjust the image"
-hint = "Write what should change, in your own words. Claude answers with what it understood and what applying it costs; nothing is drawn until you apply it. Replies use scene chat template version {n}."
+hint = "Write what should change, in your own words. Claude answers with what it understood and what applying it costs; nothing is drawn or animated until you apply it. Replies use scene chat template version {n}."
 placeholder = "e.g. make the cup on the table white"
 send = "Send · {price}"
 answering = "Claude is looking at the scene…"
@@ -1122,12 +1122,27 @@ kept = "You kept the current image."
 applied_failed = "Not drawn:"
 applied_stopped = "The edit was cancelled."
 ended = "This edit ended without a new image waiting for review."
-stale_option = "Proposed for an earlier image. Send your request again to adjust this one."
+stale_option = "Proposed for an earlier image or clip. Send your request again to adjust this one."
 reply_failed = "Claude did not answer:"
 reply_cancelled = "The reply was cancelled. Send your request again, or retry it in Jobs."
+target_image = "Image"
+target_clip = "Clip"
+title_clip = "Adjust the clip"
+placeholder_clip = "e.g. slower camera, she turns to the window"
+empty_clip = "No messages yet. Ask for a change to this clip."
+two_step_note = "The new image waits for your review first; its clip starts once you use it, at the price shown."
+apply_unpriced = "Apply"
+animating = "Making the new clip…"
+clip_review = "The new clip waits for your review."
+clip_used = "You used the new clip."
+clip_kept = "You kept the current clip."
+image_kept_no_clip = "You kept the current image, so no clip was made."
+image_only = "You used the new image, but its clip did not start. Animate the scene again to make it."
 
 [scenes.chat.option]
 edit_image = "Edit this image"
+new_clip = "New clip"
+edit_image_then_clip = "Edit the image, then a new clip"
 
 [scenes.chat.error]
 empty = "Write what should change."
@@ -1136,11 +1151,13 @@ busy = "Claude is still answering about this scene, or a cancelled reply is stil
 no_image = "Draw this scene's image first; the chat adjusts it."
 pending = "A new image waits for review. Use it or keep the current one first."
 composed = "This scene's picture is composed by Bardo and never goes to a model."
-out_of_date = "The scene's image changed since this was proposed. Send your request again."
-already_used = "You already used the image this reply made."
+out_of_date = "The scene's image or clip changed since this was proposed. Send your request again."
+already_used = "You already used what this reply made."
 no_option = "That option is gone; the scenes may have been planned again."
 missing_key = "Save a Claude key under Settings to use the scene chat."
 not_saved = "Could not save the message. Try again."
+no_clip = "Animate this scene first; the chat adjusts its clip."
+pending_clip = "A new clip waits for review. Use it or keep the current one first."
 
 [scenes.pending]
 title = "New image to review"
@@ -3280,6 +3297,10 @@ body = "Each scene uses the channel's video model unless you pick another one fo
 [tour.clips.review]
 title = "Review a new clip"
 body = "A new clip waits beside the current one; play it before you use it. A scene without a clip keeps its still image, and Use the still image goes back to it. In an ad, a scene of the product in use is animated once you checked its picture, and its clip plays in the cut once you checked that the product stays the same."
+
+[tour.clips.chat]
+title = "Adjust the clip with AI"
+body = "Write what should change in the clip, in your own words. Claude answers with a new clip from the same image, moved differently, or an edit of the image first and a new clip from it once you use it, each with its price; nothing is made until you apply one."
 
 [tour.clips.cost]
 title = "What a clip costs"

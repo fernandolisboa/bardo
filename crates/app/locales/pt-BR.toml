@@ -1106,7 +1106,7 @@ image_record = "{model} · {tokens} tokens · versão {n} do template de prompts
 open = "Ajustar com IA"
 close = "Voltar para a cena"
 title = "Ajustar a imagem"
-hint = "Escreva o que deve mudar, com suas palavras. O Claude responde com o que entendeu e quanto custa aplicar; nada é desenhado até você aplicar. As respostas usam a versão {n} do template de chat da cena."
+hint = "Escreva o que deve mudar, com suas palavras. O Claude responde com o que entendeu e quanto custa aplicar; nada é desenhado nem animado até você aplicar. As respostas usam a versão {n} do template de chat da cena."
 placeholder = "ex.: deixe a xícara da mesa branca"
 send = "Enviar · {price}"
 answering = "O Claude está olhando a cena…"
@@ -1122,12 +1122,27 @@ kept = "Você manteve a imagem atual."
 applied_failed = "Não desenhada:"
 applied_stopped = "A edição foi cancelada."
 ended = "Esta edição terminou sem uma nova imagem esperando revisão."
-stale_option = "Propostas para uma imagem anterior. Envie seu pedido de novo para ajustar esta."
+stale_option = "Propostas para uma imagem ou um clipe anterior. Envie seu pedido de novo para ajustar este."
 reply_failed = "O Claude não respondeu:"
 reply_cancelled = "A resposta foi cancelada. Envie seu pedido de novo ou tente de novo em Tarefas."
+target_image = "Imagem"
+target_clip = "Clipe"
+title_clip = "Ajustar o clipe"
+placeholder_clip = "ex.: câmera mais lenta, ela vira para a janela"
+empty_clip = "Nenhuma mensagem ainda. Peça uma mudança neste clipe."
+two_step_note = "A nova imagem espera sua revisão primeiro; o clipe começa quando você a usar, pelo preço mostrado."
+apply_unpriced = "Aplicar"
+animating = "Fazendo o novo clipe…"
+clip_review = "O novo clipe espera sua revisão."
+clip_used = "Você usou o novo clipe."
+clip_kept = "Você manteve o clipe atual."
+image_kept_no_clip = "Você manteve a imagem atual, então nenhum clipe foi feito."
+image_only = "Você usou a nova imagem, mas o clipe não começou. Anime a cena de novo para fazê-lo."
 
 [scenes.chat.option]
 edit_image = "Editar esta imagem"
+new_clip = "Novo clipe"
+edit_image_then_clip = "Editar a imagem, depois um novo clipe"
 
 [scenes.chat.error]
 empty = "Escreva o que deve mudar."
@@ -1136,11 +1151,13 @@ busy = "O Claude ainda está respondendo sobre esta cena, ou uma resposta cancel
 no_image = "Desenhe a imagem desta cena primeiro; o chat ajusta essa imagem."
 pending = "Uma nova imagem espera revisão. Use-a ou mantenha a atual antes."
 composed = "A imagem desta cena é composta pelo Bardo e nunca vai para um modelo."
-out_of_date = "A imagem da cena mudou desde esta proposta. Envie seu pedido de novo."
-already_used = "Você já usou a imagem que esta resposta fez."
+out_of_date = "A imagem ou o clipe da cena mudou desde esta proposta. Envie seu pedido de novo."
+already_used = "Você já usou o que esta resposta fez."
 no_option = "Essa opção não existe mais; as cenas podem ter sido planejadas de novo."
 missing_key = "Salve uma chave do Claude em Configurações para usar o chat da cena."
 not_saved = "Não foi possível salvar a mensagem. Tente de novo."
+no_clip = "Anime esta cena primeiro; o chat ajusta o clipe."
+pending_clip = "Um novo clipe espera revisão. Use-o ou mantenha o atual antes."
 
 [scenes.pending]
 title = "Nova imagem para revisar"
@@ -3280,6 +3297,10 @@ body = "Cada cena usa o modelo de vídeo do canal, a menos que você escolha out
 [tour.clips.review]
 title = "Revise um novo clipe"
 body = "Um novo clipe espera ao lado do atual; reproduza-o antes de usar. Uma cena sem clipe fica com a imagem parada, e Usar a imagem parada volta para ela. Num anúncio, uma cena do produto em uso é animada depois que você confere a imagem dela, e o clipe entra no corte depois que você confere que o produto continua igual."
+
+[tour.clips.chat]
+title = "Ajuste o clipe com IA"
+body = "Escreva o que deve mudar no clipe, com suas palavras. O Claude responde com um novo clipe da mesma imagem, com outro movimento, ou uma edição da imagem primeiro e um novo clipe dela quando você a usar, cada um com seu preço; nada é feito até você aplicar um."
 
 [tour.clips.cost]
 title = "Quanto custa um clipe"

@@ -60,28 +60,54 @@ impl ChatTarget {
 pub enum ChatOptionKind {
     /// A new image drawn from the scene's current one and the instruction.
     EditImage,
+    /// A new clip from the scene's current image, moved by a rewritten
+    /// motion prompt (#369).
+    NewClip,
+    /// An image edit, reviewed first; once the new image is used, a new
+    /// clip from it (#369).
+    EditImageThenClip,
 }
 
 impl ChatOptionKind {
+    /// Every option, in the order the chat lists the ways of a target.
+    pub const ALL: [ChatOptionKind; 3] = [
+        ChatOptionKind::EditImage,
+        ChatOptionKind::NewClip,
+        ChatOptionKind::EditImageThenClip,
+    ];
+
     /// Stable name stored with the reply.
     pub fn code(self) -> &'static str {
         match self {
             ChatOptionKind::EditImage => "edit_image",
+            ChatOptionKind::NewClip => "new_clip",
+            ChatOptionKind::EditImageThenClip => "edit_image_then_clip",
         }
     }
 
     pub fn from_code(code: &str) -> Option<Self> {
-        match code {
-            "edit_image" => Some(ChatOptionKind::EditImage),
-            _ => None,
-        }
+        Self::ALL.into_iter().find(|kind| kind.code() == code)
     }
 
     /// What the option changes.
     pub fn target(self) -> ChatTarget {
         match self {
             ChatOptionKind::EditImage => ChatTarget::Image,
+            ChatOptionKind::NewClip | ChatOptionKind::EditImageThenClip => ChatTarget::Clip,
         }
+    }
+
+    /// Whether it edits the scene's image (first).
+    pub fn edits_image(self) -> bool {
+        matches!(
+            self,
+            ChatOptionKind::EditImage | ChatOptionKind::EditImageThenClip
+        )
+    }
+
+    /// Whether it ends in a new clip.
+    pub fn makes_clip(self) -> bool {
+        self.target() == ChatTarget::Clip
     }
 }
 
@@ -89,11 +115,36 @@ impl ChatOptionKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatOption {
     pub kind: ChatOptionKind,
-    /// What to change, for the image model.
+    /// What to change, for the image model; empty for an option that
+    /// draws nothing.
     pub instruction: String,
     /// The scene's image prompt with the change written in, which becomes
-    /// the scene's prompt when the new image is used.
+    /// the scene's prompt when the new image is used; empty for an option
+    /// that draws nothing.
     pub prompt: String,
+    /// The scene's motion prompt rewritten for its new clip, which becomes
+    /// the scene's motion prompt when the clip is used; empty when the
+    /// option keeps the scene's own (or makes no clip).
+    pub motion: String,
+}
+
+impl ChatOption {
+    /// Whether it holds the texts its kind sends: an image edit its
+    /// instruction and prompt, a new clip its motion prompt.
+    fn is_complete(&self) -> bool {
+        let filled = |text: &str| !text.trim().is_empty();
+        match self.kind {
+            ChatOptionKind::EditImage | ChatOptionKind::EditImageThenClip => {
+                filled(&self.instruction) && filled(&self.prompt)
+            }
+            ChatOptionKind::NewClip => filled(&self.motion),
+        }
+    }
+
+    /// The motion prompt its clip is made with, when it brings its own.
+    pub fn motion(&self) -> Option<&str> {
+        Some(self.motion.trim()).filter(|motion| !motion.is_empty())
+    }
 }
 
 /// Claude's options for a request it understood.
@@ -106,6 +157,12 @@ pub struct Proposal {
     /// The scene's image prompt the options' prompts were rewritten from;
     /// `None` when not known.
     from_prompt: Option<String>,
+    /// For a request about the scene's clip (#369): the clip it was
+    /// proposed for.
+    clip: Option<GenerationId>,
+    /// The scene's motion prompt the options' motion prompts were
+    /// rewritten from; `None` when not known.
+    from_motion: Option<String>,
 }
 
 /// Why a proposal cannot be made.
@@ -115,7 +172,7 @@ pub enum ProposalError {
     NoOptions,
     #[error("an option offers the same thing as another")]
     Repeated,
-    #[error("an option's instruction or prompt is empty")]
+    #[error("an option lacks the text it sends")]
     Empty,
 }
 
@@ -130,10 +187,7 @@ impl Proposal {
         if options.is_empty() {
             return Err(ProposalError::NoOptions);
         }
-        if options
-            .iter()
-            .any(|option| option.instruction.trim().is_empty() || option.prompt.trim().is_empty())
-        {
+        if options.iter().any(|option| !option.is_complete()) {
             return Err(ProposalError::Empty);
         }
         for (index, option) in options.iter().enumerate() {
@@ -154,7 +208,29 @@ impl Proposal {
             recommended,
             image,
             from_prompt: None,
+            clip: None,
+            from_motion: None,
         })
+    }
+
+    /// The proposal, made about the scene's clip `clip`, whose motion
+    /// prompt was `motion` (#369): a motion prompt the user changed since
+    /// is not replaced, and once the scene has another clip its options
+    /// no longer apply.
+    pub fn for_clip(mut self, clip: GenerationId, motion: impl Into<String>) -> Self {
+        self.clip = Some(clip);
+        self.from_motion = Some(motion.into());
+        self
+    }
+
+    /// The clip it was proposed for, for a request about the clip.
+    pub fn clip(&self) -> Option<GenerationId> {
+        self.clip
+    }
+
+    /// The motion prompt its options' motion prompts were rewritten from.
+    pub fn from_motion(&self) -> Option<&str> {
+        self.from_motion.as_deref()
     }
 
     /// The proposal, noting the scene prompt its options' prompts were
@@ -193,10 +269,13 @@ pub enum ChatReply {
 /// How the review of an applied option ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChatOutcome {
-    /// The user used the new image.
+    /// The user used the new image or clip.
     Used,
     /// The user kept the current one.
     Kept,
+    /// *Edit the image, then a new clip*: the user used the new image, and
+    /// its clip could not be started (#369).
+    ImageOnly,
 }
 
 impl ChatOutcome {
@@ -204,15 +283,14 @@ impl ChatOutcome {
         match self {
             ChatOutcome::Used => "used",
             ChatOutcome::Kept => "kept",
+            ChatOutcome::ImageOnly => "image_only",
         }
     }
 
     pub fn from_code(code: &str) -> Option<Self> {
-        match code {
-            "used" => Some(ChatOutcome::Used),
-            "kept" => Some(ChatOutcome::Kept),
-            _ => None,
-        }
+        [ChatOutcome::Used, ChatOutcome::Kept, ChatOutcome::ImageOnly]
+            .into_iter()
+            .find(|outcome| outcome.code() == code)
     }
 }
 
@@ -220,8 +298,23 @@ impl ChatOutcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Applied {
     pub option: usize,
+    /// The job that makes it: for *Edit the image, then a new clip*, the
+    /// image edit.
     pub job: JobId,
+    /// For *Edit the image, then a new clip*, the clip job started once
+    /// the new image was used.
+    pub then: Option<JobId>,
     pub outcome: Option<ChatOutcome>,
+}
+
+/// What the end of a review means for the reply that applied it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Settled {
+    /// The option is done with: its outcome is noted.
+    Ended,
+    /// The image of *Edit the image, then a new clip* was used: its clip
+    /// is to be started now ([`SceneChatMessage::animating`]).
+    Animate,
 }
 
 /// What a message is.
@@ -358,25 +451,32 @@ impl SceneChatMessage {
     }
 
     /// Option `option` of this reply, if it may be applied to a scene whose
-    /// current image is `image`: an option is proposed for one image, and
-    /// a reply whose result the user used is done with.
+    /// current image is `image` and clip `clip`: an option is proposed for
+    /// one image (and a clip option for one clip), and a reply whose result
+    /// the user used is done with.
     pub fn option_for(
         &self,
         option: usize,
         image: Option<GenerationId>,
+        clip: Option<GenerationId>,
     ) -> Result<&ChatOption, ChatApplyError> {
         let proposal = self.proposal().ok_or(ChatApplyError::NotAProposal)?;
         let chosen = proposal
             .options
             .get(option)
             .ok_or(ChatApplyError::NoSuchOption)?;
-        if self
-            .applied()
-            .is_some_and(|applied| applied.outcome == Some(ChatOutcome::Used))
-        {
+        if self.applied().is_some_and(|applied| {
+            matches!(
+                applied.outcome,
+                Some(ChatOutcome::Used | ChatOutcome::ImageOnly)
+            )
+        }) {
             return Err(ChatApplyError::AlreadyUsed);
         }
         if image != Some(proposal.image) {
+            return Err(ChatApplyError::OutOfDate);
+        }
+        if chosen.kind.makes_clip() && proposal.clip.is_some() && clip != proposal.clip {
             return Err(ChatApplyError::OutOfDate);
         }
         Ok(chosen)
@@ -393,23 +493,58 @@ impl SceneChatMessage {
             *applied = Some(Applied {
                 option,
                 job,
+                then: None,
                 outcome: None,
             });
         }
     }
 
-    /// Notes how the review of what `job` made ended. `false` when this is
-    /// not the reply applied in `job`, or its review already ended.
-    pub fn settle(&mut self, job: JobId, outcome: ChatOutcome) -> bool {
-        match &mut self.entry {
-            ChatEntry::Reply {
-                applied: Some(applied),
-                ..
-            } if applied.job == job && applied.outcome.is_none() => {
-                applied.outcome = Some(outcome);
-                true
+    /// Notes how the review of what `job` made ended. `None` when this is
+    /// not the reply applied in `job`, or its review already ended. The
+    /// used image of *Edit the image, then a new clip* ends nothing yet:
+    /// its clip comes next ([`Settled::Animate`]); a kept one ends the
+    /// option.
+    pub fn settle(&mut self, job: JobId, outcome: ChatOutcome) -> Option<Settled> {
+        let ChatEntry::Reply {
+            reply: ChatReply::Proposal(proposal),
+            applied: Some(applied),
+        } = &mut self.entry
+        else {
+            return None;
+        };
+        if applied.outcome.is_some() {
+            return None;
+        }
+        let two_step = proposal
+            .options
+            .get(applied.option)
+            .is_some_and(|option| option.kind == ChatOptionKind::EditImageThenClip);
+        if applied.then == Some(job) {
+            applied.outcome = Some(outcome);
+            return Some(Settled::Ended);
+        }
+        if applied.job != job || applied.then.is_some() {
+            return None;
+        }
+        if two_step && outcome == ChatOutcome::Used {
+            return Some(Settled::Animate);
+        }
+        applied.outcome = Some(outcome);
+        Some(Settled::Ended)
+    }
+
+    /// Notes the clip job `job` started from the used image of *Edit the
+    /// image, then a new clip*, or with `None` that it could not start.
+    pub fn animating(&mut self, job: Option<JobId>) {
+        if let ChatEntry::Reply {
+            applied: Some(applied),
+            ..
+        } = &mut self.entry
+        {
+            match job {
+                Some(job) => applied.then = Some(job),
+                None => applied.outcome = Some(ChatOutcome::ImageOnly),
             }
-            _ => false,
         }
     }
 
@@ -420,17 +555,30 @@ impl SceneChatMessage {
         };
         let mut value = match reply {
             ChatReply::Question => json!({ "kind": "question" }),
-            ChatReply::Proposal(proposal) => json!({
-                "kind": "proposal",
-                "image": proposal.image.to_string(),
-                "from_prompt": proposal.from_prompt,
-                "recommended": proposal.recommended,
-                "options": proposal.options.iter().map(|option| json!({
-                    "kind": option.kind.code(),
-                    "instruction": option.instruction,
-                    "prompt": option.prompt,
-                })).collect::<Vec<_>>(),
-            }),
+            ChatReply::Proposal(proposal) => {
+                let mut value = json!({
+                    "kind": "proposal",
+                    "image": proposal.image.to_string(),
+                    "from_prompt": proposal.from_prompt,
+                    "recommended": proposal.recommended,
+                    "options": proposal.options.iter().map(|option| {
+                        let mut value = json!({
+                            "kind": option.kind.code(),
+                            "instruction": option.instruction,
+                            "prompt": option.prompt,
+                        });
+                        if !option.motion.is_empty() {
+                            value["motion"] = json!(option.motion);
+                        }
+                        value
+                    }).collect::<Vec<_>>(),
+                });
+                if let Some(clip) = proposal.clip {
+                    value["clip"] = json!(clip.to_string());
+                    value["from_motion"] = json!(proposal.from_motion);
+                }
+                value
+            }
         };
         if let Some(applied) = applied {
             value["applied"] = json!({
@@ -438,6 +586,9 @@ impl SceneChatMessage {
                 "job": applied.job.to_string(),
                 "outcome": applied.outcome.map(ChatOutcome::code),
             });
+            if let Some(then) = applied.then {
+                value["applied"]["then"] = json!(then.to_string());
+            }
         }
         Some(value.to_string())
     }
@@ -457,16 +608,22 @@ impl SceneChatMessage {
                             kind: ChatOptionKind::from_code(option["kind"].as_str()?)?,
                             instruction: option["instruction"].as_str()?.to_owned(),
                             prompt: option["prompt"].as_str()?.to_owned(),
+                            motion: option["motion"].as_str().unwrap_or_default().to_owned(),
                         })
                     })
                     .collect::<Option<Vec<_>>>()?;
                 let image = uuid::Uuid::parse_str(value["image"].as_str()?).ok()?;
                 let recommended = usize::try_from(value["recommended"].as_u64()?).ok()?;
-                let proposal = Proposal::new(options, recommended, image.into()).ok()?;
-                ChatReply::Proposal(match value["from_prompt"].as_str() {
-                    Some(prompt) => proposal.with_prompt(prompt),
-                    None => proposal,
-                })
+                let mut proposal = Proposal::new(options, recommended, image.into()).ok()?;
+                if let Some(prompt) = value["from_prompt"].as_str() {
+                    proposal = proposal.with_prompt(prompt);
+                }
+                if let Some(clip) = value["clip"].as_str() {
+                    let clip = uuid::Uuid::parse_str(clip).ok()?;
+                    proposal = proposal.for_clip(clip.into(), "");
+                    proposal.from_motion = value["from_motion"].as_str().map(str::to_owned);
+                }
+                ChatReply::Proposal(proposal)
             }
             _ => return None,
         };
@@ -475,6 +632,10 @@ impl SceneChatMessage {
             applied => Some(Applied {
                 option: usize::try_from(applied["option"].as_u64()?).ok()?,
                 job: uuid::Uuid::parse_str(applied["job"].as_str()?).ok()?.into(),
+                then: match applied["then"].as_str() {
+                    Some(then) => Some(uuid::Uuid::parse_str(then).ok()?.into()),
+                    None => None,
+                },
                 outcome: match &applied["outcome"] {
                     Value::Null => None,
                     outcome => Some(ChatOutcome::from_code(outcome.as_str()?)?),
@@ -514,7 +675,46 @@ mod tests {
             kind: ChatOptionKind::EditImage,
             instruction: instruction.to_owned(),
             prompt: format!("A kitchen. {instruction}"),
+            motion: String::new(),
         }
+    }
+
+    fn new_clip(motion: &str) -> ChatOption {
+        ChatOption {
+            kind: ChatOptionKind::NewClip,
+            instruction: String::new(),
+            prompt: String::new(),
+            motion: motion.to_owned(),
+        }
+    }
+
+    fn edit_then_clip(instruction: &str) -> ChatOption {
+        ChatOption {
+            kind: ChatOptionKind::EditImageThenClip,
+            ..edit(instruction)
+        }
+    }
+
+    fn clip_reply(image: GenerationId, clip: GenerationId) -> SceneChatMessage {
+        let proposal = Proposal::new(
+            vec![
+                new_clip("Slow push in."),
+                edit_then_clip("Make the cup white."),
+            ],
+            0,
+            image,
+        )
+        .unwrap()
+        .with_prompt("A kitchen.")
+        .for_clip(clip, "Fast pan left.");
+        SceneChatMessage::reply(
+            ScenePlanId::new(),
+            2,
+            "Vou deixar a câmera mais lenta.",
+            ChatReply::Proposal(proposal),
+            JobId::new(),
+            SystemTime::UNIX_EPOCH,
+        )
     }
 
     fn reply_for(image: GenerationId) -> SceneChatMessage {
@@ -579,19 +779,21 @@ mod tests {
         let image = GenerationId::new();
         let reply = reply_for(image);
         assert_eq!(
-            reply.option_for(0, Some(image)).unwrap().kind,
+            reply.option_for(0, Some(image), None).unwrap().kind,
             ChatOptionKind::EditImage
         );
         assert_eq!(
-            reply.option_for(0, Some(GenerationId::new())).unwrap_err(),
+            reply
+                .option_for(0, Some(GenerationId::new()), None)
+                .unwrap_err(),
             ChatApplyError::OutOfDate
         );
         assert_eq!(
-            reply.option_for(0, None).unwrap_err(),
+            reply.option_for(0, None, None).unwrap_err(),
             ChatApplyError::OutOfDate
         );
         assert_eq!(
-            reply.option_for(1, Some(image)).unwrap_err(),
+            reply.option_for(1, Some(image), None).unwrap_err(),
             ChatApplyError::NoSuchOption
         );
     }
@@ -608,7 +810,7 @@ mod tests {
         );
         assert_eq!(
             question
-                .option_for(0, Some(GenerationId::new()))
+                .option_for(0, Some(GenerationId::new()), None)
                 .unwrap_err(),
             ChatApplyError::NotAProposal
         );
@@ -630,16 +832,16 @@ mod tests {
         let mut reply = reply_for(image);
         let job = JobId::new();
         reply.apply(0, job);
-        assert!(!reply.settle(JobId::new(), ChatOutcome::Used));
-        assert!(reply.settle(job, ChatOutcome::Kept));
-        assert!(!reply.settle(job, ChatOutcome::Used));
+        assert_eq!(reply.settle(JobId::new(), ChatOutcome::Used), None);
+        assert_eq!(reply.settle(job, ChatOutcome::Kept), Some(Settled::Ended));
+        assert_eq!(reply.settle(job, ChatOutcome::Used), None);
         // Kept: the user may apply it again.
-        assert!(reply.option_for(0, Some(image)).is_ok());
+        assert!(reply.option_for(0, Some(image), None).is_ok());
         let again = JobId::new();
         reply.apply(0, again);
-        assert!(reply.settle(again, ChatOutcome::Used));
+        assert_eq!(reply.settle(again, ChatOutcome::Used), Some(Settled::Ended));
         assert_eq!(
-            reply.option_for(0, Some(image)).unwrap_err(),
+            reply.option_for(0, Some(image), None).unwrap_err(),
             ChatApplyError::AlreadyUsed
         );
     }
@@ -665,5 +867,113 @@ mod tests {
         let stored = SceneChatMessage::entry_from_json(&question.reply_json().unwrap()).unwrap();
         assert_eq!(stored, question.entry);
         assert!(SceneChatMessage::entry_from_json("{\"kind\":\"other\"}").is_none());
+        // A clip proposal, with the second step of its two-step option.
+        let mut clip = clip_reply(GenerationId::new(), GenerationId::new());
+        let job = JobId::new();
+        clip.apply(1, job);
+        clip.settle(job, ChatOutcome::Used);
+        clip.animating(Some(JobId::new()));
+        let stored = SceneChatMessage::entry_from_json(&clip.reply_json().unwrap()).unwrap();
+        assert_eq!(stored, clip.entry);
+    }
+
+    #[test]
+    fn each_option_needs_the_text_it_sends() {
+        let image = GenerationId::new();
+        // A new clip sends a motion prompt and draws nothing.
+        assert!(Proposal::new(vec![new_clip("Slow push in.")], 0, image).is_ok());
+        assert_eq!(
+            Proposal::new(vec![new_clip("  ")], 0, image).unwrap_err(),
+            ProposalError::Empty
+        );
+        // The two-step one edits the image first: it needs its instruction
+        // and prompt; its motion prompt may stay the scene's.
+        let two_step = edit_then_clip("Make the cup white.");
+        assert_eq!(two_step.motion(), None);
+        assert!(Proposal::new(vec![two_step], 0, image).is_ok());
+        assert_eq!(
+            Proposal::new(vec![edit_then_clip(" ")], 0, image).unwrap_err(),
+            ProposalError::Empty
+        );
+        for kind in ChatOptionKind::ALL {
+            assert_eq!(ChatOptionKind::from_code(kind.code()), Some(kind));
+        }
+        assert!(ChatOptionKind::EditImageThenClip.edits_image());
+        assert!(ChatOptionKind::EditImageThenClip.makes_clip());
+        assert!(!ChatOptionKind::NewClip.edits_image());
+        assert!(!ChatOptionKind::EditImage.makes_clip());
+    }
+
+    #[test]
+    fn a_clip_option_applies_only_to_the_image_and_clip_it_was_proposed_for() {
+        let (image, clip) = (GenerationId::new(), GenerationId::new());
+        let reply = clip_reply(image, clip);
+        assert_eq!(reply.proposal().unwrap().clip(), Some(clip));
+        assert_eq!(
+            reply.proposal().unwrap().from_motion(),
+            Some("Fast pan left.")
+        );
+        assert!(reply.option_for(0, Some(image), Some(clip)).is_ok());
+        assert_eq!(
+            reply
+                .option_for(0, Some(image), Some(GenerationId::new()))
+                .unwrap_err(),
+            ChatApplyError::OutOfDate
+        );
+        assert_eq!(
+            reply.option_for(1, Some(image), None).unwrap_err(),
+            ChatApplyError::OutOfDate
+        );
+        assert_eq!(
+            reply
+                .option_for(0, Some(GenerationId::new()), Some(clip))
+                .unwrap_err(),
+            ChatApplyError::OutOfDate
+        );
+    }
+
+    #[test]
+    fn the_two_step_option_animates_only_a_used_image_and_ends_with_its_clip() {
+        let (image, clip) = (GenerationId::new(), GenerationId::new());
+        // The new image kept: the option ends there, nothing animated.
+        let mut kept = clip_reply(image, clip);
+        let job = JobId::new();
+        kept.apply(1, job);
+        assert_eq!(kept.settle(job, ChatOutcome::Kept), Some(Settled::Ended));
+        assert_eq!(kept.applied().unwrap().outcome, Some(ChatOutcome::Kept));
+
+        // Used: its clip comes next, and the clip's review ends it.
+        let mut used = clip_reply(image, clip);
+        used.apply(1, job);
+        assert_eq!(used.settle(job, ChatOutcome::Used), Some(Settled::Animate));
+        assert_eq!(used.applied().unwrap().outcome, None);
+        let animate = JobId::new();
+        used.animating(Some(animate));
+        assert_eq!(used.settle(job, ChatOutcome::Used), None, "settled once");
+        assert_eq!(
+            used.settle(animate, ChatOutcome::Kept),
+            Some(Settled::Ended)
+        );
+        assert_eq!(used.applied().unwrap().outcome, Some(ChatOutcome::Kept));
+        assert_eq!(used.settle(animate, ChatOutcome::Used), None);
+
+        // Used, and the clip could not start.
+        let mut stuck = clip_reply(image, clip);
+        stuck.apply(1, job);
+        stuck.settle(job, ChatOutcome::Used);
+        stuck.animating(None);
+        assert_eq!(
+            stuck.applied().unwrap().outcome,
+            Some(ChatOutcome::ImageOnly)
+        );
+        assert_eq!(
+            stuck.option_for(1, Some(image), Some(clip)).unwrap_err(),
+            ChatApplyError::AlreadyUsed
+        );
+
+        // A new clip ends with its own review.
+        let mut new = clip_reply(image, clip);
+        new.apply(0, job);
+        assert_eq!(new.settle(job, ChatOutcome::Used), Some(Settled::Ended));
     }
 }

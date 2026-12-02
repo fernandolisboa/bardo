@@ -9,9 +9,9 @@
 //! video player until the editor has its own.
 
 use bardo_app::bardo_domain::{
-    AnimatedScenes, AspectRatio, BackdropDirection, CastKind, CastMember, ClipModel, Job, JobState,
-    ProductImageId, Scene, SceneClip, SceneImage, SceneKind, ShotBackdrop, ShotColor, ShotLook,
-    ShotPlacement, TemplateKind, VideoProjectId,
+    AnimatedScenes, AspectRatio, BackdropDirection, CastKind, CastMember, ChatTarget, ClipModel,
+    Job, JobState, ProductImageId, Scene, SceneClip, SceneImage, SceneKind, ShotBackdrop,
+    ShotColor, ShotLook, ShotPlacement, TemplateKind, VideoProjectId,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -1309,6 +1309,14 @@ impl ProjectsScreen {
                 .get(index)
                 .filter(|_| scene.can_animate())
                 .map(|clip| self.render_scene_clip(index, scene, clip, open, cx));
+            // The scene's chat, on its clip (#369).
+            let chat = self.render_scene_chat(
+                index,
+                ChatTarget::Clip,
+                scene.clip().is_some() && !scene.is_composed(),
+                open.is_some(),
+                cx,
+            );
             let bardo = self.bardo.read(cx);
             // A composed picture is never animated: said instead of
             // asking for an image it does not wait for.
@@ -1320,6 +1328,7 @@ impl ProjectsScreen {
             (
                 std::iter::once(shown_picture(bardo, view.project.id, scene, cx))
                     .chain(clip.or_else(|| Some(muted(cx, tr(bardo, no_clip)))))
+                    .chain(chat)
                     .collect(),
                 0,
             )
@@ -1595,7 +1604,13 @@ impl ProjectsScreen {
             });
 
         let media = usize::from(failure.is_some());
-        let chat = self.render_scene_chat(index, scene.image().is_some(), open.is_some(), cx);
+        let chat = self.render_scene_chat(
+            index,
+            ChatTarget::Image,
+            scene.image().is_some(),
+            open.is_some(),
+            cx,
+        );
         let place = self.render_scene_place(index, scene, open, busy, cx);
         let cast = self.render_scene_cast(index, scene, open, busy, cx);
         let body = failure

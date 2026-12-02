@@ -155,8 +155,8 @@ pub enum Control {
     ScenesPlace,
     /// Scenes: drawing a scene's image again, or the new one to review.
     SceneRedraw,
-    /// Scenes: the picked scene's chat, to adjust its image in words
-    /// (#368).
+    /// Scenes and Clips: the picked scene's chat, to adjust its image or
+    /// its clip in words (#368, #369).
     SceneChat,
     /// Scenes: how an ad's picked product shot looks: its layout,
     /// position and backdrop (#285).
@@ -948,7 +948,7 @@ pub const CLIPS: Tour = {
     const SCENE: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Clips,
-        version: 4,
+        version: 5,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "animate", control(Control::ClipsAnimate))
@@ -963,6 +963,10 @@ pub const CLIPS: Tour = {
             at_stage(AT, "review", control(Control::ClipReview))
                 .missing(SCENE)
                 .learn(PAGE, "review"),
+            // The scene chat on the clip (#369).
+            at_stage(AT, "chat", control(Control::SceneChat))
+                .missing(SCENE)
+                .learn(PAGE, "chat"),
             at_stage(AT, "cost", control(Control::ClipCost))
                 .missing(WhenMissing::LightPart(control(Control::ClipModel)))
                 .learn(PAGE, "cost"),

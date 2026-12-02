@@ -175,6 +175,22 @@ struct ClipOrder {
     /// this was kept: nothing is known, and nothing is left.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     had: Option<Vec<String>>,
+    /// The motion prompt a scene chat's new clip is made with instead of
+    /// the scene's (#369); the scene's own becomes it only when the user
+    /// uses the clip.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    motion: Option<String>,
+}
+
+impl ClipOrder {
+    /// What the scene's clip is asked to do: the order's motion prompt
+    /// when it brings one, else the scene's.
+    fn prompt(&self, scene: &Scene) -> String {
+        match &self.motion {
+            Some(motion) => scene.clip_prompt_with(motion),
+            None => scene.clip_prompt(),
+        }
+    }
 }
 
 /// What a clip job sent, saved as the job's external handle after every
@@ -803,7 +819,7 @@ impl ClipJob<'_> {
         if let Some(run) = self.run_of(order.scene)
             && run.sent_at.is_none()
             && run.staged.is_some()
-            && (run.prompt != scene.clip_prompt()
+            && (run.prompt != order.prompt(scene)
                 || length.as_ref().is_none_or(|length| {
                     run.seconds != length.seconds
                         || run.stretch_percent != length.stretch.map_or(0, StretchLimit::percent)
@@ -1142,7 +1158,7 @@ impl ClipJob<'_> {
             Ok(staged) => staged.0,
             Err(failure) => return self.submit_failed(order, failure, cx).map(Err),
         };
-        let prompt = scene.clip_prompt();
+        let prompt = order.prompt(scene);
         let ClipLength { seconds, stretch } = model.durations.fit(scene.duration(), self.stretch);
         let stretch_percent = stretch.map_or(0, StretchLimit::percent);
         let (source_image, image_file) = (image.generation.id.to_string(), image.file.clone());
@@ -1713,7 +1729,43 @@ impl Bardo {
         if view.scenes[index].is_busy() {
             return Err(SceneError::Busy);
         }
-        self.animate(&plan, &view, vec![index], consent)
+        self.animate(&plan, &view, vec![index], None, consent)
+    }
+
+    /// Starts a job that animates scene `index`'s image into a clip moved
+    /// by `motion` rather than the scene's motion prompt (a scene chat's
+    /// new clip, #369), as *Animate again* does otherwise.
+    pub(crate) fn animate_scene_with(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        motion: Option<&str>,
+        consent: BudgetConsent,
+    ) -> Result<JobId, SceneError> {
+        let (plan, view) = self.clips_of(project)?;
+        let scene = plan.scene(index)?;
+        if !scene.can_animate() {
+            return Err(SceneError::NoImageToAnimate);
+        }
+        if !scene.product_checked() {
+            return Err(SceneError::ProductUnchecked);
+        }
+        if view.scenes[index].is_busy() {
+            return Err(SceneError::Busy);
+        }
+        self.animate(&plan, &view, vec![index], motion, consent)
+    }
+
+    /// The paid call of scene `index`'s next clip, at its model and the
+    /// length it takes now; `None` when no model is offered for it.
+    pub(crate) fn scene_clip_call(
+        &self,
+        project: &VideoProject,
+        plan: &ScenePlan,
+        index: usize,
+    ) -> Result<Option<PlannedCall>, SceneError> {
+        let view = self.clips_view(project, Some(plan))?;
+        Ok(clip_calls(&view.scenes, &[index]).pop())
     }
 
     /// Starts a job that animates every scene with an image and no clip.
@@ -1728,7 +1780,7 @@ impl Bardo {
             return Err(SceneError::NothingToAnimate);
         }
         let missing = view.missing.clone();
-        self.animate(&plan, &view, missing, consent)
+        self.animate(&plan, &view, missing, None, consent)
     }
 
     /// The project's plan and its clips, to animate: the plan must be on
@@ -1749,6 +1801,7 @@ impl Bardo {
         plan: &ScenePlan,
         view: &ClipsView,
         scenes: Vec<usize>,
+        motion: Option<&str>,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneError> {
         let views = &view.scenes;
@@ -1772,6 +1825,7 @@ impl Bardo {
                         .map(|clip| clip.generation.id.to_string())
                         .collect(),
                 ),
+                motion: motion.map(str::to_owned),
             });
         }
         self.check_video_budget(plan.project, &clip_calls(views, &scenes), consent)?
@@ -1839,11 +1893,18 @@ impl Bardo {
         index: usize,
     ) -> Result<ScenePlan, SceneError> {
         let mut plan = self.own_plan(project)?;
+        let used = plan
+            .scene(index)?
+            .pending_clip()
+            .and_then(|clip| clip.generation.job);
         let replaced = plan.scene_mut(index, SystemTime::now())?.accept_clip()?;
         self.scene_plans.save_scene(&plan, index)?;
         if let Some(replaced) = replaced {
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &replaced.file);
         }
+        // A clip asked for in the scene's chat makes its motion prompt the
+        // scene's (#369).
+        self.settle_scene_chat(&mut plan, index, used, bardo_domain::ChatOutcome::Used)?;
         Ok(plan)
     }
 
@@ -1858,6 +1919,12 @@ impl Bardo {
         let dropped = plan.scene_mut(index, SystemTime::now())?.reject_clip()?;
         self.scene_plans.save_scene(&plan, index)?;
         crate::proxies::remove_media(self.files.as_ref(), plan.project, &dropped.file);
+        self.settle_scene_chat(
+            &mut plan,
+            index,
+            dropped.generation.job,
+            bardo_domain::ChatOutcome::Kept,
+        )?;
         Ok(plan)
     }
 

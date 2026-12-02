@@ -1,8 +1,14 @@
-//! Scene chat use cases (#368, ADR-0049): the user asks, in their own
-//! words, for a change to a scene's image; Claude answers with what it
-//! understood (a question, or a proposal of options with the English
-//! instruction each would send); applying an option starts a paid job
-//! whose result waits for review like every new image.
+//! Scene chat use cases (#368, #369, ADR-0049): the user asks, in their
+//! own words, for a change to a scene's image or clip; Claude answers with
+//! what it understood (a question, or a proposal of options with the
+//! English instruction or motion prompt each would send); applying an
+//! option starts a paid job whose result waits for review like every new
+//! image and clip.
+//!
+//! A clip is changed in one of two ways (#369): a new clip from the same
+//! image, moved by a rewritten motion prompt, or an image edit reviewed
+//! first and a new clip from it once the user uses it. A request about a
+//! clip shows Claude three of its frames, taken on this computer.
 //!
 //! Sending pays for Claude's reply only. The reply is kept on its job from
 //! the moment it is paid for until it is saved in the chat (`Kept`), so a
@@ -10,16 +16,16 @@
 //! written at a time per scene (`Work::SceneChat`).
 
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     ApiKey, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatOption, ChatOptionKind, ChatOutcome,
     ChatReply, ChatRequestError, ChatTarget, CostPurpose, GeneratedText, GenerationId, ImageFormat,
-    Job, JobFailure, JobFailureKind, JobId, JobKind, JobState, ProfileId, ProjectFiles, Proposal,
-    Provider, RenderedPrompt, RepositoryError, SceneChatMessage, SceneChatMessageId,
-    SceneChatRepository, ScenePlan, ScenePlanId, ScenePlanRepository, SecretStore, TemplateKind,
-    TemplateValues, TemplateVariable, TemplateVersion, TextEffort, TextFormat, TextGenerator,
-    TextImage, TextRequest, UiLanguage, VideoProject, VideoProjectId,
+    Job, JobFailure, JobFailureKind, JobId, JobKind, JobState, OtherShot, ProfileId, ProjectFiles,
+    Proposal, Provider, RenderedPrompt, RepositoryError, SceneChatMessage, SceneChatMessageId,
+    SceneChatRepository, ScenePlan, ScenePlanId, ScenePlanRepository, SecretStore, Settled,
+    TemplateKind, TemplateValues, TemplateVariable, TemplateVersion, TextEffort, TextFormat,
+    TextGenerator, TextImage, TextRequest, UiLanguage, VideoProject, VideoProjectId,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -41,11 +47,12 @@ const ANSWER_SCHEMA: &str = r#"{
       "items": {
         "type": "object",
         "properties": {
-          "kind": {"type": "string", "enum": ["edit_image"]},
+          "kind": {"type": "string", "enum": ["edit_image", "new_clip", "edit_image_then_clip"]},
           "instruction": {"type": "string"},
-          "prompt": {"type": "string"}
+          "prompt": {"type": "string"},
+          "motion": {"type": "string"}
         },
-        "required": ["kind", "instruction", "prompt"],
+        "required": ["kind", "instruction", "prompt", "motion"],
         "additionalProperties": false
       }
     },
@@ -68,6 +75,8 @@ struct AnswerOption {
     kind: String,
     instruction: String,
     prompt: String,
+    #[serde(default)]
+    motion: String,
 }
 
 /// The longest a reply shown in the chat may be; a longer one is cut.
@@ -90,12 +99,18 @@ pub enum SceneChatError {
     /// The scene has no image to adjust yet.
     #[error("the scene has no image to adjust")]
     NoImage,
+    /// The scene has no clip to adjust yet (#369).
+    #[error("the scene has no clip to adjust")]
+    NoClip,
     /// A composed scene's picture never goes to a model (ADR-0040).
     #[error("a composed scene is not adjusted by a model")]
     Composed,
     /// A new image waits for review: applying would throw it away.
     #[error("a new image waits for review")]
     Pending,
+    /// A new clip waits for review: a new one would push it out (#369).
+    #[error("a new clip waits for review")]
+    PendingClip,
     #[error(transparent)]
     Apply(#[from] ChatApplyError),
     /// The message is gone: the scenes were planned again.
@@ -122,6 +137,8 @@ impl SceneChatError {
             SceneChatError::Invalid(ChatRequestError::TooLong) => Text::SceneChatTooLong,
             SceneChatError::Busy => Text::SceneChatBusy,
             SceneChatError::NoImage => Text::SceneChatNoImage,
+            SceneChatError::NoClip => Text::SceneChatNoClip,
+            SceneChatError::PendingClip => Text::SceneChatPendingClip,
             SceneChatError::Composed => Text::SceneChatComposed,
             SceneChatError::Pending => Text::SceneChatPending,
             SceneChatError::Apply(ChatApplyError::OutOfDate) => Text::SceneChatOutOfDate,
@@ -150,6 +167,8 @@ pub enum ChatAvailability {
     Open,
     /// It has no image yet.
     NoImage,
+    /// It has no clip yet: its clip takes no request (#369).
+    NoClip,
     /// Bardo composes its picture (ADR-0040).
     Composed,
     /// The plan is out of date (#262): nothing paid is made for it.
@@ -159,12 +178,19 @@ pub enum ChatAvailability {
 /// Where an applied option stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AppliedState {
-    /// Its job is queued or drawing.
+    /// Its image edit is queued or drawing.
     Working,
     /// The new image waits for review.
     Review,
+    /// Its clip is queued or being made (#369).
+    Animating,
+    /// The new clip waits for review (#369).
+    ClipReview,
     Used,
     Kept,
+    /// *Edit the image, then a new clip*: the new image is used, and its
+    /// clip could not start.
+    ImageOnly,
     /// Its job failed or was cancelled, with why when it said.
     Failed(Option<JobFailure>),
     /// Its job ended and the image it made is not waiting: another drawing
@@ -179,7 +205,7 @@ pub struct ChatLine {
     /// Where the option the user applied stands.
     pub applied: Option<AppliedState>,
     /// Whether its options still apply: proposed for the scene's current
-    /// image, and not used already.
+    /// image (and clip), and not used already.
     pub applies: bool,
 }
 
@@ -192,15 +218,42 @@ pub struct SceneChatView {
     /// the last one failed.
     pub job: Option<Job>,
     pub availability: ChatAvailability,
+    /// Whether its clip takes requests now (#369): `NoClip` until it has
+    /// one, else as `availability`.
+    pub clip_availability: ChatAvailability,
     /// What sending a request costs: Claude's reply.
     pub send_estimate: SpendEstimate,
     /// What applying *Edit this image* costs.
     pub edit_estimate: SpendEstimate,
+    /// What applying *New clip* costs: one clip with the scene's model;
+    /// `None` when no model is offered for it.
+    pub clip_estimate: Option<SpendEstimate>,
+    /// What applying *Edit the image, then a new clip* costs: the edit
+    /// and the clip; `None` when no model is offered for the clip.
+    pub edit_then_clip_estimate: Option<SpendEstimate>,
     /// The template version the next reply is written with.
     pub template: u32,
 }
 
 impl SceneChatView {
+    /// What applying an option of `kind` costs; `None` when it cannot be
+    /// priced (no video model offered for the scene).
+    pub fn option_estimate(&self, kind: ChatOptionKind) -> Option<&SpendEstimate> {
+        match kind {
+            ChatOptionKind::EditImage => Some(&self.edit_estimate),
+            ChatOptionKind::NewClip => self.clip_estimate.as_ref(),
+            ChatOptionKind::EditImageThenClip => self.edit_then_clip_estimate.as_ref(),
+        }
+    }
+
+    /// Whether requests about `target` are taken now.
+    pub fn takes(&self, target: ChatTarget) -> bool {
+        match target {
+            ChatTarget::Image => self.availability == ChatAvailability::Open,
+            ChatTarget::Clip => self.clip_availability == ChatAvailability::Open,
+        }
+    }
+
     /// Whether a reply is on its way.
     pub fn is_answering(&self) -> bool {
         self.job.as_ref().is_some_and(|job| job.state().is_active())
@@ -247,10 +300,23 @@ struct ChatPayload {
     /// The scene's image and image prompt the request was sent about.
     image: String,
     scene_prompt: String,
+    /// What the request is about; its image when missing (#368).
+    #[serde(default = "image_target")]
+    target: String,
+    /// For a request about the clip (#369): the clip and the motion
+    /// prompt it was sent about.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    clip: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    motion_prompt: Option<String>,
     template: String,
     template_number: u32,
     instructions: String,
     prompt: String,
+}
+
+fn image_target() -> String {
+    ChatTarget::Image.code().to_owned()
 }
 
 /// The Claude call of a reply.
@@ -266,8 +332,9 @@ fn language_name(language: UiLanguage) -> &'static str {
     }
 }
 
-/// The scene, as Claude reads it.
-fn scene_text(plan: &ScenePlan, index: usize) -> Result<String, SceneError> {
+/// The scene, as Claude reads it; for a request about its clip, `clip`
+/// names the clip's video model and length.
+fn scene_text(plan: &ScenePlan, index: usize, clip: Option<&str>) -> Result<String, SceneError> {
     let scene = plan.scene(index)?;
     let mut text = format!(
         "Scene {} of {}, from {} to {}.\nNarration over it: {}\nImage prompt: {}",
@@ -294,6 +361,12 @@ fn scene_text(plan: &ScenePlan, index: usize) -> Result<String, SceneError> {
         text.push_str("\nPeople in it:\n");
         text.push_str(&people.join("\n"));
     }
+    if let Some(clip) = clip {
+        text.push_str(&format!(
+            "\nMotion prompt (what moves its clip): {}\nIts clip: {clip}",
+            scene.motion_prompt().as_str()
+        ));
+    }
     Ok(text)
 }
 
@@ -310,8 +383,11 @@ fn history_text(messages: &[SceneChatMessage]) -> String {
             let mut line = format!("{who}: {}", message.text);
             if let Some(applied) = message.applied() {
                 let outcome = match applied.outcome {
-                    Some(ChatOutcome::Used) => "the user applied it and used the new image",
-                    Some(ChatOutcome::Kept) => "the user applied it and kept the old image",
+                    Some(ChatOutcome::Used) => "the user applied it and used the result",
+                    Some(ChatOutcome::Kept) => "the user applied it and kept what the scene had",
+                    Some(ChatOutcome::ImageOnly) => {
+                        "the user applied it and used the new image; its clip did not start"
+                    }
                     None => "the user applied it",
                 };
                 line.push_str(&format!(" ({outcome})"));
@@ -322,13 +398,67 @@ fn history_text(messages: &[SceneChatMessage]) -> String {
         .join("\n")
 }
 
-/// The options a request may be answered with, each with its price.
-fn options_text(edit_price: &str) -> String {
-    format!(
-        "- `edit_image` (Edit this image, {edit_price}): the image model changes the current \
-         image as the instruction says and keeps the rest. Fits any change to what the picture \
-         shows: a color, an object, a person's expression or clothes, the light, a detail."
-    )
+/// The prices of a request's options, as the chat shows them.
+struct OptionPrices {
+    edit: String,
+    /// `None` when no video model is offered for the scene's clip.
+    clip: Option<String>,
+    edit_then_clip: Option<String>,
+}
+
+/// The options a request about `target` may be answered with, each with
+/// its price; for the clip, `reference` says whether the scene's image is
+/// a reference shot for other scenes of its place (#258).
+fn options_text(target: ChatTarget, prices: &OptionPrices, reference: bool) -> String {
+    match target {
+        ChatTarget::Image => format!(
+            "- `edit_image` (Edit this image, {}): the image model changes the current image as \
+             the instruction says and keeps the rest. Fits any change to what the picture shows: \
+             a color, an object, a person's expression or clothes, the light, a detail. Leave \
+             `motion` empty.",
+            prices.edit
+        ),
+        ChatTarget::Clip => {
+            let unpriced = || "price not known".to_owned();
+            let clip = prices.clip.clone().unwrap_or_else(unpriced);
+            let both = prices.edit_then_clip.clone().unwrap_or_else(unpriced);
+            let held = if reference {
+                "This scene's image IS a reference shot: other scenes of the same place are drawn \
+                 from it, so a change to how things look should be made in the image too. \
+                 Recommend `edit_image_then_clip` for any change to how things look."
+            } else {
+                "This scene's image is not a reference shot for other scenes."
+            };
+            format!(
+                "- `new_clip` (New clip, {clip}): a new clip from the same image, moved by \
+                 `motion`: the scene's motion prompt rewritten with the change, everything else \
+                 kept. Fits changes to movement and camera: speed, direction, what moves, how \
+                 the camera goes. Leave `instruction` and `prompt` empty.\n\
+                 - `edit_image_then_clip` (Edit the image, then a new clip, {both}): the image \
+                 model first changes the scene's image as `instruction` says (with `prompt`, the \
+                 image prompt rewritten); the user reviews the new image, and only once they \
+                 use it is a new clip made from it, moved by `motion` (empty keeps the scene's \
+                 motion prompt). Fits changes to how things look: a color, an object, clothes, \
+                 the light.\n\
+                 {held} Recommend `new_clip` for changes to movement or camera."
+            )
+        }
+    }
+}
+
+/// Whether scene `index`'s image is a reference shot for other scenes of
+/// its place (#258): another scene's image request takes it as the place
+/// or as what it continues from.
+fn is_reference_shot(plan: &ScenePlan, index: usize, style: bardo_domain::StyleChoice) -> bool {
+    (0..plan.scenes().len())
+        .filter(|&other| other != index)
+        .any(|other| {
+            plan.reference_shots(other, style)
+                .into_iter()
+                .any(|(shot, kind)| {
+                    shot == index && matches!(kind, OtherShot::SamePlace | OtherShot::Before)
+                })
+        })
 }
 
 /// The project's image `file` as Claude takes it: a JPEG small copy when
@@ -360,18 +490,75 @@ fn chat_image(
     Ok(TextImage { bytes, format })
 }
 
+/// The most bytes a clip frame sent to Claude may take.
+const MAX_FRAME_BYTES: u64 = 400 * 1024;
+
+/// How far before a clip's end its last frame is taken: the very end may
+/// hold no picture.
+const LAST_FRAME_MARGIN: Duration = Duration::from_millis(100);
+
+/// The first, middle and last frames of the project's clip `file`, `length`
+/// long, as JPEGs taken by the media sidecar: nothing is paid for them.
+/// Empty when the clip file is gone or a frame will not come out: Claude
+/// then sees the scene's image only.
+fn clip_frames(
+    files: &dyn ProjectFiles,
+    media: &dyn MediaEngine,
+    project: VideoProjectId,
+    file: &str,
+    length: Duration,
+) -> Vec<TextImage> {
+    if !files.exists(project, file) {
+        return Vec::new();
+    }
+    let Ok(folder) = tempfile::Builder::new().prefix("bardo-chat-").tempdir() else {
+        return Vec::new();
+    };
+    let source = files.path(project, file);
+    let last = length.saturating_sub(LAST_FRAME_MARGIN);
+    let frames: Option<Vec<TextImage>> = [Duration::ZERO, length / 2, last]
+        .into_iter()
+        .enumerate()
+        .map(|(n, at)| {
+            let destination = folder.path().join(format!("frame-{n}.jpg"));
+            media
+                .frame_picture(&source, at, &destination, MAX_FRAME_BYTES)
+                .ok()?;
+            let bytes = std::fs::read(&destination).ok()?;
+            Some(TextImage {
+                bytes,
+                format: ImageFormat::Jpeg,
+            })
+        })
+        .collect();
+    frames.unwrap_or_default()
+}
+
 /// Cuts `text` to `max` characters.
 fn cut(text: &str, max: usize) -> String {
     text.trim().chars().take(max).collect()
 }
 
-/// The reply Claude's answer makes for the scene's image `image`, whose
-/// prompt was `prompt`.
-fn reply_of(
-    text: &str,
+/// What a request was asked about: the scene's image and its prompt, and
+/// for a request about the clip, the clip and its motion prompt.
+struct AskedAbout<'a> {
     image: GenerationId,
-    prompt: &str,
-) -> Result<(String, ChatReply), JobFailure> {
+    prompt: &'a str,
+    clip: Option<(GenerationId, &'a str)>,
+}
+
+impl AskedAbout<'_> {
+    fn target(&self) -> ChatTarget {
+        match self.clip {
+            Some(_) => ChatTarget::Clip,
+            None => ChatTarget::Image,
+        }
+    }
+}
+
+/// The reply Claude's answer makes for what the request `asked` about.
+/// Options for another target than the request's are left out.
+fn reply_of(text: &str, asked: &AskedAbout) -> Result<(String, ChatReply), JobFailure> {
     let unusable = |why: String| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
@@ -391,6 +578,10 @@ fn reply_of(
             for (index, option) in answer.options.iter().enumerate() {
                 let kind = ChatOptionKind::from_code(&option.kind)
                     .ok_or_else(|| unusable(format!("unknown option {}", option.kind)))?;
+                // A way the request's target does not offer is left out.
+                if kind.target() != asked.target() {
+                    continue;
+                }
                 // One option per way: a second one of a kind already
                 // offered is left out rather than failing a paid reply,
                 // and recommending it recommends the first.
@@ -401,6 +592,10 @@ fn reply_of(
                             kind,
                             instruction: cut(&option.instruction, MAX_OPTION_CHARS),
                             prompt: cut(&option.prompt, MAX_OPTION_CHARS),
+                            motion: match kind.makes_clip() {
+                                true => cut(&option.motion, MAX_OPTION_CHARS),
+                                false => String::new(),
+                            },
                         });
                         options.len() - 1
                     }
@@ -409,11 +604,13 @@ fn reply_of(
                     recommended = at;
                 }
             }
-            ChatReply::Proposal(
-                Proposal::new(options, recommended, image)
-                    .map_err(|error| unusable(error.to_string()))?
-                    .with_prompt(prompt),
-            )
+            let proposal = Proposal::new(options, recommended, asked.image)
+                .map_err(|error| unusable(error.to_string()))?
+                .with_prompt(asked.prompt);
+            ChatReply::Proposal(match asked.clip {
+                Some((clip, motion)) => proposal.for_clip(clip, motion),
+                None => proposal,
+            })
         }
         other => return Err(unusable(format!("unknown kind {other}"))),
     };
@@ -462,6 +659,10 @@ impl JobHandler for SceneChatHandler {
             return Ok(());
         };
         let asked_about: GenerationId = id(&payload.image)?;
+        let asked_clip: Option<GenerationId> = match &payload.clip {
+            Some(clip) => Some(id(clip)?),
+            None => None,
+        };
         let generated = match Kept::answer(cx) {
             // Paid for and recorded when it arrived, about the image the
             // request was sent about.
@@ -481,13 +682,41 @@ impl JobHandler for SceneChatHandler {
                         "the scene's image changed since the request was sent; send it again",
                     ));
                 };
-                let picture = chat_image(
+                // Nor is a request about the clip about another clip.
+                let clip = match asked_clip {
+                    None => None,
+                    Some(asked) => {
+                        let Some(clip) = plan
+                            .scene(payload.scene)
+                            .ok()
+                            .and_then(|scene| scene.clip().cloned())
+                            .filter(|clip| clip.generation.id == asked)
+                        else {
+                            Kept::settle(cx);
+                            return Err(JobFailure::new(
+                                JobFailureKind::Unexpected,
+                                "the scene's clip changed since the request was sent; send it again",
+                            ));
+                        };
+                        Some(clip)
+                    }
+                };
+                let mut pictures = vec![chat_image(
                     self.files.as_ref(),
                     self.media.as_ref(),
                     project,
                     &image.file,
-                )?;
-                match self.ask(&payload, project, picture, cx)? {
+                )?];
+                if let Some(clip) = clip {
+                    pictures.extend(clip_frames(
+                        self.files.as_ref(),
+                        self.media.as_ref(),
+                        project,
+                        &clip.file,
+                        clip.recorded(),
+                    ));
+                }
+                match self.ask(&payload, project, pictures, cx)? {
                     Some(generated) => generated,
                     // Stopped before anything was sent.
                     None => return Ok(()),
@@ -496,7 +725,13 @@ impl JobHandler for SceneChatHandler {
         };
         // A reply that arrived as the job was cancelled is paid for: it is
         // shown all the same.
-        let (text, reply) = match reply_of(&generated.text, asked_about, &payload.scene_prompt) {
+        let asked = AskedAbout {
+            image: asked_about,
+            prompt: &payload.scene_prompt,
+            clip: asked_clip
+                .map(|clip| (clip, payload.motion_prompt.as_deref().unwrap_or_default())),
+        };
+        let (text, reply) = match reply_of(&generated.text, &asked) {
             Ok(reply) => reply,
             Err(failure) => {
                 // Asked again on a retry rather than failing on it for good.
@@ -534,7 +769,7 @@ impl SceneChatHandler {
         &self,
         payload: &ChatPayload,
         project: VideoProjectId,
-        picture: TextImage,
+        pictures: Vec<TextImage>,
         cx: &mut JobContext,
     ) -> Result<Option<GeneratedText>, JobFailure> {
         let key = self.key()?;
@@ -546,7 +781,7 @@ impl SceneChatHandler {
             answer_tokens: None,
             instructions: payload.instructions.clone(),
             prompt: payload.prompt.clone(),
-            images: vec![picture],
+            images: pictures,
             format: TextFormat::Json {
                 schema: ANSWER_SCHEMA.to_owned(),
             },
@@ -604,20 +839,44 @@ impl Bardo {
             .collect()
     }
 
-    /// What applying *Edit this image* on scene `index` costs: the edit,
-    /// and the portraits and world pictures drawing it draws first, as
-    /// *Draw again* counts them.
-    fn edit_estimate(
+    /// The paid calls of an image edit of scene `index`: the edit, and the
+    /// portraits and world pictures drawing it draws first, as *Draw
+    /// again* counts them.
+    fn edit_calls(
         &self,
         project: &VideoProject,
         plan: &ScenePlan,
         index: usize,
-    ) -> Result<SpendEstimate, SceneChatError> {
+    ) -> Result<PlannedCall, SceneChatError> {
         let style = self.video_style(project)?;
         let look = self.world_book.look_of(project, style);
         let first = plan.missing_portraits(&[index], style).len()
             + self.world_book.missing_pictures(plan, &[index], &look);
-        Ok(self.estimate(&[images_call(1 + first)])?)
+        Ok(images_call(1 + first))
+    }
+
+    /// The prices of scene `index`'s options: *Edit this image*, *New
+    /// clip* and *Edit the image, then a new clip* (the last two `None`
+    /// when no video model is offered for the scene).
+    fn option_estimates(
+        &self,
+        project: &VideoProject,
+        plan: &ScenePlan,
+        index: usize,
+    ) -> Result<(SpendEstimate, Option<SpendEstimate>, Option<SpendEstimate>), SceneChatError> {
+        let edit = self.edit_calls(project, plan, index)?;
+        let clip = self.scene_clip_call(project, plan, index)?;
+        Ok((
+            self.estimate(std::slice::from_ref(&edit))?,
+            match &clip {
+                Some(clip) => Some(self.estimate(std::slice::from_ref(clip))?),
+                None => None,
+            },
+            match clip {
+                Some(clip) => Some(self.estimate(&[edit, clip])?),
+                None => None,
+            },
+        ))
     }
 
     fn chat_availability(&self, plan: &ScenePlan, index: usize) -> ChatAvailability {
@@ -635,23 +894,52 @@ impl Bardo {
         }
     }
 
-    /// Why scene `index` takes no request now, as an error.
-    fn chat_open(&self, plan: &ScenePlan, index: usize) -> Result<(), SceneChatError> {
-        plan.scene(index).map_err(SceneError::from)?;
+    /// Whether scene `index`'s clip takes requests: as its image does,
+    /// once it has a clip (#369).
+    fn clip_chat_availability(&self, plan: &ScenePlan, index: usize) -> ChatAvailability {
         match self.chat_availability(plan, index) {
+            ChatAvailability::Open
+                if plan
+                    .scene(index)
+                    .ok()
+                    .and_then(|scene| scene.clip())
+                    .is_none() =>
+            {
+                ChatAvailability::NoClip
+            }
+            availability => availability,
+        }
+    }
+
+    /// Why scene `index` takes no request about `target` now, as an error.
+    fn chat_open(
+        &self,
+        plan: &ScenePlan,
+        index: usize,
+        target: ChatTarget,
+    ) -> Result<(), SceneChatError> {
+        plan.scene(index).map_err(SceneError::from)?;
+        let availability = match target {
+            ChatTarget::Image => self.chat_availability(plan, index),
+            ChatTarget::Clip => self.clip_chat_availability(plan, index),
+        };
+        match availability {
             ChatAvailability::Open => Ok(()),
             ChatAvailability::NoImage => Err(SceneChatError::NoImage),
+            ChatAvailability::NoClip => Err(SceneChatError::NoClip),
             ChatAvailability::Composed => Err(SceneChatError::Composed),
             ChatAvailability::OutOfDate => Err(SceneError::PlanOutOfDate.into()),
         }
     }
 
-    /// The scene chat template filled for a request of scene `index`.
+    /// The scene chat template filled for a request of scene `index`
+    /// about `target`.
     fn render_chat(
         &self,
         project: &VideoProject,
         plan: &ScenePlan,
         index: usize,
+        target: ChatTarget,
         template: &TemplateVersion,
         request: &str,
     ) -> Result<RenderedPrompt, SceneChatError> {
@@ -662,13 +950,40 @@ impl Bardo {
                 _ => SceneChatError::Scenes(SceneError::ProjectNotFound),
             })?;
         let chat = self.scene_chats.scene_chat(plan.id, index)?;
-        let edit = self.edit_estimate(project, plan, index)?;
-        values.insert(TemplateVariable::Scene, scene_text(plan, index)?);
+        let (edit, clip, both) = self.option_estimates(project, plan, index)?;
+        let prices = OptionPrices {
+            edit: self.money(edit.total()),
+            clip: clip.map(|estimate| self.money(estimate.total())),
+            edit_then_clip: both.map(|estimate| self.money(estimate.total())),
+        };
+        let clip_text = match target {
+            ChatTarget::Image => None,
+            ChatTarget::Clip => {
+                let scene = plan.scene(index).map_err(SceneError::from)?;
+                let view = self.clips_view(project, Some(plan))?;
+                let model = view.scenes[index]
+                    .model
+                    .as_ref()
+                    .map_or_else(|| "none offered".to_owned(), |model| model.name.to_string());
+                let made = scene.clip().map_or(0, |clip| clip.seconds);
+                Some(format!(
+                    "{made} s long; its next clip is made with {model}. The attached pictures \
+                     after the first are its first, middle and last frames, when they could be \
+                     taken."
+                ))
+            }
+        };
+        let style = self.video_style(project)?;
+        let reference = is_reference_shot(plan, index, style);
+        values.insert(
+            TemplateVariable::Scene,
+            scene_text(plan, index, clip_text.as_deref())?,
+        );
         values.insert(TemplateVariable::SceneRequest, request.trim().to_owned());
         values.insert(TemplateVariable::SceneChatHistory, history_text(&chat));
         values.insert(
             TemplateVariable::ChatOptions,
-            options_text(&self.money(edit.total())),
+            options_text(target, &prices, reference),
         );
         values.insert(
             TemplateVariable::ReplyLanguage,
@@ -692,36 +1007,81 @@ impl Bardo {
         let scene = plan.scene(index).map_err(SceneError::from)?;
         let jobs = self.jobs();
         let image = scene.image().map(|image| image.generation.id);
-        let pending = scene.pending().is_some();
+        let clip = scene.clip().map(|clip| clip.generation.id);
+        let pending = scene.pending().is_some() || scene.pending_clip().is_some();
         let pending_job = scene.pending().and_then(|image| image.generation.job);
+        let pending_clip_job = scene.pending_clip().and_then(|clip| clip.generation.job);
+        // Where a job of an applied option stands: `review` when what it
+        // made waits for review.
+        let state_of =
+            |job: JobId, review: bool, working: AppliedState, waiting: AppliedState| match jobs
+                .iter()
+                .find(|candidate| candidate.id() == job)
+            {
+                Some(found) if self.at_work(found) => working,
+                _ if review => waiting,
+                Some(found) if matches!(found.state(), JobState::Failed) => {
+                    AppliedState::Failed(found.failure().cloned())
+                }
+                Some(found) if matches!(found.state(), JobState::Cancelled) => {
+                    AppliedState::Failed(None)
+                }
+                _ => AppliedState::Ended,
+            };
         let lines = self
             .scene_chats
             .scene_chat(plan.id, index)?
             .into_iter()
             .map(|message| {
+                let kind = message.proposal().and_then(|proposal| {
+                    let applied = message.applied()?;
+                    proposal
+                        .options()
+                        .get(applied.option)
+                        .map(|option| option.kind)
+                });
                 let applied = message.applied().map(|applied| match applied.outcome {
                     Some(ChatOutcome::Used) => AppliedState::Used,
                     Some(ChatOutcome::Kept) => AppliedState::Kept,
-                    None => match jobs.iter().find(|job| job.id() == applied.job) {
-                        Some(job) if self.at_work(job) => AppliedState::Working,
-                        _ if pending_job == Some(applied.job) => AppliedState::Review,
-                        Some(job) if matches!(job.state(), JobState::Failed) => {
-                            AppliedState::Failed(job.failure().cloned())
-                        }
-                        Some(job) if matches!(job.state(), JobState::Cancelled) => {
-                            AppliedState::Failed(None)
-                        }
-                        _ => AppliedState::Ended,
+                    Some(ChatOutcome::ImageOnly) => AppliedState::ImageOnly,
+                    None => match (applied.then, kind) {
+                        (Some(then), _) => state_of(
+                            then,
+                            pending_clip_job == Some(then),
+                            AppliedState::Animating,
+                            AppliedState::ClipReview,
+                        ),
+                        (None, Some(ChatOptionKind::NewClip)) => state_of(
+                            applied.job,
+                            pending_clip_job == Some(applied.job),
+                            AppliedState::Animating,
+                            AppliedState::ClipReview,
+                        ),
+                        (None, _) => state_of(
+                            applied.job,
+                            pending_job == Some(applied.job),
+                            AppliedState::Working,
+                            AppliedState::Review,
+                        ),
                     },
                 });
-                // An option whose image is being drawn or waits for review
-                // is not applied twice, and none is applied over a new
-                // image waiting for review: it would be thrown away.
+                // An option whose image or clip is being made or waits for
+                // review is not applied twice, and none is applied over a
+                // new image or clip waiting for review: it would be thrown
+                // away.
                 let applies = message
                     .proposal()
-                    .is_some_and(|_| message.option_for(0, image).is_ok())
+                    .is_some_and(|_| message.option_for(0, image, clip).is_ok())
                     && !pending
-                    && !matches!(applied, Some(AppliedState::Working | AppliedState::Review));
+                    && !matches!(
+                        applied,
+                        Some(
+                            AppliedState::Working
+                                | AppliedState::Review
+                                | AppliedState::Animating
+                                | AppliedState::ClipReview
+                        )
+                    );
                 ChatLine {
                     message,
                     applied,
@@ -730,32 +1090,38 @@ impl Bardo {
             })
             .collect();
         let template = self.channel_template(TemplateKind::SceneChat, video.channel)?;
+        let (edit_estimate, clip_estimate, edit_then_clip_estimate) =
+            self.option_estimates(&video, &plan, index)?;
         Ok(SceneChatView {
             scene: index,
             lines,
             job: self.chat_jobs(project, plan.id, index).into_iter().last(),
             availability: self.chat_availability(&plan, index),
+            clip_availability: self.clip_chat_availability(&plan, index),
             send_estimate: self.estimate(&[chat_call()])?,
-            edit_estimate: self.edit_estimate(&video, &plan, index)?,
+            edit_estimate,
+            clip_estimate,
+            edit_then_clip_estimate,
             template: template.number,
         })
     }
 
-    /// Sends the user's request about scene `index`'s image: Claude answers
-    /// in a job, with a question or a proposal. Past Claude's budget it
-    /// needs `consent`.
+    /// Sends the user's request about scene `index`'s `target`: Claude
+    /// answers in a job, with a question or a proposal. Past Claude's
+    /// budget it needs `consent`.
     pub fn send_scene_chat(
         &self,
         project: VideoProjectId,
         index: usize,
+        target: ChatTarget,
         text: &str,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneChatError> {
         let video = self.scenes_project(project)?;
         let plan = self.own_plan(project)?;
-        self.chat_open(&plan, index)?;
+        self.chat_open(&plan, index, target)?;
         let mut request =
-            SceneChatMessage::request(plan.id, index, ChatTarget::Image, text, SystemTime::now())
+            SceneChatMessage::request(plan.id, index, target, text, SystemTime::now())
                 .map_err(SceneChatError::Invalid)?;
         let work = Work::SceneChat {
             project: project.to_string(),
@@ -768,27 +1134,28 @@ impl Bardo {
             return Err(SceneChatError::MissingKey(Provider::Claude));
         }
         let template = self.channel_template(TemplateKind::SceneChat, video.channel)?;
-        let rendered = self.render_chat(&video, &plan, index, &template, &request.text)?;
+        let rendered = self.render_chat(&video, &plan, index, target, &template, &request.text)?;
         if let Err(estimate) = self.check_video_budget(project, &[chat_call()], consent)? {
             return Err(SceneChatError::OverBudget(estimate));
         }
+        let scene = plan.scene(index).map_err(SceneError::from)?;
+        let clip = match target {
+            ChatTarget::Image => None,
+            ChatTarget::Clip => Some(scene.clip().ok_or(SceneChatError::NoClip)?),
+        };
         let payload = ChatPayload {
             project: project.to_string(),
             plan: plan.id.to_string(),
             scene: index,
             request: request.id.to_string(),
-            image: plan
-                .scene(index)
-                .map_err(SceneError::from)?
+            image: scene
                 .image()
                 .map(|image| image.generation.id.to_string())
                 .ok_or(SceneChatError::NoImage)?,
-            scene_prompt: plan
-                .scene(index)
-                .map_err(SceneError::from)?
-                .prompt()
-                .as_str()
-                .to_owned(),
+            scene_prompt: scene.prompt().as_str().to_owned(),
+            target: target.code().to_owned(),
+            clip: clip.map(|clip| clip.generation.id.to_string()),
+            motion_prompt: clip.map(|_| scene.motion_prompt().as_str().to_owned()),
             template: template.id.to_string(),
             template_number: template.number,
             instructions: rendered.instructions,
@@ -801,8 +1168,10 @@ impl Bardo {
     }
 
     /// Applies option `option` of the reply `message`: starts the job that
-    /// makes it, whose result waits for review. Past Gemini's budget it
-    /// needs `consent`.
+    /// makes it, whose result waits for review. Past a provider's budget
+    /// it needs `consent`; *Edit the image, then a new clip* asks about
+    /// the edit and the clip together, since its clip starts by itself
+    /// once the new image is used.
     pub fn apply_scene_chat_option(
         &self,
         project: VideoProjectId,
@@ -810,6 +1179,7 @@ impl Bardo {
         option: usize,
         consent: BudgetConsent,
     ) -> Result<JobId, SceneChatError> {
+        let video = self.scenes_project(project)?;
         let plan = self.own_plan(project)?;
         let mut reply = self
             .scene_chats
@@ -817,43 +1187,62 @@ impl Bardo {
             .filter(|reply| reply.plan == plan.id)
             .ok_or(SceneChatError::MessageNotFound)?;
         let index = reply.scene;
-        self.chat_open(&plan, index)?;
-        let image = plan
-            .scene(index)
-            .map_err(SceneError::from)?
-            .image()
-            .map(|image| image.generation.id);
-        let chosen = reply.option_for(option, image)?.clone();
+        let scene = plan.scene(index).map_err(SceneError::from)?;
+        let image = scene.image().map(|image| image.generation.id);
+        let clip = scene.clip().map(|clip| clip.generation.id);
+        let chosen = reply.option_for(option, image, clip)?.clone();
+        self.chat_open(&plan, index, chosen.kind.target())?;
         let from = image.ok_or(SceneChatError::NoImage)?;
-        if plan
-            .scene(index)
-            .map_err(SceneError::from)?
-            .pending()
-            .is_some()
-        {
+        if scene.pending().is_some() {
             return Err(SceneChatError::Pending);
         }
+        if chosen.kind.makes_clip() && scene.pending_clip().is_some() {
+            return Err(SceneChatError::PendingClip);
+        }
+        let edit = || crate::scenes::ImageEdit {
+            instruction: chosen.instruction.clone(),
+            prompt: chosen.prompt.clone(),
+            from: from.to_string(),
+        };
         let job = match chosen.kind {
-            ChatOptionKind::EditImage => self.edit_scene_image(
-                &plan,
-                index,
-                crate::scenes::ImageEdit {
-                    instruction: chosen.instruction,
-                    prompt: chosen.prompt,
-                    from: from.to_string(),
-                },
-                consent,
-            )?,
+            ChatOptionKind::EditImage => self.edit_scene_image(&plan, index, edit(), consent)?,
+            ChatOptionKind::NewClip => {
+                self.animate_scene_with(project, index, chosen.motion(), consent)?
+            }
+            ChatOptionKind::EditImageThenClip => {
+                // The clip must be one that can be made before the edit is
+                // paid for: a model offered, its key saved, nothing at work.
+                let clip_call = self
+                    .scene_clip_call(&video, &plan, index)?
+                    .ok_or(SceneError::ClipModelNotOffered)?;
+                self.require_key(clip_call.provider)?;
+                if self.clips_being_made(&plan).contains(&index)
+                    || self
+                        .clips_view(&video, Some(&plan))?
+                        .scenes
+                        .get(index)
+                        .is_some_and(|view| view.is_busy())
+                {
+                    return Err(SceneError::Busy.into());
+                }
+                let calls = [self.edit_calls(&video, &plan, index)?, clip_call];
+                if let Err(estimate) = self.check_video_budget(project, &calls, consent)? {
+                    return Err(SceneChatError::OverBudget(estimate));
+                }
+                self.edit_scene_image(&plan, index, edit(), BudgetConsent::Confirmed)?
+            }
         };
         reply.apply(option, job);
         self.scene_chats.save_chat_message(&reply)?;
         Ok(job)
     }
 
-    /// Notes how the review of scene `index`'s new image, made by `job`,
-    /// ended, in the reply that applied it; a used image's option makes
-    /// its prompt the scene's. Nothing happens for an image no reply
-    /// applied.
+    /// Notes how the review of scene `index`'s new image or clip, made by
+    /// `job`, ended, in the reply that applied it. A used image makes the
+    /// option's prompt the scene's, a used clip its motion prompt (unless
+    /// the user changed them since the proposal); the used image of *Edit
+    /// the image, then a new clip* starts its clip. Nothing happens for
+    /// what no reply applied.
     pub(crate) fn settle_scene_chat(
         &self,
         plan: &mut ScenePlan,
@@ -869,18 +1258,25 @@ impl Bardo {
             let Some(applied) = reply.applied() else {
                 continue;
             };
-            if !reply.settle(job, outcome) {
+            let Some(settled) = reply.settle(job, outcome) else {
                 continue;
-            }
-            if outcome == ChatOutcome::Used {
+            };
+            let Some(proposal) = reply.proposal().cloned() else {
+                continue;
+            };
+            let Some(option) = proposal.options().get(applied.option).cloned() else {
+                continue;
+            };
+            // The image of an image edit was used now; the clip of a new
+            // clip, or of the two-step option's second step.
+            let clip_settled = applied.then == Some(job) || option.kind == ChatOptionKind::NewClip;
+            if outcome == ChatOutcome::Used && !clip_settled && option.kind.edits_image() {
                 // A prompt the user changed since the proposal is theirs:
                 // it stays.
                 let current = plan.scene(index)?.prompt().as_str().to_owned();
-                let prompt = reply
-                    .proposal()
+                let prompt = Some(&proposal)
                     .filter(|proposal| proposal.from_prompt().is_none_or(|from| from == current))
-                    .and_then(|proposal| proposal.options().get(applied.option))
-                    .and_then(|option| bardo_domain::ScenePrompt::new(&option.prompt).ok());
+                    .and_then(|_| bardo_domain::ScenePrompt::new(&option.prompt).ok());
                 if let Some(prompt) = prompt
                     && plan
                         .scene_mut(index, SystemTime::now())?
@@ -888,6 +1284,36 @@ impl Bardo {
                 {
                     self.scene_plans.save_scene(plan, index)?;
                 }
+            }
+            if outcome == ChatOutcome::Used && clip_settled {
+                // Likewise a motion prompt the user changed since.
+                let current = plan.scene(index)?.motion_prompt().as_str().to_owned();
+                let motion = option
+                    .motion()
+                    .filter(|_| proposal.from_motion().is_none_or(|from| from == current))
+                    .and_then(|motion| bardo_domain::ScenePrompt::new(motion).ok());
+                if let Some(motion) = motion
+                    && plan
+                        .scene_mut(index, SystemTime::now())?
+                        .set_motion_prompt(Some(motion))
+                {
+                    self.scene_plans.save_scene(plan, index)?;
+                }
+            }
+            if settled == Settled::Animate {
+                // The user agreed to the clip's price with the edit's.
+                let started = self
+                    .animate_scene_with(
+                        plan.project,
+                        index,
+                        option.motion(),
+                        BudgetConsent::Confirmed,
+                    )
+                    .inspect_err(|error| {
+                        tracing::warn!("the scene chat's clip did not start: {error}");
+                    })
+                    .ok();
+                reply.animating(started);
             }
             self.scene_chats.save_chat_message(&reply)?;
         }
