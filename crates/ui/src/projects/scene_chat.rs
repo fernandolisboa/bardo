@@ -525,6 +525,7 @@ impl ProjectsScreen {
                         .map(|(option, choice)| {
                             let name = match choice.kind {
                                 ChatOptionKind::EditImage => Text::SceneChatOptionEditImage,
+                                ChatOptionKind::EditClip => Text::SceneChatOptionEditClip,
                                 ChatOptionKind::NewClip => Text::SceneChatOptionNewClip,
                                 ChatOptionKind::EditImageThenClip => {
                                     Text::SceneChatOptionEditThenClip
@@ -539,13 +540,21 @@ impl ProjectsScreen {
                                 }
                                 None => bardo.text(Text::SceneChatApplyUnpriced).to_string(),
                             };
-                            // What it sends: the image edit's instruction,
-                            // else the new clip's motion.
+                            // What it sends: the edit's instruction (of the
+                            // image or of the clip), else the new clip's
+                            // motion.
                             let sent = match choice.kind {
                                 ChatOptionKind::NewClip => choice.motion.clone(),
                                 _ => choice.instruction.clone(),
                             };
-                            let two_step = choice.kind == ChatOptionKind::EditImageThenClip;
+                            // What stays, or what comes after, in a line.
+                            let note = match choice.kind {
+                                ChatOptionKind::EditImageThenClip => {
+                                    Some(Text::SceneChatTwoStepNote)
+                                }
+                                ChatOptionKind::EditClip => Some(Text::SceneChatEditClipNote),
+                                _ => None,
+                            };
                             let recommended = option == proposal.recommended();
                             let chosen = applied.as_ref().is_some_and(|a| a.option == option);
                             let id = message.id;
@@ -578,12 +587,12 @@ impl ProjectsScreen {
                                         .text_color(theme.muted_foreground)
                                         .child(SharedString::from(sent)),
                                 )
-                                .when(two_step, |column| {
+                                .when_some(note, |column, note| {
                                     column.child(
                                         div()
                                             .text_xs()
                                             .text_color(theme.muted_foreground)
-                                            .child(tr(bardo, Text::SceneChatTwoStepNote)),
+                                            .child(tr(bardo, note)),
                                     )
                                 })
                                 .child(
@@ -614,7 +623,14 @@ impl ProjectsScreen {
                                 .when(chosen, |column| {
                                     column.children(line.applied.as_ref().zip(applied).map(
                                         |(state, applied)| {
-                                            applied_line(bardo, state, choice.kind, applied, cx)
+                                            applied_line(
+                                                bardo,
+                                                state,
+                                                choice.kind,
+                                                applied,
+                                                n * 10 + option,
+                                                cx,
+                                            )
                                         },
                                     ))
                                 })
@@ -641,17 +657,20 @@ impl ProjectsScreen {
     }
 }
 
-/// Where an applied option of `kind` stands, as a short line.
+/// Where an applied option of `kind` stands, as a short line; a failure
+/// keeps the provider's own words under *Details* (`id` tells it apart).
 fn applied_line(
     bardo: &bardo_app::Bardo,
     state: &AppliedState,
     kind: ChatOptionKind,
     applied: Applied,
+    id: usize,
     cx: &App,
 ) -> AnyElement {
-    // Whether the review that ended was of a clip: a new clip's, or the
-    // two-step option's once its clip was made.
-    let of_clip = kind == ChatOptionKind::NewClip || applied.then.is_some();
+    // Whether the review that ended was of a clip: a new or edited clip's,
+    // or the two-step option's once its clip was made.
+    let of_clip = matches!(kind, ChatOptionKind::NewClip | ChatOptionKind::EditClip)
+        || applied.then.is_some();
     let (tone, text): (Tone, SharedString) = match state {
         AppliedState::Working => (Tone::Info, tr(bardo, Text::SceneChatWorking)),
         AppliedState::Review => (Tone::Warning, tr(bardo, Text::SceneChatReview)),
@@ -680,8 +699,24 @@ fn applied_line(
         AppliedState::Failed(None) => (Tone::Info, tr(bardo, Text::SceneChatAppliedStopped)),
         AppliedState::Ended => (Tone::Info, tr(bardo, Text::SceneChatEnded)),
     };
+    let detail = match state {
+        AppliedState::Failed(Some(failure)) if !failure.detail.trim().is_empty() => {
+            Some(failure.detail.clone())
+        }
+        _ => None,
+    };
     // A notice, not a status pill: it wraps in a narrow inspector.
-    kit::notice(tone, text, cx).text_xs().into_any_element()
+    v_flex()
+        .gap_1()
+        .child(kit::notice(tone, text, cx).text_xs())
+        .children(detail.map(|detail| {
+            h_flex().child(kit::details(
+                ("scene-chat-failure-details", id),
+                tr(bardo, Text::Details),
+                vec![SharedString::from(detail)],
+            ))
+        }))
+        .into_any_element()
 }
 
 /// `lead` followed by what kind of failure it was.

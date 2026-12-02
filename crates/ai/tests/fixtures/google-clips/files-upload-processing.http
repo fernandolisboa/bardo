@@ -1,0 +1,19 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+x-goog-upload-status: final
+
+{
+  "file": {
+    "name": "files/q8w2bardoclip",
+    "displayName": "bardo-clip-edit",
+    "mimeType": "video/mp4",
+    "sizeBytes": "20971536",
+    "createTime": "2026-12-02T14:05:11.402331Z",
+    "updateTime": "2026-12-02T14:05:11.402331Z",
+    "expirationTime": "2026-12-04T14:05:11.381512Z",
+    "sha256Hash": "ZmFrZS1oYXNoLWZvci1hLWJhcmRvLXRlc3Q=",
+    "uri": "https://generativelanguage.googleapis.com/v1beta/files/q8w2bardoclip",
+    "state": "PROCESSING",
+    "source": "UPLOADED"
+  }
+}

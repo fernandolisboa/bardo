@@ -4,7 +4,7 @@
 - Date: 2026-11-28
 - Parent issue: #367 (a sub-issue of the PRD, #4)
 - Builds on: scenes and images (#15), clips and motion prompts, the storyboard plan with reference shots (#258, ADR-0029), visual styles (#259, ADR-0032), paid calls sent once (ADR-0030), text jobs at work on the same thing (ADR-0036), Gemini Omni clips, costs and budgets
-- Decision record: ADR-0049 (`docs/adr/0049-a-scene-is-adjusted-through-a-reviewed-proposal-and-edits-not-redraws.md`)
+- Decision record: ADR-0049 (`docs/adr/0049-a-scene-is-adjusted-through-a-reviewed-proposal-and-edits-not-redraws.md`); clip edits: ADR-0051 (`docs/adr/0051-a-clip-edit-is-an-order-of-the-scene-clip-job-sent-once.md`)
 
 ## Goal
 
@@ -52,7 +52,7 @@ Only one scene chat job runs per scene at a time (`Work::SceneChat`), and an opt
 | Target | Option | What it does | Price shown |
 | --- | --- | --- | --- |
 | Image | **Edit this image** | Image edit with Claude's instruction. When the new image is used, the scene's image prompt becomes Claude's rewritten prompt, so a later *Draw again* keeps the change. | One scene image (Nano Banana) |
-| Clip | **Edit this clip** | Clip edit with Gemini Omni. Offered when the clip is at most 15 seconds, 16:9 or 9:16, and a Gemini key is saved. The scene's image stays as it was. | The clip's seconds at Gemini Omni's rate for its resolution |
+| Clip | **Edit this clip** | Clip edit with Gemini Omni. Offered when the clip is 3 to 15 seconds long, 16:9 or 9:16, and a Gemini key is saved, and not on a scene of the product in use. The scene's image stays as it was. | The clip's seconds at Gemini Omni's rate for its resolution |
 | Clip | **New clip** | Claude rewrites the motion prompt; a new clip is made from the same image with the scene's video model. The motion prompt becomes the new one when the clip is used. | One clip with the scene's model |
 | Clip | **Edit the image, then a new clip** | An image edit, reviewed; once it is used, a new clip from it. Asked for when the change should also hold in the still picture (the scene's image is a reference shot for the scenes of the same place, #258). | One image plus one clip |
 

@@ -200,10 +200,10 @@ pub use claims_check::{
     claims_check_schema, posts_text,
 };
 pub use clip::{
-    ClipDurations, ClipFit, ClipGenerator, ClipHandle, ClipImage, ClipLength, ClipModel,
-    ClipModelError, ClipModelRef, ClipRequest, ClipStatus, ClipSubmission, CurrentClipModel,
-    GeneratedClip, LastFrame, RetiredClipModel, StagedImage, StretchLimit, current_clip_model,
-    no_last_frame,
+    ClipDurations, ClipEditRequest, ClipEditing, ClipFit, ClipGenerator, ClipHandle, ClipImage,
+    ClipLength, ClipModel, ClipModelError, ClipModelRef, ClipRequest, ClipStatus, ClipSubmission,
+    ClipVideo, CurrentClipModel, GeneratedClip, LastFrame, RetiredClipModel, StagedImage,
+    StagedVideo, StretchLimit, clip_shape, current_clip_model, no_clip_edit, no_last_frame,
 };
 pub use connection::{
     AppCredentials, AppCredentialsFieldError, BrowserSignIn, ConnectedIdentity, ConnectionSecrets,

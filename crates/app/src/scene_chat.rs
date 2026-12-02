@@ -5,10 +5,11 @@
 //! option starts a paid job whose result waits for review like every new
 //! image and clip.
 //!
-//! A clip is changed in one of two ways (#369): a new clip from the same
-//! image, moved by a rewritten motion prompt, or an image edit reviewed
-//! first and a new clip from it once the user uses it. A request about a
-//! clip shows Claude three of its frames, taken on this computer.
+//! A clip is changed in one of three ways: a new clip from the same image,
+//! moved by a rewritten motion prompt, or an image edit reviewed first and
+//! a new clip from it once the user uses it (#369); or, where a provider
+//! edits clips and takes this one, the clip itself edited (#370). A request
+//! about a clip shows Claude three of its frames, taken on this computer.
 //!
 //! Sending pays for Claude's reply only. The reply is kept on its job from
 //! the moment it is paid for until it is saved in the chat (`Kept`), so a
@@ -48,7 +49,7 @@ const ANSWER_SCHEMA: &str = r#"{
       "items": {
         "type": "object",
         "properties": {
-          "kind": {"type": "string", "enum": ["edit_image", "new_clip", "edit_image_then_clip"]},
+          "kind": {"type": "string", "enum": ["edit_image", "edit_clip", "new_clip", "edit_image_then_clip"]},
           "instruction": {"type": "string"},
           "prompt": {"type": "string"},
           "motion": {"type": "string"}
@@ -117,6 +118,11 @@ pub enum SceneChatError {
     /// the image chat, then animated (#369).
     #[error("a scene of the product in use is not edited and animated in one go")]
     ProductScene,
+    /// The scene's clip cannot be edited now (#370): no provider that
+    /// edits clips has a key saved, or the clip is too long or of another
+    /// shape.
+    #[error("the scene's clip cannot be edited")]
+    ClipNotEditable,
     #[error(transparent)]
     Apply(#[from] ChatApplyError),
     /// The message is gone: the scenes were planned again.
@@ -146,6 +152,7 @@ impl SceneChatError {
             SceneChatError::NoClip => Text::SceneChatNoClip,
             SceneChatError::PendingClip => Text::SceneChatPendingClip,
             SceneChatError::ProductScene => Text::SceneChatProductScene,
+            SceneChatError::ClipNotEditable => Text::SceneChatClipNotEditable,
             SceneChatError::Composed => Text::SceneChatComposed,
             SceneChatError::Pending => Text::SceneChatPending,
             SceneChatError::Apply(ChatApplyError::OutOfDate) => Text::SceneChatOutOfDate,
@@ -238,6 +245,9 @@ pub struct SceneChatView {
     /// What applying *Edit the image, then a new clip* costs: the edit
     /// and the clip; `None` when no model is offered for the clip.
     pub edit_then_clip_estimate: Option<SpendEstimate>,
+    /// What applying *Edit this clip* costs (#370): the clip's seconds at
+    /// the editing model's rate; `None` when the clip cannot be edited.
+    pub edit_clip_estimate: Option<SpendEstimate>,
     /// The template version the next reply is written with.
     pub template: u32,
 }
@@ -248,6 +258,7 @@ impl SceneChatView {
     pub fn option_estimate(&self, kind: ChatOptionKind) -> Option<&SpendEstimate> {
         match kind {
             ChatOptionKind::EditImage => Some(&self.edit_estimate),
+            ChatOptionKind::EditClip => self.edit_clip_estimate.as_ref(),
             ChatOptionKind::NewClip => self.clip_estimate.as_ref(),
             ChatOptionKind::EditImageThenClip => self.edit_then_clip_estimate.as_ref(),
         }
@@ -316,6 +327,9 @@ struct ChatPayload {
     clip: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     motion_prompt: Option<String>,
+    /// Whether *Edit this clip* was offered with the request (#370).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    edit_clip: bool,
     template: String,
     template_number: u32,
     instructions: String,
@@ -411,6 +425,8 @@ struct OptionPrices {
     /// `None` when no video model is offered for the scene's clip.
     clip: Option<String>,
     edit_then_clip: Option<String>,
+    /// `None` when the clip cannot be edited (#370).
+    edit_clip: Option<String>,
 }
 
 /// The options a request about `target` may be answered with, each with
@@ -434,13 +450,6 @@ fn options_text(
             let unpriced = || "price not known".to_owned();
             let clip = prices.clip.clone().unwrap_or_else(unpriced);
             let both = prices.edit_then_clip.clone().unwrap_or_else(unpriced);
-            let held = if reference {
-                "This scene's image IS a reference shot: other scenes of the same place are drawn \
-                 from it, so a change to how things look should be made in the image too. \
-                 Recommend `edit_image_then_clip` for any change to how things look."
-            } else {
-                "This scene's image is not a reference shot for other scenes."
-            };
             let new_clip = format!(
                 "- `new_clip` (New clip, {clip}): a new clip from the same image, moved by \
                  `motion`: the scene's motion prompt rewritten with the change, everything else \
@@ -457,15 +466,38 @@ fn options_text(
                      not here. Offer only `new_clip`, or ask a question that says so."
                 );
             }
+            let edit_clip = prices.edit_clip.as_ref().map(|price| {
+                format!(
+                    "- `edit_clip` (Edit this clip, {price}): the video model changes the current \
+                     clip itself as `instruction` says and keeps its motion, its timing and \
+                     everything else; the scene's image stays as it is. `instruction` is in \
+                     English, short and plain (\"Make the coffee cup on the table white.\"), \
+                     since simple edits work best. Fits changes to how things look in the clip: \
+                     a color, an object, clothes, the light. Leave `prompt` and `motion` empty.\n"
+                )
+            });
+            let held = match (reference, edit_clip.is_some()) {
+                (true, _) => {
+                    "This scene's image IS a reference shot: other scenes of the same place are \
+                     drawn from it, so a change to how things look should be made in the image \
+                     too. Recommend `edit_image_then_clip` for any change to how things look."
+                }
+                (false, true) => {
+                    "This scene's image is not a reference shot for other scenes. Recommend \
+                     `edit_clip` for changes to how things look."
+                }
+                (false, false) => "This scene's image is not a reference shot for other scenes.",
+            };
             format!(
-                "{new_clip}\n\
+                "{}{new_clip}\n\
                  - `edit_image_then_clip` (Edit the image, then a new clip, {both}): the image \
                  model first changes the scene's image as `instruction` says (with `prompt`, the \
                  image prompt rewritten); the user reviews the new image, and only once they \
                  use it is a new clip made from it, moved by `motion` (empty keeps the scene's \
                  motion prompt). Fits changes to how things look: a color, an object, clothes, \
                  the light.\n\
-                 {held} Recommend `new_clip` for changes to movement or camera."
+                 {held} Recommend `new_clip` for changes to movement or camera.",
+                edit_clip.unwrap_or_default()
             )
         }
     }
@@ -573,6 +605,8 @@ struct AskedAbout<'a> {
     product: bool,
     prompt: &'a str,
     clip: Option<(GenerationId, &'a str)>,
+    /// *Edit this clip* was offered (#370).
+    edit_clip: bool,
 }
 
 impl AskedAbout<'_> {
@@ -611,6 +645,7 @@ fn reply_of(text: &str, asked: &AskedAbout) -> Result<(String, ChatReply), JobFa
                 // its new image is checked before it is animated.
                 if kind.target() != asked.target()
                     || (asked.product && kind == ChatOptionKind::EditImageThenClip)
+                    || (kind == ChatOptionKind::EditClip && (asked.product || !asked.edit_clip))
                 {
                     continue;
                 }
@@ -623,10 +658,18 @@ fn reply_of(text: &str, asked: &AskedAbout) -> Result<(String, ChatReply), JobFa
                         let option = ChatOption {
                             kind,
                             instruction: cut(&option.instruction, MAX_OPTION_CHARS),
-                            prompt: cut(&option.prompt, MAX_OPTION_CHARS),
-                            motion: match kind.makes_clip() {
-                                true => cut(&option.motion, MAX_OPTION_CHARS),
-                                false => String::new(),
+                            // A clip edit sends its instruction only.
+                            prompt: match kind {
+                                ChatOptionKind::EditClip => String::new(),
+                                _ => cut(&option.prompt, MAX_OPTION_CHARS),
+                            },
+                            motion: match kind {
+                                ChatOptionKind::NewClip | ChatOptionKind::EditImageThenClip => {
+                                    cut(&option.motion, MAX_OPTION_CHARS)
+                                }
+                                ChatOptionKind::EditImage | ChatOptionKind::EditClip => {
+                                    String::new()
+                                }
                             },
                         };
                         // One missing the text it sends is left out too,
@@ -771,6 +814,7 @@ impl JobHandler for SceneChatHandler {
             prompt: &payload.scene_prompt,
             clip: asked_clip
                 .map(|clip| (clip, payload.motion_prompt.as_deref().unwrap_or_default())),
+            edit_clip: payload.edit_clip,
         };
         let (text, reply) = match reply_of(&generated.text, &asked) {
             Ok(reply) => reply,
@@ -920,6 +964,27 @@ impl Bardo {
         ))
     }
 
+    /// What *Edit this clip* costs for scene `index` (#370); `None` when
+    /// its clip cannot be edited, or shows the product in use (its look is
+    /// changed in the image chat, where it is checked).
+    fn edit_clip_estimate(
+        &self,
+        project: &VideoProject,
+        plan: &ScenePlan,
+        index: usize,
+    ) -> Result<Option<SpendEstimate>, SceneChatError> {
+        if plan
+            .scene(index)
+            .is_ok_and(|scene| scene.shows_product_in_use())
+        {
+            return Ok(None);
+        }
+        match self.clip_edit_plan(project, plan, index)? {
+            Some(edit) => Ok(Some(self.estimate(std::slice::from_ref(&edit.call))?)),
+            None => Ok(None),
+        }
+    }
+
     fn chat_availability(&self, plan: &ScenePlan, index: usize) -> ChatAvailability {
         let Ok(scene) = plan.scene(index) else {
             return ChatAvailability::NoImage;
@@ -984,10 +1049,15 @@ impl Bardo {
             })?;
         let chat = self.scene_chats.scene_chat(plan.id, index)?;
         let (edit, clip, both) = self.option_estimates(project, plan, index)?;
+        let edit_clip = match target {
+            ChatTarget::Image => None,
+            ChatTarget::Clip => self.edit_clip_estimate(project, plan, index)?,
+        };
         let prices = OptionPrices {
             edit: self.money(edit.total()),
             clip: clip.map(|estimate| self.money(estimate.total())),
             edit_then_clip: both.map(|estimate| self.money(estimate.total())),
+            edit_clip: edit_clip.map(|estimate| self.money(estimate.total())),
         };
         let clip_text = match target {
             ChatTarget::Image => None,
@@ -1087,12 +1157,14 @@ impl Bardo {
                             AppliedState::Animating,
                             AppliedState::ClipReview,
                         ),
-                        (None, Some(ChatOptionKind::NewClip)) => state_of(
-                            applied.job,
-                            pending_clip_job == Some(applied.job),
-                            AppliedState::Animating,
-                            AppliedState::ClipReview,
-                        ),
+                        (None, Some(ChatOptionKind::NewClip | ChatOptionKind::EditClip)) => {
+                            state_of(
+                                applied.job,
+                                pending_clip_job == Some(applied.job),
+                                AppliedState::Animating,
+                                AppliedState::ClipReview,
+                            )
+                        }
                         (None, _) => state_of(
                             applied.job,
                             pending_job == Some(applied.job),
@@ -1138,6 +1210,10 @@ impl Bardo {
             edit_estimate,
             clip_estimate,
             edit_then_clip_estimate,
+            edit_clip_estimate: match self.clip_chat_availability(&plan, index) {
+                ChatAvailability::Open => self.edit_clip_estimate(&video, &plan, index)?,
+                _ => None,
+            },
             template: template.number,
         })
     }
@@ -1192,6 +1268,8 @@ impl Bardo {
             target: target.code().to_owned(),
             clip: clip.map(|clip| clip.generation.id.to_string()),
             motion_prompt: clip.map(|_| scene.motion_prompt().as_str().to_owned()),
+            edit_clip: target == ChatTarget::Clip
+                && self.edit_clip_estimate(&video, &plan, index)?.is_some(),
             template: template.id.to_string(),
             template_number: template.number,
             instructions: rendered.instructions,
@@ -1244,6 +1322,18 @@ impl Bardo {
         let mut agreed = None;
         let job = match chosen.kind {
             ChatOptionKind::EditImage => self.edit_scene_image(&plan, index, edit(), consent)?,
+            ChatOptionKind::EditClip => {
+                // Its look is changed in the image chat, where it is
+                // checked against the product.
+                if scene.shows_product_in_use() {
+                    return Err(SceneChatError::ProductScene);
+                }
+                self.edit_scene_clip(project, index, &chosen.instruction, consent)
+                    .map_err(|error| match error {
+                        SceneError::ClipNotEditable => SceneChatError::ClipNotEditable,
+                        error => error.into(),
+                    })?
+            }
             ChatOptionKind::NewClip => {
                 self.animate_scene_with(project, index, chosen.motion(), consent)?
             }
@@ -1349,7 +1439,11 @@ impl Bardo {
             };
             // The image of an image edit was used now; the clip of a new
             // clip, or of the two-step option's second step.
-            let clip_settled = applied.then == Some(job) || option.kind == ChatOptionKind::NewClip;
+            let clip_settled = applied.then == Some(job)
+                || matches!(
+                    option.kind,
+                    ChatOptionKind::NewClip | ChatOptionKind::EditClip
+                );
             if outcome == ChatOutcome::Used && !clip_settled && option.kind.edits_image() {
                 // A prompt the user changed since the proposal is theirs:
                 // it stays.

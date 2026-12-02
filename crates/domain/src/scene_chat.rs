@@ -60,6 +60,9 @@ impl ChatTarget {
 pub enum ChatOptionKind {
     /// A new image drawn from the scene's current one and the instruction.
     EditImage,
+    /// A new clip made by a video model from the scene's current clip and
+    /// the instruction, keeping its motion; the scene's image stays (#370).
+    EditClip,
     /// A new clip from the scene's current image, moved by a rewritten
     /// motion prompt (#369).
     NewClip,
@@ -70,8 +73,9 @@ pub enum ChatOptionKind {
 
 impl ChatOptionKind {
     /// Every option, in the order the chat lists the ways of a target.
-    pub const ALL: [ChatOptionKind; 3] = [
+    pub const ALL: [ChatOptionKind; 4] = [
         ChatOptionKind::EditImage,
+        ChatOptionKind::EditClip,
         ChatOptionKind::NewClip,
         ChatOptionKind::EditImageThenClip,
     ];
@@ -80,6 +84,7 @@ impl ChatOptionKind {
     pub fn code(self) -> &'static str {
         match self {
             ChatOptionKind::EditImage => "edit_image",
+            ChatOptionKind::EditClip => "edit_clip",
             ChatOptionKind::NewClip => "new_clip",
             ChatOptionKind::EditImageThenClip => "edit_image_then_clip",
         }
@@ -93,7 +98,9 @@ impl ChatOptionKind {
     pub fn target(self) -> ChatTarget {
         match self {
             ChatOptionKind::EditImage => ChatTarget::Image,
-            ChatOptionKind::NewClip | ChatOptionKind::EditImageThenClip => ChatTarget::Clip,
+            ChatOptionKind::EditClip
+            | ChatOptionKind::NewClip
+            | ChatOptionKind::EditImageThenClip => ChatTarget::Clip,
         }
     }
 
@@ -115,8 +122,8 @@ impl ChatOptionKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatOption {
     pub kind: ChatOptionKind,
-    /// What to change, for the image model; empty for an option that
-    /// draws nothing.
+    /// What to change, for the image model, or for the video model of a
+    /// clip edit; empty for an option that edits nothing.
     pub instruction: String,
     /// The scene's image prompt with the change written in, which becomes
     /// the scene's prompt when the new image is used; empty for an option
@@ -130,13 +137,15 @@ pub struct ChatOption {
 
 impl ChatOption {
     /// Whether it holds the texts its kind sends: an image edit its
-    /// instruction and prompt, a new clip its motion prompt.
+    /// instruction and prompt, a clip edit its instruction, a new clip its
+    /// motion prompt.
     pub fn is_complete(&self) -> bool {
         let filled = |text: &str| !text.trim().is_empty();
         match self.kind {
             ChatOptionKind::EditImage | ChatOptionKind::EditImageThenClip => {
                 filled(&self.instruction) && filled(&self.prompt)
             }
+            ChatOptionKind::EditClip => filled(&self.instruction),
             ChatOptionKind::NewClip => filled(&self.motion),
         }
     }
@@ -921,6 +930,23 @@ mod tests {
         for kind in ChatOptionKind::ALL {
             assert_eq!(ChatOptionKind::from_code(kind.code()), Some(kind));
         }
+        // A clip edit sends its instruction to the video model, and
+        // neither redraws the image nor rewrites a prompt (#370).
+        let edit_clip = |instruction: &str| ChatOption {
+            kind: ChatOptionKind::EditClip,
+            instruction: instruction.to_owned(),
+            prompt: String::new(),
+            motion: String::new(),
+        };
+        assert!(Proposal::new(vec![edit_clip("Make the cup white.")], 0, image).is_ok());
+        assert_eq!(
+            Proposal::new(vec![edit_clip(" ")], 0, image).unwrap_err(),
+            ProposalError::Empty
+        );
+        assert_eq!(ChatOptionKind::EditClip.target(), ChatTarget::Clip);
+        assert!(ChatOptionKind::EditClip.makes_clip());
+        assert!(!ChatOptionKind::EditClip.edits_image());
+        assert_eq!(ChatOptionKind::EditClip.code(), "edit_clip");
         assert!(ChatOptionKind::EditImageThenClip.edits_image());
         assert!(ChatOptionKind::EditImageThenClip.makes_clip());
         assert!(!ChatOptionKind::NewClip.edits_image());

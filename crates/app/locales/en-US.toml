@@ -1135,6 +1135,7 @@ title_clip = "Adjust the clip"
 placeholder_clip = "e.g. slower camera, she turns to the window"
 empty_clip = "No messages yet. Ask for a change to this clip."
 two_step_note = "The new image waits for your review first; its clip starts once you use it, at the price shown."
+edit_clip_note = "Gemini Omni changes the clip itself: its motion, its timing and the scene's image stay."
 apply_unpriced = "Apply"
 animating = "Making the new clip…"
 clip_review = "The new clip waits for your review."
@@ -1145,6 +1146,7 @@ image_only = "You used the new image, but its clip did not start: it would now c
 
 [scenes.chat.option]
 edit_image = "Edit this image"
+edit_clip = "Edit this clip"
 new_clip = "New clip"
 edit_image_then_clip = "Edit the image, then a new clip"
 
@@ -1163,6 +1165,7 @@ not_saved = "Could not save the message. Try again."
 no_clip = "Animate this scene first; the chat adjusts its clip."
 pending_clip = "A new clip waits for review. Use it or keep the current one first."
 product_scene = "This scene shows the product: edit its image in the image chat, check it against the product, then ask for a new clip."
+clip_not_editable = "Editing this clip needs a Gemini key and a readable clip of 3 to 15 seconds, framed 16:9 or 9:16. Apply New clip instead."
 
 [scenes.pending]
 title = "New image to review"
@@ -1225,6 +1228,7 @@ missing_kling_key = "Save a Kling key under Settings to animate scenes with Klin
 no_image_to_animate = "Generate this scene's image first; the clip animates it."
 nothing_to_animate = "Every scene with an image already has a clip or one on the way."
 clip_model_not_offered = "That video model is no longer offered. Pick another one."
+clip_not_editable = "Editing this clip needs a Gemini key and a readable clip of 3 to 15 seconds, framed 16:9 or 9:16."
 kind_not_allowed = "This scene cannot be of that kind: the product's images do not allow it, or it is not the last scene."
 
 [provenance]
@@ -3342,7 +3346,7 @@ body = "A new clip waits beside the current one; play it before you use it. A sc
 
 [tour.clips.chat]
 title = "Adjust the clip with AI"
-body = "Write what should change in the clip, in your own words. Claude answers with a new clip from the same image, moved differently, or an edit of the image first and a new clip from it once you use it, each with its price; nothing is made until you apply one."
+body = "Write what should change in the clip, in your own words. Claude answers with up to three options, each with its price: an edit of the clip itself that keeps its motion; a new clip from the same image, moved differently; or an edit of the image first and a new clip from it once you use it. Nothing is made until you apply one."
 
 [tour.clips.cost]
 title = "What a clip costs"

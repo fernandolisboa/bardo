@@ -134,6 +134,11 @@ pub enum SceneError {
     /// The chosen video model is not one the providers offer.
     #[error("the video model is not offered")]
     ClipModelNotOffered,
+    /// The scene's clip cannot be edited (#370): no provider that edits
+    /// clips has a key saved, or the clip is too long or of a shape the
+    /// provider does not edit.
+    #[error("the scene's clip cannot be edited")]
+    ClipNotEditable,
     /// The scene cannot be of that kind (#278): the project is no ad, the
     /// product's images do not allow it, or only the last scene is the
     /// end card.
@@ -198,6 +203,7 @@ impl SceneError {
             SceneError::NoImageToAnimate => Text::SceneNoImageToAnimate,
             SceneError::NothingToAnimate => Text::ScenesNothingToAnimate,
             SceneError::ClipModelNotOffered => Text::SceneClipModelNotOffered,
+            SceneError::ClipNotEditable => Text::SceneClipNotEditable,
             SceneError::Kind(SceneKindError::NoSuchScene(_)) => Text::SceneNotFound,
             SceneError::Kind(_) => Text::SceneKindNotAllowed,
             SceneError::ProductCheck(_) => Text::ProductCheckRefused,
