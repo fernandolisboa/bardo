@@ -3,10 +3,18 @@
 //! change, Claude answers with what it understood and the options with
 //! their prices, and applying one starts the edit or the new clip, which
 //! waits for review like every new image and clip.
+//!
+//! The chat shows where the profile places it (#371): beside the scene in
+//! the inspector, in a dock at the bottom of the screen, or in a box
+//! floating next to the picked scene. Docked and floating, it follows the
+//! picked scene; in a narrow window it stays beside the scene.
+
+use std::cell::Cell;
+use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    Applied, ChatOptionKind, ChatTarget, JobFailure, SceneChatMessageId, ScenePlanId,
-    VideoProjectId,
+    Applied, ChatOptionKind, ChatPlacement, ChatTarget, JobFailure, SceneChatMessageId,
+    ScenePlanId, VideoProjectId,
 };
 use bardo_app::{
     AppliedState, BudgetConsent, ChatAvailability, ChatLine, Control, SceneChatView, SceneError,
@@ -14,17 +22,74 @@ use bardo_app::{
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Textarea, TextareaState};
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Window, div};
+use gpui_kit::{
+    Anchor, AnyElement, App, Bounds, ClickEvent, DragMoveEvent, Entity, MouseButton,
+    MouseDownEvent, ObjectFit, Pixels, Point, SharedString, Window, anchored, canvas, deferred,
+    div, img, point, px,
+};
 
 use super::ProjectsScreen;
 use crate::appearance::look;
 use crate::guide;
 use crate::kit::{self, Tone};
+use crate::layout;
+use crate::parts::ScreenParts;
 use crate::shell::tr;
 use crate::spend::budget_question;
+
+/// The dock's height when it first opens, and the least and most it takes
+/// (the most as a share of the window's height).
+const DOCK_HEIGHT: f32 = 280.;
+const DOCK_MIN_HEIGHT: f32 = 160.;
+const DOCK_MAX_SHARE: f32 = 0.7;
+/// The floating box's width and tallest height.
+const FLOAT_WIDTH: f32 = 380.;
+const FLOAT_MAX_HEIGHT: f32 = 560.;
+/// The room between the picked scene's picture and the box, and around
+/// the window's edge.
+const FLOAT_GAP: f32 = 12.;
+/// The dock's picture of the scene.
+const DOCK_THUMB_WIDTH: f32 = 176.;
+
+/// A drag of the dock's top edge.
+struct DockResize;
+
+/// A drag of the floating box by its bar.
+struct FloatMove;
+
+/// What a drag shows under the pointer: nothing, as the dock or the box
+/// itself moves.
+struct NoDragPreview;
+
+impl Render for NoDragPreview {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+    }
+}
+
+/// Where an element was drawn last, written as it is laid out.
+pub(in crate::projects) type Drawn = Rc<Cell<Option<Bounds<Pixels>>>>;
+
+/// An invisible layer over its parent that writes the parent's bounds to
+/// `drawn`, and draws again when they moved, so what is placed by them
+/// (the floating box) follows.
+pub(in crate::projects) fn record_bounds(drawn: Drawn) -> impl IntoElement {
+    canvas(
+        move |bounds, window, _| {
+            if drawn.get() != Some(bounds) {
+                drawn.set(Some(bounds));
+                window.request_animation_frame();
+            }
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .size_full()
+}
 
 /// What the chat sends that a budget held back.
 #[derive(Clone)]
@@ -47,6 +112,17 @@ pub(super) struct SceneChat {
     error: Option<Text>,
     /// A request or an option held back at a budget, and what it costs.
     ask: Option<(ChatAsk, SpendEstimate)>,
+    /// The dock's height, as last dragged; kept while Bardo is open.
+    dock_height: f32,
+    /// Where the floating box was dragged to, in the window; `None` while
+    /// it sits next to the picked scene. Closing the chat forgets it.
+    float_at: Option<Point<Pixels>>,
+    /// A drag of the box under way: where the pointer went down, and where
+    /// the box was then.
+    float_drag: Option<(Point<Pixels>, Point<Pixels>)>,
+    /// The picked scene's picture and the floating box, as last drawn.
+    picked: Drawn,
+    float_drawn: Drawn,
 }
 
 impl SceneChat {
@@ -58,12 +134,31 @@ impl SceneChat {
             input: None,
             error: None,
             ask: None,
+            dock_height: DOCK_HEIGHT,
+            float_at: None,
+            float_drag: None,
+            picked: Rc::default(),
+            float_drawn: Rc::default(),
         }
     }
 
     /// Closes the chat: another video, or the plan it belonged to went.
+    /// The dock keeps its height.
     pub(super) fn reset(&mut self) {
+        let dock_height = self.dock_height;
         *self = Self::new();
+        self.dock_height = dock_height;
+    }
+
+    /// The scene whose chat is open, by its position in the plan.
+    pub(super) fn open_index(&self) -> Option<usize> {
+        self.open.map(|(_, index)| index)
+    }
+
+    /// Where the picked scene's picture writes its bounds, while the
+    /// floating box needs them.
+    pub(super) fn picked_recorder(&self) -> Drawn {
+        self.picked.clone()
     }
 
     /// Whether scene `index` of `plan` has its chat open.
@@ -149,7 +244,7 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    fn close_scene_chat(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn close_scene_chat(&mut self, cx: &mut Context<Self>) {
         self.scene_chat.reset();
         cx.notify();
     }
@@ -243,6 +338,312 @@ impl ProjectsScreen {
                 .into_any_element()
             });
         }
+        // Docked or floating, the chat is drawn there instead.
+        if self.chat_shown(cx) != ChatPlacement::Beside {
+            return None;
+        }
+        // Chosen elsewhere, but the window is too narrow: said in a line.
+        let narrow = (self.bardo.read(cx).chat_placement() != ChatPlacement::Beside).then(|| {
+            let bardo = self.bardo.read(cx);
+            div()
+                .text_xs()
+                .text_color(cx.theme().muted_foreground)
+                .child(tr(bardo, Text::SceneChatNarrow))
+                .into_any_element()
+        });
+        Some(
+            kit::anchor(
+                TourAnchor::Control(Control::SceneChat),
+                kit::card(cx)
+                    .p_3()
+                    .min_w_0()
+                    .gap_2()
+                    .children(narrow)
+                    .children(self.chat_body(index, editing, cx)),
+            )
+            .into_any_element(),
+        )
+    }
+
+    /// Whether an open chat floats now.
+    pub(super) fn chat_floats(&self, cx: &App) -> bool {
+        self.chat_shown(cx) == ChatPlacement::Floating
+    }
+
+    /// Where the chat shows now: the profile's choice, unless the window
+    /// is too narrow for it.
+    fn chat_shown(&self, cx: &App) -> ChatPlacement {
+        self.bardo
+            .read(cx)
+            .chat_placement()
+            .shown(layout::narrow_for_chat(cx))
+    }
+
+    /// Moves a docked or floating chat to scene `index`, just picked: it
+    /// always speaks of the scene in the inspector. What is typed stays.
+    pub(super) fn follow_scene_chat(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some((plan, open)) = self.scene_chat.open else {
+            return;
+        };
+        if open == index || !self.chat_shown(cx).follows_selection() {
+            return;
+        }
+        self.scene_chat.open = Some((plan, index));
+        self.scene_chat.view = None;
+        self.scene_chat.error = None;
+        self.scene_chat.ask = None;
+        if let Some(id) = self.project {
+            self.load_scene_chat(id, cx);
+        }
+        cx.notify();
+    }
+
+    /// Saves where the chat shows, from the chat's own menu; it moves
+    /// there at once.
+    fn place_scene_chat(&mut self, placement: ChatPlacement, cx: &mut Context<Self>) {
+        let result = self.bardo.update(cx, |bardo, cx| {
+            let result = bardo.set_chat_placement(placement);
+            cx.notify();
+            result
+        });
+        if result.is_err() {
+            self.scene_chat.error = Some(Text::ChatPlacementNotSaved);
+        }
+        // A new place starts next to the scene.
+        self.scene_chat.float_at = None;
+        cx.notify();
+    }
+
+    /// The open chat's parts placed outside the inspector: the dock under
+    /// the screen, or the box over it. Nothing while it shows beside the
+    /// scene or is closed.
+    pub(super) fn scene_chat_parts(&self, parts: &mut ScreenParts, cx: &mut Context<Self>) {
+        let Some(index) = self.scene_chat.open_index() else {
+            return;
+        };
+        let editing = self
+            .editing_scene
+            .is_some_and(|(_, editing, _)| editing == index);
+        match self.chat_shown(cx) {
+            ChatPlacement::Beside => {}
+            ChatPlacement::Bottom => parts.dock = Some(self.chat_dock(index, editing, cx)),
+            ChatPlacement::Floating => {
+                parts.overlay = Some(self.chat_float(index, editing, cx));
+            }
+        }
+    }
+
+    /// The chat in a dock under the screen: its top edge resizes it; the
+    /// scene's picture on its left, the chat beside it.
+    fn chat_dock(&self, index: usize, editing: bool, cx: &mut Context<Self>) -> AnyElement {
+        let body = self.chat_body(index, editing, cx);
+        let bardo = self.bardo.read(cx);
+        let tokens = &look(cx).tokens;
+        let picture = self.chat_picture(index, cx);
+        let handle = div()
+            .id("scene-chat-dock-edge")
+            .w_full()
+            .h(px(6.))
+            .flex_none()
+            .cursor_row_resize()
+            .border_t(tokens.border_width)
+            .border_color(tokens.border)
+            .hover(|edge| edge.bg(tokens.hover))
+            .tooltip({
+                let text = tr(bardo, Text::SceneChatResize);
+                move |window, cx| {
+                    gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx)
+                }
+            })
+            .on_drag(DockResize, |_, _, _, cx| cx.new(|_| NoDragPreview));
+        v_flex()
+            .id("scene-chat-dock")
+            .w_full()
+            .h(px(self.scene_chat.dock_height))
+            .flex_none()
+            .bg(tokens.surface)
+            .text_color(tokens.text)
+            .on_drag_move(
+                cx.listener(|this, event: &DragMoveEvent<DockResize>, window, cx| {
+                    let most = f32::from(window.viewport_size().height) * DOCK_MAX_SHARE;
+                    let height = f32::from(event.bounds.bottom() - event.event.position.y);
+                    this.scene_chat.dock_height =
+                        height.clamp(DOCK_MIN_HEIGHT, most.max(DOCK_MIN_HEIGHT));
+                    cx.notify();
+                }),
+            )
+            .child(handle)
+            .child(
+                kit::anchor(
+                    TourAnchor::Control(Control::SceneChat),
+                    h_flex()
+                        .size_full()
+                        .min_h_0()
+                        .items_start()
+                        .gap_3()
+                        .px_4()
+                        .py_3()
+                        .child(
+                            v_flex()
+                                .w(px(DOCK_THUMB_WIDTH))
+                                .flex_none()
+                                .gap_1()
+                                .children(picture),
+                        )
+                        .child(
+                            v_flex()
+                                .id("scene-chat-dock-scroll")
+                                .flex_1()
+                                .min_w_0()
+                                .h_full()
+                                .overflow_y_scroll()
+                                .gap_2()
+                                .children(body),
+                        ),
+                )
+                .flex_1()
+                .min_h_0()
+                .w_full(),
+            )
+            .into_any_element()
+    }
+
+    /// The scene the docked chat is about: its picture and its number.
+    fn chat_picture(&self, index: usize, cx: &App) -> Vec<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let tokens = &look(cx).tokens;
+        let Some((view, scene)) = self.scenes.as_ref().and_then(|view| {
+            view.plan
+                .as_ref()
+                .and_then(|plan| plan.scenes().get(index))
+                .map(|scene| (view, scene))
+        }) else {
+            return Vec::new();
+        };
+        let frame = div()
+            .w_full()
+            .aspect_ratio(16. / 9.)
+            .rounded(tokens.radius)
+            .overflow_hidden()
+            .bg(tokens.sunken)
+            .children(
+                bardo
+                    .scene_picture_path(view.project.id, scene)
+                    .map(|path| img(path).size_full().object_fit(ObjectFit::Cover)),
+            );
+        let label = bardo.text_with(
+            Text::SceneLabel,
+            &[
+                ("n", &(index + 1).to_string()),
+                ("start", &super::clock(scene.start)),
+                ("end", &super::clock(scene.end)),
+            ],
+        );
+        vec![
+            frame.into_any_element(),
+            div()
+                .text_xs()
+                .text_color(tokens.text2)
+                .child(SharedString::from(label))
+                .into_any_element(),
+        ]
+    }
+
+    /// The chat in a box over the screen, beside the picked scene's
+    /// picture until dragged by its bar; the window's edges keep it in.
+    fn chat_float(&self, index: usize, editing: bool, cx: &mut Context<Self>) -> AnyElement {
+        let body = self.chat_body(index, editing, cx);
+        let bardo = self.bardo.read(cx);
+        let tokens = &look(cx).tokens;
+        let at = self.scene_chat.float_at.unwrap_or_else(|| {
+            match self.scene_chat.picked.get() {
+                Some(picture) => point(picture.right() + px(FLOAT_GAP), picture.top()),
+                // Not drawn yet: at the top right, under the header.
+                None => {
+                    let window = layout::window_width(cx);
+                    point(px(window - FLOAT_WIDTH - 2. * FLOAT_GAP), px(120.))
+                }
+            }
+        });
+        let bar = h_flex()
+            .id("scene-chat-float-bar")
+            .w_full()
+            .h(px(14.))
+            .flex_none()
+            .justify_center()
+            .items_center()
+            .cursor_grab()
+            .rounded_t(tokens.radius_lg)
+            .hover(|bar| bar.bg(tokens.hover))
+            .tooltip({
+                let text = tr(bardo, Text::SceneChatMove);
+                move |window, cx| {
+                    gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx)
+                }
+            })
+            .child(div().w(px(36.)).h(px(4.)).rounded_full().bg(tokens.border))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, event: &MouseDownEvent, _, _| {
+                    let from = this.scene_chat.float_drawn.get().map(|drawn| drawn.origin);
+                    if let Some(from) = from {
+                        this.scene_chat.float_drag = Some((event.position, from));
+                    }
+                }),
+            )
+            .on_drag(FloatMove, |_, _, _, cx| cx.new(|_| NoDragPreview));
+        let float = v_flex()
+            .id("scene-chat-float")
+            .relative()
+            .w(px(FLOAT_WIDTH))
+            .max_h(px(FLOAT_MAX_HEIGHT))
+            .occlude()
+            .bg(tokens.surface)
+            .text_color(tokens.text)
+            .border(tokens.border_width)
+            .border_color(tokens.frame)
+            .rounded(tokens.radius_lg)
+            .shadow_lg()
+            .on_drag_move(
+                cx.listener(|this, event: &DragMoveEvent<FloatMove>, _, cx| {
+                    if let Some((down, from)) = this.scene_chat.float_drag {
+                        this.scene_chat.float_at = Some(from + (event.event.position - down));
+                        cx.notify();
+                    }
+                }),
+            )
+            .child(bar)
+            .child(
+                kit::anchor(
+                    TourAnchor::Control(Control::SceneChat),
+                    v_flex()
+                        .id("scene-chat-float-scroll")
+                        .w_full()
+                        .max_h(px(FLOAT_MAX_HEIGHT - 14.))
+                        .overflow_y_scroll()
+                        .px_3()
+                        .pb_3()
+                        .gap_2()
+                        .children(body),
+                )
+                .w_full(),
+            )
+            .child(record_bounds(self.scene_chat.float_drawn.clone()));
+        deferred(
+            anchored()
+                .anchor(Anchor::TopLeft)
+                .position(at)
+                .snap_to_window_with_margin(px(FLOAT_GAP))
+                .child(float),
+        )
+        .with_priority(1)
+        .into_any_element()
+    }
+
+    /// The chat itself: its header, the messages, what happened and the
+    /// box to write in.
+    fn chat_body(&self, index: usize, editing: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let placement_menu = self.placement_menu(index, cx);
         let target = self.scene_chat.target;
         // An option is not applied while the scenes are at work, the chat
         // takes nothing (an out-of-date plan) or the prompt is being typed.
@@ -324,6 +725,7 @@ impl ProjectsScreen {
                 },
             ))
             .child(div().flex_1())
+            .child(placement_menu)
             .child(
                 Button::new(("close-scene-chat", index))
                     .ghost()
@@ -450,25 +852,48 @@ impl ProjectsScreen {
                 .into_any_element()
         });
 
-        Some(
-            kit::anchor(
-                TourAnchor::Control(Control::SceneChat),
-                kit::card(cx)
-                    .p_3()
-                    .min_w_0()
-                    .gap_2()
-                    .child(header)
-                    .child(v_flex().gap_2().children(lines))
-                    .children(answering_note)
-                    .children(failure)
-                    .children(cancelled)
-                    .children(closed_note)
-                    .children(error)
-                    .children(ask)
-                    .children(composer),
-            )
-            .into_any_element(),
-        )
+        std::iter::once(header.into_any_element())
+            .chain(Some(v_flex().gap_2().children(lines).into_any_element()))
+            .chain(answering_note)
+            .chain(failure)
+            .chain(cancelled)
+            .chain(closed_note)
+            .chain(error)
+            .chain(ask)
+            .chain(composer)
+            .collect()
+    }
+
+    /// The chat's menu of where it shows, named by where it shows now.
+    fn placement_menu(&self, index: usize, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let chosen = bardo.chat_placement();
+        let screen = cx.entity().downgrade();
+        let names: Vec<(ChatPlacement, SharedString)> = ChatPlacement::ALL
+            .into_iter()
+            .map(|placement| (placement, tr(bardo, Text::ChatPlacementName(placement))))
+            .collect();
+        Button::new(("scene-chat-placement", index))
+            .ghost()
+            .xsmall()
+            .label(tr(bardo, Text::ChatPlacementName(self.chat_shown(cx))))
+            .tooltip(tr(bardo, Text::SceneChatPlacement))
+            .dropdown_menu(move |menu, _, _| {
+                names.iter().fold(menu, |menu, (placement, name)| {
+                    let placement = *placement;
+                    let screen = screen.clone();
+                    menu.item(
+                        PopupMenuItem::new(name.clone())
+                            .checked(placement == chosen)
+                            .on_click(move |_, _, cx| {
+                                let _ = screen.update(cx, |this, cx| {
+                                    this.place_scene_chat(placement, cx);
+                                });
+                            }),
+                    )
+                })
+            })
+            .into_any_element()
     }
 
     /// One message: the user's request, or Claude's reply with its options

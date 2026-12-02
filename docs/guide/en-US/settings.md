@@ -16,7 +16,7 @@ tour: appearance
 - **API keys**: the decision engine, and one key per AI provider, kept in Windows Credential Manager. See [Your API keys](api-keys.md).
 - **Networks**: the apps Bardo signs in to YouTube, Instagram and TikTok with. See [Network app credentials](app-credentials.md).
 - **Publishing**: whether scheduled Reels go out while Bardo is closed. See [Publishing while Bardo is closed](background-agent.md).
-- **Appearance**: the layout, the theme, the interface language and the guided tours, below.
+- **Appearance**: the layout, the theme, the interface language, where the scene chat opens and the guided tours, below.
 - **Metrics**: when your posts' numbers sync by themselves. See [Syncing metrics](metrics-sync.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
 - **Backup**: backing up your work, the weekly automatic backups and restoring. See [Backup and restore](backup.md).
@@ -59,6 +59,17 @@ The terminal themes draw everything in a monospace font with square corners. **A
 ## Interface language
 
 The interface language sets Bardo's own words: the screens, the messages and this guide. On a new profile it follows Windows when Windows is in Portuguese, and is English otherwise. It does not change what Claude writes for a channel: that follows the channel's own language, set on [Channels](channels.md#market).
+
+<a id="chat-placement"></a>
+## Scene chat
+
+Where **Adjust with AI** opens the [scene chat](scenes.md#chat), on the Scenes and Clips stages:
+
+- **Beside the scene** (the default): in the scene's details, under its image or clip, so what is being changed stays in sight.
+- **At the bottom**: a dock under the scenes, as wide as the screen, with a picture of the scene on its left. Drag its top edge to make it taller or shorter; **Back to the scene** closes it.
+- **Floating**: a box over the screen next to the scene you picked, which moves with your pick. Drag its top bar to put it anywhere: then it stays there while you pick other scenes, until you close it.
+
+At the bottom and floating, the chat follows the scene you pick, so picking another scene shows that scene's chat. The chat's header has the same choice, in the menu beside **Back to the scene**, and either place saves the choice for your profile. In a narrow window (under 960 pixels wide) the dock and the box would cover the scenes, so the chat shows beside the scene and says so; widening the window puts it back where you chose.
 
 <a id="tours"></a>
 ## Guided tours

@@ -17,8 +17,8 @@ use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
     AppCredentialsFieldError, BYTEPLUS_DEFAULT_REGION, BytePlusField, BytePlusFieldError,
-    DecisionEngineId, KeyCheckOutcome, LayoutId, MetricsSyncOnStart, Network, Provider,
-    ThemeFamily, ThemeMode, UiLanguage, UiTheme, UiThemePreference,
+    ChatPlacement, DecisionEngineId, KeyCheckOutcome, LayoutId, MetricsSyncOnStart, Network,
+    Provider, ThemeFamily, ThemeMode, UiLanguage, UiTheme, UiThemePreference,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
@@ -656,6 +656,17 @@ impl SettingsScreen {
             }
             Err(_) => self.appearance_error = Some(Text::UiLayoutNotSaved),
         }
+        cx.notify();
+    }
+
+    /// Saves where the scene chat opens; an open chat moves there at once.
+    fn set_chat_placement(&mut self, chosen: ChatPlacement, cx: &mut Context<Self>) {
+        let result = self.bardo.update(cx, |bardo, cx| {
+            let result = bardo.set_chat_placement(chosen);
+            cx.notify();
+            result
+        });
+        self.appearance_error = result.err().map(|_| Text::ChatPlacementNotSaved);
         cx.notify();
     }
 
@@ -2101,6 +2112,45 @@ impl SettingsScreen {
                 h_flex().child(language_switch).into_any_element(),
             ],
         );
+        // Where the scene chat opens (#371): the choice, and what it does.
+        let placement = bardo.chat_placement();
+        let chat_part = part(
+            TourAnchor::Control(Control::AppearanceChatPlacement),
+            vec![
+                kit::section_heading(tr(bardo, Text::AppearanceChatPlacement))
+                    .child(guide::info(
+                        bardo,
+                        "chat-placement-info",
+                        tr(bardo, Text::AppearanceChatPlacementHint),
+                        guide::refs::SETTINGS_CHAT_PLACEMENT,
+                    ))
+                    .into_any_element(),
+                h_flex()
+                    .flex_wrap()
+                    .child(
+                        ButtonGroup::new("chat-placement")
+                            .outline()
+                            .children(ChatPlacement::ALL.map(|choice| {
+                                Button::new(choice.code())
+                                    .label(tr(bardo, Text::ChatPlacementName(choice)))
+                                    .selected(choice == placement)
+                            }))
+                            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
+                                if let Some(choice) =
+                                    clicked.first().and_then(|&i| ChatPlacement::ALL.get(i))
+                                {
+                                    this.set_chat_placement(*choice, cx);
+                                }
+                            })),
+                    )
+                    .into_any_element(),
+                div()
+                    .text_xs()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::ChatPlacementDescription(placement)))
+                    .into_any_element(),
+            ],
+        );
         let tours_part = part(
             TourAnchor::Control(Control::AppearanceTours),
             vec![
@@ -2138,6 +2188,8 @@ impl SettingsScreen {
             .child(theme_part)
             .child(div().h_2())
             .child(language_part)
+            .child(div().h_2())
+            .child(chat_part)
             .child(div().h_2())
             .child(tours_part)
             .into_any_element()

@@ -398,6 +398,8 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
         summary,
         sections,
         scroll,
+        dock: _,
+        overlay: _,
     } = parts;
     let t = &look(cx).tokens;
     let fit = Fit::of(super::room(cx));

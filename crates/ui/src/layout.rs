@@ -8,6 +8,7 @@ mod workspace;
 
 use bardo_app::Step;
 use bardo_app::bardo_domain::LayoutId;
+use gpui_kit::component::v_flex;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Div, Global, KeyDownEvent, Stateful, div, px};
 
@@ -136,11 +137,38 @@ pub fn shell(
 }
 
 /// A screen from its parts.
-pub fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
-    match current(cx) {
+pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
+    let dock = parts.dock.take();
+    let overlay = parts.overlay.take();
+    let screen = match current(cx) {
         LayoutId::Workspace => workspace::screen(parts, cx),
         LayoutId::Studio => studio::screen(parts, cx),
+    };
+    if dock.is_none() && overlay.is_none() {
+        return screen;
     }
+    // The screen takes what the dock leaves; the overlay places itself.
+    v_flex()
+        .size_full()
+        .child(v_flex().flex_1().min_h_0().w_full().child(screen))
+        .children(dock)
+        .children(overlay)
+        .into_any_element()
+}
+
+/// The narrowest window the scene chat docks at the bottom or floats in
+/// (#371): below it, as in Workspace's rail of icons, the screen has no
+/// room to spare and the chat shows beside the scene.
+const CHAT_PLACED_FROM: f32 = 960.;
+
+/// The window's width, in logical pixels.
+pub fn window_width(cx: &App) -> f32 {
+    room(cx).window
+}
+
+/// Whether the window is too narrow for the scene chat to dock or float.
+pub fn narrow_for_chat(cx: &App) -> bool {
+    room(cx).window < CHAT_PLACED_FROM
 }
 
 /// `items` taking ↑/↓ and Enter while focused; a click on them focuses

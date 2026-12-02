@@ -258,6 +258,7 @@ pub mod refs {
     pub const HIGGSFIELD_PLAN: GuideRef = at("api-keys", "higgsfield-plan");
     pub const SETTINGS_LAYOUT: GuideRef = at("settings", "layout");
     pub const SETTINGS_TOURS: GuideRef = at("settings", "tours");
+    pub const SETTINGS_CHAT_PLACEMENT: GuideRef = at("settings", "chat-placement");
     pub const METRICS_ON_START: GuideRef = at("metrics-sync", "on-start");
     pub const AGENT_ON: GuideRef = at("background-agent", "turn-on");
     pub const SHORTCUTS_LISTS: GuideRef = at("shortcuts", "lists");
@@ -268,7 +269,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 132] = [
+    pub const ALL: [GuideRef; 133] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -393,6 +394,7 @@ pub mod refs {
         HIGGSFIELD_PLAN,
         SETTINGS_LAYOUT,
         SETTINGS_TOURS,
+        SETTINGS_CHAT_PLACEMENT,
         METRICS_ON_START,
         AGENT_ON,
         SHORTCUTS_LISTS,

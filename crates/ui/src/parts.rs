@@ -57,6 +57,12 @@ pub struct ScreenParts {
     /// it draws a page's content in, or a list's beside it. Grids and
     /// forms do not take it.
     pub scroll: Option<ScrollHandle>,
+    /// A dock under the whole screen, as wide as it: the scene chat at the
+    /// bottom (#371). Every layout puts it there.
+    pub dock: Option<AnyElement>,
+    /// What floats over the screen, placed by itself (a deferred, anchored
+    /// element): the floating scene chat (#371).
+    pub overlay: Option<AnyElement>,
 }
 
 impl ScreenParts {
@@ -73,6 +79,8 @@ impl ScreenParts {
             summary: Vec::new(),
             sections: None,
             scroll: None,
+            dock: None,
+            overlay: None,
         }
     }
 }

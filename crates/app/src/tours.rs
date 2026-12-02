@@ -392,6 +392,8 @@ pub enum Control {
     AppearanceLanguage,
     /// Settings › Appearance: "Offer tours on new screens".
     AppearanceTours,
+    /// Settings › Appearance: where the scene chat opens (#371).
+    AppearanceChatPlacement,
     /// Settings › Metrics: when metrics sync on start.
     MetricsSync,
     /// Settings › Publishing: "Publish while Bardo is closed".
@@ -1536,14 +1538,15 @@ pub const KEYS: Tour = {
 };
 
 /// Settings › Appearance: the layout, the theme or following Windows, the
-/// interface language, and the "new" mark on screens' tours.
+/// interface language, where the scene chat opens, and the "new" mark on
+/// screens' tours.
 pub const APPEARANCE: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Appearance);
     const PAGE: &str = "settings";
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Appearance,
-        version: 1,
+        version: 2,
         place: Some(AT),
         steps: &[
             TourStep::at("tab", TourAnchor::Toolbar)
@@ -1565,6 +1568,10 @@ pub const APPEARANCE: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "language"),
+            TourStep::at("chat-placement", control(Control::AppearanceChatPlacement))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "chat-placement"),
             TourStep::at("tours", control(Control::AppearanceTours))
                 .on(AT)
                 .missing(TAB)

@@ -32,7 +32,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ObjectFit, SharedString, Window, div, img, px, rgb};
 
-use super::{ProjectsScreen, PromptShown, clock, muted};
+use super::{ProjectsScreen, PromptShown, clock, muted, scene_chat};
 use crate::appearance::look;
 use crate::guide;
 use crate::icons::Lucide;
@@ -313,6 +313,7 @@ impl ProjectsScreen {
             .as_ref()
             .and(selected)
             .map(|index| self.scene_inspector(stage, index, cx));
+        self.scene_chat_parts(parts, cx);
         if let Some(plan) = &view.plan {
             parts.content.push(self.render_provenance(
                 &plan.generation,
@@ -349,6 +350,7 @@ impl ProjectsScreen {
         let shown = self.shown_scenes(&states);
         if let Some(index) = step_selection(&shown, self.shown_scene(&states), step) {
             self.selected_scene = Some(index);
+            self.follow_scene_chat(index, cx);
             if let Some(row) = shown.iter().position(|shown| *shown == index) {
                 self.scene_scroll.scroll_to_item(row);
             }
@@ -1122,6 +1124,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let mut collection = Collection::new(CollectionKind::Grid, "scene-grid");
+        let floating = self.scene_chat.open_index().is_some() && self.chat_floats(cx);
         let scenes = view.plan.as_ref().map_or(&[][..], |plan| plan.scenes());
         // What a scene has, shown by its icon; what it lacks is its chip's
         // to say, so no mark tells by color alone.
@@ -1155,6 +1158,7 @@ impl ProjectsScreen {
                     ("scene-card", index),
                     Rc::new(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.selected_scene = Some(index);
+                        this.follow_scene_chat(index, cx);
                         cx.notify();
                     })),
                 );
@@ -1169,6 +1173,18 @@ impl ProjectsScreen {
                 tile.picture = bardo
                     .scene_picture_path(view.project.id, scene)
                     .map(|path| framed(path, fit).into_any_element());
+                // The floating chat sits beside the picked scene's picture.
+                if tile.selected && floating {
+                    let recorder = self.scene_chat.picked_recorder();
+                    tile.picture = tile.picture.take().map(|picture| {
+                        div()
+                            .relative()
+                            .size_full()
+                            .child(picture)
+                            .child(scene_chat::record_bounds(recorder))
+                            .into_any_element()
+                    });
+                }
                 tile.number = Some(SharedString::from((index + 1).to_string()));
                 tile.time = Some(SharedString::from(format!(
                     "{}–{}",

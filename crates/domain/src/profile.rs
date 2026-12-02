@@ -5,8 +5,8 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::{
-    DEFAULT_CUT_FLOOR, DecisionEngineId, LayoutId, MetricsSyncOnStart, PrivacyConsent,
-    RepositoryError, Score, UiThemePreference,
+    ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, LayoutId, MetricsSyncOnStart,
+    PrivacyConsent, RepositoryError, Score, UiThemePreference,
 };
 
 /// Identifies a user profile. Every entity carries the owning profile so more
@@ -113,6 +113,9 @@ pub struct UserProfile {
     /// style, mode, spend) under its title (#366). On until the user
     /// collapses it, for every video.
     pub video_summary: bool,
+    /// Where the scene chat opens (#371): beside the scene until the user
+    /// picks the bottom dock or the floating box.
+    pub chat_placement: ChatPlacement,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -133,6 +136,7 @@ impl UserProfile {
             auto_backup: true,
             update_check: true,
             video_summary: true,
+            chat_placement: ChatPlacement::default(),
             privacy: None,
         }
     }
