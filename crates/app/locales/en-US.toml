@@ -1144,7 +1144,7 @@ clip_kept = "You kept the current clip."
 image_kept_no_clip = "You kept the current image, so no clip was made."
 image_only = "You used the new image, but its clip did not start: it would now cost more than shown, reach a budget, or could not be made. Animate the scene again to make it."
 placement = "Where the chat shows"
-narrow = "The window is narrow, so the chat shows beside the scene. Widen it to see the chat where you chose."
+narrow = "The window is small, so the chat shows beside the scene. Make it bigger to see the chat where you chose."
 resize = "Drag to make the chat taller or shorter"
 move = "Drag to move the chat"
 
@@ -2236,7 +2236,7 @@ hint = "Where every screen places its parts. The screens do the same things in e
 
 [appearance.chat_placement]
 title = "Scene chat"
-hint = "Where Adjust with AI opens the scene chat. At the bottom and floating, the chat follows the scene you pick; in a narrow window it shows beside the scene."
+hint = "Where Adjust with AI opens the scene chat. At the bottom and floating, the chat follows the scene you pick; in a small window it shows beside the scene."
 
 [chat_placement]
 beside = "Beside the scene"

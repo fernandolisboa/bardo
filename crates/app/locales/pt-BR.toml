@@ -1144,7 +1144,7 @@ clip_kept = "Você manteve o clipe atual."
 image_kept_no_clip = "Você manteve a imagem atual, então nenhum clipe foi feito."
 image_only = "Você usou a nova imagem, mas o clipe não começou: agora custaria mais do que o mostrado, atingiria um orçamento ou não pôde ser feito. Anime a cena de novo para fazê-lo."
 placement = "Onde o chat aparece"
-narrow = "A janela está estreita, então o chat aparece ao lado da cena. Alargue-a para ver o chat onde você escolheu."
+narrow = "A janela está pequena, então o chat aparece ao lado da cena. Aumente-a para ver o chat onde você escolheu."
 resize = "Arraste para deixar o chat mais alto ou mais baixo"
 move = "Arraste para mover o chat"
 
@@ -2236,7 +2236,7 @@ hint = "Onde cada tela coloca suas partes. As telas fazem as mesmas coisas em to
 
 [appearance.chat_placement]
 title = "Chat da cena"
-hint = "Onde Ajustar com IA abre o chat da cena. Embaixo e flutuante, o chat acompanha a cena que você escolhe; numa janela estreita ele aparece ao lado da cena."
+hint = "Onde Ajustar com IA abre o chat da cena. Embaixo e flutuante, o chat acompanha a cena que você escolhe; numa janela pequena ele aparece ao lado da cena."
 
 [chat_placement]
 beside = "Ao lado da cena"

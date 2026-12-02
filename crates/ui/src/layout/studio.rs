@@ -1390,7 +1390,11 @@ mod tests {
     use super::*;
 
     fn fit(window: f32, jobs_open: bool) -> Fit {
-        Fit::of(Room { window, jobs_open })
+        Fit::of(Room {
+            window,
+            height: 780.,
+            jobs_open,
+        })
     }
 
     #[test]

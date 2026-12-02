@@ -69,7 +69,7 @@ Onde **Ajustar com IA** abre o [chat da cena](scenes.md#chat), nas etapas Cenas 
 - **Embaixo**: um painel sob as cenas, da largura da tela, com uma imagem da cena à esquerda. Arraste a borda de cima para deixá-lo mais alto ou mais baixo; **Voltar para a cena** o fecha.
 - **Flutuante**: uma caixa sobre a tela ao lado da cena escolhida, que se move com a sua escolha. Arraste a barra de cima para pô-la onde quiser: aí ela fica ali enquanto você escolhe outras cenas, até você fechá-la.
 
-Embaixo e flutuante, o chat acompanha a cena que você escolhe, então escolher outra cena mostra o chat dela. O cabeçalho do chat tem a mesma escolha, no menu ao lado de **Voltar para a cena**, e qualquer um dos dois lugares salva a escolha no seu perfil. Numa janela estreita (com menos de 960 pixels de largura) o painel e a caixa cobririam as cenas, então o chat aparece ao lado da cena e avisa; alargar a janela o põe de volta onde você escolheu.
+Embaixo e flutuante, o chat acompanha a cena que você escolhe, então escolher outra cena mostra o chat dela. O cabeçalho do chat tem a mesma escolha, no menu ao lado de **Voltar para a cena**, e qualquer um dos dois lugares salva a escolha no seu perfil. Numa janela pequena (com menos de 960 pixels de largura ou 700 de altura) o painel e a caixa cobririam as cenas, então o chat aparece ao lado da cena e avisa; aumentar a janela o põe de volta onde você escolheu.
 
 <a id="tours"></a>
 ## Tours guiados

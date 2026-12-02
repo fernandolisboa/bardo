@@ -68,7 +68,7 @@ The chat placement is a profile setting (Settings › Appearance), and the chat 
 - **At the bottom**: a dock under the scenes grid, as wide as the screen, with a thumbnail of the target on its left. It can be resized and closed.
 - **Floating**: a box over the screen next to the picked scene's card, which follows the selection and can be dragged or closed.
 
-Each placement works in both layouts (Workspace, Studio), in all ten themes and down to the narrow shell (640 × 600), where *at the bottom* and *floating* fall back to *beside the scene*. (#371) The fallback starts below a 960-pixel window, where Workspace's sidebar becomes a rail of icons. Docked and floating, the chat follows the picked scene: picking another scene shows its chat. A dragged box stays where it was put until the chat closes.
+Each placement works in both layouts (Workspace, Studio), in all ten themes and down to the narrow shell (640 × 600), where *at the bottom* and *floating* fall back to *beside the scene*. (#371) The fallback starts below a window 960 pixels wide (where Workspace's sidebar becomes a rail of icons) or 700 tall. Docked and floating, the chat follows the picked scene: picking another scene shows its chat. A dragged box stays where it was put until the chat closes.
 
 ## Templates and costs
 

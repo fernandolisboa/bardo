@@ -51,6 +51,8 @@ const SCREEN_MIN_BESIDE_JOBS: f32 = 640.;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Room {
     pub window: f32,
+    /// The window's height, in logical pixels.
+    pub height: f32,
     pub jobs_open: bool,
 }
 
@@ -61,6 +63,7 @@ impl Default for Room {
     fn default() -> Self {
         Self {
             window: 1260.,
+            height: 780.,
             jobs_open: false,
         }
     }
@@ -156,19 +159,23 @@ pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// The narrowest window the scene chat docks at the bottom or floats in
-/// (#371): below it, as in Workspace's rail of icons, the screen has no
-/// room to spare and the chat shows beside the scene.
+/// The narrowest and the shortest window the scene chat docks at the
+/// bottom or floats in (#371): below them, as in Workspace's rail of
+/// icons, the screen has no room to spare and the chat shows beside the
+/// scene.
 const CHAT_PLACED_FROM: f32 = 960.;
+const CHAT_PLACED_FROM_HEIGHT: f32 = 700.;
 
 /// The window's width, in logical pixels.
 pub fn window_width(cx: &App) -> f32 {
     room(cx).window
 }
 
-/// Whether the window is too narrow for the scene chat to dock or float.
+/// Whether the window is too narrow or too short for the scene chat to
+/// dock or float.
 pub fn narrow_for_chat(cx: &App) -> bool {
-    room(cx).window < CHAT_PLACED_FROM
+    let room = room(cx);
+    room.window < CHAT_PLACED_FROM || room.height < CHAT_PLACED_FROM_HEIGHT
 }
 
 /// `items` taking ↑/↓ and Enter while focused; a click on them focuses
@@ -225,7 +232,11 @@ mod tests {
     use super::*;
 
     fn room(window: f32, jobs_open: bool) -> Room {
-        Room { window, jobs_open }
+        Room {
+            window,
+            height: 780.,
+            jobs_open,
+        }
     }
 
     #[test]
