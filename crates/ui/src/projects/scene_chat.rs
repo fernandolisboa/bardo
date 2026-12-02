@@ -43,12 +43,12 @@ use crate::spend::budget_question;
 
 /// The dock's height when it first opens, and the least and most it takes
 /// (the most as a share of the window's height).
-const DOCK_HEIGHT: f32 = 280.;
+const DOCK_HEIGHT: f32 = 240.;
 const DOCK_MIN_HEIGHT: f32 = 160.;
 const DOCK_MAX_SHARE: f32 = 0.7;
 /// The floating box's width and tallest height.
 const FLOAT_WIDTH: f32 = 380.;
-const FLOAT_MAX_HEIGHT: f32 = 560.;
+const FLOAT_MAX_HEIGHT: f32 = 480.;
 /// The room between the picked scene's picture and the box, and around
 /// the window's edge.
 const FLOAT_GAP: f32 = 12.;
@@ -557,7 +557,17 @@ impl ProjectsScreen {
         let tokens = &look(cx).tokens;
         let at = self.scene_chat.float_at.unwrap_or_else(|| {
             match self.scene_chat.picked.get() {
-                Some(picture) => point(picture.right() + px(FLOAT_GAP), picture.top()),
+                // Right of the picture when the box fits there, else left
+                // of it, so the picked scene stays in sight.
+                Some(picture) => {
+                    let right = f32::from(picture.right()) + FLOAT_GAP;
+                    let x = if right + FLOAT_WIDTH + FLOAT_GAP <= layout::window_width(cx) {
+                        right
+                    } else {
+                        f32::from(picture.left()) - FLOAT_GAP - FLOAT_WIDTH
+                    };
+                    point(px(x), picture.top())
+                }
                 // Not drawn yet: at the top right, under the header.
                 None => {
                     let window = layout::window_width(cx);
