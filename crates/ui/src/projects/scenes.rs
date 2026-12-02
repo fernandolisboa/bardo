@@ -313,7 +313,7 @@ impl ProjectsScreen {
             .as_ref()
             .and(selected)
             .map(|index| self.scene_inspector(stage, index, cx));
-        self.scene_chat_parts(parts, cx);
+        self.scene_chat_parts(selected, parts, cx);
         if let Some(plan) = &view.plan {
             parts.content.push(self.render_provenance(
                 &plan.generation,

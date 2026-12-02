@@ -27,9 +27,9 @@ use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Anchor, AnyElement, App, Bounds, ClickEvent, DragMoveEvent, Entity, MouseButton,
-    MouseDownEvent, ObjectFit, Pixels, Point, SharedString, Window, anchored, canvas, deferred,
-    div, img, point, px,
+    Anchor, AnyElement, App, Bounds, ClickEvent, DragMoveEvent, Edges, Entity, MouseButton,
+    MouseDownEvent, ObjectFit, Pixels, Point, SharedString, Window, anchored, canvas, div, img,
+    point, px, relative,
 };
 
 use super::ProjectsScreen;
@@ -52,6 +52,8 @@ const FLOAT_MAX_HEIGHT: f32 = 480.;
 /// The room between the picked scene's picture and the box, and around
 /// the window's edge.
 const FLOAT_GAP: f32 = 12.;
+/// The box never goes over the title bar.
+const FLOAT_TOP: f32 = 44.;
 /// The dock's picture of the scene.
 const DOCK_THUMB_WIDTH: f32 = 176.;
 
@@ -209,6 +211,8 @@ impl ProjectsScreen {
         };
         self.scene_chat.reset();
         self.scene_chat.open = Some((plan, index));
+        // The chat speaks of the scene in the inspector, which stays put.
+        self.selected_scene = Some(index);
         self.set_chat_target(target, window, cx);
         self.load_scene_chat(id, cx);
         cx.notify();
@@ -389,6 +393,8 @@ impl ProjectsScreen {
             return;
         }
         self.scene_chat.open = Some((plan, index));
+        // The new scene's picture places the box from the next frame.
+        self.scene_chat.picked.set(None);
         self.scene_chat.view = None;
         self.scene_chat.error = None;
         self.scene_chat.ask = None;
@@ -417,18 +423,39 @@ impl ProjectsScreen {
     /// The open chat's parts placed outside the inspector: the dock under
     /// the screen, or the box over it. Nothing while it shows beside the
     /// scene or is closed.
-    pub(super) fn scene_chat_parts(&self, parts: &mut ScreenParts, cx: &mut Context<Self>) {
+    pub(super) fn scene_chat_parts(
+        &self,
+        selected: Option<usize>,
+        parts: &mut ScreenParts,
+        cx: &mut Context<Self>,
+    ) {
         let Some(index) = self.scene_chat.open_index() else {
             return;
         };
+        // The scene in the inspector changed some other way (the placement
+        // changed, the window widened, the shown scene moved on): the chat
+        // goes there after this frame.
+        if let Some(selected) = selected.filter(|selected| *selected != index)
+            && self.chat_shown(cx).follows_selection()
+        {
+            let this = cx.weak_entity();
+            cx.defer(move |cx| {
+                this.update(cx, |this, cx| this.follow_scene_chat(selected, cx))
+                    .ok();
+            });
+        }
         let editing = self
             .editing_scene
             .is_some_and(|(_, editing, _)| editing == index);
         match self.chat_shown(cx) {
             ChatPlacement::Beside => {}
             ChatPlacement::Bottom => parts.dock = Some(self.chat_dock(index, editing, cx)),
+            // Never over the video's settings dialog: it would take
+            // clicks the dialog holds back.
             ChatPlacement::Floating => {
-                parts.overlay = Some(self.chat_float(index, editing, cx));
+                if !self.bardo.read(cx).video_settings_open(self.project) {
+                    parts.overlay = Some(self.chat_float(index, editing, cx));
+                }
             }
         }
     }
@@ -460,6 +487,8 @@ impl ProjectsScreen {
             .id("scene-chat-dock")
             .w_full()
             .h(px(self.scene_chat.dock_height))
+            // A window made shorter since never loses the screen to it.
+            .max_h(relative(DOCK_MAX_SHARE))
             .flex_none()
             .bg(tokens.surface)
             .text_color(tokens.text)
@@ -639,15 +668,19 @@ impl ProjectsScreen {
                 .w_full(),
             )
             .child(record_bounds(self.scene_chat.float_drawn.clone()));
-        deferred(
-            anchored()
-                .anchor(Anchor::TopLeft)
-                .position(at)
-                .snap_to_window_with_margin(px(FLOAT_GAP))
-                .child(float),
-        )
-        .with_priority(1)
-        .into_any_element()
+        // Drawn in its turn, not deferred: the jobs panel and the dialogs
+        // drawn after the screen stay over it.
+        anchored()
+            .anchor(Anchor::TopLeft)
+            .position(at)
+            .snap_to_window_with_margin(Edges {
+                top: px(FLOAT_TOP),
+                right: px(FLOAT_GAP),
+                bottom: px(FLOAT_GAP),
+                left: px(FLOAT_GAP),
+            })
+            .child(float)
+            .into_any_element()
     }
 
     /// The chat itself: its header, the messages, what happened and the
