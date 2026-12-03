@@ -7,7 +7,9 @@
 //! The Topic tab also researches the topic on the web, in passes (#436):
 //! the one paid action here, shown with the most it can cost and asked
 //! about first past a budget; its open questions and its runs are listed
-//! beside it.
+//! beside it. With *Fiction* ticked, the Topic tab also writes the story
+//! bible (#437), paid the same way, and a confirmed fiction person or
+//! place on the Entries tab can be saved to the World.
 
 use std::time::Duration;
 
@@ -46,7 +48,7 @@ const POLL_EVERY: Duration = Duration::from_millis(250);
 /// What the panel last saw of the dossier's runs: each run's state and
 /// progress, whether one is at work and whether one is still stopping. A
 /// run retried from Jobs is an older one, so every run counts.
-type Seen = (Vec<(JobId, JobState, u16)>, bool, bool);
+type Seen = (Vec<(JobId, JobState, u16)>, bool, Option<bool>);
 
 fn seen(view: &DossierView) -> Seen {
     (
@@ -59,14 +61,23 @@ fn seen(view: &DossierView) -> Seen {
     )
 }
 
-/// The run the Topic tab follows: the one at work (a run retried from
-/// Jobs may be an older one), else the newest.
-fn current(view: &DossierView) -> Option<&DossierRun> {
+/// The run at work: one at a time, a research or a story bible (a run
+/// retried from Jobs may be an older one).
+fn at_work(view: &DossierView) -> Option<&DossierRun> {
     view.runs
         .iter()
         .rev()
         .find(|run| run.job.state().is_active())
-        .or_else(|| view.runs.last())
+}
+
+/// The run a card follows: of the research (`bible` false) or of the story
+/// bible, the one at work, else the newest.
+fn current(view: &DossierView, bible: bool) -> Option<&DossierRun> {
+    let mut of_kind = view.runs.iter().rev().filter(|run| run.bible == bible);
+    of_kind
+        .clone()
+        .find(|run| run.job.state().is_active())
+        .or_else(|| of_kind.next())
 }
 
 /// Whether a dossier with these marks is researched: fiction is not.
@@ -146,6 +157,12 @@ pub struct DossierPanel {
     estimate: Option<(SpendEstimate, Option<Money>)>,
     /// A run past a budget, asking first.
     ask: Option<SpendEstimate>,
+    /// What the story bible should be, when typed.
+    wish: Entity<InputState>,
+    /// What a story bible costs at most, and usually costs.
+    bible_estimate: Option<(SpendEstimate, Option<Money>)>,
+    /// A story bible past a budget, asking first.
+    bible_ask: Option<SpendEstimate>,
     /// A question typed to add.
     new_question: Entity<InputState>,
     /// The question being edited, by position, and its text.
@@ -167,6 +184,7 @@ impl DossierPanel {
         let text = cx.new(|cx| TextareaState::new(window, cx).auto_grow(2, 6));
         let address = cx.new(|cx| InputState::new(window, cx).placeholder("https://"));
         let instruction = cx.new(|cx| InputState::new(window, cx));
+        let wish = cx.new(|cx| InputState::new(window, cx));
         let placeholder = tr(bardo.read(cx), Text::DossierQuestionPlaceholder);
         let new_question = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let question_edit = cx.new(|cx| InputState::new(window, cx));
@@ -217,10 +235,13 @@ impl DossierPanel {
             instruction,
             estimate: None,
             ask: None,
+            wish,
+            bible_estimate: None,
+            bible_ask: None,
             new_question,
             editing_question: None,
             question_edit,
-            seen: (Vec::new(), false, false),
+            seen: (Vec::new(), false, None),
             revision: 0,
             _poll: poll,
             _subscriptions: subscriptions,
@@ -252,8 +273,11 @@ impl DossierPanel {
             self.asking_delete = None;
             self.asking_confirm_all = false;
             self.ask = None;
+            self.bible_ask = None;
             self.editing_question = None;
             self.instruction
+                .update(cx, |input, cx| input.set_value("", window, cx));
+            self.wish
                 .update(cx, |input, cx| input.set_value("", window, cx));
             self.new_question
                 .update(cx, |input, cx| input.set_value("", window, cx));
@@ -298,7 +322,7 @@ impl DossierPanel {
     }
 
     /// What a run at the chosen depth costs, while the dossier can be
-    /// researched.
+    /// researched, and what a story bible costs, while it uses fiction.
     fn estimate_again(&mut self, cx: &mut Context<Self>) {
         self.estimate = match (self.video, self.dossier()) {
             (Some(video), Some(dossier)) if researched(dossier.marks()) => self
@@ -306,6 +330,12 @@ impl DossierPanel {
                 .read(cx)
                 .dossier_research_estimate(video, self.depth)
                 .ok(),
+            _ => None,
+        };
+        self.bible_estimate = match (self.video, self.dossier()) {
+            (Some(video), Some(dossier)) if dossier.marks().uses(Mark::Fiction) => {
+                self.bardo.read(cx).story_bible_estimate(video).ok()
+            }
             _ => None,
         };
     }
@@ -356,9 +386,56 @@ impl DossierPanel {
         cx.notify();
     }
 
+    /// Writes the story bible.
+    fn write_bible(&mut self, consent: BudgetConsent, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        self.bible_ask = None;
+        self.notice = None;
+        let wish = self.wish.read(cx).value().to_string();
+        match self.bardo.read(cx).write_story_bible(video, &wish, consent) {
+            Ok(_) => {
+                self.wish
+                    .update(cx, |input, cx| input.set_value("", window, cx));
+                self.reload(false, cx);
+                cx.emit(DossierChanged);
+            }
+            Err(DossierError::OverBudget(estimate)) => self.bible_ask = Some(*estimate),
+            Err(error) => self.notice = error.message().map(Notice::Error),
+        }
+        cx.notify();
+    }
+
+    /// Saves a fiction person or place to the project's World, or to the
+    /// global library's with `global`.
+    fn save_to_world(
+        &mut self,
+        entry: DossierEntryId,
+        global: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(video) = self.video else {
+            return;
+        };
+        let saved = self
+            .bardo
+            .read(cx)
+            .save_dossier_entry_to_world(video, entry, global);
+        self.show(self.video, window, cx);
+        self.notice = Some(match saved {
+            Ok(saved) if saved.picked => Notice::Done(Text::DossierSavedToWorld),
+            Ok(_) => Notice::Done(Text::DossierSavedToWorldNotPicked),
+            Err(error) => Notice::Error(error.message()),
+        });
+        cx.emit(DossierChanged);
+        cx.notify();
+    }
+
     /// Stops the run at work; what it already sent is finished first.
     fn stop(&mut self, cx: &mut Context<Self>) {
-        let Some(run) = self.view.as_ref().and_then(current) else {
+        let Some(run) = self.view.as_ref().and_then(at_work) else {
             return;
         };
         if self.bardo.read(cx).cancel_job(run.job.id()).is_err() {
@@ -892,6 +969,9 @@ impl DossierPanel {
         if researched(dossier.marks()) || !dossier.questions().is_empty() {
             cards.push(self.render_questions(view, dossier, cx));
         }
+        if dossier.marks().uses(Mark::Fiction) {
+            cards.push(self.render_bible(view, dossier, cx));
+        }
         cards.push(self.render_runs(view, cx));
         cards
     }
@@ -962,7 +1042,8 @@ impl DossierPanel {
                 }),
             )
         });
-        let active = current(view).is_some_and(|run| run.job.state().is_active());
+        let active = current(view, false).is_some_and(|run| run.job.state().is_active());
+        let researched_before = view.runs.iter().any(|run| !run.bible);
         let buttons = h_flex()
             .flex_wrap()
             .gap_2()
@@ -972,19 +1053,19 @@ impl DossierPanel {
                     .primary()
                     .label(tr(
                         bardo,
-                        if view.runs.is_empty() {
-                            Text::DossierResearch
-                        } else {
+                        if researched_before {
                             Text::DossierResearchAgain
+                        } else {
+                            Text::DossierResearch
                         },
                     ))
-                    .loading(busy)
+                    .loading(active)
                     .disabled(held)
                     .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                         this.research(BudgetConsent::Ask, window, cx)
                     })),
             )
-            .when(active && !view.stopping, |row| {
+            .when(active && view.stopping.is_none(), |row| {
                 row.child(
                     Button::new("dossier-research-stop")
                         .small()
@@ -1032,15 +1113,129 @@ impl DossierPanel {
                         )))
                     }),
             )
-            .children(self.render_run_status(view, cx));
+            .children(self.render_run_status(view, false, cx));
         kit::anchor(TourAnchor::Control(Control::DossierResearch), card).into_any_element()
     }
 
-    /// Where the last run stands.
-    fn render_run_status(&self, view: &DossierView, cx: &App) -> Option<AnyElement> {
+    /// The story bible: the person's wish, what it costs and where the
+    /// last one stands. Shown while the video uses fiction.
+    fn render_bible(
+        &self,
+        view: &DossierView,
+        dossier: &Dossier,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        let run = current(view)?;
+        let hint = |text: SharedString| {
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .child(text)
+        };
+        let busy = view.busy;
+        let held = busy || self.bible_ask.is_some();
+        let ask = self.bible_ask.as_ref().map(|estimate| {
+            budget_question(
+                "dossier-bible-budget",
+                bardo,
+                estimate,
+                cx,
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.write_bible(BudgetConsent::Confirmed, window, cx)
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.bible_ask = None;
+                    cx.notify();
+                }),
+            )
+        });
+        let active = current(view, true).is_some_and(|run| run.job.state().is_active());
+        let written_before = view.runs.iter().any(|run| run.bible);
+        let buttons = h_flex()
+            .flex_wrap()
+            .gap_2()
+            .child(
+                Button::new("dossier-bible")
+                    .small()
+                    .primary()
+                    .label(tr(
+                        bardo,
+                        if written_before {
+                            Text::DossierBibleWriteAgain
+                        } else {
+                            Text::DossierBibleWrite
+                        },
+                    ))
+                    .loading(active)
+                    .disabled(held)
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.write_bible(BudgetConsent::Ask, window, cx)
+                    })),
+            )
+            .when(active && view.stopping.is_none(), |row| {
+                row.child(
+                    Button::new("dossier-bible-stop")
+                        .small()
+                        .ghost()
+                        .label(tr(bardo, Text::DossierResearchStop))
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.stop(cx))),
+                )
+            });
+        let card = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::DossierBibleTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "dossier-bible-info",
+                        tr(bardo, Text::DossierBibleInfo),
+                        guide::refs::DOSSIER_BIBLE,
+                    )),
+            )
+            .child(hint(tr(bardo, Text::DossierBibleHint)))
+            .when(dossier.marks().is_dramatized(), |card| {
+                card.child(hint(tr(bardo, Text::DossierBibleHintDramatized)))
+            })
+            .child(kit::field(
+                tr(bardo, Text::DossierBibleWish),
+                None,
+                Input::new(&self.wish)
+                    .small()
+                    .disabled(held)
+                    .into_any_element(),
+                Some(hint(tr(bardo, Text::DossierBibleWishHint)).into_any_element()),
+            ))
+            .children(ask)
+            .child(buttons)
+            .children(self.bible_estimate.as_ref().and_then(|(estimate, _)| {
+                estimate_note(bardo, estimate, Text::DossierBibleCost, cx)
+            }))
+            .children(
+                self.bible_estimate
+                    .as_ref()
+                    .and_then(|(_, usual)| *usual)
+                    .map(|usual| {
+                        hint(SharedString::from(bardo.text_with(
+                            Text::DossierBibleUsual,
+                            &[("amount", &bardo.money(usual))],
+                        )))
+                    }),
+            )
+            .children(self.render_run_status(view, true, cx));
+        kit::anchor(TourAnchor::Control(Control::DossierBible), card).into_any_element()
+    }
+
+    /// Where the last research run, or the last story bible with `bible`,
+    /// stands.
+    fn render_run_status(&self, view: &DossierView, bible: bool, cx: &App) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let run = current(view, bible)?;
         let working = |text: SharedString| {
             h_flex()
                 .gap_2()
@@ -1054,11 +1249,13 @@ impl DossierPanel {
                 )
                 .into_any_element()
         };
-        if view.stopping {
+        // Only the card of the run that is stopping says so.
+        if view.stopping == Some(bible) {
             return Some(working(tr(bardo, Text::DossierResearchStopping)));
         }
         Some(match run.job.state() {
             JobState::Queued => working(tr(bardo, Text::DossierResearchWaiting)),
+            JobState::Running if run.bible => working(tr(bardo, Text::DossierBibleWriting)),
             JobState::Running if run.is_planning() => {
                 working(tr(bardo, Text::DossierResearchPlanning))
             }
@@ -1079,7 +1276,11 @@ impl DossierPanel {
                     .child(kit::notice(
                         Tone::Success,
                         bardo.text_with(
-                            Text::DossierResearchDone,
+                            if run.bible {
+                                Text::DossierBibleDone
+                            } else {
+                                Text::DossierResearchDone
+                            },
                             &[("added", &taken.added.to_string())],
                         ),
                         cx,
@@ -1096,14 +1297,32 @@ impl DossierPanel {
                     })
                     .into_any_element()
             }
-            JobState::Cancelled => {
-                kit::notice(Tone::Neutral, tr(bardo, Text::DossierResearchStopped), cx)
-                    .into_any_element()
-            }
-            JobState::Failed => {
-                kit::notice(Tone::Danger, tr(bardo, Text::DossierResearchFailed), cx)
-                    .into_any_element()
-            }
+            JobState::Cancelled => kit::notice(
+                Tone::Neutral,
+                tr(
+                    bardo,
+                    if run.bible {
+                        Text::DossierBibleStopped
+                    } else {
+                        Text::DossierResearchStopped
+                    },
+                ),
+                cx,
+            )
+            .into_any_element(),
+            JobState::Failed => kit::notice(
+                Tone::Danger,
+                tr(
+                    bardo,
+                    if run.bible {
+                        Text::DossierBibleFailed
+                    } else {
+                        Text::DossierResearchFailed
+                    },
+                ),
+                cx,
+            )
+            .into_any_element(),
         })
     }
 
@@ -1272,20 +1491,26 @@ impl DossierPanel {
         let theme = cx.theme();
         let line = |run: &DossierRun| {
             let mut parts = vec![
-                tr(bardo, Text::DossierDepthName(run.depth)).to_string(),
+                if run.bible {
+                    tr(bardo, Text::DossierRunBible).to_string()
+                } else {
+                    tr(bardo, Text::DossierDepthName(run.depth)).to_string()
+                },
                 tr(bardo, Text::JobStateName(run.job.state())).to_string(),
             ];
-            let mut passes = bardo.text_with(
-                Text::DossierRunPasses,
-                &[
-                    ("passes", &run.passes.to_string()),
-                    ("most", &run.depth.passes().to_string()),
-                ],
-            );
-            if run.ended_early {
-                passes = format!("{passes}, {}", bardo.text(Text::DossierRunEndedEarly));
+            if !run.bible {
+                let mut passes = bardo.text_with(
+                    Text::DossierRunPasses,
+                    &[
+                        ("passes", &run.passes.to_string()),
+                        ("most", &run.depth.passes().to_string()),
+                    ],
+                );
+                if run.ended_early {
+                    passes = format!("{passes}, {}", bardo.text(Text::DossierRunEndedEarly));
+                }
+                parts.push(passes);
             }
-            parts.push(passes);
             if let Some(taken) = run.taken {
                 parts.push(bardo.text_with(
                     Text::DossierRunTaken,
@@ -1312,7 +1537,14 @@ impl DossierPanel {
                     div()
                         .text_xs()
                         .text_color(theme.muted_foreground)
-                        .child(bardo.text_with(Text::DossierRunInstruction, &[("text", text)]))
+                        .child(bardo.text_with(
+                            if run.bible {
+                                Text::DossierRunWish
+                            } else {
+                                Text::DossierRunInstruction
+                            },
+                            &[("text", text)],
+                        ))
                 }))
         };
         let card = kit::card(cx)
@@ -1483,6 +1715,22 @@ impl DossierPanel {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let id = entry.id;
+        let in_world = self
+            .view
+            .as_ref()
+            .is_some_and(|view| view.in_world.contains(&id));
+        let busy = self.view.as_ref().is_some_and(|view| view.busy);
+        let project_world = self
+            .view
+            .as_ref()
+            .is_some_and(|view| view.has_project_world);
+        // A fiction person or place, confirmed and named, that is not in
+        // the World yet and carries no real person's name.
+        let saves = !busy
+            && self
+                .view
+                .as_ref()
+                .is_some_and(|view| view.saveable.contains(&id));
         let state_tone = match entry.state {
             EntryState::Confirmed => Tone::Success,
             EntryState::Suggested => Tone::Warning,
@@ -1532,7 +1780,14 @@ impl DossierPanel {
                         cx,
                     ))
                 },
-            );
+            )
+            .when(in_world, |marks| {
+                marks.child(kit::status(
+                    Tone::Neutral,
+                    tr(bardo, Text::DossierInWorld),
+                    cx,
+                ))
+            });
         let sources = if entry.sources.is_empty() {
             div()
                 .text_xs()
@@ -1626,6 +1881,34 @@ impl DossierPanel {
                         }),
                     ));
         }
+        let world = saves.then(|| {
+            h_flex()
+                .gap_2()
+                .flex_wrap()
+                .items_center()
+                .when(project_world, |row| {
+                    row.child(
+                        act("dossier-save-world", Text::DossierSaveWorldProject)
+                            .outline()
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.save_to_world(id, false, window, cx)
+                            })),
+                    )
+                })
+                .child(
+                    act("dossier-save-library", Text::DossierSaveWorldGlobal)
+                        .ghost()
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.save_to_world(id, true, window, cx)
+                        })),
+                )
+                .child(guide::info(
+                    bardo,
+                    ("dossier-save-world-info", ix),
+                    tr(bardo, Text::DossierSaveWorldHint),
+                    guide::refs::DOSSIER_WORLD,
+                ))
+        });
         kit::well(cx)
             .p_3()
             .gap_2()
@@ -1647,6 +1930,7 @@ impl DossierPanel {
             .child(marks)
             .child(sources)
             .child(actions)
+            .children(world)
             .into_any_element()
     }
 

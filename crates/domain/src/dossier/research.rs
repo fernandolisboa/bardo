@@ -478,6 +478,7 @@ impl Dossier {
                 origin: EntryOrigin::Model,
                 state: EntryState::Suggested,
                 sources,
+                world_item: None,
                 added_at: now,
                 changed_at: now,
             });

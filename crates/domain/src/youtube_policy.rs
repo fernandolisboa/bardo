@@ -29,7 +29,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// itself, and that Bardo fetches nothing of it (#386).
 /// Version 5: the policy says what a dossier's research sends to Anthropic
 /// and what its web tools fetch and search for (#436).
-pub const PRIVACY_POLICY_VERSION: u32 = 5;
+/// Version 6: the policy says what a dossier's story bible sends to
+/// Anthropic: its confirmed entries, the typed ones included (#437).
+pub const PRIVACY_POLICY_VERSION: u32 = 6;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

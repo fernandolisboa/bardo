@@ -397,7 +397,7 @@ product_concept = "Imagem de conceito"
 scene_chat = "Resposta do chat da cena"
 style_learning = "Aprendizado de estilo"
 help_question = "Resposta do Pergunte ao Bardo"
-dossier_research = "Pesquisa do dossiê"
+dossier_research = "Pesquisa ou bíblia da história do dossiê"
 
 [job.state]
 queued = "Na fila"
@@ -2105,7 +2105,7 @@ terminal_dark = "Terminal · escuro"
 budgets_used = "{percent}% dos orçamentos do mês"
 
 [stage.note]
-dossier_researching = "Pesquisando"
+dossier_researching = "Pesquisando ou escrevendo"
 takes = "{n} tomadas"
 takes_one = "1 tomada"
 takes_flagged = "{n} para corrigir"
@@ -4906,7 +4906,7 @@ title = "Marcas"
 body = "Cada entrada é um fato, um mito ou ficção, e o roteiro a conta desse jeito. Fatos e ficção juntos tornam o vídeo dramatizado."
 
 [tour.dossier-research]
-name = "Tour da pesquisa do dossiê"
+name = "Tour da pesquisa e da bíblia da história do dossiê"
 
 [tour.dossier-research.research]
 title = "Pesquisar o tema"
@@ -4916,9 +4916,13 @@ body = "O Claude pesquisa na web em passadas: sua instrução, uma visão geral,
 title = "Perguntas em aberto"
 body = "A primeira execução planeja perguntas; as passadas seguintes procuram cada uma. Escreva as suas, reordene ou remova."
 
+[tour.dossier-research.bible]
+title = "Bíblia da história"
+body = "Com Ficção marcada, uma chamada ao Claude inventa os personagens, lugares, acontecimentos e regras da história. Ela mantém seus fatos confirmados; toda entrada espera por você, e uma pessoa ou lugar de ficção pode ser salvo no Mundo."
+
 [tour.dossier-research.runs]
 title = "Execuções"
-body = "Cada execução, sua profundidade, quantas passadas fez, o que adicionou e quanto custou."
+body = "Cada pesquisa e cada bíblia da história, o que adicionou e quanto custou."
 
 [tour.dossier.add]
 title = "Adicionar uma entrada"
@@ -6288,8 +6292,8 @@ question_empty = "Escreva a pergunta primeiro."
 question_too_long = "Use no máximo 200 caracteres numa pergunta."
 questions_full = "O dossiê guarda 30 perguntas. Remova uma primeiro."
 question_not_found = "Essa pergunta não existe mais; a lista mostra o dossiê como ele está agora."
-busy = "O dossiê está sendo pesquisado. Ele pode ser editado de novo quando a execução terminar ou depois que você a parar."
-missing_key = "Salve uma chave do Claude em Configurações para pesquisar o dossiê."
+busy = "O dossiê está sendo pesquisado ou sua bíblia da história está sendo escrita. Ele pode ser editado de novo quando a execução terminar ou depois que você a parar."
+missing_key = "Salve uma chave do Claude em Configurações para pesquisar o dossiê ou escrever a bíblia da história."
 nothing_to_research = "Só Ficção está marcada, e ficção não é pesquisada. Marque Fatos reais ou Mitos e lendas para pesquisar."
 instruction_too_long = "Use no máximo 300 caracteres na instrução."
 not_loaded = "Não foi possível carregar o dossiê."
@@ -6301,6 +6305,8 @@ full = "O dossiê tem 200 entradas, sem contar as rejeitadas. Exclua ou rejeite 
 entry_not_found = "Essa entrada não existe mais; a lista mostra o dossiê como está agora."
 not_saved = "Não foi possível salvar o dossiê. Tente de novo."
 
+no_fiction = "Marque Ficção primeiro: a bíblia da história escreve a ficção deste vídeo."
+world_real_person = "Uma pessoa real nunca é salva no Mundo. Só pessoas e lugares de ficção."
 [dossier.field]
 mark = "Marca"
 kind = "Tipo"
@@ -6366,7 +6372,7 @@ again = "Pesquisar de novo"
 stop = "Parar"
 cost = "Custa no máximo {amount}, com cada passada, busca e página no limite."
 usual = "Uma execução desta profundidade costuma custar cerca de {amount}."
-only_fiction = "Só Ficção está marcada: ficção é escrita a partir do tema, não pesquisada."
+only_fiction = "Só Ficção está marcada: ficção não é pesquisada. A bíblia da história, abaixo, escreve a ficção."
 waiting = "Esperando para começar…"
 pass = "Pesquisando: passada {pass} de no máximo {passes}…"
 planning = "Planejando as próximas perguntas…"
@@ -6389,7 +6395,7 @@ remove = "Remover"
 
 [dossier.runs]
 title = "Execuções"
-none = "Nenhuma pesquisa foi executada ainda."
+none = "Nenhuma pesquisa ou bíblia da história foi executada ainda."
 passes = "{passes} de {most} passadas"
 ended_early = "terminou antes: nada restava a procurar"
 taken = "{added} adicionadas · {known} já existiam · {dropped} descartadas"
@@ -6397,6 +6403,32 @@ over = "{over} não couberam: o dossiê está cheio."
 instruction = "Instrução: {text}"
 cost = "Custo {amount}"
 unpriced = "Custo sem preço"
+bible = "Bíblia da história"
+wish = "Desejo: {text}"
+
+[dossier.bible]
+title = "Bíblia da história"
+info = "Uma chamada ao Claude, sem busca na web, inventa a ficção deste vídeo: personagens, lugares, os acontecimentos da trama em ordem e as regras do seu mundo. Ela mantém seus fatos e mitos confirmados como estão e parte da ficção que você já confirmou. Toda entrada que ela escreve espera por você."
+hint = "Escreve a ficção a partir do tema e do seu desejo: no máximo 60 entradas, todas esperando por você. Nada que já está no dossiê muda."
+hint_dramatized = "Este vídeo é dramatizado: a história mantém seus fatos confirmados como estão e inventa ao redor deles."
+wish = "Como deve ser a história (opcional)"
+wish_hint = "Por exemplo: o último inverno de um faroleiro. No máximo 300 caracteres."
+write = "Escrever a bíblia da história"
+again = "Escrever mais da bíblia da história"
+cost = "Custa no máximo {amount}, com todo o espaço para escrever."
+usual = "Uma bíblia da história costuma custar cerca de {amount}."
+writing = "Escrevendo a bíblia da história…"
+stopped = "A última bíblia da história foi parada."
+failed = "A última bíblia da história não terminou. Tarefas mostra o motivo; tentar de novo por lá não paga de novo por uma resposta já guardada."
+done = "Bíblia da história escrita: {added} adicionadas, esperando por você."
+
+[dossier.world]
+save_project = "Salvar em Mundo"
+save_global = "Salvar na biblioteca global"
+hint = "Guarda esta pessoa de ficção como personagem, ou este lugar como lugar, que outros vídeos podem escolher; o texto vira a aparência ou a descrição. Este vídeo passa a mostrá-lo."
+in_world = "No Mundo"
+saved = "Salvo no Mundo, e este vídeo agora o mostra."
+saved_not_picked = "Salvo no Mundo. Este vídeo já mostra o máximo desse tipo: para mostrá-lo, tire outro em Quem aparece, na etapa Cenas."
 
 [dossier.depth]
 quick = "Rápida · 1 passada"

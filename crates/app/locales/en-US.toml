@@ -397,7 +397,7 @@ product_concept = "Concept image"
 scene_chat = "Scene chat reply"
 style_learning = "Style learning"
 help_question = "Ask Bardo answer"
-dossier_research = "Dossier research"
+dossier_research = "Dossier research or story bible"
 
 [job.state]
 queued = "Queued"
@@ -2105,7 +2105,7 @@ terminal_dark = "Terminal · dark"
 budgets_used = "{percent}% of this month's budgets"
 
 [stage.note]
-dossier_researching = "Researching"
+dossier_researching = "Researching or writing"
 takes = "{n} takes"
 takes_one = "1 take"
 takes_flagged = "{n} to fix"
@@ -4906,7 +4906,7 @@ title = "Marks"
 body = "Each entry is a fact, a myth or fiction, and the script tells it that way. Facts and fiction together make the video dramatized."
 
 [tour.dossier-research]
-name = "Dossier research tour"
+name = "Dossier research and story bible tour"
 
 [tour.dossier-research.research]
 title = "Research the topic"
@@ -4916,9 +4916,13 @@ body = "Claude searches the web in passes: your instruction, an overview, the le
 title = "Open questions"
 body = "The first run plans questions; later passes look each one up. Type your own, reorder or remove them."
 
+[tour.dossier-research.bible]
+title = "Story bible"
+body = "With Fiction ticked, one Claude call invents the story's characters, places, events and rules. It keeps your confirmed facts; every entry waits for you, and a fiction person or place can be saved to the World."
+
 [tour.dossier-research.runs]
 title = "Runs"
-body = "Each run, its depth, how many passes it made, what it added and what it cost."
+body = "Each research run and story bible, what it added and what it cost."
 
 [tour.dossier.add]
 title = "Add an entry"
@@ -6288,8 +6292,8 @@ question_empty = "Type the question first."
 question_too_long = "Use at most 200 characters for a question."
 questions_full = "The dossier holds 30 questions. Remove one first."
 question_not_found = "That question is gone; the list shows the dossier as it is now."
-busy = "The dossier is being researched. It can be edited again when the run ends, or once you stop it."
-missing_key = "Save a Claude key under Settings to research the dossier."
+busy = "The dossier is being researched or its story bible written. It can be edited again when the run ends, or once you stop it."
+missing_key = "Save a Claude key under Settings to research the dossier or write its story bible."
 nothing_to_research = "Only Fiction is ticked, and fiction is not researched. Tick Real facts or Myths and legends to research."
 instruction_too_long = "Use at most 300 characters for the instruction."
 not_loaded = "The dossier could not be loaded."
@@ -6301,6 +6305,8 @@ full = "The dossier holds 200 entries, rejected ones aside. Delete or reject som
 entry_not_found = "That entry is gone; the list shows the dossier as it is now."
 not_saved = "The dossier could not be saved. Try again."
 
+no_fiction = "Tick Fiction first: the story bible writes this video's fiction."
+world_real_person = "A real person is never saved to the World. Only fiction people and places are."
 [dossier.field]
 mark = "Mark"
 kind = "Kind"
@@ -6366,7 +6372,7 @@ again = "Research again"
 stop = "Stop"
 cost = "Costs at most {amount}, with every pass, search and page at its limit."
 usual = "A run of this depth usually costs about {amount}."
-only_fiction = "Only Fiction is ticked: fiction is written from the topic, not researched."
+only_fiction = "Only Fiction is ticked: fiction is not researched. The story bible below writes it."
 waiting = "Waiting to start…"
 pass = "Researching: pass {pass} of at most {passes}…"
 planning = "Planning the next questions…"
@@ -6389,7 +6395,7 @@ remove = "Remove"
 
 [dossier.runs]
 title = "Runs"
-none = "No research has run yet."
+none = "No research or story bible has run yet."
 passes = "{passes} of {most} passes"
 ended_early = "ended early: nothing left to look up"
 taken = "{added} added · {known} already there · {dropped} left out"
@@ -6397,6 +6403,32 @@ over = "{over} did not fit: the dossier is full."
 instruction = "Instruction: {text}"
 cost = "Cost {amount}"
 unpriced = "Cost not priced"
+bible = "Story bible"
+wish = "Wish: {text}"
+
+[dossier.bible]
+title = "Story bible"
+info = "One Claude call, with no web search, invents this video's fiction: characters, places, the events of the plot in order, and the rules of its world. It keeps your confirmed facts and myths as they are and builds on the fiction you already confirmed. Every entry it writes waits for you."
+hint = "Writes the fiction from the topic and your wish: at most 60 entries, all waiting for you. Nothing already in the dossier changes."
+hint_dramatized = "This video is dramatized: the story keeps your confirmed facts as they are and invents around them."
+wish = "What the story should be (optional)"
+wish_hint = "For example: a lighthouse keeper's last winter. At most 300 characters."
+write = "Write the story bible"
+again = "Write more of the story bible"
+cost = "Costs at most {amount}, with all its room to write."
+usual = "A story bible usually costs about {amount}."
+writing = "Writing the story bible…"
+stopped = "The last story bible was stopped."
+failed = "The last story bible did not finish. Jobs shows why; retrying it there does not pay again for an answer already kept."
+done = "Story bible written: {added} added, waiting for you."
+
+[dossier.world]
+save_project = "Save to World"
+save_global = "Save to global library"
+hint = "Keeps this fiction person as a character, or this place as a place, that other videos can pick; its text becomes the appearance or the description. This video then shows it."
+in_world = "In the World"
+saved = "Saved to the World, and this video now shows it."
+saved_not_picked = "Saved to the World. This video already shows as many of that kind as it can: to show it, remove another on the Scenes stage's Who appears."
 
 [dossier.depth]
 quick = "Quick · 1 pass"
