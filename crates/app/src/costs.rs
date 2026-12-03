@@ -426,6 +426,22 @@ fn first_guess(purpose: CostPurpose, provider: Provider) -> Metered {
             cache_read_tokens: 250_000,
             ..Metered::default()
         },
+        // One pass of a dossier's research (#436): the topic and the focus
+        // in, a few searches and pages held in the provider's cache and
+        // read again at each step, the pass's notes out. Planning the
+        // questions is recorded under this purpose too. The first real
+        // pass replaces this.
+        CostPurpose::DossierResearch => Metered {
+            input_tokens: 2_000,
+            output_tokens: 3_000,
+            searches: 4,
+            cache_write_tokens: 40_000,
+            cache_read_tokens: 150_000,
+            ..Metered::default()
+        },
+        // Every pass's notes and the pages they read in, the entries as
+        // JSON out.
+        CostPurpose::DossierWriting => tokens(20_000, 10_000),
         // The brief and the notes in, the sheet as JSON out.
         CostPurpose::ProductSheet => tokens(9_000, 4_000),
         // A ten minute excerpt at about 100 tokens a second, and the

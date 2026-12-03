@@ -93,12 +93,17 @@ pub enum TourId {
     Backup,
     /// Settings › Storage: the base folder new projects' folders go in.
     Storage,
+    /// Settings › Dossier: the default research depth (#436).
+    DossierSettings,
+    /// Dossier, part 2: researching the topic, its questions and runs
+    /// (#436).
+    DossierResearch,
     /// Settings › This project: the open project's own keys and budgets.
     ProjectKeys,
 }
 
 impl TourId {
-    pub const ALL: [TourId; 39] = [
+    pub const ALL: [TourId; 41] = [
         TourId::Welcome,
         TourId::Overview,
         TourId::Library,
@@ -138,6 +143,8 @@ impl TourId {
         TourId::Backup,
         TourId::Storage,
         TourId::ProjectKeys,
+        TourId::DossierSettings,
+        TourId::DossierResearch,
     ];
 
     pub fn code(self) -> &'static str {
@@ -181,6 +188,8 @@ impl TourId {
             TourId::Backup => "backup",
             TourId::Storage => "storage",
             TourId::ProjectKeys => "project-keys",
+            TourId::DossierSettings => "dossier-settings",
+            TourId::DossierResearch => "dossier-research",
         }
     }
 

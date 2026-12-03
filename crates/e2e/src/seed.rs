@@ -106,6 +106,9 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
             themes: vec!["navios perdidos".into()],
             language: ContentLanguage::Portuguese,
             country: Country::Brazil,
+            // Settings › Dossier lists it as a channel with a depth of its
+            // own.
+            research_depth: Some(ResearchDepth::Exhaustive),
             ..ChannelDraft::default()
         },
     )?;
@@ -542,6 +545,18 @@ fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Res
     if let Some(id) = last {
         dossier.set_state(id, EntryState::Rejected, at)?;
     }
+    // Questions a research planned, the first one looked up.
+    dossier.take_planned(
+        &[
+            "Why did the probe go silent three days before orbit?".to_owned(),
+            "Who kept the last telemetry tapes?".to_owned(),
+        ],
+        &[(
+            "1990s space probe".to_owned(),
+            "A probe being prepared in a clean room".to_owned(),
+        )],
+    );
+    dossier.mark_question_done("Why did the probe go silent three days before orbit?");
     db.save_dossier(&dossier)?;
     Ok(())
 }

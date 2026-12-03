@@ -605,6 +605,13 @@ pub enum CostPurpose {
     /// Claude answering a question about using Bardo (Ask Bardo, #421),
     /// with the app's key and for no project, channel or video.
     Help,
+    /// Claude researching a video's topic on the web for its dossier, one
+    /// pass at a time, and planning the questions and media terms after
+    /// the first pass (#436), under the video.
+    DossierResearch,
+    /// Claude writing a dossier's entries from a run's notes (#436), under
+    /// the video.
+    DossierWriting,
 }
 
 /// The rate-table model of a post X bills without a link in its text.
@@ -655,7 +662,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 39] = [
+    pub const ALL: [CostPurpose; 41] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -695,6 +702,8 @@ impl CostPurpose {
         CostPurpose::StyleAnalysis,
         CostPurpose::StyleWriting,
         CostPurpose::Help,
+        CostPurpose::DossierResearch,
+        CostPurpose::DossierWriting,
     ];
 
     /// Stable identifier for storage. Never change one.
@@ -739,6 +748,8 @@ impl CostPurpose {
             CostPurpose::StyleAnalysis => "style_analysis",
             CostPurpose::StyleWriting => "style_writing",
             CostPurpose::Help => "help",
+            CostPurpose::DossierResearch => "dossier_research",
+            CostPurpose::DossierWriting => "dossier_writing",
         }
     }
 }

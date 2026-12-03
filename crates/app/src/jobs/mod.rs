@@ -67,6 +67,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) concepts: crate::product_concepts::ProductConceptHandler,
     pub(crate) scene_chats: crate::scene_chat::SceneChatHandler,
     pub(crate) help: crate::help::HelpQuestionHandler,
+    pub(crate) dossier_research: crate::dossier_research::DossierResearchHandler,
     pub(crate) ad_angles: crate::ad_angles::AdAngleHandler,
     pub(crate) chapters: ChaptersHandler,
     pub(crate) renders: RenderHandler,
@@ -117,6 +118,7 @@ pub(crate) fn built_in_handlers(
         concepts,
         scene_chats,
         help,
+        dossier_research,
         ad_angles,
         chapters,
         renders,
@@ -172,6 +174,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::ProductConcept, Arc::new(concepts));
     handlers.insert(JobKind::SceneChat, Arc::new(scene_chats));
     handlers.insert(JobKind::HelpQuestion, Arc::new(help));
+    handlers.insert(JobKind::DossierResearch, Arc::new(dossier_research));
     let ad_angles = Arc::new(ad_angles);
     handlers.insert(JobKind::AdAngleSuggestion, Arc::clone(&ad_angles) as _);
     handlers.insert(JobKind::AdAngleRanking, ad_angles);
@@ -434,6 +437,7 @@ impl Bardo {
             .or_else(|| self.bridge_left(&job))
             .or_else(|| self.backdrop_left(&job))
             .or_else(|| self.script_calls_left(&job))
+            .or_else(|| self.dossier_calls_left(&job))
         else {
             return Ok(None);
         };

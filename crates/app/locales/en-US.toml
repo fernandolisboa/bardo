@@ -6,6 +6,18 @@ tagline = "Create and run faceless channels, with AI assisting every step."
 details = "Details"
 
 [settings]
+dossier_channels_title = "Channels with their own depth"
+dossier_channels_hint = "These channels research their videos at another depth. Change one under Channels."
+dossier_channels_none = "No channel has a depth of its own: every channel follows this one."
+dossier_channel_line = "{channel}: {depth}"
+dossier_channels_open = "Open Channels"
+dossier_sent_title = "What a research sends"
+dossier_sent_body = "Each pass sends Claude, with the Claude key (the project's own, when it has one), the video's title and angle, the channel's niche, language and notes, the marks and one focus; Claude searches the web and reads pages. Planning and writing send the passes' notes. No script, file, typed entry or key is sent."
+dossier_sent_read = "Read the privacy policy"
+dossier_tab = "Dossier"
+research_depth = "Research depth"
+research_depth_hint = "How far a dossier's research goes, unless a channel or a run says otherwise. More passes find more and cost more."
+research_depth_not_saved = "The research depth could not be saved. Try again."
 storage_tab = "Storage"
 networks_tab = "Networks"
 ui_language = "Interface language"
@@ -52,6 +64,9 @@ MX = "Mexico"
 PT = "Portugal"
 
 [channels]
+research_depth = "Dossier research depth"
+research_depth_hint = "How far this channel's dossiers are researched. A run can still change it."
+research_depth_as_settings = "As in Settings"
 title = "Channels"
 empty = "This project has no channel yet. Create one to aim research and generation at its audience."
 not_loaded = "Could not load your channels. Restart Bardo to try again."
@@ -382,6 +397,7 @@ product_concept = "Concept image"
 scene_chat = "Scene chat reply"
 style_learning = "Style learning"
 help_question = "Ask Bardo answer"
+dossier_research = "Dossier research"
 
 [job.state]
 queued = "Queued"
@@ -2089,6 +2105,7 @@ terminal_dark = "Terminal · dark"
 budgets_used = "{percent}% of this month's budgets"
 
 [stage.note]
+dossier_researching = "Researching"
 takes = "{n} takes"
 takes_one = "1 take"
 takes_flagged = "{n} to fix"
@@ -4888,6 +4905,21 @@ body = "Topic shows the video's title, angle and marks. Entries holds what is kn
 title = "Marks"
 body = "Each entry is a fact, a myth or fiction, and the script tells it that way. Facts and fiction together make the video dramatized."
 
+[tour.dossier-research]
+name = "Dossier research tour"
+
+[tour.dossier-research.research]
+title = "Research the topic"
+body = "Claude searches the web in passes: your instruction, an overview, the legends, then the open questions. Pick a depth; the cost shown is the most a run can cost."
+
+[tour.dossier-research.questions]
+title = "Open questions"
+body = "The first run plans questions; later passes look each one up. Type your own, reorder or remove them."
+
+[tour.dossier-research.runs]
+title = "Runs"
+body = "Each run, its depth, how many passes it made, what it added and what it cost."
+
 [tour.dossier.add]
 title = "Add an entry"
 body = "Type an event, a person, a place, a work, a thing or a point. An entry you type is confirmed at once."
@@ -6193,6 +6225,7 @@ kept = "Questions and answers stay on this computer: the last 50 conversations."
 clear = "Clear my questions"
 
 [dossier]
+start_and_research = "Start and research"
 info = "What Bardo knows about this video's topic before its script."
 hint = "Optional. What is known about the topic: real facts, myths and legends, and fiction, each one confirmed by you before a script or a scene plan reads it. A video without a dossier goes on from Script as before."
 start_title = "Start the dossier"
@@ -6251,6 +6284,14 @@ filter_all_kinds = "All kinds"
 prompt_real_person = "Names {name}, a real person of the video's dossier: it is not sent until the name is gone. Show the person by role, era and setting instead."
 
 [dossier.error]
+question_empty = "Type the question first."
+question_too_long = "Use at most 200 characters for a question."
+questions_full = "The dossier holds 30 questions. Remove one first."
+question_not_found = "That question is gone; the list shows the dossier as it is now."
+busy = "The dossier is being researched. It can be edited again when the run ends, or once you stop it."
+missing_key = "Save a Claude key under Settings to research the dossier."
+nothing_to_research = "Only Fiction is ticked, and fiction is not researched. Tick Real facts or Myths and legends to research."
+instruction_too_long = "Use at most 300 characters for the instruction."
 not_loaded = "The dossier could not be loaded."
 not_offered = "An ad has no dossier: its product's research and sheet do that work."
 none = "This video has no dossier yet."
@@ -6312,3 +6353,67 @@ name_required = "A person needs a name."
 name_too_long = "At most 80 characters."
 when_too_long = "At most 60 characters."
 address_invalid = "Use an http or https address."
+
+[dossier.research]
+title = "Research"
+info = "Claude searches the web in passes: your instruction first, then an overview, then legends, then each open question. A run stops early when nothing is left to look up. Then Claude writes the entries; Bardo keeps only sources a pass actually read, and every entry waits for you."
+hint = "Each pass makes at most {searches} searches and reads at most {fetches} pages. What a run finds is added and waits for you; nothing already in the dossier changes."
+depth = "Depth"
+instruction = "Instruction for this run (optional)"
+instruction_hint = "Looked up first. For example: what changed after 2020. At most 300 characters."
+run = "Research"
+again = "Research again"
+stop = "Stop"
+cost = "Costs at most {amount}, with every pass, search and page at its limit."
+usual = "A run of this depth usually costs about {amount}."
+only_fiction = "Only Fiction is ticked: fiction is written from the topic, not researched."
+waiting = "Waiting to start…"
+pass = "Researching: pass {pass} of at most {passes}…"
+planning = "Planning the next questions…"
+writing = "Writing the entries…"
+stopping = "Stopped. Giving up the request that was out…"
+stopped = "The last run was stopped."
+failed = "The last run did not finish. Jobs shows why; retrying it there keeps the passes already done."
+done = "Research done: {added} added, waiting for you."
+
+[dossier.questions]
+title = "Open questions"
+hint = "After the overview and the legends, each pass looks up the first open question. The first run plans some; type your own, reorder or remove them. An edited question is looked up again."
+none = "No questions yet. The first run plans some."
+placeholder = "A question the research should answer"
+add = "Add question"
+looked_up = "Looked up"
+up = "Move up"
+down = "Move down"
+remove = "Remove"
+
+[dossier.runs]
+title = "Runs"
+none = "No research has run yet."
+passes = "{passes} of {most} passes"
+ended_early = "ended early: nothing left to look up"
+taken = "{added} added · {known} already there · {dropped} left out"
+over = "{over} did not fit: the dossier is full."
+instruction = "Instruction: {text}"
+cost = "Cost {amount}"
+unpriced = "Cost not priced"
+
+[dossier.depth]
+quick = "Quick · 1 pass"
+full = "Full · 3 passes"
+exhaustive = "Exhaustive · 6 passes"
+
+[tour.dossier-settings]
+name = "Dossier settings tour"
+
+[tour.dossier-settings.depth]
+title = "Research depth"
+body = "How far a dossier is researched unless a channel or a run says otherwise: Quick, Full or Exhaustive."
+
+[tour.dossier-settings.channels]
+title = "Channels with their own depth"
+body = "A channel can research its videos at another depth. They are listed here; change one under Channels."
+
+[tour.dossier-settings.sent]
+title = "What a research sends"
+body = "Each pass sends Claude the topic and one focus, and Claude searches the web. No script, file or key goes along."

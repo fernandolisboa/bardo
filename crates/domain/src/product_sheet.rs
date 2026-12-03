@@ -735,7 +735,7 @@ pub struct SheetTaken {
 
 /// An address as pages are matched by: without scheme, `www.`, fragment
 /// or a slash at its end, and without case in its host.
-fn page_key(url: &str) -> String {
+pub(crate) fn page_key(url: &str) -> String {
     let url = url.trim();
     let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
     let rest = rest.split('#').next().unwrap_or_default();

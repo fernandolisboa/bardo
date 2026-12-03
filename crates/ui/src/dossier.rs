@@ -4,16 +4,26 @@
 //! the angle and the marks the video uses, and the **Entries** tab the
 //! entries, typed, edited, confirmed, rejected and deleted by hand. Rules
 //! and storage live in `bardo_app`; this file maps them to the screen.
-//! Nothing here is paid.
+//! The Topic tab also researches the topic on the web, in passes (#436):
+//! the one paid action here, shown with the most it can cost and asked
+//! about first past a budget; its open questions and its runs are listed
+//! beside it.
+
+use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     Dossier, DossierEntry, DossierEntryId, EntryDraft, EntryFieldError, EntryKind, EntryOrigin,
-    EntryState, Mark, Marks, VideoProjectId,
+    EntryState, JobId, JobState, MAX_DOSSIER_QUESTIONS, Mark, Marks, Money, ResearchDepth,
+    ResearchLimits, VideoProjectId,
 };
-use bardo_app::{Bardo, Control, DossierError, DossierView, Stage, Text, TourAnchor};
+use bardo_app::{
+    Bardo, BudgetConsent, Control, DossierError, DossierRun, DossierView, SpendEstimate, Stage,
+    Text, TourAnchor,
+};
 use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
@@ -21,12 +31,48 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window, div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Task, Window,
+    div,
 };
 
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
+use crate::spend::{budget_question, estimate_note};
+
+/// How often the panel looks at its research run while one is shown.
+const POLL_EVERY: Duration = Duration::from_millis(250);
+
+/// What the panel last saw of the dossier's runs: each run's state and
+/// progress, whether one is at work and whether one is still stopping. A
+/// run retried from Jobs is an older one, so every run counts.
+type Seen = (Vec<(JobId, JobState, u16)>, bool, bool);
+
+fn seen(view: &DossierView) -> Seen {
+    (
+        view.runs
+            .iter()
+            .map(|run| (run.job.id(), run.job.state(), run.job.progress().permille()))
+            .collect(),
+        view.busy,
+        view.stopping,
+    )
+}
+
+/// The run the Topic tab follows: the one at work (a run retried from
+/// Jobs may be an older one), else the newest.
+fn current(view: &DossierView) -> Option<&DossierRun> {
+    view.runs
+        .iter()
+        .rev()
+        .find(|run| run.job.state().is_active())
+        .or_else(|| view.runs.last())
+}
+
+/// Whether a dossier with these marks is researched: fiction is not.
+fn researched(marks: Marks) -> bool {
+    marks.uses(Mark::Fact) || marks.uses(Mark::Myth)
+}
 
 /// The dossier changed: the stages and what reads it are read again.
 pub struct DossierChanged;
@@ -92,6 +138,23 @@ pub struct DossierPanel {
     /// *Confirm all waiting* is asking first.
     asking_confirm_all: bool,
     notice: Option<Notice>,
+    /// The depth the next run goes to: the video's default until changed.
+    depth: ResearchDepth,
+    /// What the next run researches first, when typed.
+    instruction: Entity<InputState>,
+    /// What a run at `depth` costs at most, and usually costs.
+    estimate: Option<(SpendEstimate, Option<Money>)>,
+    /// A run past a budget, asking first.
+    ask: Option<SpendEstimate>,
+    /// A question typed to add.
+    new_question: Entity<InputState>,
+    /// The question being edited, by position, and its text.
+    editing_question: Option<usize>,
+    question_edit: Entity<InputState>,
+    /// What the panel last saw of the runs, and of the job list.
+    seen: Seen,
+    revision: u64,
+    _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -103,6 +166,18 @@ impl DossierPanel {
         let when = cx.new(|cx| InputState::new(window, cx));
         let text = cx.new(|cx| TextareaState::new(window, cx).auto_grow(2, 6));
         let address = cx.new(|cx| InputState::new(window, cx).placeholder("https://"));
+        let instruction = cx.new(|cx| InputState::new(window, cx));
+        let placeholder = tr(bardo.read(cx), Text::DossierQuestionPlaceholder);
+        let new_question = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        let question_edit = cx.new(|cx| InputState::new(window, cx));
+        let poll = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(POLL_EVERY).await;
+                if this.update(cx, |this, cx| this.poll(cx)).is_err() {
+                    break;
+                }
+            }
+        });
         let mut subscriptions = Vec::new();
         // Typing clears what the last save was refused with.
         for input in [&name, &when, &address] {
@@ -138,6 +213,16 @@ impl DossierPanel {
             asking_delete: None,
             asking_confirm_all: false,
             notice: None,
+            depth: ResearchDepth::default(),
+            instruction,
+            estimate: None,
+            ask: None,
+            new_question,
+            editing_question: None,
+            question_edit,
+            seen: (Vec::new(), false, false),
+            revision: 0,
+            _poll: poll,
             _subscriptions: subscriptions,
         }
     }
@@ -154,13 +239,44 @@ impl DossierPanel {
     ) -> bool {
         let other = self.video != video;
         self.video = video;
-        let read = video.map(|video| self.bardo.read(cx).dossier_view(video));
+        self.reload(other, cx);
+        if other {
+            let started = self.dossier().is_some_and(|d| !d.entries().is_empty());
+            self.tab = if started {
+                DossierTab::Entries
+            } else {
+                DossierTab::Topic
+            };
+            self.filter = Filter::default();
+            self.notice = None;
+            self.asking_delete = None;
+            self.asking_confirm_all = false;
+            self.ask = None;
+            self.editing_question = None;
+            self.instruction
+                .update(cx, |input, cx| input.set_value("", window, cx));
+            self.new_question
+                .update(cx, |input, cx| input.set_value("", window, cx));
+            self.close_form(window, cx);
+        }
+        cx.notify();
+        self.dossier().is_some()
+    }
+
+    /// Reads the video's stage again. `other`: it is another video, which
+    /// starts at its own default depth.
+    fn reload(&mut self, other: bool, cx: &mut Context<Self>) {
+        let read = self
+            .video
+            .map(|video| self.bardo.read(cx).dossier_view(video));
         match read {
             Some(Ok(view)) => {
                 self.unavailable = None;
                 if other || self.view.is_none() {
                     self.start_marks = view.suggested_marks;
+                    self.depth = view.depth;
                 }
+                self.seen = seen(&view);
                 self.view = Some(view);
             }
             Some(Err(error)) => {
@@ -178,21 +294,165 @@ impl DossierPanel {
         {
             self.filter.mark = None;
         }
-        if other {
-            let started = self.dossier().is_some_and(|d| !d.entries().is_empty());
-            self.tab = if started {
-                DossierTab::Entries
-            } else {
-                DossierTab::Topic
-            };
-            self.filter = Filter::default();
-            self.notice = None;
-            self.asking_delete = None;
-            self.asking_confirm_all = false;
-            self.close_form(window, cx);
+        self.estimate_again(cx);
+    }
+
+    /// What a run at the chosen depth costs, while the dossier can be
+    /// researched.
+    fn estimate_again(&mut self, cx: &mut Context<Self>) {
+        self.estimate = match (self.video, self.dossier()) {
+            (Some(video), Some(dossier)) if researched(dossier.marks()) => self
+                .bardo
+                .read(cx)
+                .dossier_research_estimate(video, self.depth)
+                .ok(),
+            _ => None,
+        };
+    }
+
+    /// Reads the stage again when its research run moved, and tells the
+    /// stage: a run that ends has added entries.
+    fn poll(&mut self, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        let revision = self.bardo.read(cx).jobs_revision();
+        if revision == self.revision {
+            return;
+        }
+        self.revision = revision;
+        let Ok(view) = self.bardo.read(cx).dossier_view(video) else {
+            return;
+        };
+        if seen(&view) != self.seen {
+            self.reload(false, cx);
+            cx.emit(DossierChanged);
+            cx.notify();
+        }
+    }
+
+    /// Starts a research of the dossier at the chosen depth.
+    fn research(&mut self, consent: BudgetConsent, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        self.ask = None;
+        self.notice = None;
+        let instruction = self.instruction.read(cx).value().to_string();
+        let started =
+            self.bardo
+                .read(cx)
+                .research_dossier(video, self.depth, &instruction, consent);
+        match started {
+            Ok(_) => {
+                self.instruction
+                    .update(cx, |input, cx| input.set_value("", window, cx));
+                self.reload(false, cx);
+                cx.emit(DossierChanged);
+            }
+            Err(DossierError::OverBudget(estimate)) => self.ask = Some(*estimate),
+            Err(error) => self.notice = error.message().map(Notice::Error),
         }
         cx.notify();
-        self.dossier().is_some()
+    }
+
+    /// Stops the run at work; what it already sent is finished first.
+    fn stop(&mut self, cx: &mut Context<Self>) {
+        let Some(run) = self.view.as_ref().and_then(current) else {
+            return;
+        };
+        if self.bardo.read(cx).cancel_job(run.job.id()).is_err() {
+            self.notice = Some(Notice::Error(Text::DossierNotSaved));
+        }
+        self.reload(false, cx);
+        cx.notify();
+    }
+
+    fn set_depth(&mut self, depth: ResearchDepth, cx: &mut Context<Self>) {
+        self.depth = depth;
+        self.ask = None;
+        self.estimate_again(cx);
+        cx.notify();
+    }
+
+    fn add_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        let text = self.new_question.read(cx).value().to_string();
+        let added = self.bardo.read(cx).add_dossier_question(video, &text);
+        if self
+            .changed(added, |_| Notice::Done(Text::DossierSaved), window, cx)
+            .is_some()
+        {
+            self.notice = None;
+            self.new_question
+                .update(cx, |input, cx| input.set_value("", window, cx));
+        }
+    }
+
+    fn edit_question(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(question) = self.dossier().and_then(|d| d.questions().get(index)) else {
+            return;
+        };
+        let text = question.text.clone();
+        self.editing_question = Some(index);
+        self.question_edit
+            .update(cx, |input, cx| input.set_value(text, window, cx));
+        self.notice = None;
+        cx.notify();
+    }
+
+    fn save_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (Some(video), Some(index)) = (self.video, self.editing_question) else {
+            return;
+        };
+        let text = self.question_edit.read(cx).value().to_string();
+        let edited = self
+            .bardo
+            .read(cx)
+            .edit_dossier_question(video, index, &text);
+        if self
+            .changed(edited, |_| Notice::Done(Text::DossierSaved), window, cx)
+            .is_some()
+        {
+            self.notice = None;
+            self.editing_question = None;
+        }
+    }
+
+    fn move_question(
+        &mut self,
+        index: usize,
+        to: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(video) = self.video else {
+            return;
+        };
+        let moved = self.bardo.read(cx).move_dossier_question(video, index, to);
+        self.editing_question = None;
+        if self
+            .changed(moved, |_| Notice::Done(Text::DossierSaved), window, cx)
+            .is_some()
+        {
+            self.notice = None;
+        }
+    }
+
+    fn remove_question(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        let removed = self.bardo.read(cx).remove_dossier_question(video, index);
+        self.editing_question = None;
+        if self
+            .changed(removed, |_| Notice::Done(Text::DossierSaved), window, cx)
+            .is_some()
+        {
+            self.notice = None;
+        }
     }
 
     fn dossier(&self) -> Option<&Dossier> {
@@ -224,7 +484,8 @@ impl DossierPanel {
         out
     }
 
-    fn start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Starts the dossier; `research`: and its first research at once.
+    fn start(&mut self, research: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some(video) = self.video else {
             return;
         };
@@ -233,7 +494,14 @@ impl DossierPanel {
             .changed(started, |_| Notice::Done(Text::DossierStarted), window, cx)
             .is_some()
         {
-            self.tab = DossierTab::Entries;
+            if research {
+                // The Topic tab shows the run, or the budget question.
+                self.tab = DossierTab::Topic;
+                self.estimate_again(cx);
+                self.research(BudgetConsent::Ask, window, cx);
+            } else {
+                self.tab = DossierTab::Entries;
+            }
         }
     }
 
@@ -521,15 +789,28 @@ impl DossierPanel {
             .child(muted(cx, tr(bardo, Text::DossierStartHint)))
             .child(boxes)
             .child(
-                h_flex().child(
-                    Button::new("dossier-start")
-                        .primary()
-                        .label(tr(bardo, Text::DossierStart))
-                        .disabled(self.start_marks.is_empty())
-                        .on_click(
-                            cx.listener(|this, _: &ClickEvent, window, cx| this.start(window, cx)),
-                        ),
-                ),
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .child(
+                        Button::new("dossier-start")
+                            .primary()
+                            .label(tr(bardo, Text::DossierStart))
+                            .disabled(self.start_marks.is_empty())
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.start(false, window, cx)
+                            })),
+                    )
+                    .when(researched(self.start_marks), |row| {
+                        row.child(
+                            Button::new("dossier-start-research")
+                                .outline()
+                                .label(tr(bardo, Text::DossierStartAndResearch))
+                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                    this.start(true, window, cx)
+                                })),
+                        )
+                    }),
             );
         kit::anchor(TourAnchor::Control(Control::DossierStart), card).into_any_element()
     }
@@ -603,10 +884,457 @@ impl DossierPanel {
             )
             .child(muted(cx, tr(bardo, Text::DossierMarksHint)))
             .child(boxes);
-        vec![
+        let mut cards = vec![
             topic.into_any_element(),
             kit::anchor(TourAnchor::Control(Control::DossierMarks), marks).into_any_element(),
-        ]
+        ];
+        cards.push(self.render_research(view, dossier, cx));
+        if researched(dossier.marks()) || !dossier.questions().is_empty() {
+            cards.push(self.render_questions(view, dossier, cx));
+        }
+        cards.push(self.render_runs(view, cx));
+        cards
+    }
+
+    /// The research: its depth, an instruction, what it costs and where
+    /// the last run stands.
+    fn render_research(
+        &self,
+        view: &DossierView,
+        dossier: &Dossier,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let hint = |text: SharedString| {
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .child(text)
+        };
+        let heading = h_flex()
+            .gap_1()
+            .items_center()
+            .child(kit::section_heading(tr(bardo, Text::DossierResearchTitle)))
+            .child(guide::info(
+                bardo,
+                "dossier-research-info",
+                tr(bardo, Text::DossierResearchInfo),
+                guide::refs::DOSSIER_RESEARCH,
+            ));
+        let card = kit::card(cx).p_4().gap_3().child(heading);
+        if !researched(dossier.marks()) {
+            let card = card.child(muted(cx, tr(bardo, Text::DossierResearchOnlyFiction)));
+            return kit::anchor(TourAnchor::Control(Control::DossierResearch), card)
+                .into_any_element();
+        }
+        let busy = view.busy;
+        let held = busy || self.ask.is_some();
+        let limits = ResearchLimits::PRODUCT;
+        // Each depth is a button of its own, so the row wraps on a narrow
+        // window.
+        let depths = h_flex()
+            .flex_wrap()
+            .gap_1()
+            .children(ResearchDepth::ALL.into_iter().map(|depth| {
+                Button::new(("dossier-depth", depth as usize))
+                    .small()
+                    .outline()
+                    .label(tr(bardo, Text::DossierDepthName(depth)))
+                    .selected(depth == self.depth)
+                    .disabled(held)
+                    .on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| this.set_depth(depth, cx)),
+                    )
+            }));
+        let ask = self.ask.as_ref().map(|estimate| {
+            budget_question(
+                "dossier-budget",
+                bardo,
+                estimate,
+                cx,
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.research(BudgetConsent::Confirmed, window, cx)
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.ask = None;
+                    cx.notify();
+                }),
+            )
+        });
+        let active = current(view).is_some_and(|run| run.job.state().is_active());
+        let buttons = h_flex()
+            .flex_wrap()
+            .gap_2()
+            .child(
+                Button::new("dossier-research")
+                    .small()
+                    .primary()
+                    .label(tr(
+                        bardo,
+                        if view.runs.is_empty() {
+                            Text::DossierResearch
+                        } else {
+                            Text::DossierResearchAgain
+                        },
+                    ))
+                    .loading(busy)
+                    .disabled(held)
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.research(BudgetConsent::Ask, window, cx)
+                    })),
+            )
+            .when(active && !view.stopping, |row| {
+                row.child(
+                    Button::new("dossier-research-stop")
+                        .small()
+                        .ghost()
+                        .label(tr(bardo, Text::DossierResearchStop))
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.stop(cx))),
+                )
+            });
+        let card = card
+            .child(hint(SharedString::from(bardo.text_with(
+                Text::DossierResearchHint,
+                &[
+                    ("searches", &limits.searches.to_string()),
+                    ("fetches", &limits.fetches.to_string()),
+                ],
+            ))))
+            .child(kit::field(
+                tr(bardo, Text::DossierDepth),
+                None,
+                depths.into_any_element(),
+                None,
+            ))
+            .child(kit::field(
+                tr(bardo, Text::DossierInstruction),
+                None,
+                Input::new(&self.instruction)
+                    .small()
+                    .disabled(held)
+                    .into_any_element(),
+                Some(hint(tr(bardo, Text::DossierInstructionHint)).into_any_element()),
+            ))
+            .children(ask)
+            .child(buttons)
+            .children(self.estimate.as_ref().and_then(|(estimate, _)| {
+                estimate_note(bardo, estimate, Text::DossierResearchCost, cx)
+            }))
+            .children(
+                self.estimate
+                    .as_ref()
+                    .and_then(|(_, usual)| *usual)
+                    .map(|usual| {
+                        hint(SharedString::from(bardo.text_with(
+                            Text::DossierResearchUsual,
+                            &[("amount", &bardo.money(usual))],
+                        )))
+                    }),
+            )
+            .children(self.render_run_status(view, cx));
+        kit::anchor(TourAnchor::Control(Control::DossierResearch), card).into_any_element()
+    }
+
+    /// Where the last run stands.
+    fn render_run_status(&self, view: &DossierView, cx: &App) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let run = current(view)?;
+        let working = |text: SharedString| {
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(Spinner::new().small())
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(theme.muted_foreground)
+                        .child(text),
+                )
+                .into_any_element()
+        };
+        if view.stopping {
+            return Some(working(tr(bardo, Text::DossierResearchStopping)));
+        }
+        Some(match run.job.state() {
+            JobState::Queued => working(tr(bardo, Text::DossierResearchWaiting)),
+            JobState::Running if run.is_planning() => {
+                working(tr(bardo, Text::DossierResearchPlanning))
+            }
+            JobState::Running if run.is_researching() => {
+                working(SharedString::from(bardo.text_with(
+                    Text::DossierResearchPass,
+                    &[
+                        ("pass", &(run.passes + 1).to_string()),
+                        ("passes", &run.depth.passes().to_string()),
+                    ],
+                )))
+            }
+            JobState::Running => working(tr(bardo, Text::DossierResearchWriting)),
+            JobState::Done => {
+                let taken = run.taken.unwrap_or_default();
+                v_flex()
+                    .gap_2()
+                    .child(kit::notice(
+                        Tone::Success,
+                        bardo.text_with(
+                            Text::DossierResearchDone,
+                            &[("added", &taken.added.to_string())],
+                        ),
+                        cx,
+                    ))
+                    .when(taken.over > 0, |column| {
+                        column.child(kit::notice(
+                            Tone::Warning,
+                            bardo.text_with(
+                                Text::DossierRunOver,
+                                &[("over", &taken.over.to_string())],
+                            ),
+                            cx,
+                        ))
+                    })
+                    .into_any_element()
+            }
+            JobState::Cancelled => {
+                kit::notice(Tone::Neutral, tr(bardo, Text::DossierResearchStopped), cx)
+                    .into_any_element()
+            }
+            JobState::Failed => {
+                kit::notice(Tone::Danger, tr(bardo, Text::DossierResearchFailed), cx)
+                    .into_any_element()
+            }
+        })
+    }
+
+    /// The open questions: typed, planned, reordered, edited, removed.
+    fn render_questions(
+        &self,
+        view: &DossierView,
+        dossier: &Dossier,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let busy = view.busy;
+        let questions = dossier.questions();
+        let last = questions.len().saturating_sub(1);
+        let rows = questions.iter().enumerate().map(|(ix, question)| {
+            let editing = self.editing_question == Some(ix);
+            let text: AnyElement = if editing {
+                Input::new(&self.question_edit).small().into_any_element()
+            } else {
+                div()
+                    .text_sm()
+                    .when(question.done, |line| {
+                        line.text_color(theme.muted_foreground)
+                    })
+                    .child(question.text.clone())
+                    .into_any_element()
+            };
+            let act = |id: &'static str, label: Text| {
+                Button::new((id, ix))
+                    .xsmall()
+                    .ghost()
+                    .label(tr(bardo, label))
+                    .disabled(busy)
+            };
+            let actions =
+                if editing {
+                    h_flex()
+                        .flex_wrap()
+                        .gap_1()
+                        .child(act("dossier-question-save", Text::DossierSave).on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.save_question(window, cx)
+                            }),
+                        ))
+                        .child(
+                            act("dossier-question-cancel", Text::DossierCancel).on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| {
+                                    this.editing_question = None;
+                                    cx.notify();
+                                }),
+                            ),
+                        )
+                } else {
+                    h_flex()
+                        .flex_wrap()
+                        .gap_1()
+                        .when(ix > 0, |row| {
+                            row.child(
+                                act("dossier-question-up", Text::DossierQuestionUp).on_click(
+                                    cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                        this.move_question(ix, ix - 1, window, cx)
+                                    }),
+                                ),
+                            )
+                        })
+                        .when(ix < last, |row| {
+                            row.child(
+                                act("dossier-question-down", Text::DossierQuestionDown).on_click(
+                                    cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                        this.move_question(ix, ix + 1, window, cx)
+                                    }),
+                                ),
+                            )
+                        })
+                        .child(act("dossier-question-edit", Text::DossierEdit).on_click(
+                            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.edit_question(ix, window, cx)
+                            }),
+                        ))
+                        .child(
+                            act("dossier-question-remove", Text::DossierQuestionRemove).on_click(
+                                cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                    this.remove_question(ix, window, cx)
+                                }),
+                            ),
+                        )
+                };
+            v_flex()
+                .gap_1()
+                .py_1()
+                .border_b_1()
+                .border_color(theme.border)
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .items_start()
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_color(theme.muted_foreground)
+                                .child(format!("{}.", ix + 1)),
+                        )
+                        .child(div().flex_1().min_w_0().child(text))
+                        .when(question.done, |row| {
+                            row.child(kit::status(
+                                Tone::Neutral,
+                                tr(bardo, Text::DossierQuestionLookedUp),
+                                cx,
+                            ))
+                        }),
+                )
+                .child(actions)
+        });
+        let full = questions.len() >= MAX_DOSSIER_QUESTIONS;
+        let add = h_flex()
+            .gap_2()
+            .items_center()
+            .child(
+                div().flex_1().min_w_0().child(
+                    Input::new(&self.new_question)
+                        .small()
+                        .disabled(busy || full),
+                ),
+            )
+            .child(
+                Button::new("dossier-question-add")
+                    .small()
+                    .outline()
+                    .label(tr(bardo, Text::DossierQuestionAdd))
+                    .disabled(busy || full)
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.add_question(window, cx)
+                    })),
+            );
+        let card = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::DossierQuestionsTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "dossier-questions-info",
+                        tr(bardo, Text::DossierQuestionsHint),
+                        guide::refs::DOSSIER_QUESTIONS,
+                    )),
+            )
+            .child(muted(cx, tr(bardo, Text::DossierQuestionsHint)))
+            .when(busy, |card| {
+                card.child(kit::status(Tone::Info, tr(bardo, Text::DossierBusy), cx))
+            })
+            .when(questions.is_empty(), |card| {
+                card.child(muted(cx, tr(bardo, Text::DossierQuestionsNone)))
+            })
+            .child(v_flex().children(rows))
+            .child(add);
+        kit::anchor(TourAnchor::Control(Control::DossierQuestions), card).into_any_element()
+    }
+
+    /// Every research run, newest first, with what it did and cost.
+    fn render_runs(&self, view: &DossierView, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let line = |run: &DossierRun| {
+            let mut parts = vec![
+                tr(bardo, Text::DossierDepthName(run.depth)).to_string(),
+                tr(bardo, Text::JobStateName(run.job.state())).to_string(),
+            ];
+            let mut passes = bardo.text_with(
+                Text::DossierRunPasses,
+                &[
+                    ("passes", &run.passes.to_string()),
+                    ("most", &run.depth.passes().to_string()),
+                ],
+            );
+            if run.ended_early {
+                passes = format!("{passes}, {}", bardo.text(Text::DossierRunEndedEarly));
+            }
+            parts.push(passes);
+            if let Some(taken) = run.taken {
+                parts.push(bardo.text_with(
+                    Text::DossierRunTaken,
+                    &[
+                        ("added", &taken.added.to_string()),
+                        ("known", &taken.known.to_string()),
+                        ("dropped", &taken.dropped.to_string()),
+                    ],
+                ));
+            }
+            parts.push(match run.cost {
+                Some(cost) => {
+                    bardo.text_with(Text::DossierRunCost, &[("amount", &bardo.money(cost))])
+                }
+                None => bardo.text(Text::DossierRunUnpriced).into_owned(),
+            });
+            v_flex()
+                .gap_0p5()
+                .py_1()
+                .border_b_1()
+                .border_color(theme.border)
+                .child(div().text_sm().child(parts.join(" · ")))
+                .children(run.instruction.as_ref().map(|text| {
+                    div()
+                        .text_xs()
+                        .text_color(theme.muted_foreground)
+                        .child(bardo.text_with(Text::DossierRunInstruction, &[("text", text)]))
+                }))
+        };
+        let card = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::DossierRunsTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "dossier-runs-info",
+                        tr(bardo, Text::DossierRunsTitle),
+                        guide::refs::DOSSIER_RUNS,
+                    )),
+            )
+            .when(view.runs.is_empty(), |card| {
+                card.child(muted(cx, tr(bardo, Text::DossierRunsNone)))
+            })
+            .child(v_flex().children(view.runs.iter().rev().map(line)));
+        kit::anchor(TourAnchor::Control(Control::DossierRuns), card).into_any_element()
     }
 
     /// The form that adds or edits an entry.

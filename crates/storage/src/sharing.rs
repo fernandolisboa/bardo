@@ -469,12 +469,16 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// database's rows all fit it. So does migration 87 (project keys).
 /// The video summary's profile column (#366) goes too, and so does the
 /// chat placement's (#371), and so do the saved help questions and the
-/// help model (#421).
+/// help model (#421), and the dossier's tables and research depths
+/// (#435, #436).
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "DROP TABLE dossier_entry_source; DROP TABLE dossier_entry; DROP TABLE dossier;
+        "DROP TABLE dossier_media_term; DROP TABLE dossier_question;
+         ALTER TABLE channel DROP COLUMN research_depth;
+         ALTER TABLE user_profile DROP COLUMN research_depth;
+         DROP TABLE dossier_entry_source; DROP TABLE dossier_entry; DROP TABLE dossier;
          DROP TABLE style_pending; DROP TABLE provider_file; DROP TABLE reference_video;
          ALTER TABLE user_profile DROP COLUMN analysis_limit;
          DROP TABLE help_question;

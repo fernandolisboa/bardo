@@ -116,6 +116,8 @@ pub enum StageNote {
     DossierWaiting(usize),
     /// The dossier's confirmed entries.
     DossierEntries(usize),
+    /// A research of the dossier is at work (#436).
+    DossierResearching,
     /// The brief waits for the user to confirm it.
     BriefToConfirm,
     /// Claims the video copied were edited or rejected in the product;
@@ -217,6 +219,13 @@ pub fn project_stages(
             Stage::Dossier,
             StageState::Optional,
             StageNote::DossierOptional,
+        ),
+        DossierStanding::Started {
+            researching: true, ..
+        } => StageStatus::new(
+            Stage::Dossier,
+            StageState::Working,
+            StageNote::DossierResearching,
         ),
         DossierStanding::Started { waiting, .. } if waiting > 0 => StageStatus::new(
             Stage::Dossier,
@@ -526,6 +535,7 @@ impl Bardo {
             StageNote::DossierWaiting(waiting) => n(Text::StageDossierWaiting, waiting),
             StageNote::DossierEntries(1) => self.text(Text::StageDossierEntry).into_owned(),
             StageNote::DossierEntries(entries) => n(Text::StageDossierEntries, entries),
+            StageNote::DossierResearching => self.text(Text::StageDossierResearching).into_owned(),
             StageNote::BriefToConfirm => self.text(Text::StageBriefToConfirm).into_owned(),
             StageNote::BriefClaimsChanged(1) => {
                 self.text(Text::StageBriefClaimChanged).into_owned()

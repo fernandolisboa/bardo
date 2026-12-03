@@ -64,6 +64,9 @@ pub(crate) enum Work {
     /// Claude's answer to a help question (#421): one at a time for the
     /// whole profile, whatever it is about.
     Help,
+    /// The video's dossier: researched in passes (#436), and later its
+    /// story bible (#437).
+    Dossier(String),
 }
 
 /// The fields the payloads of these jobs name what they work on with.
@@ -119,6 +122,7 @@ impl Work {
                 | JobKind::SceneChat
                 | JobKind::StyleLearning
                 | JobKind::HelpQuestion
+                | JobKind::DossierResearch
         ) {
             return None;
         }
@@ -157,6 +161,7 @@ impl Work {
             },
             JobKind::StyleLearning => Self::Style(on.style?),
             JobKind::HelpQuestion => Self::Help,
+            JobKind::DossierResearch => Self::Dossier(on.project?),
             _ => return None,
         })
     }

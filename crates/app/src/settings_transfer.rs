@@ -383,6 +383,9 @@ struct PreferencesEntry {
     analysis_limit: Option<u32>,
     #[serde(default)]
     help_model: Option<String>,
+    /// The default research depth of a dossier (#436).
+    #[serde(default)]
+    research_depth: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -541,6 +544,10 @@ struct ChannelEntry {
     /// Missing from files made before thumbnails: the default look.
     #[serde(default)]
     thumbnail_look: Option<String>,
+    /// The channel's own research depth (#436). Missing, or one this
+    /// version does not know: the profile's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    research_depth: Option<String>,
     #[serde(default)]
     accounts: Vec<AccountEntry>,
     /// The default learned style (#383), by name: the style of that name
@@ -701,6 +708,10 @@ impl ChannelEntry {
             stretch_limit: self
                 .clip_stretch_percent
                 .map_or_else(StretchLimit::default, StretchLimit::new),
+            research_depth: self
+                .research_depth
+                .as_deref()
+                .and_then(bardo_domain::ResearchDepth::from_code),
         })
     }
 
@@ -980,6 +991,7 @@ impl Bardo {
                 chat_placement: Some(profile.chat_placement.code().to_owned()),
                 analysis_limit: Some(profile.analysis_limit.minutes()),
                 help_model: Some(profile.help_model.code().to_owned()),
+                research_depth: Some(profile.research_depth.code().to_owned()),
             });
         }
         if has(SettingsItem::Costs) {
@@ -1099,6 +1111,9 @@ impl Bardo {
                 style: Some(details.style().code().to_owned()),
                 clip_fit: Some(details.clip_fit().code().to_owned()),
                 clip_stretch_percent: Some(details.stretch_limit().percent().into()),
+                research_depth: details
+                    .research_depth()
+                    .map(|depth| depth.code().to_owned()),
                 accounts,
                 default_style: self.default_style_entry(channel.id),
             });
@@ -1433,6 +1448,14 @@ impl Bardo {
         {
             self.set_help_model(model).map_err(failed)?;
         }
+        // A depth this copy does not know keeps the current one.
+        if let Some(depth) = entry
+            .research_depth
+            .as_deref()
+            .and_then(bardo_domain::ResearchDepth::from_code)
+        {
+            self.set_research_depth(depth).map_err(failed)?;
+        }
         // An engine this copy does not offer keeps the current one.
         if let Some(engine) = entry
             .decision_engine
@@ -1746,6 +1769,8 @@ mod tests {
         app.set_video_summary_shown(false).unwrap();
         app.set_chat_placement(ChatPlacement::Floating).unwrap();
         app.set_analysis_limit(25).unwrap();
+        app.set_research_depth(bardo_domain::ResearchDepth::Exhaustive)
+            .unwrap();
         app.set_help_model(bardo_domain::HelpModel::Main).unwrap();
         app.set_budget(Provider::Claude, "25").unwrap();
         let persona = app
@@ -1776,6 +1801,7 @@ mod tests {
                 style: StyleChoice::Catalog(bardo_domain::VisualStyle::Anime),
                 clip_fit: ClipFit::Cover,
                 stretch_limit: StretchLimit::new(25),
+                research_depth: Some(bardo_domain::ResearchDepth::Quick),
                 ..ChannelDraft::default()
             })
             .unwrap();
@@ -2102,6 +2128,10 @@ mod tests {
         assert!(!other.video_summary_shown());
         assert_eq!(other.chat_placement(), ChatPlacement::Floating);
         assert_eq!(other.analysis_limit().minutes(), 25);
+        assert_eq!(
+            other.research_depth(),
+            bardo_domain::ResearchDepth::Exhaustive
+        );
         assert_eq!(other.help_model(), bardo_domain::HelpModel::Main);
         let budgets = other.cost_book.costs.budgets(owner).unwrap();
         assert_eq!(budgets.len(), 1);
@@ -2132,6 +2162,10 @@ mod tests {
         );
         assert_eq!(channel.details.clip_fit(), ClipFit::Cover);
         assert_eq!(channel.details.stretch_limit(), StretchLimit::new(25));
+        assert_eq!(
+            channel.details.research_depth(),
+            Some(bardo_domain::ResearchDepth::Quick)
+        );
         assert_eq!(channel.details.caption_highlight(), CaptionHighlight::Cyan);
         assert_eq!(channel.details.thumbnail_look(), ThumbnailLook::Banner);
         assert_eq!(

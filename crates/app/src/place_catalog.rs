@@ -224,6 +224,7 @@ impl CatalogPlace {
                 | SettingsTab::Publishing
                 | SettingsTab::Appearance
                 | SettingsTab::Metrics
+                | SettingsTab::Dossier
                 | SettingsTab::Storage
                 | SettingsTab::Backup
                 | SettingsTab::About => PlaceNeed::Nothing,
@@ -329,6 +330,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
         SettingsTab::Publishing => Text::SettingsPublishingTab,
         SettingsTab::Appearance => Text::SettingsAppearanceTab,
         SettingsTab::Metrics => Text::MetricsSettingsTab,
+        SettingsTab::Dossier => Text::SettingsDossierTab,
         SettingsTab::Storage => Text::SettingsStorageTab,
         SettingsTab::Project => Text::SettingsProjectTab,
         SettingsTab::Backup => Text::SettingsBackupTab,
@@ -337,7 +339,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 191] = [
+    pub const ALL: [Control; 197] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -358,6 +360,12 @@ impl Control {
         Control::DossierEntries,
         Control::DossierAdd,
         Control::DossierConfirmAll,
+        Control::DossierResearch,
+        Control::DossierQuestions,
+        Control::DossierRuns,
+        Control::SettingsResearchDepth,
+        Control::SettingsDossierChannels,
+        Control::SettingsDossierSent,
         Control::BriefAngle,
         Control::BriefClaims,
         Control::BriefWords,
@@ -556,6 +564,12 @@ impl Control {
             Control::DossierEntries => "dossier-entries",
             Control::DossierAdd => "dossier-add",
             Control::DossierConfirmAll => "dossier-confirm-all",
+            Control::DossierResearch => "dossier-research",
+            Control::DossierQuestions => "dossier-questions",
+            Control::DossierRuns => "dossier-runs",
+            Control::SettingsResearchDepth => "settings-research-depth",
+            Control::SettingsDossierChannels => "settings-dossier-channels",
+            Control::SettingsDossierSent => "settings-dossier-sent",
             Control::BriefAngle => "brief-angle",
             Control::BriefClaims => "brief-claims",
             Control::BriefWords => "brief-words",
@@ -916,6 +930,7 @@ mod tests {
             ("settings/publishing", Nothing),
             ("settings/appearance", Nothing),
             ("settings/metrics", Nothing),
+            ("settings/dossier", Nothing),
             ("settings/storage", Nothing),
             ("settings/project", Project),
             ("settings/backup", Nothing),
