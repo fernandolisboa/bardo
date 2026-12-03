@@ -75,3 +75,8 @@ Embaixo e flutuante, o chat acompanha a cena que você escolhe, então escolher 
 ## Tours guiados
 
 Cada tela, etapa e aba das Configurações tem o próprio tour, que nunca começa sozinho. **Oferecer tours em telas novas** marca o **Tour desta tela** de uma tela como **Novo** até você fazer ou pular o tour dela; desligado, a marca não aparece e o botão continua. **Reiniciar tours**, no menu Guia, mostra todos os tours como nunca vistos e oferece o tour de boas-vindas de novo. Numa janela estreita, os botões de tour e as marcas deles passam para baixo do título da tela em vez de encurtá-lo.
+
+<a id="help-model"></a>
+## Pergunte ao Bardo
+
+Qual modelo responde o [Pergunte ao Bardo](ask-bardo.md): o **modelo rápido** (o padrão), que responde em poucos segundos por uma fração de centavo por pergunta, ou o **modelo principal**, com que o Bardo escreve todo o resto, mais lento e alguns centavos por pergunta. Os dois são pagos com a chave do Claude do app, e cada pergunta mostra o preço antes de você perguntar. [Mostre para mim](bardo:show/settings/appearance#appearance-help-model).

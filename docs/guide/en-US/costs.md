@@ -27,6 +27,11 @@ A call that gave you nothing can still cost money, and it is counted. An answer 
 
 The analysis of a [reference video](styles.md#reference-videos) is paid to Gemini by its tokens, and a video costs about 100 tokens a second of excerpt. It is recorded under the style's project and no video; a global style's has no project. Bardo checks it against Gemini's budget before the learning starts, and the price it shows there is the most the call is ever recorded at.
 
+<a id="ask-bardo"></a>
+## Ask Bardo
+
+A question to [Ask Bardo](ask-bardo.md) is paid to Claude with the app's key, never a project's, and recorded under no project and no channel, so a video's spend cap does not count it. Its row shows the most the question can cost before you ask, the app's Claude budget is checked against that, and the answer shows what was billed.
+
 <a id="budgets"></a>
 ## Budgets
 

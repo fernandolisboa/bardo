@@ -15,6 +15,7 @@ use crate::help::answer::HelpAnswer;
 use crate::help::estimate::HelpEstimate;
 use crate::help::job::{HelpPayload, kept_replies};
 use crate::help::request::{EarlierTurn, HelpSent, MAX_CONVERSATION};
+use crate::help::view::HelpDeleteError;
 use crate::jobs::Work;
 use crate::scenes::to_json;
 use crate::{Bardo, Catalog, Guide, KeyState};
@@ -280,16 +281,26 @@ impl Bardo {
         Ok(found.map(HelpTurn::of))
     }
 
-    /// Removes a conversation and its questions.
+    /// *Delete*: removes a conversation, its questions, and what its help
+    /// jobs keep of them (the question, the excerpts, the replies). Not
+    /// while one of its questions is being answered: *Stop* first, or the
+    /// answer would be saved again.
     pub fn delete_help_conversation(
         &self,
         conversation: HelpConversationId,
-    ) -> Result<(), RepositoryError> {
-        self.help.delete_help_conversation(conversation)
+    ) -> Result<(), HelpDeleteError> {
+        if self.help_answering(Some(conversation)) {
+            return Err(HelpDeleteError::Busy);
+        }
+        Ok(self.help.delete_help_conversation(conversation)?)
     }
 
-    /// *Clear my questions*: removes every saved question.
-    pub fn clear_help_questions(&self) -> Result<(), RepositoryError> {
-        self.help.clear_help_questions(self.profile.id)
+    /// *Clear my questions*: removes every saved question, and what the
+    /// help jobs keep of them. Not while a question is being answered.
+    pub fn clear_help_questions(&self) -> Result<(), HelpDeleteError> {
+        if self.help_answering(None) {
+            return Err(HelpDeleteError::Busy);
+        }
+        Ok(self.help.clear_help_questions(self.profile.id)?)
     }
 }

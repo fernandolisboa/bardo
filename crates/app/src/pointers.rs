@@ -15,7 +15,14 @@
 //! not opened: the card says why, from the place catalog, and offers a
 //! pointer to where that is fixed (the project switcher, Videos) and, for
 //! a project's entry, the same control on the Global library's tab.
+//!
+//! A help answer's *Show me* (#422) starts a pointer too: its card holds
+//! the step's text and *Back to the answer*. A step whose pointer names a
+//! place and no anchor opens the place and lights nothing.
 
+use bardo_domain::HelpConversationId;
+
+use crate::help::HelpPointer;
 use crate::place_catalog::CatalogPlace;
 use crate::{
     Bardo, Destination, GuidePlace, PlaceBlock, PlaceState, Side, Spot, Text, TourAnchor,
@@ -85,16 +92,25 @@ pub enum OfferKind {
 /// The pointer's card, as the window shows it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PointerView {
-    pub target: PointerTarget,
+    pub place: CatalogPlace,
+    /// What it lights; `None` for an answer's step that names only a
+    /// place.
+    pub anchor: Option<TourAnchor>,
     /// The anchor's name: the title of the tour step that lights it, or a
-    /// pointer-only anchor's own.
-    pub title: Text,
-    /// What the control does, or why the place cannot be used now.
+    /// pointer-only anchor's own. `None` when there is no anchor: the
+    /// card is titled with the place's name.
+    pub title: Option<Text>,
+    /// What the control does, or why the place cannot be used now. An
+    /// answer's step shows its own text instead
+    /// ([`Bardo::pointer_step`]) unless the place cannot be used.
     pub body: Text,
     pub side: Side,
     /// Why the place was not opened; the anchor is not lit then.
     pub blocked: Option<PlaceBlock>,
     pub offers: [Option<PointerOffer>; 2],
+    /// The conversation the step came from: the card offers *Back to the
+    /// answer*.
+    pub answer: Option<HelpConversationId>,
 }
 
 /// What the window does after [`Bardo::show_pointer`].
@@ -118,35 +134,52 @@ pub enum PointerError {
     MissedPostsOpen,
 }
 
+/// An answer's step a pointer came from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PointerStep {
+    conversation: HelpConversationId,
+    /// Plain text with `**bold**` names.
+    text: String,
+}
+
 /// A pointer on screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct PointerRun {
-    target: PointerTarget,
+    place: CatalogPlace,
+    anchor: Option<TourAnchor>,
     blocked: Option<PlaceBlock>,
+    answer: Option<HelpConversationId>,
 }
 
 impl PointerRun {
     fn view(self) -> PointerView {
-        let step = self.target.place.step_lighting(self.target.anchor);
-        let named = self.target.place.anchor(&self.target.anchor.code());
-        let title = named.map_or(Text::PlaceEveryScreen, |anchor| anchor.name);
+        let step = self
+            .anchor
+            .and_then(|anchor| self.place.step_lighting(anchor));
+        let title = self.anchor.map(|anchor| {
+            self.place
+                .anchor(&anchor.code())
+                .map_or(Text::PlaceEveryScreen, |anchor| anchor.name)
+        });
         let body = match (self.blocked, step) {
             (Some(block), _) => block.message(),
             (None, Some((tour, step))) => Text::TourStepBody(tour.id, step.key),
-            (None, None) => match self.target.anchor {
-                TourAnchor::Control(control) => Text::PointerAnchorBody(control),
+            (None, None) => match self.anchor {
+                Some(TourAnchor::Control(control)) => Text::PointerAnchorBody(control),
                 _ => Text::PlaceEveryScreen,
             },
         };
         PointerView {
-            target: self.target,
+            place: self.place,
+            anchor: self.anchor,
             title,
             body,
             side: step.map_or(Side::Open, |(_, step)| step.side),
             blocked: self.blocked,
             offers: self
                 .blocked
-                .map_or([None, None], |block| offers(self.target, block)),
+                .map_or([None, None], |block| offers(self.place, self.anchor, block)),
+            answer: self.answer,
         }
     }
 
@@ -154,15 +187,13 @@ impl PointerRun {
     /// nothing; a missing anchor falls back as its tour step does, and a
     /// step that would be passed over shows the card in the middle.
     fn spot(self, on_screen: impl Fn(TourAnchor) -> bool) -> Spot {
-        if self.blocked.is_some() {
+        let Some(anchor) = self.anchor.filter(|_| self.blocked.is_none()) else {
             return Spot::Center;
-        }
-        let anchor = self.target.anchor;
+        };
         if on_screen(anchor) {
             return Spot::Lit(anchor);
         }
         let when_missing = self
-            .target
             .place
             .step_lighting(anchor)
             .map_or(WhenMissing::Center, |(_, step)| step.when_missing);
@@ -174,7 +205,11 @@ impl PointerRun {
 }
 
 /// Where a blocked pointer sends the user instead.
-fn offers(target: PointerTarget, block: PlaceBlock) -> [Option<PointerOffer>; 2] {
+fn offers(
+    place: CatalogPlace,
+    anchor: Option<TourAnchor>,
+    block: PlaceBlock,
+) -> [Option<PointerOffer>; 2] {
     let fix = match block {
         PlaceBlock::NoProject => Some(PointerOffer {
             kind: OfferKind::Switcher,
@@ -190,10 +225,10 @@ fn offers(target: PointerTarget, block: PlaceBlock) -> [Option<PointerOffer>; 2]
             })
         }
     };
-    let instead = target
-        .place
+    let instead = place
         .instead()
-        .and_then(|place| PointerTarget::new(place, target.anchor))
+        .zip(anchor)
+        .and_then(|(place, anchor)| PointerTarget::new(place, anchor))
         .map(|target| PointerOffer {
             kind: OfferKind::Instead,
             target,
@@ -220,14 +255,65 @@ impl Bardo {
         if missed_posts_open {
             return Err(PointerError::MissedPostsOpen);
         }
-        let blocked = target.place.availability(state).err();
+        Ok(self.start_pointer(target.place, Some(target.anchor), None, state))
+    }
+
+    /// An answer's *Show me* (#422): the pointer of `step`, its card
+    /// holding the step's text and *Back to the answer*. A step that names
+    /// a place and no anchor opens the place and lights nothing.
+    pub fn show_help_step(
+        &mut self,
+        pointer: HelpPointer,
+        text: &str,
+        conversation: HelpConversationId,
+        state: PlaceState,
+        missed_posts_open: bool,
+    ) -> Result<PointerMove, PointerError> {
+        if self.tours.running() {
+            return Err(PointerError::TourRunning);
+        }
+        if missed_posts_open {
+            return Err(PointerError::MissedPostsOpen);
+        }
+        let moved = self.start_pointer(pointer.place, pointer.anchor, Some(conversation), state);
+        self.tours.pointer_step = Some(PointerStep {
+            conversation,
+            text: text.to_owned(),
+        });
+        Ok(moved)
+    }
+
+    fn start_pointer(
+        &mut self,
+        place: CatalogPlace,
+        anchor: Option<TourAnchor>,
+        answer: Option<HelpConversationId>,
+        state: PlaceState,
+    ) -> PointerMove {
+        let blocked = place.availability(state).err();
         self.close_update_notes();
         self.close_video_settings();
-        self.tours.pointer = Some(PointerRun { target, blocked });
-        Ok(match (blocked, target.place) {
+        self.tours.pointer = Some(PointerRun {
+            place,
+            anchor,
+            blocked,
+            answer,
+        });
+        self.tours.pointer_step = None;
+        match (blocked, place) {
             (None, CatalogPlace::At(place)) => PointerMove::Open(place),
             (Some(_), _) | (None, CatalogPlace::EveryScreen) => PointerMove::Stay,
-        })
+        }
+    }
+
+    /// The text of the answer's step the pointer on screen came from.
+    pub fn pointer_step(&self) -> Option<&str> {
+        let run = self.tours.pointer?;
+        self.tours
+            .pointer_step
+            .as_ref()
+            .filter(|step| run.answer == Some(step.conversation))
+            .map(|step| step.text.as_str())
     }
 
     /// The pointer's card, while one shows.
@@ -244,6 +330,7 @@ impl Bardo {
     /// changes.
     pub fn close_pointer(&mut self) {
         self.tours.pointer = None;
+        self.tours.pointer_step = None;
     }
 
     /// The anchor lit for the user now, by the tour's step or the pointer:
@@ -255,7 +342,7 @@ impl Bardo {
                 .tours
                 .pointer
                 .filter(|run| run.blocked.is_none())
-                .map(|run| run.target.anchor),
+                .and_then(|run| run.anchor),
         }
     }
 }
@@ -327,7 +414,10 @@ mod tests {
             Ok(PointerMove::Open(GuidePlace::Screen(Destination::Products)))
         );
         let view = app.pointer().unwrap();
-        assert_eq!(view.title, Text::PointerAnchorName(Control::NewProduct));
+        assert_eq!(
+            view.title,
+            Some(Text::PointerAnchorName(Control::NewProduct))
+        );
         assert_eq!(view.body, Text::PointerAnchorBody(Control::NewProduct));
         assert_eq!(view.blocked, None);
         assert_eq!(view.offers, [None, None]);
@@ -344,7 +434,10 @@ mod tests {
         let view = app.pointer().unwrap();
         assert_eq!(view.blocked, None);
         // Named and explained by the welcome tour's step.
-        assert_eq!(view.title, Text::TourStepTitle(TourId::Welcome, "projects"));
+        assert_eq!(
+            view.title,
+            Some(Text::TourStepTitle(TourId::Welcome, "projects"))
+        );
         assert_eq!(view.body, Text::TourStepBody(TourId::Welcome, "projects"));
     }
 

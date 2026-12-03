@@ -30,7 +30,7 @@ O Bardo não lê comentários, mensagens, a identidade de inscritos nem dados pr
 <a id="use"></a>
 ## Como o Bardo usa esses dados
 
-Só para fazer o que você pede no app: enviar e agendar seus vídeos, mostrar como seus posts vão em Desempenho, ranquear suas ideias de tema e mostrar a pesquisa de nichos. O Bardo não tem anúncios, não vende nada e não monta perfil seu.
+Só para fazer o que você pede no app: enviar e agendar seus vídeos, mostrar como seus posts vão em Desempenho, ranquear suas ideias de tema, mostrar a pesquisa de nichos e responder as perguntas que você faz ao Bardo sobre como usá-lo. O Bardo não tem anúncios, não vende nada e não monta perfil seu.
 
 <a id="kept"></a>
 ## Onde fica guardado, e por quanto tempo
@@ -57,7 +57,20 @@ O Bardo só envia dados aos serviços que você configurou, com as suas própria
 - **Os outros provedores** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus, Instagram, TikTok) recebem só o que você manda para narração, imagens, clipes e posts; nada disso vem do YouTube. Para clipes interpretados na BytePlus, o vídeo de controle e a aparência da tomada vão antes para um bucket seu de armazenamento de objetos, com nomes aleatórios, e o Bardo os apaga assim que o ModelArk não precisa mais deles ([No BytePlus ModelArk](capture.md#byteplus)).
 - **Vídeos de referência** (API Gemini do Google): quando você adiciona um arquivo de vídeo a um [estilo aprendido](styles.md#reference-videos) e confirma que ele é seu ou que você pode usá-lo desta forma, o Bardo envia uma cópia pequena do trecho escolhido à API Gemini do Google para ser analisada. Nada é enviado antes da sua confirmação. O Bardo pede a remoção da cópia assim que a análise termina, e o Google a remove em até 48 horas de qualquer forma. O Bardo guarda o que foi escrito sobre o vídeo (descrições, medidas e momentos), nunca o vídeo, o som nem uma transcrição. O nome do arquivo e o seu rótulo não são enviados, e nada disso vem do YouTube.
 
+- **Pergunte ao Bardo** (Claude, da Anthropic): uma pergunta que você envia com **Perguntar**, como descrito [abaixo](#ask-bardo).
+
 Cada um desses serviços trata o que recebe pela sua própria política de privacidade. Nada vai para quem faz o Bardo nem para mais ninguém. [Exportar diagnóstico](about.md#diagnostics) gera um arquivo que só você decide compartilhar, com toda chave, token e nome de conta mascarados.
+
+<a id="ask-bardo"></a>
+## Pergunte ao Bardo
+
+Nada é enviado enquanto você digita no campo do Guia: a busca do guia roda no seu computador. Só **Perguntar** envia uma pergunta à Anthropic, com a chave do Claude do app ([Pergunte ao Bardo](ask-bardo.md)). Ela envia:
+
+- o que você digitou, como digitou, com qualquer chave salva que esteja ali mascarada, e, numa pergunta seguinte, as perguntas e respostas anteriores da conversa;
+- trechos do próprio guia do Bardo, e a lista das páginas e seções dele;
+- fatos sobre como o app está: a versão do Bardo, o lugar de onde você perguntou, os lugares para onde uma resposta pode apontar e se eles podem ser usados agora, o projeto e o vídeo abertos pelo nome, quantos itens o projeto e a biblioteca global têm, as etapas e o próximo passo do vídeo, quais provedores têm chave e quais orçamentos chegaram ao limite, quais redes têm conta, quantas tarefas estão rodando e os tipos das últimas tarefas que falharam.
+
+O Bardo nunca acrescenta uma chave, um token, um roteiro, um briefing, um prompt, uma imagem, um clipe, uma gravação, um caminho de arquivo, os detalhes de uma tarefa que falhou, nada lido do YouTube, nem texto vindo de um provedor ou de uma rede. Suas perguntas e as respostas ficam no banco de dados do Bardo no seu computador, as últimas 50 conversas, até você excluí-las; o texto das perguntas nunca é escrito no log.
 
 <a id="cookies"></a>
 ## Cookies

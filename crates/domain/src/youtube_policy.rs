@@ -22,7 +22,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 ///
 /// Version 2: the policy says what a reference video's analysis sends
 /// to Google's Gemini API and when it is removed (#384).
-pub const PRIVACY_POLICY_VERSION: u32 = 2;
+/// Version 3: the policy says what a question to Ask Bardo sends to
+/// Anthropic, what Bardo never adds, and that questions are kept (#422).
+pub const PRIVACY_POLICY_VERSION: u32 = 3;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -288,9 +288,9 @@ impl HelpAnswer {
         serde_json::to_string(&saved).expect("a saved answer serializes")
     }
 
-    /// An answer read back from its saved form. A step whose place this
-    /// version no longer has keeps its text without a pointer, and one
-    /// whose anchor the place no longer has points at the place alone.
+    /// An answer read back from its saved form. A step whose place or
+    /// anchor this version no longer has keeps its text without a
+    /// pointer, rather than light something else (#422).
     pub fn from_saved(saved: &str) -> Result<HelpAnswer, HelpAnswerError> {
         let saved: SavedAnswer =
             serde_json::from_str(saved).map_err(|e| HelpAnswerError(e.to_string()))?;
@@ -303,18 +303,17 @@ impl HelpAnswer {
                 .steps
                 .into_iter()
                 .map(|step| HelpStep {
-                    pointer: step
-                        .place
-                        .as_deref()
-                        .and_then(CatalogPlace::parse)
-                        .map(|place| HelpPointer {
-                            place,
-                            anchor: step
-                                .anchor
-                                .as_deref()
-                                .and_then(|code| place.anchor(code))
-                                .map(|anchor| anchor.anchor),
-                        }),
+                    // A place or an anchor this version no longer has
+                    // leaves the step as text: its *Show me* would go
+                    // somewhere the answer did not mean.
+                    pointer: step.place.as_deref().and_then(|place| {
+                        let place = CatalogPlace::parse(place)?;
+                        let anchor = match step.anchor.as_deref() {
+                            Some(code) => Some(place.anchor(code)?.anchor),
+                            None => None,
+                        };
+                        Some(HelpPointer { place, anchor })
+                    }),
                     text: step.text,
                 })
                 .collect(),

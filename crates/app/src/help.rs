@@ -1,8 +1,8 @@
 //! Ask Bardo's answer layer (issue #420, ADR-0054): the situation, the
 //! request a help question sends, what Bardo checks of the answer, and the
 //! computed estimate (#420); the help job that sends the request and keeps
-//! the replies, and the saved questions (#421). Nothing drawn: the Guide
-//! (#422) shows them.
+//! the replies, and the saved questions (#421); what the Guide shows of
+//! them (#422): the field's rows and the answer page.
 //!
 //! A question goes like this:
 //!
@@ -23,6 +23,7 @@ mod estimate;
 mod job;
 mod request;
 mod situation;
+mod view;
 
 pub use answer::{
     AnswerKind, HelpAnswer, HelpAnswerError, HelpPointer, HelpReply, HelpStep, check_answer,
@@ -41,8 +42,14 @@ pub use situation::{
     LibraryFacts, MAX_FAILED_JOBS, MAX_NAME_CHARS, NetworkFact, ProjectFacts, Situation,
     SwitcherState, VideoFacts,
 };
+pub use view::{
+    AnswerAction, AskCursor, AskOffer, AskPick, AskRow, AskRows, AskState, FollowUp,
+    HelpDeleteError, HelpPage, PendingState, PendingTurn, SourceView, StepView, TurnView,
+};
 
 #[cfg(test)]
 mod job_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod view_tests;

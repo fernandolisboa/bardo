@@ -409,6 +409,8 @@ pub enum Control {
     AppearanceTours,
     /// Settings › Appearance: where the scene chat opens (#371).
     AppearanceChatPlacement,
+    /// Settings › Appearance: which model answers Ask Bardo (#422).
+    AppearanceHelpModel,
     /// Settings › Metrics: when metrics sync on start.
     MetricsSync,
     /// Settings › Publishing: "Publish while Bardo is closed".
@@ -2080,6 +2082,8 @@ pub(crate) struct TourBook {
     run: Option<TourRun>,
     /// The pointer on screen (#419), kept beside the tour run.
     pub(crate) pointer: Option<crate::pointers::PointerRun>,
+    /// The answer's step the pointer came from (#422).
+    pub(crate) pointer_step: Option<crate::pointers::PointerStep>,
     /// The first-run offer was answered (or a tour started) this session.
     offer_answered: bool,
 }
@@ -2105,6 +2109,7 @@ impl TourBook {
             progress,
             run: None,
             pointer: None,
+            pointer_step: None,
             offer_answered: false,
         }
     }

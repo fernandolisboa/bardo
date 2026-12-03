@@ -30,7 +30,7 @@ Bardo reads no comments, messages, subscribers' identities or any other channel'
 <a id="use"></a>
 ## How Bardo uses it
 
-Only to do what you ask in the app: upload and schedule your videos, show how your posts do on Performance, rank your theme ideas and show niche research. Bardo has no ads, sells nothing and builds no profile of you.
+Only to do what you ask in the app: upload and schedule your videos, show how your posts do on Performance, rank your theme ideas, show niche research and answer the questions you ask Bardo about using it. Bardo has no ads, sells nothing and builds no profile of you.
 
 <a id="kept"></a>
 ## Where it is kept, and for how long
@@ -57,7 +57,20 @@ Bardo sends data only to the services you set up, with your own keys, to do what
 - **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus, Instagram, TikTok) get only what you send them for narration, images, clips and posts; none of it comes from YouTube. For performed clips on BytePlus, the take's control video and look go first to an object storage bucket of yours, under random names, and Bardo deletes them once ModelArk no longer needs them ([On BytePlus ModelArk](capture.md#byteplus)).
 - **Reference videos** (Google's Gemini API): when you add a video file to a [learned style](styles.md#reference-videos) and confirm it is yours or that you may use it this way, Bardo sends a small copy of the excerpt you chose to Google's Gemini API to be analysed. Nothing is sent before you confirm. Bardo asks for the copy's removal as soon as the analysis ends, and Google removes it within 48 hours in any case. Bardo keeps what was written about the video (descriptions, measures and moments), never the video, its sound or a transcript. The file's name and your label are not sent, and none of it comes from YouTube.
 
+- **Ask Bardo** (Anthropic's Claude): a question you send with **Ask**, as described [below](#ask-bardo).
+
 Each of those services handles what it receives under its own privacy policy. Nothing goes to Bardo's makers or to anyone else. [Export diagnostics](about.md#diagnostics) makes a file only you can choose to share, with every key, token and account name masked.
+
+<a id="ask-bardo"></a>
+## Ask Bardo
+
+Nothing is sent while you type in the Guide's field: the guide's search runs on your computer. Only **Ask** sends a question to Anthropic, with the app's Claude key ([Ask Bardo](ask-bardo.md)). It sends:
+
+- what you typed, as typed, with any saved key in it masked, and, for a follow-up, the conversation's earlier questions and answers;
+- excerpts of Bardo's own guide, and the list of its pages and sections;
+- facts about how the app stands: Bardo's version, the place you asked from, the places an answer may point to and whether they can be used now, the open project and video by name, how many items the project and the global library hold, the video's stages and next step, which providers have a key and which budgets are reached, which networks have an account, how many jobs run, and the kinds of the last jobs that failed.
+
+Bardo never adds a key, a token, a script, a brief, a prompt, a picture, a clip, a recording, a file path, a failed job's details, anything read from YouTube, or any text that came from a provider or a network. Your questions and their answers are kept in Bardo's database on your computer, the last 50 conversations, until you delete them; question text is never written to the log.
 
 <a id="cookies"></a>
 ## Cookies
