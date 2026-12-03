@@ -35,8 +35,8 @@ files = [
 ]
 source = {path: git("-C", top, "show", f"{commit}:{path}") for path in files}
 text = "\n".join(source.values())
-# A file's tests are what follows its first `#[cfg(test)]`.
-shipped = "\n".join(body.split("#[cfg(test)]", 1)[0] for body in source.values())
+# A file's tests are its test module, which every file here keeps last.
+shipped = "\n".join(re.split(r"#\[cfg\(test\)\]\s*mod ", body, maxsplit=1)[0] for body in source.values())
 
 
 def count(pattern, where=text):

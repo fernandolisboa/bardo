@@ -49,11 +49,11 @@ No class is 28 or 40 px high, none draws 13 px, and at Medium a button's label i
 | **A rem per style, fit to the height** (Bancada 14 px, so that Medium is 28; Palco 20) | 28 and 40 at Medium; no class gives the other densities | Bancada: button 14, input 12.25. Palco: button 20, input 17.5 | Bancada: 3, 7, 10, 14, 17, 21, 28. Palco: 5, 10, 15, 20, 25, 30, 40 |
 | **Both** (the rem fit to the text, and wrappers) | As asked | As asked | Bent as in the second row |
 
-A rem per style cannot give a style its control: the library ties each height to a text size (32 px with 14 or 16 px text at Medium) and scales the pair together, and neither style has that pair (Bancada wants 28 with 13, Palco 40 with 14). One of the two is always wrong, so the wrappers are needed anyway. What the rem would add, in *Both*, is every text the library sizes by itself (menus, tooltips, a checkbox's label) at the style's body size, for free. Its price is a coupling: the 1,330 paddings and gaps the app writes as rem helpers would depend on each style's body size (a 12 px gap is 11 in Bancada and would be 13 in Caderno), so the spec's one scale for every style would be one only in name, and a style could not change its text without moving its spacing. The scope below gives the library's text the body size only where it is wanted. *Interface size* bends the steps in the same way, but for every style alike and because the user asked for it.
+A rem per style cannot give a style its control: the library ties each height to a text size (32 px with 14 or 16 px text at Medium) and scales the pair together, and neither style has that pair (Bancada wants 28 with 13, Palco 40 with 14). One of the two is always wrong, so the wrappers are needed anyway. What the rem would add, in *Both*, is every text the library sizes at 0.875 rem (menus, tooltips) at the style's body size, for free. Its price is a coupling: the 1,436 paddings and gaps the app writes as rem helpers would depend on each style's body size (a 12 px gap is 11 in Bancada and would be 13 in Caderno), so the spec's one scale for every style would be one only in name, and a style could not change its text without moving its spacing. The scope below gives the library's text the body size only where it is wanted. *Interface size* bends the steps in the same way, but for every style alike and because the user asked for it.
 
 Two ways around the wrappers were looked at in the library's source and not drawn:
 
-- **A custom size class.** The library's size takes a pixel value (`Size::Size`), and its documentation shows one. A button reads only a side padding from it (a fifth of the value): it sets no height, and the label stays at 1 rem. An input takes its text from it (0.875 of the value) and falls back to a height of 24 px. It does less than `Styled`.
+- **A custom size class.** The library's size takes a pixel value (`Size::Size`), and its documentation shows one. A button reads a side padding (a fifth of the value) and its icon's size from it: it sets no height, and the label stays at 1 rem. An input takes its text from it (0.875 of the value) and falls back to a height of 24 px. It does less than `Styled`.
 - **A change upstream.** The button has the method that would do it, `content_style`, which sets the inner element's style, but it is private to the library. Made public, it would take the label workaround away. Worth asking for; the kit's constructor is where it would be used, so nothing else changes if it comes.
 
 ![A rem per style: Bancada fit to its text and to its height, Palco fit to its height](control-sizes/rem-per-style.png)
@@ -65,18 +65,18 @@ Two ways around the wrappers were looked at in the library's source and not draw
 - **`Input::h` is not `Styled::h`.** The input has a method of its own named `h` (the height of a text area), which the compiler picks and which does nothing on a one-line input. The wrapper calls `Styled::h(input, height)`.
 - An input's and a select's text take `text_size` through `Styled`. An input's line height stays the library's 1.25 rem (20 px), which fits every height above.
 - A select's choices are drawn by the choice's own type, so their rows take the role's size there. Its stock rows draw at 14 px (at the Small and Medium classes).
-- The size class still matters under the wrapper: it picks the icon's size and the inner gaps. Small suits Bancada's heights and Medium Palco's, so the kit can pick the class nearest the height and a style's data need not name one.
+- The size class still matters under the wrapper: it picks the icon's size and the inner gaps. The probe draws Bancada at Small and Palco at Medium, at every density. The kit can pick the class from the style's comfortable height (Small up to 32 px, Medium above), so a style's data need not name one.
 
 ## Menus, tooltips and the rem scope
 
-Some text is sized inside the library: the label rows of a popup menu (0.875 rem, 14 px, in a row at least 26 px high) and a select's stock rows. GPUI can draw a subtree against another rem (`Window::with_rem_size`, which Zed wraps in an element of its own). The probe's `RemScope` is that element, some seventy lines.
+Some text is sized inside the library: the label rows of a popup menu (0.875 rem, 14 px, in a row 26 px high whatever the text) and a select's stock rows. GPUI can draw a subtree against another rem (`Window::with_rem_size`, which Zed wraps in an element of its own). The probe's `RemScope` is that element, some seventy lines.
 
 - At a window rem of 20 px, stock Medium controls inside a scope of 16 px measure exactly the Medium row of the stock table above, and a block of 1 rem is 16 px inside and 20 outside.
 - A menu opened from inside a scope keeps the scope's rem, although it is drawn later and on top: GPUI stores the rem with each deferred draw. Measured on Linux: a popup menu and a select's menu inside a scope of 14.857 px draw their rows at 13 px, and at 14 px outside one.
 
 ![Menus: a select's stock rows, rows the choice draws, the same in a rem scope; a popup menu stock and in a scope](control-sizes/menus.png)
 
-A popup menu has another way in: a row the caller draws (`PopupMenuItem::element`), as a select's choices are drawn. It can carry any size, and has to rebuild what a label row gives (the label, the icon, the key hint). The scope keeps the stock rows, so it is the first choice; #397 may use drawn rows where a scope does not suit.
+A popup menu has another way in: a row the caller draws (`PopupMenuItem::element`), as a select's choices are drawn. It can carry any size, and has to rebuild what a label row gives (the label and the key hint; the icon is kept). The scope keeps the stock rows, so it is the first choice; #397 may use drawn rows where a scope does not suit.
 
 Not measured:
 
@@ -91,7 +91,7 @@ Counted with `tools/count_sizes.py` at commit `b938569` (the one that added the 
 | --- | --- |
 | Text sizes | 652 rem helpers: `text_xs` 343, `text_sm` 299, ten others (two more sizes, the release notes' headings, are in px) |
 | Paddings, gaps and margins | 1,458: 1,330 rem helpers on the scale's steps (`_1` to `_6`, `_8`), 106 rem helpers off them (`_0p5` 52, `_1p5` 46, a few others), 22 in literal px |
-| Other sizes in literal px | 365 `px(` in all; about 285 with tests and zeros left out: widths 91, heights 48, minimum and maximum widths 60, squares 28, and smaller groups |
+| Other sizes in literal px | 365 `px(` apart from the paddings; about 290 with tests and zeros left out: widths 91, heights 48, minimum and maximum widths 60, squares 28, and smaller groups |
 | Stock controls built on the spot | 635: 522 buttons, 70 inputs, 43 selects. A size class is named 577 times, most of them on these controls (the rest on spinners, button groups, progress bars) |
 
 Nine in ten paddings and gaps are already the spec's seven steps, written as rem helpers. So the scale is in rem units (0.25 to 2 rem), not px: it costs no rewrite, and a rem size follows *Interface size* by itself. The work is elsewhere: the 652 text sizes become roles, the 635 controls move into the kit, the 128 off-scale or literal paddings are settled one by one, and the other literal px sizes move to rem units before *Interface size*.
@@ -117,7 +117,7 @@ In the app as it is, built on Linux from main with one line changed for the pict
 
 ![The Overview on main at a rem of 16 and of 20 px](control-sizes/rem-in-the-app.png)
 
-So *Interface size* works, on conditions the spec now states. The literal px sizes outside the editor move to rem units first, or are named as exceptions (hairlines, the focus ring, pictures). The editor writes 254 `px(` of its own and its timeline has a zoom, so in #408 it is held at 100% inside a rem scope of 16 px: it stays as it is at every interface size, which is a limit of that slice and not a wish, and the spec says so. And what is measured in window pixels (the window classes, the smallest window) is measured over the interface size.
+So *Interface size* works, on conditions the spec now states. The literal px sizes outside the editor move to rem units first, or are named as exceptions (hairlines, the focus ring, corners, shadows, pictures shown for review). The editor writes 254 `px(` of its own and its timeline has a zoom, so in #408 it is held at 100% inside a rem scope of 16 px: it stays as it is at every interface size, which is a limit of that slice and not a wish, and the spec says so. And a window's class is measured over the interface size; the smallest window stays 640 × 600 px, and what 125% does in it is #408's to settle.
 
 ## Tabular figures and the families
 
@@ -142,7 +142,7 @@ Three things about the families came out on the way:
 
 ## Shadows
 
-Eight outer shadows on a light and a dark ground, read with `tools/shadows.py` on both machines' pictures. A hard red shadow 8 px down is a strip of exactly 8 px of pure red; a spread of 4 px is exactly 4 px of the color on all four sides; an offset to the side shows on that side only. Compared pixel by pixel in a band of 40 px around each card, Linux (Vulkan on the CPU) and Windows (Direct3D on the CPU) differ by at most two levels out of 255, and by more than one only in the widest blurs (a few hundred pixels of the accent, overlay and layered shadows).
+Eight outer shadows on a light and a dark ground, read with `tools/shadows.py` on both machines' pictures. A hard red shadow 8 px down is a strip of exactly 8 px of pure red; a spread of 4 px is exactly 4 px of the color on all four sides; an offset to the side shows on that side only. Compared pixel by pixel in a band of 40 px around each card, Linux (Vulkan on the CPU) and Windows (Direct3D on the CPU) are within two levels out of 255 of each other, and by more than one in a few hundred pixels, mostly of the accent, overlay and layered shadows.
 
 So an outer shadow with a color, an offset, a blur and a spread draws under software rendering as the code asks, and the showcase walk, which runs without a graphics card, shows a style's shadows. Both machines were software renderers: no picture from a graphics card was compared, and inset shadows were not drawn.
 
@@ -153,7 +153,7 @@ One thing the pictures show: a black shadow barely reads on a dark ground (the o
 ## Decisions
 
 1. **The window's rem is the interface size, never a style's**: 16 px times 90, 100, 110 or 125%, set through the library's theme where the app applies its own.
-2. **The kit builds every stock button, input and select** and gives it the style's height, side padding and radius through `Styled`, and the text role as described under *What the wrappers have to do*. No screen builds one or names a size class; the kit picks the class from the height.
+2. **The kit builds every stock button, input and select** and gives it the style's height, side padding and radius through `Styled`, and the text role as described under *What the wrappers have to do*. No screen builds one or names a size class; the kit picks the class from the style's comfortable height.
 3. **A style's sizes and the text roles are data in px at 100%, applied in rem units**, so they follow the interface size. A text role never goes under 11 px; the pure function that resolves the roles holds the floor.
 4. **The spacing scale is in rem units**, on the steps the code already uses.
 5. **A rem scope** (one small element in the kit) holds part of a window at another rem: the menus the library draws, at the body role's size, and the editor under *Interface size*.
@@ -167,12 +167,12 @@ One thing the pictures show: a black shadow barely reads on a dark ground (the o
 | Slice | What changes |
 | --- | --- |
 | #396 Design tokens | The text roles and a style's sizes are applied in rem units. The kit gains its constructors for the stock button, input and select, which take a rank from the start (drawn as today's variants, so #397 does not touch every button again), and the test that draws them. The ratchet's two counts, as decision 6 says; a rem helper on a step of the scale is not counted, so "spacing helpers that take a step" are GPUI's own. Geist and Geist Mono are embedded as static files, two weights each. The window's rem is set through the library's theme, at 16 px for now |
-| #397 Kit families | The ranks are drawn on the kit's constructor. The rem scope for the menus the library draws; tooltips at a role's size and the other stock parts (checkbox, text area, button group, tabs), which this spike did not measure |
+| #397 Kit families | The ranks are drawn on the kit's constructor. The rem scope for the menus the library draws; tooltips at a role's size and the other stock parts (checkbox, text area, button group; the tabs with #399), which this spike did not measure |
 | #403 Every remaining screen | "The ratchet reaches zero" is its first count |
 | #405 Palco | Decision 9 |
-| #408 Interface size | The setting is the window's rem. Before it is offered: the ratchet's second count at zero, the editor held at 100% in a rem scope of 16 px, the 11 px floor in the pure function, the library's 0.75 rem text in the kit or a scope. Window classes are measured over the size. The walk runs at 90 and 125% |
+| #408 Interface size | The setting is the window's rem. Before it is offered: the ratchet's second count at zero, the editor held at 100% in a rem scope of 16 px, the 11 px floor in the pure function, the library's 0.75 rem text in the kit or a scope. Window classes are measured over the size; what a size above 100% does in the smallest window. The walk runs at 90 and 125% |
 
-ADR-0053 needs no change. Two of its lines read differently now: the ratchet of its point 4 "counts sizes written by hand", which no longer includes a rem helper on a step of the scale (so its "some two thousand hand-written sizes" are about 780 text sizes and paddings, 635 controls and 285 other px sizes); and its five embedded families stay five unless #405 picks another family for Palco's titles.
+ADR-0053 needs no change. Two of its lines read differently now: the ratchet of its point 4 "counts sizes written by hand", which no longer includes a rem helper on a step of the scale (so its "some two thousand hand-written sizes" are about 780 text sizes and paddings, 635 controls and 290 other px sizes); and its five embedded families stay five unless #405 picks another family for Palco's titles.
 
 The spec's *Growing* list gains what a new style's families have to be (static files in two weights, under a name Windows finds, with tabular figures or a family for figures). A new style still changes no screen and never touches the rem, and a later choice of the user's (a font, corners) is still one more input of the pure function: nothing here counts the styles.
 
