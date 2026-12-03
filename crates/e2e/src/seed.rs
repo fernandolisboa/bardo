@@ -1157,24 +1157,31 @@ fn jobs(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Result<()
 
 /// Two learned styles written by hand: the space channel's project's own
 /// and a global one, so the project's Styles and the global library's
-/// Styles tab each list something of their own.
+/// Styles tab each list something of their own. The project's own is the
+/// space channel's default style, every section on, so its videos follow
+/// it (#383).
 fn styles(
     db: &Database,
     profile: ProfileId,
     channel: &Channel,
     now: SystemTime,
 ) -> anyhow::Result<()> {
-    let style = |owner, name: &str, render_line: &str, sections: [&str; 6]| -> anyhow::Result<()> {
+    let style = |owner,
+                 name: &str,
+                 render_line: &str,
+                 sections: [&str; 6]|
+     -> anyhow::Result<LearnedStyle> {
         let text = LearnedStyleText::validate(LearnedStyleDraft {
             name: name.into(),
             render_line: render_line.into(),
             sections: sections.map(str::to_owned),
         })
         .map_err(|errors| anyhow!("the learned style {name}: {errors:?}"))?;
-        LearnedStyleRepository::save_style(db, &LearnedStyle::new(profile, owner, text, now))?;
-        Ok(())
+        let style = LearnedStyle::new(profile, owner, text, now);
+        LearnedStyleRepository::save_style(db, &style)?;
+        Ok(style)
     };
-    style(
+    let documentary = style(
         Some(channel.project),
         "Deep-space documentary",
         "Painterly digital illustration with soft volumetric light, fine film grain, deep \
@@ -1193,6 +1200,14 @@ fn styles(
              nobody expected.",
         ],
     )?;
+    LearnedStyleRepository::set_channel_style(
+        db,
+        channel.id,
+        Some(StyleInUse {
+            style: documentary.id,
+            switches: StyleSwitches::every_section_of(&documentary.text),
+        }),
+    )?;
     style(
         None,
         "Fast explainer",
@@ -1206,7 +1221,8 @@ fn styles(
             "Quick and bright, no pauses.",
             "",
         ],
-    )
+    )?;
+    Ok(())
 }
 
 /// The space channel's project world: a captain the probe video picked,

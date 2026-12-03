@@ -344,6 +344,12 @@ impl Bardo {
         // Its files for the file targets go: the channel's accounts render
         // anew (the rows go with the move).
         let rendered = self.renders.renders(found.id)?;
+        // It keeps its choice of style (#383): one that picked none does
+        // not start following the channel's default.
+        if self.styles.video_style(found.id)? == bardo_domain::VideoStyle::FollowChannel {
+            self.styles
+                .set_video_style(found.id, bardo_domain::VideoStyle::NoStyle)?;
+        }
         self.themes.move_loose(found.id, channel.id)?;
         for render in rendered {
             if let Err(error) = self.files.remove(found.id, &render.file) {

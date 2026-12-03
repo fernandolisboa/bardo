@@ -138,6 +138,7 @@ pub mod refs {
     pub const PROJECTS_LENGTH: GuideRef = at("projects", "length");
     pub const PROJECTS_STYLE: GuideRef = at("projects", "style");
     pub const PROJECTS_MODE: GuideRef = at("projects", "mode");
+    pub const PROJECTS_LEARNED_STYLE: GuideRef = at("projects", "learned-style");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
     pub const BRIEF_WORDS: GuideRef = at("brief", "words");
@@ -192,6 +193,7 @@ pub mod refs {
     pub const STYLES_SECTIONS: GuideRef = at("styles", "sections");
     pub const STYLES_RENDER_LINE: GuideRef = at("styles", "render-line");
     pub const STYLES_NAMES: GuideRef = at("styles", "names");
+    pub const NARRATION_DELIVERY: GuideRef = at("narration", "delivery-notes");
     pub const WORLD_CHARACTERS: GuideRef = at("world", "characters");
     pub const WORLD_APPEARANCE: GuideRef = at("world", "appearance");
     pub const WORLD_PICTURES: GuideRef = at("world", "pictures");
@@ -232,6 +234,7 @@ pub mod refs {
     pub const CHANNELS_PRODUCTION: GuideRef = at("channels", "production");
     pub const CHANNELS_STYLE: GuideRef = at("channels", "style");
     pub const CHANNELS_DEFAULTS: GuideRef = at("channels", "defaults");
+    pub const CHANNELS_DEFAULT_STYLE: GuideRef = at("channels", "default-style");
     pub const CHANNELS_CLIP_FIT: GuideRef = at("channels", "clip-length");
     pub const ACCOUNTS_ONE: GuideRef = at("network-accounts", "accounts");
     pub const ACCOUNTS_METADATA: GuideRef = at("network-accounts", "metadata");
@@ -274,7 +277,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 133] = [
+    pub const ALL: [GuideRef; 136] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -288,6 +291,7 @@ pub mod refs {
         PROJECTS_LENGTH,
         PROJECTS_STYLE,
         PROJECTS_MODE,
+        PROJECTS_LEARNED_STYLE,
         BRIEF_ANGLE,
         BRIEF_CLAIMS,
         BRIEF_WORDS,
@@ -302,6 +306,7 @@ pub mod refs {
         NARRATION_PLAY,
         NARRATION_STALE,
         NARRATION_IMPORT,
+        NARRATION_DELIVERY,
         CAPTURE_IMPORT,
         CAPTURE_SPEND,
         CAPTURE_TEST,
@@ -368,6 +373,7 @@ pub mod refs {
         CHANNELS_PRODUCTION,
         CHANNELS_STYLE,
         CHANNELS_DEFAULTS,
+        CHANNELS_DEFAULT_STYLE,
         CHANNELS_CLIP_FIT,
         ACCOUNTS_ONE,
         ACCOUNTS_METADATA,

@@ -81,6 +81,7 @@ mod shortcuts;
 mod shot_looks;
 mod showcase;
 mod stages;
+mod style_in_use;
 mod styles;
 mod take_analysis;
 mod templates;
@@ -268,6 +269,7 @@ pub use stages::{
     SceneState, Stage, StageNote, StageState, StageStatus, opening_stage, project_stages,
     scene_states,
 };
+pub use style_in_use::{DefaultStyleView, StyleUseError, VideoStyleView};
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
 pub use themes::{SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
@@ -1001,6 +1003,7 @@ impl Bardo {
             media: Arc::clone(&media_assets),
             tracks: Arc::clone(&music_tracks),
             localizations: Arc::clone(&localizations),
+            styles: Arc::clone(&styles),
             files: Arc::clone(&files),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),

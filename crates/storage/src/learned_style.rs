@@ -1,11 +1,13 @@
 //! Learned styles (#382): the `learned_style` table. A linked copy's text
-//! is kept equal to its original's by the triggers of `sharing.rs`.
+//! is kept equal to its original's by the triggers of `sharing.rs`. The
+//! style in use (#383) is `channel_style` and `video_style`.
 
 use bardo_domain::{
-    LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleRepository, LearnedStyleText,
-    ProfileId, ProjectId, RepositoryError, StyleSection,
+    ChannelId, LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleRepository,
+    LearnedStyleText, ProfileId, ProjectId, RepositoryError, StyleInUse, StyleSection,
+    StyleSwitches, StyleUsers, VideoProjectId, VideoStyle,
 };
-use rusqlite::{Row, params};
+use rusqlite::{OptionalExtension, Row, params};
 use uuid::Uuid;
 
 use crate::{Database, boxed, from_unix_millis, to_unix_millis};
@@ -141,6 +143,140 @@ impl LearnedStyleRepository for Database {
             .map_err(boxed)?;
         Ok(())
     }
+
+    fn channel_style(&self, channel: ChannelId) -> Result<Option<StyleInUse>, RepositoryError> {
+        let row: Option<(Option<String>, String)> = self
+            .conn()
+            .query_row(
+                "SELECT style_id, sections FROM channel_style WHERE channel_id = ?1",
+                [channel.to_string()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(boxed)?;
+        match row {
+            Some((Some(style), sections)) => Ok(Some(in_use(&style, &sections)?)),
+            // No default, or its style was deleted.
+            Some((None, _)) | None => Ok(None),
+        }
+    }
+
+    fn set_channel_style(
+        &self,
+        channel: ChannelId,
+        style: Option<StyleInUse>,
+    ) -> Result<(), RepositoryError> {
+        let conn = self.conn();
+        match style {
+            Some(used) => conn.execute(
+                "INSERT INTO channel_style (channel_id, style_id, sections) VALUES (?1, ?2, ?3)
+                 ON CONFLICT (channel_id) DO UPDATE SET
+                     style_id = excluded.style_id, sections = excluded.sections",
+                params![
+                    channel.to_string(),
+                    used.style.to_string(),
+                    used.switches.codes()
+                ],
+            ),
+            None => conn.execute(
+                "DELETE FROM channel_style WHERE channel_id = ?1",
+                [channel.to_string()],
+            ),
+        }
+        .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn video_style(&self, video: VideoProjectId) -> Result<VideoStyle, RepositoryError> {
+        let row: Option<(String, Option<String>, String)> = self
+            .conn()
+            .query_row(
+                "SELECT choice, style_id, sections FROM video_style WHERE video_project_id = ?1",
+                [video.to_string()],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()
+            .map_err(boxed)?;
+        Ok(match row {
+            None => VideoStyle::FollowChannel,
+            Some((choice, Some(style), sections)) if choice == "own" => {
+                VideoStyle::Own(in_use(&style, &sections)?)
+            }
+            // None chosen, or its own style was deleted: it does not go
+            // back to following its channel.
+            Some(_) => VideoStyle::NoStyle,
+        })
+    }
+
+    fn set_video_style(
+        &self,
+        video: VideoProjectId,
+        style: VideoStyle,
+    ) -> Result<(), RepositoryError> {
+        let conn = self.conn();
+        let (choice, used) = match style {
+            VideoStyle::FollowChannel => {
+                conn.execute(
+                    "DELETE FROM video_style WHERE video_project_id = ?1",
+                    [video.to_string()],
+                )
+                .map_err(boxed)?;
+                return Ok(());
+            }
+            VideoStyle::Own(used) => ("own", Some(used)),
+            VideoStyle::NoStyle => ("none", None),
+        };
+        conn.execute(
+            "INSERT INTO video_style (video_project_id, choice, style_id, sections)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT (video_project_id) DO UPDATE SET choice = excluded.choice,
+                 style_id = excluded.style_id, sections = excluded.sections",
+            params![
+                video.to_string(),
+                choice,
+                used.map(|used| used.style.to_string()),
+                used.map(|used| used.switches.codes()).unwrap_or_default(),
+            ],
+        )
+        .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn style_users(&self, style: LearnedStyleId) -> Result<StyleUsers, RepositoryError> {
+        let conn = self.conn();
+        let ids = |sql: &str| -> Result<Vec<Uuid>, RepositoryError> {
+            let mut statement = conn.prepare(sql).map_err(boxed)?;
+            let rows = statement
+                .query_map([style.to_string()], |row| row.get::<_, String>(0))
+                .map_err(boxed)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(boxed)?;
+            rows.iter()
+                .map(|id| Uuid::parse_str(id).map_err(boxed))
+                .collect()
+        };
+        Ok(StyleUsers {
+            channels: ids(
+                "SELECT channel_id FROM channel_style WHERE style_id = ?1 ORDER BY channel_id",
+            )?
+            .into_iter()
+            .map(ChannelId::from)
+            .collect(),
+            videos: ids("SELECT video_project_id FROM video_style
+                 WHERE style_id = ?1 AND choice = 'own' ORDER BY video_project_id")?
+            .into_iter()
+            .map(VideoProjectId::from)
+            .collect(),
+        })
+    }
+}
+
+/// A stored style in use.
+fn in_use(style: &str, sections: &str) -> Result<StyleInUse, RepositoryError> {
+    Ok(StyleInUse {
+        style: LearnedStyleId::from(Uuid::parse_str(style).map_err(boxed)?),
+        switches: StyleSwitches::from_codes(sections),
+    })
 }
 
 #[cfg(test)]
@@ -148,8 +284,9 @@ mod tests {
     use std::time::{Duration, SystemTime};
 
     use bardo_domain::{
-        CopyKind, LibraryItem, LibraryKind, ProfileRepository, Project, ProjectColor,
-        ProjectDetails, ProjectDraft, ProjectRepository, RemovalRepository, SharingRepository,
+        Channel, ChannelDetails, ChannelDraft, ChannelRepository, CopyKind, LibraryItem,
+        LibraryKind, Niche, ProfileRepository, Project, ProjectColor, ProjectDetails, ProjectDraft,
+        ProjectRepository, RemovalRepository, SharingRepository, Theme, ThemeIdea, ThemeRepository,
         UiLanguage, UserProfile,
     };
 
@@ -403,5 +540,149 @@ mod tests {
         RemovalRepository::delete_project(&s.db, s.space, &[]).unwrap();
         assert_eq!(s.db.style(own.id).unwrap(), None);
         assert!(s.db.style(global.id).unwrap().is_some());
+    }
+
+    /// A channel of `project` and one video of it.
+    fn channel_and_video(s: &Store, project: ProjectId, name: &str) -> (ChannelId, VideoProjectId) {
+        let channel = Channel::new(
+            s.owner,
+            project,
+            ChannelDetails::validate(ChannelDraft {
+                name: name.into(),
+                ..ChannelDraft::default()
+            })
+            .unwrap(),
+        );
+        ChannelRepository::save(&s.db, &channel).unwrap();
+        let mut theme = Theme::suggested(
+            s.owner,
+            channel.id,
+            Niche::new("Space History").unwrap(),
+            ThemeIdea::new("The lost cosmonauts", "").unwrap(),
+            SystemTime::UNIX_EPOCH,
+            0,
+            None,
+        );
+        s.db.save_themes(std::slice::from_ref(&theme)).unwrap();
+        let video = theme.approve(SystemTime::UNIX_EPOCH).unwrap();
+        s.db.start_project(&theme, &video).unwrap();
+        (channel.id, video.id)
+    }
+
+    fn used(style: &LearnedStyle, sections: &[StyleSection]) -> StyleInUse {
+        StyleInUse {
+            style: style.id,
+            switches: StyleSwitches::of(sections),
+        }
+    }
+
+    #[test]
+    fn a_channels_default_and_a_videos_choice_round_trip() {
+        let s = store();
+        let atlas = add(&s, Some(s.space), "Atlas");
+        let quiet = add(&s, None, "Quiet");
+        let (channel, video) = channel_and_video(&s, s.space, "Space Archives");
+        assert_eq!(s.db.channel_style(channel).unwrap(), None);
+        assert_eq!(s.db.video_style(video).unwrap(), VideoStyle::FollowChannel);
+
+        let default = used(&atlas, &[StyleSection::Pacing, StyleSection::Script]);
+        s.db.set_channel_style(channel, Some(default)).unwrap();
+        assert_eq!(s.db.channel_style(channel).unwrap(), Some(default));
+        let other = used(&quiet, &[]);
+        s.db.set_channel_style(channel, Some(other)).unwrap();
+        assert_eq!(s.db.channel_style(channel).unwrap(), Some(other));
+
+        let own = used(&atlas, &[StyleSection::Music]);
+        for choice in [
+            VideoStyle::Own(own),
+            VideoStyle::NoStyle,
+            VideoStyle::Own(other),
+            VideoStyle::FollowChannel,
+        ] {
+            s.db.set_video_style(video, choice).unwrap();
+            assert_eq!(s.db.video_style(video).unwrap(), choice);
+        }
+
+        s.db.set_video_style(video, VideoStyle::Own(other)).unwrap();
+        assert_eq!(
+            s.db.style_users(quiet.id).unwrap(),
+            StyleUsers {
+                channels: vec![channel],
+                videos: vec![video],
+            }
+        );
+        assert_eq!(s.db.style_users(atlas.id).unwrap(), StyleUsers::default());
+        s.db.set_channel_style(channel, None).unwrap();
+        assert_eq!(s.db.channel_style(channel).unwrap(), None);
+    }
+
+    #[test]
+    fn a_deleted_style_leaves_its_channel_without_a_default_and_its_video_with_no_style() {
+        let s = store();
+        let atlas = add(&s, Some(s.space), "Atlas");
+        let (channel, video) = channel_and_video(&s, s.space, "Space Archives");
+        s.db.set_channel_style(channel, Some(used(&atlas, &[StyleSection::Pacing])))
+            .unwrap();
+        s.db.set_video_style(
+            video,
+            VideoStyle::Own(used(&atlas, &[StyleSection::Pacing])),
+        )
+        .unwrap();
+        s.db.delete_style(atlas.id).unwrap();
+        assert_eq!(s.db.channel_style(channel).unwrap(), None);
+        assert_eq!(
+            s.db.video_style(video).unwrap(),
+            VideoStyle::NoStyle,
+            "it does not start following its channel"
+        );
+        // The channel can be given another default over what was left.
+        let quiet = add(&s, None, "Quiet");
+        s.db.set_channel_style(channel, Some(used(&quiet, &[])))
+            .unwrap();
+        assert_eq!(
+            s.db.channel_style(channel).unwrap(),
+            Some(used(&quiet, &[]))
+        );
+    }
+
+    #[test]
+    fn make_global_points_the_uses_of_a_linked_copy_at_the_global_style() {
+        let s = store();
+        let original = add(&s, Some(s.space), "Atlas");
+        s.db.set_shareable(item(&original), true).unwrap();
+        let linked = copy_id(
+            s.db.copy_item(
+                item(&original),
+                Some(s.sea),
+                "Atlas",
+                CopyKind::Linked,
+                SystemTime::now(),
+            )
+            .unwrap(),
+        );
+        let (space_channel, space_video) = channel_and_video(&s, s.space, "Space Archives");
+        let (sea_channel, sea_video) = channel_and_video(&s, s.sea, "Deep Sea");
+        let switches = StyleSwitches::of(&[StyleSection::Pacing]);
+        let of = |style| StyleInUse { style, switches };
+        s.db.set_channel_style(space_channel, Some(of(original.id)))
+            .unwrap();
+        s.db.set_video_style(space_video, VideoStyle::Own(of(original.id)))
+            .unwrap();
+        s.db.set_channel_style(sea_channel, Some(of(linked)))
+            .unwrap();
+        s.db.set_video_style(sea_video, VideoStyle::Own(of(linked)))
+            .unwrap();
+
+        s.db.make_global(item(&original), "Atlas", SystemTime::now())
+            .unwrap();
+        for channel in [space_channel, sea_channel] {
+            assert_eq!(s.db.channel_style(channel).unwrap(), Some(of(original.id)));
+        }
+        for video in [space_video, sea_video] {
+            assert_eq!(
+                s.db.video_style(video).unwrap(),
+                VideoStyle::Own(of(original.id))
+            );
+        }
     }
 }

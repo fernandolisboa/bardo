@@ -33,7 +33,7 @@ Neither is possible while something is pending, and the dialog lists what to cle
 
 Under the project's name, one line sums up what the video is and how it is made: who narrates it, its format, length and visual style, its mode, and what the whole video will cost against its cap (in a warning color when it goes over). Point at an item to see which setting it is. Each value is the video's own or, when it chose none, its channel's.
 
-**Edit**, at the end of the line, opens the settings in a popup over the screen. **Video** has the [narrator](#narrator), the [format](#format), the [length](#length) and the [visual style](#style); **Production and spend** has the [mode](#mode), the [cap](#mode) and what the whole video will cost. Each setting has its label above it and an ⓘ that explains it. The summary follows every change; **Close** or Esc closes the popup, and so does switching videos, going to another screen or starting a tour.
+**Edit**, at the end of the line, opens the settings in a popup over the screen. **Video** has the [narrator](#narrator), the [format](#format), the [length](#length) and the [visual style](#style), then [Style for this video](#learned-style); **Production and spend** has the [mode](#mode), the [cap](#mode) and what the whole video will cost. Each setting has its label above it and an ⓘ that explains it. The summary follows every change; **Close** or Esc closes the popup, and so does switching videos, going to another screen or starting a tour.
 
 The arrow at the end of the buttons on the right of the title collapses the summary, and with it the line with the niche, the spend and, for an ad, the product, to give the stages more room; it applies to every video and Bardo remembers it. What the cap has to say that needs you (the default cap offered to an older video, a video over its cap) shows under the title with the summary collapsed too.
 
@@ -62,6 +62,19 @@ The length sets only how long the next script runs and the [whole-video estimate
 **Visual style**, beside the length, says how this video's pictures are drawn. **Channel's** follows the channel's [visual style](channels.md#style); pick any of the 26 styles, or **From the channel's notes**, for this video alone. The menu filters as you type.
 
 The style applies to what is drawn next: the next scene plan, scene images, cast portraits and thumbnail background. Nothing already drawn changes and nothing is paid for by switching. When the video has images in another style, the [Scenes](scenes.md#style) stage says how many and offers to draw them again. A [version](script.md#versions) in another language starts in the style of the video it was made from, whatever its channel's is, so the images it carries still belong together.
+
+<a id="learned-style"></a>
+## Style for this video
+
+**Style for this video**, in the settings, is the [learned style](styles.md#in-use) the video is made with. One line says what is in use; **Change** opens the choice:
+
+- **Follow the channel** takes the channel's [default style](channels.md#default-style) as it is at each step. Every video starts this way.
+- A learned style of your pick makes it the video's own, whatever the channel holds.
+- **No style** uses none, whatever the channel holds.
+
+**Sections in use** lists Script, Pacing, Music and Narration with the style's text and where each goes. Touch a switch on a video that follows its channel and the video gets its own style, starting from the channel's. **Save** keeps the choice; **Cancel** drops a choice not saved.
+
+Changing it costs nothing and changes nothing already made: the next script, scene plan and music prompt follow it. A [loose video](#loose-videos) picks among the global styles or none, and keeps its choice when it moves into a project. A [version](script.md#versions) in another language starts with the style its source used as its own; its script is adapted from the source's, so Script and Narration do not act on it. An [ad](brief.md) takes no learned style yet.
 
 <a id="mode"></a>
 ## How it is produced, and what it will cost

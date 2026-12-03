@@ -1098,7 +1098,8 @@ fn a_projects_learned_styles_travel_as_they_are_and_no_one_elses() {
         "Garage's",
         Some(source.other.project),
     );
-    let (package, _) = source.export();
+    let (package, manifest) = source.export();
+    assert_eq!(manifest.contents.styles, 1);
     let records = records_of(&package, &source.folder("records.db"));
     assert_eq!(one(&records, "SELECT COUNT(*) FROM learned_style"), 1);
     assert_eq!(
@@ -1142,4 +1143,74 @@ fn a_projects_learned_styles_travel_as_they_are_and_no_one_elses() {
         "Close on hands.|Four second scenes.||||Small inventions."
     );
     assert_eq!((row.5.as_str(), row.6), ("", 5));
+}
+
+#[test]
+fn the_styles_in_use_travel_with_the_global_style_they_point_at() {
+    let source = source();
+    let own = style(
+        &source.db,
+        source.owner,
+        "Atlas",
+        Some(source.seeded.project),
+    );
+    let global = style(&source.db, source.owner, "Everyone's", None);
+    style(&source.db, source.owner, "Unused", None);
+    sql(
+        &source.db,
+        "INSERT INTO channel_style (channel_id, style_id, sections)
+         VALUES (?1, ?2, 'script,pacing')",
+        &[&source.seeded.channel.id.to_string(), &global],
+    );
+    sql(
+        &source.db,
+        "INSERT INTO video_style (video_project_id, choice, style_id, sections)
+         VALUES (?1, 'own', ?2, 'music')",
+        &[&source.seeded.video.to_string(), &own],
+    );
+    // Another project's channel uses the same global style: not this
+    // project's row.
+    sql(
+        &source.db,
+        "INSERT INTO channel_style (channel_id, style_id, sections) VALUES (?1, ?2, '')",
+        &[&source.other.channel.id.to_string(), &global],
+    );
+    let (package, manifest) = source.export();
+    assert_eq!(
+        manifest.contents.styles, 2,
+        "its own and the global it uses"
+    );
+
+    let (db, imported) = import_into_clean(&source, package);
+    let project = imported.unwrap().project.to_string();
+    let conn = db.conn();
+    assert_eq!(one(&conn, "SELECT COUNT(*) FROM channel_style"), 1);
+    let default: (String, String, Option<String>) = conn
+        .query_row(
+            "SELECT s.name, c.sections, s.owner_project_id FROM channel_style c
+             JOIN learned_style s ON s.id = c.style_id",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(default.0, "Everyone's");
+    assert_eq!(default.1, "script,pacing");
+    assert_eq!(
+        default.2.as_deref(),
+        Some(project.as_str()),
+        "a global item arrives as the project's own"
+    );
+    let video: (String, String, String, Option<String>) = conn
+        .query_row(
+            "SELECT v.choice, s.name, v.sections, s.owner_project_id FROM video_style v
+             JOIN learned_style s ON s.id = v.style_id
+             JOIN video_project p ON p.id = v.video_project_id",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        video,
+        ("own".into(), "Atlas".into(), "music".into(), Some(project))
+    );
 }

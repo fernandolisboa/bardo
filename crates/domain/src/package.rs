@@ -36,6 +36,8 @@ pub struct PackageContents {
     pub world_items: usize,
     pub narrators: usize,
     pub products: usize,
+    /// Learned styles. A package from before they were counted reads 0.
+    pub styles: usize,
     /// The template kinds whose global template the project used, carried
     /// in the package: they come in as the project's own only when ticked.
     pub global_templates: Vec<TemplateKind>,
@@ -80,6 +82,7 @@ impl PackageManifest {
                 "world_items": self.contents.world_items,
                 "narrators": self.contents.narrators,
                 "products": self.contents.products,
+                "styles": self.contents.styles,
                 "global_templates": self
                     .contents
                     .global_templates
@@ -119,6 +122,7 @@ impl PackageManifest {
                 world_items: count("world_items"),
                 narrators: count("narrators"),
                 products: count("products"),
+                styles: count("styles"),
                 global_templates: contents
                     .get("global_templates")
                     .and_then(Value::as_array)
@@ -326,12 +330,14 @@ impl fmt::Display for PackageContents {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} channels, {} videos, {} world items, {} narrators, {} products, {} media files",
+            "{} channels, {} videos, {} world items, {} narrators, {} products, {} styles, \
+             {} media files",
             self.channels,
             self.videos,
             self.world_items,
             self.narrators,
             self.products,
+            self.styles,
             self.media_files
         )
     }
@@ -357,6 +363,7 @@ mod tests {
                 world_items: 3,
                 narrators: 1,
                 products: 0,
+                styles: 4,
                 global_templates: vec![TemplateKind::Script, TemplateKind::Metadata],
                 media_files: 40,
                 media_bytes: 1 << 33,

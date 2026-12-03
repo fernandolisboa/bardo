@@ -1299,6 +1299,10 @@ scene_request = "O que o usuário pede para mudar, com as palavras dele."
 scene_chat = "As mensagens recentes do chat da cena, da mais antiga para a mais nova, cada uma marcada como do usuário ou do Claude; \"none yet\" antes da primeira."
 chat_options = "As opções que uma resposta pode propor agora, cada uma com quando serve e o preço."
 reply_language = "O idioma em que você usa o Bardo, no qual a resposta é escrita."
+style_script = "A seção Roteiro do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
+style_narration = "A seção Narração do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
+style_pacing = "A seção Ritmo do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
+style_music = "A seção Música do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 channel_name = "O nome do canal."
 channel_niche = "O nicho do canal."
 channel_themes = "Os temas recorrentes do canal."
@@ -3223,7 +3227,7 @@ body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico 
 
 [tour.projects.edit]
 title = "Mudar as configurações"
-body = "Editar abre as configurações deste vídeo numa janela: narrador, formato, duração, estilo visual, modo e teto de gasto, cada um com o seu ⓘ. O resumo acompanha o que você muda. A seta no fim dos botões à direita recolhe o resumo de todos os vídeos, para sobrar mais espaço para as etapas."
+body = "Editar abre as configurações deste vídeo numa janela: narrador, formato, duração, estilo visual, modo e teto de gasto, cada um com o seu ⓘ, e Estilo deste vídeo, o estilo aprendido com que ele é feito. O resumo acompanha o que você muda. A seta no fim dos botões à direita recolhe o resumo de todos os vídeos, para sobrar mais espaço para as etapas."
 
 [tour.projects.stages]
 title = "As etapas"
@@ -3594,7 +3598,7 @@ body = "Shorts são verticais, têm menos de um minuto e servem para todas as re
 
 [tour.channels.defaults]
 title = "Modelo de vídeo, legendas e transições"
-body = "O modelo que anima as imagens das cenas do canal em clipes, escolhido por provedor, modelo, versão e variante, e se um clipe um pouco mais curto que a cena fica em câmera lenta para caber, e em quanto, para você pagar menos segundos. Depois, o visual das legendas nos projetos novos e a cor em que acende a palavra falada, e a transição que o editor põe num corte. Qualquer cena pode escolher outro modelo, qualquer projeto outras legendas e qualquer corte outra transição."
+body = "O modelo que anima as imagens das cenas do canal em clipes, escolhido por provedor, modelo, versão e variante, e se um clipe um pouco mais curto que a cena fica em câmera lenta para caber, e em quanto, para você pagar menos segundos. Depois, o visual das legendas nos projetos novos e a cor em que acende a palavra falada, e a transição que o editor põe num corte. Qualquer cena pode escolher outro modelo, qualquer projeto outras legendas e qualquer corte outra transição. Abaixo do formulário, Estilo padrão dá ao canal um estilo aprendido com que os vídeos dele começam."
 
 [tour.channels.accounts]
 title = "Contas de rede"
@@ -5216,7 +5220,7 @@ scheduled_post = "Uma publicação espera o horário no Bardo. Envie agora ou ca
 held_on_network = "Uma publicação espera na rede para ficar pública no horário. Publique ou remova na rede antes."
 active_job = "Uma tarefa deste canal ou de um vídeo dele está na fila ou em andamento. Espere terminar ou cancele em Tarefas."
 version_elsewhere = "Um dos vídeos dele é versão localizada de outro canal deste projeto, ou tem uma versão lá. Versões ficam dentro de um projeto."
-project_items = "O canal ou um vídeo dele usa um narrador ou produto deste projeto, ou foi escrito com um dos modelos dele. Os itens de um projeto ficam nele: escolha narradores e produtos globais antes; um vídeo feito com os modelos deste projeto mantém o canal aqui."
+project_items = "O canal ou um vídeo dele usa um narrador, produto ou estilo aprendido deste projeto, ou foi escrito com um dos modelos dele. Os itens de um projeto ficam nele: escolha narradores, produtos e estilos globais antes; um vídeo feito com os modelos deste projeto mantém o canal aqui."
 
 [project_spend]
 unknown = "Projeto removido"
@@ -5784,7 +5788,7 @@ keys = "Chaves e orçamentos…"
 title = "Importar {name}"
 hint = "Ele entra como um projeto novo, com pasta própria e ids novos. Os canais vêm sem as conexões com as redes: entre de novo em Contas de rede. Posts que este perfil já tem ficam de fora."
 from = "Exportado pelo Bardo {version} em {date}."
-contents = "{channels} canais · {videos} vídeos · {world} itens do mundo · {narrators} narradores · {products} produtos · {size} de mídia"
+contents = "{channels} canais · {videos} vídeos · {world} itens do mundo · {narrators} narradores · {products} produtos · {styles} estilos aprendidos · {size} de mídia"
 templates = "Modelos globais que ele usou"
 templates_hint = "Os marcados entram como modelos do próprio projeto e valem mais que os globais dentro dele. Os outros continuam os globais; os textos já escritos guardam o que os gerou."
 confirm = "Importar"
@@ -5815,7 +5819,7 @@ not_loaded = "Não foi possível carregar os estilos."
 new = "Novo estilo aprendido"
 new_title = "Novo estilo aprendido"
 edit_title = "Estilo aprendido"
-form_hint = "Texto sobre técnica, escrito à mão. Qualquer seção pode ficar vazia. Por enquanto um estilo é guardado, editado e compartilhado; usar um estilo em um canal ou em um vídeo chega em uma próxima versão."
+form_hint = "Texto sobre técnica, escrito à mão. Qualquer seção pode ficar vazia. Para usar, escolha-o como Estilo padrão de um canal ou como Estilo deste vídeo e ligue as seções que devem atuar."
 name = "Nome"
 name_hint = "É seu, para achar o estilo depois. Nunca entra em um prompt."
 render_line = "Linha de renderização"
@@ -5833,15 +5837,19 @@ delete_followed = "Estes projetos têm uma cópia vinculada que segue este estil
 delete_global = "Este estilo é global: ele é excluído para todos os projetos, não só para este."
 confirm_delete = "Excluir estilo"
 uses = "Onde é usado"
-uses_none = "Nenhum outro projeto segue este estilo com uma cópia vinculada."
+uses_none = "Nada o usa: nenhum canal, nenhum vídeo e nenhuma cópia vinculada em outro projeto."
 use_linked = "{project}: uma cópia vinculada segue este estilo"
 names_hint = "A cada salvamento o Bardo confere a linha de renderização e cada seção em busca de nomes de estúdios, franquias, marcas e artistas. O texto que tiver um nome fica marcado, e nada é salvo até o nome sair."
+use_channel = "{project} › {channel}: estilo padrão"
+use_video = "{project} › {channel} › {video}: estilo próprio"
+use_loose_video = "{video} (fora de projeto): estilo próprio"
+delete_used = "Estes canais e vídeos o usam e ficam sem estilo. Tudo o que já foi escrito com ele continua como está:"
 
 [styles.error]
 not_found = "Este estilo não existe mais."
 invalid = "Nada foi salvo: veja os campos marcados."
 name_taken = "Outro estilo já tem este nome aqui."
-in_use = "Outros projetos seguem este estilo."
+in_use = "Este estilo está em uso."
 not_saved = "Não foi possível salvar o estilo."
 name_required = "Dê um nome ao estilo."
 too_long = "Este texto está longo demais."
@@ -5863,6 +5871,56 @@ script = "Como abre, como se divide, como termina, o tamanho das frases, o tipo 
 music = "Família de gênero, clima, andamento, instrumentos, como se comporta sob a voz. Nunca um artista nem uma faixa."
 narration = "Como é falada: ritmo, energia, pausas. Nada sobre quem fala."
 themes = "O território de assuntos, tipos de ângulo, padrões de título e de gancho."
+
+[style_use]
+video_title = "Estilo deste vídeo"
+channel_title = "Estilo padrão"
+label = "Estilo aprendido"
+video_hint = "O estilo aprendido com que este vídeo é feito: ele segue o padrão do canal, tem um estilo próprio ou não tem nenhum. Cada seção ligada acrescenta o seu texto ao roteiro, ao plano de cenas ou ao prompt de música. Mudar não custa nada, não mexe no canal e não altera nada já feito: o próximo roteiro, plano de cenas e prompt de música seguem a escolha."
+channel_hint = "O estilo aprendido com que os vídeos deste canal começam, e quais seções dele estão ligadas. É opcional: nenhum canal fica preso a um estilo, e cada vídeo pode escolher outro estilo, outras seções ou nenhum. Os vídeos que seguem o canal usam o padrão como ele estiver a cada etapa."
+follow_named = "Seguir o canal: {style}"
+follow_none = "Seguir o canal: ele não tem estilo padrão"
+none = "Sem estilo"
+channel_none = "Sem estilo padrão"
+pick = "Escolha um estilo aprendido"
+no_styles = "Ainda não há estilo aprendido para escolher. Escreva um em Estilos."
+no_styles_loose = "Um vídeo fora de projeto escolhe entre os estilos globais, e ainda não há nenhum. Escreva um na Biblioteca global, em Estilos."
+sections_title = "Seções em uso"
+sections_follow_hint = "Estas são as do canal. Mexa em uma chave e este vídeo passa a ter estilo próprio, a partir do estilo do canal."
+section_empty = "Esta seção não tem texto neste estilo, então não há o que ligar."
+section_on = "Em uso"
+section_off = "Desligada"
+visual_later = "A seção Visual e a linha de renderização ainda não atuam em um vídeo: as imagens dele continuam no estilo visual escolhido para ele."
+version_hint = "Este vídeo é uma versão em outro idioma: o roteiro dele é adaptado do roteiro original, então Roteiro e Narração não atuam nele. Ritmo e Música atuam."
+save = "Salvar"
+close = "Cancelar"
+change = "Alterar"
+saved = "Salvo. O próximo roteiro, plano de cenas e prompt de música seguem a escolha; nada do que já foi feito mudou."
+saved_channel = "Salvo. Os vídeos que seguem o canal passam a usá-lo na próxima etapa; nada do que já foi feito mudou."
+unsaved = "Ainda não salvo."
+now_own = "Este vídeo agora tem estilo próprio, a partir do estilo do canal. Salve para manter."
+followers = "Estes vídeos em andamento seguem o canal e passam a usar a mudança na próxima etapa ({n}):"
+followers_none = "Nenhum vídeo em andamento segue o estilo padrão do canal."
+followers_more = "e mais {n}"
+new_channel = "Crie o canal primeiro; depois ele pode ter um estilo padrão."
+summary_follow = "{style} (do canal)"
+summary_sections = "{style} · {sections}"
+summary_no_sections = "{style} · nenhuma seção ligada"
+delivery_title = "Notas de entrega do estilo"
+delivery_hint = "O que o estilo deste vídeo diz sobre como a narração é entregue. É texto para ler ao lado dos presets do narrador: o Bardo não aplica nada a um narrador e não escolhe voz."
+
+[style_use.error]
+channel_not_found = "Este canal não existe mais."
+video_not_found = "Este vídeo não existe mais."
+another_projects = "Este estilo é de outro projeto. Escolha um deste projeto ou um global."
+ad_video = "Um anúncio ainda não usa estilo aprendido."
+not_saved = "Não foi possível salvar a escolha de estilo."
+
+[style_use.section_where]
+script = "Vai para o prompt do roteiro: como o roteiro abre, se divide e termina. O tom do narrador continua decidindo as palavras."
+pacing = "Vai para o plano de cenas: quanto duram as cenas e como os planos variam, dentro do encaixe com a narração."
+music = "Vai para o prompt de música. A música continua instrumental e não cita artista nem faixa."
+narration = "Vai para o prompt do roteiro como ritmo escrito para a voz. O que ela diz sobre a entrega também aparece na etapa Narração, como texto para ler; nada é aplicado a um narrador."
 
 [tour.styles]
 name = "Tour de Estilos"
@@ -5890,3 +5948,7 @@ body = "Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, 
 [tour.styles.sharing]
 title = "Compartilhar com outros projetos"
 body = "Marque um estilo como Compartilhável e outros projetos podem importá-lo, como cópia vinculada que segue cada mudança ou como cópia independente. Exportar copia para outro projeto, Tornar global move para a biblioteca global e Salvar em arquivo gera um arquivo para outro computador."
+
+[tour.styles.use]
+title = "Pôr um estilo em uso"
+body = "Um estilo só age onde você liga. Em Canais, Estilo padrão dá ao canal um estilo aprendido e as seções em uso; nas configurações de um vídeo, Estilo deste vídeo segue o canal, escolhe outro estilo ou outras seções, ou nenhum."

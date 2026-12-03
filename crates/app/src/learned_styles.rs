@@ -4,8 +4,9 @@
 //! sections and render line are checked against the name floor on every
 //! save, and it is shared as every library item is (`sharing`).
 //!
-//! Nothing uses a style on a video yet (#383), so the only place a style
-//! is used is another project's linked copy of it.
+//! A style is used by another project's linked copy of it, by a channel
+//! whose default it is and by a video whose own style it is
+//! (`style_in_use`, #383).
 
 use std::time::SystemTime;
 
@@ -75,6 +76,39 @@ impl LearnedStyleError {
 pub enum LearnedStyleUse {
     /// The project of this name holds a linked copy that follows it.
     LinkedCopy { project: String },
+    /// It is the default style of this channel (#383).
+    ChannelDefault { project: String, channel: String },
+    /// It is this video's own style (#383); a loose video has no project
+    /// and no channel.
+    Video {
+        project: Option<(String, String)>,
+        video: String,
+    },
+}
+
+impl LearnedStyleUse {
+    /// Whether the use ends with the style: a channel or a video that
+    /// goes to no style. A linked copy stays, independent.
+    pub fn is_style_in_use(&self) -> bool {
+        !matches!(self, LearnedStyleUse::LinkedCopy { .. })
+    }
+
+    fn sort_key(&self) -> (u8, String) {
+        match self {
+            LearnedStyleUse::LinkedCopy { project } => (0, project.to_lowercase()),
+            LearnedStyleUse::ChannelDefault { project, channel } => {
+                (1, format!("{project}\n{channel}").to_lowercase())
+            }
+            LearnedStyleUse::Video { project, video } => (
+                2,
+                match project {
+                    Some((project, channel)) => format!("{project}\n{channel}\n{video}"),
+                    None => video.clone(),
+                }
+                .to_lowercase(),
+            ),
+        }
+    }
 }
 
 impl Bardo {
@@ -164,7 +198,9 @@ impl Bardo {
         Ok(style)
     }
 
-    /// Where the style is used: the projects whose linked copy follows it.
+    /// Where the style is used: the projects whose linked copy follows
+    /// it, the channels whose default it is and the videos whose own
+    /// style it is.
     pub fn learned_style_uses(
         &self,
         id: LearnedStyleId,
@@ -185,16 +221,44 @@ impl Bardo {
                 });
             }
         }
-        uses.sort_by_key(|used| match used {
-            LearnedStyleUse::LinkedCopy { project } => project.to_lowercase(),
-        });
+        // The channels whose default it is and the videos whose own style
+        // it is (#383), in every project, archived ones included.
+        let users = self.styles.style_users(id)?;
+        for channel in users.channels {
+            if let Some(channel) = self.channels.get(channel)? {
+                uses.push(LearnedStyleUse::ChannelDefault {
+                    project: self.project_name(channel.project),
+                    channel: channel.details.name().to_owned(),
+                });
+            }
+        }
+        for video in users.videos {
+            let Some(video) = self.themes.project(video)? else {
+                continue;
+            };
+            let channel = match video.channel {
+                Some(channel) => self.channels.get(channel)?,
+                None => None,
+            };
+            uses.push(LearnedStyleUse::Video {
+                project: channel.map(|channel| {
+                    (
+                        self.project_name(channel.project),
+                        channel.details.name().to_owned(),
+                    )
+                }),
+                video: video.title,
+            });
+        }
+        uses.sort_by_key(LearnedStyleUse::sort_key);
         Ok(uses)
     }
 
     /// Deletes the style. While it is used, the delete needs `confirmed`
     /// (the user saw where): otherwise nothing is deleted and the error
     /// carries the uses. Its linked copies become independent, each saying
-    /// so once.
+    /// so once; the channels and videos that used it go to no style, and
+    /// what was written with it stays.
     pub fn delete_learned_style(
         &self,
         id: LearnedStyleId,

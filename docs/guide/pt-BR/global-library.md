@@ -31,7 +31,7 @@ Cada aba é a mesma tela que você conhece, com as mesmas listas e formulários:
 
 Personagens, lugares e objetos podem ser do projeto, no [Mundo](world.md) dele, ou globais, nesta aba: um vídeo escolhe entre os dois. Narradores e produtos funcionam do mesmo jeito: as entradas **Narradores** e **Produtos** de um projeto listam os dele e os globais que ele usa, marcados como **Global**, e estas abas listam os globais. Editar um item global muda ele em todo lugar onde é usado, então o Bardo lista esses lugares antes; **Trazer para o projeto** faz uma cópia do projeto em vez disso ([Seus narradores](personas.md#library), [Seus produtos](products.md#library)). Cada tipo de modelo tem um modelo global aqui, e um projeto pode ter o seu ([Do projeto ou global](templates.md#project)). Excluir um projeto exclui os narradores, produtos e modelos dele; os globais ficam.
 
-As entradas de um projeto precisam de um projeto aberto para salvar algo novo. Sem nenhum aberto, o botão de salvar desativado diz por quê ao lado, e em **Narradores** e **Produtos** o botão **Criar na biblioteca global** salva o formulário aqui. Numa cópia vinculada, o botão desativado diz que ela só muda no original.
+As entradas de um projeto precisam de um projeto aberto para salvar algo novo. Sem nenhum aberto, o botão de salvar desativado diz por quê ao lado, e em **Narradores**, **Produtos** e **Estilos** o botão **Criar na biblioteca global** salva o formulário aqui. Numa cópia vinculada, o botão desativado diz que ela só muda no original.
 
 <a id="sharing"></a>
 ## Compartilhar entre projetos

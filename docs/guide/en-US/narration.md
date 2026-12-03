@@ -22,6 +22,11 @@ The button waits until there is a script and a narrator whose voice is in your E
 
 **Play** plays the narration and highlights each word as it is spoken. Click a word to play from there. **Details** says which voice and model read it, what it cost, its length and when it was made.
 
+<a id="delivery-notes"></a>
+## Delivery notes from the style
+
+When the video's [learned style](projects.md#learned-style) has its Narration section in use, the stage shows that text as **Delivery notes from the style**. It is text to read beside the narrator's [presets](personas.md#presets): Bardo applies nothing to a narrator and picks no voice.
+
 <a id="stale"></a>
 ## Out of date
 

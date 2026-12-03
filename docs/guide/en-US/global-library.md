@@ -31,7 +31,7 @@ Each tab is the same screen you know, with the same lists and forms: create, edi
 
 Characters, places and objects can be the project's own, on its [World](world.md), or global, on this tab: a video picks from both. Narrators and products work the same way: a project's **Narrators** and **Products** entries list its own and the global ones it uses, tagged **Global**, and these tabs list the global ones. Editing a global item changes it everywhere it is used, so Bardo lists those places first; **Bring into the project** makes a copy of the project's own instead ([Your narrators](personas.md#library), [Your products](products.md#library)). Each kind of template has a global template here, and a project may have its own ([This project's or global](templates.md#project)). Deleting a project deletes its own narrators, products and templates; the global ones stay.
 
-A project's entries need an open project to save something new. With none open, a disabled save button says why beside it, and on **Narrators** and **Products** **Create in the global library** saves the form here instead. A disabled save on a linked copy says it is changed only in its original.
+A project's entries need an open project to save something new. With none open, a disabled save button says why beside it, and on **Narrators**, **Products** and **Styles** **Create in the global library** saves the form here instead. A disabled save on a linked copy says it is changed only in its original.
 
 <a id="sharing"></a>
 ## Sharing between projects

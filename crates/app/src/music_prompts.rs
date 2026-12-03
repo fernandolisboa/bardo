@@ -276,18 +276,26 @@ impl Bardo {
     }
 
     /// The music prompt template filled with the project's facts.
-    fn render_music_prompt(
+    pub(crate) fn render_music_prompt(
         &self,
         project: &VideoProject,
         template: &TemplateVersion,
     ) -> Result<RenderedPrompt, MusicPromptError> {
-        template
+        let mut rendered = template
             .body
             .render(&self.music_prompt_values(project)?)
             .map_err(|missing| {
                 // Every music prompt variable has a value above.
                 MusicPromptError::Repository(RepositoryError(Box::new(missing)))
-            })
+            })?;
+        // The Music section of the style in use (#383), when the template
+        // does not place it.
+        crate::style_in_use::add_unplaced_style(
+            &mut rendered.prompt,
+            &template.body,
+            &self.style_lines(project)?,
+        );
+        Ok(rendered)
     }
 
     /// The project's music prompt card.

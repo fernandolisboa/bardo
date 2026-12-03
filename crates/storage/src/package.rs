@@ -6,7 +6,7 @@
 //! hand: the project's row, then every row a foreign key with `ON DELETE
 //! CASCADE` (or an `owner_project_id`) ties to a row already taken, until
 //! nothing more comes. The global library items those rows point at
-//! (narrators, products, world items, template versions) are carried
+//! (narrators, products, world items, learned styles, template versions) are carried
 //! too, with their own parts. A table added later comes along by its keys.
 //!
 //! **Left out**, as profile-wide or secret: the profile's other rows, cost
@@ -554,6 +554,7 @@ fn contents(conn: &Connection) -> rusqlite::Result<PackageContents> {
         world_items: count(conn, "SELECT COUNT(*) FROM character")?,
         narrators: count(conn, "SELECT COUNT(*) FROM persona")?,
         products: count(conn, "SELECT COUNT(*) FROM product")?,
+        styles: count(conn, "SELECT COUNT(*) FROM learned_style")?,
         global_templates: offered_templates(conn)?,
         media_files: 0,
         media_bytes: 0,

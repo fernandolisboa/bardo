@@ -187,6 +187,11 @@ pub struct NarrationView {
     pub controls: Vec<crate::ControlVideoView>,
     /// The capture's performed clips work; `None` without a capture.
     pub performed: Option<crate::PerformedView>,
+    /// What the video's style in use says about delivery (#383): its
+    /// Narration section while that is switched on. Text to read beside
+    /// the narrator; nothing of it is applied to a narrator or sent to
+    /// the voice.
+    pub delivery_notes: Option<String>,
 }
 
 /// The provider's calls that read `text` aloud: billed per character.
@@ -764,6 +769,7 @@ impl Bardo {
             stale,
             job: self.latest_narration_job(project.id),
             persona: self.narrator(&project)?,
+            delivery_notes: self.style_section(&project, bardo_domain::StyleSection::Narration)?,
             project,
         })
     }

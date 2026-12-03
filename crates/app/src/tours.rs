@@ -752,7 +752,7 @@ pub const PROJECTS: Tour = {
     const HEADER: WhenMissing = WhenMissing::LightPart(TourAnchor::Header);
     Tour {
         id: TourId::Projects,
-        version: 8,
+        version: 9,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "switcher", control(Control::ProjectSwitcher))
@@ -1053,14 +1053,14 @@ pub const WORLD: Tour = {
 
 /// Styles: the two parts, the list, a learned style's sections and render
 /// line, saving and deleting it, and sharing it, in the order the form
-/// shows them.
+/// shows them, then where a style is put to use.
 pub const STYLES: Tour = {
     const AT: Destination = Destination::Styles;
     const PAGE: &str = "styles";
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Styles,
-        version: 1,
+        version: 2,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "parts", control(Control::StylesParts)).learn(PAGE, "parts"),
@@ -1077,6 +1077,7 @@ pub const STYLES: Tour = {
             on(AT, "sharing", control(Control::LibrarySharing))
                 .missing(FORM)
                 .learn(PAGE, "sharing"),
+            on(AT, "use", TourAnchor::NavPlace(Destination::Channels)).learn(PAGE, "in-use"),
         ],
     }
 };
@@ -1305,7 +1306,7 @@ pub const CHANNELS: Tour = {
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Channels,
-        version: 6,
+        version: 7,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "list", TourAnchor::Collection).learn(PAGE, "list"),

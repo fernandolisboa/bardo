@@ -231,6 +231,7 @@ impl Bardo {
                 ("world", &contents.world_items.to_string()),
                 ("narrators", &contents.narrators.to_string()),
                 ("products", &contents.products.to_string()),
+                ("styles", &contents.styles.to_string()),
                 ("size", &self.size_text(contents.media_bytes)),
             ],
         )

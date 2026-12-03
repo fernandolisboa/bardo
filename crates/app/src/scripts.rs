@@ -535,7 +535,7 @@ impl Bardo {
             .narrator(project)?
             .map(|persona| persona.details.describe());
         let format = project.format(details.format());
-        Ok(TemplateValues::from([
+        let mut values = TemplateValues::from([
             (TemplateVariable::ChannelName, or_not_set(&channel_name)),
             (TemplateVariable::ChannelNiche, or_not_set(details.niche())),
             (
@@ -577,7 +577,11 @@ impl Bardo {
                 TemplateVariable::VisualStyle,
                 crate::styles::style_for_planner(project.style(details.style())),
             ),
-        ]))
+        ]);
+        // The sections of the style in use (#383): each its text, or a
+        // line saying none is in use.
+        crate::style_in_use::insert_style_values(&mut values, &self.style_lines(project)?);
+        Ok(values)
     }
 
     /// The channel's video projects, newest first.
@@ -658,6 +662,13 @@ impl Bardo {
                 rendered.prompt = format!("{}\n\n{fixed}", rendered.prompt);
             }
         }
+        // The Script and Narration sections of the style in use (#383),
+        // when the template does not place them. An ad has none.
+        crate::style_in_use::add_unplaced_style(
+            &mut rendered.prompt,
+            &template.body,
+            &self.style_lines(project)?,
+        );
         Ok((rendered, brief))
     }
 

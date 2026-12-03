@@ -498,6 +498,8 @@ pub(crate) struct LocalizationHandler {
     pub(crate) media: Arc<dyn MediaAssetRepository>,
     pub(crate) tracks: Arc<dyn MusicTrackRepository>,
     pub(crate) localizations: Arc<dyn LocalizationRepository>,
+    /// The style in use, which a version starts with as its own (#383).
+    pub(crate) styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
@@ -952,6 +954,21 @@ impl LocalizationHandler {
             }) {
                 remove_copies(&copied);
                 return Err(unexpected(error));
+            }
+            // And its source's style in use, as its own (#383): what it
+            // plans and scores next belongs with what it carries.
+            if let Err(error) = crate::style_in_use::carry_style_to_version(
+                &*self.styles,
+                &source,
+                version,
+                target.project,
+            ) {
+                // A version never follows its channel: with no choice
+                // saved it would, so it gets none, or the step fails.
+                tracing::warn!("could not give a version its source's style: {error}");
+                self.styles
+                    .set_video_style(version, bardo_domain::VideoStyle::NoStyle)
+                    .map_err(unexpected)?;
             }
             Ok(true)
         })();
@@ -1640,6 +1657,21 @@ mod tests {
         let app = h.start();
         let (source, plan) = h.drawn_project(&app);
         let channel = english_channel(&app);
+        // The source follows its channel's default style (#383).
+        let style = {
+            let mut draft = bardo_domain::LearnedStyleDraft {
+                name: "Quiet explainer".into(),
+                ..Default::default()
+            };
+            *draft.section_mut(bardo_domain::StyleSection::Music) = "Sparse piano, slow.".into();
+            app.create_learned_style(None, draft).unwrap()
+        };
+        let used = bardo_domain::StyleInUse {
+            style: style.id,
+            switches: bardo_domain::StyleSwitches::of(&[bardo_domain::StyleSection::Music]),
+        };
+        app.set_default_style(source.channel.unwrap(), Some(used))
+            .unwrap();
         let before = app.versions(source.id).unwrap();
         assert_eq!(before.blocked, None);
         assert_eq!(before.source, None);
@@ -1726,6 +1758,12 @@ mod tests {
         assert_eq!(of.project, Some(source.id));
         assert_eq!(of.title, "The probe that never came home");
         assert_eq!(of.language, ContentLanguage::Portuguese);
+
+        // It starts with the style its source used, as its own.
+        assert_eq!(
+            app.styles.video_style(version.id).unwrap(),
+            bardo_domain::VideoStyle::Own(used)
+        );
 
         // Only the adaptation is billed on the version, in its channel.
         let costs = app.cost_book.costs.project_costs(version.id).unwrap();
@@ -1900,6 +1938,7 @@ mod tests {
             media: Arc::clone(&h.db) as _,
             tracks: Arc::clone(&h.db) as _,
             localizations: Arc::clone(&h.db) as _,
+            styles: Arc::clone(&h.db) as _,
             files: Arc::clone(&h.files) as _,
             text: Arc::clone(&h.text) as _,
             secrets: Arc::clone(&h.secrets) as _,

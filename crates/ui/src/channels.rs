@@ -27,6 +27,7 @@ use crate::kit::{self, Tone};
 use crate::model_picker::{ModelPicker, OnModel};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
 use crate::shell::tr;
+use crate::style_in_use::{StyleTarget, StyleUsePanel};
 use crate::{guide, layout};
 
 /// One option of a select: a domain value and its translated name.
@@ -255,6 +256,8 @@ pub struct ChannelsScreen {
     load_failed: bool,
     /// The channel being edited; `None` while creating a new one.
     editing: Option<ChannelId>,
+    /// The default style (#383) of the channel being edited.
+    default_style: Entity<StyleUsePanel>,
     name: Entity<InputState>,
     niche: Entity<InputState>,
     themes: Entity<TextareaState>,
@@ -413,11 +416,13 @@ impl ChannelsScreen {
             ),
         ];
 
+        let default_style = cx.new(|_| StyleUsePanel::new(bardo.clone()));
         let mut screen = Self {
             bardo,
             channels,
             load_failed,
             editing: None,
+            default_style,
             name,
             niche,
             themes,
@@ -462,9 +467,18 @@ impl ChannelsScreen {
         cx.notify();
     }
 
+    /// Shows the default style of the channel being edited, as it is
+    /// stored now; a choice not saved yet stays.
+    fn show_default_style(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let target = self.editing.map(StyleTarget::Channel);
+        self.default_style
+            .update(cx, |panel, cx| panel.show(target, window, cx));
+    }
+
     /// Re-applies every translated label the input states hold, after the
     /// interface language changes. Selections are kept.
     fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_default_style(window, cx);
         let bardo = self.bardo.read(cx);
         let name = tr(bardo, Text::ChannelNamePlaceholder);
         let niche = tr(bardo, Text::ChannelNichePlaceholder);
@@ -620,6 +634,7 @@ impl ChannelsScreen {
             Err(_) => self.load_failed = true,
         }
         self.reload_personas(window, cx);
+        self.show_default_style(window, cx);
         let kept = self
             .editing
             .is_some_and(|id| self.channels.iter().any(|channel| channel.id == id));
@@ -1079,6 +1094,7 @@ impl ChannelsScreen {
         self.notice = None;
         self.moving = None;
         self.fill(&ChannelDraft::default(), window, cx);
+        self.show_default_style(window, cx);
         cx.notify();
     }
 
@@ -1092,6 +1108,10 @@ impl ChannelsScreen {
         self.notice = None;
         self.moving = None;
         self.fill(&draft, window, cx);
+        // Picking a channel starts from what is saved, as the form does.
+        self.default_style
+            .update(cx, |panel, cx| panel.show(None, window, cx));
+        self.show_default_style(window, cx);
         cx.notify();
     }
 
@@ -1117,6 +1137,7 @@ impl ChannelsScreen {
                 // Show the normalized values (trimmed, deduplicated themes).
                 self.fill(&ChannelDraft::from(&saved.details), window, cx);
                 self.notice = Some(Notice::Saved);
+                self.show_default_style(window, cx);
             }
             Err(error) => self.show_error(&error),
         }
@@ -1500,10 +1521,36 @@ impl ChannelsScreen {
     }
 }
 
+impl ChannelsScreen {
+    /// The channel's default style (#383), in a card of its own with its
+    /// own Save; a channel not created yet says to create it first.
+    fn render_default_style(&self, cx: &mut Context<Self>) -> AnyElement {
+        let card = kit::card(cx).max_w(px(640.)).p_4().gap_2();
+        if self.editing.is_some() {
+            return card.child(self.default_style.clone()).into_any_element();
+        }
+        let bardo = self.bardo.read(cx);
+        card.child(
+            div()
+                .text_sm()
+                .font_weight(gpui_kit::FontWeight::MEDIUM)
+                .child(tr(bardo, Text::StyleUseChannelTitle)),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(cx.theme().muted_foreground)
+                .child(tr(bardo, Text::StyleUseNewChannel)),
+        )
+        .into_any_element()
+    }
+}
+
 impl Render for ChannelsScreen {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let collection = self.collection(cx);
         let form = self.render_form(cx).into_any_element();
+        let default_style = self.render_default_style(cx);
         let project = self.render_project(cx);
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Channels, cx);
@@ -1527,7 +1574,10 @@ impl Render for ChannelsScreen {
         parts.collection = Some(collection);
         parts.inspector = Some(Inspector {
             title: Some(kit::section_heading(tr(bardo, title)).into_any_element()),
-            body: std::iter::once(form).chain(project).collect(),
+            body: std::iter::once(form)
+                .chain(Some(default_style))
+                .chain(project)
+                .collect(),
             media: None,
             footer: None,
             scroll: None,
