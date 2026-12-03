@@ -185,6 +185,7 @@ fn situation(language: UiLanguage) -> Situation {
         jobs_running: 0,
         failed_jobs: vec![(JobKind::ScriptGeneration, JobFailureKind::KeyRejected)],
         budgets_reached: Vec::new(),
+        project_budgets_reached: Vec::new(),
     }
 }
 
@@ -661,11 +662,17 @@ fn a_source_that_was_not_sent_is_dropped_and_none_left_is_unconfirmed() {
         &guide,
         answer_with(
             serde_json::json!([]),
-            &["your-projects#render", "nowhere#at-all", "products"],
+            &[
+                "your-projects#render",
+                "nowhere#at-all",
+                "products",
+                "products#brief",
+            ],
         ),
     );
-    // The page's introduction was sent with its first section.
-    assert_eq!(answer.sources, ["products"]);
+    // A page's introduction is sent with its sections but is not a source:
+    // sources are sections only.
+    assert_eq!(answer.sources, ["products#brief"]);
     assert!(!answer.unconfirmed);
     let answer = check(
         &sent,
@@ -728,6 +735,125 @@ fn links_and_web_addresses_are_removed_from_texts() {
 }
 
 #[test]
+fn every_way_of_writing_an_address_is_removed() {
+    let (guide, sent) = sent(UiLanguage::EnUs);
+    let cases = [
+        ("Go\thttps://evil.example/x now.", "Go now."),
+        ("Go\u{a0}https://evil.example now.", "Go now."),
+        ("Open **https://evil.example** now.", "Open now."),
+        ("Open `https://evil.example` now.", "Open now."),
+        ("Visit evil.example/pay now.", "Visit now."),
+        ("Run javascript:alert(1) now.", "Run now."),
+        ("Write to mailto:x@evil.example now.", "Write to now."),
+        ("Open <https://evil.example> now.", "Open now."),
+    ];
+    for (written, shown) in cases {
+        let answer = check(
+            &sent,
+            &guide,
+            serde_json::json!({
+                "kind": "answer", "reply": written, "steps": [],
+                "sources": ["products#library"], "look": [],
+            }),
+        );
+        assert_eq!(answer.reply, shown, "{written:?}");
+    }
+}
+
+#[test]
+fn a_question_back_has_no_steps_and_its_text_is_the_lead_then_numbered_steps() {
+    let (guide, sent) = sent(UiLanguage::EnUs);
+    let answer = check(
+        &sent,
+        &guide,
+        serde_json::json!({
+            "kind": "question", "reply": "Which product?",
+            "steps": [{"text": "Pick one.", "place": "", "anchor": ""}],
+            "sources": ["products#library"], "look": [],
+        }),
+    );
+    assert_eq!(answer.kind, AnswerKind::Question);
+    assert!(answer.steps.is_empty());
+    assert_eq!(answer.as_text(), "Which product?");
+
+    let answer = check(
+        &sent,
+        &guide,
+        answer_with(
+            serde_json::json!([
+                {"text": "", "place": "", "anchor": ""},
+                {"text": "Open a project.", "place": "", "anchor": ""},
+                {"text": "Press **New product**.", "place": "", "anchor": ""},
+            ]),
+            &["products#library"],
+        ),
+    );
+    // An empty step is dropped.
+    assert_eq!(
+        answer.as_text(),
+        "No project is open.\n1. Open a project.\n2. Press **New product**."
+    );
+}
+
+#[test]
+fn not_covered_with_no_source_gives_the_nearest_sections_sent() {
+    let (guide, sent) = sent(UiLanguage::EnUs);
+    let answer = check(
+        &sent,
+        &guide,
+        serde_json::json!({
+            "kind": "not_covered", "reply": "The guide does not say.",
+            "steps": [], "sources": ["nowhere#at-all"], "look": [],
+        }),
+    );
+    assert_eq!(answer.kind, AnswerKind::NotCovered);
+    assert!(!answer.sources.is_empty());
+    assert!(
+        answer
+            .sources
+            .iter()
+            .all(|source| source.contains('#') && sent.was_sent(source))
+    );
+    assert!(!answer.unconfirmed);
+}
+
+#[test]
+fn what_is_sent_survives_a_restart_of_the_question() {
+    let (guide, sent) = sent(UiLanguage::PtBr);
+    let json = serde_json::to_string(&sent).unwrap();
+    let back: HelpSent = serde_json::from_str(&json).unwrap();
+    assert_eq!(
+        back.request(&guide, HelpCall::First),
+        sent.request(&guide, HelpCall::First)
+    );
+}
+
+#[test]
+fn with_a_project_open_its_budgets_reached_are_told() {
+    let mut situation = situation(UiLanguage::EnUs);
+    situation.switcher = SwitcherState::Project {
+        folder_reachable: true,
+    };
+    situation.project = Some(ProjectFacts {
+        name: "Cooking".to_owned(),
+        channels: Some(1),
+        videos: Some(4),
+        products: Some(0),
+        narrators: Some(1),
+        world_items: None,
+        own_templates: Some(0),
+    });
+    situation.project_budgets_reached = vec![Provider::ElevenLabs];
+    let lines = situation.lines(&Catalog::load(UiLanguage::EnUs));
+    assert!(
+        lines
+            .iter()
+            .any(|line| line == "The open project's monthly budgets reached: ElevenLabs"),
+        "{lines:#?}"
+    );
+}
+
+#[test]
 fn nine_steps_become_eight_and_long_texts_are_cut() {
     let (guide, sent) = sent(UiLanguage::EnUs);
     let steps: Vec<serde_json::Value> = (1..=9)
@@ -761,9 +887,8 @@ fn a_look_adds_known_sections_within_its_limits() {
     };
     // Unknown, repeated and already sent sections are dropped.
     let sources: Vec<String> = looked.iter().map(|unit| unit.source()).collect();
-    if sent.was_sent("products#library") {
-        assert_eq!(sources, ["your-projects#render"]);
-    }
+    assert!(sent.was_sent("products#library"));
+    assert_eq!(sources, ["your-projects#render"]);
     let second = sent.with_look(&guide, &Catalog::load(UiLanguage::EnUs), looked);
     assert!(second.was_sent("your-projects#render"));
     assert!(
@@ -928,8 +1053,9 @@ fn the_bound_covers_the_largest_two_call_question_and_stays_under_the_quick_rate
             estimate.second.input_tokens,
             request_tokens(language, &second)
         );
-        assert_eq!(estimate.first.output_tokens, MAX_ANSWER_TOKENS);
-        assert_eq!(estimate.second.output_tokens, MAX_ANSWER_TOKENS);
+        // Output is counted at the limit the adapter sends.
+        assert_eq!(estimate.first.output_tokens, output_limit(&first));
+        assert_eq!(estimate.second.output_tokens, output_limit(&second));
 
         assert!(
             estimate.largest_input() < QUICK_MODEL_RATE_RISES_AT,
@@ -940,28 +1066,29 @@ fn the_bound_covers_the_largest_two_call_question_and_stays_under_the_quick_rate
         // What a provider bills for both calls never passes the bound.
         let rates = rates();
         let bound = estimate.bound(&rates, "claude-haiku-5-5").unwrap();
-        let billed = |input: u64| {
+        let billed = |input: u64, output: u64| {
             rates
                 .price(
                     Provider::Claude,
                     "claude-haiku-5-5",
                     &bardo_domain::Metered {
                         input_tokens: input,
-                        output_tokens: MAX_ANSWER_TOKENS,
+                        output_tokens: output,
                         ..bardo_domain::Metered::default()
                     },
                 )
                 .unwrap()
         };
-        let most = billed(request_tokens(language, &first))
-            .saturating_add(billed(request_tokens(language, &second)));
+        let most = billed(request_tokens(language, &first), output_limit(&first)).saturating_add(
+            billed(request_tokens(language, &second), output_limit(&second)),
+        );
         assert!(most <= bound, "{language}: {most:?} > {bound:?}");
-        assert!(bound < Money::from_cents(2), "{language}: {bound:?}");
+        assert!(bound < Money::from_cents(5), "{language}: {bound:?}");
     }
 }
 
 #[test]
-fn an_everyday_question_with_the_quick_model_is_under_a_cent() {
+fn an_everyday_question_with_the_quick_model_is_bounded_under_five_cents() {
     for language in UiLanguage::ALL {
         let guide = Guide::load(language);
         let texts = Catalog::load(language);
@@ -973,7 +1100,7 @@ fn an_everyday_question_with_the_quick_model_is_under_a_cent() {
         let estimate = HelpEstimate::of(&guide, &texts, &sent);
         let rates = rates();
         let quick = estimate.bound(&rates, "claude-haiku-5-5").unwrap();
-        assert!(quick < Money::from_cents(1), "{language}: {quick:?}");
+        assert!(quick < Money::from_cents(5), "{language}: {quick:?}");
         let main = estimate.bound(&rates, "claude-opus-5-5").unwrap();
         assert!(main > quick);
         assert_eq!(estimate.bound(&rates, "no-such-model"), None);
@@ -982,6 +1109,9 @@ fn an_everyday_question_with_the_quick_model_is_under_a_cent() {
 
 #[test]
 fn tokens_are_counted_high_for_portuguese() {
-    assert_eq!(tokens_of(UiLanguage::EnUs, 7), 2);
-    assert_eq!(tokens_of(UiLanguage::PtBr, 7), 3);
+    assert_eq!(tokens_of(UiLanguage::EnUs, "abcdefg"), 2);
+    assert_eq!(tokens_of(UiLanguage::PtBr, "abcdefg"), 3);
+    // Each character outside ASCII counts as a token of its own.
+    assert_eq!(tokens_of(UiLanguage::PtBr, "ação"), 2 + 1);
+    assert_eq!(tokens_of(UiLanguage::EnUs, "日本語"), 3);
 }

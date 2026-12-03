@@ -744,7 +744,7 @@ impl Guide {
 
 /// A unit of the guide sent to answer a question: a section, or a page's
 /// introduction.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct GuideExcerpt {
     pub page: String,
     /// `None` for the page's introduction.

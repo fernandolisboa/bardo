@@ -25,12 +25,12 @@ pub use answer::{
     AnswerKind, HelpAnswer, HelpAnswerError, HelpPointer, HelpReply, HelpStep, check_answer,
 };
 pub use estimate::{
-    HelpEstimate, MAX_ANSWER_TOKENS, QUICK_MODEL_RATE_RISES_AT, request_tokens, tokens_of,
+    HelpEstimate, QUICK_MODEL_RATE_RISES_AT, output_limit, request_tokens, tokens_of,
 };
 pub use request::{
-    ANSWER_TOKENS, EarlierTurn, HelpCall, HelpSent, MAX_CONVERSATION, MAX_LOOK_SECTIONS,
-    MAX_LOOK_WORDS, MAX_QUESTION_CHARS, MAX_REPLY_CHARS, MAX_STEP_CHARS, MAX_STEPS, SentPlace,
-    guide_map, help_schema,
+    ANSWER_TOKENS, EarlierTurn, HelpCall, HelpSent, MAX_ANSWER_TEXT_CHARS, MAX_CONVERSATION,
+    MAX_LOOK_SECTIONS, MAX_LOOK_WORDS, MAX_QUESTION_CHARS, MAX_REPLY_CHARS, MAX_STEP_CHARS,
+    MAX_STEPS, SentPlace, guide_map, help_schema,
 };
 pub use situation::{
     LibraryFacts, MAX_FAILED_JOBS, MAX_NAME_CHARS, NetworkFact, ProjectFacts, Situation,

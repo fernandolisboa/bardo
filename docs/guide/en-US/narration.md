@@ -30,7 +30,7 @@ When the video's [learned style](projects.md#learned-style) has its Narration se
 <a id="stale"></a>
 ## Out of date
 
-When the script is saved or replaced after the narration was made, the narration is marked **Out of date**: the words no longer match. **Generate again**, or import a new recording, so they do. Scenes planned on an older narration show as out of date in turn ([Scenes](scenes.md#fit)).
+When the script is changed (saved or replaced) after the narration was made, the narration is marked **Out of date**: the words no longer match. **Generate again**, or import a new recording, so they do. Scenes planned on an older narration show as out of date in turn ([Scenes](scenes.md#fit)).
 
 <a id="replace"></a>
 ## Making it again

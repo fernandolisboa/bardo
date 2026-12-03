@@ -129,12 +129,7 @@ pub fn check_answer(
             if !looked.is_empty() {
                 return Ok(HelpReply::Look(looked));
             }
-            let nearest = sent
-                .units()
-                .filter(|unit| unit.section.is_some())
-                .take(NEAREST)
-                .map(GuideExcerpt::source)
-                .collect();
+            let nearest = nearest(sent);
             let mut checker = Names::new(sent);
             let reply = checker.text(&raw.reply, MAX_REPLY_CHARS);
             return Ok(HelpReply::Answer(HelpAnswer {
@@ -152,23 +147,33 @@ pub fn check_answer(
     let mut sources: Vec<String> = Vec::new();
     for source in raw.sources {
         let source = source.trim().to_owned();
-        if sent.was_sent(&source) && !sources.contains(&source) {
+        if source.contains('#') && sent.was_sent(&source) && !sources.contains(&source) {
             sources.push(source);
         }
     }
 
+    // Not covered names the nearest sections; when the model gave none
+    // that were sent, the retrieval's best are the nearest.
+    if kind == AnswerKind::NotCovered && sources.is_empty() {
+        sources = nearest(sent);
+    }
+
     let mut names = Names::new(sent);
     let reply = names.text(&raw.reply, MAX_REPLY_CHARS);
-    let steps = raw
-        .steps
-        .iter()
-        .take(MAX_STEPS)
-        .map(|step| HelpStep {
-            text: names.text(&step.text, MAX_STEP_CHARS),
-            pointer: pointer(sent, step.place.trim(), step.anchor.trim()),
-        })
-        .filter(|step| !step.text.is_empty())
-        .collect();
+    // A question back, not covered and out of scope have no steps.
+    let steps = match kind {
+        AnswerKind::Answer => raw
+            .steps
+            .iter()
+            .map(|step| HelpStep {
+                text: names.text(&step.text, MAX_STEP_CHARS),
+                pointer: pointer(sent, step.place.trim(), step.anchor.trim()),
+            })
+            .filter(|step| !step.text.is_empty())
+            .take(MAX_STEPS)
+            .collect(),
+        _ => Vec::new(),
+    };
     Ok(HelpReply::Answer(HelpAnswer {
         kind,
         unconfirmed: kind == AnswerKind::Answer && sources.is_empty(),
@@ -177,6 +182,32 @@ pub fn check_answer(
         sources,
         unknown_names: names.unknown,
     }))
+}
+
+/// The best sections sent: the nearest to a question the guide does not
+/// answer.
+fn nearest(sent: &HelpSent) -> Vec<String> {
+    sent.units()
+        .filter(|unit| unit.section.is_some())
+        .take(NEAREST)
+        .map(GuideExcerpt::source)
+        .collect()
+}
+
+impl HelpAnswer {
+    /// The answer as text: its lead, then its steps numbered, with bold
+    /// names as written. What *Copy* copies and a follow-up sends as the
+    /// earlier answer.
+    pub fn as_text(&self) -> String {
+        let mut out = self.reply.clone();
+        for (number, step) in self.steps.iter().enumerate() {
+            if !out.is_empty() {
+                out.push('\n');
+            }
+            out.push_str(&format!("{}. {}", number + 1, step.text));
+        }
+        out
+    }
 }
 
 /// The step's pointer: only to a place sent, and only to that place's
@@ -262,7 +293,7 @@ impl Names {
     /// `text` as shown: links and web addresses removed, bold names
     /// nothing sent has made plain, on one paragraph, cut at `most`.
     fn text(&mut self, text: &str, most: usize) -> String {
-        let plain = without_links(text);
+        let plain = cut(&without_links(text), most);
         let mut out = String::new();
         let mut rest = plain.as_str();
         while let Some(start) = rest.find("**") {
@@ -285,9 +316,9 @@ impl Names {
             }
             rest = &after[end + 2..];
         }
-        out.push_str(rest);
-        let one = out.split_whitespace().collect::<Vec<_>>().join(" ");
-        cut(&one, most)
+        // A `**` with no pair (a name the cut split) is not bold.
+        out.push_str(&rest.replace("**", ""));
+        out.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 }
 
@@ -300,19 +331,41 @@ fn holds_words(known: &str, key: &str) -> bool {
     })
 }
 
-/// Whether `word` is a web address or a link Bardo would follow.
+/// Whether `word` is a web address or a link: a scheme Bardo or a browser
+/// would follow, `www.`, or a domain with a path, wherever it starts in
+/// the word.
 fn is_address(word: &str) -> bool {
-    let word = word.trim_start_matches(['(', '<', '[', '"', '\'']);
     let lower = word.to_lowercase();
-    [
-        "http://", "https://", "www.", "bardo:", "mailto:", "file:", "ftp://",
-    ]
-    .iter()
-    .any(|prefix| lower.starts_with(prefix))
+    if lower.contains("://") || lower.contains("www.") {
+        return true;
+    }
+    let bare = lower.trim_start_matches(|c: char| !c.is_alphanumeric());
+    let scheme = [
+        "bardo:",
+        "mailto:",
+        "javascript:",
+        "data:",
+        "file:",
+        "tel:",
+        "vbscript:",
+    ];
+    if scheme
+        .iter()
+        .any(|scheme| bare.starts_with(scheme) || lower.contains(&format!(":{scheme}")))
+    {
+        return true;
+    }
+    // `evil.example/path`: a host with a dot, then a slash.
+    bare.split_once('/').is_some_and(|(host, _)| {
+        host.rsplit_once('.').is_some_and(|(name, tld)| {
+            !name.is_empty() && tld.len() >= 2 && tld.chars().all(|c| c.is_ascii_alphabetic())
+        })
+    })
 }
 
 /// `text` without links: a Markdown link keeps its text and loses its
-/// target, and a web address goes.
+/// target, and a word that holds a web address goes, whatever marks or
+/// spaces surround it.
 fn without_links(text: &str) -> String {
     let mut linkless = String::with_capacity(text.len());
     let mut chars = text.char_indices().peekable();
@@ -331,13 +384,9 @@ fn without_links(text: &str) -> String {
         }
         linkless.push(c);
     }
-    let mut out = String::with_capacity(linkless.len());
-    for line in linkless.lines() {
-        let kept: Vec<&str> = line.split(' ').filter(|word| !is_address(word)).collect();
-        if !out.is_empty() {
-            out.push('\n');
-        }
-        out.push_str(&kept.join(" "));
-    }
-    out
+    linkless
+        .split_whitespace()
+        .filter(|word| !is_address(word))
+        .collect::<Vec<_>>()
+        .join(" ")
 }

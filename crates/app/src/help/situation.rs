@@ -109,6 +109,9 @@ pub struct Situation {
     pub failed_jobs: Vec<(JobKind, JobFailureKind)>,
     /// The providers whose monthly budget is reached.
     pub budgets_reached: Vec<Provider>,
+    /// The providers whose budget for the open project's own key is
+    /// reached.
+    pub project_budgets_reached: Vec<Provider>,
 }
 
 /// `name` as data: on one line, cut at [`MAX_NAME_CHARS`], with no tag.
@@ -302,6 +305,17 @@ impl Situation {
                     .collect()
             )
         ));
+        if self.project.is_some() {
+            lines.push(format!(
+                "The open project's monthly budgets reached: {}",
+                list(
+                    self.project_budgets_reached
+                        .iter()
+                        .map(|provider| name(Text::ProviderName(*provider)))
+                        .collect()
+                )
+            ));
+        }
         lines.push(format!(
             "Monthly budgets reached: {}",
             list(
@@ -388,8 +402,9 @@ impl Bardo {
             .filter_map(|job| Some((job.kind(), job.failure()?.kind)))
             .take(MAX_FAILED_JOBS)
             .collect();
-        let budgets_reached = self
-            .costs(self.current_month())
+        let costs = self.costs(self.current_month()).ok();
+        let budgets_reached = costs
+            .as_ref()
             .map(|view| {
                 view.summary()
                     .alerts
@@ -399,6 +414,17 @@ impl Bardo {
                     .collect()
             })
             .unwrap_or_default();
+        let project_budgets_reached = match (&costs, &open) {
+            (Some(view), Some(project)) => view
+                .project_keys
+                .iter()
+                .filter(|spend| {
+                    spend.project == project.id && spend.level == Some(BudgetLevel::Reached)
+                })
+                .map(|spend| spend.provider)
+                .collect(),
+            _ => Vec::new(),
+        };
         Situation {
             language: self.ui_language(),
             version: env!("CARGO_PKG_VERSION").to_owned(),
@@ -422,6 +448,7 @@ impl Bardo {
             jobs_running: groups.running.len(),
             failed_jobs,
             budgets_reached,
+            project_budgets_reached,
         }
     }
 
