@@ -1,0 +1,708 @@
+//! Learned styles (#382, `docs/spec/learned-styles.md`): a way of making
+//! videos as written text, kept as a library item. This slice writes them
+//! by hand: a style is created in a project or in the global library, its
+//! sections and render line are checked against the name floor on every
+//! save, and it is shared as every library item is (`sharing`).
+//!
+//! Nothing uses a style on a video yet (#383), so the only place a style
+//! is used is another project's linked copy of it.
+
+use std::time::SystemTime;
+
+use bardo_domain::{
+    CopyKind, LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleText, LibraryItem,
+    ProjectId, RepositoryError, StyleFieldError, StyleProblem,
+};
+
+use crate::{AppError, Bardo, SharingError, Text};
+
+/// Why a learned style was not saved or deleted.
+#[derive(Debug, thiserror::Error)]
+pub enum LearnedStyleError {
+    #[error("style not found")]
+    NotFound,
+    #[error("project not found")]
+    ProjectNotFound,
+    /// A linked copy is read-only: unlink it first.
+    #[error("the style is a linked copy")]
+    Linked,
+    /// What each field holds that a style may not; nothing was saved.
+    #[error("invalid: {0:?}")]
+    Invalid(Vec<StyleFieldError>),
+    /// Another style of the same owner has the name.
+    #[error("the name is taken")]
+    NameTaken,
+    /// The style is used: deleting it needs the user to have seen where.
+    #[error("in use: {0:?}")]
+    InUse(Vec<LearnedStyleUse>),
+    #[error(transparent)]
+    Repository(#[from] RepositoryError),
+}
+
+impl From<AppError> for LearnedStyleError {
+    fn from(error: AppError) -> Self {
+        match error {
+            AppError::Repository(error) => LearnedStyleError::Repository(error),
+        }
+    }
+}
+
+impl LearnedStyleError {
+    /// What the screen says; a field's problems are shown at the field.
+    pub fn message(&self) -> Text {
+        match self {
+            LearnedStyleError::NotFound | LearnedStyleError::ProjectNotFound => {
+                Text::LearnedStyleNotFound
+            }
+            LearnedStyleError::Linked => Text::SharingLinkedReadOnly,
+            LearnedStyleError::Invalid(_) => Text::LearnedStyleInvalid,
+            LearnedStyleError::NameTaken => Text::LearnedStyleNameTaken,
+            LearnedStyleError::InUse(_) => Text::LearnedStyleInUse,
+            LearnedStyleError::Repository(_) => Text::LearnedStyleNotSaved,
+        }
+    }
+
+    pub fn field_errors(&self) -> &[StyleFieldError] {
+        match self {
+            LearnedStyleError::Invalid(errors) => errors,
+            _ => &[],
+        }
+    }
+}
+
+/// One place a learned style is used.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LearnedStyleUse {
+    /// The project of this name holds a linked copy that follows it.
+    LinkedCopy { project: String },
+}
+
+impl Bardo {
+    /// What a Styles screen lists: `project`'s own styles (its linked
+    /// copies among them) and every global one it can use, or the global
+    /// library's for `None`, ordered by name.
+    pub fn learned_styles(
+        &self,
+        project: Option<ProjectId>,
+    ) -> Result<Vec<LearnedStyle>, AppError> {
+        Ok(self
+            .styles
+            .styles(self.profile.id)?
+            .into_iter()
+            .filter(|style| crate::usable_in(style.owner_project, project))
+            .collect())
+    }
+
+    pub(crate) fn own_learned_style(
+        &self,
+        id: LearnedStyleId,
+    ) -> Result<LearnedStyle, LearnedStyleError> {
+        self.styles
+            .style(id)?
+            .filter(|style| style.owner == self.profile.id)
+            .ok_or(LearnedStyleError::NotFound)
+    }
+
+    fn style_name_free(
+        &self,
+        owner: Option<ProjectId>,
+        name: &str,
+        except: Option<LearnedStyleId>,
+    ) -> Result<(), LearnedStyleError> {
+        let taken = self.styles.styles(self.profile.id)?.iter().any(|other| {
+            other.owner_project == owner && Some(other.id) != except && other.text.same_name(name)
+        });
+        if taken {
+            return Err(LearnedStyleError::NameTaken);
+        }
+        Ok(())
+    }
+
+    /// Adds a style written by hand to `owner` (`None`: the global
+    /// library). Text that holds a name of the name floor, or a render
+    /// line that begins as a catalog style does, is not saved.
+    pub fn create_learned_style(
+        &self,
+        owner: Option<ProjectId>,
+        draft: LearnedStyleDraft,
+    ) -> Result<LearnedStyle, LearnedStyleError> {
+        if let Some(project) = owner
+            && !self.own_project_exists(project)?
+        {
+            return Err(LearnedStyleError::ProjectNotFound);
+        }
+        let text = LearnedStyleText::validate(draft).map_err(LearnedStyleError::Invalid)?;
+        self.style_name_free(owner, text.name(), None)?;
+        let style = LearnedStyle::new(self.profile.id, owner, text, SystemTime::now());
+        self.styles.save_style(&style)?;
+        tracing::info!("created a learned style");
+        Ok(style)
+    }
+
+    /// Saves the style's name and text, checked as a new style's. A
+    /// linked copy is read-only.
+    pub fn edit_learned_style(
+        &self,
+        id: LearnedStyleId,
+        draft: LearnedStyleDraft,
+    ) -> Result<LearnedStyle, LearnedStyleError> {
+        let mut style = self.own_learned_style(id)?;
+        if self.is_linked_copy(LibraryItem::Style(id)) {
+            return Err(LearnedStyleError::Linked);
+        }
+        let text = LearnedStyleText::validate(draft).map_err(LearnedStyleError::Invalid)?;
+        self.style_name_free(style.owner_project, text.name(), Some(id))?;
+        if text == style.text {
+            return Ok(style);
+        }
+        style.text = text;
+        style.updated_at = SystemTime::now();
+        self.styles.save_style(&style)?;
+        Ok(style)
+    }
+
+    /// Where the style is used: the projects whose linked copy follows it.
+    pub fn learned_style_uses(
+        &self,
+        id: LearnedStyleId,
+    ) -> Result<Vec<LearnedStyleUse>, LearnedStyleError> {
+        self.own_learned_style(id)?;
+        let mut uses = Vec::new();
+        for copy in self
+            .world_book
+            .sharing
+            .linked_copies(LibraryItem::Style(id))?
+        {
+            let LibraryItem::Style(copy) = copy else {
+                continue;
+            };
+            if let Some(project) = self.styles.style(copy)?.and_then(|copy| copy.owner_project) {
+                uses.push(LearnedStyleUse::LinkedCopy {
+                    project: self.project_name(project),
+                });
+            }
+        }
+        uses.sort_by_key(|used| match used {
+            LearnedStyleUse::LinkedCopy { project } => project.to_lowercase(),
+        });
+        Ok(uses)
+    }
+
+    /// Deletes the style. While it is used, the delete needs `confirmed`
+    /// (the user saw where): otherwise nothing is deleted and the error
+    /// carries the uses. Its linked copies become independent, each saying
+    /// so once.
+    pub fn delete_learned_style(
+        &self,
+        id: LearnedStyleId,
+        confirmed: bool,
+    ) -> Result<(), LearnedStyleError> {
+        let uses = self.learned_style_uses(id)?;
+        if !confirmed && !uses.is_empty() {
+            return Err(LearnedStyleError::InUse(uses));
+        }
+        self.styles.delete_style(id)?;
+        tracing::info!("deleted a learned style");
+        Ok(())
+    }
+
+    /// Makes an independent copy of a global style, owned by `project`,
+    /// as `name` (`None`: the original's). A name the project has is
+    /// refused with a suggestion.
+    pub fn bring_learned_style_into_project(
+        &self,
+        id: LearnedStyleId,
+        project: ProjectId,
+        name: Option<&str>,
+    ) -> Result<LearnedStyle, SharingError> {
+        let item = LibraryItem::Style(id);
+        let facts = self.item_facts(item)?;
+        if facts.owner.is_some() {
+            return Err(SharingError::NotShareable);
+        }
+        if !self.own_project_exists(project)? {
+            return Err(SharingError::ProjectNotFound);
+        }
+        let copied = self.copy_into(item, &facts, Some(project), CopyKind::Independent, name)?;
+        let LibraryItem::Style(copy) = copied else {
+            return Err(SharingError::NotFound);
+        };
+        self.styles.style(copy)?.ok_or(SharingError::NotFound)
+    }
+
+    /// What is wrong with a field, as its screen says it.
+    pub fn style_problem_text(&self, problem: StyleProblem) -> String {
+        match problem {
+            StyleProblem::Required => self.text(Text::LearnedStyleNameRequired).into_owned(),
+            StyleProblem::TooLong => self.text(Text::LearnedStyleTooLong).into_owned(),
+            StyleProblem::HoldsName(name) => {
+                self.text_with(Text::LearnedStyleHoldsName, &[("name", name)])
+            }
+            StyleProblem::CatalogOpening(style) => self.text_with(
+                Text::LearnedStyleCatalogOpening,
+                &[("opening", style.opening())],
+            ),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use bardo_domain::{
+        LibraryKind, ProjectColor, ProjectDraft, StyleField, StyleSection, VisualStyle,
+    };
+    use bardo_storage::{Database, MemoryProjectFolders, MemorySecretStore, MemoryTrash};
+
+    use super::*;
+    use crate::item_file::ItemFileError;
+    use crate::{Repositories, testing};
+
+    fn start() -> Bardo {
+        let db = Arc::new(Database::open_in_memory().unwrap());
+        let repositories = Repositories {
+            trash: Arc::new(MemoryTrash::default()) as _,
+            ..Repositories::shared(Arc::clone(&db), Arc::new(MemorySecretStore::default()))
+        };
+        let _disk = MemoryProjectFolders::for_database(&db);
+        Bardo::start(repositories, testing::providers(), Some("en-US")).unwrap()
+    }
+
+    fn project(app: &Bardo, name: &str) -> ProjectId {
+        app.create_project(ProjectDraft {
+            name: name.into(),
+            color: ProjectColor::Teal,
+        })
+        .unwrap()
+        .id
+    }
+
+    fn draft(name: &str) -> LearnedStyleDraft {
+        let mut draft = LearnedStyleDraft {
+            name: name.into(),
+            render_line: "Soft gouache shapes on warm paper, low contrast.".into(),
+            ..LearnedStyleDraft::default()
+        };
+        *draft.section_mut(StyleSection::Visual) = "Close on hands, then a wide.".into();
+        *draft.section_mut(StyleSection::Pacing) = "Scenes of four to six seconds.".into();
+        *draft.section_mut(StyleSection::Script) = "Opens on a question.".into();
+        *draft.section_mut(StyleSection::Music) = "Sparse piano, slow.".into();
+        *draft.section_mut(StyleSection::Narration) = "Short lines, long pauses.".into();
+        *draft.section_mut(StyleSection::Themes) = "Small inventions.".into();
+        draft
+    }
+
+    fn names(styles: &[LearnedStyle]) -> Vec<&str> {
+        styles.iter().map(LearnedStyle::name).collect()
+    }
+
+    fn style_of(item: LibraryItem) -> LearnedStyleId {
+        match item {
+            LibraryItem::Style(id) => id,
+            other => panic!("not a style: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_style_is_created_in_a_project_or_in_the_global_library() {
+        let app = start();
+        let (space, sea) = (project(&app, "Space"), project(&app, "Sea"));
+        let own = app
+            .create_learned_style(Some(space), draft("Quiet explainer"))
+            .unwrap();
+        let global = app.create_learned_style(None, draft("Atlas")).unwrap();
+        assert_eq!(own.owner_project, Some(space));
+        assert!(global.is_global());
+        assert_eq!(own.text.section(StyleSection::Music), "Sparse piano, slow.");
+
+        // A project lists its own and every global one; the global
+        // library lists its own.
+        assert_eq!(
+            names(&app.learned_styles(Some(space)).unwrap()),
+            ["Atlas", "Quiet explainer"]
+        );
+        assert_eq!(names(&app.learned_styles(Some(sea)).unwrap()), ["Atlas"]);
+        assert_eq!(names(&app.learned_styles(None).unwrap()), ["Atlas"]);
+
+        // Names are unique per owner, ignoring case.
+        assert!(matches!(
+            app.create_learned_style(Some(space), draft(" quiet EXPLAINER ")),
+            Err(LearnedStyleError::NameTaken)
+        ));
+        app.create_learned_style(Some(sea), draft("Quiet explainer"))
+            .unwrap();
+        app.create_learned_style(Some(space), draft("Atlas"))
+            .unwrap();
+        assert!(matches!(
+            app.create_learned_style(Some(ProjectId::new()), draft("Lost")),
+            Err(LearnedStyleError::ProjectNotFound)
+        ));
+    }
+
+    #[test]
+    fn text_that_holds_a_floor_name_is_marked_and_not_saved() {
+        let app = start();
+        let mut named = draft("Atlas");
+        *named.section_mut(StyleSection::Music) = "Strings, as in a Ghibli film.".into();
+        named.render_line = "Oil painting: thick strokes.".into();
+        let error = app.create_learned_style(None, named).unwrap_err();
+        assert_eq!(error.message(), Text::LearnedStyleInvalid);
+        let fields = error.field_errors().to_vec();
+        assert_eq!(
+            fields.iter().map(|e| e.field).collect::<Vec<_>>(),
+            [
+                StyleField::RenderLine,
+                StyleField::Section(StyleSection::Music)
+            ]
+        );
+        assert_eq!(
+            fields[0].problem,
+            StyleProblem::CatalogOpening(VisualStyle::OilPainting)
+        );
+        assert!(app.learned_styles(None).unwrap().is_empty());
+
+        // An edit is held to the same check, and leaves the saved text.
+        let saved = app.create_learned_style(None, draft("Atlas")).unwrap();
+        let mut edit = draft("Atlas");
+        *edit.section_mut(StyleSection::Themes) = "Like the Simpsons.".into();
+        assert!(matches!(
+            app.edit_learned_style(saved.id, edit),
+            Err(LearnedStyleError::Invalid(_))
+        ));
+        assert_eq!(app.learned_styles(None).unwrap()[0].text, saved.text);
+
+        // Each problem reads as a sentence that names what to take out.
+        let holds = app.style_problem_text(StyleProblem::HoldsName("ghibli"));
+        assert!(holds.contains("ghibli"), "{holds}");
+        let opening =
+            app.style_problem_text(StyleProblem::CatalogOpening(VisualStyle::OilPainting));
+        assert!(opening.contains("Oil painting"), "{opening}");
+    }
+
+    #[test]
+    fn an_edit_saves_the_text_and_keeps_names_unique() {
+        let app = start();
+        let space = project(&app, "Space");
+        let style = app
+            .create_learned_style(Some(space), draft("Atlas"))
+            .unwrap();
+        app.create_learned_style(Some(space), draft("Other"))
+            .unwrap();
+        let mut edit = draft("Atlas of ideas");
+        *edit.section_mut(StyleSection::Pacing) = "One long take.".into();
+        let saved = app.edit_learned_style(style.id, edit).unwrap();
+        assert_eq!(saved.name(), "Atlas of ideas");
+        assert_eq!(saved.text.section(StyleSection::Pacing), "One long take.");
+        assert!(saved.updated_at >= app.own_learned_style(style.id).unwrap().created_at);
+        assert!(matches!(
+            app.edit_learned_style(style.id, draft("other")),
+            Err(LearnedStyleError::NameTaken)
+        ));
+        // Saving what is there changes nothing.
+        let same = app
+            .edit_learned_style(style.id, LearnedStyleDraft::from(&saved.text))
+            .unwrap();
+        assert_eq!(same.text, saved.text);
+        assert_eq!(
+            same.updated_at,
+            app.own_learned_style(style.id).unwrap().updated_at
+        );
+        assert!(matches!(
+            app.edit_learned_style(LearnedStyleId::new(), draft("Lost")),
+            Err(LearnedStyleError::NotFound)
+        ));
+    }
+
+    #[test]
+    fn a_linked_copy_follows_its_original_and_cannot_be_edited_until_unlinked() {
+        let app = start();
+        let (space, sea) = (project(&app, "Space"), project(&app, "Sea"));
+        let original = app
+            .create_learned_style(Some(space), draft("Atlas"))
+            .unwrap();
+        let item = LibraryItem::Style(original.id);
+        // Only what the user marked is offered to other projects.
+        assert!(
+            app.importable_items_for(LibraryKind::Style, sea)
+                .unwrap()
+                .is_empty()
+        );
+        app.set_item_shareable(item, true).unwrap();
+        let offered = app.importable_items_for(LibraryKind::Style, sea).unwrap();
+        assert_eq!(offered.len(), 1);
+        assert_eq!(offered[0].name, "Atlas");
+
+        let linked = app
+            .import_item_into(item, sea, CopyKind::Linked, None)
+            .unwrap();
+        let copy = style_of(linked);
+        assert!(app.item_sharing(linked).unwrap().sharing.is_linked());
+        assert!(matches!(
+            app.edit_learned_style(copy, draft("Mine now")),
+            Err(LearnedStyleError::Linked)
+        ));
+
+        let mut edit = draft("Atlas");
+        *edit.section_mut(StyleSection::Script) = "Opens cold, on the result.".into();
+        app.edit_learned_style(original.id, edit).unwrap();
+        let followed = app.own_learned_style(copy).unwrap();
+        assert_eq!(
+            followed.text.section(StyleSection::Script),
+            "Opens cold, on the result."
+        );
+        assert_eq!(names(&app.learned_styles(Some(sea)).unwrap()), ["Atlas"]);
+
+        // Unlinked, it keeps the text and is the project's own to edit.
+        app.unlink_item(linked).unwrap();
+        let mut own = LearnedStyleDraft::from(&followed.text);
+        *own.section_mut(StyleSection::Script) = "Opens on a joke.".into();
+        app.edit_learned_style(copy, own).unwrap();
+        assert_eq!(
+            app.own_learned_style(original.id)
+                .unwrap()
+                .text
+                .section(StyleSection::Script),
+            "Opens cold, on the result."
+        );
+    }
+
+    #[test]
+    fn deleting_a_followed_style_shows_where_it_is_used_first() {
+        let app = start();
+        let (space, sea) = (project(&app, "Space"), project(&app, "Sea"));
+        let ocean = project(&app, "Ocean");
+        let original = app
+            .create_learned_style(Some(space), draft("Atlas"))
+            .unwrap();
+        let item = LibraryItem::Style(original.id);
+        assert_eq!(app.learned_style_uses(original.id).unwrap(), []);
+        app.set_item_shareable(item, true).unwrap();
+        let in_sea = app
+            .import_item_into(item, sea, CopyKind::Linked, None)
+            .unwrap();
+        app.import_item_into(item, ocean, CopyKind::Linked, Some("Atlas, linked"))
+            .unwrap();
+        // An independent copy is no use of it.
+        app.export_item(item, ocean, Some("Atlas, own")).unwrap();
+        let uses = [
+            LearnedStyleUse::LinkedCopy {
+                project: "Ocean".into(),
+            },
+            LearnedStyleUse::LinkedCopy {
+                project: "Sea".into(),
+            },
+        ];
+        assert_eq!(app.learned_style_uses(original.id).unwrap(), uses);
+        match app.delete_learned_style(original.id, false) {
+            Err(LearnedStyleError::InUse(shown)) => assert_eq!(shown, uses),
+            other => panic!("{other:?}"),
+        }
+        assert!(app.own_learned_style(original.id).is_ok());
+
+        app.delete_learned_style(original.id, true).unwrap();
+        assert!(matches!(
+            app.own_learned_style(original.id),
+            Err(LearnedStyleError::NotFound)
+        ));
+        // The copies keep their text and say once what they followed.
+        let sharing = app.item_sharing(in_sea).unwrap().sharing;
+        assert!(!sharing.is_linked());
+        assert_eq!(sharing.lost().unwrap().project, "Space");
+        let kept = app.own_learned_style(style_of(in_sea)).unwrap();
+        assert_eq!(kept.text, original.text);
+        app.dismiss_unlinked(in_sea).unwrap();
+        // A style nothing follows goes at once, a linked copy too.
+        app.delete_learned_style(kept.id, false).unwrap();
+    }
+
+    #[test]
+    fn make_global_keeps_every_project_using_the_one_style() {
+        let app = start();
+        let (space, sea) = (project(&app, "Space"), project(&app, "Sea"));
+        let original = app
+            .create_learned_style(Some(space), draft("Atlas"))
+            .unwrap();
+        let item = LibraryItem::Style(original.id);
+        app.set_item_shareable(item, true).unwrap();
+        app.import_item_into(item, sea, CopyKind::Linked, None)
+            .unwrap();
+        app.create_learned_style(None, draft("Atlas")).unwrap();
+
+        // The global library has the name: a suggestion comes back.
+        let suggestion = match app.make_item_global(item, None, false) {
+            Err(SharingError::NameClash { suggestion }) => suggestion,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(suggestion, "Atlas (Space)");
+        app.make_item_global(item, Some(&suggestion), false)
+            .unwrap();
+        let global = app.own_learned_style(original.id).unwrap();
+        assert!(global.is_global());
+        assert_eq!(global.text.render_line(), original.text.render_line());
+        // Sea's linked copy became a reference to the global style: both
+        // projects list the one style, and nothing follows anything.
+        for project in [space, sea] {
+            assert_eq!(
+                names(&app.learned_styles(Some(project)).unwrap()),
+                ["Atlas", "Atlas (Space)"]
+            );
+        }
+        assert_eq!(app.learned_style_uses(original.id).unwrap(), []);
+        assert!(
+            app.sharing_in(Some(sea), LibraryKind::Style)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_global_style_is_brought_into_a_project_as_its_own_copy() {
+        let app = start();
+        let space = project(&app, "Space");
+        let global = app.create_learned_style(None, draft("Atlas")).unwrap();
+        let copy = app
+            .bring_learned_style_into_project(global.id, space, None)
+            .unwrap();
+        assert_eq!(copy.owner_project, Some(space));
+        assert_eq!(copy.text, global.text);
+        assert_ne!(copy.id, global.id);
+        assert!(
+            !app.item_sharing(LibraryItem::Style(copy.id))
+                .unwrap()
+                .sharing
+                .is_linked()
+        );
+        match app.bring_learned_style_into_project(global.id, space, None) {
+            Err(SharingError::NameClash { suggestion }) => {
+                assert_eq!(suggestion, "Atlas (Global)");
+            }
+            other => panic!("{other:?}"),
+        }
+        assert!(matches!(
+            app.bring_learned_style_into_project(copy.id, space, Some("Again")),
+            Err(SharingError::NotShareable)
+        ));
+        // The copy goes its own way.
+        let mut edit = draft("Atlas");
+        *edit.section_mut(StyleSection::Music) = "Brass.".into();
+        app.edit_learned_style(global.id, edit).unwrap();
+        assert_eq!(
+            app.own_learned_style(copy.id)
+                .unwrap()
+                .text
+                .section(StyleSection::Music),
+            "Sparse piano, slow."
+        );
+    }
+
+    #[test]
+    fn a_style_round_trips_through_an_item_file_as_an_independent_copy() {
+        let app = start();
+        let (space, sea) = (project(&app, "Space"), project(&app, "Sea"));
+        let original = app
+            .create_learned_style(Some(space), draft("Atlas"))
+            .unwrap();
+        let item = LibraryItem::Style(original.id);
+        assert_eq!(app.item_file_name(item).unwrap(), "Atlas.bardo-item");
+        let file = app.item_file(item).unwrap();
+
+        // Text and nothing else: no id, no owner, no project's name.
+        let json: serde_json::Value = serde_json::from_str(&file).unwrap();
+        assert_eq!(json["format"], "bardo-item");
+        assert_eq!(json["kind"], "style");
+        assert_eq!(json["version"], 2);
+        assert_eq!(json["style"]["name"], "Atlas");
+        assert_eq!(json["style"]["render_line"], original.text.render_line());
+        assert_eq!(json["style"]["sections"]["music"], "Sparse piano, slow.");
+        let keys: Vec<&str> = json["style"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(keys, ["name", "render_line", "sections"]);
+        assert!(!file.contains(&original.id.to_string()));
+        assert!(!file.contains("Space"));
+
+        let opened = app.open_item_text(&file, Some(sea), false).unwrap();
+        let copy = app.own_learned_style(style_of(opened)).unwrap();
+        assert_eq!(copy.owner_project, Some(sea));
+        assert_eq!(copy.text, original.text);
+        assert_eq!(
+            app.item_sharing(opened).unwrap().sharing,
+            Default::default()
+        );
+        // Opened again, into the global library and beside itself.
+        let global = app.open_item_text(&file, None, false).unwrap();
+        assert!(app.own_learned_style(style_of(global)).unwrap().is_global());
+        let again = app.open_item_text(&file, Some(sea), false).unwrap();
+        assert_eq!(
+            app.own_learned_style(style_of(again)).unwrap().name(),
+            "Atlas (imported)"
+        );
+    }
+
+    #[test]
+    fn a_style_file_is_refused_by_the_version_check_of_a_bardo_that_does_not_know_it() {
+        let app = start();
+        let style = app.create_learned_style(None, draft("Atlas")).unwrap();
+        let file = app.item_file(LibraryItem::Style(style.id)).unwrap();
+        // The kinds every released Bardo reads stay at version 1; a style
+        // is written one above it, so a Bardo from before styles says the
+        // file is newer than it reads and to update.
+        assert!(file.contains("\"version\": 2"));
+        assert_eq!(crate::item_file::VERSION, 2);
+        let template = app
+            .item_file(Bardo::template_item(
+                None,
+                bardo_domain::TemplateKind::Script,
+            ))
+            .unwrap();
+        assert!(template.contains("\"version\": 1"));
+        // This build does the same with a file from a later one.
+        let newer = file.replace("\"version\": 2", "\"version\": 3");
+        match app.open_item_text(&newer, None, false) {
+            Err(SharingError::File(error)) => {
+                assert_eq!(error, ItemFileError::NewerVersion(3));
+                assert_eq!(error.message(), Text::SharingNewerItemFile);
+            }
+            other => panic!("{other:?}"),
+        }
+        // A style in a file that claims the older version is no item file.
+        let older = file.replace("\"version\": 2", "\"version\": 1");
+        assert!(matches!(
+            app.open_item_text(&older, None, false),
+            Err(SharingError::File(ItemFileError::Invalid))
+        ));
+    }
+
+    #[test]
+    fn an_edited_style_file_is_held_to_the_name_floor() {
+        let app = start();
+        let style = app.create_learned_style(None, draft("Atlas")).unwrap();
+        let file = app.item_file(LibraryItem::Style(style.id)).unwrap();
+        for edited in [
+            file.replace("Sparse piano, slow.", "A Disney ballad."),
+            file.replace("Soft gouache shapes", "Watercolor painting: soft shapes"),
+            file.replace("\"Atlas\"", "\"\""),
+        ] {
+            assert!(matches!(
+                app.open_item_text(&edited, None, false),
+                Err(SharingError::File(ItemFileError::Invalid))
+            ));
+        }
+        assert_eq!(app.learned_styles(None).unwrap().len(), 1);
+        // A style file on another kind's screen is another kind of item.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("atlas.bardo-item");
+        app.save_item_file(LibraryItem::Style(style.id), &path)
+            .unwrap();
+        assert!(matches!(
+            app.open_item_file_as(&path, LibraryKind::Narrator, None, false),
+            Err(SharingError::WrongKind)
+        ));
+        app.open_item_file_as(&path, LibraryKind::Style, None, false)
+            .unwrap();
+    }
+}

@@ -23,6 +23,7 @@ mod files;
 mod folders;
 mod installers;
 mod job;
+mod learned_style;
 mod localization;
 mod media;
 mod migrations;

@@ -32,6 +32,7 @@ mod guide_site;
 pub mod i18n;
 mod item_file;
 mod jobs;
+mod learned_styles;
 mod library;
 mod localization;
 pub mod logging;
@@ -185,6 +186,7 @@ pub use guide_site::{SiteFile, SiteOptions, guide_site};
 pub use i18n::{Catalog, Text};
 pub use item_file::ItemFileError;
 pub use jobs::{JobActionError, JobContext, JobGroups, JobHandler, JobSettings, TestJob};
+pub use learned_styles::{LearnedStyleError, LearnedStyleUse};
 pub use library::{LibraryUse, usable_in};
 pub use localization::{
     LocalizationError, MadeVersion, VersionBlock, VersionScenes, VersionSource, VersionTarget,
@@ -409,6 +411,8 @@ pub struct Repositories {
     /// What projects share of their library items, and the linked copies
     /// that follow them (#340).
     pub sharing: Arc<dyn bardo_domain::SharingRepository>,
+    /// The learned styles (#382).
+    pub styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
     /// The world's picture files. Shared with the job queue.
     pub world_files: Arc<dyn bardo_domain::WorldFiles>,
     /// Project packages written, read and brought in (#342). Shared with
@@ -542,6 +546,7 @@ impl Repositories {
             trash: Arc::new(bardo_storage::MemoryTrash::default()),
             world: Arc::clone(&db) as _,
             sharing: Arc::clone(&db) as _,
+            styles: Arc::clone(&db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&db))),
             world_files: Arc::new(bardo_storage::MemoryWorldFiles::default()),
             project_keys: Arc::clone(&db) as _,
@@ -731,6 +736,8 @@ pub struct Bardo {
     templates: Arc<dyn TemplateRepository>,
     scripts: Arc<dyn ScriptRepository>,
     personas: Arc<dyn PersonaRepository>,
+    /// The learned styles (#382).
+    styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
     products: Arc<dyn ProductRepository>,
     ads: Arc<dyn AdRepository>,
     end_cards: Arc<dyn bardo_domain::EndCardRepository>,
@@ -864,6 +871,7 @@ impl Bardo {
             templates,
             scripts,
             personas,
+            styles,
             products,
             ads,
             end_cards,
@@ -1394,6 +1402,7 @@ impl Bardo {
             templates,
             scripts,
             personas,
+            styles,
             products,
             ads,
             end_cards,
@@ -3969,6 +3978,7 @@ mod tests {
             trash: Arc::new(bardo_storage::MemoryTrash::default()),
             world: Arc::clone(&db) as _,
             sharing: Arc::clone(&db) as _,
+            styles: Arc::clone(&db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&db))),
             world_files: Arc::new(bardo_storage::MemoryWorldFiles::default()),
             places: crate::test_places(),

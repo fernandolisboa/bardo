@@ -386,3 +386,32 @@ fn a_videos_files_with_no_account_and_its_render_settings_come_along() {
     // The first video keeps its own.
     assert_eq!(app.renders(video.id).unwrap()[0].account, file.id);
 }
+
+#[test]
+fn a_projects_learned_styles_come_along_as_they_are() {
+    let dir = tempfile::tempdir().unwrap();
+    let from = on_disk(&dir.path().join("a"));
+    let (bakery, _) = filled(&from, "Bakery");
+    let mut draft = bardo_domain::LearnedStyleDraft {
+        name: "Warm kitchen".into(),
+        render_line: "Soft gouache shapes on warm paper.".into(),
+        ..Default::default()
+    };
+    *draft.section_mut(bardo_domain::StyleSection::Pacing) = "Four second scenes.".into();
+    let own = from
+        .create_learned_style(Some(bakery.id), draft.clone())
+        .unwrap();
+    // A global style nothing uses stays where it is.
+    draft.name = "Everyone's".into();
+    from.create_learned_style(None, draft).unwrap();
+    let package = dir.path().join("bakery.bardo-project");
+    exported(&from, bakery.id, &package);
+
+    let to = on_disk(&dir.path().join("b"));
+    let id = imported(&to, &package);
+    let styles = to.learned_styles(Some(id)).unwrap();
+    assert_eq!(styles.len(), 1);
+    assert_eq!(styles[0].owner_project, Some(id));
+    assert_eq!(styles[0].text, own.text);
+    assert_ne!(styles[0].id, own.id);
+}

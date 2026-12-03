@@ -10,8 +10,14 @@
 //! person, nor a look from a channel's notes, which belongs to that
 //! channel). It never carries keys, ids, research or uses.
 //!
+//! A learned style (#382) is its name, render line and sections: text,
+//! and nothing about how it was learned.
+//!
 //! The format is versioned: a reader refuses newer versions with a message
-//! to update Bardo. A `.bardo-persona` package (ADR-0005) still opens.
+//! to update Bardo. A file is written at the oldest version that knows its
+//! kind, so the kinds of version 1 still open in every Bardo, and a
+//! learned style (version 2) is refused by a Bardo from before styles. A
+//! `.bardo-persona` package (ADR-0005) still opens.
 //!
 //! ```json
 //! { "format": "bardo-item", "version": 1, "kind": "template",
@@ -23,10 +29,10 @@ use std::path::Path;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    LibraryItem, LibraryKind, Look, PictureOrigin, PictureProvenance, ProductDraft, ProductImage,
-    ProductImageKind, ProductKind, ProductLogo, ProductOwnership, ProductPicture, ProjectId,
-    Provider, ReferencePicture, ReferencePictureId, TemplateBody, TemplateKind, WorldItemDraft,
-    WorldKind,
+    LearnedStyleDraft, LearnedStyleText, LibraryItem, LibraryKind, Look, PictureOrigin,
+    PictureProvenance, ProductDraft, ProductImage, ProductImageKind, ProductKind, ProductLogo,
+    ProductOwnership, ProductPicture, ProjectId, Provider, ReferencePicture, ReferencePictureId,
+    StyleSection, TemplateBody, TemplateKind, WorldItemDraft, WorldKind,
 };
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
@@ -37,7 +43,14 @@ use crate::{Bardo, SharingError, Text};
 pub const FORMAT: &str = "bardo-item";
 
 /// The newest version this build writes and reads.
-pub const VERSION: u64 = 1;
+pub const VERSION: u64 = 2;
+
+/// The version a learned style came with.
+const STYLES_VERSION: u64 = 2;
+
+/// The version files of the older kinds are still written as, so an
+/// older Bardo keeps opening them; a newer one of those is refused.
+const OLDER_KINDS_VERSION: u64 = 1;
 
 /// The file extension the save and open dialogs suggest.
 pub const EXTENSION: &str = "bardo-item";
@@ -97,6 +110,7 @@ pub(crate) fn holds(text: &str, kind: LibraryKind) -> bool {
         LibraryKind::Narrator => "narrator",
         LibraryKind::Product => "product",
         LibraryKind::World(_) => "world",
+        LibraryKind::Style => "style",
         LibraryKind::Template => "template",
     }
 }
@@ -114,6 +128,35 @@ struct Envelope {
     world: Option<WorldV1>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     template: Option<TemplateV1>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    style: Option<StyleV2>,
+}
+
+/// A learned style's text. Sections are named by their codes; one a file
+/// leaves out is empty.
+#[derive(Serialize, Deserialize)]
+struct StyleV2 {
+    name: String,
+    #[serde(default)]
+    render_line: String,
+    #[serde(default)]
+    sections: StyleSectionsV2,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+struct StyleSectionsV2 {
+    #[serde(default)]
+    visual: String,
+    #[serde(default)]
+    pacing: String,
+    #[serde(default)]
+    script: String,
+    #[serde(default)]
+    music: String,
+    #[serde(default)]
+    narration: String,
+    #[serde(default)]
+    themes: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -184,12 +227,17 @@ fn decode_bytes(text: &str) -> Result<Vec<u8>, ItemFileError> {
 fn envelope(kind: &str) -> Envelope {
     Envelope {
         format: FORMAT.to_owned(),
-        version: VERSION,
+        version: if kind == "style" {
+            STYLES_VERSION
+        } else {
+            OLDER_KINDS_VERSION
+        },
         kind: kind.to_owned(),
         narrator: None,
         product: None,
         world: None,
         template: None,
+        style: None,
     }
 }
 
@@ -275,6 +323,27 @@ pub(crate) fn write(app: &Bardo, item: LibraryItem) -> Result<String, SharingErr
                 ..envelope("world")
             }
         }
+        LibraryItem::Style(id) => {
+            let found = app
+                .own_learned_style(id)
+                .map_err(|_| SharingError::NotFound)?;
+            let section = |section| found.text.section(section).to_owned();
+            Envelope {
+                style: Some(StyleV2 {
+                    name: found.name().to_owned(),
+                    render_line: found.text.render_line().to_owned(),
+                    sections: StyleSectionsV2 {
+                        visual: section(StyleSection::Visual),
+                        pacing: section(StyleSection::Pacing),
+                        script: section(StyleSection::Script),
+                        music: section(StyleSection::Music),
+                        narration: section(StyleSection::Narration),
+                        themes: section(StyleSection::Themes),
+                    },
+                }),
+                ..envelope("style")
+            }
+        }
         LibraryItem::Template { project, kind } => {
             let version = app
                 .template_in_use(kind, project)
@@ -344,6 +413,9 @@ pub(crate) fn open(
     }
     let envelope: Envelope =
         serde_json::from_str(text).map_err(|_| ItemFileError::NotAnItemFile)?;
+    if envelope.kind != "style" && header.version > OLDER_KINDS_VERSION {
+        return Err(ItemFileError::NewerVersion(header.version).into());
+    }
     match envelope.kind.as_str() {
         "narrator" => {
             let package = envelope.narrator.ok_or(ItemFileError::NotAnItemFile)?;
@@ -366,8 +438,63 @@ pub(crate) fn open(
             into,
             confirmed,
         ),
+        // A file that says it is older than styles holds none.
+        "style" if header.version < STYLES_VERSION => Err(ItemFileError::Invalid.into()),
+        "style" => open_style(
+            app,
+            envelope.style.ok_or(ItemFileError::NotAnItemFile)?,
+            into,
+        ),
         _ => Err(ItemFileError::NotAnItemFile.into()),
     }
+}
+
+/// A style from a file is held to what a typed one is: a name of the name
+/// floor in any section, or a render line that begins as a catalog style
+/// does, makes the file invalid.
+fn open_style(
+    app: &Bardo,
+    style: StyleV2,
+    into: Option<ProjectId>,
+) -> Result<LibraryItem, SharingError> {
+    let sections = style.sections;
+    let mut draft = LearnedStyleDraft {
+        name: style.name,
+        render_line: style.render_line,
+        ..LearnedStyleDraft::default()
+    };
+    for (section, text) in [
+        (StyleSection::Visual, sections.visual),
+        (StyleSection::Pacing, sections.pacing),
+        (StyleSection::Script, sections.script),
+        (StyleSection::Music, sections.music),
+        (StyleSection::Narration, sections.narration),
+        (StyleSection::Themes, sections.themes),
+    ] {
+        *draft.section_mut(section) = text;
+    }
+    let text = LearnedStyleText::validate(draft.clone()).map_err(|_| ItemFileError::Invalid)?;
+    let taken = app
+        .learned_styles(into)
+        .map_err(|_| SharingError::NotFound)?;
+    draft.name = free_name(
+        app,
+        text.name(),
+        LearnedStyleText::MAX_NAME_CHARS,
+        |candidate| {
+            taken
+                .iter()
+                .any(|other| other.owner_project == into && other.text.same_name(candidate))
+        },
+    );
+    let created = app
+        .create_learned_style(into, draft)
+        .map_err(|error| match error {
+            crate::LearnedStyleError::Repository(error) => SharingError::Repository(error),
+            crate::LearnedStyleError::ProjectNotFound => SharingError::ProjectNotFound,
+            _ => ItemFileError::Invalid.into(),
+        })?;
+    Ok(LibraryItem::Style(created.id))
 }
 
 fn open_narrator(

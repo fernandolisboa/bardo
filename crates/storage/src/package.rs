@@ -82,10 +82,16 @@ const LEFT_OUT: [&str; 15] = [
 
 /// The library's items: owned by a project or global, carried when the
 /// project uses a global one.
-const LIBRARY: [&str; 4] = ["persona", "product", "character", "template_version"];
+const LIBRARY: [&str; 5] = [
+    "persona",
+    "product",
+    "character",
+    "learned_style",
+    "template_version",
+];
 
 /// Library items whose names are unique per owner.
-const NAMED: [&str; 3] = ["persona", "product", "character"];
+const NAMED: [&str; 4] = ["persona", "product", "character", "learned_style"];
 
 fn database_error(error: impl std::fmt::Display) -> PackageError {
     PackageError::Database(error.to_string())

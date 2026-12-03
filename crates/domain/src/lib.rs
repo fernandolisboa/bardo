@@ -72,6 +72,7 @@ mod framing;
 mod generation;
 mod image;
 mod job;
+mod learned_style;
 mod localization;
 mod loose;
 mod market;
@@ -267,6 +268,10 @@ pub use job::{
     InconsistentJob, InvalidJobTransition, Job, JobFailure, JobFailureKind, JobId, JobKind,
     JobRecord, JobRepository, JobState, Progress, RetryPolicy, UnknownJobFailureKind,
     UnknownJobKind, UnknownJobState,
+};
+pub use learned_style::{
+    LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleRepository, LearnedStyleText,
+    NAME_FLOOR, StyleField, StyleFieldError, StyleProblem, StyleSection, floor_name_in,
 };
 pub use localization::{
     Adaptation, AdaptationError, CarriedAudio, CarriedCut, Gap, Localization,

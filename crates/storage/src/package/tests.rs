@@ -1027,3 +1027,83 @@ fn a_packages_triggers_never_fire_here() {
     assert!(!folder.contains(".."), "{folder}");
     assert!(!source.dir.path().join("Escaped").exists());
 }
+
+fn style(db: &Database, owner: ProfileId, name: &str, project: Option<ProjectId>) -> String {
+    let id = Uuid::new_v4().to_string();
+    sql(
+        db,
+        "INSERT INTO learned_style (id, profile_id, owner_project_id, name, render_line, visual,
+                                    pacing, themes, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, 'Soft gouache on warm paper.', 'Close on hands.',
+                 'Four second scenes.', 'Small inventions.', 5, 6)",
+        &[
+            &id,
+            &owner.to_string(),
+            &project.map(|p| p.to_string()),
+            &name,
+        ],
+    );
+    id
+}
+
+#[test]
+fn a_projects_learned_styles_travel_as_they_are_and_no_one_elses() {
+    let source = source();
+    let own = style(
+        &source.db,
+        source.owner,
+        "Atlas",
+        Some(source.seeded.project),
+    );
+    style(&source.db, source.owner, "Everyone's", None);
+    style(
+        &source.db,
+        source.owner,
+        "Garage's",
+        Some(source.other.project),
+    );
+    let (package, _) = source.export();
+    let records = records_of(&package, &source.folder("records.db"));
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM learned_style"), 1);
+    assert_eq!(
+        one(
+            &records,
+            "SELECT COUNT(*) FROM learned_style WHERE name = 'Atlas'"
+        ),
+        1
+    );
+    drop(records);
+
+    let (db, imported) = import_into_clean(&source, package);
+    let project = imported.unwrap().project;
+    let row: (String, String, String, String, String, String, i64) = db
+        .conn()
+        .query_row(
+            "SELECT id, owner_project_id, name, render_line, visual || '|' || pacing || '|'
+                 || script || '|' || music || '|' || narration || '|' || themes,
+                 suggested_settings, created_at
+             FROM learned_style",
+            [],
+            |row| {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                    row.get(6)?,
+                ))
+            },
+        )
+        .unwrap();
+    assert_ne!(row.0, own, "under a new id");
+    assert_eq!(row.1, project.to_string());
+    assert_eq!(row.2, "Atlas");
+    assert_eq!(row.3, "Soft gouache on warm paper.");
+    assert_eq!(
+        row.4,
+        "Close on hands.|Four second scenes.||||Small inventions."
+    );
+    assert_eq!((row.5.as_str(), row.6), ("", 5));
+}

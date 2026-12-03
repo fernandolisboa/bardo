@@ -2243,6 +2243,7 @@ mod tests {
             products: Arc::clone(db) as _,
             world: Arc::clone(db) as _,
             sharing: Arc::clone(db) as _,
+            styles: Arc::clone(db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(db))),
             world_files: Arc::new(bardo_storage::MemoryWorldFiles::default()),
             ads: Arc::clone(db) as _,

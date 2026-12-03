@@ -88,6 +88,10 @@ As palavras que o Bardo usa, em termos simples.
 
 **Estilo visual**: como as imagens de um vídeo são desenhadas (fotorrealista, anime, mangá, aquarela, massinha e assim por diante), escolhido por canal e trocável por projeto. O Bardo o acrescenta a cada imagem de cena, retrato e fundo de miniatura ([Estilo visual](channels.md#style)).
 
+**Estilo aprendido**: um jeito de fazer vídeos escrito em texto, em seis seções (Visual, Ritmo, Roteiro, Música, Narração, Temas) e uma linha de renderização. Descreve técnica e não cita estúdio, marca nem artista ([Estilos](styles.md)).
+
+**Linha de renderização**: a parte de um estilo aprendido que um modelo de desenho lê: um parágrafo em inglês sobre meio, traço, luz, textura e paleta ([A linha de renderização](styles.md#render-line)).
+
 **Cena**: um trecho da narração com uma imagem e, se quiser, um clipe.
 
 **Clipe**: um vídeo curto que um modelo de vídeo faz a partir da imagem de uma cena. Opcional.
