@@ -1,0 +1,37 @@
+# ADR-0055: A dossier's entries are marked, sourced and reviewed, and the script is checked against them
+
+- Status: Accepted
+- Date: 2026-12-03
+- Issue: #433
+- Spec: `docs/spec/dossier.md`
+- Builds on: web research behind a port and reviewed before use (ADR-0037), paid calls sent once (ADR-0030), a stopped job gives up its request (ADR-0034), text jobs at work on the same thing (ADR-0036), the claims check of ad scripts (#276), learned styles' sections added to prompts (ADR-0052), the visual name floor (ADR-0032)
+
+## Context
+
+A narrated video's script is written from a theme's title and angle and from what the model remembers. For a real topic (a game franchise's history, a space mission, a biography) that gives confident sentences with no source, legends told as history and dates that drift. For fiction it gives a story with no fixed people, places or order. A video needs a thorough research of its topic first: real facts for real subjects, invented ones for fiction, legends where a true story has them, and a review of everything before it is used.
+
+ADR-0037 already answers how Bardo reads the web for a product: a port, Claude's server-side search and fetch, fixed limits per research that hold across one pause, a ceiling shown first, a second call with no tools that writes in a schema, and everything a model wrote waiting for the user. A topic needs more reading than a product page, and its statements are of three kinds that must not be mixed up.
+
+## Decision
+
+1. **A dossier per video project, optional.** It is a stage before Script. A video with no dossier shows the stage as optional, which counts as done for where a video opens, and sends exactly what it sends today. Ad projects have none: they have their product's research and sheet.
+2. **Every entry has a mark: fact, myth or fiction.** A video chooses which marks it uses, at least one, any combination. The mark travels with the entry into every prompt, under a fixed line that says how to use it: state as fact; tell as a legend or claim, never as fact; invented for this story. A video that uses facts and fiction together is dramatized, and every post of it says so.
+3. **Depth is a number of passes, each one an ADR-0037 research.** Quick is 1 pass, Full 3, Exhaustive 6. A pass keeps ADR-0037's limits, its single pause taken up and its ceiling, unchanged, and its prompt holds only the topic and one focus: never an earlier pass's notes or the addresses it read, since an address in a prompt is one the provider may fetch. The first pass takes the user's instruction, else the overview; later passes take the overview if needed, then the legends when myths are on, then the dossier's open questions in order. So no request of a pass is larger than one ADR-0037 already sends, and every pass costs about the same. The default depth is a profile setting, overridden per channel and per run.
+4. **Questions come from a call with no tools.** After the first pass, a planning call with no tools reads its notes as quoted material and answers in a fixed schema: up to five questions of 200 characters and up to 12 media terms. Questions written from pages can only steer what a later pass searches for, and a pass has only search and fetch. The user sees, edits and reorders them on the dossier.
+5. **Notes are kept per pass; the entries are written once per run.** Each pass's notes, the planning answer and the writing answer go into the job's checkpoint as they arrive. The writing call has no tools, reads the run's notes as quoted material and answers in a fixed schema. A step whose result the job holds is never paid again; a call lost on its way follows ADR-0030 (recorded at its usual size, sent again only when the user retries), and a run taken up again is checked against the budget for the steps it does not hold.
+6. **The ceiling is the sum of its parts at their largest**: every pass at ADR-0037's ceiling, then the planning and the writing with every pass's notes at the most a pass can write and all the room to write. As in ADR-0037, a PDF fetched against the instructions is outside it.
+7. **Bardo decides what a source is worth.** Every entry from an answer starts *suggested*. A fact or a myth must name a page its run read, or it is dropped; fiction keeps no source. An entry the dossier already holds, in any state, is not added again; a rejected entry stays rejected and keeps a later run from bringing it back. Entries the user types start confirmed. A fact or myth holding a digit asks to be checked against its source and is skipped by *Confirm all*.
+8. **Only confirmed entries reach a prompt**, through `{{dossier}}` in the Script and Image prompt templates, or added after the prompt under a fixed heading when the template does not place it.
+9. **The dossier is one piece of work** (`Work::Dossier`, ADR-0036), shared by the research and the story bible: no run of either starts beside another, and entries are not edited while one is queued, running, or cancelled and still stopping. Research again adds and never overwrites, with an optional instruction as its first focus.
+10. **The script is checked against the entries, and the check locks nothing.** A call with no tools ties each statement about the world to the confirmed entry that backs it and says how the sentence frames it (as true, as a claim, as story). Bardo marks the unbacked statements and the myths framed as true, and leaves statements backed by fiction alone when the video uses fiction. The check follows the claims check's rules for which texts it reads and when it is out of date; one started by itself is part of the script job's estimate.
+11. **Fiction is written without tools.** The story bible is one text call from the topic, the channel and the confirmed facts and myths; its entries are fiction and wait like any other. Fiction people and places can be saved to the World; real people never are.
+12. **Real people are shown by role, never by name or likeness.** A person marked fact or myth is a real person. From the first slice that sends `{{dossier}}`, every prompt to a model that draws or animates (images, motion, portraits, thumbnail backgrounds, scene chat edits, bridges and follow-on clips) is checked against the dossier's real people's names, and one that holds a name is not sent until the name is gone.
+
+## Consequences
+
+- A Full run's ceiling is about three times a product research's (about US$ 7.50 at November 2026 prices) while a real run is expected at US$ 2 to 3; Exhaustive shows about US$ 15. The usual cost shown beside the ceiling corrects the guess as runs are recorded. Exhaustive is a deliberate, priced choice.
+- Passes do not know what earlier ones read, so a page can be read twice in a run. The real-key check measures how often; the limits hold either way.
+- A model can still write a wrong fact with a real source, or call a fact a myth. That is what the review and the source one click away are for; nothing reaches a script unconfirmed.
+- Pages can hold text aimed at a model. As in ADR-0037, the research has only search and fetch, the planning, the writing and the check have no tools, and their answers are read only in their schema. A question bent by a page can only send a later pass to search for something else.
+- The name check covers the people a dossier names, not every real person; the rest is the user's review, as everywhere in Bardo.
+- Showing real people generically costs some likeness in reconstructions. Found pictures under an open licence are the way to show the real person (ADR-0056).
