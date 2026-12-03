@@ -2122,7 +2122,7 @@ mod tests {
         assert_eq!(of(&placed), of(&carried));
         // A scene of the version drawn again still follows its place.
         assert_eq!(
-            placed.reference_shots(2, bardo_domain::StyleChoice::FromNotes),
+            placed.reference_shots(2, bardo_domain::VideoLook::from_notes()),
             [
                 (0, bardo_domain::OtherShot::SamePlace),
                 (1, bardo_domain::OtherShot::Before)
@@ -2176,6 +2176,58 @@ mod tests {
     }
 
     #[test]
+    fn a_version_carries_its_sources_learned_look() {
+        const LINE: &str = "Soft gouache shapes on warm paper, low contrast.";
+        let h = Harness::new();
+        let app = h.start();
+        let source = h.narrated_project(&app);
+        let owner = app.open_project().unwrap().map(|project| project.id);
+        let style = app
+            .create_learned_style(
+                owner,
+                bardo_domain::LearnedStyleDraft {
+                    name: "Gouache".into(),
+                    render_line: LINE.into(),
+                    ..bardo_domain::LearnedStyleDraft::default()
+                },
+            )
+            .unwrap();
+        app.set_style_for_video(
+            source.id,
+            bardo_domain::VideoStyle::Own(bardo_domain::StyleInUse {
+                style: style.id,
+                switches: bardo_domain::StyleSwitches::of(&[bardo_domain::StyleSection::Visual]),
+            }),
+        )
+        .unwrap();
+        h.answer(crate::scenes::tests::plan_answer());
+        done(
+            &app,
+            app.plan_scenes(source.id, false, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        done(
+            &app,
+            app.generate_scene_images(source.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let channel = english_channel(&app);
+        answer(&h, &ADAPTED);
+        done(
+            &app,
+            app.make_version(source.id, channel.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let version = app.versions(source.id).unwrap().made[0].project.clone();
+        let view = app.scenes(version.id).unwrap();
+        assert_eq!(
+            view.style,
+            bardo_domain::VideoLook::Learned(bardo_domain::LearnedLook::new(LINE).unwrap())
+        );
+        assert!(view.restyled.is_empty(), "its images are in its look");
+    }
+
+    #[test]
     fn a_version_keeps_the_style_its_images_were_drawn_in() {
         let h = Harness::new();
         let app = h.start();
@@ -2208,7 +2260,7 @@ mod tests {
         let version = app.versions(source.id).unwrap().made[0].project.clone();
         assert_eq!(version.style, Some(clay));
         let view = app.scenes(version.id).unwrap();
-        assert_eq!(view.style, clay);
+        assert_eq!(view.style, clay.into());
         assert!(view.restyled.is_empty(), "its images are in its style");
     }
 

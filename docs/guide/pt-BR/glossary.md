@@ -96,6 +96,8 @@ As palavras que o Bardo usa, em termos simples.
 
 **Linha de renderização**: a parte de um estilo aprendido que um modelo de desenho lê: um parágrafo em inglês sobre meio, traço, luz, textura e paleta ([A linha de renderização](styles.md#render-line)).
 
+**Visual aprendido**: o visual de um vídeo cujo estilo em uso tem o Visual ligado: o Bardo acrescenta a linha de renderização a cada imagem, e uma imagem está no visual quando o prompt dela contém exatamente essa linha, então outra linha é outro visual ([O visual aprendido](styles.md#learned-look)).
+
 **Texto pendente**: texto que o Bardo escreveu para um campo de um estilo aprendido a partir dos vídeos de referência, ou que chegou em um arquivo de item, esperando abaixo do campo você aceitar ou descartar. Não entra em nenhum prompt ([Texto pendente](styles.md#pending)).
 
 **Nomes mantidos de fora**: a lista de um estilo aprendido com os nomes que os vídeos de referência citaram. Um texto que contenha um deles é recusado, a não ser numa seção onde você o permitiu ([Os nomes ficam de fora](styles.md#names)).

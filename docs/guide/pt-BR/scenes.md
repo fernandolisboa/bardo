@@ -159,7 +159,7 @@ Um plano guarda no máximo oito lugares, os que têm mais cenas; uma cena em qua
 <a id="style"></a>
 ## Um estilo para o vídeo inteiro
 
-O [estilo visual](projects.md#style) do vídeo é acrescentado pelo Bardo a cada imagem de cena e a cada retrato, sempre com as mesmas palavras, depois das pessoas e do lugar da cena. Com **Pelas notas do canal**, nada é acrescentado e o visual é o que os prompts das cenas disserem.
+O [estilo visual](projects.md#style) do vídeo é acrescentado pelo Bardo a cada imagem de cena e a cada retrato, sempre com as mesmas palavras, depois das pessoas e do lugar da cena. Com **Pelas notas do canal**, nada é acrescentado e o visual é o que os prompts das cenas disserem. Um estilo aprendido com o Visual ligado acrescenta a sua linha de renderização em vez disso: o [visual aprendido](styles.md#learned-look) dele funciona do mesmo jeito, e uma linha de renderização alterada conta aqui como outro estilo.
 
 Trocar o estilo, no projeto ou no canal, deixa as imagens como estão. A etapa passa a mostrar **Cenas em outro estilo** com a quantidade:
 

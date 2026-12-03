@@ -506,7 +506,7 @@ fn options_text(
 /// Whether scene `index`'s image is a reference shot for other scenes of
 /// its place (#258): another scene's image request takes it as the place
 /// or as what it continues from.
-fn is_reference_shot(plan: &ScenePlan, index: usize, style: bardo_domain::StyleChoice) -> bool {
+fn is_reference_shot(plan: &ScenePlan, index: usize, style: &bardo_domain::VideoLook) -> bool {
     (0..plan.scenes().len())
         .filter(|&other| other != index)
         .any(|other| {
@@ -934,7 +934,7 @@ impl Bardo {
         plan: &ScenePlan,
         index: usize,
     ) -> Result<PlannedCall, SceneChatError> {
-        let style = self.video_style(project)?;
+        let style = &self.video_look(project)?;
         let look = self.world_book.look_of(project, style);
         let first = plan.missing_portraits(&[index], style).len()
             + self.world_book.missing_pictures(plan, &[index], &look);
@@ -1077,7 +1077,7 @@ impl Bardo {
                 ))
             }
         };
-        let style = self.video_style(project)?;
+        let style = &self.video_look(project)?;
         let reference = is_reference_shot(plan, index, style);
         let scene_shows_product = plan
             .scene(index)

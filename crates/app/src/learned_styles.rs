@@ -44,6 +44,11 @@ pub enum LearnedStyleError {
     /// The field has no pending text any more (#385).
     #[error("no pending text")]
     PendingGone,
+    /// A changed render line makes the images drawn in the style's learned
+    /// look another look (#387): saving it needs the user to have seen
+    /// how many. Nothing was saved.
+    #[error("the look is in use: {0:?}")]
+    LookInUse(crate::LookUse),
     /// The name cannot be allowed: off the style's list, or of the floor.
     #[error(transparent)]
     NameNotAllowed(NameNotAllowed),
@@ -72,6 +77,7 @@ impl LearnedStyleError {
             LearnedStyleError::Learning => Text::ReferenceVideoBusy,
             LearnedStyleError::InUse(_) => Text::LearnedStyleInUse,
             LearnedStyleError::PendingGone => Text::PendingTextGone,
+            LearnedStyleError::LookInUse(_) => Text::LearnedLookChanges,
             LearnedStyleError::NameNotAllowed(NameNotAllowed::Floor) => {
                 Text::StyleNameFloorNotAllowed
             }
@@ -219,11 +225,15 @@ impl Bardo {
     }
 
     /// Saves the style's name and text, checked as a new style's and
-    /// against the style's list of names. A linked copy is read-only.
+    /// against the style's list of names. A linked copy is read-only. A
+    /// changed render line whose look has images needs `confirmed` (the
+    /// user saw how many, #387): otherwise nothing is saved and the error
+    /// carries the count.
     pub fn edit_learned_style(
         &self,
         id: LearnedStyleId,
         draft: LearnedStyleDraft,
+        confirmed: bool,
     ) -> Result<LearnedStyle, LearnedStyleError> {
         let mut style = self.own_learned_style(id)?;
         if self.is_linked_copy(LibraryItem::Style(id)) {
@@ -239,6 +249,7 @@ impl Bardo {
         if text == style.text {
             return Ok(style);
         }
+        self.line_change_seen(&style, text.render_line(), confirmed)?;
         style.text = text;
         style.updated_at = SystemTime::now();
         self.styles.save_style(&style)?;
@@ -323,6 +334,30 @@ impl Bardo {
         Ok(())
     }
 
+    /// Refuses a change of `style`'s render line to `line` the user has not
+    /// seen: one that leaves images of its look in another look.
+    fn line_change_seen(
+        &self,
+        style: &LearnedStyle,
+        line: &str,
+        confirmed: bool,
+    ) -> Result<(), LearnedStyleError> {
+        let Some(look) = bardo_domain::LearnedLook::new(style.text.render_line()) else {
+            return Ok(());
+        };
+        if confirmed || bardo_domain::LearnedLook::new(line).as_ref() == Some(&look) {
+            return Ok(());
+        }
+        let used = self.look_use(style.id, &look)?;
+        // Pictures kept for the line matter only to a style something
+        // uses: another style with the same line keeps them.
+        let pictures_matter = used.pictures > 0 && !self.learned_style_uses(style.id)?.is_empty();
+        if used.videos == 0 && !pictures_matter {
+            return Ok(());
+        }
+        Err(LearnedStyleError::LookInUse(used))
+    }
+
     /// Makes an independent copy of a global style, owned by `project`,
     /// as `name` (`None`: the original's). A name the project has is
     /// refused with a suggestion.
@@ -387,11 +422,15 @@ impl Bardo {
     /// of the style's list not allowed in the field, or passes the
     /// field's limit, is refused and nothing changes. The other fields
     /// are left as they are saved.
+    ///
+    /// An accepted render line that changes the line is held as an edited
+    /// one is: it needs `confirmed` while the look has images.
     pub fn accept_pending_text(
         &self,
         id: LearnedStyleId,
         field: StyleField,
         text: &str,
+        confirmed: bool,
     ) -> Result<LearnedStyle, LearnedStyleError> {
         let mut style = self.style_to_review(id)?;
         if !self
@@ -415,7 +454,10 @@ impl Bardo {
         let mut draft = LearnedStyleDraft::from(&style.text);
         match field {
             StyleField::Name => return Err(LearnedStyleError::PendingGone),
-            StyleField::RenderLine => draft.render_line = text,
+            StyleField::RenderLine => {
+                self.line_change_seen(&style, &text, confirmed)?;
+                draft.render_line = text;
+            }
             StyleField::Section(section) => *draft.section_mut(section) = text,
         }
         style.text = LearnedStyleText::restore(draft);
@@ -609,7 +651,7 @@ mod tests {
         let mut edit = draft("Atlas");
         *edit.section_mut(StyleSection::Themes) = "Like the Simpsons.".into();
         assert!(matches!(
-            app.edit_learned_style(saved.id, edit),
+            app.edit_learned_style(saved.id, edit, false),
             Err(LearnedStyleError::Invalid(_))
         ));
         assert_eq!(app.learned_styles(None).unwrap()[0].text, saved.text);
@@ -633,17 +675,17 @@ mod tests {
             .unwrap();
         let mut edit = draft("Atlas of ideas");
         *edit.section_mut(StyleSection::Pacing) = "One long take.".into();
-        let saved = app.edit_learned_style(style.id, edit).unwrap();
+        let saved = app.edit_learned_style(style.id, edit, false).unwrap();
         assert_eq!(saved.name(), "Atlas of ideas");
         assert_eq!(saved.text.section(StyleSection::Pacing), "One long take.");
         assert!(saved.updated_at >= app.own_learned_style(style.id).unwrap().created_at);
         assert!(matches!(
-            app.edit_learned_style(style.id, draft("other")),
+            app.edit_learned_style(style.id, draft("other"), false),
             Err(LearnedStyleError::NameTaken)
         ));
         // Saving what is there changes nothing.
         let same = app
-            .edit_learned_style(style.id, LearnedStyleDraft::from(&saved.text))
+            .edit_learned_style(style.id, LearnedStyleDraft::from(&saved.text), false)
             .unwrap();
         assert_eq!(same.text, saved.text);
         assert_eq!(
@@ -651,7 +693,7 @@ mod tests {
             app.own_learned_style(style.id).unwrap().updated_at
         );
         assert!(matches!(
-            app.edit_learned_style(LearnedStyleId::new(), draft("Lost")),
+            app.edit_learned_style(LearnedStyleId::new(), draft("Lost"), false),
             Err(LearnedStyleError::NotFound)
         ));
     }
@@ -681,13 +723,13 @@ mod tests {
         let copy = style_of(linked);
         assert!(app.item_sharing(linked).unwrap().sharing.is_linked());
         assert!(matches!(
-            app.edit_learned_style(copy, draft("Mine now")),
+            app.edit_learned_style(copy, draft("Mine now"), false),
             Err(LearnedStyleError::Linked)
         ));
 
         let mut edit = draft("Atlas");
         *edit.section_mut(StyleSection::Script) = "Opens cold, on the result.".into();
-        app.edit_learned_style(original.id, edit).unwrap();
+        app.edit_learned_style(original.id, edit, false).unwrap();
         let followed = app.own_learned_style(copy).unwrap();
         assert_eq!(
             followed.text.section(StyleSection::Script),
@@ -699,7 +741,7 @@ mod tests {
         app.unlink_item(linked).unwrap();
         let mut own = LearnedStyleDraft::from(&followed.text);
         *own.section_mut(StyleSection::Script) = "Opens on a joke.".into();
-        app.edit_learned_style(copy, own).unwrap();
+        app.edit_learned_style(copy, own, false).unwrap();
         assert_eq!(
             app.own_learned_style(original.id)
                 .unwrap()
@@ -828,7 +870,7 @@ mod tests {
         // The copy goes its own way.
         let mut edit = draft("Atlas");
         *edit.section_mut(StyleSection::Music) = "Brass.".into();
-        app.edit_learned_style(global.id, edit).unwrap();
+        app.edit_learned_style(global.id, edit, false).unwrap();
         assert_eq!(
             app.own_learned_style(copy.id)
                 .unwrap()
@@ -1055,6 +1097,7 @@ mod tests {
             style.id,
             themes,
             "Night sky stories, as Night Owl tells them.",
+            false,
         );
         assert!(matches!(refused, Err(LearnedStyleError::Invalid(_))));
         assert_eq!(
@@ -1075,6 +1118,7 @@ mod tests {
                 style.id,
                 themes,
                 "Night sky stories, as Night Owl tells them.",
+                false,
             )
             .unwrap();
         assert_eq!(
@@ -1082,14 +1126,15 @@ mod tests {
             "Night sky stories, as Night Owl tells them."
         );
         assert!(matches!(
-            app.accept_pending_text(style.id, script, "Opens like Night Owl: a question."),
+            app.accept_pending_text(style.id, script, "Opens like Night Owl: a question.", false),
             Err(LearnedStyleError::Invalid(_))
         ));
         assert!(matches!(
             app.accept_pending_text(
                 style.id,
                 StyleField::RenderLine,
-                "Ink and wash, Night Owl blues."
+                "Ink and wash, Night Owl blues.",
+                false
             ),
             Err(LearnedStyleError::Invalid(_))
         ));
@@ -1097,12 +1142,12 @@ mod tests {
         let mut typed = LearnedStyleDraft::from(&accepted.text);
         *typed.section_mut(StyleSection::Music) = "Night Owl's piano.".into();
         assert!(matches!(
-            app.edit_learned_style(style.id, typed),
+            app.edit_learned_style(style.id, typed, false),
             Err(LearnedStyleError::Invalid(_))
         ));
         // Edited before it is accepted, the name is gone and it passes.
         let script_now = app
-            .accept_pending_text(style.id, script, "Opens on a question, then waits.")
+            .accept_pending_text(style.id, script, "Opens on a question, then waits.", false)
             .unwrap();
         assert_eq!(
             script_now.text.section(StyleSection::Script),
@@ -1110,7 +1155,7 @@ mod tests {
         );
         assert_eq!(app.style_pending_text(style.id).unwrap().len(), 1);
         assert!(matches!(
-            app.accept_pending_text(style.id, script, "Again."),
+            app.accept_pending_text(style.id, script, "Again.", false),
             Err(LearnedStyleError::PendingGone)
         ));
 

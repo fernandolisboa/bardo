@@ -1263,8 +1263,8 @@ fn jobs(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Result<()
 /// Two learned styles written by hand: the space channel's project's own
 /// and a global one, so the project's Styles and the global library's
 /// Styles tab each list something of their own. The project's own is the
-/// space channel's default style, every section on, so its videos follow
-/// it (#383).
+/// space channel's default style, every section on but Visual, so its
+/// videos follow it (#383).
 fn styles(
     db: &Database,
     profile: ProfileId,
@@ -1312,7 +1312,10 @@ fn styles(
         channel.id,
         Some(StyleInUse {
             style: documentary.id,
-            switches: StyleSwitches::every_section_of(&documentary.text),
+            // Visual stays off, so the pictures seeded below stay in the
+            // channel's look (#387): the panel shows switching it on.
+            switches: StyleSwitches::every_section_of(&documentary.text)
+                .with(StyleSection::Visual, false),
         }),
     )?;
     style(
@@ -1595,7 +1598,7 @@ fn world(
             id,
             item: captain.id,
             look: Look::of(
-                StyleChoice::FromNotes,
+                bardo_domain::VideoLook::from_notes(),
                 Some(channel.id),
                 channel.details.aesthetic_notes(),
             ),

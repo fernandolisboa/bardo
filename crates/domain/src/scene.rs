@@ -21,7 +21,7 @@ use crate::{
     AspectRatio, BackdropId, ClipModelRef, ComposedShot, Generation, GenerationId, JobFailureKind,
     KindChange, Narration, NarrationId, ProductImageId, ProductPictures, ProfileId,
     RepositoryError, SceneKind, SceneKindError, ShotBackdropDrawing, ShotLook, StretchLimit,
-    StyleChoice, VideoProjectId, WorldItemId, spoken_words,
+    VideoLook, VideoProjectId, WorldItemId, spoken_words,
 };
 
 uuid_id!(
@@ -413,7 +413,7 @@ impl CastMember {
 
     /// The portrait, when it was drawn in `style`: a portrait in another
     /// look would pull the scenes drawn with it back to that look.
-    pub fn portrait_in(&self, style: StyleChoice) -> Option<&SceneImage> {
+    pub fn portrait_in(&self, style: &VideoLook) -> Option<&SceneImage> {
         self.portrait
             .as_ref()
             .filter(|portrait| style.drew(&portrait.generation.prompt))
@@ -423,7 +423,7 @@ impl CastMember {
     /// video's `style`. A style may ask for hard shadows, haze, a set or an
     /// angle, and the portrait is what every scene with the person is
     /// drawn from, so after the style it says again what a portrait keeps.
-    pub fn portrait_prompt(&self, style: StyleChoice) -> String {
+    pub fn portrait_prompt(&self, style: &VideoLook) -> String {
         if self.kind == CastKind::Object {
             // The same words as a world object's picture, so one saved to
             // the world is the picture it would have drawn (#361).
@@ -443,14 +443,15 @@ impl CastMember {
             name = self.name,
             description = self.description.as_str(),
         ));
-        match style {
-            StyleChoice::FromNotes => portrait,
-            StyleChoice::Catalog(_) => format!("{portrait} {PORTRAIT_IN_A_STYLE}"),
+        if style.is_styled() {
+            format!("{portrait} {PORTRAIT_IN_A_STYLE}")
+        } else {
+            portrait
         }
     }
 }
 
-/// What a portrait drawn in a catalog style ends with.
+/// What a portrait drawn in a catalog style or a learned look ends with.
 const PORTRAIT_IN_A_STYLE: &str = "In this portrait the style decides only the medium, the line, \
     the texture and the palette: keep the framing, the neutral expression and the plain, evenly \
     lit background asked for above, with the whole face clearly lit.";
@@ -809,7 +810,7 @@ pub enum OtherShot {
 /// Where a scene happens and which other scenes go with its image
 /// request, in the order of their reference images (after the cast's
 /// portraits).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SceneSetting<'a> {
     /// The scene's place, described in the prompt.
     pub place: Option<&'a Place>,
@@ -817,7 +818,7 @@ pub struct SceneSetting<'a> {
     pub shots: &'a [OtherShot],
     /// The video's visual style (#259), added after the people and the
     /// place.
-    pub style: StyleChoice,
+    pub style: &'a VideoLook,
     /// For a scene of the product in use (#279): the product's photo is
     /// the reference right after the people's, and this is how the
     /// product looks.
@@ -828,6 +829,19 @@ pub struct SceneSetting<'a> {
     /// The world objects the scene shows (#338): those with a picture
     /// sent follow the place's, in this order; the others are described.
     pub objects: &'a [SceneObject<'a>],
+}
+
+impl Default for SceneSetting<'_> {
+    fn default() -> Self {
+        Self {
+            place: None,
+            shots: &[],
+            style: VideoLook::from_notes(),
+            product: None,
+            place_picture: false,
+            objects: &[],
+        }
+    }
 }
 
 /// A world object a scene shows, as its image request tells of it.
@@ -2051,7 +2065,7 @@ impl ScenePlan {
     /// of how it was no longer hold the next ones to it. And only images
     /// drawn in the video's `style` count (#259): one drawn in another
     /// look would pull this scene back to it (see [`ScenePlan::shot_in`]).
-    pub fn reference_shots(&self, index: usize, style: StyleChoice) -> Vec<(usize, OtherShot)> {
+    pub fn reference_shots(&self, index: usize, style: &VideoLook) -> Vec<(usize, OtherShot)> {
         let in_style = |other: usize| self.shot_in(other, style);
         let drawn = |other: usize| other != index && in_style(other).is_some();
         if index >= self.scenes.len() {
@@ -2100,7 +2114,7 @@ impl ScenePlan {
     /// user accepts them. The same goes for an image that shows a person
     /// as an older portrait did, or without one (#269): beside the portrait
     /// it would pull the next image back to the face being replaced.
-    pub fn shot_in(&self, index: usize, style: StyleChoice) -> Option<&SceneImage> {
+    pub fn shot_in(&self, index: usize, style: &VideoLook) -> Option<&SceneImage> {
         // A composed scene shows a product image, never a drawing: whatever
         // drawn image it still holds is no reference for another scene.
         let scene = self
@@ -2175,7 +2189,7 @@ impl ScenePlan {
     /// `scenes` would draw first, each once: the ones with none, and the
     /// ones whose portrait was drawn in another style. One the user chose
     /// to draw from the description alone gets none.
-    pub fn missing_portraits(&self, scenes: &[usize], style: StyleChoice) -> Vec<usize> {
+    pub fn missing_portraits(&self, scenes: &[usize], style: &VideoLook) -> Vec<usize> {
         let mut missing: Vec<usize> = Vec::new();
         for &scene in scenes {
             for member in self.scene_cast(scene) {
@@ -2196,7 +2210,7 @@ impl ScenePlan {
     /// drawn from the description by the user's choice. Returns the scenes
     /// it changed, to save. A scene that has an image goes back to it, and
     /// one without is to draw.
-    pub fn settle_portrait_waits(&mut self, style: StyleChoice) -> Vec<usize> {
+    pub fn settle_portrait_waits(&mut self, style: &VideoLook) -> Vec<usize> {
         let settled: Vec<usize> = (0..self.scenes.len())
             .filter(|&index| {
                 self.scenes[index].failure == Some(JobFailureKind::PortraitMissing)
@@ -2276,7 +2290,7 @@ impl ScenePlan {
     /// the video's: they stay as they are until the user draws them again.
     /// One with a new image in `style` waiting for review is not counted:
     /// it was drawn again already.
-    pub fn in_another_style(&self, style: StyleChoice) -> Vec<usize> {
+    pub fn in_another_style(&self, style: &VideoLook) -> Vec<usize> {
         let drew = |image: &SceneImage| style.drew(&image.generation.prompt);
         self.scenes
             .iter()
@@ -3082,7 +3096,7 @@ mod tests {
         assert!(plan.scenes()[2].cast().is_empty());
         assert_eq!(plan.scenes_with(0), [0, 1]);
         assert_eq!(
-            plan.missing_portraits(&[2, 1, 0], StyleChoice::FromNotes),
+            plan.missing_portraits(&[2, 1, 0], VideoLook::from_notes()),
             [1, 0]
         );
         assert_eq!(
@@ -3166,7 +3180,7 @@ mod tests {
         let replaced = chef.set_portrait(image(&n, "chef-2.png")).unwrap();
         assert_eq!(replaced.file, "chef-1.png");
         assert_eq!(
-            plan.missing_portraits(&[0], StyleChoice::FromNotes),
+            plan.missing_portraits(&[0], VideoLook::from_notes()),
             Vec::<usize>::new()
         );
         assert_eq!(plan.files().collect::<Vec<_>>(), ["chef-2.png"]);
@@ -3181,7 +3195,7 @@ mod tests {
         assert!(chef.is_edited());
         assert_eq!(chef.generated_description().as_str(), "A man, brown skin.");
         assert_eq!(
-            plan.missing_portraits(&[0], StyleChoice::FromNotes),
+            plan.missing_portraits(&[0], VideoLook::from_notes()),
             [0],
             "drawn again next time"
         );
@@ -3269,7 +3283,10 @@ mod tests {
             .unwrap()
             .add_image_drawn_with(image(&n, "scene-0.png"), Some(vec![(0, None)]));
         assert_eq!(plan.with_old_portraits(), [0]);
-        assert_eq!(plan.missing_portraits(&[0, 1], StyleChoice::FromNotes), [0]);
+        assert_eq!(
+            plan.missing_portraits(&[0, 1], VideoLook::from_notes()),
+            [0]
+        );
 
         let chef = plan.cast_mut(0, at).unwrap();
         assert!(chef.set_described_only(true));
@@ -3277,7 +3294,7 @@ mod tests {
         assert!(plan.cast()[0].is_described_only());
         assert!(plan.with_old_portraits().is_empty());
         assert!(
-            plan.missing_portraits(&[0, 1], StyleChoice::FromNotes)
+            plan.missing_portraits(&[0, 1], VideoLook::from_notes())
                 .is_empty(),
             "no portrait is drawn for them"
         );
@@ -3356,7 +3373,7 @@ mod tests {
         let n = narration(STORY, 0);
         let mut plan = chef_plan(&n);
         let at = SystemTime::UNIX_EPOCH;
-        let style = StyleChoice::FromNotes;
+        let style = VideoLook::from_notes();
         plan.cast_mut(0, at)
             .unwrap()
             .set_portrait(image(&n, "chef-1.png"));
@@ -3395,7 +3412,7 @@ mod tests {
         let n = narration(STORY, 0);
         let mut plan = chef_plan(&n);
         let at = SystemTime::UNIX_EPOCH;
-        let style = StyleChoice::FromNotes;
+        let style = VideoLook::from_notes();
         for index in [0, 1] {
             plan.scene_mut(index, at)
                 .unwrap()
@@ -3449,7 +3466,7 @@ mod tests {
         scene.edit_prompt(ScenePrompt::new("An empty kitchen.").unwrap());
         assert!(plan.scene_cast(0).is_empty());
         assert_eq!(
-            plan.missing_portraits(&[0], StyleChoice::FromNotes),
+            plan.missing_portraits(&[0], VideoLook::from_notes()),
             Vec::<usize>::new()
         );
 
@@ -3490,7 +3507,7 @@ mod tests {
         );
         assert!(
             plan.cast()[0]
-                .portrait_prompt(StyleChoice::FromNotes)
+                .portrait_prompt(VideoLook::from_notes())
                 .contains("the chef: A man in his fifties")
         );
     }
@@ -3540,7 +3557,7 @@ mod tests {
         );
         assert_eq!(plan.scene_cast(1), [MAX_CAST + MAX_PROPS - 1]);
         assert_eq!(
-            plan.missing_portraits(&[1], StyleChoice::FromNotes),
+            plan.missing_portraits(&[1], VideoLook::from_notes()),
             [MAX_CAST + MAX_PROPS - 1],
             "an object's picture is drawn like a portrait"
         );
@@ -3621,7 +3638,7 @@ mod tests {
         );
         assert!(prompt.contains("Reference 4: Brass lamp"));
         assert!(!prompt.contains("The people in this scene look like this"));
-        let picture = shown[1].portrait_prompt(StyleChoice::FromNotes);
+        let picture = shown[1].portrait_prompt(VideoLook::from_notes());
         assert!(picture.starts_with("A reference picture of one object of a video, the cup:"));
         assert!(!picture.contains("waist up"));
     }
@@ -3710,11 +3727,11 @@ mod tests {
     /// Gives scene `index` an image drawn from its prompt and its place as
     /// they are now.
     fn draw(plan: &mut ScenePlan, n: &Narration, index: usize) {
-        draw_in(plan, n, index, StyleChoice::FromNotes);
+        draw_in(plan, n, index, VideoLook::from_notes());
     }
 
     /// The same, drawn in `style`.
-    fn draw_in(plan: &mut ScenePlan, n: &Narration, index: usize, style: StyleChoice) {
+    fn draw_in(plan: &mut ScenePlan, n: &Narration, index: usize, style: &VideoLook) {
         let mut image = image(n, &format!("scene-{index}.png"));
         image.generation.prompt = scene_image_prompt(
             plan.scenes()[index].prompt().as_str(),
@@ -3832,7 +3849,7 @@ mod tests {
         let mut plan = storyboard(&n);
         for index in 0..4 {
             assert!(
-                plan.reference_shots(index, StyleChoice::FromNotes)
+                plan.reference_shots(index, VideoLook::from_notes())
                     .is_empty(),
                 "nothing is drawn"
             );
@@ -3840,21 +3857,21 @@ mod tests {
 
         draw(&mut plan, &n, 0);
         assert!(
-            plan.reference_shots(0, StyleChoice::FromNotes).is_empty(),
+            plan.reference_shots(0, VideoLook::from_notes()).is_empty(),
             "never itself"
         );
         assert_eq!(
-            plan.reference_shots(1, StyleChoice::FromNotes),
+            plan.reference_shots(1, VideoLook::from_notes()),
             [(0, OtherShot::Look)],
             "a new place takes only the video's look"
         );
         assert_eq!(
-            plan.reference_shots(2, StyleChoice::FromNotes),
+            plan.reference_shots(2, VideoLook::from_notes()),
             [(0, OtherShot::Look)],
             "and so does a scene with no place"
         );
         assert_eq!(
-            plan.reference_shots(3, StyleChoice::FromNotes),
+            plan.reference_shots(3, VideoLook::from_notes()),
             [(0, OtherShot::SamePlace)],
             "back in the kitchen"
         );
@@ -3870,7 +3887,7 @@ mod tests {
         plan.scenes.insert(2, street);
         draw(&mut plan, &n, 1);
         assert_eq!(
-            plan.reference_shots(2, StyleChoice::FromNotes),
+            plan.reference_shots(2, VideoLook::from_notes()),
             [(1, OtherShot::Before)],
             "the scene before is also the place's first"
         );
@@ -3884,16 +3901,16 @@ mod tests {
         .with_place(Some(1));
         plan.scenes.insert(3, third);
         assert_eq!(
-            plan.reference_shots(3, StyleChoice::FromNotes),
+            plan.reference_shots(3, VideoLook::from_notes()),
             [(1, OtherShot::SamePlace), (2, OtherShot::Before)],
             "the place, then what it continues from"
         );
         assert_eq!(
-            plan.reference_shots(1, StyleChoice::FromNotes),
+            plan.reference_shots(1, VideoLook::from_notes()),
             [(2, OtherShot::SamePlace)],
             "drawn again, the first of a place follows the others"
         );
-        assert!(plan.reference_shots(99, StyleChoice::FromNotes).is_empty());
+        assert!(plan.reference_shots(99, VideoLook::from_notes()).is_empty());
     }
 
     #[test]
@@ -3902,12 +3919,12 @@ mod tests {
         let mut plan = plan(&n, vec![draft(0, "A."), draft(1, "B."), draft(2, "C.")]);
         draw(&mut plan, &n, 1);
         assert_eq!(
-            plan.reference_shots(0, StyleChoice::FromNotes),
+            plan.reference_shots(0, VideoLook::from_notes()),
             [(1, OtherShot::Look)]
         );
-        assert!(plan.reference_shots(1, StyleChoice::FromNotes).is_empty());
+        assert!(plan.reference_shots(1, VideoLook::from_notes()).is_empty());
         assert_eq!(
-            plan.reference_shots(2, StyleChoice::FromNotes),
+            plan.reference_shots(2, VideoLook::from_notes()),
             [(1, OtherShot::Look)]
         );
     }
@@ -3925,7 +3942,7 @@ mod tests {
         scene.edit_prompt(ScenePrompt::new("A train leaving the city.").unwrap());
         assert_eq!(plan.scene_place(3), None, "written somewhere else");
         assert_eq!(
-            plan.reference_shots(3, StyleChoice::FromNotes),
+            plan.reference_shots(3, VideoLook::from_notes()),
             [(0, OtherShot::Look)],
             "so the kitchen is no longer its place"
         );
@@ -3949,7 +3966,7 @@ mod tests {
         let mut plan = storyboard(&n);
         draw(&mut plan, &n, 0);
         assert_eq!(
-            plan.reference_shots(3, StyleChoice::FromNotes),
+            plan.reference_shots(3, VideoLook::from_notes()),
             [(0, OtherShot::SamePlace)]
         );
 
@@ -3958,7 +3975,7 @@ mod tests {
             .unwrap()
             .edit_description(noon);
         assert_eq!(
-            plan.reference_shots(3, StyleChoice::FromNotes),
+            plan.reference_shots(3, VideoLook::from_notes()),
             [(0, OtherShot::Look)],
             "the old kitchen only lends its look"
         );
@@ -3966,7 +3983,7 @@ mod tests {
         // user took the new image.
         draw(&mut plan, &n, 0);
         assert_eq!(
-            plan.reference_shots(3, StyleChoice::FromNotes),
+            plan.reference_shots(3, VideoLook::from_notes()),
             [(0, OtherShot::Look)]
         );
         plan.scene_mut(0, SystemTime::UNIX_EPOCH)
@@ -3974,7 +3991,7 @@ mod tests {
             .accept_image()
             .unwrap();
         assert_eq!(
-            plan.reference_shots(3, StyleChoice::FromNotes),
+            plan.reference_shots(3, VideoLook::from_notes()),
             [(0, OtherShot::SamePlace)]
         );
     }
@@ -4426,7 +4443,7 @@ mod tests {
         )
         .unwrap();
         let shown: Vec<&CastMember> = plan.cast().iter().collect();
-        let manga = StyleChoice::Catalog(crate::VisualStyle::Manga);
+        let manga = &VideoLook::Chosen(crate::StyleChoice::Catalog(crate::VisualStyle::Manga));
         let setting = SceneSetting {
             place: plan.place(0).ok(),
             shots: &[OtherShot::Before],
@@ -4449,12 +4466,12 @@ mod tests {
             &shown,
             &[true],
             SceneSetting {
-                style: StyleChoice::FromNotes,
+                style: VideoLook::from_notes(),
                 ..setting
             },
         );
         assert_eq!(plain, prompt.replace(&format!("\n\n{line}"), ""));
-        assert!(StyleChoice::FromNotes.drew(&plain));
+        assert!(VideoLook::from_notes().drew(&plain));
     }
 
     #[test]
@@ -4577,9 +4594,11 @@ mod tests {
             SystemTime::UNIX_EPOCH,
         )
         .unwrap();
-        let notes = StyleChoice::FromNotes;
-        let clay = StyleChoice::Catalog(crate::VisualStyle::ClayStopMotion);
-        let anime = StyleChoice::Catalog(crate::VisualStyle::Anime);
+        let notes = VideoLook::from_notes();
+        let clay = &VideoLook::Chosen(crate::StyleChoice::Catalog(
+            crate::VisualStyle::ClayStopMotion,
+        ));
+        let anime = &VideoLook::Chosen(crate::StyleChoice::Catalog(crate::VisualStyle::Anime));
         let chef = plan.cast_member(0).unwrap();
         let plain = chef.portrait_prompt(notes);
         assert!(plain.ends_with("no text, logos or watermarks."));
@@ -4623,8 +4642,8 @@ mod tests {
     fn an_image_in_another_style_holds_nothing_to_it() {
         let n = narration(STORY, 0);
         let mut plan = storyboard(&n);
-        let notes = StyleChoice::FromNotes;
-        let manga = StyleChoice::Catalog(crate::VisualStyle::Manga);
+        let notes = VideoLook::from_notes();
+        let manga = &VideoLook::Chosen(crate::StyleChoice::Catalog(crate::VisualStyle::Manga));
         draw(&mut plan, &n, 0);
         draw(&mut plan, &n, 1);
         assert_eq!(plan.reference_shots(3, notes), [(0, OtherShot::SamePlace)]);
@@ -4942,7 +4961,7 @@ mod tests {
         for index in 0..2 {
             draw(&mut plan, &n, index);
         }
-        let style = StyleChoice::Catalog(crate::VisualStyle::ALL[0]);
+        let style = &VideoLook::Chosen(crate::StyleChoice::Catalog(crate::VisualStyle::ALL[0]));
         assert_eq!(plan.in_another_style(style), [0, 1]);
         plan.set_scene_kind(
             1,
@@ -4978,15 +4997,15 @@ mod tests {
         .unwrap();
         assert!(plan.scenes()[1].image().is_some());
         assert_eq!(plan.scene_place(1), None, "it happens nowhere");
-        assert!(plan.shot_in(1, StyleChoice::FromNotes).is_none());
+        assert!(plan.shot_in(1, VideoLook::from_notes()).is_none());
         assert!(
-            plan.reference_shots(0, StyleChoice::FromNotes).is_empty(),
+            plan.reference_shots(0, VideoLook::from_notes()).is_empty(),
             "not even for the look"
         );
         // The look reference is the first drawn picture.
         draw(&mut plan, &n, 3);
         assert_eq!(
-            plan.reference_shots(2, StyleChoice::FromNotes),
+            plan.reference_shots(2, VideoLook::from_notes()),
             [(3, OtherShot::Look)]
         );
 
@@ -4999,7 +5018,7 @@ mod tests {
             draw(&mut plan, &n, index);
         }
         assert_eq!(
-            plan.reference_shots(3, StyleChoice::FromNotes),
+            plan.reference_shots(3, VideoLook::from_notes()),
             [(0, OtherShot::SamePlace), (2, OtherShot::Before)]
         );
         plan.set_scene_kind(
@@ -5011,7 +5030,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            plan.reference_shots(3, StyleChoice::FromNotes),
+            plan.reference_shots(3, VideoLook::from_notes()),
             [(0, OtherShot::SamePlace), (1, OtherShot::Before)],
             "the composed scene is skipped as the shot before"
         );

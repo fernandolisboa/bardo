@@ -217,6 +217,7 @@ pub mod refs {
     pub const STYLES_REFERENCE: GuideRef = at("styles", "reference-videos");
     pub const STYLES_REFERENCE_ANALYSIS: GuideRef = at("styles", "analysis");
     pub const STYLES_REFERENCE_LINKS: GuideRef = at("styles", "youtube-links");
+    pub const STYLES_LEARNED_LOOK: GuideRef = at("styles", "learned-look");
     pub const ANALYSIS_LIMIT: GuideRef = at("api-keys", "analysis-limit");
     pub const NARRATION_DELIVERY: GuideRef = at("narration", "delivery-notes");
     pub const WORLD_CHARACTERS: GuideRef = at("world", "characters");
@@ -305,7 +306,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 148] = [
+    pub const ALL: [GuideRef; 149] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -320,6 +321,7 @@ pub mod refs {
         PROJECTS_STYLE,
         PROJECTS_MODE,
         PROJECTS_LEARNED_STYLE,
+        STYLES_LEARNED_LOOK,
         DOSSIER_START,
         DOSSIER_MARKS,
         DOSSIER_ENTRIES,

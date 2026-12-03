@@ -291,7 +291,7 @@ impl Bardo {
                     })
                     .collect();
                 let missing = plan.missing_images();
-                let style = self.video_style(project)?;
+                let style = &self.video_look(project)?;
                 let look = self.world_book.look_of(project, style);
                 (
                     scenes,

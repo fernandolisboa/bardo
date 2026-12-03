@@ -206,7 +206,7 @@ impl Bardo {
             project: project.id.to_string(),
             // In the video's style (#259), as its scenes are drawn.
             prompt: self
-                .video_style(&project)?
+                .video_look(&project)?
                 .applied(&backdrop_prompt(&kind.to_lowercase())),
             aspect: self.video_format(&project)?.aspect().code().to_owned(),
         };

@@ -159,7 +159,7 @@ A plan keeps at most eight places, the ones with the most scenes; a scene in any
 <a id="style"></a>
 ## One style for the whole video
 
-The video's [visual style](projects.md#style) is added by Bardo to every scene image and every portrait, in the same words each time, after the scene's people and place. With **From the channel's notes**, nothing is added and the look is whatever the scene prompts say.
+The video's [visual style](projects.md#style) is added by Bardo to every scene image and every portrait, in the same words each time, after the scene's people and place. With **From the channel's notes**, nothing is added and the look is whatever the scene prompts say. A learned style with Visual on adds its render line instead: its [learned look](styles.md#learned-look) works the same way, and a changed render line counts as another style here.
 
 Changing the style, on the project or on its channel, leaves the images as they are. The stage then shows **Scenes in another style** with how many there are:
 

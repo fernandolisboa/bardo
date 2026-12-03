@@ -122,7 +122,7 @@ pub(crate) const NO_STYLE_SECTION: &str = "None: no learned style is in use for 
 /// The sections that reach a prompt, with the variable, the tag and the
 /// heading of each. The headings are fixed and in English, as every
 /// instruction a model reads.
-const STYLE_LINES: [(StyleSection, TemplateVariable, &str, &str); 4] = [
+const STYLE_LINES: [(StyleSection, TemplateVariable, &str, &str); 5] = [
     (
         StyleSection::Script,
         TemplateVariable::StyleScript,
@@ -153,6 +153,14 @@ const STYLE_LINES: [(StyleSection, TemplateVariable, &str, &str); 4] = [
         "style_music",
         "What this video's music is like. It stays instrumental and names no artist and \
          no track",
+    ),
+    (
+        StyleSection::Visual,
+        TemplateVariable::StyleFraming,
+        "style_framing",
+        "How this video's shots are framed: the kinds of shot, the composition and how the \
+         camera sits. Bardo adds how the pictures are rendered to every image itself, so \
+         these notes say nothing about rendering",
     ),
 ];
 
@@ -496,10 +504,13 @@ mod tests {
         styles.iter().map(|style| style.id).collect()
     }
 
+    /// Every section that reaches a text request on: all but Visual,
+    /// which changes the images' look and is tested in `learned_look`.
     fn all_on(style: &LearnedStyle) -> StyleInUse {
         StyleInUse {
             style: style.id,
-            switches: StyleSwitches::of(&StyleSwitches::SWITCHABLE),
+            switches: StyleSwitches::of(&StyleSwitches::SWITCHABLE)
+                .with(StyleSection::Visual, false),
         }
     }
 
@@ -886,7 +897,7 @@ mod tests {
 
         let mut edited = draft("Quiet explainer");
         *edited.section_mut(StyleSection::Script) = "Opens on a number.".into();
-        app.edit_learned_style(style.id, edited).unwrap();
+        app.edit_learned_style(style.id, edited, false).unwrap();
         app.set_style_for_video(video.id, VideoStyle::NoStyle)
             .unwrap();
         assert_eq!(
