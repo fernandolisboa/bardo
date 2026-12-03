@@ -38,6 +38,7 @@ This feature gives the interface a **common foundation** (a type scale, a spacin
 - **Help in one place.** One help button per screen; an info mark only where it earns its place.
 - **Every combination is legible.** Contrast is tested for every theme and every accent it accepts. A stored choice that cannot be shown under the current theme is kept, not shown, and the control says so.
 - **Nothing the user set is lost.** Stored choices migrate; a value this version does not know reads as the default.
+- **Made to grow.** More styles and more choices are expected after these. A new style is its values, one arrangement and its card, with no change to any screen; a new choice is one more input of the function that resolves the look, with its test. Nothing counts styles: the Style control, the Appearance panel and the showcase walk take however many exist.
 
 ## Vocabulary
 
@@ -202,7 +203,7 @@ So the accent choice applies to base themes. Under a terminal or high contrast t
 
 ### Settings › Appearance
 
-In this order: **Style** (three cards, Bancada, Palco, Caderno, each a small drawing of its arrangement and one line); **Mode** (light, dark or follow Windows) and the **Theme** for light and for dark; **Accent** (*Automatic*, *The open project's*, and the eight colors, each named); **Density**; **Sidebar** (*automatic*: whole from 960 px of window width and collapsed below; *always whole*; *always collapsed*); **Hints** (the existing choice to offer tours); **Scenes view** (the style's own, table, gallery, reading); **Start screen** (the Overview, or the last video open); **Chat placement** (as today). A later slice adds **Interface size** (90, 100, 110, 125%: type and spacing together; pictures and the editor's timeline keep their own zoom).
+In this order: **Style** (a card per style, Bancada, Palco, Caderno, each a small drawing of its arrangement and one line; the cards wrap into rows as styles are added); **Mode** (light, dark or follow Windows) and the **Theme** for light and for dark; **Accent** (*Automatic*, *The open project's*, and the eight colors, each named); **Density**; **Sidebar** (*automatic*: whole from 960 px of window width and collapsed below; *always whole*; *always collapsed*); **Hints** (the existing choice to offer tours); **Scenes view** (the style's own, table, gallery, reading); **Start screen** (the Overview, or the last video open); **Chat placement** (as today). A later slice adds **Interface size** (90, 100, 110, 125%: type and spacing together; pictures and the editor's timeline keep their own zoom).
 
 While only Bancada exists, the Style control shows its one card.
 
@@ -231,7 +232,7 @@ The settings file keeps its key `theme` and gains one key per setting above. An 
 
 ## Workspace and Studio
 
-Both layouts retire in the first slice (decided on 2026-12-03). A profile on either moves to Bancada, which starts as Workspace's arrangement and keeps Studio's scenes table as the table view (a profile that was on Studio starts on it). Studio is not rebuilt: its top tabs no longer fit fourteen places (problem 8). Kept as styles, each layout would have been one more arrangement to draw, test and document in every slice below.
+Both layouts retire in the first slice (decided on 2026-12-03). A profile on either moves to Bancada, which starts as Workspace's arrangement and keeps Studio's scenes table as the table view (a profile that was on Studio starts on it). They go because they are the two arrangements the redesign replaces, not to hold the number of styles down: Studio's top tabs no longer fit fourteen places (problem 8), and Workspace is what Bancada starts from. More styles are expected after the three (*Growing*).
 
 ### What changes for someone used to today
 
@@ -245,6 +246,29 @@ Both layouts retire in the first slice (decided on 2026-12-03). A profile on eit
 | A sentence under every title | The first line of the help menu, and empty states |
 | An info mark beside most labels | Kept for money, what cannot be undone and a network's rule; elsewhere the field's hint |
 | Base themes in the Windows interface font | The style's family (Geist in Bancada) |
+
+## Growing
+
+More styles and more choices are meant to follow. What each costs is fixed here so that adding one is routine.
+
+**A new style** is:
+
+1. a value of `UiStyle`, with its code;
+2. its values as data: families (embedded, with their license), the five text roles, heights and paddings for the three densities, corners, how levels are told apart, its default scenes view and what *Automatic* means for its accent;
+3. one arrangement in `crates/ui/src/layout/`: the navigation, whole and collapsed, the header, the strip, where the inspector and the aside go, and how it yields in narrower windows;
+4. its card (a small drawing and one line), a section in `docs/design/styles.md` and a paragraph in the Guide;
+5. its run of the showcase walk, and the contrast pairs of its surface manner.
+
+It changes no screen module, adds no text role, level or family of parts, and drops or rewords nothing a screen builds. A style that needs a part no screen builds yet (as Caderno needs a scene that opens in place) adds it as a part, available to every style. The slices of Palco (#405) and Caderno (#406) are the first two uses of this list, and correct it where it proves wrong.
+
+**A new choice** (corners, a font, a navigation on the other side, a scenes view, a theme of the user's own) is:
+
+1. a profile setting with a default that changes nothing for who never opens it, carried by the settings file;
+2. one more input of the pure function, or a value a part reads, never a question a screen asks;
+3. a rule for what it does under terminal and high contrast themes;
+4. its test, and the shots it adds to the walk, counted before it is built: a choice that multiplies the combinations (corners times styles times themes) says which of them are walked.
+
+It is offered in Settings › Appearance; the Appearance button keeps to the few choices tried often.
 
 ## How it enters the code
 
@@ -276,8 +300,7 @@ Where things go:
 - Views for collections other than scenes.
 - Animation. *Reduce motion* arrives with the first animation.
 - A style per project, or per window.
-- Choices of corners and of font apart from the style: a style and a terminal theme already choose them, and each would multiply what is drawn and tested.
-- A theme made by the user (duplicate a theme and change its base colors): a later feature of its own.
+- Choices of corners and of font apart from the style, and a theme made by the user (duplicate a theme and change its base colors): not in these slices. Each can come later by the rules of *Growing*.
 
 ## Acceptance
 
