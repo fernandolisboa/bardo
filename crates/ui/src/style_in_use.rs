@@ -7,9 +7,9 @@
 
 use bardo_app::bardo_domain::{
     ChannelId, LearnedStyle, LearnedStyleId, StyleInUse, StyleSection, StyleSwitches,
-    VideoProjectId, VideoStyle,
+    VideoProjectId, VideoStyle, can_act,
 };
-use bardo_app::{Bardo, GuideRef, Text};
+use bardo_app::{Bardo, GuideRef, LookUse, Text};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -25,6 +25,28 @@ use gpui_kit::{
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
+
+/// The name of a learned look (#387): the learned style's whose render
+/// line it is, or a plain one when no style of the list has that line.
+pub(crate) fn learned_look_name(bardo: &Bardo, style: Option<&str>) -> String {
+    match style {
+        Some(style) => bardo.text_with(Text::LearnedLookName, &[("style", style)]),
+        None => bardo.text(Text::LearnedLookUnnamed).into_owned(),
+    }
+}
+
+/// The name of the look a video is drawn in: a catalog style, the notes,
+/// or the learned look of `learned`.
+pub(crate) fn look_name(
+    bardo: &Bardo,
+    look: &bardo_app::bardo_domain::VideoLook,
+    learned: Option<&str>,
+) -> String {
+    match look.choice() {
+        Some(choice) => bardo.text(Text::VisualStyleName(choice)).into_owned(),
+        None => learned_look_name(bardo, learned),
+    }
+}
 
 /// How many followers the channel's card names before "and n more".
 const FOLLOWERS_NAMED: usize = 5;
@@ -106,6 +128,9 @@ pub struct StyleUsePanel {
     open: bool,
     select: Option<PickSelect>,
     notice: Option<Notice>,
+    /// While the draft changes the learned look the target is drawn in
+    /// (#387): what is drawn in the look it leaves or takes.
+    look_change: Option<LookUse>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -131,6 +156,7 @@ impl StyleUsePanel {
             open: false,
             select: None,
             notice: None,
+            look_change: None,
             _subscriptions: Vec::new(),
         }
     }
@@ -158,6 +184,7 @@ impl StyleUsePanel {
             self.draft = kept;
         }
         self.fill_select(window, cx);
+        self.measure_look_change(cx);
         cx.notify();
     }
 
@@ -326,7 +353,39 @@ impl StyleUsePanel {
         };
         self.draft = Choice { pick, switches };
         self.notice = None;
+        self.measure_look_change(cx);
         cx.notify();
+    }
+
+    /// The learned style whose look `choice` draws the target in: its
+    /// style in use with Visual on and a render line.
+    fn learned_look_of(&self, choice: Choice) -> Option<(LearnedStyleId, String)> {
+        let used = match choice.pick {
+            Pick::Follow => self.channel_default?,
+            Pick::Nothing => return None,
+            Pick::Style(style) => StyleInUse {
+                style,
+                switches: choice.switches,
+            },
+        };
+        let style = self.style(used.style)?;
+        used.look(&style.text)
+            .map(|look| (style.id, look.line().to_owned()))
+    }
+
+    /// Reads what is drawn in the learned look the draft leaves or takes,
+    /// when it changes the look; `None` when it does not.
+    fn measure_look_change(&mut self, cx: &mut Context<Self>) {
+        let saved = self.learned_look_of(self.saved);
+        let draft = self.learned_look_of(self.draft);
+        self.look_change =
+            if saved.as_ref().map(|(_, line)| line) == draft.as_ref().map(|(_, line)| line) {
+                None
+            } else {
+                draft
+                    .or(saved)
+                    .and_then(|(style, _)| self.bardo.read(cx).learned_look_use(style).ok())
+            };
     }
 
     /// The style and switches the draft makes the target with.
@@ -362,6 +421,7 @@ impl StyleUsePanel {
         if was_following {
             self.fill_select(window, cx);
         }
+        self.measure_look_change(cx);
         cx.notify();
     }
 
@@ -398,6 +458,7 @@ impl StyleUsePanel {
             Ok(()) => {
                 self.read(cx);
                 self.fill_select(window, cx);
+                self.look_change = None;
                 self.notice = Some(Notice::Saved);
                 cx.emit(StyleUseChanged);
             }
@@ -419,6 +480,7 @@ impl StyleUsePanel {
     fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.draft = self.saved;
         self.notice = None;
+        self.look_change = None;
         self.open = false;
         self.fill_select(window, cx);
         cx.notify();
@@ -444,7 +506,7 @@ impl StyleUsePanel {
         };
         let acting: Vec<String> = StyleSwitches::SWITCHABLE
             .into_iter()
-            .filter(|section| used.acting(&style.text, *section).is_some())
+            .filter(|section| used.acts(&style.text, *section))
             .map(|section| bardo.text(Text::StyleSectionName(section)).to_string())
             .collect();
         if acting.is_empty() {
@@ -473,7 +535,10 @@ impl StyleUsePanel {
         let bardo = self.bardo.read(cx);
         let muted = cx.theme().muted_foreground;
         let words = style.text.section(section);
-        let empty = words.is_empty();
+        // Visual draws with the render line; its text is the framing
+        // notes, which may be empty (#387).
+        let visual = section == StyleSection::Visual;
+        let empty = !can_act(&style.text, section);
         let on = !empty && used.switches.is_on(section);
         let state = if empty {
             None
@@ -494,7 +559,38 @@ impl StyleUsePanel {
             div()
                 .text_xs()
                 .text_color(muted)
-                .child(tr(bardo, Text::StyleUseSectionEmpty))
+                .child(tr(
+                    bardo,
+                    if visual {
+                        Text::StyleUseVisualNoLine
+                    } else {
+                        Text::StyleUseSectionEmpty
+                    },
+                ))
+                .into_any_element()
+        } else if visual {
+            let label = |text: Text| div().text_xs().font_medium().child(tr(bardo, text));
+            v_flex()
+                .gap_1()
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(muted)
+                        .child(tr(bardo, Text::StyleUseSectionWhere(section))),
+                )
+                .child(label(Text::LearnedStyleRenderLine))
+                .child(
+                    kit::well(cx)
+                        .text_xs()
+                        .child(SharedString::from(style.text.render_line().to_owned())),
+                )
+                .when(!words.is_empty(), |column| {
+                    column.child(label(Text::StyleUseFramingNotes)).child(
+                        kit::well(cx)
+                            .text_xs()
+                            .child(SharedString::from(words.to_owned())),
+                    )
+                })
                 .into_any_element()
         } else {
             v_flex()
@@ -565,7 +661,20 @@ impl StyleUsePanel {
                 .when(self.version, |sections| {
                     sections.child(small(Text::StyleUseVersionHint))
                 })
-                .child(small(Text::StyleUseVisualLater))
+                .children(self.look_change.map(|used| {
+                    kit::notice(
+                        Tone::Warning,
+                        SharedString::from(bardo.text_with(
+                            Text::StyleUseVisualSwitch,
+                            &[
+                                ("videos", &used.videos.to_string()),
+                                ("pictures", &used.pictures.to_string()),
+                            ],
+                        )),
+                        cx,
+                    )
+                    .text_xs()
+                }))
                 .into_any_element(),
         )
     }

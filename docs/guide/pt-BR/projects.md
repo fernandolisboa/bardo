@@ -59,7 +59,7 @@ A duração define só quanto dura o próximo roteiro e a [estimativa do vídeo 
 <a id="style"></a>
 ## Como é desenhado
 
-**Estilo visual**, ao lado da duração, diz como as imagens deste vídeo são desenhadas. **Do canal** segue o [estilo visual](channels.md#style) do canal; escolha qualquer um dos 26 estilos, ou **Pelas notas do canal**, só para este vídeo. O menu filtra enquanto você digita.
+**Estilo visual**, ao lado da duração, diz como as imagens deste vídeo são desenhadas, a menos que o estilo aprendido dele tenha o [Visual](styles.md#learned-look) ligado: o resumo então mostra o visual aprendido. **Do canal** segue o [estilo visual](channels.md#style) do canal; escolha qualquer um dos 26 estilos, ou **Pelas notas do canal**, só para este vídeo. O menu filtra enquanto você digita.
 
 O estilo vale para o que for desenhado a seguir: o próximo plano de cenas, as próximas imagens de cena, retratos do elenco e fundo de miniatura. Nada do que já foi desenhado muda, e trocar não custa nada. Quando o vídeo tem imagens em outro estilo, a etapa [Cenas](scenes.md#style) diz quantas são e oferece desenhá-las de novo. Uma [versão](script.md#versions) em outro idioma começa no estilo do vídeo de onde veio, seja qual for o do canal dela, para as imagens que ela traz continuarem combinando.
 
@@ -72,7 +72,7 @@ O estilo vale para o que for desenhado a seguir: o próximo plano de cenas, as p
 - Um estilo aprendido que você escolher passa a ser o estilo próprio do vídeo, seja qual for o do canal.
 - **Sem estilo** não usa nenhum, seja qual for o do canal.
 
-**Seções em uso** lista Roteiro, Ritmo, Música e Narração com o texto do estilo e para onde cada uma vai. Mexa em uma chave num vídeo que segue o canal e ele passa a ter estilo próprio, a partir do estilo do canal. **Salvar** guarda a escolha; **Cancelar** descarta a que não foi salva.
+**Seções em uso** lista Visual, Roteiro, Ritmo, Música e Narração com o texto do estilo e para onde cada uma vai. **Visual** mostra a linha de renderização e as notas de enquadramento: ligado, as imagens do vídeo são desenhadas no [visual aprendido](styles.md#learned-look) do estilo em vez do estilo visual acima, que continua salvo para quando ele for desligado. Antes de salvar uma mudança de visual, uma nota diz quantos vídeos têm imagens nele. Mexa em uma chave num vídeo que segue o canal e ele passa a ter estilo próprio, a partir do estilo do canal. **Salvar** guarda a escolha; **Cancelar** descarta a que não foi salva.
 
 Mudar não custa nada e não altera nada já feito: o próximo roteiro, plano de cenas e prompt de música seguem a escolha. Um [vídeo avulso](#loose-videos) escolhe entre os estilos globais ou nenhum, e mantém a escolha quando entra num projeto. Uma [versão](script.md#versions) em outro idioma começa com o estilo que a origem usava, como estilo próprio; o roteiro dela é adaptado do roteiro da origem, então Roteiro e Narração não atuam nela. Um [anúncio](brief.md) ainda não usa estilo aprendido.
 

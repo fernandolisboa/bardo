@@ -1310,6 +1310,7 @@ reply_language = "O idioma em que você usa o Bardo, no qual a resposta é escri
 style_script = "A seção Roteiro do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 style_narration = "A seção Narração do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 style_pacing = "A seção Ritmo do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
+style_framing = "As notas de enquadramento do estilo em uso no vídeo com o Visual ligado (a seção Visual: tipos de plano, composição, onde fica a câmera), ou uma linha dizendo que nenhuma está em uso. O Bardo as acrescenta depois do prompt, sob um título, quando o modelo não as posiciona. A linha de renderização em si o Bardo acrescenta a cada imagem."
 style_music = "A seção Música do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 dossier = "As entradas confirmadas do dossiê do vídeo, agrupadas em fatos, mitos e lendas, e ficção, cada grupo sob uma linha que diz como usá-lo; nos modelos de prompts de imagem, depois de uma regra para mostrar pessoas reais pelo papel quando o dossiê tem alguma. Uma linha dizendo que não há nenhuma quando o vídeo não tem entrada confirmada. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 channel_name = "O nome do canal."
@@ -1336,7 +1337,7 @@ look = "A aparência da persona: a descrição de uma aparência desenhada, ou a
 set = "Onde a tomada acontece: descrito a partir de um quadro do vídeo de controle, para o seu ambiente; senão, a imagem de cenário que já está nele."
 words = "O que a persona diz na tomada."
 instruction = "O que o modelo de vídeo faz com o vídeo de controle e a aparência, fixo para o modo da tomada."
-visual_style = "O estilo visual do vídeo: que um foi escolhido e o texto que o Bardo acrescenta a cada imagem por ele, ou que nenhum foi escolhido e o visual vem das notas de estética."
+visual_style = "O estilo visual do vídeo: que um foi escolhido e o texto que o Bardo acrescenta a cada imagem por ele (o de um estilo do catálogo, ou a linha de renderização do estilo aprendido com o Visual ligado), ou que nenhum foi escolhido e o visual vem das notas de estética."
 product = "O produto: o nome, o tipo, a categoria e o que ele é, pelo briefing e pela ficha."
 product_audience = "Para quem é o produto: o público do briefing e os segmentos da ficha, cada um com o que quer e o que os faz hesitar."
 product_claims = "As afirmações confirmadas da ficha, numeradas, uma por linha. As que aguardam ou foram rejeitadas ficam de fora."
@@ -5921,6 +5922,15 @@ holds_name = "Tire “{name}”: um estilo descreve técnica e não cita estúdi
 catalog_opening = "Não comece com “{opening}”: são as palavras de abertura de um estilo do catálogo. Descreva o visual com as suas palavras."
 holds_listed_name = "Tire “{name}”: os vídeos de referência citaram esse nome, e um estilo não nomeia ninguém. Numa seção onde ele for uma palavra comum, você pode permiti-lo; na linha de renderização, nunca."
 
+[styles.look]
+name = "Visual aprendido de {style}"
+unnamed = "Um visual aprendido"
+changes = "Salvar isto muda o visual do estilo: veja abaixo."
+change_title = "Salvar outra linha de renderização?"
+change_body = "Um visual aprendido é reconhecido só pela sua linha de renderização. Com outra linha, as imagens desenhadas nesta contam como de outro visual: vídeos com imagens nele: {videos}; imagens de referência guardadas para ele: {pictures}. Nada é desenhado de novo sozinho; a etapa Cenas de cada vídeo oferece desenhá-las de novo, e os próximos retratos dele são desenhados no visual novo."
+change_confirm = "Salvar a linha nova"
+delete_count = "O visual aprendido dele: vídeos com imagens nele, {videos}; imagens de referência guardadas para ele, {pictures}. Elas continuam como estão; os vídeos que usavam o estilo desenham as próximas imagens no próprio estilo visual."
+
 [styles.reference]
 title = "Vídeos de referência"
 hint = "Os vídeos com que este estilo é aprendido. O Bardo analisa um trecho de cada um e guarda o que foi escrito sobre ele: descrições, medidas e momentos. Nunca guarda o vídeo, o som nem uma transcrição."
@@ -6045,7 +6055,9 @@ sections_follow_hint = "Estas são as do canal. Mexa em uma chave e este vídeo 
 section_empty = "Esta seção não tem texto neste estilo, então não há o que ligar."
 section_on = "Em uso"
 section_off = "Desligada"
-visual_later = "A seção Visual e a linha de renderização ainda não atuam em um vídeo: as imagens dele continuam no estilo visual escolhido para ele."
+visual_no_line = "Este estilo não tem linha de renderização, então o Visual não tem com o que desenhar. Escreva uma, ou aceite a pendente, em Estilos."
+visual_switch = "Ligar ou desligar o Visual muda o visual em que as próximas imagens são desenhadas. As imagens já desenhadas continuam como estão e contam como de outro visual; a etapa Cenas oferece desenhá-las de novo. O visual aprendido deste estilo: vídeos com imagens nele, {videos}; imagens de referência guardadas para ele, {pictures}."
+framing_notes = "Notas de enquadramento"
 version_hint = "Este vídeo é uma versão em outro idioma: o roteiro dele é adaptado do roteiro original, então Roteiro e Narração não atuam nele. Ritmo e Música atuam."
 save = "Salvar"
 close = "Cancelar"
@@ -6076,6 +6088,7 @@ script = "Vai para o prompt do roteiro: como o roteiro abre, se divide e termina
 pacing = "Vai para o plano de cenas: quanto duram as cenas e como os planos variam, dentro do encaixe com a narração."
 music = "Vai para o prompt de música. A música continua instrumental e não cita artista nem faixa."
 narration = "Vai para o prompt do roteiro como ritmo escrito para a voz. O que ela diz sobre a entrega também aparece na etapa Narração, como texto para ler; nada é aplicado a um narrador."
+visual = "Desenha cada imagem de cena, retrato do elenco e fundo de thumbnail no visual aprendido do estilo: o Bardo acrescenta a linha de renderização a cada uma, como faz com um estilo do catálogo. As notas de enquadramento vão para o plano de cenas. O estilo visual escolhido para o canal ou o vídeo continua salvo e volta a valer quando o Visual é desligado."
 
 [tour.styles]
 name = "Tour de Estilos"
@@ -6106,7 +6119,7 @@ body = "Marque um estilo como Compartilhável e outros projetos podem importá-l
 
 [tour.styles.use]
 title = "Pôr um estilo em uso"
-body = "Um estilo só age onde você liga. Em Canais, Estilo padrão dá ao canal um estilo aprendido e as seções em uso; nas configurações de um vídeo, Estilo deste vídeo segue o canal, escolhe outro estilo ou outras seções, ou nenhum."
+body = "Um estilo só age onde você liga. Em Canais, Estilo padrão dá ao canal um estilo aprendido e as seções em uso; nas configurações de um vídeo, Estilo deste vídeo segue o canal, escolhe outro estilo ou outras seções, ou nenhum. Com o Visual ligado, o vídeo é desenhado no visual aprendido do estilo, reconhecido pela linha de renderização: outra linha é outro visual, e o Bardo diz quantos vídeos isso atinge antes de salvá-la."
 
 [styles.pending]
 gone = "Este texto pendente não existe mais."

@@ -34,6 +34,7 @@ pub mod help;
 pub mod i18n;
 mod item_file;
 mod jobs;
+mod learned_look;
 mod learned_styles;
 mod library;
 mod localization;
@@ -200,6 +201,7 @@ pub use help::{
 pub use i18n::{Catalog, Text};
 pub use item_file::ItemFileError;
 pub use jobs::{JobActionError, JobContext, JobGroups, JobHandler, JobSettings, TestJob};
+pub use learned_look::LookUse;
 pub use learned_styles::{LearnedStyleError, LearnedStyleUse, PendingReview};
 pub use library::{LibraryUse, SaveBlock, usable_in};
 pub use localization::{
@@ -1162,6 +1164,7 @@ impl Bardo {
             projects: Arc::clone(&projects),
             channels: Arc::clone(&channels),
             themes: Arc::clone(&themes),
+            styles: Arc::clone(&styles),
             folders: Arc::clone(&folders),
             places: places.clone(),
             owner: profile.id,

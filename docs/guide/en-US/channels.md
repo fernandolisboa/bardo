@@ -95,7 +95,7 @@ Models that take any length in a range are not affected: their clips are made as
 
 A channel being edited shows **Default style** under the form: the [learned style](styles.md#in-use) its videos start with. Pick one of the project's own styles or a global one, or **No default style**; it is optional, and it is not the [visual style](#style) above, which says how pictures are drawn.
 
-**Sections in use** lists Script, Pacing, Music and Narration, each with the style's text and where it goes. Tick the ones that should act; a section with no text cannot be ticked. A style just picked starts with every section that has text on.
+**Sections in use** lists Visual, Script, Pacing, Music and Narration, each with the style's text and where it goes. Tick the ones that should act; a section with no text cannot be ticked, nor Visual without a render line. With Visual on, the videos that follow the default are drawn in the style's [learned look](styles.md#learned-look) instead of the channel's visual style. A style just picked starts with every section that has text on.
 
 Before you save, Bardo lists the channel's videos in progress that follow the default: they take the change from their next step on. Posted and archived videos are not listed, and nothing already made changes. **Save** here saves the default style alone, apart from the form's own Save.
 

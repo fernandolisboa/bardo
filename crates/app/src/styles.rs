@@ -3,30 +3,97 @@
 //! own. Bardo adds the style to every image prompt of the video (scenes,
 //! cast portraits, the thumbnail's background) and tells the planner which
 //! one it is, so the look does not depend on a prompt repeating it.
+//!
+//! A learned style in use with Visual on (#387, ADR-0052) draws the video
+//! in its learned look instead: the render line, added in the same place.
+//! The stored choice is untouched and applies again once Visual is off.
 
-use bardo_domain::{RepositoryError, StyleChoice, ThemeRepository, VideoProject, VideoProjectId};
+use bardo_domain::{
+    ChannelRepository, LearnedLook, LearnedStyleRepository, ProfileId, RepositoryError,
+    StyleChoice, ThemeRepository, VideoLook, VideoProject, VideoProjectId,
+};
 
 use crate::{Bardo, ScriptError};
 
-/// What the planner is told about the video's style, in English: that
-/// one was chosen and the words Bardo adds for it, or that none was. The
-/// words name the style themselves, so no interface string goes to Claude.
-pub(crate) fn style_for_planner(style: StyleChoice) -> String {
-    match style {
-        StyleChoice::FromNotes => "not chosen: the look comes from the aesthetic notes".to_owned(),
-        StyleChoice::Catalog(style) => format!(
-            "chosen. Bardo adds it to every image itself, in these words: {}",
-            style.prompt()
-        ),
+/// What the planner is told about the video's look, in English: that one
+/// was chosen and the words Bardo adds for it, or that none was. The words
+/// name the style themselves, so no interface string goes to Claude.
+pub(crate) fn style_for_planner(look: &VideoLook) -> String {
+    let added = |words: &str| {
+        format!("chosen. Bardo adds it to every image itself, in these words: {words}")
+    };
+    match look {
+        VideoLook::Chosen(StyleChoice::FromNotes) => {
+            "not chosen: the look comes from the aesthetic notes".to_owned()
+        }
+        VideoLook::Chosen(StyleChoice::Catalog(style)) => added(style.prompt()),
+        VideoLook::Learned(learned) => added(learned.line()),
     }
 }
 
+/// The learned look `video` is drawn in: the render line of its style in
+/// use, with Visual on and a line to draw from. `None` for an ad, with no
+/// style, with Visual off, and once the style is gone or another
+/// profile's.
+pub(crate) fn learned_look(
+    styles: &dyn LearnedStyleRepository,
+    owner: ProfileId,
+    video: &VideoProject,
+) -> Result<Option<LearnedLook>, RepositoryError> {
+    if video.is_ad() {
+        return Ok(None);
+    }
+    let default = match video.channel {
+        Some(channel) => styles.channel_style(channel)?,
+        None => None,
+    };
+    let Some(used) = styles.video_style(video.id)?.in_use(default) else {
+        return Ok(None);
+    };
+    Ok(styles
+        .style(used.style)?
+        .filter(|style| style.owner == owner)
+        .and_then(|style| used.look(&style.text)))
+}
+
+/// How `video`'s pictures are drawn now: its learned look, else its own
+/// style, else its channel's (from the notes when the channel is gone).
+/// The one place both the use cases and the World's jobs read it from.
+pub(crate) fn look_of_video(
+    themes: &dyn ThemeRepository,
+    channels: &dyn ChannelRepository,
+    styles: &dyn LearnedStyleRepository,
+    owner: ProfileId,
+    video: &VideoProject,
+) -> Result<VideoLook, RepositoryError> {
+    if let Some(learned) = learned_look(styles, owner, video)? {
+        return Ok(VideoLook::Learned(learned));
+    }
+    let details = crate::loose::details_of(themes, channels, video)?;
+    Ok(video
+        .style(details.map_or(StyleChoice::default(), |details| details.style()))
+        .into())
+}
+
 impl Bardo {
-    /// How `project`'s pictures are rendered: its own style, else its
-    /// channel's (from the notes when the channel is gone).
+    /// The visual style `project` holds as its choice: its own, else its
+    /// channel's (from the notes when the channel is gone). What the
+    /// pickers show; its pictures are drawn in [`Bardo::video_look`].
     pub fn video_style(&self, project: &VideoProject) -> Result<StyleChoice, RepositoryError> {
         let details = self.video_details(project)?;
         Ok(project.style(details.map_or(StyleChoice::default(), |details| details.style())))
+    }
+
+    /// How `project`'s pictures are drawn now: the learned look of its
+    /// style in use with Visual on, else [`Bardo::video_style`].
+    pub fn video_look(&self, project: &VideoProject) -> Result<VideoLook, RepositoryError> {
+        look_of_video(
+            &*self.themes,
+            &*self.channels,
+            &*self.styles,
+            self.profile.id,
+            project,
+        )
     }
 
     /// Sets the project's own style, or goes back to the channel's
@@ -74,8 +141,8 @@ mod tests {
             names.dedup();
             assert_eq!(names.len(), 27, "{language:?}: each its own name");
         }
-        assert!(style_for_planner(StyleChoice::FromNotes).starts_with("not chosen"));
-        let told = style_for_planner(MANGA);
+        assert!(style_for_planner(&StyleChoice::FromNotes.into()).starts_with("not chosen"));
+        let told = style_for_planner(&MANGA.into());
         assert!(told.starts_with("chosen. Bardo adds it to every image itself"));
         assert!(told.ends_with(VisualStyle::Manga.prompt()));
     }
@@ -101,7 +168,7 @@ mod tests {
         assert_eq!(requests.len(), 4);
         assert!(requests.iter().all(|r| !r.prompt.contains(STYLE_WORDS)));
         let view = app.scenes(project.id).unwrap();
-        assert_eq!(view.style, StyleChoice::FromNotes);
+        assert_eq!(view.style, StyleChoice::FromNotes.into());
         assert!(view.restyled.is_empty());
         assert_eq!(view.restyle_estimate, None);
     }
@@ -154,7 +221,7 @@ mod tests {
         // Each image belongs with the ones before it, all in the style.
         assert_eq!(requests[2].references.len(), 1);
         let view = app.scenes(project.id).unwrap();
-        assert_eq!(view.style, MANGA);
+        assert_eq!(view.style, MANGA.into());
         assert!(view.restyled.is_empty());
         assert_eq!(view.missing_images(), 0);
     }
@@ -175,20 +242,20 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(app.scenes(project.id).unwrap().style, CLAY);
+        assert_eq!(app.scenes(project.id).unwrap().style, CLAY.into());
 
         let own = app.set_project_style(project.id, Some(MANGA)).unwrap();
         assert_eq!(own.style, Some(MANGA));
-        assert_eq!(app.scenes(project.id).unwrap().style, MANGA);
+        assert_eq!(app.scenes(project.id).unwrap().style, MANGA.into());
         // The notes are a choice of its own, not the channel's.
         app.set_project_style(project.id, Some(StyleChoice::FromNotes))
             .unwrap();
         assert_eq!(
             app.scenes(project.id).unwrap().style,
-            StyleChoice::FromNotes
+            StyleChoice::FromNotes.into()
         );
         app.set_project_style(project.id, None).unwrap();
-        assert_eq!(app.scenes(project.id).unwrap().style, CLAY);
+        assert_eq!(app.scenes(project.id).unwrap().style, CLAY.into());
         assert!(matches!(
             app.set_project_style(VideoProjectId::new(), None),
             Err(ScriptError::ProjectNotFound)

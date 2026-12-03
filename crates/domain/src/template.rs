@@ -144,6 +144,7 @@ impl TemplateKind {
                 TemplateVariable::FixedPlaces,
                 TemplateVariable::FixedObjects,
                 TemplateVariable::StylePacing,
+                TemplateVariable::StyleFraming,
                 TemplateVariable::Dossier,
             ],
             TemplateKind::MusicPrompt => &[
@@ -448,6 +449,11 @@ pub enum TemplateVariable {
     StylePacing,
     /// The Music section of the video's style in use (#383).
     StyleMusic,
+    /// The framing notes of the video's style in use with Visual on
+    /// (#387): the Visual section's text, the kinds of shot, composition
+    /// and how the camera sits. Its render line is added to every image by
+    /// Bardo, as a catalog style is.
+    StyleFraming,
     /// The confirmed entries of the video's dossier (#435), grouped by
     /// mark under fixed lines that say how to use them; for the scene plan,
     /// with the rule on real people first. Added after the prompt under a
@@ -456,7 +462,7 @@ pub enum TemplateVariable {
 }
 
 impl TemplateVariable {
-    pub const ALL: [TemplateVariable; 57] = [
+    pub const ALL: [TemplateVariable; 58] = [
         TemplateVariable::ChannelName,
         TemplateVariable::ChannelNiche,
         TemplateVariable::ChannelThemes,
@@ -513,6 +519,7 @@ impl TemplateVariable {
         TemplateVariable::StyleNarration,
         TemplateVariable::StylePacing,
         TemplateVariable::StyleMusic,
+        TemplateVariable::StyleFraming,
         TemplateVariable::Dossier,
     ];
 
@@ -575,6 +582,7 @@ impl TemplateVariable {
             TemplateVariable::StyleNarration => "style_narration",
             TemplateVariable::StylePacing => "style_pacing",
             TemplateVariable::StyleMusic => "style_music",
+            TemplateVariable::StyleFraming => "style_framing",
             TemplateVariable::Dossier => "dossier",
         }
     }
@@ -595,6 +603,7 @@ impl TemplateVariable {
                 | TemplateVariable::StyleNarration
                 | TemplateVariable::StylePacing
                 | TemplateVariable::StyleMusic
+                | TemplateVariable::StyleFraming
                 | TemplateVariable::Dossier
         )
     }

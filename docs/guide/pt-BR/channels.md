@@ -95,7 +95,7 @@ Modelos que aceitam qualquer duração dentro de uma faixa não mudam: os clipes
 
 Um canal em edição mostra **Estilo padrão** abaixo do formulário: o [estilo aprendido](styles.md#in-use) com que os vídeos dele começam. Escolha um dos estilos do projeto ou um global, ou **Sem estilo padrão**; é opcional, e não é o [estilo visual](#style) lá de cima, que diz como as imagens são desenhadas.
 
-**Seções em uso** lista Roteiro, Ritmo, Música e Narração, cada uma com o texto do estilo e para onde ele vai. Marque as que devem atuar; uma seção sem texto não pode ser marcada. Um estilo recém-escolhido começa com todas as seções que têm texto ligadas.
+**Seções em uso** lista Visual, Roteiro, Ritmo, Música e Narração, cada uma com o texto do estilo e para onde ele vai. Marque as que devem atuar; uma seção sem texto não pode ser marcada, nem o Visual sem linha de renderização. Com o Visual ligado, os vídeos que seguem o padrão são desenhados no [visual aprendido](styles.md#learned-look) do estilo em vez do estilo visual do canal. Um estilo recém-escolhido começa com todas as seções que têm texto ligadas.
 
 Antes de salvar, o Bardo lista os vídeos em andamento do canal que seguem o padrão: eles passam a usar a mudança na próxima etapa. Vídeos publicados e arquivados não entram na lista, e nada do que já foi feito muda. O **Salvar** daqui salva só o estilo padrão, separado do Salvar do formulário.
 

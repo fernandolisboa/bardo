@@ -29,7 +29,7 @@ use bardo_domain::{
     GLOBAL_DIR, Generation, GenerationId, ImageGenerator, ImageRequest, Job, JobFailure,
     JobFailureKind, JobId, JobKind, Look, PictureOrigin, PictureProvenance, ProfileId,
     ProjectFiles, ProjectId, ProjectRepository, Provider, ReferencePicture, ReferencePictureId,
-    RepositoryError, SceneImage, ScenePlan, ScenePrompt, SecretStore, StyleChoice, TokenUsage,
+    RepositoryError, SceneImage, ScenePlan, ScenePrompt, SecretStore, TokenUsage, VideoLook,
     VideoProject, VideoProjectId, WORLD_DIR, WorldFiles, WorldItem, WorldItemDetails,
     WorldItemDraft, WorldItemFieldError, WorldItemId, WorldItemUse, WorldKind, WorldPick,
     WorldRepository,
@@ -53,6 +53,8 @@ pub(crate) struct WorldBook {
     pub(crate) channels: Arc<dyn ChannelRepository>,
     /// The videos, for the look a job draws in.
     pub(crate) themes: Arc<dyn bardo_domain::ThemeRepository>,
+    /// The learned styles, for a video's learned look (#387).
+    pub(crate) styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
     pub(crate) folders: Arc<dyn FolderRepository>,
     pub(crate) places: FolderPlaces,
     pub(crate) owner: ProfileId,
@@ -134,7 +136,7 @@ impl WorldBook {
 
     /// The look a video is drawn in now: its style, and for the notes its
     /// channel and their text.
-    pub(crate) fn look_of(&self, video: &VideoProject, style: StyleChoice) -> Look {
+    pub(crate) fn look_of(&self, video: &VideoProject, style: &VideoLook) -> Look {
         // A loose video's own notes (#341) stand in for a channel's.
         let notes = crate::loose::details_of(&*self.themes, &*self.channels, video)
             .ok()
@@ -145,18 +147,22 @@ impl WorldBook {
     }
 
     /// The look `video` is drawn in with `style`, read as a job runs.
-    pub(crate) fn look_for(&self, video: VideoProjectId, style: StyleChoice) -> Option<Look> {
+    pub(crate) fn look_for(&self, video: VideoProjectId, style: &VideoLook) -> Option<Look> {
         let found = self.themes.project(video).ok().flatten()?;
         Some(self.look_of(&found, style))
     }
 
-    /// How `video`'s pictures are rendered: its own style, else its
-    /// channel's.
-    fn style_of(&self, video: &VideoProject) -> StyleChoice {
-        let details = crate::loose::details_of(&*self.themes, &*self.channels, video)
-            .ok()
-            .flatten();
-        video.style(details.map_or(StyleChoice::default(), |details| details.style()))
+    /// How `video`'s pictures are drawn now: its learned look, else its
+    /// own style, else its channel's (see [`crate::styles::look_of_video`]).
+    fn style_of(&self, video: &VideoProject) -> VideoLook {
+        crate::styles::look_of_video(
+            &*self.themes,
+            &*self.channels,
+            &*self.styles,
+            self.owner,
+            video,
+        )
+        .unwrap_or_else(|_| VideoLook::from_notes().clone())
     }
 
     /// [`WorldBook::lend_portrait`] for every member of the video's saved
@@ -173,7 +179,7 @@ impl WorldBook {
         let Some(mut plan) = plans.scene_plan(video)? else {
             return Ok(());
         };
-        let style = self.style_of(&found);
+        let style = &self.style_of(&found);
         let look = self.look_of(&found, style);
         for member in 0..plan.cast().len() {
             match self.lend_portrait(files, &mut plan, member, &look, None) {
@@ -222,7 +228,7 @@ impl WorldBook {
         look: &Look,
         job: Option<JobId>,
     ) -> Result<Option<Option<SceneImage>>, JobFailure> {
-        let style = look.style();
+        let style = &look.style();
         let Ok(cast) = plan.cast_member(member) else {
             return Ok(None);
         };
@@ -633,7 +639,7 @@ impl WorldBook {
 /// notes adds the notes, since the character's appearance as written says
 /// nothing of how the video is drawn (#337).
 pub(crate) fn portrait_in_look(cast: &CastMember, look: &Look) -> String {
-    let prompt = cast.portrait_prompt(look.style());
+    let prompt = cast.portrait_prompt(&look.style());
     match look.notes() {
         Some(notes) if !notes.trim().is_empty() => {
             format!(
@@ -651,7 +657,7 @@ pub(crate) fn portrait_in_look(cast: &CastMember, look: &Look) -> String {
 pub(crate) fn picture_in_look(item: &WorldItem, look: &Look) -> Option<String> {
     let prompt = match item.kind {
         WorldKind::Character => return as_cast(item).map(|cast| portrait_in_look(&cast, look)),
-        WorldKind::Place | WorldKind::Object => item.picture_prompt(look.style()),
+        WorldKind::Place | WorldKind::Object => item.picture_prompt(&look.style()),
     };
     Some(match look.notes() {
         Some(notes) if !notes.trim().is_empty() => {
@@ -1329,18 +1335,30 @@ impl Bardo {
     }
 
     /// The looks a character may be drawn in from the World screen: every
-    /// catalog style, and the notes of each of the open project's channels.
+    /// catalog style, the notes of each of the open project's channels,
+    /// and the learned look of each style it can use that has a render
+    /// line (#387), each with the channel's or the style's name (empty for
+    /// a catalog style). Styles that share a line share one look.
     pub fn world_looks(&self) -> Result<Vec<(Look, String)>, WorldError> {
         let mut looks: Vec<(Look, String)> = Vec::new();
         for channel in self.channels()? {
             looks.push((
                 Look::of(
-                    StyleChoice::FromNotes,
+                    VideoLook::from_notes(),
                     Some(channel.id),
                     channel.details.aesthetic_notes(),
                 ),
                 channel.details.name().to_owned(),
             ));
+        }
+        for style in self.learned_styles(self.open_project_id()?)? {
+            let Some(learned) = bardo_domain::LearnedLook::new(style.text.render_line()) else {
+                continue;
+            };
+            let look = Look::Learned(learned);
+            if !looks.iter().any(|(taken, _)| *taken == look) {
+                looks.push((look, style.name().to_owned()));
+            }
         }
         looks.extend(
             bardo_domain::VisualStyle::ALL
@@ -1396,7 +1414,7 @@ impl Bardo {
             owner_project: character.owner_project.map(|id| id.to_string()),
             style: look.code().to_owned(),
             channel: look.channel().map(|id| id.to_string()),
-            notes: look.notes().map(str::to_owned),
+            notes: look.text().map(str::to_owned),
             appearance: character.details.appearance().to_owned(),
             prompt,
         };
@@ -1612,7 +1630,7 @@ impl Bardo {
                 ..WorldItemDraft::default()
             },
         )?;
-        let style = self.video_style(&found)?;
+        let style = &self.video_look(&found)?;
         if let Some(portrait) = cast.portrait_in(style)
             && let Ok(bytes) = self.files.read(video, &portrait.file)
         {
@@ -2189,6 +2207,118 @@ mod tests {
         draw(&app, &third);
         assert_eq!(portraits_asked(&h), 2, "a new look draws a new portrait");
         assert_eq!(kept_pictures(&app, rosa.id).len(), 2);
+    }
+
+    /// A learned look is a look of its own for the World's pictures
+    /// (#387), keyed by the render line's text as a notes look is keyed by
+    /// the notes'.
+    #[test]
+    fn a_portrait_kept_for_a_learned_look_is_reused_by_another_video_of_that_look() {
+        const GOUACHE: &str = "Soft gouache shapes on warm paper, low contrast.";
+        let h = Harness::new();
+        let app = h.start();
+        let first = h.narrated_project(&app);
+        let owner = owner(&app);
+        let style = app
+            .create_learned_style(
+                owner,
+                bardo_domain::LearnedStyleDraft {
+                    name: "Gouache".into(),
+                    render_line: GOUACHE.into(),
+                    ..bardo_domain::LearnedStyleDraft::default()
+                },
+            )
+            .unwrap();
+        let visual = bardo_domain::StyleInUse {
+            style: style.id,
+            switches: bardo_domain::StyleSwitches::of(&[bardo_domain::StyleSection::Visual]),
+        };
+        app.set_default_style(first.channel.unwrap(), Some(visual))
+            .unwrap();
+        let learned = Look::Learned(bardo_domain::LearnedLook::new(GOUACHE).unwrap());
+        assert!(
+            app.world_looks()
+                .unwrap()
+                .contains(&(learned.clone(), "Gouache".to_owned())),
+            "the World screen can draw in it"
+        );
+
+        let rosa = character(&app, owner, "Rosa", ROSA);
+        pick(&app, &first, &[(&rosa, "")]);
+        plan(&h, &app, &first);
+        draw(&app, &first);
+        assert_eq!(portraits_asked(&h), 1);
+        let pictures = kept_pictures(&app, rosa.id);
+        assert_eq!(pictures.len(), 1);
+        assert_eq!(pictures[0].look, learned);
+        assert!(pictures[0].provenance.prompt.contains(GOUACHE));
+
+        // Another video of the channel, in the same look: lent, not drawn.
+        let second = video_on(&app, &first, "The second probe");
+        narrate(&h, &app, &second);
+        pick(&app, &second, &[(&rosa, "")]);
+        plan(&h, &app, &second);
+        draw(&app, &second);
+        assert_eq!(portraits_asked(&h), 1, "no paid call for her portrait");
+        assert_eq!(
+            app.learned_look_use(style.id).unwrap(),
+            crate::LookUse {
+                videos: 2,
+                pictures: 1
+            }
+        );
+
+        // With no style it is drawn from the notes: another look.
+        let third = video_on(&app, &second, "The third probe");
+        app.set_style_for_video(third.id, bardo_domain::VideoStyle::NoStyle)
+            .unwrap();
+        narrate(&h, &app, &third);
+        pick(&app, &third, &[(&rosa, "")]);
+        plan(&h, &app, &third);
+        draw(&app, &third);
+        assert_eq!(portraits_asked(&h), 2, "the notes are another look");
+        assert_eq!(kept_pictures(&app, rosa.id).len(), 2);
+    }
+
+    /// A picture drawn on the World screen in a learned look carries the
+    /// render line through its job and is kept under that look (#387).
+    #[test]
+    fn a_world_picture_drawn_in_a_learned_look_keeps_that_look() {
+        const GOUACHE: &str = "Soft gouache shapes on warm paper, low contrast.";
+        let h = Harness::new();
+        let app = h.start();
+        project(&app);
+        let owner = owner(&app);
+        app.create_learned_style(
+            owner,
+            bardo_domain::LearnedStyleDraft {
+                name: "Gouache".into(),
+                render_line: GOUACHE.into(),
+                ..bardo_domain::LearnedStyleDraft::default()
+            },
+        )
+        .unwrap();
+        let learned = Look::Learned(bardo_domain::LearnedLook::new(GOUACHE).unwrap());
+        let rosa = character(&app, owner, "Rosa", ROSA);
+        let job = app
+            .draw_world_picture(rosa.id, learned.clone(), BudgetConsent::Ask)
+            .unwrap();
+        let finished = crate::scenes::tests::wait_done(&app, job);
+        assert_eq!(finished.state(), JobState::Done, "{:?}", finished.failure());
+        let card = app
+            .world(owner, false)
+            .unwrap()
+            .into_iter()
+            .find(|card| card.character.id == rosa.id)
+            .unwrap();
+        let waiting: Vec<&PictureView> = card
+            .pictures
+            .iter()
+            .filter(|view| !view.picture.kept)
+            .collect();
+        assert_eq!(waiting.len(), 1);
+        assert_eq!(waiting[0].picture.look, learned);
+        assert!(waiting[0].picture.provenance.prompt.contains(GOUACHE));
     }
 
     #[test]

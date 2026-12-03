@@ -20,6 +20,9 @@ pub struct VideoSummary {
     /// The video's own length; `None` follows its format's.
     pub length: Option<VideoLength>,
     pub style: StyleChoice,
+    /// The name of the learned style whose look the video is drawn in
+    /// (#387), which stands in for `style` while Visual is on.
+    pub learned_style: Option<String>,
     pub mode: ProductionMode,
 }
 
@@ -37,6 +40,12 @@ impl Bardo {
             format: self.video_format(&project)?,
             length: project.length,
             style: self.video_style(&project)?,
+            learned_style: match self.video_look(&project)?.learned() {
+                Some(_) => self
+                    .style_in_use(&project)?
+                    .map(|(_, style)| style.name().to_owned()),
+                None => None,
+            },
             mode: self.production_mode(&project)?,
         })
     }
@@ -102,6 +111,7 @@ mod tests {
                 format: VideoFormat::Long,
                 length: None,
                 style: StyleChoice::FromNotes,
+                learned_style: None,
                 mode: ProductionMode::default(),
             }
         );
@@ -140,6 +150,7 @@ mod tests {
                 format: VideoFormat::Short,
                 length: Some(length),
                 style: manga,
+                learned_style: None,
                 mode,
             }
         );

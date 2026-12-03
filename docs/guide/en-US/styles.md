@@ -100,11 +100,30 @@ A learned style acts only where you switch it on, and only through the sections 
 - A channel may have a **Default style**: on [Channels](channels.md#default-style), under the form, pick a learned style and the sections in use. It is optional.
 - Every video has **Style for this video**, in its [settings](projects.md#learned-style): it follows its channel's default, holds a style of its own with its own sections, or has none.
 
-Four sections have a switch, and each goes to one place. **Script** and **Narration** go into the script prompt, **Pacing** into the scene plan and **Music** into the music prompt. A section with no text has nothing to switch on. The Visual section and the render line do not act on a video yet, and Themes is for the ideas step.
+Five sections have a switch, and each goes to one place. **Visual** draws the video in the style's [learned look](#learned-look), **Script** and **Narration** go into the script prompt, **Pacing** into the scene plan and **Music** into the music prompt. A section with no text has nothing to switch on; Visual needs a render line, accepted (pending text does not count). Themes is for the ideas step.
 
 A switched-on section's text is added after the prompt, under a heading that says what it is for; a [template](templates.md#variables) that places the section's variable decides where the text goes instead. Where the narrator and the style disagree, the narrator's tone decides the wording and the style decides the structure. With every section off, nothing is added.
 
-Nothing already made changes when you change a style's text, a channel's default or a video's choice: the next script, scene plan and music prompt follow it.
+Nothing already made changes when you change a style's text, a channel's default or a video's choice: the next script, scene plan, music prompt and images follow it.
+
+<a id="learned-look"></a>
+## The learned look
+
+With **Visual** on, the video is drawn in the style's **learned look**. Bardo adds the same opening sentence it adds for a [catalog style](scenes.md#style), then the render line, to every scene image, cast portrait and thumbnail background, and tells whoever plans the scenes that a style was chosen and the words it adds. The Visual section's text, the **framing notes**, goes into the scene plan under its own heading, or where a [template](templates.md#variables) places `{{style_framing}}`.
+
+The visual style chosen for the channel or the video stays saved. It is what the video is drawn in again when Visual is off, and a learned look never shows in the Visual style menu. The video's settings summary names the learned look while it is in use.
+
+A learned look is known by its render line's text, and by nothing else:
+
+- An image is in the look when the prompt it was drawn from holds that exact line. One drawn in any other look is never sent as a reference, and the Scenes stage counts it under [Scenes in another style](scenes.md#style), with **Draw them again**.
+- **Making a style global, copying it, or opening it from a file changes no image's look**: the line is the same text.
+- **Another line is another look.** Saving a changed render line, or accepting pending text that changes it, first shows how many videos have images in the look, in every project, linked copies included, and how many [World reference pictures](world.md#pictures) are kept for it: **Save the new line** saves it, **Cancel** keeps the line. The images stay as they are and count as another look; nothing is drawn again by itself, and each video's next portraits are drawn in the new look.
+- Switching Visual on or off, or picking another style with Visual on, says the same before you save: the next images are drawn in another look, and the images drawn already stay.
+- An image job draws in the line it started with. A failed or cancelled job of an earlier line is not run again: draw from the Scenes stage, which shows the price in the current look.
+
+For the World, a learned look is a look of its own: a character drawn in it keeps a portrait for it, which every other video in the same look takes instead of drawing one. The World screen offers each style's learned look by the style's name. These pictures, like those of a channel's notes, never travel in item files.
+
+A [version](script.md#versions) in another language carries its source's style in use, and with it the learned look of the images it carries. An ad takes no learned style yet.
 
 <a id="reference-videos"></a>
 ## Reference videos
@@ -155,7 +174,7 @@ An analysis describes technique. It holds no quoted passage longer than 8 words:
 <a id="delete"></a>
 ## Where it is used, and deleting
 
-Beside the actions, **Where it is used** lists the projects that hold a linked copy following the style, the channels whose default style it is and the videos that hold it as their own. **Delete** shows the same list before anything is removed: each of those copies keeps the text it has and becomes independent, and says so once; each of those channels and videos goes to no style, and a video left without its own style does not start following its channel. Everything already written with the style stays as it is. Deleting cannot be undone.
+Beside the actions, **Where it is used** lists the projects that hold a linked copy following the style, the channels whose default style it is and the videos that hold it as their own. **Delete** shows the same list before anything is removed, and how many videos and kept reference pictures are drawn in its [learned look](#learned-look), which stay as they are: each of those copies keeps the text it has and becomes independent, and says so once; each of those channels and videos goes to no style, and a video left without its own style does not start following its channel. Everything already written with the style stays as it is. Deleting cannot be undone.
 
 <a id="sharing"></a>
 ## Sharing with other projects

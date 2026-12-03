@@ -100,11 +100,30 @@ Um estilo aprendido só age onde você liga, e só pelas seções que você liga
 - Um canal pode ter um **Estilo padrão**: em [Canais](channels.md#default-style), abaixo do formulário, escolha um estilo aprendido e as seções em uso. É opcional.
 - Todo vídeo tem **Estilo deste vídeo**, nas [configurações](projects.md#learned-style) dele: segue o padrão do canal, tem um estilo próprio com as próprias seções ou não tem nenhum.
 
-Quatro seções têm chave, e cada uma vai para um lugar. **Roteiro** e **Narração** vão para o prompt do roteiro, **Ritmo** para o plano de cenas e **Música** para o prompt de música. Uma seção sem texto não tem o que ligar. A seção Visual e a linha de renderização ainda não atuam em um vídeo, e Temas é para a etapa de ideias.
+Cinco seções têm chave, e cada uma vai para um lugar. **Visual** desenha o vídeo no [visual aprendido](#learned-look) do estilo, **Roteiro** e **Narração** vão para o prompt do roteiro, **Ritmo** para o plano de cenas e **Música** para o prompt de música. Uma seção sem texto não tem o que ligar; o Visual precisa de uma linha de renderização aceita (texto pendente não conta). Temas é para a etapa de ideias.
 
 O texto de uma seção ligada entra depois do prompt, sob um título que diz para que serve; um [modelo](templates.md#variables) que coloca a variável da seção decide onde o texto entra. Onde o narrador e o estilo discordam, o tom do narrador decide as palavras e o estilo decide a estrutura. Com todas as seções desligadas, nada é acrescentado.
 
-Nada do que já foi feito muda quando você muda o texto de um estilo, o padrão de um canal ou a escolha de um vídeo: o próximo roteiro, plano de cenas e prompt de música seguem a mudança.
+Nada do que já foi feito muda quando você muda o texto de um estilo, o padrão de um canal ou a escolha de um vídeo: o próximo roteiro, plano de cenas, prompt de música e as próximas imagens seguem a mudança.
+
+<a id="learned-look"></a>
+## O visual aprendido
+
+Com o **Visual** ligado, o vídeo é desenhado no **visual aprendido** do estilo. O Bardo acrescenta a mesma frase de abertura que acrescenta para um [estilo do catálogo](scenes.md#style), e depois a linha de renderização, a cada imagem de cena, retrato do elenco e fundo de thumbnail, e diz a quem planeja as cenas que um estilo foi escolhido e as palavras que ele acrescenta. O texto da seção Visual, as **notas de enquadramento**, vai para o plano de cenas sob um título próprio, ou onde um [modelo](templates.md#variables) coloca `{{style_framing}}`.
+
+O estilo visual escolhido para o canal ou o vídeo continua salvo. É nele que o vídeo volta a ser desenhado quando o Visual é desligado, e um visual aprendido nunca aparece no menu de Estilo visual. O resumo das configurações do vídeo mostra o visual aprendido enquanto ele está em uso.
+
+Um visual aprendido é reconhecido pelo texto da sua linha de renderização, e por nada mais:
+
+- Uma imagem está no visual quando o prompt de que foi desenhada contém exatamente essa linha. Uma desenhada em qualquer outro visual nunca é enviada como referência, e a etapa Cenas a conta em [Cenas em outro estilo](scenes.md#style), com **Desenhar de novo**.
+- **Tornar um estilo global, copiá-lo ou abri-lo de um arquivo não muda o visual de nenhuma imagem**: a linha é o mesmo texto.
+- **Outra linha é outro visual.** Salvar uma linha de renderização alterada, ou aceitar texto pendente que a altera, mostra antes quantos vídeos têm imagens no visual, em todos os projetos, cópias vinculadas incluídas, e quantas [imagens de referência do Mundo](world.md#pictures) estão guardadas para ele: **Salvar a linha nova** salva, **Cancelar** mantém a linha. As imagens continuam como estão e contam como de outro visual; nada é desenhado de novo sozinho, e os próximos retratos de cada vídeo são desenhados no visual novo.
+- Ligar ou desligar o Visual, ou escolher outro estilo com o Visual ligado, avisa o mesmo antes de salvar: as próximas imagens são desenhadas em outro visual, e as já desenhadas continuam.
+- Uma tarefa de imagens desenha na linha com que começou. Uma tarefa de uma linha anterior que falhou ou foi cancelada não roda de novo: desenhe pela etapa Cenas, que mostra o preço no visual atual.
+
+Para o Mundo, um visual aprendido é um visual próprio: um personagem desenhado nele guarda um retrato para ele, que todo outro vídeo no mesmo visual usa em vez de desenhar outro. A tela Mundo oferece o visual aprendido de cada estilo pelo nome do estilo. Essas imagens, como as das notas de um canal, nunca vão em arquivos de item.
+
+Uma [versão](script.md#versions) em outro idioma leva o estilo em uso da original, e com ele o visual aprendido das imagens que carrega. Um anúncio ainda não usa estilo aprendido.
 
 <a id="reference-videos"></a>
 ## Vídeos de referência
@@ -155,7 +174,7 @@ Uma análise descreve técnica. Ela não guarda nenhuma citação com mais de 8 
 <a id="delete"></a>
 ## Onde é usado, e excluir
 
-Junto das ações, **Onde é usado** lista os projetos que têm uma cópia vinculada seguindo o estilo, os canais que o têm como estilo padrão e os vídeos que o têm como estilo próprio. **Excluir** mostra a mesma lista antes de remover qualquer coisa: cada uma dessas cópias fica com o texto que tem e se torna independente, e avisa uma vez; cada um desses canais e vídeos fica sem estilo, e um vídeo que perde o estilo próprio não passa a seguir o canal. Tudo o que já foi escrito com o estilo fica como está. Não dá para desfazer a exclusão.
+Junto das ações, **Onde é usado** lista os projetos que têm uma cópia vinculada seguindo o estilo, os canais que o têm como estilo padrão e os vídeos que o têm como estilo próprio. **Excluir** mostra a mesma lista antes de remover qualquer coisa, e quantos vídeos e imagens de referência guardadas estão desenhados no [visual aprendido](#learned-look) dele, que continuam como estão: cada uma dessas cópias fica com o texto que tem e se torna independente, e avisa uma vez; cada um desses canais e vídeos fica sem estilo, e um vídeo que perde o estilo próprio não passa a seguir o canal. Tudo o que já foi escrito com o estilo fica como está. Não dá para desfazer a exclusão.
 
 <a id="sharing"></a>
 ## Compartilhar com outros projetos

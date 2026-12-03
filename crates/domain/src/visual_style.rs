@@ -364,11 +364,169 @@ impl fmt::Display for StyleChoice {
     }
 }
 
+/// A look learned from reference videos (#387, ADR-0052): known by its
+/// render line's text alone, as a look from a channel's notes is known by
+/// the notes. Another line is another look, so the identity survives a
+/// style made global, copied or opened from a file, and does not survive
+/// an edit of the line.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct LearnedLook(String);
+
+impl LearnedLook {
+    /// The look of `line`, its whitespace made one paragraph; `None` for a
+    /// blank line.
+    pub fn new(line: &str) -> Option<Self> {
+        let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
+        (!line.is_empty()).then_some(Self(line))
+    }
+
+    /// The render line.
+    pub fn line(&self) -> &str {
+        &self.0
+    }
+
+    /// What it starts with in a prompt: the opening sentence of every
+    /// style, then the line on a line of its own. A catalog style follows
+    /// the opening sentence on the same line, so the two never read as
+    /// each other.
+    fn mark(&self) -> String {
+        format!("{STYLE_LINE}\n{}\n", self.0)
+    }
+}
+
+/// How a video's pictures are drawn now (#387): its stored choice (a
+/// catalog style or the notes), or the learned look of its style in use
+/// with Visual on. Only a choice is ever stored on a channel or a video;
+/// the learned look is read from the style in use at each step.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum VideoLook {
+    Chosen(StyleChoice),
+    Learned(LearnedLook),
+}
+
+static FROM_NOTES: VideoLook = VideoLook::Chosen(StyleChoice::FromNotes);
+
+impl VideoLook {
+    /// The look from the notes, which adds nothing.
+    pub fn from_notes() -> &'static VideoLook {
+        &FROM_NOTES
+    }
+
+    /// The stored choice it is, when it is not a learned look.
+    pub fn choice(&self) -> Option<StyleChoice> {
+        match self {
+            VideoLook::Chosen(choice) => Some(*choice),
+            VideoLook::Learned(_) => None,
+        }
+    }
+
+    /// The learned look it is, if it is one.
+    pub fn learned(&self) -> Option<&LearnedLook> {
+        match self {
+            VideoLook::Chosen(_) => None,
+            VideoLook::Learned(look) => Some(look),
+        }
+    }
+
+    /// Whether Bardo adds a line for it: a catalog style or a learned
+    /// look, not the notes.
+    pub fn is_styled(&self) -> bool {
+        !matches!(self, VideoLook::Chosen(StyleChoice::FromNotes))
+    }
+
+    /// What Bardo adds to an image prompt for it, if anything.
+    pub fn line(&self) -> Option<String> {
+        match self {
+            VideoLook::Chosen(choice) => choice.line(),
+            VideoLook::Learned(look) => Some(format!("{}{FULL_FRAME}", look.mark())),
+        }
+    }
+
+    /// `prompt` with the look's line after it.
+    pub fn applied(&self, prompt: &str) -> String {
+        match self.line() {
+            Some(line) => format!("{prompt}\n\n{line}"),
+            None => prompt.to_owned(),
+        }
+    }
+
+    /// Whether an image drawn from `prompt` was drawn in this look. A
+    /// learned look's image holds its exact line; see
+    /// [`StyleChoice::drew`] for the others.
+    pub fn drew(&self, prompt: &str) -> bool {
+        match self {
+            VideoLook::Chosen(choice) => choice.drew(prompt),
+            VideoLook::Learned(look) => prompt.contains(&look.mark()),
+        }
+    }
+}
+
+impl From<StyleChoice> for VideoLook {
+    fn from(choice: StyleChoice) -> Self {
+        VideoLook::Chosen(choice)
+    }
+}
+
+impl From<LearnedLook> for VideoLook {
+    fn from(look: LearnedLook) -> Self {
+        VideoLook::Learned(look)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::HashSet;
 
     use super::*;
+
+    fn learned(line: &str) -> VideoLook {
+        VideoLook::Learned(LearnedLook::new(line).unwrap())
+    }
+
+    #[test]
+    fn a_learned_look_adds_the_opening_sentence_then_its_line() {
+        let look = learned("  Soft gouache shapes\n on warm paper. ");
+        assert_eq!(
+            look.learned().unwrap().line(),
+            "Soft gouache shapes on warm paper."
+        );
+        assert_eq!(
+            look.applied("A ship at dawn."),
+            "A ship at dawn.\n\nRender this whole image in this visual style:\nSoft gouache \
+             shapes on warm paper.\nThe picture fills the whole frame edge to edge: no border, \
+             letterbox bars, page or panel layout, and no text, lettering, signature or \
+             watermark."
+        );
+        assert!(look.is_styled());
+        assert_eq!(look.choice(), None);
+        assert_eq!(LearnedLook::new(" \n "), None);
+        let manga: VideoLook = StyleChoice::Catalog(VisualStyle::Manga).into();
+        assert_eq!(
+            manga.applied("x"),
+            StyleChoice::Catalog(VisualStyle::Manga).applied("x")
+        );
+        assert_eq!(VideoLook::from_notes().applied("x"), "x");
+        assert!(!VideoLook::from_notes().is_styled());
+    }
+
+    /// An image is in a learned look when its prompt holds that exact
+    /// line: a longer or a shorter line is another look, and no catalog
+    /// style or the notes read it as theirs.
+    #[test]
+    fn an_image_is_in_a_learned_look_only_with_its_exact_line() {
+        let look = learned("Soft gouache shapes.");
+        let longer = learned("Soft gouache shapes. Low contrast.");
+        let drawn = look.applied("A ship.");
+        assert!(look.drew(&drawn));
+        assert!(!longer.drew(&drawn));
+        assert!(!look.drew(&longer.applied("A ship.")));
+        assert!(!VideoLook::from_notes().drew(&drawn));
+        for style in VisualStyle::ALL {
+            assert!(!StyleChoice::Catalog(style).drew(&drawn), "{style}");
+            assert!(!look.drew(&StyleChoice::Catalog(style).applied("A ship.")));
+        }
+        assert!(!look.drew("A ship. Soft gouache shapes."));
+    }
 
     #[test]
     fn every_style_has_its_own_code_and_text() {
