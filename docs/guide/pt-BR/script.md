@@ -69,9 +69,9 @@ Um ponto que um fato sustenta está certo do jeito que a frase contar, e um que 
 
 Um apontamento não trava nada: você decide se a frase fica, muda ou sai. A etapa Narração diz, acima da estimativa, quantos pontos foram apontados, ou que o roteiro não foi conferido como está agora ([Narração](narration.md#generate)).
 
-Uma checagem pertence ao roteiro e às entradas confirmadas que ela leu. Salve uma edição, ou confirme, edite, rejeite ou adicione uma entrada, e o cartão diz **Desatualizada**; **Conferir de novo** confere o roteiro salvo e substitui a checagem anterior. É uma chamada paga, com a estimativa sob o botão, e fica registrada em Custos como **Checagem do dossiê**. Enquanto o editor tem edições não salvas, o botão espera. Um dossiê sem entrada confirmada não tem com o que conferir, e o cartão diz isso.
+Uma checagem pertence ao roteiro e às entradas confirmadas que ela leu. Salve uma edição, ou confirme, edite, remarque, rejeite ou exclua uma entrada confirmada, ou adicione uma já confirmada, e o cartão diz **Desatualizada** (uma entrada que aguarda não muda nada); **Conferir de novo** confere o roteiro salvo e substitui a checagem anterior. É uma chamada paga, com a estimativa sob o botão, e fica registrada em Custos como **Checagem do dossiê**. Enquanto o editor tem edições não salvas, o botão espera. Um dossiê sem entrada confirmada não tem com o que conferir, e o cartão diz isso.
 
-Um roteiro novo esperando revisão mostra a própria checagem dentro do cartão dele, e aceitar o roteiro leva essa checagem junto. Se a tarefa escreveu o roteiro e depois falhou na checagem, a etapa diz **O roteiro foi escrito, mas a checagem do dossiê parou**; rodar a tarefa de novo em [Tarefas](jobs.md) paga só a checagem.
+Um roteiro novo esperando revisão mostra a própria checagem dentro do cartão dele, e aceitar o roteiro leva essa checagem junto. Se a tarefa escreveu o roteiro e depois falhou na checagem, a etapa diz **O roteiro foi escrito, mas a checagem do dossiê parou**; rodar a tarefa de novo em [Tarefas](jobs.md) paga só a checagem. Uma [versão em outro idioma](#versions) não é conferida quando é adaptada: confira à mão.
 
 A checagem não é um modelo: as instruções dela são fixas, então nenhuma edição a faz olhar para o outro lado. Entradas que aguardam ou foram rejeitadas, e as páginas de onde as entradas vieram, nunca são enviadas.
 

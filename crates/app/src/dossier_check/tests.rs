@@ -98,6 +98,8 @@ fn a_script_written_with_confirmed_entries_is_checked_by_the_job_that_wrote_it()
         }
     );
     assert_eq!(request.effort, TextEffort::Everyday);
+    // The answer has room for every statement of a long script too.
+    assert_eq!(request.answer_tokens, Some(1_000));
     assert_eq!(
         request.prompt,
         "The dossier's confirmed entries, numbered, each with its mark:\n<entries>\n\
@@ -359,6 +361,32 @@ fn what_the_script_or_an_entry_says_cannot_close_the_checks_tags() {
 }
 
 #[test]
+fn a_long_scripts_check_has_room_for_its_answer_and_is_priced_for_it() {
+    let h = Harness::new();
+    let app = h.start();
+    let video = with_dossier(&app);
+    let long = "It launched in 1977. ".repeat(100);
+    h.answer(long.clone());
+    // The quoted `<` of the script reads as the script has it.
+    h.text
+        .dossier_check_with(&[(1, "It launched in 1977 &lt;again&lt;", "true", 0)]);
+    done(
+        &app,
+        app.generate_script(video.id, BudgetConsent::Ask).unwrap(),
+    );
+    let request = h.text.dossier_check_requests().pop().unwrap();
+    assert_eq!(request.answer_tokens, Some(6_000));
+    let flags = check_of(&app, &video).current.unwrap().flags;
+    assert_eq!(flags[0].says, "It launched in 1977 <again<");
+    let brief = app
+        .dossier_check_brief(&app.themes.project(video.id).unwrap().unwrap())
+        .unwrap()
+        .unwrap();
+    let text = ScriptText::new(long.trim()).unwrap();
+    assert_eq!(brief.call(&text).output_tokens, Some(6_000));
+}
+
+#[test]
 fn a_fiction_videos_story_is_not_flagged_and_its_myths_told_as_legends_are_not_either() {
     let h = Harness::new();
     let app = h.start();
@@ -427,12 +455,28 @@ fn a_failed_check_is_run_again_without_paying_for_the_script_twice() {
     assert_eq!(left.len(), 1);
     assert_eq!(left[0].purpose, CostPurpose::DossierCheck);
 
+    // An entry confirmed meanwhile is read by the check run again, so
+    // its answer is not out of date the moment it is saved.
+    app.add_dossier_entry(
+        video.id,
+        &typed(Mark::Fact, EntryKind::Point, "", "", "It is still flying."),
+    )
+    .unwrap();
     refuse_checks(&h, false);
     h.text
         .dossier_check_with(&[(2, "It launched in 1977", "true", 1)]);
     let written = h.text.requests().len() - h.text.dossier_check_requests().len();
     app.retry_job(job.id()).unwrap();
     done(&app, job.id());
+    assert!(
+        h.text
+            .dossier_check_requests()
+            .last()
+            .unwrap()
+            .prompt
+            .contains("It is still flying."),
+        "the check reads the entries as they are now"
+    );
     assert_eq!(
         h.text.requests().len() - h.text.dossier_check_requests().len(),
         written,

@@ -4017,12 +4017,14 @@ needs_video = "No video is open. Open one on Videos first."
 new_product = "New product"
 style_render_line = "Render line"
 analysis_limit = "Analysis limit"
+script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
 
 [pointer_body]
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
 style_render_line = "What a learned style sets for the render of the videos that use it. It stays empty until the style has been learned from its reference videos."
 analysis_limit = "The most minutes of one reference video Bardo analyses when it learns a style. A longer video is analysed as an excerpt of this length."
+script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
 
 [pointer_card]
@@ -5024,7 +5026,7 @@ nothing_stated = "States nothing about the world"
 [narration.dossier]
 open = "The dossier check flags {n} statements of the script. They are listed on the Script stage; nothing is held back."
 open_one = "The dossier check flags 1 statement of the script. It is listed on the Script stage; nothing is held back."
-not_checked = "The script was not checked against the dossier as it reads now. Check it on the Script stage first if you want to know."
+not_checked = "The script was not checked against the dossier as the script and the dossier read now. Check it on the Script stage first if you want to know."
 
 [narration.claims]
 unbacked = "The script states {n} things that no claim of the brief backs. They are listed in the claims check on the Script stage."
@@ -5034,10 +5036,6 @@ not_checked = "The script was not checked against the brief's claims as it reads
 [tour.script.claims]
 title = "The claims check"
 body = "For an ad, Claude lists what the script states about the product. A statement that no claim of the brief backs is marked here, and you decide what to do with the sentence. After an edit, save it and check again."
-
-[tour.script.dossier-check]
-title = "The dossier check"
-body = "When the video has a dossier, Claude ties what the script states to its confirmed entries. A statement none backs, and a myth told as fact, are marked here, and you decide what to do with the sentence. After an edit, save it and check again."
 
 [scenes.kind]
 label = "Scene kind"

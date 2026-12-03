@@ -69,9 +69,9 @@ A statement a fact backs is fine however the sentence tells it, and one [fiction
 
 A flag locks nothing: you decide whether the sentence stays, changes or goes. The Narration stage says above its estimate how many statements are flagged, or that the script was not checked as it reads now ([Narration](narration.md#generate)).
 
-A check belongs to the script and the confirmed entries it read. Save an edit, or confirm, edit, reject or add an entry, and the card reads **Out of date**; **Check again** checks the saved script and replaces the earlier check. It is a paid call, with its estimate under the button, and it is recorded in Costs as **Dossier check**. While the editor holds edits you have not saved, the button waits. A dossier with no confirmed entry has nothing to check against, and the card says so.
+A check belongs to the script and the confirmed entries it read. Save an edit, or confirm, edit, re-mark, reject or delete a confirmed entry or add one confirmed, and the card reads **Out of date** (a waiting entry changes nothing); **Check again** checks the saved script and replaces the earlier check. It is a paid call, with its estimate under the button, and it is recorded in Costs as **Dossier check**. While the editor holds edits you have not saved, the button waits. A dossier with no confirmed entry has nothing to check against, and the card says so.
 
-A new script waiting for review shows its own check inside its card, and accepting the script keeps that check with it. If the job wrote the script and then failed in its check, the stage says **The script was written, but its dossier check stopped**; running the job again from [Jobs](jobs.md) pays for the check only.
+A new script waiting for review shows its own check inside its card, and accepting the script keeps that check with it. If the job wrote the script and then failed in its check, the stage says **The script was written, but its dossier check stopped**; running the job again from [Jobs](jobs.md) pays for the check only. A [version in another language](#versions) is not checked when it is adapted: check it by hand.
 
 The check is not a template: its instructions are fixed, so no edit makes it look away. Waiting and rejected entries, and the pages entries came from, are never sent.
 

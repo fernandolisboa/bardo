@@ -169,6 +169,7 @@ impl ProjectsScreen {
         // A check on request, or the check that follows the script this
         // job just wrote.
         let checking = self.running()
+            && dossier.entries > 0
             && (self.job_wrote(false)
                 || view
                     .job

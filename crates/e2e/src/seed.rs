@@ -558,9 +558,9 @@ fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Res
     );
     dossier.mark_question_done("Why did the probe go silent three days before orbit?");
     db.save_dossier(&dossier)?;
-    // The script checked against the confirmed entries (#438): one
-    // statement backed, one no entry backs, so the Script stage shows the
-    // dossier check with a flag.
+    // The script checked against the confirmed entries (#438): two
+    // statements no entry backs and one a fact backs, so the Script stage
+    // shows the dossier check with its flags.
     if let Some(script) = db.script(project.id)? {
         let entries = dossier.check_entries();
         let sentences = script.text().sentences().len();
@@ -586,7 +586,10 @@ fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Res
                     sentence: Some(2.min(sentences.saturating_sub(1))),
                     says: "The signal grew faint".into(),
                     framed: StatementFrame::AsTrue,
-                    backed_by: entries.first().map(|entry| (entry.id, entry.mark)),
+                    backed_by: entries
+                        .iter()
+                        .find(|entry| entry.mark == Mark::Fact)
+                        .map(|entry| (entry.id, entry.mark)),
                 },
             ],
             checked_at: at,

@@ -239,7 +239,9 @@ pub struct DossierCheckAnswerError(pub String);
 /// a sentence the script does not have is kept without one, so a flag is
 /// never lost to a miscount; so is one whose words are missing, as long
 /// as it names a sentence. One that names no sentence and says nothing is
-/// left out.
+/// left out. With no fiction entry confirmed there is no story to tell,
+/// so a statement framed as story reads as true: a myth told as a scene
+/// in a documentary is a myth told as fact.
 pub fn dossier_statements(
     answer: &str,
     sentences: usize,
@@ -257,6 +259,7 @@ pub fn dossier_statements(
             .and_then(|number| usize::try_from(number).ok())
             .and_then(|number| number.checked_sub(1))
     };
+    let tells_a_story = entries.iter().any(|entry| entry.mark == Mark::Fiction);
     let mut statements = Vec::new();
     for item in listed {
         if !item.is_object() {
@@ -282,6 +285,7 @@ pub fn dossier_statements(
             .get("framed")
             .and_then(serde_json::Value::as_str)
             .and_then(StatementFrame::from_code)
+            .filter(|framed| tells_a_story || *framed != StatementFrame::AsStory)
             .unwrap_or(StatementFrame::AsTrue);
         statements.push(DossierStatement {
             sentence,
@@ -505,6 +509,19 @@ mod tests {
             };
             assert_eq!(statement.flag(), Some(DossierFlag::Unbacked), "{framed:?}");
         }
+    }
+
+    #[test]
+    fn with_no_fiction_confirmed_a_myth_told_as_a_scene_is_told_as_fact() {
+        let answer = r#"{"statements":[{"sentence":1,"says":"The ghost lit the lamp","framed":"story","entry":1}]}"#;
+        let documentary = checked(&[(Mark::Myth, "ghost"), (Mark::Fact, "lamp")]);
+        let statements = dossier_statements(answer, 4, &documentary).unwrap();
+        assert_eq!(statements[0].framed, StatementFrame::AsTrue);
+        assert_eq!(statements[0].flag(), Some(DossierFlag::MythAsFact));
+        let fiction = checked(&[(Mark::Myth, "ghost"), (Mark::Fiction, "the keeper")]);
+        let statements = dossier_statements(answer, 4, &fiction).unwrap();
+        assert_eq!(statements[0].framed, StatementFrame::AsStory);
+        assert_eq!(statements[0].flag(), None);
     }
 
     #[test]

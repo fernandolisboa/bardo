@@ -889,7 +889,7 @@ pub const SCRIPT: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Script,
-        version: 5,
+        version: 4,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "write", control(Control::ScriptBody))
@@ -906,11 +906,6 @@ pub const SCRIPT: Tour = {
             at_stage(AT, "claims", control(Control::ScriptClaims))
                 .missing(WhenMissing::Skip)
                 .learn(PAGE, "claims"),
-            // Only a video whose dossier was started is checked against
-            // it (#438).
-            at_stage(AT, "dossier-check", control(Control::ScriptDossierCheck))
-                .missing(WhenMissing::Skip)
-                .learn(PAGE, "dossier-check"),
             at_stage(AT, "details", control(Control::ScriptDetails))
                 .missing(WhenMissing::Skip)
                 .learn(PAGE, "details"),

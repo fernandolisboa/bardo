@@ -4017,12 +4017,14 @@ needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
 new_product = "Novo produto"
 style_render_line = "Linha de renderização"
 analysis_limit = "Limite de análise"
+script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
 
 [pointer_body]
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
 style_render_line = "O que um estilo aprendido define para a renderização dos vídeos que o usam. Fica vazio até o estilo ser aprendido com os vídeos de referência."
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
+script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
 
 [pointer_card]
@@ -5024,7 +5026,7 @@ nothing_stated = "Não diz nada sobre o mundo"
 [narration.dossier]
 open = "A checagem do dossiê aponta {n} pontos do roteiro. Eles estão na etapa Roteiro; nada fica travado."
 open_one = "A checagem do dossiê aponta 1 ponto do roteiro. Ele está na etapa Roteiro; nada fica travado."
-not_checked = "O roteiro, como está agora, ainda não foi conferido com o dossiê. Se quiser, confira antes na etapa Roteiro."
+not_checked = "O roteiro não foi conferido com o dossiê como o roteiro e o dossiê estão agora. Se quiser, confira antes na etapa Roteiro."
 
 [narration.claims]
 unbacked = "O roteiro tem {n} pontos que nenhuma afirmação do briefing sustenta. Eles estão na checagem de afirmações da etapa Roteiro."
@@ -5034,10 +5036,6 @@ not_checked = "O roteiro, como está agora, ainda não foi conferido com as afir
 [tour.script.claims]
 title = "A checagem de afirmações"
 body = "Em um anúncio, o Claude lista o que o roteiro diz sobre o produto. O que nenhuma afirmação do briefing sustenta fica marcado aqui, e você decide o que fazer com a frase. Depois de editar, salve e confira de novo."
-
-[tour.script.dossier-check]
-title = "A checagem do dossiê"
-body = "Quando o vídeo tem dossiê, o Claude liga o que o roteiro diz às entradas confirmadas. Um ponto que nenhuma sustenta, e um mito contado como fato, aparecem aqui, e você decide o que fazer com a frase. Depois de uma edição, salve e confira de novo."
 
 [scenes.kind]
 label = "Tipo de cena"

@@ -333,7 +333,7 @@ impl ScriptHandler {
             )?;
         }
         match dossier {
-            Some(dossier) => self.check_dossier(project, &text, &dossier, job, stop),
+            Some(_) => self.check_dossier(project, &text, job, stop),
             None => Ok(()),
         }
     }
@@ -484,10 +484,10 @@ impl Bardo {
                 {
                     calls.push(check.call(&text, bardo_domain::CheckedScript::Current));
                 }
-                if let Some(dossier) = payload.dossier.as_ref()
-                    && self.dossier_check_left(project, &text, job.id())
+                if payload.dossier.is_some()
+                    && let Some(brief) = self.dossier_check_left(project, &text, job.id())
                 {
-                    calls.push(dossier.call(&text));
+                    calls.push(brief.call(&text));
                 }
                 if calls.is_empty() {
                     return None;
