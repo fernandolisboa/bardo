@@ -10,7 +10,8 @@
 //!   realistic voice, with word timings and analyzed takes, five scenes with
 //!   stills, imported music, a sound effect and portrait footage on the
 //!   cut, a music prompt and every network's title and text. X renders
-//!   landscape at 720p.
+//!   landscape at 720p. The project has a dossier of facts and myths,
+//!   some entries waiting for review.
 //! - "Vozes do Mar" (Portuguese, Brazil): one project with a script.
 //! - A persona, this month's spend against two budgets, and a finished and
 //!   a failed job.
@@ -157,6 +158,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
         now,
     )?;
     let probe = render_ready(&db, &templates, &space, &projects_dir, &ffmpeg, now)?;
+    dossier(&db, &probe, now)?;
     products(&db, profile, &space, &ffmpeg, now)?;
     spend(&db, profile, &space, &sea, &probe, &ship, now)?;
     jobs(&db, profile, now)?;
@@ -454,6 +456,94 @@ fn start_project(
     project.created_at = at;
     db.start_project(&theme, &project)?;
     Ok(project)
+}
+
+/// A dossier of facts and myths for `project`, as typed by the user and
+/// as a research would have left it: two entries confirmed, two waiting,
+/// one rejected.
+fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Result<()> {
+    let mut dossier = Dossier::new(project.id, Marks::of(&[Mark::Fact, Mark::Myth]), at)?;
+    let typed = |mark, kind, name: &str, when: &str, text: &str| {
+        EntryDraft {
+            mark,
+            kind,
+            name: name.into(),
+            when: when.into(),
+            text: text.into(),
+            address: String::new(),
+        }
+        .check()
+        .map_err(|errors| anyhow!("a dossier entry: {errors:?}"))
+    };
+    dossier.add_typed(
+        typed(
+            Mark::Fact,
+            EntryKind::Event,
+            "Contact lost",
+            "August 1993",
+            "The probe went silent three days before it was due to enter orbit, and was never heard from again.",
+        )?,
+        at,
+    )?;
+    dossier.add_typed(
+        typed(
+            Mark::Fact,
+            EntryKind::Person,
+            "Ada Harwick",
+            "",
+            "The flight director who read the last telemetry aloud to the room.",
+        )?,
+        at,
+    )?;
+    let read = |address: &str, title: &str| EntrySource {
+        address: address.into(),
+        title: title.into(),
+        read_at: Some(at),
+    };
+    let suggested = |mark, kind, name: Option<&str>, text: &str, source: EntrySource| {
+        let mut entry = DossierEntry::typed(
+            EntryDraft {
+                mark,
+                kind,
+                name: name.unwrap_or_default().into(),
+                when: String::new(),
+                text: text.into(),
+                address: String::new(),
+            }
+            .check()
+            .map_err(|errors| anyhow!("a dossier entry: {errors:?}"))?,
+            at,
+        );
+        entry.sources = vec![source];
+        anyhow::Ok(entry)
+    };
+    dossier.add_suggested(suggested(
+        Mark::Fact,
+        EntryKind::Point,
+        None,
+        "The craft had travelled 724 million kilometres when it fell silent.",
+        read("https://example.org/archive/mission", "Mission record"),
+    )?)?;
+    dossier.add_suggested(suggested(
+        Mark::Myth,
+        EntryKind::Thing,
+        Some("The last picture"),
+        "Some say the probe sent one last picture that was kept secret; no record of it exists.",
+        read("https://example.org/legends/last-picture", "Space legends"),
+    )?)?;
+    dossier.add_suggested(suggested(
+        Mark::Myth,
+        EntryKind::Point,
+        None,
+        "An alien craft is said to have caught the probe.",
+        read("https://example.org/legends/caught", "Space legends"),
+    )?)?;
+    let last = dossier.entries().last().map(|entry| entry.id);
+    if let Some(id) = last {
+        dossier.set_state(id, EntryState::Rejected, at)?;
+    }
+    db.save_dossier(&dossier)?;
+    Ok(())
 }
 
 /// The script Claude would have written for `project`.

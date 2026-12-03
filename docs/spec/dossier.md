@@ -109,6 +109,13 @@ A fiction person or place can be **saved to the World** as a character or a plac
 
 Each entry is confirmed, edited (an edited model entry becomes the user's, confirmed), rejected or deleted. *Confirm all waiting* asks first and skips facts and myths that hold a digit, which stay for one by one. The user adds entries by hand, with any mark, confirmed at once.
 
+Settled in the first slice (#435):
+
+- A typed entry whose mark the video does not use yet ticks that mark on, and says so. A mark that entries hold, rejected ones aside, cannot be switched off: the stage says to reject, delete or re-mark them first.
+- *When* holds at most 60 characters. A digit in the text, the name or the *when* of a waiting fact or myth makes it one *Confirm all waiting* skips.
+- Editing a model's entry keeps the pages a research read and replaces only the address the user pasted; a rejected entry edited back counts against the 200.
+- Rejected entries are shown crossed out and stay in their group; *Reject* and *Confirm* move an entry between states, *Delete* asks first.
+
 ### What reaches the script and the plan
 
 The Script and Image prompt (scene plan) templates gain the variable `{{dossier}}`: the confirmed entries, grouped by mark, each group under a fixed English line that says how to use it (*state as fact*, *tell as a legend or claim, never as fact*, *invented for this story*), events in order. When a template does not place it and the dossier has confirmed entries, Bardo adds it after the prompt under a fixed heading, as for a learned style's sections. Suggested and rejected entries never reach a prompt. A video with no dossier sends exactly what it sends today.
@@ -120,6 +127,7 @@ From the first slice, before `{{dossier}}` reaches any template:
 - The planner is told, with `{{dossier}}`, that real people are shown by role, era and setting, never by name or likeness.
 - Every prompt Bardo sends to a model that draws or animates (scene image prompts, motion prompts, cast portrait prompts, thumbnail background prompts, scene chat instructions for an image or clip edit, and bridge and follow-on clip prompts), as planned and as edited, is checked against the names of the dossier's real people as whole words, ignoring case and accents. A prompt that holds one is marked where it is edited and is not sent until the name is gone.
 - The check covers only the people the dossier names. A real person the dossier does not hold is the user's to notice, as everywhere in Bardo.
+- Settled in the first slice (#435): a real person is a person entry marked fact or myth that is not rejected, waiting entries included; the match is the whole name as a run of whole words. The planner's rule line goes first in `{{dossier}}` whenever the dossier holds a real person and `{{dossier}}` holds anything (a confirmed entry), so a dossier with nothing confirmed changes no prompt. The check runs when the prompt is sent, in each job (a scene or portrait that names one fails as *real person*, a world picture drawn while planning is skipped, a clip, clip edit or bridge is not submitted unless it was already sent and its answer lost, a thumbnail background is not drawn), and the name is marked where the prompt is shown or edited: a scene's image and motion prompts and their editor, the thumbnail prompt, a scene chat option and a bridge's note. Names are matched with accents, strokes and combining marks dropped (Kōji matches Koji, Wałęsa matches Walesa). Take prompts of a capture (which carry no drawn subject of their own) and the World screen's own drawings, which belong to no video, are not checked.
 
 ### The dossier check
 

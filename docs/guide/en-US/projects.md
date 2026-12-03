@@ -96,7 +96,7 @@ A mode whose clips need a key you have not saved says so in the menu: Kling's mo
 <a id="stages"></a>
 ## The stages
 
-The stages run across the top, in order: [Script](script.md), [Narration](narration.md), [Scenes](scenes.md), [Clips](clips.md), [Edit](editor.md), [Render](render.md) and Publish. Pick one to open it; Edit opens the editor. An ad project has one more stage before them all, [Brief](brief.md): what this video says about its product. The line under each stage says where it stands:
+The stages run across the top, in order: [Script](script.md), [Narration](narration.md), [Scenes](scenes.md), [Clips](clips.md), [Edit](editor.md), [Render](render.md) and Publish. Pick one to open it; Edit opens the editor. Before them all, a narrated or loose video has [Dossier](dossier.md), what is known about its topic: it is optional, shows **Optional** until you start one, and the video still opens on Script. An ad project has [Brief](brief.md) there instead: what this video says about its product. The line under each stage says where it stands:
 
 - Once done, what it holds: the script's words, the narration's length, the images or clips made.
 - **Generating…** while one of its jobs runs. Follow it in [Jobs](bardo:go/jobs).

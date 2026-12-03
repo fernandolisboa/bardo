@@ -48,16 +48,17 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, AspectRatio, CastDraft, CastKind, CastMember, CostPurpose, GeneratedText, Generation,
-    GenerationId, ImageFormat, ImageGenerator, ImageRequest, ImageShape, Job, JobFailure,
-    JobFailureKind, JobId, JobKind, Narration, NarrationId, NarrationRepository, NoPendingClip,
-    NoPendingImage, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot, OtherText, PlaceDraft,
-    PlanDraft, PortraitsUsed, ProductId, ProductRepository, ProfileId, Progress, ProjectFiles,
-    Provider, ReferenceImage, RenderedPrompt, RepositoryError, SceneDraft, SceneFieldError,
-    SceneImage, SceneKindError, SceneObject, ScenePlan, ScenePlanId, ScenePlanRepository,
-    ScenePlanSize, ScenePrompt, SceneSetting, SecretStore, ShotComposer, StyleChoice, TemplateKind,
-    TemplateUsed, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat,
-    TextGenerator, TextRequest, VideoProject, VideoProjectId, scene_image_prompt, sentences,
+    ApiKey, AspectRatio, CastDraft, CastKind, CastMember, CostPurpose, DossierUse, GeneratedText,
+    Generation, GenerationId, ImageFormat, ImageGenerator, ImageRequest, ImageShape, Job,
+    JobFailure, JobFailureKind, JobId, JobKind, Narration, NarrationId, NarrationRepository,
+    NoPendingClip, NoPendingImage, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot,
+    OtherText, PlaceDraft, PlanDraft, PortraitsUsed, ProductId, ProductRepository, ProfileId,
+    Progress, ProjectFiles, Provider, ReferenceImage, RenderedPrompt, RepositoryError, SceneDraft,
+    SceneFieldError, SceneImage, SceneKindError, SceneObject, ScenePlan, ScenePlanId,
+    ScenePlanRepository, ScenePlanSize, ScenePrompt, SceneSetting, SecretStore, ShotComposer,
+    StyleChoice, TemplateKind, TemplateUsed, TemplateVariable, TemplateVersion, TemplateVersionId,
+    TextEffort, TextFormat, TextGenerator, TextRequest, VideoProject, VideoProjectId,
+    scene_image_prompt, sentences,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -880,6 +881,8 @@ pub(crate) fn out_of_date(what: &str) -> JobFailure {
 #[derive(Clone)]
 pub(crate) struct SceneHandler {
     pub(crate) owner: ProfileId,
+    /// The video's dossier, whose real people no prompt may name (#435).
+    pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
     pub(crate) plans: Arc<dyn ScenePlanRepository>,
     pub(crate) narrations: Arc<dyn NarrationRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
@@ -1743,6 +1746,27 @@ impl SceneHandler {
             if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
                 return Ok(());
             }
+            // A prompt that names a real person of the dossier is not sent
+            // (#435): the scene fails, and the user takes the name out.
+            if let Err(failure) = crate::dossiers::refuse_real_person(
+                self.dossiers.as_ref(),
+                project,
+                &prompt,
+                &format!("scene {}", index + 1),
+            ) {
+                if failure.kind != JobFailureKind::RealPerson {
+                    return Err(failure);
+                }
+                if let Some(mut plan) = self.saved_plan(project, plan_id)? {
+                    plan.scene_mut(index, SystemTime::now())
+                        .map_err(unexpected)?
+                        .fail(JobFailureKind::RealPerson);
+                    self.plans.save_scene(&plan, index).map_err(unexpected)?;
+                }
+                failed.push(failure);
+                step(&mut cx, &mut done, total)?;
+                continue;
+            }
             let request = ImageRequest {
                 prompt: prompt.clone(),
                 shape: aspect.into(),
@@ -1906,6 +1930,21 @@ impl SceneHandler {
         let Some(prompt) = crate::world::picture_in_look(item, look) else {
             return Ok(None);
         };
+        // Nor one whose prompt names a real person of the dossier (#435):
+        // the scene's own prompt, which holds the description, says so.
+        match crate::dossiers::refuse_real_person(
+            self.dossiers.as_ref(),
+            project,
+            &prompt,
+            "picture",
+        ) {
+            Ok(()) => {}
+            Err(failure) if failure.kind == JobFailureKind::RealPerson => {
+                tracing::warn!("a world picture's prompt names a real person: not drawn");
+                return Ok(None);
+            }
+            Err(failure) => return Err(failure),
+        }
         let request = ImageRequest {
             prompt: prompt.clone(),
             shape: item.kind.picture_shape(),
@@ -2071,6 +2110,28 @@ impl SceneHandler {
             (Some(look), Some(_)) => crate::world::portrait_in_look(cast, look),
             _ => cast.portrait_prompt(style),
         };
+        // A portrait whose prompt names a real person of the dossier is not
+        // drawn (#435); the scenes that need it wait for it.
+        if let Err(failure) = crate::dossiers::refuse_real_person(
+            self.dossiers.as_ref(),
+            project,
+            &prompt,
+            &format!("portrait of {name}"),
+        ) {
+            if failure.kind != JobFailureKind::RealPerson {
+                return Err(failure);
+            }
+            if let Some(mut plan) = self.saved_plan(project, plan_id)?
+                && let Ok(cast) = plan.cast_mut(member, SystemTime::now())
+            {
+                cast.fail(JobFailureKind::RealPerson);
+                self.plans
+                    .save_cast_member(&plan, member)
+                    .map_err(unexpected)?;
+            }
+            failed.push(failure);
+            return Ok(());
+        }
         let request = ImageRequest {
             prompt: prompt.clone(),
             shape: ImageShape::Portrait,
@@ -2535,6 +2596,10 @@ impl Bardo {
         for (variable, _, _, lines, _) in &world_lines {
             values.insert(*variable, lines.clone());
         }
+        // The dossier (#435) as the planner reads it: with the rule on
+        // real people first when it holds one.
+        let dossier = self.dossier_text(project, DossierUse::ScenePlan)?;
+        crate::dossiers::insert_dossier_value(&mut values, dossier.as_deref());
         let rendered = template.body.render(&values).map_err(|missing| {
             // Every variable of the template has a value above.
             SceneError::Repository(RepositoryError(Box::new(missing)))
@@ -2558,6 +2623,12 @@ impl Bardo {
             &mut rendered.prompt,
             &template.body,
             &self.style_lines(project)?,
+        );
+        // And the dossier (#435).
+        crate::dossiers::add_unplaced_dossier(
+            &mut rendered.prompt,
+            &template.body,
+            dossier.as_deref(),
         );
         Ok((rendered, ad))
     }

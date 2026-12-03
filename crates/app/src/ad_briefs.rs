@@ -631,7 +631,8 @@ mod tests {
         assert_eq!(app.ad_brief(project.id).unwrap(), None);
         assert_eq!(app.script(project.id).unwrap().brief, None);
         let all = stages(&app, &project);
-        assert_eq!(all[0].stage, Stage::Script);
+        assert_eq!(all[0].stage, Stage::Dossier);
+        assert_eq!(all[1].stage, Stage::Script);
         assert!(all.iter().all(|status| status.stage != Stage::Brief));
         assert!(matches!(
             app.confirm_brief(project.id),

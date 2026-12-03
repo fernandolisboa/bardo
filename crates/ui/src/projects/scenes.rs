@@ -1569,9 +1569,14 @@ impl ProjectsScreen {
             .into_any_element();
         let prompt: AnyElement = match editor {
             Some(editor) => editor,
-            None => kit::well(cx)
-                .text_xs()
-                .child(SharedString::from(scene.prompt().as_str().to_owned()))
+            None => v_flex()
+                .gap_1()
+                .child(
+                    kit::well(cx)
+                        .text_xs()
+                        .child(SharedString::from(scene.prompt().as_str().to_owned())),
+                )
+                .children(self.real_person_note(scene.prompt().as_str(), cx))
                 .into_any_element(),
         };
         let redraw = (open.is_none()
@@ -2833,6 +2838,25 @@ impl ProjectsScreen {
         }
     }
 
+    /// What a prompt for a model that draws or animates says when it names
+    /// a real person of the video's dossier (#435): it is not sent until
+    /// the name is gone.
+    pub(super) fn real_person_note(&self, prompt: &str, cx: &App) -> Option<AnyElement> {
+        let name = self.real_people.named_in(prompt)?;
+        let bardo = self.bardo.read(cx);
+        Some(
+            kit::notice(
+                Tone::Warning,
+                SharedString::from(
+                    bardo.text_with(Text::DossierPromptRealPerson, &[("name", name)]),
+                ),
+                cx,
+            )
+            .text_xs()
+            .into_any_element(),
+        )
+    }
+
     /// The open prompt editor of scene `index`, with `hint` above its
     /// buttons.
     fn render_prompt_editor(
@@ -2841,11 +2865,14 @@ impl ProjectsScreen {
         hint: Option<Text>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let typed = self.scene_editor.read(cx).value().to_string();
+        let real_person = self.real_person_note(&typed, cx);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         v_flex()
             .gap_1()
             .child(Textarea::new(&self.scene_editor))
+            .children(real_person)
             .children(self.scene_field_error.map(|error| {
                 kit::notice(Tone::Danger, tr(bardo, Text::SceneFieldError(error)), cx).text_xs()
             }))
@@ -2902,11 +2929,12 @@ impl ProjectsScreen {
         let motion: AnyElement = if editing {
             self.render_prompt_editor(index, Some(Text::MotionPromptHint), cx)
         } else {
-            kit::well(cx)
-                .text_xs()
-                .child(SharedString::from(
+            v_flex()
+                .gap_1()
+                .child(kit::well(cx).text_xs().child(SharedString::from(
                     scene.motion_prompt().as_str().to_owned(),
-                ))
+                )))
+                .children(self.real_person_note(scene.motion_prompt().as_str(), cx))
                 .into_any_element()
         };
         let models = self

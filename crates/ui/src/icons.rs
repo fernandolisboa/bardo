@@ -25,6 +25,7 @@ icon_assets!(
         Lock,
         Maximize2,
         Mic,
+        NotebookText,
         MonitorPlay,
         Package,
         Palette,
@@ -88,6 +89,7 @@ pub fn destination(place: Destination) -> Lucide {
 
 pub fn stage(stage: Stage) -> Lucide {
     match stage {
+        Stage::Dossier => Lucide::NotebookText,
         Stage::Brief => Lucide::ClipboardList,
         Stage::Script => Lucide::FileText,
         Stage::Narration => Lucide::Mic,

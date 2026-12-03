@@ -1053,8 +1053,11 @@ impl ProjectsScreen {
                                     div()
                                         .text_xs()
                                         .text_color(theme.muted_foreground)
-                                        .child(SharedString::from(sent)),
+                                        .child(SharedString::from(sent.clone())),
                                 )
+                                // A name of the dossier's real people is not
+                                // sent (#435).
+                                .children(self.real_person_note(&sent, cx))
                                 .when_some(note, |column, note| {
                                     column.child(
                                         div()

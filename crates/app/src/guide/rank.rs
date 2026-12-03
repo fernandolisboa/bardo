@@ -422,7 +422,6 @@ const SYNONYMS_EN: &[(&str, &str)] = &[
     ("sell", "product"),
     ("subtitle", "caption"),
     ("subtitles", "caption"),
-    ("topic", "theme idea"),
     ("translate", "language version"),
     ("voiceover", "narration"),
 ];

@@ -767,7 +767,9 @@ fn stage_tab(item: StageItem, current: Stage, on_pick: OnPick<Stage>, cx: &App) 
         StageState::Done => (Icon::new(IconName::Check), t.success),
         StageState::Working => (Icon::new(IconName::LoaderCircle), t.info),
         StageState::Attention => (Icon::new(IconName::TriangleAlert), t.warning),
-        StageState::Partial | StageState::Open => (Icon::new(icons::stage(stage)), t.text2),
+        StageState::Partial | StageState::Open | StageState::Optional => {
+            (Icon::new(icons::stage(stage)), t.text2)
+        }
         StageState::Locked => (Icon::new(gpui_kit::assets::IconName::Lock), t.text2),
     };
     h_flex()

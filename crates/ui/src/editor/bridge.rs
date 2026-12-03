@@ -250,6 +250,16 @@ impl EditorScreen {
                 .text_color(color(TEXT_3))
                 .child(text)
         };
+        // A note naming a real person of the dossier goes into the
+        // bridge's prompt, which is then not sent (#435).
+        let note = self.bridge_note.read(cx).value().to_string();
+        let real_person = self.editor.as_ref().and_then(|editor| {
+            let name = bardo.real_person_in(editor.project(), &note).ok()??;
+            Some(SharedString::from(bardo.text_with(
+                Text::DossierPromptRealPerson,
+                &[("name", &name)],
+            )))
+        });
         let cancel = tool_button("bridge-cancel", true, false)
             .border_1()
             .border_color(color(OUTLINE))
@@ -368,6 +378,12 @@ impl EditorScreen {
                     .text_color(color(TEXT))
                     .border_color(color(OUTLINE)),
             )
+            .children(real_person.map(|text| {
+                div()
+                    .text_size(px(11.))
+                    .text_color(color(ERROR))
+                    .child(text)
+            }))
             .children(price.map(hint))
             .child(hint(tr(bardo, Text::EditorBridgeHint)))
             .children(ask)
