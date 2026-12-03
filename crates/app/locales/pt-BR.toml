@@ -5951,7 +5951,7 @@ link_excerpt = "{address} · trecho de {from} a no máximo {to}"
 estimates_title = "Estimativas"
 estimates_hint = "O Bardo não mede nada de um vídeo do YouTube: estes números são estimativas do modelo de análise ao assistir ao vídeo."
 estimated_shots = "Cerca de {rate} planos por minuto · plano médio de cerca de {average} s (estimativas do modelo)"
-failure_reason = "O Google disse: {reason}"
+failure_reason = "Detalhes: {reason}"
 
 [styles.reference.state]
 analysing = "Em análise"
@@ -5973,7 +5973,7 @@ nothing_to_analyse = "Todos os vídeos de referência deste estilo já foram ana
 not_saved = "Não foi possível salvar o vídeo de referência."
 missing_writing_key = "O Bardo escreve o estilo com o Claude. Salve uma chave do Claude em Configurações primeiro."
 not_youtube = "O Bardo lê apenas endereços do YouTube."
-link_twice = "Este vídeo do YouTube já está na lista."
+link_twice = "Este vídeo do YouTube já está na lista ou entre os vídeos de referência deste estilo."
 
 [styles.section]
 visual = "Visual"

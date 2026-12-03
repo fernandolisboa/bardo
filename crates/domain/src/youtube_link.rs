@@ -28,11 +28,13 @@ impl YouTubeVideo {
     pub fn parse(typed: &str) -> Option<Self> {
         let typed = typed.trim();
         // One address, and nothing an address does not hold as typed:
-        // no spaces, no backslashes, no escapes.
+        // no spaces and no backslashes. Escapes are refused in the host
+        // and the path below; the query may hold them in pairs Bardo
+        // never reads, as links copied from YouTube do.
         if typed.is_empty()
             || typed
                 .chars()
-                .any(|c| c.is_whitespace() || c.is_control() || c == '\\' || c == '%')
+                .any(|c| c.is_whitespace() || c.is_control() || c == '\\')
         {
             return None;
         }
@@ -53,6 +55,9 @@ impl YouTubeVideo {
         let rest = rest.split('#').next().unwrap_or_default();
         let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
         let path = path.strip_suffix('/').unwrap_or(path);
+        if host.contains('%') || path.contains('%') {
+            return None;
+        }
         let id = if WATCH_HOSTS.contains(&host.as_str()) {
             match path {
                 "/watch" => query.split('&').find_map(|pair| pair.strip_prefix("v="))?,
@@ -115,6 +120,10 @@ mod tests {
             "youtu.be/dQw4w9WgXcQ",
             "https://www.youtube.com/shorts/dQw4w9WgXcQ",
             "https://youtube.com/shorts/dQw4w9WgXcQ/?feature=share",
+            // Copied from search results or a share sheet: escapes in
+            // pairs Bardo never reads.
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&pp=ygUJcmljayByb2xs%3D%3D",
+            "https://youtu.be/dQw4w9WgXcQ?si=Ab%2Dcd",
         ] {
             let video = YouTubeVideo::parse(typed).unwrap_or_else(|| panic!("{typed} is read"));
             assert_eq!(video.id(), ID, "{typed}");
@@ -139,6 +148,9 @@ mod tests {
             "https://example.net/?u=https://youtu.be/dQw4w9WgXcQ",
             "https://youtube.com\\@example.net/watch?v=dQw4w9WgXcQ",
             "https://youtube%2Ecom/watch?v=dQw4w9WgXcQ",
+            "https://www.youtube.com/watch%3Fv=dQw4w9WgXcQ",
+            "https://www.youtube.com/watch?v=dQw4w9WgXc%51",
+            "https://youtu.be/dQw4w9WgXc%51",
             "ftp://youtube.com/watch?v=dQw4w9WgXcQ",
             "javascript://youtube.com/watch?v=dQw4w9WgXcQ",
             "file:///C:/videos/clip.mp4",

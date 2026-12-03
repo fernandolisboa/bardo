@@ -5951,7 +5951,7 @@ link_excerpt = "{address} · excerpt {from} to {to} at most"
 estimates_title = "Estimates"
 estimates_hint = "Bardo measures nothing of a YouTube video: these numbers are the analysis model's estimates from watching it."
 estimated_shots = "About {rate} shots per minute · average shot about {average} s (the model's estimates)"
-failure_reason = "Google said: {reason}"
+failure_reason = "Details: {reason}"
 
 [styles.reference.state]
 analysing = "Being analysed"
@@ -5973,7 +5973,7 @@ nothing_to_analyse = "Every reference video of this style is analysed."
 not_saved = "Could not save the reference video."
 missing_writing_key = "Bardo writes the style with Claude. Save a Claude key under Settings first."
 not_youtube = "Bardo reads YouTube addresses only."
-link_twice = "This YouTube video is already on the list."
+link_twice = "This YouTube video is already on the list or among this style's reference videos."
 
 [styles.section]
 visual = "Visual"

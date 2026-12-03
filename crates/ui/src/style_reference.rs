@@ -430,8 +430,15 @@ impl ReferenceSection {
         let added = match YouTubeVideo::parse(&typed) {
             None => Err(Text::ReferenceVideoNotYouTube),
             Some(video) => {
+                // Once per style: neither twice on the form nor again
+                // beside the style's own.
+                let held = self.view.as_ref().is_some_and(|view| {
+                    view.videos
+                        .iter()
+                        .any(|shown| shown.video.link.as_ref() == Some(&video))
+                });
                 let input = ReferenceInput::Link(video);
-                if form.entries.iter().any(|entry| entry.input == input) {
+                if held || form.entries.iter().any(|entry| entry.input == input) {
                     Err(Text::ReferenceVideoLinkTwice)
                 } else {
                     Ok(input)

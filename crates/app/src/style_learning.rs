@@ -94,7 +94,8 @@ how it closes.
 - `themes`: the territory of subjects that videos like this one cover, in general terms.
 - `subject`: what this video is about, in one line.
 - `moments`: up to 12 times that show the video's style well, each with `second`, counted from \
-the start of what you were given, and a line on what it shows.
+the start of the part you were given (its first second is 0, even when that part starts later in \
+the video), and a line on what it shows.
 - `music_share_percent`: your estimate, from 0 to 100, of how much of the video has music.
 - `shots_per_minute`: your estimate of how many shots the video shows per minute.
 - `average_shot_seconds`: your estimate of how long a shot holds on average, in seconds.
@@ -440,8 +441,8 @@ pub(crate) fn remove_left_copies(now: SystemTime) {
     }
 }
 
-/// How a failed analysis call's detail starts: what follows is the
-/// provider's own words.
+/// How a failed provider call's detail starts: what follows is the
+/// provider's own words, or what went wrong on the way to them.
 const GEMINI_SAYS: &str = "Gemini: ";
 
 /// A failed call as the job reports it. A call that failed after it was
@@ -625,8 +626,9 @@ impl StyleLearningHandler {
     }
 
     /// Notes on the reference video why its analysis failed: the kind,
-    /// and for a link the provider's own words (a private video), shown as
-    /// they are. A file's failure keeps no words, which could name where
+    /// and for a link what the provider call reported (for a private
+    /// video, Google's own words), shown as it is. Bardo's own verdict on
+    /// an answer is not a provider's and is not kept. A file's failure keeps no words, which could name where
     /// it is. The job's own failure says it too, so a note that cannot be
     /// kept fails nothing.
     fn mark_failed(&self, id: ReferenceVideoId, failure: &JobFailure) {
@@ -672,7 +674,7 @@ impl StyleLearningHandler {
         let analysis = VideoAnalysis::read(&answer.text, video.excerpt).map_err(|why| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Gemini: the analysis is not usable ({why})"),
+                format!("the Gemini analysis is not usable ({why})"),
             )
         })?;
         let names: Vec<String> = analysis.names().to_vec();
@@ -1115,7 +1117,7 @@ impl StyleLearningHandler {
         VideoAnalysis::read(&answer.text, video.excerpt).map_err(|why| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Gemini: the analysis is not usable ({why})"),
+                format!("the Gemini analysis is not usable ({why})"),
             )
         })?;
         saved.videos.entry(point_key.to_owned()).or_default().answer = Some(answer.clone());

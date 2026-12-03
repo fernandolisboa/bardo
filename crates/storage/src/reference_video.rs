@@ -112,15 +112,12 @@ impl VideoRow {
             }),
             _ => None,
         };
-        // A link is its video's id alone; an id that no longer reads (a
-        // row changed by hand, another computer's package) is not sent.
-        let link = match self.youtube_id {
-            Some(id) => Some(
-                YouTubeVideo::from_id(&id)
-                    .ok_or_else(|| boxed(std::io::Error::other("not a YouTube video id")))?,
-            ),
-            None => None,
-        };
+        // A link is its video's id alone. An id that no longer reads (a
+        // row changed by hand, another computer's package) is never sent:
+        // the video reads as one with nothing to analyse, which fails when
+        // learnt and can be removed, rather than hiding the style.
+        let link = self.youtube_id.as_deref().and_then(YouTubeVideo::from_id);
+        let unreadable_link = self.youtube_id.is_some() && link.is_none();
         let mut video = ReferenceVideo::blank();
         video.id = ReferenceVideoId::from(Uuid::parse_str(&self.id).map_err(boxed)?);
         video.style = LearnedStyleId::from(Uuid::parse_str(&self.style).map_err(boxed)?);
@@ -131,7 +128,8 @@ impl VideoRow {
             length: duration(self.excerpt_ms),
         };
         // A link asks for no confirmation.
-        video.confirmed_at = link.is_none().then(|| from_unix_millis(self.confirmed_at));
+        video.confirmed_at =
+            (link.is_none() && !unreadable_link).then(|| from_unix_millis(self.confirmed_at));
         video.link = link;
         video.source = self.source.map(PathBuf::from);
         video.analysed = analysed;
@@ -445,11 +443,17 @@ mod tests {
             .unwrap();
         assert_eq!(stored, (String::new(), 0, 0, "dQw4w9WgXcQ".to_owned()));
 
-        // An id changed by hand into something else is not read as a link.
+        // An id changed by hand into something else is not read as a link,
+        // and the video still reads, with nothing to send.
         db.conn()
             .execute("UPDATE reference_video SET youtube_id = 'x/../y'", [])
             .unwrap();
-        assert!(db.reference_video(video.id).is_err());
+        let read = db.reference_video(video.id).unwrap().unwrap();
+        assert_eq!(
+            (read.link, read.source, read.confirmed_at),
+            (None, None, None)
+        );
+        assert_eq!(db.reference_videos(video.style).unwrap().len(), 1);
     }
 
     #[test]
