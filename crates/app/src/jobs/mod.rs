@@ -746,12 +746,17 @@ mod tests {
         let (db, owner) = memory_db();
         let seen: Arc<Mutex<Vec<(bool, bool)>>> = Arc::default();
         let note = Arc::clone(&seen);
+        // A job reads as running a moment before its handler starts: the
+        // test stops one only once its handler has looked at a fresh job.
+        let started = Arc::new(AtomicU32::new(0));
+        let begun = Arc::clone(&started);
         let q = queue(
             &db,
             owner,
             handlers(move |_, cx| {
                 let stop = cx.stop();
                 assert!(!stop.asked() && !cx.cancelled());
+                begun.fetch_add(1, Ordering::SeqCst);
                 until_stopped(cx);
                 note.lock().unwrap().push((stop.asked(), cx.cancelled()));
                 Ok(())
@@ -759,13 +764,21 @@ mod tests {
             settings(),
         );
         let cancelled = enqueue(&q, owner);
-        wait_for(|| q.jobs(), cancelled, |j| j.state() == JobState::Running);
+        wait_for(
+            || q.jobs(),
+            cancelled,
+            |_| started.load(Ordering::SeqCst) == 1,
+        );
         q.cancel(cancelled).unwrap();
         wait_for(|| q.jobs(), cancelled, |_| !q.runs_here(cancelled));
         assert_eq!(*seen.lock().unwrap(), [(true, true)]);
 
         let closing = enqueue(&q, owner);
-        wait_for(|| q.jobs(), closing, |j| j.state() == JobState::Running);
+        wait_for(
+            || q.jobs(),
+            closing,
+            |_| started.load(Ordering::SeqCst) == 2,
+        );
         drop(q);
         let deadline = Instant::now() + PATIENCE;
         while seen.lock().unwrap().len() < 2 {
