@@ -4,8 +4,9 @@
 //! **measures**; never the video, its sound or a transcript.
 //!
 //! A file comes in with the user's confirmation that the video is theirs
-//! or that they may use it this way. Its label is the user's and reaches
-//! no prompt. The analysis has a fixed shape with a length cap per field,
+//! or that they may use it this way. A YouTube link (#386) is kept as the
+//! video's id alone and read by the analysis model from its address;
+//! Bardo never requests it. A label is the user's and reaches no prompt. The analysis has a fixed shape with a length cap per field,
 //! and quoted passages longer than eight words are dropped before it is
 //! kept.
 
@@ -14,7 +15,7 @@ use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
 
-use crate::{Excerpt, LearnedStyleId, RepositoryError, StyleSection};
+use crate::{Excerpt, LearnedStyleId, RepositoryError, StyleSection, YouTubeVideo};
 
 uuid_id!(
     /// Identifies a reference video of a learned style.
@@ -80,6 +81,37 @@ pub struct VideoAnalysis {
     names: Vec<String>,
     moments: Vec<Moment>,
     music_share: Option<u8>,
+    estimated: Option<EstimatedMeasures>,
+}
+
+/// How fast a video cuts, as the analysis model estimated it by watching
+/// (#386): what a YouTube link has in place of measures, since Bardo
+/// reads nothing of it. Always shown as estimates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EstimatedMeasures {
+    /// Shots per minute, in tenths.
+    pub shots_per_minute_tenths: u32,
+    /// How long a shot holds on average.
+    pub average_shot: Duration,
+}
+
+impl EstimatedMeasures {
+    /// The most shots per minute an estimate is taken at: ten a second.
+    const MAX_SHOTS_PER_MINUTE: f64 = 600.0;
+    /// The longest average shot an estimate is taken at: an hour.
+    const MAX_SHOT_SECONDS: f64 = 3600.0;
+
+    /// The estimates a model wrote, when both read as numbers above zero,
+    /// held to what a video can do.
+    fn of(shots_per_minute: Option<f64>, average_shot_seconds: Option<f64>) -> Option<Self> {
+        let positive = |value: Option<f64>| value.filter(|value| value.is_finite() && *value > 0.0);
+        let shots = positive(shots_per_minute)?.min(Self::MAX_SHOTS_PER_MINUTE);
+        let shot = positive(average_shot_seconds)?.min(Self::MAX_SHOT_SECONDS);
+        Some(Self {
+            shots_per_minute_tenths: ((shots * 10.0).round() as u32).max(1),
+            average_shot: Duration::from_millis(((shot * 1000.0).round() as u64).max(1)),
+        })
+    }
 }
 
 /// The longest quoted passage an analysis keeps, in words.
@@ -123,7 +155,19 @@ impl VideoAnalysis {
             "music_share_percent".to_owned(),
             json!({ "type": "integer" }),
         );
-        required.extend(["subject", "names", "moments", "music_share_percent"]);
+        properties.insert("shots_per_minute".to_owned(), json!({ "type": "number" }));
+        properties.insert(
+            "average_shot_seconds".to_owned(),
+            json!({ "type": "number" }),
+        );
+        required.extend([
+            "subject",
+            "names",
+            "moments",
+            "music_share_percent",
+            "shots_per_minute",
+            "average_shot_seconds",
+        ]);
         json!({ "type": "object", "properties": properties, "required": required }).to_string()
     }
 
@@ -178,6 +222,10 @@ impl VideoAnalysis {
             music_share: answer["music_share_percent"]
                 .as_i64()
                 .map(|share| share.clamp(0, 100) as u8),
+            estimated: EstimatedMeasures::of(
+                answer["shots_per_minute"].as_f64(),
+                answer["average_shot_seconds"].as_f64(),
+            ),
         };
         if analysis.is_empty() {
             return Err("the answer describes nothing".to_owned());
@@ -222,6 +270,12 @@ impl VideoAnalysis {
         self.music_share
     }
 
+    /// How fast the video cuts, as the model estimated it: what is shown
+    /// for a YouTube link, which Bardo does not measure.
+    pub fn estimated(&self) -> Option<EstimatedMeasures> {
+        self.estimated
+    }
+
     /// The analysis as it is stored.
     pub fn to_json(&self) -> String {
         let mut observations = serde_json::Map::new();
@@ -240,6 +294,10 @@ impl VideoAnalysis {
                 "shows": moment.shows,
             })).collect::<Vec<_>>(),
             "music_share": self.music_share,
+            "estimated": self.estimated.map(|estimated| json!({
+                "shots_per_minute_tenths": estimated.shots_per_minute_tenths,
+                "average_shot_ms": estimated.average_shot.as_millis() as u64,
+            })),
         })
         .to_string()
     }
@@ -288,6 +346,14 @@ impl VideoAnalysis {
             music_share: stored["music_share"]
                 .as_i64()
                 .map(|share| share.clamp(0, 100) as u8),
+            estimated: EstimatedMeasures::of(
+                stored["estimated"]["shots_per_minute_tenths"]
+                    .as_f64()
+                    .map(|tenths| tenths / 10.0),
+                stored["estimated"]["average_shot_ms"]
+                    .as_f64()
+                    .map(|millis| millis / 1000.0),
+            ),
         })
     }
 }
@@ -477,47 +543,75 @@ pub enum ReferenceVideoError {
     /// The path names no file.
     #[error("no file")]
     NoFile,
+    /// The address is not one of the YouTube addresses Bardo reads.
+    #[error("not a YouTube address")]
+    NotYouTube,
 }
 
-/// One video a learned style is learned from: a file on the computer in
-/// this slice. Bardo keeps no copy of it.
+/// One video a learned style is learned from: a file on the computer or
+/// a YouTube link. Bardo keeps no copy of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReferenceVideo {
     pub id: ReferenceVideoId,
     pub style: LearnedStyleId,
-    /// The file's name, without its folder.
+    /// The YouTube video it is, for a link; `None` for a file.
+    pub link: Option<YouTubeVideo>,
+    /// The file's name, without its folder; empty for a link.
     pub file_name: String,
-    /// The whole video's length.
+    /// The whole video's length; zero for a link, whose length Bardo
+    /// does not know.
     pub length: Duration,
     label: String,
-    /// The part that is analysed.
+    /// The part that is analysed. For a link it runs from its start for
+    /// the analysis limit, and the provider cuts it at the video's end.
     pub excerpt: Excerpt,
     /// When the user confirmed the video is theirs or that they may use
-    /// it this way.
-    pub confirmed_at: SystemTime,
+    /// it this way; `None` for a link, which asks for no confirmation.
+    pub confirmed_at: Option<SystemTime>,
     /// Where the file is read from, kept only until it is analysed and
     /// never in anything that leaves the computer.
     pub source: Option<PathBuf>,
     pub analysed: Option<Analysed>,
     pub measures: Option<VideoMeasures>,
-    /// Why the last analysis failed, in English, for the screen to show
-    /// redacted; `None` once analysed or not yet tried.
+    /// What kind of failure ended the last analysis (a job failure's
+    /// code); `None` once analysed or not yet tried.
     pub failure: Option<String>,
+    /// The provider's own words for that failure, when it gave some (a
+    /// private YouTube video), shown as they are once redacted.
+    pub failure_reason: Option<String>,
     pub added_at: SystemTime,
 }
 
-/// What the user gives when adding a file.
+/// What a reference video is added from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReferenceInput {
+    /// A video file on the computer.
+    File(PathBuf),
+    /// A public YouTube video, read by the analysis model from its
+    /// address.
+    Link(YouTubeVideo),
+}
+
+/// What the user gives when adding a reference video.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReferenceVideoDraft {
-    pub path: PathBuf,
+    pub input: ReferenceInput,
     /// The label the user typed; empty until they type one. Never filled
-    /// from the file's name.
+    /// from the file's name or the address.
     pub label: String,
     /// Where the excerpt starts.
     pub start: Duration,
     /// Whether the user confirmed the video is theirs or that they may
-    /// use it this way.
+    /// use it this way: asked for a file only.
     pub confirmed: bool,
+}
+
+impl ReferenceVideoDraft {
+    /// Whether it needs the user's confirmation before anything reads it:
+    /// a file does, a link does not.
+    pub fn needs_confirmation(&self) -> bool {
+        matches!(self.input, ReferenceInput::File(_))
+    }
 }
 
 impl ReferenceVideo {
@@ -532,11 +626,14 @@ impl ReferenceVideo {
         limit: AnalysisLimit,
         now: SystemTime,
     ) -> Result<Self, ReferenceVideoError> {
+        let ReferenceInput::File(path) = &draft.input else {
+            return Err(ReferenceVideoError::NoFile);
+        };
         if !draft.confirmed {
             return Err(ReferenceVideoError::NotConfirmed);
         }
         let label = Self::checked_label(&draft.label)?;
-        let file_name = file_name(&draft.path).ok_or(ReferenceVideoError::NoFile)?;
+        let file_name = file_name(path).ok_or(ReferenceVideoError::NoFile)?;
         let excerpt = Excerpt::within(length, draft.start, limit.duration());
         if excerpt.length.is_zero() {
             return Err(ReferenceVideoError::StartsPastEnd);
@@ -544,17 +641,57 @@ impl ReferenceVideo {
         Ok(Self {
             id: ReferenceVideoId::new(),
             style,
+            link: None,
             file_name,
             length,
             label,
             excerpt,
-            confirmed_at: now,
-            source: Some(draft.path.clone()),
+            confirmed_at: Some(now),
+            source: Some(path.clone()),
             analysed: None,
             measures: None,
             failure: None,
+            failure_reason: None,
             added_at: now,
         })
+    }
+
+    /// A YouTube link as a reference video of `style`. Its length is not
+    /// known, so its excerpt runs from the start for the whole `limit`;
+    /// the provider cuts it at the video's end.
+    pub fn from_link(
+        style: LearnedStyleId,
+        draft: &ReferenceVideoDraft,
+        limit: AnalysisLimit,
+        now: SystemTime,
+    ) -> Result<Self, ReferenceVideoError> {
+        let ReferenceInput::Link(video) = &draft.input else {
+            return Err(ReferenceVideoError::NotYouTube);
+        };
+        Ok(Self {
+            id: ReferenceVideoId::new(),
+            style,
+            link: Some(video.clone()),
+            file_name: String::new(),
+            length: Duration::ZERO,
+            label: Self::checked_label(&draft.label)?,
+            excerpt: Excerpt {
+                start: draft.start,
+                length: limit.duration(),
+            },
+            confirmed_at: None,
+            source: None,
+            analysed: None,
+            measures: None,
+            failure: None,
+            failure_reason: None,
+            added_at: now,
+        })
+    }
+
+    /// Whether it is a YouTube link rather than a file.
+    pub fn is_link(&self) -> bool {
+        self.link.is_some()
     }
 
     fn checked_label(label: &str) -> Result<String, ReferenceVideoError> {
@@ -570,6 +707,7 @@ impl ReferenceVideo {
         Self {
             id: ReferenceVideoId::new(),
             style: LearnedStyleId::new(),
+            link: None,
             file_name: String::new(),
             length: Duration::ZERO,
             label: String::new(),
@@ -577,11 +715,12 @@ impl ReferenceVideo {
                 start: Duration::ZERO,
                 length: Duration::ZERO,
             },
-            confirmed_at: SystemTime::UNIX_EPOCH,
+            confirmed_at: None,
             source: None,
             analysed: None,
             measures: None,
             failure: None,
+            failure_reason: None,
             added_at: SystemTime::UNIX_EPOCH,
         }
     }
@@ -612,6 +751,7 @@ impl ReferenceVideo {
     pub fn take_analysis(&mut self, analysed: Analysed) {
         self.analysed = Some(analysed);
         self.failure = None;
+        self.failure_reason = None;
         self.source = None;
     }
 
@@ -689,7 +829,7 @@ mod tests {
 
     fn draft(confirmed: bool) -> ReferenceVideoDraft {
         ReferenceVideoDraft {
-            path: PathBuf::from("/videos/My Trip (final).mp4"),
+            input: ReferenceInput::File(PathBuf::from("/videos/My Trip (final).mp4")),
             label: "  Fast  cuts ".into(),
             start: secs(30),
             confirmed,
@@ -733,11 +873,14 @@ mod tests {
         );
         let video =
             ReferenceVideo::from_file(style, &draft(true), secs(900), limit, at(5)).unwrap();
-        assert_eq!(video.confirmed_at, at(5));
+        assert_eq!(video.confirmed_at, Some(at(5)));
         assert_eq!(video.file_name, "My Trip (final).mp4");
         assert_eq!(video.label(), "Fast cuts");
         assert_eq!(video.excerpt, whole());
-        assert_eq!(video.source.as_deref(), Some(draft(true).path.as_path()));
+        assert_eq!(
+            video.source.as_deref(),
+            Some(Path::new("/videos/My Trip (final).mp4"))
+        );
         assert!(!video.is_analysed());
     }
 
@@ -971,8 +1114,11 @@ mod tests {
             .iter()
             .filter_map(Value::as_str)
             .collect();
-        assert_eq!(required.len(), 10);
+        assert_eq!(required.len(), 12);
         assert!(required.contains(&"moments") && required.contains(&"names"));
+        assert!(
+            required.contains(&"shots_per_minute") && required.contains(&"average_shot_seconds")
+        );
     }
 
     #[test]
@@ -1031,5 +1177,86 @@ mod tests {
         assert_eq!(copy.style, other);
         assert_eq!(copy.analysed, video.analysed);
         assert_eq!(copy.label(), video.label());
+    }
+
+    #[test]
+    fn a_link_is_kept_as_its_video_and_read_for_the_whole_limit() {
+        let style = LearnedStyleId::new();
+        let link = YouTubeVideo::parse("https://youtu.be/dQw4w9WgXcQ").unwrap();
+        let draft = ReferenceVideoDraft {
+            input: ReferenceInput::Link(link.clone()),
+            label: " Calm  explainer ".into(),
+            start: secs(45),
+            confirmed: false,
+        };
+        assert!(!draft.needs_confirmation());
+        let video =
+            ReferenceVideo::from_link(style, &draft, AnalysisLimit::DEFAULT, at(5)).unwrap();
+        assert_eq!(video.link, Some(link));
+        assert!(video.is_link());
+        assert_eq!((video.file_name.as_str(), video.length), ("", secs(0)));
+        assert_eq!(video.source, None);
+        assert_eq!(video.confirmed_at, None);
+        assert_eq!(video.label(), "Calm explainer");
+        assert_eq!(
+            video.excerpt,
+            Excerpt {
+                start: secs(45),
+                length: AnalysisLimit::DEFAULT.duration()
+            }
+        );
+        // A file is not a link, nor a link a file.
+        assert_eq!(
+            ReferenceVideo::from_link(style, &draft_file(), AnalysisLimit::DEFAULT, at(5)),
+            Err(ReferenceVideoError::NotYouTube)
+        );
+        assert_eq!(
+            ReferenceVideo::from_file(style, &draft, secs(900), AnalysisLimit::DEFAULT, at(5)),
+            Err(ReferenceVideoError::NoFile)
+        );
+    }
+
+    fn draft_file() -> ReferenceVideoDraft {
+        draft(true)
+    }
+
+    #[test]
+    fn estimated_measures_are_kept_held_to_what_a_video_can_do() {
+        let mut estimated = answer();
+        estimated["shots_per_minute"] = json!(11.26);
+        estimated["average_shot_seconds"] = json!(5.3);
+        let analysis = VideoAnalysis::read(&estimated.to_string(), whole()).unwrap();
+        let measures = analysis.estimated().unwrap();
+        assert_eq!(measures.shots_per_minute_tenths, 113);
+        assert_eq!(measures.average_shot, Duration::from_millis(5300));
+        let stored = VideoAnalysis::from_json(&analysis.to_json()).unwrap();
+        assert_eq!(stored.estimated(), Some(measures));
+
+        // Out of reach, missing or not a number: not an estimate.
+        estimated["shots_per_minute"] = json!(9000);
+        estimated["average_shot_seconds"] = json!(0.0001);
+        let held = VideoAnalysis::read(&estimated.to_string(), whole())
+            .unwrap()
+            .estimated()
+            .unwrap();
+        assert_eq!(held.shots_per_minute_tenths, 6000);
+        assert_eq!(held.average_shot, Duration::from_millis(1));
+        for (shots, shot) in [
+            (json!(0), json!(4)),
+            (json!("fast"), json!(4)),
+            (json!(12), json!(-1)),
+        ] {
+            estimated["shots_per_minute"] = shots;
+            estimated["average_shot_seconds"] = shot;
+            let analysis = VideoAnalysis::read(&estimated.to_string(), whole()).unwrap();
+            assert_eq!(analysis.estimated(), None);
+        }
+        assert_eq!(
+            VideoAnalysis::read(&answer().to_string(), whole())
+                .unwrap()
+                .estimated(),
+            None
+        );
+        assert!(VideoAnalysis::schema().contains("shots_per_minute"));
     }
 }

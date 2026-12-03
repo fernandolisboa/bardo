@@ -77,10 +77,19 @@ fn video_block(number: usize, video: &ReferenceVideo) -> String {
     let mut block = format!("<reference_video number=\"{number}\">\n");
     let analysis = video.analysed.as_ref().map(|analysed| &analysed.analysis);
     let mut numbers = Vec::new();
-    numbers.push(format!(
-        "excerpt analysed: {} seconds",
-        video.excerpt.length.as_secs()
-    ));
+    numbers.push(if video.is_link() {
+        // A link's length is not known: the provider cut the excerpt at
+        // the video's end.
+        format!(
+            "excerpt analysed: at most {} seconds of a video watched online",
+            video.excerpt.length.as_secs()
+        )
+    } else {
+        format!(
+            "excerpt analysed: {} seconds",
+            video.excerpt.length.as_secs()
+        )
+    });
     if let Some(measures) = &video.measures {
         numbers.push(format!(
             "measured: {} shots per minute, average shot {} s, median shot {} s",
@@ -92,6 +101,16 @@ fn video_block(number: usize, video: &ReferenceVideo) -> String {
             Some(lufs) => format!("measured loudness: {} LUFS", tenths(lufs.into())),
             None => "measured: no sound to speak of".to_owned(),
         });
+    }
+    // A link is not measured: the analysis model's estimates stand in.
+    if video.measures.is_none()
+        && let Some(estimated) = analysis.and_then(VideoAnalysis::estimated)
+    {
+        numbers.push(format!(
+            "estimated by the analysis model: {} shots per minute, average shot {} s",
+            tenths(estimated.shots_per_minute_tenths.into()),
+            tenths((estimated.average_shot.as_millis() / 100) as i64),
+        ));
     }
     if let Some(share) = analysis.and_then(VideoAnalysis::music_share) {
         numbers.push(format!("estimated share with music: {share}%"));
@@ -200,7 +219,8 @@ mod tests {
     use std::time::{Duration, SystemTime};
 
     use bardo_domain::{
-        Analysed, AnalysisLimit, LearnedStyleId, ReferenceVideoDraft, VideoMeasures,
+        Analysed, AnalysisLimit, LearnedStyleId, ReferenceInput, ReferenceVideoDraft,
+        VideoMeasures, YouTubeVideo,
     };
 
     use super::*;
@@ -209,7 +229,7 @@ mod tests {
         let mut video = ReferenceVideo::from_file(
             LearnedStyleId::new(),
             &ReferenceVideoDraft {
-                path: std::path::PathBuf::from(file),
+                input: ReferenceInput::File(std::path::PathBuf::from(file)),
                 label: label.into(),
                 start: Duration::ZERO,
                 confirmed: true,
@@ -290,6 +310,46 @@ mod tests {
             assert!(planned.input_tokens >= sent.input_tokens);
             assert_eq!(planned.output_tokens, sent.output_tokens);
             assert!(planned.output_tokens > 0);
+        }
+    }
+
+    #[test]
+    fn a_link_gives_the_models_estimates_and_never_its_address() {
+        let link = YouTubeVideo::parse("https://youtu.be/dQw4w9WgXcQ").unwrap();
+        let mut video = ReferenceVideo::from_link(
+            LearnedStyleId::new(),
+            &ReferenceVideoDraft {
+                input: ReferenceInput::Link(link),
+                label: "A label of mine".into(),
+                start: Duration::from_secs(30),
+                confirmed: false,
+            },
+            AnalysisLimit::DEFAULT,
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
+        let mut answer = serde_json::json!({
+            "visual": "Fast whip pans.", "pacing": "Very fast.", "script": "", "music": "",
+            "narration": "", "themes": "", "subject": "A city at night.", "names": [],
+            "moments": [], "music_share_percent": 30,
+        });
+        answer["shots_per_minute"] = serde_json::json!(24);
+        answer["average_shot_seconds"] = serde_json::json!(2.5);
+        let excerpt = video.excerpt;
+        video.take_analysis(Analysed {
+            at: SystemTime::UNIX_EPOCH,
+            model: "gemini-test".into(),
+            analysis: VideoAnalysis::read(&answer.to_string(), excerpt).unwrap(),
+        });
+        let request = writing_request(&[&video], &StyleNames::default(), UiLanguage::EnUs);
+        let prompt = &request.prompt;
+        assert!(prompt.contains("excerpt analysed: at most 600 seconds of a video watched online"));
+        assert!(prompt.contains(
+            "estimated by the analysis model: 24.0 shots per minute, average shot 2.5 s"
+        ));
+        assert!(!prompt.contains("measured"));
+        for kept_out in ["dQw4w9WgXcQ", "youtu", "A label of mine"] {
+            assert!(!prompt.contains(kept_out), "{kept_out}");
         }
     }
 }

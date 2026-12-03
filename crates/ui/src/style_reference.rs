@@ -1,8 +1,9 @@
 //! The reference videos of a learned style (#384), below its sections on
-//! the Styles screen: *Add reference videos* (one or more files, each with
-//! a label and where its excerpt starts, one confirmation and what the
-//! analyses and the writing can cost at most), each video's state, and its
-//! analysis, measures and moments. While a new style is written the same
+//! the Styles screen: *Add reference videos* (files and YouTube links
+//! (#386), each with a label and where its excerpt starts, one
+//! confirmation for the files and what the analyses and the writing can
+//! cost at most), each video's state, and its analysis, measures or
+//! estimates and moments. While a new style is written the same
 //! form creates it and learns it in one step (#385). The rules, the
 //! estimate and the learning job live in `bardo_app`; this file maps the
 //! form to `ReferenceVideoDraft`s and a `LearningView` to the screen.
@@ -11,8 +12,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    Excerpt, JobId, JobState, LearnedStyleId, ProjectId, ReferenceVideoDraft, ReferenceVideoId,
-    StyleSection,
+    Excerpt, JobId, JobState, LearnedStyleId, ProjectId, ReferenceInput, ReferenceVideoDraft,
+    ReferenceVideoId, StyleSection, YouTubeVideo,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, LearningError, LearningTarget, LearningView,
@@ -27,7 +28,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, PathPromptOptions, ScrollHandle,
-    SharedString, Subscription, Task, Window, div,
+    SharedString, Subscription, Task, Window, div, px,
 };
 
 use crate::guide;
@@ -68,25 +69,29 @@ pub enum ReferenceEvent {
 
 impl EventEmitter<ReferenceEvent> for ReferenceSection {}
 
-/// One chosen file of *Add reference videos*.
+/// One chosen file or added link of *Add reference videos*.
 struct Entry {
-    path: PathBuf,
+    input: ReferenceInput,
     label: Entity<InputState>,
     start: Entity<InputState>,
     /// The file's length, read once when it was chosen, or why it cannot
-    /// be used: a start typed anew is planned from it.
+    /// be used: a start typed anew is planned from it. Zero for a link,
+    /// whose length is not known.
     length: Result<Duration, Text>,
     /// What the typed start would analyse, or why not.
     excerpt: Result<Excerpt, Text>,
     _subscription: Subscription,
 }
 
-/// *Add reference videos*, open: one or more files, each with its label
-/// and start, one confirmation and what the whole run can cost.
+/// *Add reference videos*, open: one or more files and links, each with
+/// its label and start, one confirmation for the files and what the
+/// whole run can cost.
 #[derive(Default)]
 struct AddForm {
     entries: Vec<Entry>,
     confirmed: bool,
+    /// Why the address typed last was not added.
+    link_error: Option<Text>,
     /// What analysing the files and writing the style can cost at most,
     /// or why it cannot be told; `None` with no file.
     estimate: Option<Result<SpendEstimate, Text>>,
@@ -109,6 +114,8 @@ pub struct ReferenceSection {
     /// The reference video whose analysis shows, with its label to edit.
     open: Option<ReferenceVideoId>,
     label: Entity<InputState>,
+    /// The YouTube address being typed on *Add reference videos*.
+    link: Entity<InputState>,
     ask: Option<(Run, SpendEstimate)>,
     notice: Option<Notice>,
     seen: Seen,
@@ -125,6 +132,8 @@ impl ReferenceSection {
         cx: &mut Context<Self>,
     ) -> Self {
         let label = cx.new(|cx| InputState::new(window, cx));
+        let link = cx
+            .new(|cx| InputState::new(window, cx).placeholder("https://www.youtube.com/watch?v=…"));
         let poll = cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(POLL_EVERY).await;
@@ -144,6 +153,7 @@ impl ReferenceSection {
             add: None,
             open: None,
             label,
+            link,
             ask: None,
             notice: None,
             seen: None,
@@ -309,8 +319,12 @@ impl ReferenceSection {
         };
         for entry in &mut form.entries {
             let typed = entry.start.read(cx).value();
+            let link = matches!(entry.input, ReferenceInput::Link(_));
             entry.excerpt = entry.length.and_then(|length| {
                 let start = excerpt_start(&typed).ok_or(Text::ReferenceVideoStartInvalid)?;
+                if link {
+                    return Ok(bardo.link_excerpt(start));
+                }
                 bardo
                     .excerpt_of(length, start)
                     .map_err(|error| error.message())
@@ -363,32 +377,91 @@ impl ReferenceSection {
             return;
         };
         for path in paths {
-            if form.entries.iter().any(|entry| entry.path == path) {
+            let input = ReferenceInput::File(path);
+            if form.entries.iter().any(|entry| entry.input == input) {
                 continue;
             }
+            let ReferenceInput::File(path) = &input else {
+                continue;
+            };
             let length = self
                 .bardo
                 .read(cx)
-                .reference_video_length(&path)
+                .reference_video_length(path)
                 .map_err(|error| error.message());
-            let label = cx.new(|cx| InputState::new(window, cx));
-            let start = cx.new(|cx| InputState::new(window, cx).placeholder("0:00"));
-            let subscription = cx.subscribe(&start, |this, _, event, cx| {
-                if matches!(event, InputEvent::Change) {
-                    this.replan(cx);
-                }
-            });
-            form.entries.push(Entry {
-                path,
-                label,
-                start,
-                length,
-                excerpt: Err(Text::ReferenceVideoNoFile),
-                _subscription: subscription,
-            });
+            let entry = Self::entry(input, length, window, cx);
+            form.entries.push(entry);
         }
         self.notice = None;
         self.replan(cx);
+    }
+
+    /// A new entry of the form, its start planned again as it is typed.
+    fn entry(
+        input: ReferenceInput,
+        length: Result<Duration, Text>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entry {
+        let label = cx.new(|cx| InputState::new(window, cx));
+        let start = cx.new(|cx| InputState::new(window, cx).placeholder("0:00"));
+        let subscription = cx.subscribe(&start, |this, _, event, cx| {
+            if matches!(event, InputEvent::Change) {
+                this.replan(cx);
+            }
+        });
+        Entry {
+            input,
+            label,
+            start,
+            length,
+            excerpt: Err(Text::ReferenceVideoNoFile),
+            _subscription: subscription,
+        }
+    }
+
+    /// Adds the YouTube address typed to the form, each video once: one of
+    /// the addresses Bardo reads, kept as its video and shown rebuilt.
+    fn add_link(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let typed = self.link.read(cx).value().to_string();
+        let Some(form) = &mut self.add else {
+            return;
+        };
+        let added = match YouTubeVideo::parse(&typed) {
+            None => Err(Text::ReferenceVideoNotYouTube),
+            Some(video) => {
+                // Once per style: neither twice on the form nor again
+                // beside the style's own.
+                let held = self.view.as_ref().is_some_and(|view| {
+                    view.videos
+                        .iter()
+                        .any(|shown| shown.video.link.as_ref() == Some(&video))
+                });
+                let input = ReferenceInput::Link(video);
+                if held || form.entries.iter().any(|entry| entry.input == input) {
+                    Err(Text::ReferenceVideoLinkTwice)
+                } else {
+                    Ok(input)
+                }
+            }
+        };
+        match added {
+            Ok(input) => {
+                let entry = Self::entry(input, Ok(Duration::ZERO), window, cx);
+                if let Some(form) = &mut self.add {
+                    form.entries.push(entry);
+                    form.link_error = None;
+                }
+                self.link
+                    .update(cx, |input, cx| input.set_value("", window, cx));
+                self.notice = None;
+                self.replan(cx);
+            }
+            Err(text) => {
+                form.link_error = Some(text);
+                cx.notify();
+            }
+        }
     }
 
     fn leave_out(&mut self, ix: usize, cx: &mut Context<Self>) {
@@ -413,7 +486,7 @@ impl ReferenceSection {
                 let start = excerpt_start(&entry.start.read(cx).value())
                     .ok_or(Text::ReferenceVideoStartInvalid)?;
                 Ok(ReferenceVideoDraft {
-                    path: entry.path.clone(),
+                    input: entry.input.clone(),
                     label: entry.label.read(cx).value().to_string(),
                     start,
                     confirmed: form.confirmed,
@@ -633,6 +706,68 @@ impl ReferenceSection {
                     .into_any_element(),
             );
         }
+        // A link is not measured: the analysis model's estimates stand in,
+        // shown as estimates.
+        let estimated = video
+            .analysed
+            .as_ref()
+            .and_then(|analysed| analysed.analysis.estimated());
+        if video.measures.is_none()
+            && let Some(estimated) = estimated
+        {
+            let mut lines = vec![Self::muted(
+                bardo.text_with(
+                    Text::ReferenceVideoEstimatedShots,
+                    &[
+                        (
+                            "rate",
+                            &Self::tenths(bardo, estimated.shots_per_minute_tenths.into()),
+                        ),
+                        (
+                            "average",
+                            &Self::tenths(bardo, (estimated.average_shot.as_millis() / 100) as i64),
+                        ),
+                    ],
+                ),
+                cx,
+            )];
+            if let Some(share) = video
+                .analysed
+                .as_ref()
+                .and_then(|analysed| analysed.analysis.music_share())
+            {
+                lines.push(Self::muted(
+                    bardo.text_with(
+                        Text::ReferenceVideoMusicShare,
+                        &[("percent", &share.to_string())],
+                    ),
+                    cx,
+                ));
+            }
+            parts.push(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .items_center()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .font_medium()
+                                    .child(tr(bardo, Text::ReferenceVideoEstimatesTitle)),
+                            )
+                            .child(guide::info(
+                                bardo,
+                                "reference-estimates-info",
+                                tr(bardo, Text::ReferenceVideoEstimatesHint),
+                                guide::refs::STYLES_REFERENCE_ANALYSIS,
+                            )),
+                    )
+                    .children(lines)
+                    .into_any_element(),
+            );
+        }
         let Some(analysed) = &video.analysed else {
             return parts;
         };
@@ -755,22 +890,48 @@ impl ReferenceSection {
         } else {
             SharedString::from(video.label().to_owned())
         };
-        let excerpt = bardo.text_with(
-            Text::ReferenceVideoExcerpt,
-            &[
-                ("file", &video.file_name),
-                ("from", &Self::clock(bardo, video.excerpt.start)),
-                (
-                    "to",
-                    &Self::clock(bardo, video.excerpt.start + video.excerpt.length),
-                ),
-                ("length", &Self::clock(bardo, video.length)),
-            ],
-        );
-        let failure = match shown.state {
-            ReferenceVideoState::Failed(kind) => Some(
-                kit::notice(Tone::Danger, tr(bardo, Text::JobFailureKindName(kind)), cx).text_xs(),
+        let from = Self::clock(bardo, video.excerpt.start);
+        let to = Self::clock(bardo, video.excerpt.start + video.excerpt.length);
+        let excerpt = match &video.link {
+            // The address rebuilt from the video's id.
+            Some(link) => bardo.text_with(
+                Text::ReferenceVideoLinkExcerpt,
+                &[("address", &link.address()), ("from", &from), ("to", &to)],
             ),
+            None => bardo.text_with(
+                Text::ReferenceVideoExcerpt,
+                &[
+                    ("file", &video.file_name),
+                    ("from", &from),
+                    ("to", &to),
+                    ("length", &Self::clock(bardo, video.length)),
+                ],
+            ),
+        };
+        let failure = match shown.state {
+            ReferenceVideoState::Failed(kind) => {
+                // The provider's own words, as they are: why a private
+                // video could not be read.
+                let reason = video.failure_reason.as_deref().map(|reason| {
+                    bardo.text_with(
+                        Text::ReferenceVideoFailureReason,
+                        &[("reason", &bardo.redactor().redact(reason))],
+                    )
+                });
+                Some(
+                    v_flex()
+                        .gap_1()
+                        .child(
+                            kit::notice(
+                                Tone::Danger,
+                                tr(bardo, Text::JobFailureKindName(kind)),
+                                cx,
+                            )
+                            .text_xs(),
+                        )
+                        .children(reason.map(|reason| Self::small(reason, cx))),
+                )
+            }
             _ => None,
         };
         let edit = open.then(|| {
@@ -825,9 +986,11 @@ impl ReferenceSection {
                     .gap_2()
                     .items_center()
                     .child(
+                        // Wide enough to read before the state wraps below
+                        // it, as it does in a narrow window.
                         v_flex()
                             .flex_1()
-                            .min_w_0()
+                            .min_w(px(180.))
                             .gap_0p5()
                             .child(div().text_sm().font_medium().child(name))
                             .child(Self::small(excerpt, cx)),
@@ -864,18 +1027,32 @@ impl ReferenceSection {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let file: SharedString = entry
-            .path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default()
-            .into();
+        let file: SharedString = match &entry.input {
+            ReferenceInput::File(path) => path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            // Shown rebuilt from the video's id, never as typed.
+            ReferenceInput::Link(video) => video.address(),
+        }
+        .into();
+        let link = matches!(entry.input, ReferenceInput::Link(_));
         let excerpt = match (&entry.length, &entry.excerpt) {
             (Err(error), _) | (Ok(_), Err(error)) => {
                 kit::notice(Tone::Danger, tr(bardo, *error), cx)
                     .text_xs()
                     .into_any_element()
             }
+            (Ok(_), Ok(excerpt)) if link => Self::small(
+                bardo.text_with(
+                    Text::ReferenceVideoLinkPlan,
+                    &[
+                        ("from", &Self::clock(bardo, excerpt.start)),
+                        ("to", &Self::clock(bardo, excerpt.start + excerpt.length)),
+                    ],
+                ),
+                cx,
+            ),
             (Ok(length), Ok(excerpt)) => Self::small(
                 bardo.text_with(
                     Text::ReferenceVideoPlan,
@@ -954,7 +1131,16 @@ impl ReferenceSection {
                 .unwrap_or_else(|| div().into_any_element()),
             Err(error) => kit::notice(Tone::Danger, tr(bardo, *error), cx).into_any_element(),
         });
-        let ready = form.confirmed
+        let files = form
+            .entries
+            .iter()
+            .any(|entry| matches!(entry.input, ReferenceInput::File(_)));
+        let links = form
+            .entries
+            .iter()
+            .any(|entry| matches!(entry.input, ReferenceInput::Link(_)));
+        // Only a file asks for the confirmation.
+        let ready = (form.confirmed || !files)
             && !form.entries.is_empty()
             && form
                 .entries
@@ -1009,27 +1195,68 @@ impl ReferenceSection {
                         )
                     }),
             )
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_end()
+                    .child(div().flex_1().min_w(gpui_kit::px(220.)).child(kit::field(
+                        tr(bardo, Text::ReferenceVideoLink),
+                        Some(guide::info(
+                            bardo,
+                            "reference-link-info",
+                            tr(bardo, Text::ReferenceVideoLinkHint),
+                            guide::refs::STYLES_REFERENCE_LINKS,
+                        )),
+                        Input::new(&self.link).into_any_element(),
+                        None,
+                    )))
+                    .child(
+                        Button::new("reference-add-link")
+                            .small()
+                            .outline()
+                            .label(tr(bardo, Text::ReferenceVideoAddLink))
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.add_link(window, cx)
+                            })),
+                    ),
+            )
+            .children(
+                form.link_error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_xs()),
+            )
             .children(entries)
             .when(!form.entries.is_empty(), |card| {
                 card.child(Self::small(tr(bardo, Text::ReferenceVideoLabelHint), cx))
             })
             .children(estimate)
-            .child(kit::notice(
-                Tone::Info,
-                tr(bardo, Text::ReferenceVideoSent),
-                cx,
-            ))
-            .child(
-                Checkbox::new("reference-confirm")
-                    .label(tr(bardo, Text::ReferenceVideoConfirmMany))
-                    .checked(form.confirmed)
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        if let Some(form) = &mut this.add {
-                            form.confirmed = *checked;
-                        }
-                        cx.notify();
-                    })),
-            )
+            .when(files || !links, |card| {
+                card.child(kit::notice(
+                    Tone::Info,
+                    tr(bardo, Text::ReferenceVideoSent),
+                    cx,
+                ))
+            })
+            .when(links, |card| {
+                card.child(kit::notice(
+                    Tone::Info,
+                    tr(bardo, Text::ReferenceVideoLinkSent),
+                    cx,
+                ))
+            })
+            .when(files, |card| {
+                card.child(
+                    Checkbox::new("reference-confirm")
+                        .label(tr(bardo, Text::ReferenceVideoConfirmMany))
+                        .checked(form.confirmed)
+                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                            if let Some(form) = &mut this.add {
+                                form.confirmed = *checked;
+                            }
+                            cx.notify();
+                        })),
+                )
+            })
             .child(
                 h_flex()
                     .gap_2()

@@ -16,8 +16,15 @@
 //! sound, and metadata), and `maxOutputTokens` bounds thinking and answer
 //! together.
 //!
-//! This adapter reads staged files only: an address is refused before
-//! anything is sent.
+//! A public **YouTube video** (#386) is read by Gemini from its address,
+//! given as the video part's `fileUri` with the excerpt's offsets: the
+//! YouTube URL feature, in preview and free of charge when checked on
+//! 2026-12-03, for public videos only (not private or unlisted ones). An
+//! end offset past the video's end is cut there by Gemini. Bardo sends
+//! nothing to YouTube: the one request is `models.generateContent`, and
+//! the address in it is always rebuilt from the video's id. It is
+//! estimated at the token rate all the same, so the estimate stays a
+//! ceiling when the feature starts to be billed.
 
 use std::fs::File;
 use std::io::{Read as _, Seek as _, SeekFrom};
@@ -154,11 +161,22 @@ fn cancel_request(upload_url: &str) -> HttpRequest {
     .header("x-goog-upload-command", "cancel")
 }
 
-/// The request that analyses `request`'s staged file.
+/// The video part's `fileData`: a staged file by its address at the
+/// Files API, or a YouTube video by the address rebuilt from its id.
+fn file_data(source: &AnalysisSource) -> Result<Value, ProviderFailure> {
+    Ok(match source {
+        AnalysisSource::Staged(staged) => {
+            json!({ "mimeType": staged.mime, "fileUri": file_url(&staged.name)? })
+        }
+        AnalysisSource::Address(video) => json!({ "fileUri": video.address() }),
+    })
+}
+
+/// The request that analyses `request`'s source: its staged file or its
+/// YouTube video.
 pub fn analysis_request(
     key: &ApiKey,
     request: &AnalysisRequest,
-    staged: &StagedSource,
 ) -> Result<HttpRequest, ProviderFailure> {
     let schema: Value = serde_json::from_str(&request.schema)
         .map_err(|error| unexpected(format!("the answer's schema is not JSON: {error}")))?;
@@ -169,7 +187,7 @@ pub fn analysis_request(
             "role": "user",
             "parts": [
                 {
-                    "fileData": { "mimeType": staged.mime, "fileUri": file_url(&staged.name)? },
+                    "fileData": file_data(&request.source)?,
                     "videoMetadata": {
                         "startOffset": format!("{}s", excerpt.start.as_secs()),
                         "endOffset": format!("{}s", excerpt.start.as_secs() + excerpt.seconds()),
@@ -497,16 +515,12 @@ impl<T: Transport> VideoAnalyst for GeminiVideoAnalyst<T> {
         request: &AnalysisRequest,
         stop: &Stop,
     ) -> Result<AnalysisAnswer, ProviderFailure> {
-        let staged = match &request.source {
-            AnalysisSource::Staged(staged) => staged,
-            AnalysisSource::Address(_) => {
-                return Err(unexpected(
-                    "this adapter reads staged files only: an address is not sent",
-                ));
-            }
-        };
-        let call = analysis_request(key, request, staged)?;
-        self.wait_until_read(key, staged, stop)?;
+        let call = analysis_request(key, request)?;
+        // A staged file is read by Google before it can be analysed; a
+        // YouTube video is read by Gemini within the analysis itself.
+        if let AnalysisSource::Staged(staged) = &request.source {
+            self.wait_until_read(key, staged, stop)?;
+        }
         if stop.asked() {
             return Err(given_up());
         }

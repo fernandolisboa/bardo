@@ -109,14 +109,14 @@ Nada do que já foi feito muda quando você muda o texto de um estilo, o padrão
 <a id="reference-videos"></a>
 ## Vídeos de referência
 
-Um estilo aprendido pode ser aprendido com vídeos. Abaixo das ações, **Vídeos de referência** lista os vídeos com que um estilo seu é aprendido, no máximo 8. Um estilo novo pode ser aprendido de uma vez: em **Novo estilo aprendido**, dê um nome a ele, escolha os arquivos em **Vídeos de referência** e clique em **Criar e aprender**. Um **vídeo de referência** é um arquivo de vídeo neste computador que é seu ou que você pode usar desta forma. O Bardo analisa um **trecho** dele e guarda o que foi escrito sobre ele: descrições, medidas e momentos. Nunca guarda o vídeo, o som nem uma transcrição.
+Um estilo aprendido pode ser aprendido com vídeos. Abaixo das ações, **Vídeos de referência** lista os vídeos com que um estilo seu é aprendido, no máximo 8. Um estilo novo pode ser aprendido de uma vez: em **Novo estilo aprendido**, dê um nome a ele, adicione os vídeos em **Vídeos de referência** e clique em **Criar e aprender**. Um **vídeo de referência** é um arquivo de vídeo neste computador que é seu ou que você pode usar desta forma, ou um [link de um vídeo público do YouTube](#youtube-links). O Bardo analisa um **trecho** dele e guarda o que foi escrito sobre ele: descrições, medidas e momentos. Nunca guarda o vídeo, o som nem uma transcrição.
 
 **Adicionar vídeos de referência** pede:
 
-- um ou mais **arquivos**, escolhidos juntos; **Deixar de fora** tira um da lista;
-- um **rótulo**, se você quiser, para distinguir os vídeos. O Bardo nunca o preenche com o nome do arquivo e nunca o envia em um prompt; sem rótulo, o vídeo é chamado pelo número;
+- um ou mais **arquivos**, escolhidos juntos, e **links do YouTube**, um de cada vez com **Adicionar link**; **Deixar de fora** tira um da lista;
+- um **rótulo**, se você quiser, para distinguir os vídeos. O Bardo nunca o preenche com o nome do arquivo nem com o endereço e nunca o envia em um prompt; sem rótulo, o vídeo é chamado pelo número;
 - onde o **trecho começa**, em minutos e segundos (`1:30`). O Bardo analisa a partir dali por no máximo o [limite de análise](api-keys.md#analysis-limit), 10 minutos se você não mudou, e diz qual parte é essa;
-- a sua **confirmação**, uma vez para todos, de que os vídeos são seus ou de que você pode usá-los desta forma. Nada é analisado sem ela.
+- para arquivos, a sua **confirmação**, uma vez para todos, de que os vídeos são seus ou de que você pode usá-los desta forma. Nenhum arquivo é analisado sem ela.
 
 Antes de começar, o formulário mostra o máximo que a execução pode custar: todas as análises e a escrita do estilo. Esse preço é um teto: o que fica registrado em [Custos](costs.md#style-analysis) nunca é maior. Uma execução que levaria o Gemini ou o Claude além do orçamento pergunta antes, uma vez. Ela precisa de uma chave do Gemini para as análises e de uma chave do Claude para a escrita ([Chaves de API](api-keys.md)).
 
@@ -128,12 +128,24 @@ Enquanto um estilo está sendo aprendido, não dá para adicionar, rotular nem r
 
 Uma cópia vinculada não guarda vídeos de referência nem aprende mais nada; use **Desvincular** para torná-la do projeto.
 
+<a id="youtube-links"></a>
+## Links do YouTube
+
+Em **Link do YouTube**, cole o endereço de um vídeo público do YouTube e clique em **Adicionar link**. O Bardo lê apenas endereços do YouTube, em três formas: `youtube.com/watch?v=…`, `youtu.be/…` e `youtube.com/shorts/…`. Ele confere o site do endereço por inteiro, então um endereço que só parece ser do YouTube é recusado com *O Bardo lê apenas endereços do YouTube*. O Bardo guarda só o id do vídeo e mostra e envia o endereço refeito a partir dele, numa forma só; o texto que você colou não é guardado, e adicionar o mesmo vídeo duas vezes avisa.
+
+Um link é assistido pela própria API Gemini do Google: a tarefa de **Aprendizado de estilo** envia o endereço com o trecho escolhido, em um pedido ao Gemini, e nada mais. O Bardo não abre, não baixa e não guarda o vídeo, não tira quadros, som nem transcrição dele e não pergunta nada ao YouTube sobre ele. Um link não pede confirmação, e o endereço é sempre um que você digitou ou colou: nenhuma tela do Bardo preenche um a partir de pesquisas, rankings ou métricas. Veja a [política de privacidade](privacy.md#shared).
+
+O Bardo não sabe quanto o vídeo dura, então o trecho é planejado pelo [limite de análise](api-keys.md#analysis-limit) inteiro a partir de onde começa, e o preço mostrado é esse teto; se o vídeo acabar antes, o Gemini para no fim dele, e o que o Gemini informa é o que fica em [Custos](costs.md#style-analysis), nunca mais que o preço mostrado. Ler vídeos do YouTube é um recurso em prévia do Gemini, gratuito enquanto durar; o Bardo cobra o preço normal na estimativa mesmo assim, para que ela continue sendo um teto quando isso mudar.
+
+Só vídeos públicos podem ser lidos. Um vídeo privado ou não listado falha, e o vídeo de referência mostra o motivo do Google como o Google o deu.
+
 <a id="analysis"></a>
 ## O que uma análise guarda
 
 **Detalhes**, em um vídeo de referência, abre o rótulo, **Remover** e o que foi guardado:
 
 - **Medidas**, tiradas do próprio arquivo pelo Bardo e não pelo modelo: planos por minuto, o plano médio e a mediana, e o volume do som em LUFS. A parte do trecho que tem música é estimativa do modelo, e isso está dito.
+- Para um link do YouTube, **Estimativas** no lugar das medidas: o Bardo não mede nada do vídeo, então os planos por minuto e o plano médio são estimativas do modelo de análise, e isso está dito; não há volume.
 - A **análise**: o assunto do vídeo e o que ele ensinou sobre cada uma das seis seções, no idioma em que o Bardo estava quando ela rodou. Uma seção sobre a qual o vídeo não ensinou nada diz isso.
 - **Momentos**: instantes do vídeo que vale rever, cada um com uma linha sobre o que mostra.
 - **Nomes encontrados**, listados só para ficarem fora do texto de um estilo.

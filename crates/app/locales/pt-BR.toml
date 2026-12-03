@@ -5924,15 +5924,15 @@ holds_listed_name = "Tire “{name}”: os vídeos de referência citaram esse n
 [styles.reference]
 title = "Vídeos de referência"
 hint = "Os vídeos com que este estilo é aprendido. O Bardo analisa um trecho de cada um e guarda o que foi escrito sobre ele: descrições, medidas e momentos. Nunca guarda o vídeo, o som nem uma transcrição."
-empty = "Nenhum vídeo de referência ainda. Adicione um arquivo de vídeo seu para ser analisado."
+empty = "Nenhum vídeo de referência ainda. Adicione um arquivo de vídeo seu ou um link do YouTube para ser analisado."
 linked = "Uma cópia vinculada não guarda vídeos de referência nem aprende mais nada. Desvincule para torná-la deste projeto."
 full = "Um estilo guarda no máximo 8 vídeos de referência. Remova um para adicionar outro."
 add = "Adicionar vídeos de referência"
-add_hint = "Arquivos de vídeo neste computador que são seus ou que você pode usar desta forma. O Bardo faz uma cópia pequena de cada trecho, manda analisar e guarda só o que foi escrito sobre ele; depois escreve o estilo a partir de todas as análises, como texto para você revisar."
+add_hint = "Arquivos de vídeo neste computador que são seus ou que você pode usar desta forma, ou links de vídeos públicos do YouTube. O Bardo faz uma cópia pequena do trecho de um arquivo e manda analisar; um link é assistido pela API Gemini do Google a partir do endereço. O Bardo guarda só o que foi escrito sobre cada vídeo e depois escreve o estilo a partir de todas as análises, como texto para você revisar."
 choose_file = "Escolher arquivo de vídeo"
 no_file = "Nenhum arquivo escolhido"
 label = "Rótulo"
-label_hint = "Seu, para distinguir os vídeos. O Bardo nunca o preenche com o nome do arquivo e nunca o envia em um prompt."
+label_hint = "Seu, para distinguir os vídeos. O Bardo nunca o preenche com o nome do arquivo nem com o endereço e nunca o envia em um prompt."
 start = "O trecho começa em"
 start_hint = "Minutos e segundos, como 1:30. O Bardo analisa a partir dali por no máximo {minutes} minutos, o limite de análise definido em Configurações."
 plan = "O Bardo vai analisar de {from} a {to} de um vídeo de {length}."
@@ -5975,9 +5975,19 @@ choose_files = "Escolher arquivos de vídeo"
 leave_out = "Deixar de fora"
 confirm_many = "Estes vídeos são meus, ou eu posso usá-los desta forma."
 run_cost = "Analisá-los e escrever o estilo custa no máximo {amount}."
-new_hint = "Aprenda este estilo com arquivos de vídeo: escolha um ou mais, dê um nome ao estilo acima e clique em Criar e aprender. Ou escreva-o à mão e clique em Criar estilo."
+new_hint = "Aprenda este estilo com arquivos de vídeo ou links do YouTube: adicione um ou mais, dê um nome ao estilo acima e clique em Criar e aprender. Ou escreva-o à mão e clique em Criar estilo."
 create_and_learn = "Criar e aprender"
 learning_started = "Estilo criado. O Bardo analisa os vídeos e o escreve em Tarefas; depois o texto espera aqui pela sua revisão."
+link = "Link do YouTube"
+link_hint = "O endereço de um vídeo público do YouTube. A API Gemini do Google assiste ao vídeo a partir dele; o Bardo em si não abre, não baixa e não guarda o vídeo."
+add_link = "Adicionar link"
+link_plan = "O Bardo vai pedir de {from} a {to} deste vídeo, ou até o fim dele se acabar antes."
+link_sent = "Um endereço do YouTube é enviado à API Gemini do Google, que assiste ao vídeo ela mesma. Só vídeos públicos podem ser lidos: um privado ou não listado falha com o motivo dado pelo Google."
+link_excerpt = "{address} · trecho de {from} a no máximo {to}"
+estimates_title = "Estimativas"
+estimates_hint = "O Bardo não mede nada de um vídeo do YouTube: estes números são estimativas do modelo de análise ao assistir ao vídeo."
+estimated_shots = "Cerca de {rate} planos por minuto · plano médio de cerca de {average} s (estimativas do modelo)"
+failure_reason = "Detalhes: {reason}"
 
 [styles.reference.state]
 analysing = "Em análise"
@@ -5998,6 +6008,8 @@ missing_key = "A análise usa a API Gemini do Google. Salve antes uma chave do G
 nothing_to_analyse = "Todos os vídeos de referência deste estilo já foram analisados."
 not_saved = "Não foi possível salvar o vídeo de referência."
 missing_writing_key = "O Bardo escreve o estilo com o Claude. Salve uma chave do Claude em Configurações primeiro."
+not_youtube = "O Bardo lê apenas endereços do YouTube."
+link_twice = "Este vídeo do YouTube já está na lista ou entre os vídeos de referência deste estilo."
 
 [styles.section]
 visual = "Visual"
@@ -6086,7 +6098,7 @@ body = "Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, 
 
 [tour.styles.reference]
 title = "Vídeos de referência"
-body = "Um estilo aprendido pode ser aprendido com vídeos. Escolha um ou mais arquivos de vídeo seus, diga onde cada trecho começa e confirme que pode usá-los desta forma: o Bardo manda analisar os trechos, guarda o que foi escrito sobre eles, nunca os vídeos, e escreve o estilo a partir deles como texto pendente. O preço mostrado antes de começar é o máximo que pode custar."
+body = "Um estilo aprendido pode ser aprendido com vídeos: arquivos de vídeo seus, confirmados como seus para usar, ou links de vídeos públicos do YouTube, que a API Gemini do Google assiste a partir do endereço. Diga onde cada trecho começa: o Bardo manda analisar os trechos, guarda o que foi escrito sobre eles, nunca os vídeos, e escreve o estilo a partir deles como texto pendente. O preço mostrado antes de começar é o máximo que pode custar."
 
 [tour.styles.sharing]
 title = "Compartilhar com outros projetos"
