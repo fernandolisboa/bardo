@@ -27,6 +27,11 @@ Uma chamada que não entregou nada ainda pode custar dinheiro, e ela é contada.
 
 A análise de um [vídeo de referência](styles.md#reference-videos) é paga ao Gemini por tokens, e um vídeo custa cerca de 100 tokens por segundo de trecho. Ela fica registrada no projeto do estilo e sem vídeo; a de um estilo global não tem projeto. O Bardo a confere com o orçamento do Gemini antes de o aprendizado começar, e o preço que ele mostra ali é o máximo em que a chamada chega a ser registrada.
 
+<a id="ask-bardo"></a>
+## Pergunte ao Bardo
+
+Uma pergunta ao [Pergunte ao Bardo](ask-bardo.md) é paga ao Claude com a chave do app, nunca com a de um projeto, e registrada sem projeto e sem canal, então o limite de gasto de um vídeo não a conta. A linha dela mostra o máximo que a pergunta pode custar antes de você perguntar, o orçamento do Claude do app é conferido com esse valor, e a resposta mostra o que foi cobrado.
+
 <a id="budgets"></a>
 ## Orçamentos
 

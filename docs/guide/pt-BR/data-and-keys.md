@@ -11,7 +11,7 @@ O Bardo guarda tudo no seu computador, na sua conta do Windows. Não existe serv
 <a id="database"></a>
 ## O banco de dados
 
-Seus canais, personas, produtos com as imagens e o logo, modelos, projetos e os roteiros deles, pesquisas, ideias, custos, tarefas, posts e configurações ficam num único arquivo de banco de dados, `%APPDATA%\Bardo\bardo.db`. Ele não guarda nenhuma chave, chave secreta nem login. O que o Bardo lê do YouTube fica só pelo tempo que as regras do YouTube permitem ([Política de privacidade](privacy.md#kept)).
+Seus canais, personas, produtos com as imagens e o logo, modelos, projetos e os roteiros deles, pesquisas, ideias, custos, tarefas, posts, configurações e as perguntas que você fez ao [Pergunte ao Bardo](ask-bardo.md#your-questions) com as respostas ficam num único arquivo de banco de dados, `%APPDATA%\Bardo\bardo.db`. Ele não guarda nenhuma chave, chave secreta nem login. O que o Bardo lê do YouTube fica só pelo tempo que as regras do YouTube permitem ([Política de privacidade](privacy.md#kept)).
 
 <a id="projects"></a>
 ## Pastas dos projetos
@@ -31,14 +31,14 @@ Suas chaves de API (as do app e as [próprias dos projetos](project-keys.md)), a
 <a id="logs"></a>
 ## Logs
 
-O Bardo registra o que faz em `%LOCALAPPDATA%\Bardo\logs\bardo.log`, com tamanho limitado. Cada linha passa pelo mesmo mascaramento da tela: nenhuma chave, chave secreta ou token é escrito nele. O agente em segundo plano escreve `agent.log` ao lado dele. [Exportar diagnóstico](about.md#diagnostics) reúne os dois para anexar a uma issue.
+O Bardo registra o que faz em `%LOCALAPPDATA%\Bardo\logs\bardo.log`, com tamanho limitado. Cada linha passa pelo mesmo mascaramento da tela: nenhuma chave, chave secreta ou token é escrito nele, nem o texto de uma pergunta ao Pergunte ao Bardo. O agente em segundo plano escreve `agent.log` ao lado dele. [Exportar diagnóstico](about.md#diagnostics) reúne os dois para anexar a uma issue.
 
 <a id="backup"></a>
 ## Backup e troca de computador
 
 Faça backup em [Configurações › Backup](backup.md): um arquivo `.zip` com o banco de dados e, se quiser, as pastas dos projetos, feito com o Bardo aberto. O Bardo também faz sozinho um backup do banco de dados toda semana em `%LOCALAPPDATA%\Bardo\backups`. Chaves, credenciais e logins não entram no backup, de propósito: depois de restaurar em outro computador, salve tudo de novo e reconecte cada conta, como a aba lista ([Trocar de computador](backup.md#moving)).
 
-Para levar chaves, credenciais de app, preferências, personas, produtos e canais para outra cópia do Bardo sem o resto, exporte um [arquivo de configurações](backup.md#settings-file): ele é criptografado com uma senha que você escolhe, e você marca o que vai e o que entra.
+Para levar chaves, credenciais de app, preferências, personas, produtos e canais para outra cópia do Bardo sem o resto, exporte um [arquivo de configurações](backup.md#settings-file): ele é criptografado com uma senha que você escolhe, e você marca o que vai e o que entra. Um backup leva suas perguntas ao Pergunte ao Bardo junto com o banco de dados; um arquivo de configurações e um pacote de projeto não levam.
 
 <a id="source"></a>
 ## Uma cópia compilada do código

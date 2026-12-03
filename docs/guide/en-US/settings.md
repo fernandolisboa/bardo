@@ -75,3 +75,8 @@ At the bottom and floating, the chat follows the scene you pick, so picking anot
 ## Guided tours
 
 Every screen, stage and Settings tab has a tour of its own, which never starts by itself. **Offer tours on new screens** marks a screen's **Tour this screen** as **New** until you take or skip its tour; turned off, the mark never shows and the button stays. **Reset tours**, in the Guide menu, shows every tour as never seen and offers the welcome tour again. In a narrow window the tour buttons and their marks go under the screen's title rather than cut it short.
+
+<a id="help-model"></a>
+## Ask Bardo
+
+Which model answers [Ask Bardo](ask-bardo.md): the **quick model** (the default), which answers in a few seconds for a fraction of a cent a question, or the **main model**, the one Bardo writes everything else with, slower and a few cents a question. Either is paid with the app's Claude key, and each question shows its price before you ask. [Show me](bardo:show/settings/appearance#appearance-help-model).

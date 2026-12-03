@@ -4,6 +4,30 @@ What changed in each version of Bardo, newest first. Each version is a
 [release on GitHub](https://github.com/fernandolisboa/bardo/releases) with the
 installer, and its notes there are the section below.
 
+## Unreleased
+
+### Guide
+
+- **Ask Bardo** (#422): the Guide's field also takes a question in your own
+  words. The **Ask Bardo** row above the results shows the model and the most
+  the question can cost; Ctrl+Enter, a click, or the arrows onto it and Enter
+  ask (Enter alone never does). The answer opens as a page with numbered
+  steps whose **Show me** lights the place, the guide sections it came from,
+  what it cost, **Copy**, **Delete** and a follow-up field. **Your questions**
+  lists the saved conversations. **Ctrl+F1** and **Ask Bardo…** in the Guide
+  menu open it; Settings › Appearance chooses the model.
+
+### Privacy
+
+- **The privacy policy is at version 3** (#422): it says what a question to
+  Ask Bardo sends to Anthropic and what Bardo never adds, and that questions
+  are kept on the computer. After updating, Bardo asks you to accept it again
+  in Settings › About before it uses YouTube. Until you do, scheduled YouTube
+  uploads that Bardo publishes itself (in the app or with the background
+  agent) stop and ask for it, YouTube metrics are not read,
+  and YouTube connections are not confirmed. Videos already scheduled on
+  YouTube itself publish as planned.
+
 ## 0.5.1
 
 ### Rendering

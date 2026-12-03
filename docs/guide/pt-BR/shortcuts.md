@@ -15,8 +15,10 @@ As teclas têm o nome que aparece impresso no teclado. O menu do Guia também li
 | --- | --- |
 | F1 | Abre o guia na página da tela em que você está; digite algumas palavras ou uma pergunta inteira para buscar |
 | Shift+F1 | Começa o tour da etapa do projeto em que você está, ou senão da tela, quando ela tem um |
-| ↑ ↓ | Percorre o sumário ou os resultados da busca enquanto você digita |
-| Enter | Abre a página destacada |
+| Ctrl+F1 | Abre o guia com o teclado no campo, para [perguntar ao Bardo](ask-bardo.md); de qualquer tela menos o editor |
+| ↑ ↓ | Percorre o sumário ou os resultados da busca enquanto você digita, a linha Pergunte ao Bardo inclusive |
+| Enter | Abre a página destacada; só pergunta ao Bardo quando você chegou à linha dele com as setas |
+| Ctrl+Enter | Pergunta ao Bardo o que foi digitado, uma chamada paga cujo preço a linha mostra |
 | Esc | Limpa a busca |
 
 <a id="tour"></a>

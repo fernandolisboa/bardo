@@ -509,6 +509,7 @@ fn a_saved_answer_reads_back_after_an_update_with_what_it_no_longer_has_as_text(
             {"text": "Here.", "place": "library/products", "anchor": "new-product"},
             {"text": "Gone place.", "place": "no-such-place", "anchor": "new-product"},
             {"text": "Gone anchor.", "place": "library/products", "anchor": "no-such-anchor"},
+            {"text": "A place alone.", "place": "library/products"},
         ],
         "sources": ["products#library"],
     })
@@ -516,7 +517,11 @@ fn a_saved_answer_reads_back_after_an_update_with_what_it_no_longer_has_as_text(
     let answer = HelpAnswer::from_saved(&saved).unwrap();
     assert!(answer.steps[0].pointer.unwrap().anchor.is_some());
     assert_eq!(answer.steps[1].pointer, None);
-    assert_eq!(answer.steps[2].pointer.unwrap().anchor, None);
+    // Gone after an update: shown as text, not as a *Show me* that would
+    // light something else (#422).
+    assert_eq!(answer.steps[2].pointer, None);
+    // No anchor at all: *Show me* opens the place and lights nothing.
+    assert_eq!(answer.steps[3].pointer.unwrap().anchor, None);
     assert_eq!(HelpAnswer::from_saved(&answer.to_saved()).unwrap(), answer);
     assert!(HelpAnswer::from_saved("{}").is_err());
 }
