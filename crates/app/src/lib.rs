@@ -313,7 +313,7 @@ pub use uploads::{
 };
 pub use video_summary::VideoSummary;
 pub use voice_samples::{SampleAudio, SamplePlayer, VoiceSample, VoiceSampleError, VoiceSampling};
-pub use world::{PictureView, WhoAppears, WorldError, WorldItemCard};
+pub use world::{PictureView, SavedToWorld, WhoAppears, WorldError, WorldItemCard};
 pub use youtube_policy::{
     GOOGLE_PERMISSIONS_URL, GOOGLE_PRIVACY_URL, PRIVACY_PAGE, YOUTUBE_TERMS_URL, privacy_policy_url,
 };

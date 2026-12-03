@@ -820,6 +820,15 @@ pub struct WorldItemCard {
     pub drawing: bool,
 }
 
+/// A dossier entry saved to the World (#437): the item it became, and
+/// whether the video now shows it (`false` when that kind's picks were
+/// full, so the user picks it on *Who appears* after removing another).
+#[derive(Debug, Clone)]
+pub struct SavedToWorld {
+    pub item: WorldItem,
+    pub picked: bool,
+}
+
 /// What a video's *Who appears* shows.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct WhoAppears {
@@ -1723,13 +1732,14 @@ impl Bardo {
     /// as a character or a place with the entry's name and its text as the
     /// appearance or description, and links the entry to it (#437). Only a
     /// confirmed fiction person or place with a name; a real person never.
-    /// The video then shows it, while its kind has room.
+    /// The video then shows it, while its kind has room
+    /// ([`SavedToWorld::picked`]).
     pub fn save_dossier_entry_to_world(
         &self,
         video: VideoProjectId,
         entry: bardo_domain::DossierEntryId,
         global: bool,
-    ) -> Result<WorldItem, WorldError> {
+    ) -> Result<SavedToWorld, WorldError> {
         let found = self
             .themes
             .project(video)?
@@ -1753,7 +1763,12 @@ impl Bardo {
         {
             return Err(WorldError::NameTaken);
         }
-        let kind = saved.world_kind().ok_or(WorldError::NotFound)?;
+        let kind = match dossier.world_kind_of(entry) {
+            Some(kind) => kind,
+            // A character invented with a real person's name.
+            None if saved.world_kind().is_some() => return Err(WorldError::RealPerson),
+            None => return Err(WorldError::NotFound),
+        };
         let item = self.create_world_item(
             owner,
             kind,
@@ -1767,14 +1782,18 @@ impl Bardo {
             .link_world_item(entry, Some(item.id))
             .map_err(|_| WorldError::NotFound)?;
         self.dossiers.save_dossier(&dossier)?;
-        self.pick_from_dossier(video, &item)?;
-        Ok(item)
+        let picked = self.pick_from_dossier(video, &item)?;
+        Ok(SavedToWorld { item, picked })
     }
 
     /// Picks an item just saved from the video's dossier, while its kind
-    /// has room; a plan made before it waits for review, as after any
-    /// change of who appears.
-    fn pick_from_dossier(&self, video: VideoProjectId, item: &WorldItem) -> Result<(), WorldError> {
+    /// has room, and says whether it did; a plan made before it waits for
+    /// review, as after any change of who appears.
+    fn pick_from_dossier(
+        &self,
+        video: VideoProjectId,
+        item: &WorldItem,
+    ) -> Result<bool, WorldError> {
         let mut picks = self.world_book.world.picks(video)?;
         let mut same = 0;
         for pick in &picks {
@@ -1787,15 +1806,16 @@ impl Bardo {
                 same += 1;
             }
         }
-        if same < item.kind.max_picked() {
-            picks.push(WorldPick {
-                item: item.id,
-                instruction: String::new(),
-            });
-            let planned = self.scene_plans.scene_plan(video)?.is_some();
-            self.world_book.world.set_picks(video, &picks, planned)?;
+        if same >= item.kind.max_picked() {
+            return Ok(false);
         }
-        Ok(())
+        picks.push(WorldPick {
+            item: item.id,
+            instruction: String::new(),
+        });
+        let planned = self.scene_plans.scene_plan(video)?.is_some();
+        self.world_book.world.set_picks(video, &picks, planned)?;
+        Ok(true)
     }
 
     /// Makes `object` belong to `character`, or to nobody (#338). The

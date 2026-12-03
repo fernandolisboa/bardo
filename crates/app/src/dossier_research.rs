@@ -286,7 +286,7 @@ and the rules of its world. Each entry is one statement of at most 400 character
 60 entries, the ones the story needs most first.
 - `kind`: `person` for a character, `place`, `event` for something that happens in the story, or \
 `point` for a rule of the story's world or anything else the story needs.
-- `name`: who or what the entry is about, at most 80 characters; required for a person and a \
+- `name`: who or what the entry is about, at most 60 characters; required for a person and a \
 place, empty for a point.
 - `when`: for an event only, its moment in the story, at most 60 characters, starting with a \
 number that orders it (such as \"Day 1, at dawn\" or \"Year 3 of the drought\"); empty otherwise.
@@ -995,6 +995,14 @@ impl DossierResearchHandler {
             Some(answer) => read_bible(answer)?,
             None => {
                 let dossier = self.dossier(project)?;
+                // Fiction was unticked while nothing of it was kept (a
+                // retry from Jobs): a bible now would be paid for and all
+                // left out.
+                if !dossier.marks().uses(Mark::Fiction) {
+                    return Err(JobFailure::unexpected(
+                        "the dossier no longer uses Fiction, so no story bible is written",
+                    ));
+                }
                 let topic = bible_topic(self.topic(video, &dossier)?, &dossier);
                 let request = bible_request(&topic, &dossier, instruction);
                 let answer = self.ask(
@@ -1222,13 +1230,19 @@ impl Bardo {
         self.work_busy(&Work::Dossier(video.to_string()))
     }
 
-    /// Whether a run of the video's dossier that no longer reads as
-    /// running is still stopping in this process.
-    pub fn dossier_stopping(&self, video: VideoProjectId) -> bool {
+    /// A run of the video's dossier that no longer reads as running but is
+    /// still stopping in this process: `Some(true)` for a story bible,
+    /// `Some(false)` for a research.
+    pub fn dossier_stopping(&self, video: VideoProjectId) -> Option<bool> {
         let work = Work::Dossier(video.to_string());
-        self.jobs().iter().any(|job| {
-            !job.state().is_active() && self.at_work(job) && Work::of(job).as_ref() == Some(&work)
-        })
+        self.jobs()
+            .iter()
+            .find(|job| {
+                !job.state().is_active()
+                    && self.at_work(job)
+                    && Work::of(job).as_ref() == Some(&work)
+            })
+            .map(|job| job_of(job).is_some_and(|(_, payload)| payload.bible))
     }
 
     /// The video's research runs, oldest first.
@@ -1534,6 +1548,10 @@ impl Bardo {
         }
         if payload.bible {
             let dossier = self.dossiers.dossier(id).ok()??;
+            // Without Fiction the run fails before it asks: nothing is paid.
+            if !dossier.marks().uses(Mark::Fiction) {
+                return None;
+            }
             let topic = bible_topic(topic, &dossier);
             return Some((id, vec![bible_call(&topic, &dossier, true)]));
         }

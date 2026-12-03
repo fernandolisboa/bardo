@@ -85,7 +85,7 @@ A place of a video's plan can become a place of the world the same way: under th
 <a id="save-dossier"></a>
 ## Saving a dossier's fiction to the world
 
-A confirmed fiction person or place of a video's [dossier](dossier.md#save-to-the-world), such as one its story bible invented, can become a character or a place: on its entry, **Save to World** or **Save to global library**. Its text becomes the appearance or the description, and the video picks it. A real person of a dossier never can.
+A confirmed fiction person or place of a video's [dossier](dossier.md#save-to-the-world), such as one its story bible invented, can become a character or a place: on its entry, **Save to World** or **Save to global library**. Its text becomes the appearance or the description, and the video picks it while there is room for its kind. A real person of a dossier never can, nor a fiction person carrying a real person's name.
 
 <a id="backup"></a>
 ## Backups and the settings file

@@ -6428,6 +6428,7 @@ save_global = "Save to global library"
 hint = "Keeps this fiction person as a character, or this place as a place, that other videos can pick; its text becomes the appearance or the description. This video then shows it."
 in_world = "In the World"
 saved = "Saved to the World, and this video now shows it."
+saved_not_picked = "Saved to the World. This video already shows as many of that kind as it can: to show it, remove another on the Scenes stage's Who appears."
 
 [dossier.depth]
 quick = "Quick · 1 pass"

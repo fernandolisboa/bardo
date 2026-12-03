@@ -85,7 +85,7 @@ Um lugar do plano de um vídeo pode virar um lugar do mundo do mesmo jeito: sob 
 <a id="save-dossier"></a>
 ## Salvar a ficção de um dossiê no mundo
 
-Uma pessoa ou um lugar de ficção confirmado do [dossiê](dossier.md#save-to-the-world) de um vídeo, como um que a bíblia da história inventou, pode virar personagem ou lugar: na entrada dele, **Salvar em Mundo** ou **Salvar na biblioteca global**. O texto vira a aparência ou a descrição, e o vídeo o escolhe. Uma pessoa real de um dossiê nunca pode.
+Uma pessoa ou um lugar de ficção confirmado do [dossiê](dossier.md#save-to-the-world) de um vídeo, como um que a bíblia da história inventou, pode virar personagem ou lugar: na entrada dele, **Salvar em Mundo** ou **Salvar na biblioteca global**. O texto vira a aparência ou a descrição, e o vídeo o escolhe enquanto houver espaço para o tipo dele. Uma pessoa real de um dossiê nunca pode, nem uma pessoa de ficção com o nome de uma pessoa real.
 
 <a id="backup"></a>
 ## Backups e o arquivo de configurações

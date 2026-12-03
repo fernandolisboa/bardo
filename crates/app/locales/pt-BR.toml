@@ -6428,6 +6428,7 @@ save_global = "Salvar na biblioteca global"
 hint = "Guarda esta pessoa de ficção como personagem, ou este lugar como lugar, que outros vídeos podem escolher; o texto vira a aparência ou a descrição. Este vídeo passa a mostrá-lo."
 in_world = "No Mundo"
 saved = "Salvo no Mundo, e este vídeo agora o mostra."
+saved_not_picked = "Salvo no Mundo. Este vídeo já mostra o máximo desse tipo: para mostrá-lo, tire outro em Quem aparece, na etapa Cenas."
 
 [dossier.depth]
 quick = "Rápida · 1 passada"

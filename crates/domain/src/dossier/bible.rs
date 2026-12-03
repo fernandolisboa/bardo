@@ -51,18 +51,25 @@ impl Dossier {
 
     /// Takes a story bible's answer in: its first [`BIBLE_ENTRIES_MAX`]
     /// entries, each fiction with no source and waiting for the user. An
-    /// entry of a kind a bible does not write, one that breaks an entry's
-    /// rules, or any entry while the video does not use *Fiction*, is left
-    /// out; one the dossier holds in any state is not added again; the
-    /// dossier's limit holds.
+    /// entry of a kind a bible does not write, a person whose name holds a
+    /// real person's of the dossier, one that breaks an entry's rules, or
+    /// any entry while the video does not use *Fiction*, is left out; one
+    /// the dossier holds in any state is not added again; the dossier's
+    /// limit holds.
     pub fn take_bible(&mut self, written: Vec<BibleEntry>, now: SystemTime) -> TakenIn {
-        let mut wrong_kind = 0;
+        let people = self.real_people();
+        let mut left_out = 0;
         let entries: Vec<WrittenEntry> = written
             .into_iter()
             .take(BIBLE_ENTRIES_MAX)
             .filter_map(|entry| {
-                if !EntryKind::BIBLE.contains(&entry.kind) {
-                    wrong_kind += 1;
+                let real = entry.kind == EntryKind::Person
+                    && entry
+                        .name
+                        .as_deref()
+                        .is_some_and(|name| people.named_in(name).is_some());
+                if real || !EntryKind::BIBLE.contains(&entry.kind) {
+                    left_out += 1;
                     return None;
                 }
                 Some(WrittenEntry {
@@ -76,7 +83,7 @@ impl Dossier {
             })
             .collect();
         let mut taken = self.take_written(entries, &[], now);
-        taken.dropped += wrong_kind;
+        taken.dropped += left_out;
         taken
     }
 }
@@ -334,6 +341,98 @@ mod tests {
                 None,
                 // Waiting: confirmed first.
                 None,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_bible_person_with_a_real_persons_name_is_left_out() {
+        let mut dossier = dossier(&[Mark::Fact, Mark::Fiction]);
+        typed(
+            &mut dossier,
+            Mark::Fact,
+            EntryKind::Person,
+            "Marquês de Pombal",
+            "Rebuilt Lisbon after 1755.",
+        );
+        let taken = dossier.take_bible(
+            vec![
+                bible(
+                    EntryKind::Person,
+                    Some("Marquês de Pombal"),
+                    "Walks the ruins at night.",
+                ),
+                bible(
+                    EntryKind::Person,
+                    Some("o velho marques de pombal"),
+                    "Remembers the fire.",
+                ),
+                bible(EntryKind::Person, Some("Inês"), "His invented clerk."),
+                // A place may carry the name: only people are drawn as one.
+                bible(
+                    EntryKind::Place,
+                    Some("Praça do Marquês de Pombal"),
+                    "A square.",
+                ),
+            ],
+            at(2),
+        );
+        assert_eq!((taken.added, taken.dropped), (2, 2));
+        let names: Vec<&str> = dossier
+            .entries()
+            .iter()
+            .filter(|entry| entry.mark == Mark::Fiction)
+            .filter_map(|entry| entry.name.as_deref())
+            .collect();
+        assert_eq!(names, ["Inês", "Praça do Marquês de Pombal"]);
+    }
+
+    #[test]
+    fn a_fiction_person_named_as_a_real_one_or_too_long_for_the_world_is_not_saved() {
+        use crate::{WorldItemDetails, WorldKind};
+        let mut dossier = dossier(&[Mark::Fact, Mark::Fiction]);
+        typed(
+            &mut dossier,
+            Mark::Fact,
+            EntryKind::Person,
+            "Ada Lovelace",
+            "Wrote notes.",
+        );
+        // Typed by hand, so not left out: still never saved to the World.
+        typed(
+            &mut dossier,
+            Mark::Fiction,
+            EntryKind::Person,
+            "Young Ada Lovelace",
+            "A dream of her.",
+        );
+        let longest = "N".repeat(WorldItemDetails::MAX_NAME_CHARS);
+        typed(
+            &mut dossier,
+            Mark::Fiction,
+            EntryKind::Place,
+            &longest,
+            "A town.",
+        );
+        typed(
+            &mut dossier,
+            Mark::Fiction,
+            EntryKind::Place,
+            &format!("{longest}N"),
+            "A longer town.",
+        );
+        let kinds: Vec<(Option<WorldKind>, Option<WorldKind>)> = dossier
+            .entries()
+            .iter()
+            .map(|entry| (entry.world_kind(), dossier.world_kind_of(entry.id)))
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                (None, None),
+                (Some(WorldKind::Character), None),
+                (Some(WorldKind::Place), Some(WorldKind::Place)),
+                (None, None),
             ]
         );
     }

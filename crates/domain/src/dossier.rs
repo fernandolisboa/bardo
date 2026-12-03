@@ -522,14 +522,20 @@ impl DossierEntry {
 
     /// What it may be saved to the World as (#437): a confirmed fiction
     /// person, as a character, or a confirmed fiction place, as a place,
-    /// with a name. A real person never is; an entry still waiting is
-    /// confirmed first, as nothing a model wrote is used before the user
-    /// confirms it.
+    /// with a name the World takes (at most
+    /// [`WorldItemDetails::MAX_NAME_CHARS`](crate::WorldItemDetails::MAX_NAME_CHARS)).
+    /// A real person never is; an entry still waiting is confirmed first,
+    /// as nothing a model wrote is used before the user confirms it.
+    /// [`Dossier::world_kind_of`] also keeps out a fiction person who
+    /// carries a real person's name.
     pub fn world_kind(&self) -> Option<WorldKind> {
         if self.mark != Mark::Fiction || self.state != EntryState::Confirmed {
             return None;
         }
-        self.name.as_ref()?;
+        let name = self.name.as_ref()?;
+        if name.chars().count() > crate::WorldItemDetails::MAX_NAME_CHARS {
+            return None;
+        }
         match self.kind {
             EntryKind::Person => Some(WorldKind::Character),
             EntryKind::Place => Some(WorldKind::Place),
@@ -918,6 +924,17 @@ impl Dossier {
             }
         }
         done
+    }
+
+    /// What the entry may be saved to the World as (#437): its
+    /// [`DossierEntry::world_kind`], while its name holds none of the
+    /// dossier's real people's names, so a character invented with a real
+    /// person's name is never drawn as one.
+    pub fn world_kind_of(&self, entry: DossierEntryId) -> Option<WorldKind> {
+        let entry = self.entry(entry)?;
+        let kind = entry.world_kind()?;
+        let name = entry.name.as_deref()?;
+        self.real_people().named_in(name).is_none().then_some(kind)
     }
 
     /// The names of its real people, rejected entries aside.

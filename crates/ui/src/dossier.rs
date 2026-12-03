@@ -48,7 +48,7 @@ const POLL_EVERY: Duration = Duration::from_millis(250);
 /// What the panel last saw of the dossier's runs: each run's state and
 /// progress, whether one is at work and whether one is still stopping. A
 /// run retried from Jobs is an older one, so every run counts.
-type Seen = (Vec<(JobId, JobState, u16)>, bool, bool);
+type Seen = (Vec<(JobId, JobState, u16)>, bool, Option<bool>);
 
 fn seen(view: &DossierView) -> Seen {
     (
@@ -241,7 +241,7 @@ impl DossierPanel {
             new_question,
             editing_question: None,
             question_edit,
-            seen: (Vec::new(), false, false),
+            seen: (Vec::new(), false, None),
             revision: 0,
             _poll: poll,
             _subscriptions: subscriptions,
@@ -425,7 +425,8 @@ impl DossierPanel {
             .save_dossier_entry_to_world(video, entry, global);
         self.show(self.video, window, cx);
         self.notice = Some(match saved {
-            Ok(_) => Notice::Done(Text::DossierSavedToWorld),
+            Ok(saved) if saved.picked => Notice::Done(Text::DossierSavedToWorld),
+            Ok(_) => Notice::Done(Text::DossierSavedToWorldNotPicked),
             Err(error) => Notice::Error(error.message()),
         });
         cx.emit(DossierChanged);
@@ -1064,7 +1065,7 @@ impl DossierPanel {
                         this.research(BudgetConsent::Ask, window, cx)
                     })),
             )
-            .when(active && !view.stopping, |row| {
+            .when(active && view.stopping.is_none(), |row| {
                 row.child(
                     Button::new("dossier-research-stop")
                         .small()
@@ -1172,7 +1173,7 @@ impl DossierPanel {
                         this.write_bible(BudgetConsent::Ask, window, cx)
                     })),
             )
-            .when(active && !view.stopping, |row| {
+            .when(active && view.stopping.is_none(), |row| {
                 row.child(
                     Button::new("dossier-bible-stop")
                         .small()
@@ -1248,11 +1249,8 @@ impl DossierPanel {
                 )
                 .into_any_element()
         };
-        // What is stopping is the run at work, of whichever kind.
-        if view.stopping {
-            if at_work(view).is_some_and(|working| working.bible != bible) {
-                return None;
-            }
+        // Only the card of the run that is stopping says so.
+        if view.stopping == Some(bible) {
             return Some(working(tr(bardo, Text::DossierResearchStopping)));
         }
         Some(match run.job.state() {
@@ -1727,8 +1725,12 @@ impl DossierPanel {
             .as_ref()
             .is_some_and(|view| view.has_project_world);
         // A fiction person or place, confirmed and named, that is not in
-        // the World yet.
-        let saves = !in_world && !busy && entry.world_kind().is_some();
+        // the World yet and carries no real person's name.
+        let saves = !busy
+            && self
+                .view
+                .as_ref()
+                .is_some_and(|view| view.saveable.contains(&id));
         let state_tone = match entry.state {
             EntryState::Confirmed => Tone::Success,
             EntryState::Suggested => Tone::Warning,

@@ -71,6 +71,10 @@ fn a_story_bible_writes_fiction_that_waits_and_keeps_the_confirmed_facts() {
         app.save_rate(Provider::Claude, "claude-fake", meter, "1.00")
             .unwrap();
     }
+    *h.text.usage.lock().unwrap() = bardo_domain::TokenUsage {
+        input_tokens: 3_000,
+        output_tokens: 2_000,
+    };
     typed(
         &app,
         video.id,
@@ -286,6 +290,27 @@ fn an_unusable_bible_fails_and_its_retry_pays_once() {
 }
 
 #[test]
+fn a_bible_retried_once_the_video_no_longer_uses_fiction_pays_nothing() {
+    let h = Harness::new();
+    let app = h.start();
+    let video = started(&app, &[Mark::Fact, Mark::Fiction]);
+    h.answer("{\"entries\": 3}".to_owned());
+    let job = app
+        .write_story_bible(video.id, "", BudgetConsent::Ask)
+        .unwrap();
+    assert_eq!(wait_done(&app, job).state(), JobState::Failed);
+    // Nothing of Fiction was kept, so it may be unticked.
+    app.set_dossier_marks(video.id, Marks::of(&[Mark::Fact]))
+        .unwrap();
+    assert!(app.dossier_calls_left(&wait_done(&app, job)).is_none());
+
+    app.retry_job(job).unwrap();
+    let failed = wait_done(&app, job);
+    assert_eq!(failed.state(), JobState::Failed);
+    assert_eq!(h.text.requests().len(), 1);
+}
+
+#[test]
 fn a_bible_past_the_budget_at_its_ceiling_asks_first() {
     let h = Harness::new();
     let app = h.start();
@@ -344,9 +369,11 @@ fn a_fiction_person_or_place_is_saved_to_the_world_and_linked() {
         "Wrote the first published program.",
     );
     let mara = entry_named(&app, video.id, "Mara");
-    let character = app
+    let saved = app
         .save_dossier_entry_to_world(video.id, mara.id, false)
         .unwrap();
+    assert!(saved.picked);
+    let character = saved.item;
     assert_eq!(character.kind, WorldKind::Character);
     assert_eq!(character.name(), "Mara");
     assert_eq!(character.details.appearance(), mara.text);
@@ -369,7 +396,8 @@ fn a_fiction_person_or_place_is_saved_to_the_world_and_linked() {
     let harbour = entry_named(&app, video.id, "Harbour");
     let place = app
         .save_dossier_entry_to_world(video.id, harbour.id, true)
-        .unwrap();
+        .unwrap()
+        .item;
     assert_eq!(place.kind, WorldKind::Place);
     assert_eq!(place.owner_project, None);
 
@@ -380,6 +408,26 @@ fn a_fiction_person_or_place_is_saved_to_the_world_and_linked() {
         .unwrap_err();
     assert!(matches!(refused, WorldError::RealPerson));
     assert_eq!(refused.message(), Text::DossierWorldRealPerson);
+    // Nor a character invented with a real person's name.
+    typed(
+        &app,
+        video.id,
+        Mark::Fiction,
+        EntryKind::Person,
+        "Young Ada Lovelace",
+        "A dream of her.",
+    );
+    let young = entry_named(&app, video.id, "Young Ada Lovelace");
+    assert!(
+        !app.dossier_view(video.id)
+            .unwrap()
+            .saveable
+            .contains(&young.id)
+    );
+    assert!(matches!(
+        app.save_dossier_entry_to_world(video.id, young.id, true),
+        Err(WorldError::RealPerson)
+    ));
 
     // Deleted from the World: the entry is no longer linked and may be
     // saved again.
@@ -394,6 +442,33 @@ fn a_fiction_person_or_place_is_saved_to_the_world_and_linked() {
     );
     app.save_dossier_entry_to_world(video.id, mara.id, false)
         .unwrap();
+}
+
+#[test]
+fn a_place_saved_while_the_video_shows_as_many_places_as_it_can_is_not_picked() {
+    let h = Harness::new();
+    let app = h.start();
+    let video = started(&app, &[Mark::Fiction]);
+    let most = bardo_domain::WorldKind::Place.max_picked();
+    for n in 0..=most {
+        let name = format!("Harbour {n}");
+        typed(
+            &app,
+            video.id,
+            Mark::Fiction,
+            EntryKind::Place,
+            &name,
+            "Grey stone.",
+        );
+        let saved = app
+            .save_dossier_entry_to_world(video.id, entry_named(&app, video.id, &name).id, false)
+            .unwrap();
+        assert_eq!(saved.picked, n < most, "place {n}");
+        assert_eq!(
+            app.who_appears(video.id).unwrap().is_picked(saved.item.id),
+            n < most
+        );
+    }
 }
 
 #[test]
@@ -421,6 +496,7 @@ fn a_waiting_fiction_person_is_confirmed_before_it_goes_to_the_world() {
         .unwrap();
     let item = app
         .save_dossier_entry_to_world(video.id, iara.id, false)
-        .unwrap();
+        .unwrap()
+        .item;
     assert_eq!(item.details.appearance(), "Keeps the logbook.");
 }
