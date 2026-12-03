@@ -114,6 +114,8 @@ Entries a model writes arrive **Waiting** and reach no prompt until you confirm 
 
 Only confirmed entries reach a prompt. The **Script** and **Image prompt** [templates](templates.md) hold the variable `{{dossier}}`: the confirmed entries grouped as facts, myths and legends, and fiction, each group under a fixed line that says how to use it. When a template does not place it, Bardo adds it after the prompt under a fixed heading. When the dossier holds a real person, the scene plan's `{{dossier}}` starts with the rule on showing real people (below). A video with no dossier, or with no confirmed entry, sends exactly what it sent before.
 
+Once a script is written, the [dossier check](script.md#dossier-check) ties what it states to the confirmed entries and marks what none backs, and myths told as fact, on the Script stage.
+
 <a id="real-people"></a>
 ## Real people
 

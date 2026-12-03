@@ -116,6 +116,13 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceHelpModel,
     ),
+    // The Script tour's checks step lights the dossier check only in
+    // place of an ad's claims check, so pointers name it on their own
+    // (#438).
+    (
+        GuidePlace::Stage(Stage::Script),
+        Control::ScriptDossierCheck,
+    ),
 ];
 
 /// The pointer-only controls, each once: their names and what they do
@@ -339,7 +346,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 198] = [
+    pub const ALL: [Control; 199] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -376,6 +383,7 @@ impl Control {
         Control::ScriptActions,
         Control::ScriptEstimate,
         Control::ScriptClaims,
+        Control::ScriptDossierCheck,
         Control::ScriptDetails,
         Control::MusicPrompt,
         Control::ScriptVersions,
@@ -581,6 +589,7 @@ impl Control {
             Control::ScriptActions => "script-actions",
             Control::ScriptEstimate => "script-estimate",
             Control::ScriptClaims => "script-claims",
+            Control::ScriptDossierCheck => "script-dossier-check",
             Control::ScriptDetails => "script-details",
             Control::MusicPrompt => "music-prompt",
             Control::ScriptVersions => "script-versions",

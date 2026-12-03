@@ -444,6 +444,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider) -> Metered {
         CostPurpose::DossierWriting => tokens(20_000, 10_000),
         // The topic and the confirmed entries in, the bible as JSON out.
         CostPurpose::StoryBible => tokens(6_000, 6_000),
+        // The confirmed entries and a script in, a statement per sentence
+        // as JSON out (#438).
+        CostPurpose::DossierCheck => tokens(6_000, 2_000),
         // The brief and the notes in, the sheet as JSON out.
         CostPurpose::ProductSheet => tokens(9_000, 4_000),
         // A ten minute excerpt at about 100 tokens a second, and the

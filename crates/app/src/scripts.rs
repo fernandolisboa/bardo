@@ -29,6 +29,7 @@ use crate::claims_check::{
     CheckBrief, ScriptClaims, check_call_ahead, from_millis, millis, settle_checks,
 };
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
+use crate::dossier_check::{DossierCheckBrief, settle_dossier_checks};
 use crate::jobs::{JobContext, JobHandler, Work};
 use crate::{Bardo, Catalog, KeyState, TemplateError, Text};
 
@@ -76,6 +77,10 @@ pub enum ScriptError {
     /// Only an ad project's script is checked against claims.
     #[error("the project is not an ad")]
     NotAnAd,
+    /// A script is checked against its video's dossier once the dossier
+    /// has a confirmed entry (#438).
+    #[error("the dossier has no confirmed entry")]
+    NoConfirmedEntries,
     #[error(transparent)]
     Template(#[from] TemplateError),
     #[error(transparent)]
@@ -98,6 +103,7 @@ impl ScriptError {
             ScriptError::BriefNotConfirmed => Text::ScriptBriefFirst,
             ScriptError::BriefNotReady => Text::ScriptBriefNotReady,
             ScriptError::NotAnAd => Text::BriefNotAnAd,
+            ScriptError::NoConfirmedEntries => Text::ScriptDossierNoEntries,
             ScriptError::Template(error) => error.message(),
             ScriptError::Repository(_) => Text::ScriptNotSaved,
         }
@@ -134,6 +140,9 @@ pub struct ScriptView {
     pub claims: Option<ScriptClaims>,
     /// Where the Dossier stage stands; `None` for an ad, which has none.
     pub dossier: Option<crate::DossierStanding>,
+    /// The dossier checks of the video's scripts (#438); `None` for an
+    /// ad, a video with no dossier, and before a script is written.
+    pub dossier_check: Option<crate::ScriptDossierCheck>,
 }
 
 /// The script job's payload: the rendered prompt and where it came from.
@@ -153,6 +162,11 @@ struct ScriptPayload {
     /// as it was when the prompt was rendered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     check: Option<CheckBrief>,
+    /// For a video whose dossier has a confirmed entry: what the dossier
+    /// check of the script reads, as it was when the prompt was rendered
+    /// (#438).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dossier: Option<DossierCheckBrief>,
 }
 
 impl ScriptPayload {
@@ -191,6 +205,9 @@ pub(crate) struct ScriptHandler {
     pub(crate) scripts: Arc<dyn ScriptRepository>,
     /// Where an ad script's claims check is kept.
     pub(crate) ads: Arc<dyn AdRepository>,
+    /// Where a video's dossier and the dossier checks of its scripts are
+    /// kept (#438).
+    pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
     /// The post texts a check of an ad's posts reads (#282).
     pub(crate) exports: Arc<dyn bardo_domain::ExportRepository>,
     pub(crate) text: Arc<dyn TextGenerator>,
@@ -211,6 +228,9 @@ impl JobHandler for ScriptHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
         if cx.kind() == JobKind::ClaimsCheck {
             return self.check_on_request(payload, cx.id(), &cx.stop());
+        }
+        if cx.kind() == JobKind::DossierCheck {
+            return self.check_dossier_on_request(payload, cx.id(), &cx.stop());
         }
         let (id, stop) = (cx.id(), cx.stop());
         self.generate(payload, id, &stop, cx)
@@ -287,6 +307,7 @@ impl ScriptHandler {
         let project = payload.project()?;
         let brief_at = payload.brief_at.map(from_millis);
         let check = payload.check.clone();
+        let dossier = payload.dossier.clone();
         // An earlier attempt of this job may have saved its script and
         // stopped before its check, or before the queue recorded it as
         // done.
@@ -301,15 +322,18 @@ impl ScriptHandler {
                 text
             }
         };
-        match check {
-            Some(check) => self.check_claims(
+        if let Some(check) = check {
+            self.check_claims(
                 project,
                 &text,
                 &check,
                 brief_at.unwrap_or_else(SystemTime::now),
                 job,
                 stop,
-            ),
+            )?;
+        }
+        match dossier {
+            Some(_) => self.check_dossier(project, &text, job, stop),
             None => Ok(()),
         }
     }
@@ -392,6 +416,7 @@ impl ScriptHandler {
         self.scripts.save_script(&script).map_err(unexpected)?;
         // The check of a new script this one replaced is no script's now.
         settle_checks(&*self.ads, project, &script).map_err(unexpected)?;
+        settle_dossier_checks(&*self.dossiers, project, &script).map_err(unexpected)?;
         Ok(text)
     }
 }
@@ -428,6 +453,7 @@ impl Bardo {
                 && ScriptPayload::parse(job.payload()).is_ok_and(|p| p.project == id))
                 || crate::localization::adapts_again(job, &id)
                 || Self::checks_claims_of(job, &id)
+                || Self::checks_dossier_of(job, &id)
         })
     }
 
@@ -442,6 +468,9 @@ impl Bardo {
         if job.kind() == JobKind::ClaimsCheck {
             return self.check_call_left(job);
         }
+        if job.kind() == JobKind::DossierCheck {
+            return self.dossier_check_call_left(job);
+        }
         if job.kind() != JobKind::ScriptGeneration {
             return None;
         }
@@ -449,11 +478,21 @@ impl Bardo {
         let project = payload.project().ok()?;
         let calls = match written_by(&*self.scripts, project, job.id()).ok()? {
             Some(text) => {
-                let check = payload.check.as_ref()?;
-                if !self.check_left(project, &text, job.id()) {
+                let mut calls = Vec::new();
+                if let Some(check) = payload.check.as_ref()
+                    && self.check_left(project, &text, job.id())
+                {
+                    calls.push(check.call(&text, bardo_domain::CheckedScript::Current));
+                }
+                if payload.dossier.is_some()
+                    && let Some(brief) = self.dossier_check_left(project, &text, job.id())
+                {
+                    calls.push(brief.call(&text));
+                }
+                if calls.is_empty() {
                     return None;
                 }
-                vec![check.call(&text, bardo_domain::CheckedScript::Current)]
+                calls
             }
             // It wrote its script, which was put aside since.
             None if job.checkpoint() == Some(WRITTEN) => return None,
@@ -464,6 +503,9 @@ impl Bardo {
                 ];
                 if payload.check.is_some() {
                     calls.push(check_call_ahead());
+                }
+                if let Some(dossier) = payload.dossier.as_ref() {
+                    calls.push(dossier.call_ahead());
                 }
                 calls
             }
@@ -615,10 +657,14 @@ impl Bardo {
             None => {
                 let template = self.script_template(&project)?;
                 let (rendered, brief) = self.render_script(&project, &template)?;
-                // An ad's script is checked by the job that writes it.
+                // An ad's script is checked by the job that writes it, and
+                // so is a script whose dossier has a confirmed entry.
                 let mut calls = vec![script_call(&rendered)];
                 if project.is_ad() {
                     calls.push(check_call_ahead());
+                }
+                if let Some(dossier) = self.dossier_check_brief(&project)? {
+                    calls.push(dossier.call_ahead());
                 }
                 (template, self.estimate(&calls)?, brief)
             }
@@ -626,6 +672,7 @@ impl Bardo {
         let script = self.scripts.script(project.id)?;
         Ok(ScriptView {
             claims: self.script_claims(&project, script.as_ref(), brief.as_ref())?,
+            dossier_check: self.script_dossier_check(&project, script.as_ref())?,
             brief: self.brief_standing(&project, script.as_ref())?,
             dossier: self.dossier_standing(&project)?,
             script,
@@ -736,6 +783,10 @@ impl Bardo {
         if brief.is_some() {
             calls.push(check_call_ahead());
         }
+        let dossier = self.dossier_check_brief(&project)?;
+        if let Some(dossier) = &dossier {
+            calls.push(dossier.call_ahead());
+        }
         if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
             return Err(ScriptError::OverBudget(estimate));
         }
@@ -747,6 +798,7 @@ impl Bardo {
             prompt: rendered.prompt,
             brief_at: brief.as_ref().map(|brief| millis(brief.brief.changed_at())),
             check: brief.as_ref().map(CheckBrief::of),
+            dossier,
         };
         let job = Job::new(
             self.profile.id,
@@ -780,6 +832,7 @@ impl Bardo {
         script.accept(SystemTime::now())?;
         self.scripts.save_script(&script)?;
         settle_checks(&*self.ads, project, &script)?;
+        settle_dossier_checks(&*self.dossiers, project, &script)?;
         // A new script accepted without a check of its own does not keep
         // the check of the script it replaced.
         if self
@@ -789,6 +842,14 @@ impl Bardo {
         {
             self.ads
                 .drop_claims_check(project, CheckedScript::Current)?;
+        }
+        if self
+            .dossiers
+            .dossier_check(project, CheckedScript::Current)?
+            .is_some_and(|check| !check.reads(script.text()))
+        {
+            self.dossiers
+                .drop_dossier_check(project, CheckedScript::Current)?;
         }
         Ok(script)
     }
@@ -800,6 +861,7 @@ impl Bardo {
         script.reject(SystemTime::now())?;
         self.scripts.save_script(&script)?;
         settle_checks(&*self.ads, project, &script)?;
+        settle_dossier_checks(&*self.dossiers, project, &script)?;
         Ok(script)
     }
 }
@@ -1330,6 +1392,7 @@ mod tests {
             owner: app.profile().id,
             scripts: Arc::clone(&first.db) as _,
             ads: Arc::clone(&first.db) as _,
+            dossiers: Arc::clone(&first.db) as _,
             exports: Arc::clone(&first.db) as _,
             text: Arc::clone(&first.text) as _,
             secrets: Arc::clone(&first.secrets) as _,

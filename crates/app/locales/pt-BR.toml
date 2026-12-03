@@ -398,6 +398,7 @@ scene_chat = "Resposta do chat da cena"
 style_learning = "Aprendizado de estilo"
 help_question = "Resposta do Pergunte ao Bardo"
 dossier_research = "Pesquisa ou bíblia da história do dossiê"
+dossier_check = "Checagem do dossiê"
 
 [job.state]
 queued = "Na fila"
@@ -4016,12 +4017,14 @@ needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
 new_product = "Novo produto"
 style_render_line = "Linha de renderização"
 analysis_limit = "Limite de análise"
+script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
 
 [pointer_body]
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
 style_render_line = "O que um estilo aprendido define para a renderização dos vídeos que o usam. Fica vazio até o estilo ser aprendido com os vídeos de referência."
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
+script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
 
 [pointer_card]
@@ -4995,14 +4998,44 @@ written_stopped = "O roteiro foi escrito, mas a checagem de afirmações parou:"
 pending_outdated_hint = "O briefing mudou depois desta checagem. Aceite o roteiro e confira de novo para ver como ele está agora."
 nothing_stated = "Não diz nada sobre o produto"
 
+[script.dossier]
+running = "Conferindo o roteiro com o dossiê…"
+stopped = "A checagem do dossiê parou:"
+title = "Checagem do dossiê"
+info = "O Claude lista o que o roteiro diz sobre o mundo e liga cada ponto a uma entrada confirmada do dossiê, dizendo se a frase conta aquilo como verdade, como alegação ou lenda, ou como história. O que nenhuma entrada confirmada sustenta, e um mito contado como fato, aparecem aqui. Isso não trava nada: você decide se a frase fica, muda ou sai. A checagem lê o roteiro como está salvo."
+not_checked = "Este roteiro ainda não foi conferido com o dossiê."
+no_entries = "O dossiê não tem entrada confirmada para conferir o roteiro. Confirme ou adicione entradas na etapa Dossiê antes."
+clean = "Tudo o que o roteiro diz tem base"
+open = "{n} pontos para olhar"
+open_one = "1 ponto para olhar"
+outdated = "Desatualizada"
+outdated_hint = "O roteiro ou as entradas confirmadas do dossiê mudaram depois desta checagem. Confira de novo para ver como o roteiro está agora."
+flags_title = "O que o dossiê não sustenta do jeito que foi contado"
+unbacked = "Nenhuma entrada confirmada sustenta isto."
+myth_as_fact = "Um mito contado como fato: conte como lenda ou alegação."
+no_sentence = "A checagem não disse qual frase diz isso."
+check = "Conferir com o dossiê"
+check_again = "Conferir de novo"
+checked_at = "Conferida {when}"
+pending_missing = "Este roteiro novo não foi conferido com o dossiê. Aceite e confira, ou gere de novo."
+save_first = "Salve as edições antes: a checagem lê o roteiro salvo."
+written_stopped = "O roteiro foi escrito, mas a checagem do dossiê parou:"
+pending_outdated_hint = "As entradas confirmadas do dossiê mudaram depois desta checagem. Aceite o roteiro e confira de novo para ver como ele está agora."
+nothing_stated = "Não diz nada sobre o mundo"
+
+[narration.dossier]
+open = "A checagem do dossiê aponta {n} pontos do roteiro. Eles estão na etapa Roteiro; nada fica travado."
+open_one = "A checagem do dossiê aponta 1 ponto do roteiro. Ele está na etapa Roteiro; nada fica travado."
+not_checked = "O roteiro não foi conferido com o dossiê como o roteiro e o dossiê estão agora. Se quiser, confira antes na etapa Roteiro."
+
 [narration.claims]
 unbacked = "O roteiro tem {n} pontos que nenhuma afirmação do briefing sustenta. Eles estão na checagem de afirmações da etapa Roteiro."
 unbacked_one = "O roteiro tem 1 ponto que nenhuma afirmação do briefing sustenta. Ele está na checagem de afirmações da etapa Roteiro."
 not_checked = "O roteiro, como está agora, ainda não foi conferido com as afirmações do briefing. Se quiser, confira antes na etapa Roteiro."
 
 [tour.script.claims]
-title = "A checagem de afirmações"
-body = "Em um anúncio, o Claude lista o que o roteiro diz sobre o produto. O que nenhuma afirmação do briefing sustenta fica marcado aqui, e você decide o que fazer com a frase. Depois de editar, salve e confira de novo."
+title = "As checagens do roteiro"
+body = "O Claude lista o que o roteiro diz e marca o que nada sustenta. Em um anúncio, contra as afirmações do briefing; em um vídeo com dossiê, contra as entradas confirmadas, e aí um mito contado como fato também fica marcado. Você decide o que fazer com cada frase. Depois de editar, salve e confira de novo."
 
 [scenes.kind]
 label = "Tipo de cena"

@@ -123,6 +123,7 @@ impl Work {
                 | JobKind::StyleLearning
                 | JobKind::HelpQuestion
                 | JobKind::DossierResearch
+                | JobKind::DossierCheck
         ) {
             return None;
         }
@@ -130,7 +131,9 @@ impl Work {
         Some(match kind {
             // A check of the post texts works on the metadata it reads.
             JobKind::ClaimsCheck if on.posts => Self::Metadata(on.project?),
-            JobKind::ScriptGeneration | JobKind::ClaimsCheck => Self::Script(on.project?),
+            JobKind::ScriptGeneration | JobKind::ClaimsCheck | JobKind::DossierCheck => {
+                Self::Script(on.project?)
+            }
             // With a channel it makes a version of the project for it;
             // without, it adapts the version's script again.
             JobKind::Localization => match on.channel {

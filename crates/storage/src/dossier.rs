@@ -2,8 +2,9 @@
 //! added, and the pages each came from.
 
 use bardo_domain::{
-    Dossier, DossierEntry, DossierEntryId, DossierQuestion, DossierRepository, EntrySource, Marks,
-    MediaTerm, RepositoryError, VideoProjectId, WorldItemId,
+    CheckedScript, Dossier, DossierCheck, DossierEntry, DossierEntryId, DossierQuestion,
+    DossierRepository, DossierStatement, EntrySource, JobId, Mark, Marks, MediaTerm,
+    RepositoryError, StatementFrame, VideoProjectId, WorldItemId,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -246,6 +247,171 @@ impl DossierRepository for Database {
         }
         tx.commit().map_err(boxed)
     }
+
+    fn dossier_check(
+        &self,
+        project: VideoProjectId,
+        of: CheckedScript,
+    ) -> Result<Option<DossierCheck>, RepositoryError> {
+        let conn = self.conn();
+        let id = project.to_string();
+        let row = conn
+            .query_row(
+                "SELECT text, entries, checked_at, model, job_id FROM dossier_check
+                 WHERE video_project_id = ?1 AND script = ?2",
+                params![id, of.code()],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, String>(3)?,
+                        row.get::<_, Option<String>>(4)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(boxed)?;
+        let Some((text, entries, checked_at, model, job)) = row else {
+            return Ok(None);
+        };
+        let rows = conn
+            .prepare(
+                "SELECT sentence, says, framed, entry_id, entry_mark FROM dossier_check_statement
+                 WHERE video_project_id = ?1 AND script = ?2 ORDER BY position",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map(params![id, of.code()], |row| {
+                        Ok((
+                            row.get::<_, Option<i64>>(0)?,
+                            row.get::<_, String>(1)?,
+                            row.get::<_, String>(2)?,
+                            row.get::<_, Option<String>>(3)?,
+                            row.get::<_, Option<String>>(4)?,
+                        ))
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
+        let mut statements = Vec::with_capacity(rows.len());
+        for (sentence, says, framed, entry, mark) in rows {
+            let backed_by = match (entry, mark) {
+                (Some(entry), Some(mark)) => Some((
+                    Uuid::parse_str(&entry)
+                        .map(DossierEntryId::from)
+                        .map_err(boxed)?,
+                    mark.parse::<Mark>().map_err(boxed)?,
+                )),
+                _ => None,
+            };
+            statements.push(DossierStatement {
+                sentence: sentence
+                    .map(|sentence| usize::try_from(sentence).map_err(boxed))
+                    .transpose()?,
+                says,
+                framed: StatementFrame::from_code(&framed)
+                    .ok_or_else(|| boxed(bardo_domain::UnknownDossierCode(framed.clone())))?,
+                backed_by,
+            });
+        }
+        Ok(Some(DossierCheck {
+            project,
+            of,
+            text,
+            entries,
+            statements,
+            checked_at: from_unix_millis(checked_at),
+            model,
+            job: job
+                .map(|job| Uuid::parse_str(&job).map(JobId::from))
+                .transpose()
+                .map_err(boxed)?,
+        }))
+    }
+
+    fn save_dossier_check(&self, check: &DossierCheck) -> Result<(), RepositoryError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        let (project, script) = (check.project.to_string(), check.of.code());
+        // The statements go with the check they belonged to.
+        tx.execute(
+            "DELETE FROM dossier_check WHERE video_project_id = ?1 AND script = ?2",
+            params![project, script],
+        )
+        .map_err(boxed)?;
+        tx.execute(
+            "INSERT INTO dossier_check
+                (video_project_id, script, text, entries, checked_at, model, job_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                project,
+                script,
+                check.text,
+                check.entries,
+                to_unix_millis(check.checked_at),
+                check.model,
+                check.job.map(|job| job.to_string()),
+            ],
+        )
+        .map_err(boxed)?;
+        for (position, statement) in check.statements.iter().enumerate() {
+            tx.execute(
+                "INSERT INTO dossier_check_statement
+                    (video_project_id, script, position, sentence, says, framed, entry_id,
+                     entry_mark)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![
+                    project,
+                    script,
+                    position as i64,
+                    statement.sentence.map(|sentence| sentence as i64),
+                    statement.says,
+                    statement.framed.code(),
+                    statement.backed_by.map(|(entry, _)| entry.to_string()),
+                    statement.backed_by.map(|(_, mark)| mark.code()),
+                ],
+            )
+            .map_err(boxed)?;
+        }
+        tx.commit().map_err(boxed)
+    }
+
+    fn drop_dossier_check(
+        &self,
+        project: VideoProjectId,
+        of: CheckedScript,
+    ) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "DELETE FROM dossier_check WHERE video_project_id = ?1 AND script = ?2",
+                params![project.to_string(), of.code()],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn accept_dossier_check(&self, project: VideoProjectId) -> Result<(), RepositoryError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        let project = project.to_string();
+        tx.execute(
+            "DELETE FROM dossier_check WHERE video_project_id = ?1 AND script = ?2",
+            params![project, CheckedScript::Current.code()],
+        )
+        .map_err(boxed)?;
+        // Its statements follow it (ON UPDATE CASCADE).
+        tx.execute(
+            "UPDATE dossier_check SET script = ?2 WHERE video_project_id = ?1 AND script = ?3",
+            params![
+                project,
+                CheckedScript::Current.code(),
+                CheckedScript::Pending.code()
+            ],
+        )
+        .map_err(boxed)?;
+        tx.commit().map_err(boxed)
+    }
 }
 
 #[cfg(test)]
@@ -414,6 +580,8 @@ mod tests {
     fn a_dossier_goes_with_its_video() {
         let (db, project) = setup();
         db.save_dossier(&dossier(&project)).unwrap();
+        db.save_dossier_check(&check(project.id, CheckedScript::Current, "It was built."))
+            .unwrap();
         db.conn()
             .execute(
                 "DELETE FROM video_project WHERE id = ?1",
@@ -426,6 +594,8 @@ mod tests {
             "dossier_entry_source",
             "dossier_question",
             "dossier_media_term",
+            "dossier_check",
+            "dossier_check_statement",
         ] {
             let left: i64 = db
                 .conn()
@@ -435,5 +605,106 @@ mod tests {
                 .unwrap();
             assert_eq!(left, 0, "{table}");
         }
+    }
+
+    fn check(project: VideoProjectId, of: CheckedScript, text: &str) -> DossierCheck {
+        DossierCheck {
+            project,
+            of,
+            text: text.to_owned(),
+            entries: "1. [fact] Event (1890): The lighthouse was built.\n2. [myth] Point: A ghost."
+                .to_owned(),
+            statements: vec![
+                DossierStatement {
+                    sentence: Some(0),
+                    says: "Built in 1890".into(),
+                    framed: StatementFrame::AsTrue,
+                    backed_by: Some((DossierEntryId::new(), Mark::Fact)),
+                },
+                DossierStatement {
+                    sentence: None,
+                    says: "A ghost keeps the lamp".into(),
+                    framed: StatementFrame::AsClaim,
+                    backed_by: Some((DossierEntryId::new(), Mark::Myth)),
+                },
+                DossierStatement {
+                    sentence: Some(1),
+                    says: String::new(),
+                    framed: StatementFrame::AsStory,
+                    backed_by: None,
+                },
+            ],
+            checked_at: time(1_800_000_100),
+            model: "claude-test".to_owned(),
+            job: Some(JobId::new()),
+        }
+    }
+
+    #[test]
+    fn a_dossier_check_is_saved_whole_replaced_whole_and_accepted() {
+        let (db, project) = setup();
+        db.save_dossier(&dossier(&project)).unwrap();
+        assert_eq!(
+            db.dossier_check(project.id, CheckedScript::Current)
+                .unwrap(),
+            None
+        );
+        let first = check(project.id, CheckedScript::Current, "It was built.");
+        db.save_dossier_check(&first).unwrap();
+        assert_eq!(
+            db.dossier_check(project.id, CheckedScript::Current)
+                .unwrap(),
+            Some(first.clone())
+        );
+        assert_eq!(
+            db.dossier_check(project.id, CheckedScript::Pending)
+                .unwrap(),
+            None
+        );
+        // Saving the dossier again keeps the check: it is the script's.
+        db.save_dossier(&dossier(&project)).unwrap();
+        assert!(
+            db.dossier_check(project.id, CheckedScript::Current)
+                .unwrap()
+                .is_some()
+        );
+
+        let mut again = check(project.id, CheckedScript::Current, "It was built in 1890.");
+        again.statements.truncate(1);
+        again.job = None;
+        db.save_dossier_check(&again).unwrap();
+        assert_eq!(
+            db.dossier_check(project.id, CheckedScript::Current)
+                .unwrap(),
+            Some(again)
+        );
+
+        let pending = check(project.id, CheckedScript::Pending, "A new script.");
+        db.save_dossier_check(&pending).unwrap();
+        db.accept_dossier_check(project.id).unwrap();
+        assert_eq!(
+            db.dossier_check(project.id, CheckedScript::Current)
+                .unwrap(),
+            Some(pending.accepted())
+        );
+        assert_eq!(
+            db.dossier_check(project.id, CheckedScript::Pending)
+                .unwrap(),
+            None
+        );
+        db.drop_dossier_check(project.id, CheckedScript::Current)
+            .unwrap();
+        assert_eq!(
+            db.dossier_check(project.id, CheckedScript::Current)
+                .unwrap(),
+            None
+        );
+        let statements: i64 = db
+            .conn()
+            .query_row("SELECT COUNT(*) FROM dossier_check_statement", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(statements, 0);
     }
 }

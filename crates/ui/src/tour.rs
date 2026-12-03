@@ -776,7 +776,7 @@ mod tests {
         for tour in Tour::ALL {
             for step in tour.steps {
                 let fallback = match step.when_missing {
-                    WhenMissing::LightPart(part) => Some(part),
+                    WhenMissing::LightPart(part) | WhenMissing::LightOrSkip(part) => Some(part),
                     WhenMissing::Skip | WhenMissing::Center => None,
                 };
                 for anchor in step.anchor.into_iter().chain(fallback) {

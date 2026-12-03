@@ -138,6 +138,9 @@ pub enum Control {
     ScriptEstimate,
     /// Script: an ad's claims check, and the button that checks again.
     ScriptClaims,
+    /// Script: a video's dossier check, and the button that checks again
+    /// (#438).
+    ScriptDossierCheck,
     /// Script: the current script's details and prompt.
     ScriptDetails,
     /// Script: the music prompt.
@@ -517,6 +520,10 @@ pub enum WhenMissing {
     Skip,
     /// Light the part that holds the component instead.
     LightPart(TourAnchor),
+    /// Light another component that takes its place on other screens
+    /// (an ad's claims check, a video's dossier check), or go on when
+    /// neither is there.
+    LightOrSkip(TourAnchor),
     /// Show the card in the middle, with nothing lit.
     Center,
 }
@@ -877,15 +884,16 @@ pub const BRIEF: Tour = {
 };
 
 /// Script: writing or generating it and saving edits, a new version to
-/// review, what a generation costs, an ad's claims check, where the
-/// script came from, the music, and versions in other languages.
+/// review, what a generation costs, an ad's claims check, a video's
+/// dossier check, where the script came from, the music, and versions in
+/// other languages.
 pub const SCRIPT: Tour = {
     const AT: Stage = Stage::Script;
     const PAGE: &str = "script";
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Script,
-        version: 4,
+        version: 5,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "write", control(Control::ScriptBody))
@@ -898,9 +906,12 @@ pub const SCRIPT: Tour = {
             at_stage(AT, "cost", control(Control::ScriptEstimate))
                 .missing(WhenMissing::Skip)
                 .learn(PAGE, "cost"),
-            // Only an ad's script is checked against claims.
+            // An ad's script is checked against its claims, a video's
+            // against its dossier (#438): never both on one screen.
             at_stage(AT, "claims", control(Control::ScriptClaims))
-                .missing(WhenMissing::Skip)
+                .missing(WhenMissing::LightOrSkip(control(
+                    Control::ScriptDossierCheck,
+                )))
                 .learn(PAGE, "claims"),
             at_stage(AT, "details", control(Control::ScriptDetails))
                 .missing(WhenMissing::Skip)
@@ -2176,7 +2187,10 @@ impl TourRun {
         }
         match step.when_missing {
             WhenMissing::Skip => Spot::Skip,
-            WhenMissing::LightPart(part) if on_screen(part) => Spot::Lit(part),
+            WhenMissing::LightPart(part) | WhenMissing::LightOrSkip(part) if on_screen(part) => {
+                Spot::Lit(part)
+            }
+            WhenMissing::LightOrSkip(_) => Spot::Skip,
             WhenMissing::LightPart(_) | WhenMissing::Center => Spot::Center,
         }
     }
@@ -2719,6 +2733,21 @@ mod tests {
         assert_eq!(run.spot(|_| false), Spot::Center, "the default");
         run.step = 2;
         assert_eq!(run.spot(|_| true), Spot::Lit(TourAnchor::Collection));
+    }
+
+    #[test]
+    fn the_script_checks_step_lights_whichever_check_is_there_or_is_passed_over() {
+        let claims = TourAnchor::Control(Control::ScriptClaims);
+        let dossier = TourAnchor::Control(Control::ScriptDossierCheck);
+        let mut run = TourRun::new(&SCRIPT, 1, Destination::Videos);
+        run.step = SCRIPT
+            .steps
+            .iter()
+            .position(|step| step.key == "claims")
+            .unwrap();
+        assert_eq!(run.spot(|anchor| anchor == claims), Spot::Lit(claims));
+        assert_eq!(run.spot(|anchor| anchor == dossier), Spot::Lit(dossier));
+        assert_eq!(run.spot(|_| false), Spot::Skip, "a video with neither");
     }
 
     #[test]

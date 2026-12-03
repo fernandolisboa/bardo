@@ -10,12 +10,17 @@ use std::fmt;
 use std::str::FromStr;
 use std::time::SystemTime;
 
-use crate::{RepositoryError, VideoProjectId, WorldItemId, WorldKind};
+use crate::{CheckedScript, RepositoryError, VideoProjectId, WorldItemId, WorldKind};
 
 mod bible;
+mod check;
 mod research;
 
 pub use bible::{BIBLE_ENTRIES_MAX, BibleEntry};
+pub use check::{
+    CheckedEntry, DossierCheck, DossierCheckAnswerError, DossierFlag, DossierStatement,
+    StatementFrame, checked_entries_text, dossier_check_schema, dossier_statements,
+};
 
 pub use research::{
     DossierQuestion, FOCUS_INSTRUCTION_MAX, Focus, MAX_DOSSIER_QUESTIONS, MAX_MEDIA_TERMS,
@@ -1075,6 +1080,29 @@ pub trait DossierRepository: Send + Sync {
 
     /// Saves the dossier whole: its marks and every entry.
     fn save_dossier(&self, dossier: &Dossier) -> Result<(), RepositoryError>;
+
+    /// The dossier check of one of the video's scripts (#438): the
+    /// current one or the one waiting for review; `None` until checked.
+    fn dossier_check(
+        &self,
+        project: VideoProjectId,
+        of: CheckedScript,
+    ) -> Result<Option<DossierCheck>, RepositoryError>;
+
+    /// Saves a check whole, in place of that script's earlier one.
+    fn save_dossier_check(&self, check: &DossierCheck) -> Result<(), RepositoryError>;
+
+    /// Drops the check of one of the video's scripts.
+    fn drop_dossier_check(
+        &self,
+        project: VideoProjectId,
+        of: CheckedScript,
+    ) -> Result<(), RepositoryError>;
+
+    /// Makes the check of the script waiting for review the current
+    /// script's, once that script is accepted; the current script's
+    /// earlier check goes.
+    fn accept_dossier_check(&self, project: VideoProjectId) -> Result<(), RepositoryError>;
 }
 
 #[cfg(test)]

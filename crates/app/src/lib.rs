@@ -22,6 +22,7 @@ mod costs;
 mod cut_suggestions;
 mod decision_engines;
 mod diagnostics;
+mod dossier_check;
 pub mod dossier_research;
 pub mod dossiers;
 mod editor;
@@ -175,6 +176,7 @@ pub use diagnostics::{
     DiagnosticsError, DiagnosticsExport, DisplayInfo, GpuInfo, diagnostics_file_name,
     diagnostics_folder,
 };
+pub use dossier_check::{DossierCheckView, DossierFlagView, NarrationDossier, ScriptDossierCheck};
 pub use dossier_research::DossierRun;
 pub use dossiers::{DossierError, DossierStanding, DossierView};
 pub use editor::{
@@ -1034,6 +1036,7 @@ impl Bardo {
             owner: profile.id,
             scripts: Arc::clone(&scripts),
             ads: Arc::clone(&ads),
+            dossiers: Arc::clone(&dossiers),
             exports: Arc::clone(&exports),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
@@ -1957,6 +1960,13 @@ pub(crate) mod testing {
         pub(crate) checks: Mutex<Vec<String>>,
         /// What a claims check fails with, when set.
         pub(crate) check_failure: Mutex<Option<ProviderFailure>>,
+        /// What each dossier check is answered with, in order (#438); one
+        /// that finds nothing to state once the queue is empty. Apart from
+        /// `answers`, so a test that writes a script with a dossier need
+        /// not answer its check.
+        pub(crate) dossier_checks: Mutex<Vec<String>>,
+        /// What a dossier check fails with, when set.
+        pub(crate) dossier_check_failure: Mutex<Option<ProviderFailure>>,
         /// What each writing of a learned style is answered with, in
         /// order (#385); one that writes a calm explainer once the queue
         /// is empty. Apart from `answers`, so a test that learns a style
@@ -2032,6 +2042,39 @@ pub(crate) mod testing {
         /// The requests that were claims checks.
         pub(crate) fn check_requests(&self) -> Vec<TextRequest> {
             self.requests().into_iter().filter(Self::is_check).collect()
+        }
+
+        /// Queues a dossier check's answer: each statement with the number
+        /// of its sentence, what it says, how it is framed and the number
+        /// of the entry that backs it (0 for none).
+        pub(crate) fn dossier_check_with(&self, statements: &[(i64, &str, &str, i64)]) {
+            let statements: Vec<_> = statements
+                .iter()
+                .map(|(sentence, says, framed, entry)| {
+                    serde_json::json!({
+                        "sentence": sentence,
+                        "says": says,
+                        "framed": framed,
+                        "entry": entry,
+                    })
+                })
+                .collect();
+            self.dossier_checks
+                .lock()
+                .unwrap()
+                .push(serde_json::json!({ "statements": statements }).to_string());
+        }
+
+        /// The requests that were dossier checks.
+        pub(crate) fn dossier_check_requests(&self) -> Vec<TextRequest> {
+            self.requests()
+                .into_iter()
+                .filter(Self::is_dossier_check)
+                .collect()
+        }
+
+        fn is_dossier_check(request: &TextRequest) -> bool {
+            request.instructions == crate::dossier_check::CHECK_INSTRUCTIONS
         }
 
         /// A learned style's writing that describes a calm explainer.
@@ -2155,6 +2198,12 @@ pub(crate) mod testing {
             if check && let Some(failure) = self.check_failure.lock().unwrap().clone() {
                 return Err(failure);
             }
+            let dossier_check = Self::is_dossier_check(request);
+            if dossier_check
+                && let Some(failure) = self.dossier_check_failure.lock().unwrap().clone()
+            {
+                return Err(failure);
+            }
             let writing =
                 request.instructions == crate::style_learning::writing::WRITING_INSTRUCTIONS;
             let mut answers = self.answers.lock().unwrap();
@@ -2164,6 +2213,13 @@ pub(crate) mod testing {
                     Self::usual_writing().to_string()
                 } else {
                     writings.remove(0)
+                }
+            } else if dossier_check {
+                let mut checks = self.dossier_checks.lock().unwrap();
+                if checks.is_empty() {
+                    r#"{"statements":[]}"#.to_owned()
+                } else {
+                    checks.remove(0)
                 }
             } else if check {
                 let mut checks = self.checks.lock().unwrap();

@@ -37,12 +37,12 @@ Until you choose, the Script stage reads **New version to review**.
 <a id="cost"></a>
 ## What it costs
 
-Before you generate, the estimate under the buttons says what the call will cost at the provider's rates. For an ad, it includes the claims check that follows the script. If the call would go past one of your budgets, Bardo asks before it starts. What the project has spent so far is under its name ([Projects and stages](projects.md#cost)).
+Before you generate, the estimate under the buttons says what the call will cost at the provider's rates. For an ad, it includes the claims check that follows the script; for a video whose [dossier](dossier.md) has a confirmed entry, the dossier check that follows it. If the call would go past one of your budgets, Bardo asks before it starts. What the project has spent so far is under its name ([Projects and stages](projects.md#cost)).
 
 <a id="claims"></a>
 ## The claims check
 
-Only an ad has one. With every ad script Claude writes, the same job makes a second, small call that reads the script and lists what it states about the product: what it is, what it does, what it costs, any number, comparison, result or promise. Each statement is tied to one claim of the [brief](brief.md#claims), or to none. The **Claims check** card under the script shows the result:
+Only an ad has one; a video is checked against its dossier instead ([The dossier check](#dossier-check)). With every ad script Claude writes, the same job makes a second, small call that reads the script and lists what it states about the product: what it is, what it does, what it costs, any number, comparison, result or promise. Each statement is tied to one claim of the [brief](brief.md#claims), or to none. The **Claims check** card under the script shows the result:
 
 - **Everything it states is backed**, or how many statements have no backing. Each of those is listed with the sentence that makes it and, under it, what it states. A script that states nothing about the product reads **States nothing about the product**.
 - **Claims this script uses**, and **Sensitive claims this script uses** apart from them: the ones marked [sensitive](products.md#claims) on the product, which need care.
@@ -56,6 +56,24 @@ A new script waiting for review shows its own check inside its card, above **Acc
 While a check runs, the card says so. If the job wrote the script and then failed in its check, the stage says **The script was written, but its claims check stopped**; running the job again from [Jobs](jobs.md) pays for the check only, and asks first if that would go past a budget.
 
 The check is not a template: its instructions are fixed, so no edit makes it look away. A statement the answer ties to a claim the brief does not hold counts as having no backing.
+
+<a id="dossier-check"></a>
+## The dossier check
+
+Only a video with a [dossier](dossier.md) has one, and only once the dossier has a confirmed entry. With every script Claude writes for such a video, the same job makes a second call, with no web search, that reads the script and the dossier's confirmed entries and lists what the script states about the world: who did what, when and where, what happened, any name, date, number, cause or record. Each statement is tied to the confirmed entry that backs it, or to none, and the check says how the sentence tells it: **as true**, **as a claim or legend** ("legend has it", "some say"), or **as story**. The **Dossier check** card under the script shows what needs a look:
+
+- **No confirmed entry backs this**: a statement no confirmed entry says, or one that says more than its entry does (another date or number, a stronger word, a detail the entry does not hold).
+- **A myth told as fact**: a statement a [myth](dossier.md#marks) backs, told as true. Tell it as a legend or a claim, or leave it out.
+
+A statement a fact backs is fine however the sentence tells it, and one [fiction](dossier.md#story-bible) backs is the story's to tell. The chip reads **Everything it states is backed**, how many statements to look at, or **States nothing about the world**. Each flagged statement is listed with the sentence that makes it and, under it, what it states.
+
+A flag locks nothing: you decide whether the sentence stays, changes or goes. The Narration stage says above its estimate how many statements are flagged, or that the script was not checked as it reads now ([Narration](narration.md#generate)).
+
+A check belongs to the script and the confirmed entries it read. Save an edit, or confirm, edit, re-mark, reject or delete a confirmed entry or add one confirmed, and the card reads **Out of date** (a waiting entry changes nothing); **Check again** checks the saved script and replaces the earlier check. It is a paid call, with its estimate under the button, and it is recorded in Costs as **Dossier check**. While the editor holds edits you have not saved, the button waits. A dossier with no confirmed entry has nothing to check against, and the card says so.
+
+A new script waiting for review shows its own check inside its card, and accepting the script keeps that check with it. If the job wrote the script and then failed in its check, the stage says **The script was written, but its dossier check stopped**; running the job again from [Jobs](jobs.md) pays for the check only. A [version in another language](#versions) is not checked when it is adapted: check it by hand.
+
+The check is not a template: its instructions are fixed, so no edit makes it look away. Waiting and rejected entries, and the pages entries came from, are never sent.
 
 <a id="details"></a>
 ## Where it came from

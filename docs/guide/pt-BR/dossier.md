@@ -114,6 +114,8 @@ As entradas que um modelo escreve chegam **Aguardando** e não vão a nenhum pro
 
 Só as entradas confirmadas chegam a um prompt. Os [modelos](templates.md) **Roteiro** e **Prompt de imagem** têm a variável `{{dossier}}`: as entradas confirmadas agrupadas em fatos, mitos e lendas, e ficção, cada grupo sob uma linha fixa que diz como usá-lo. Quando um modelo não a posiciona, o Bardo a acrescenta depois do prompt, sob um título fixo. Quando o dossiê tem uma pessoa real, o `{{dossier}}` do plano de cenas começa com a regra para mostrar pessoas reais (abaixo). Um vídeo sem dossiê, ou sem entrada confirmada, envia exatamente o que enviava antes.
 
+Depois que um roteiro é escrito, a [checagem do dossiê](script.md#dossier-check) liga o que ele diz às entradas confirmadas e aponta, na etapa Roteiro, o que nenhuma sustenta e os mitos contados como fato.
+
 <a id="real-people"></a>
 ## Pessoas reais
 

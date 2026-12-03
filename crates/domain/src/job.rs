@@ -250,10 +250,15 @@ pub enum JobKind {
     /// each answer are kept in the checkpoint as they arrive, so a resumed
     /// job pays for none twice.
     DossierResearch,
+    /// Checks one of a video's scripts against the confirmed entries of its
+    /// dossier (#438, ADR-0055 point 10), on request; the check that
+    /// follows a script written with a dossier runs in the script job. A
+    /// check saved by the job is not paid for again.
+    DossierCheck,
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 52] = [
+    pub const ALL: [JobKind; 53] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -306,6 +311,7 @@ impl JobKind {
         JobKind::StyleLearning,
         JobKind::HelpQuestion,
         JobKind::DossierResearch,
+        JobKind::DossierCheck,
     ];
 
     /// Stable name stored in the database.
@@ -363,6 +369,7 @@ impl JobKind {
             JobKind::StyleLearning => "style_learning",
             JobKind::HelpQuestion => "help_question",
             JobKind::DossierResearch => "dossier_research",
+            JobKind::DossierCheck => "dossier_check",
         }
     }
 }
