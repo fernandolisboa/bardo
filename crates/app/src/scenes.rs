@@ -2469,7 +2469,7 @@ impl Bardo {
     /// kinds its scenes may be, its product's images and the rules of
     /// every ad whatever the template says; what the user typed or a page
     /// said goes in as data.
-    fn render_plan(
+    pub(crate) fn render_plan(
         &self,
         project: &VideoProject,
         narration: &Narration,
@@ -2552,6 +2552,12 @@ impl Bardo {
                 );
             }
         }
+        // The Pacing section of the style in use (#383), likewise.
+        crate::style_in_use::add_unplaced_style(
+            &mut rendered.prompt,
+            &template.body,
+            &self.style_lines(project)?,
+        );
         Ok((rendered, ad))
     }
 

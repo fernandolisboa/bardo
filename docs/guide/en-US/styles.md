@@ -40,6 +40,8 @@ With no project open, on the global library's tab, the list holds the global sty
 
 For now a style is kept, edited and shared. Using one on a channel or a video comes in a later version.
 
+With no project open, a project's **Styles** entry has nowhere to save a new style: **Create style** stays disabled and says so beside it. **Create in the global library** saves what the form holds as a global style instead, and opens it on the Global library's **Styles** tab, so nothing you typed is lost.
+
 <a id="sections"></a>
 ## Name and sections
 
@@ -66,10 +68,24 @@ A render line may not begin with the opening words of a style of the catalog: th
 
 A style describes technique and names no one. On every save Bardo checks the render line and each section for names of studios, franchises, brands and artists. A field that holds one is marked with the name to take out, and nothing is saved until every marked field is clean. The check looks for whole words, in any case and with or without accents, so an ordinary word that merely contains a name is left alone. A name that is also an ordinary word (*marvel*) is refused all the same: use another word.
 
+<a id="in-use"></a>
+## Putting a style to use
+
+A learned style acts only where you switch it on, and only through the sections you switch on.
+
+- A channel may have a **Default style**: on [Channels](channels.md#default-style), under the form, pick a learned style and the sections in use. It is optional.
+- Every video has **Style for this video**, in its [settings](projects.md#learned-style): it follows its channel's default, holds a style of its own with its own sections, or has none.
+
+Four sections have a switch, and each goes to one place. **Script** and **Narration** go into the script prompt, **Pacing** into the scene plan and **Music** into the music prompt. A section with no text has nothing to switch on. The Visual section and the render line do not act on a video yet, and Themes is for the ideas step.
+
+A switched-on section's text is added after the prompt, under a heading that says what it is for; a [template](templates.md#variables) that places the section's variable decides where the text goes instead. Where the narrator and the style disagree, the narrator's tone decides the wording and the style decides the structure. With every section off, nothing is added.
+
+Nothing already made changes when you change a style's text, a channel's default or a video's choice: the next script, scene plan and music prompt follow it.
+
 <a id="delete"></a>
 ## Where it is used, and deleting
 
-Beside the actions, **Where it is used** lists the projects that hold a linked copy following the style. **Delete** shows the same list before anything is removed: each of those copies keeps the text it has and becomes independent, and says so once. Deleting cannot be undone.
+Beside the actions, **Where it is used** lists the projects that hold a linked copy following the style, the channels whose default style it is and the videos that hold it as their own. **Delete** shows the same list before anything is removed: each of those copies keeps the text it has and becomes independent, and says so once; each of those channels and videos goes to no style, and a video left without its own style does not start following its channel. Everything already written with the style stays as it is. Deleting cannot be undone.
 
 <a id="sharing"></a>
 ## Sharing with other projects
@@ -79,4 +95,4 @@ Under the actions, **Sharing** marks a style **Shareable** for your other projec
 <a id="backup"></a>
 ## Backups and project packages
 
-[Backups](backup.md) carry your styles, and a [project package](your-projects.md#export) carries the project's own. The [settings file](settings.md) does not: it carries preferences, not your work. Deleting a project deletes its styles; the global ones stay.
+[Backups](backup.md) carry your styles, and a [project package](your-projects.md#export) carries the project's own. The [settings file](settings.md) does not: it carries preferences, not your work. It does carry the name of a channel's [default style](channels.md#default-style) and its sections, and a copy of Bardo that has a style of that name gives it to the channel. Deleting a project deletes its styles; the global ones stay.

@@ -1457,7 +1457,10 @@ impl Bardo {
     }
 
     /// The project a video belongs to, through its channel.
-    fn video_owner(&self, video: &VideoProject) -> Result<Option<ProjectId>, RepositoryError> {
+    pub(crate) fn video_owner(
+        &self,
+        video: &VideoProject,
+    ) -> Result<Option<ProjectId>, RepositoryError> {
         // A loose video (#341) belongs to none: global items only.
         match video.channel {
             Some(channel) => Ok(self.channels.get(channel)?.map(|channel| channel.project)),

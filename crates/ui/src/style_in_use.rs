@@ -1,0 +1,792 @@
+//! The style in use (#383): a channel's *Default style*, on the Channels
+//! screen, and *Style for this video*, in a video's settings. One picker
+//! holds the choice (follow the channel, no style, or one learned style)
+//! and each section that has a switch shows its text and where it goes.
+//! Nothing is saved until Save. Rules and storage live in `bardo_app`;
+//! this file maps them to the screen. Nothing here is paid.
+
+use bardo_app::bardo_domain::{
+    ChannelId, LearnedStyle, LearnedStyleId, StyleInUse, StyleSection, StyleSwitches,
+    VideoProjectId, VideoStyle,
+};
+use bardo_app::{Bardo, GuideRef, Text};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
+use gpui_kit::component::select::{Select, SelectEvent, SelectState};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, IndexPath, Sizable as _, StyledExt as _, h_flex, v_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window, div,
+};
+
+use crate::guide;
+use crate::kit::{self, Tone};
+use crate::shell::tr;
+
+/// How many followers the channel's card names before "and n more".
+const FOLLOWERS_NAMED: usize = 5;
+
+/// The style in use was saved: whoever shows it reads it again.
+pub struct StyleUseChanged;
+
+/// Whose style in use the panel holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StyleTarget {
+    Channel(ChannelId),
+    Video(VideoProjectId),
+}
+
+/// One line of the picker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Pick {
+    /// The channel's default, whatever it is at each step (videos only).
+    Follow,
+    /// No style: no default for a channel, none for a video.
+    Nothing,
+    Style(LearnedStyleId),
+}
+
+#[derive(Clone)]
+struct PickChoice {
+    value: Pick,
+    title: SharedString,
+}
+
+impl SearchableListItem for PickChoice {
+    type Value = Pick;
+
+    fn title(&self) -> SharedString {
+        self.title.clone()
+    }
+
+    fn value(&self) -> &Pick {
+        &self.value
+    }
+}
+
+type PickSelect = Entity<SelectState<SearchableVec<PickChoice>>>;
+
+/// What the panel says after the last action.
+#[derive(Clone, Copy)]
+enum Notice {
+    Saved,
+    NowOwn,
+    Error(Text),
+}
+
+/// The choice as the panel holds it: the picked line and, for a learned
+/// style, its switches.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Choice {
+    pick: Pick,
+    switches: StyleSwitches,
+}
+
+pub struct StyleUsePanel {
+    bardo: Entity<Bardo>,
+    target: Option<StyleTarget>,
+    /// The styles on offer, by name.
+    styles: Vec<LearnedStyle>,
+    /// The channel's default a video may follow.
+    channel_default: Option<StyleInUse>,
+    /// Whether the video has a channel to follow.
+    has_channel: bool,
+    /// The channel's videos in progress that follow its default.
+    followers: Vec<String>,
+    saved: Choice,
+    draft: Choice,
+    /// Why there is nothing to choose (an ad, a deleted video).
+    unavailable: Option<Text>,
+    /// A video's card opens on a summary; Change shows the rest.
+    open: bool,
+    select: Option<PickSelect>,
+    notice: Option<Notice>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl EventEmitter<StyleUseChanged> for StyleUsePanel {}
+
+impl StyleUsePanel {
+    pub fn new(bardo: Entity<Bardo>) -> Self {
+        let nothing = Choice {
+            pick: Pick::Nothing,
+            switches: StyleSwitches::none(),
+        };
+        Self {
+            bardo,
+            target: None,
+            styles: Vec::new(),
+            channel_default: None,
+            has_channel: false,
+            followers: Vec::new(),
+            saved: nothing,
+            draft: nothing,
+            unavailable: None,
+            open: false,
+            select: None,
+            notice: None,
+            _subscriptions: Vec::new(),
+        }
+    }
+
+    /// Shows the style in use of `target` as it is stored now. Another
+    /// target starts closed and with nothing said; the same one keeps a
+    /// choice not saved yet.
+    pub fn show(
+        &mut self,
+        target: Option<StyleTarget>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let same = self.target == target;
+        let kept = (same && self.draft != self.saved).then_some(self.draft);
+        if !same {
+            self.notice = None;
+            self.open = false;
+        }
+        self.target = target;
+        self.read(cx);
+        if let Some(kept) = kept
+            && self.offers(kept.pick)
+        {
+            self.draft = kept;
+        }
+        self.fill_select(window, cx);
+        cx.notify();
+    }
+
+    /// Whether a choice was made and not saved.
+    pub fn dirty(&self) -> bool {
+        self.draft != self.saved
+    }
+
+    fn read(&mut self, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        self.unavailable = None;
+        self.styles.clear();
+        self.followers.clear();
+        self.channel_default = None;
+        self.has_channel = false;
+        let mut saved = Choice {
+            pick: Pick::Nothing,
+            switches: StyleSwitches::none(),
+        };
+        match self.target {
+            Some(StyleTarget::Channel(channel)) => match bardo.default_style(channel) {
+                Ok(view) => {
+                    if let Some(default) = view.default {
+                        saved = Choice {
+                            pick: Pick::Style(default.style),
+                            switches: default.switches,
+                        };
+                    }
+                    self.styles = view.styles;
+                    self.followers = view.followers;
+                }
+                Err(error) => self.unavailable = Some(error.message()),
+            },
+            Some(StyleTarget::Video(video)) => match bardo.style_for_video(video) {
+                Ok(view) => {
+                    saved = match view.choice {
+                        VideoStyle::FollowChannel => Choice {
+                            pick: Pick::Follow,
+                            switches: StyleSwitches::none(),
+                        },
+                        VideoStyle::Own(own) => Choice {
+                            pick: Pick::Style(own.style),
+                            switches: own.switches,
+                        },
+                        VideoStyle::NoStyle => saved,
+                    };
+                    self.channel_default = view.channel_default;
+                    self.has_channel = view.has_channel;
+                    self.styles = view.styles;
+                }
+                Err(error) => self.unavailable = Some(error.message()),
+            },
+            None => {}
+        }
+        self.saved = saved;
+        self.draft = saved;
+    }
+
+    /// Whether the picker has a line for `pick`.
+    fn offers(&self, pick: Pick) -> bool {
+        match pick {
+            Pick::Follow => self.has_channel,
+            Pick::Nothing => true,
+            Pick::Style(id) => self.style(id).is_some(),
+        }
+    }
+
+    fn style(&self, id: LearnedStyleId) -> Option<&LearnedStyle> {
+        self.styles.iter().find(|style| style.id == id)
+    }
+
+    fn is_channel(&self) -> bool {
+        matches!(self.target, Some(StyleTarget::Channel(_)))
+    }
+
+    /// The picker's lines: following the channel (a video that has one),
+    /// no style, then the styles on offer.
+    fn choices(&self, bardo: &Bardo) -> Vec<PickChoice> {
+        let mut choices = Vec::new();
+        if self.has_channel {
+            let followed = self
+                .channel_default
+                .and_then(|default| self.style(default.style));
+            let title = match followed {
+                Some(style) => bardo
+                    .text_with(Text::StyleUseFollowNamed, &[("style", style.name())])
+                    .into(),
+                None => tr(bardo, Text::StyleUseFollowNone),
+            };
+            choices.push(PickChoice {
+                value: Pick::Follow,
+                title,
+            });
+        }
+        choices.push(PickChoice {
+            value: Pick::Nothing,
+            title: tr(
+                bardo,
+                if self.is_channel() {
+                    Text::StyleUseChannelNone
+                } else {
+                    Text::StyleUseNone
+                },
+            ),
+        });
+        choices.extend(self.styles.iter().map(|style| {
+            let owner = tr(
+                bardo,
+                if style.is_global() {
+                    Text::WorldOwnerGlobal
+                } else {
+                    Text::WorldOwnerProject
+                },
+            );
+            PickChoice {
+                value: Pick::Style(style.id),
+                title: format!("{} · {owner}", style.name()).into(),
+            }
+        }));
+        choices
+    }
+
+    fn fill_select(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let choices = self.choices(self.bardo.read(cx));
+        let selected = choices
+            .iter()
+            .position(|choice| choice.value == self.draft.pick)
+            .map(IndexPath::new);
+        let items = SearchableVec::new(choices);
+        match &self.select {
+            Some(select) => select.update(cx, |select, cx| {
+                select.set_items(items, window, cx);
+                select.set_selected_index(selected, window, cx);
+            }),
+            None => {
+                let select =
+                    cx.new(|cx| SelectState::new(items, selected, window, cx).searchable(true));
+                self._subscriptions = vec![cx.subscribe(
+                    &select,
+                    |this, _, event: &SelectEvent<SearchableVec<PickChoice>>, cx| {
+                        let SelectEvent::Confirm(Some(pick)) = event else {
+                            return;
+                        };
+                        this.pick(*pick, cx);
+                    },
+                )];
+                self.select = Some(select);
+            }
+        }
+    }
+
+    /// Picks a line. A style starts with every section that has text on.
+    fn pick(&mut self, pick: Pick, cx: &mut Context<Self>) {
+        if self.draft.pick == pick {
+            return;
+        }
+        let switches = match pick {
+            Pick::Style(id) if Pick::Style(id) == self.saved.pick => self.saved.switches,
+            Pick::Style(id) => self
+                .style(id)
+                .map(|style| StyleSwitches::every_section_of(&style.text))
+                .unwrap_or_default(),
+            Pick::Follow | Pick::Nothing => StyleSwitches::none(),
+        };
+        self.draft = Choice { pick, switches };
+        self.notice = None;
+        cx.notify();
+    }
+
+    /// The style and switches the draft makes the target with.
+    fn in_effect(&self) -> Option<StyleInUse> {
+        match self.draft.pick {
+            Pick::Follow => self.channel_default,
+            Pick::Nothing => None,
+            Pick::Style(style) => Some(StyleInUse {
+                style,
+                switches: self.draft.switches,
+            }),
+        }
+    }
+
+    /// Touches a switch. On a video that follows its channel the choice
+    /// becomes its own, starting from the channel's.
+    fn switch(
+        &mut self,
+        section: StyleSection,
+        on: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(used) = self.in_effect() else {
+            return;
+        };
+        let was_following = self.draft.pick == Pick::Follow;
+        self.draft = Choice {
+            pick: Pick::Style(used.style),
+            switches: used.switches.with(section, on),
+        };
+        self.notice = was_following.then_some(Notice::NowOwn);
+        if was_following {
+            self.fill_select(window, cx);
+        }
+        cx.notify();
+    }
+
+    fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(target) = self.target else {
+            return;
+        };
+        let used = |style, switches| StyleInUse { style, switches };
+        let draft = self.draft;
+        let result = match target {
+            StyleTarget::Channel(channel) => {
+                let default = match draft.pick {
+                    Pick::Style(style) => Some(used(style, draft.switches)),
+                    Pick::Follow | Pick::Nothing => None,
+                };
+                self.bardo
+                    .read(cx)
+                    .set_default_style(channel, default)
+                    .map(|_| ())
+            }
+            StyleTarget::Video(video) => {
+                let choice = match draft.pick {
+                    Pick::Follow => VideoStyle::FollowChannel,
+                    Pick::Nothing => VideoStyle::NoStyle,
+                    Pick::Style(style) => VideoStyle::Own(used(style, draft.switches)),
+                };
+                self.bardo
+                    .read(cx)
+                    .set_style_for_video(video, choice)
+                    .map(|_| ())
+            }
+        };
+        match result {
+            Ok(()) => {
+                self.read(cx);
+                self.fill_select(window, cx);
+                self.notice = Some(Notice::Saved);
+                cx.emit(StyleUseChanged);
+            }
+            Err(error) => self.notice = Some(Notice::Error(error.message())),
+        }
+        cx.notify();
+    }
+
+    fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.draft = self.saved;
+        self.notice = None;
+        self.open = false;
+        self.fill_select(window, cx);
+        cx.notify();
+    }
+
+    /// One line that says what is in use: the style and its sections.
+    fn summary(&self, bardo: &Bardo) -> SharedString {
+        let Some(used) = self.in_effect() else {
+            return match (self.draft.pick, self.is_channel()) {
+                (Pick::Follow, _) => tr(bardo, Text::StyleUseFollowNone),
+                (_, true) => tr(bardo, Text::StyleUseChannelNone),
+                (_, false) => tr(bardo, Text::StyleUseNone),
+            };
+        };
+        let Some(style) = self.style(used.style) else {
+            return tr(bardo, Text::StyleUseNone);
+        };
+        let name = match self.draft.pick {
+            Pick::Follow => {
+                bardo.text_with(Text::StyleUseSummaryFollow, &[("style", style.name())])
+            }
+            _ => style.name().to_owned(),
+        };
+        let acting: Vec<String> = StyleSwitches::SWITCHABLE
+            .into_iter()
+            .filter(|section| used.acting(&style.text, *section).is_some())
+            .map(|section| bardo.text(Text::StyleSectionName(section)).to_string())
+            .collect();
+        if acting.is_empty() {
+            bardo
+                .text_with(Text::StyleUseSummaryNoSections, &[("style", &name)])
+                .into()
+        } else {
+            bardo
+                .text_with(
+                    Text::StyleUseSummarySections,
+                    &[("style", &name), ("sections", &acting.join(", "))],
+                )
+                .into()
+        }
+    }
+
+    /// One section: its switch, where its text goes, and the text.
+    fn render_section(
+        &self,
+        ix: usize,
+        section: StyleSection,
+        used: StyleInUse,
+        style: &LearnedStyle,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let muted = cx.theme().muted_foreground;
+        let words = style.text.section(section);
+        let empty = words.is_empty();
+        let on = !empty && used.switches.is_on(section);
+        let state = if empty {
+            None
+        } else if on {
+            Some(kit::status(
+                Tone::Success,
+                tr(bardo, Text::StyleUseSectionOn),
+                cx,
+            ))
+        } else {
+            Some(kit::status(
+                Tone::Neutral,
+                tr(bardo, Text::StyleUseSectionOff),
+                cx,
+            ))
+        };
+        let below = if empty {
+            div()
+                .text_xs()
+                .text_color(muted)
+                .child(tr(bardo, Text::StyleUseSectionEmpty))
+                .into_any_element()
+        } else {
+            v_flex()
+                .gap_1()
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(muted)
+                        .child(tr(bardo, Text::StyleUseSectionWhere(section))),
+                )
+                .child(
+                    kit::well(cx)
+                        .text_xs()
+                        .child(SharedString::from(words.to_owned())),
+                )
+                .into_any_element()
+        };
+        v_flex()
+            .gap_1()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        Checkbox::new(("style-use-section", ix))
+                            .label(tr(bardo, Text::StyleSectionName(section)))
+                            .checked(on)
+                            .disabled(empty)
+                            .on_click(cx.listener(move |this, checked: &bool, window, cx| {
+                                this.switch(section, *checked, window, cx)
+                            })),
+                    )
+                    .children(state),
+            )
+            .child(below)
+            .into_any_element()
+    }
+
+    /// The sections of the style in effect; nothing without one.
+    fn render_sections(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let used = self.in_effect()?;
+        let style = self.style(used.style)?.clone();
+        let rows: Vec<AnyElement> = StyleSwitches::SWITCHABLE
+            .into_iter()
+            .enumerate()
+            .map(|(ix, section)| self.render_section(ix, section, used, &style, cx))
+            .collect();
+        let bardo = self.bardo.read(cx);
+        let muted = cx.theme().muted_foreground;
+        let small = |text: Text| div().text_xs().text_color(muted).child(tr(bardo, text));
+        Some(
+            v_flex()
+                .gap_3()
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_medium()
+                                .child(tr(bardo, Text::StyleUseSectionsTitle)),
+                        )
+                        .when(self.draft.pick == Pick::Follow, |heading| {
+                            heading.child(small(Text::StyleUseSectionsFollowHint))
+                        }),
+                )
+                .children(rows)
+                .child(small(Text::StyleUseVisualLater))
+                .into_any_element(),
+        )
+    }
+
+    /// The videos in progress a change of the channel's default reaches,
+    /// listed while a change waits to be saved.
+    fn render_followers(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if !self.is_channel() || !self.dirty() {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        if self.followers.is_empty() {
+            return Some(
+                kit::notice(Tone::Neutral, tr(bardo, Text::StyleUseFollowersNone), cx)
+                    .text_xs()
+                    .into_any_element(),
+            );
+        }
+        let count = self.followers.len().to_string();
+        let more = self.followers.len().saturating_sub(FOLLOWERS_NAMED);
+        Some(
+            v_flex()
+                .gap_1()
+                .child(
+                    kit::notice(
+                        Tone::Warning,
+                        SharedString::from(
+                            bardo.text_with(Text::StyleUseFollowers, &[("n", &count)]),
+                        ),
+                        cx,
+                    )
+                    .text_xs(),
+                )
+                .child(
+                    kit::well(cx).text_xs().child(
+                        v_flex()
+                            .gap_0p5()
+                            .children(
+                                self.followers
+                                    .iter()
+                                    .take(FOLLOWERS_NAMED)
+                                    .map(|title| div().child(SharedString::from(title.clone()))),
+                            )
+                            .when(more > 0, |list| {
+                                list.child(div().text_color(cx.theme().muted_foreground).child(
+                                    SharedString::from(bardo.text_with(
+                                        Text::StyleUseFollowersMore,
+                                        &[("n", &more.to_string())],
+                                    )),
+                                ))
+                            }),
+                    ),
+                )
+                .into_any_element(),
+        )
+    }
+
+    fn render_notice(&self, cx: &App) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let (tone, text) = match self.notice? {
+            Notice::Saved if self.is_channel() => (Tone::Success, Text::StyleUseSavedChannel),
+            Notice::Saved => (Tone::Success, Text::StyleUseSaved),
+            Notice::NowOwn => (Tone::Neutral, Text::StyleUseNowOwn),
+            Notice::Error(text) => (Tone::Danger, text),
+        };
+        Some(
+            kit::notice(tone, tr(bardo, text), cx)
+                .text_xs()
+                .into_any_element(),
+        )
+    }
+
+    /// The picker, the sections and Save.
+    fn render_choice(&self, cx: &mut Context<Self>) -> AnyElement {
+        let sections = self.render_sections(cx);
+        let followers = self.render_followers(cx);
+        let notice = self.render_notice(cx);
+        let bardo = self.bardo.read(cx);
+        let muted = cx.theme().muted_foreground;
+        let none_yet = self.styles.is_empty().then(|| {
+            let text = if self.is_channel() || self.has_channel {
+                Text::StyleUseNoStyles
+            } else {
+                Text::StyleUseNoStylesLoose
+            };
+            div().text_xs().text_color(muted).child(tr(bardo, text))
+        });
+        let dirty = self.dirty();
+        let picker = self.select.as_ref().map(|select| {
+            Select::new(select)
+                .small()
+                .search_placeholder(tr(bardo, Text::StyleUsePick))
+        });
+        let closes = !self.is_channel();
+        v_flex()
+            .gap_3()
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(muted)
+                            .child(tr(bardo, Text::StyleUseLabel)),
+                    )
+                    .children(picker)
+                    .children(none_yet),
+            )
+            .children(sections)
+            .children(followers)
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .flex_wrap()
+                    .child(
+                        Button::new("style-use-save")
+                            .primary()
+                            .small()
+                            .label(tr(bardo, Text::StyleUseSave))
+                            .disabled(!dirty)
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.save(window, cx)
+                            })),
+                    )
+                    .when(closes, |row| {
+                        row.child(
+                            Button::new("style-use-close")
+                                .ghost()
+                                .small()
+                                .label(tr(bardo, Text::StyleUseClose))
+                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                    this.cancel(window, cx)
+                                })),
+                        )
+                    })
+                    .when(dirty && notice.is_none(), |row| {
+                        row.child(
+                            div()
+                                .text_xs()
+                                .text_color(muted)
+                                .child(tr(bardo, Text::StyleUseUnsaved)),
+                        )
+                    })
+                    .children(notice),
+            )
+            .into_any_element()
+    }
+
+    /// The title with its ⓘ.
+    fn render_title(&self, cx: &App) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let (title, hint, id, at): (Text, Text, &'static str, GuideRef) = if self.is_channel() {
+            (
+                Text::StyleUseChannelTitle,
+                Text::StyleUseChannelHint,
+                "style-use-channel-info",
+                guide::refs::CHANNELS_DEFAULT_STYLE,
+            )
+        } else {
+            (
+                Text::StyleUseVideoTitle,
+                Text::StyleUseVideoHint,
+                "style-use-video-info",
+                guide::refs::PROJECTS_LEARNED_STYLE,
+            )
+        };
+        let heading = if self.is_channel() {
+            div()
+                .text_sm()
+                .font_medium()
+                .child(tr(bardo, title))
+                .into_any_element()
+        } else {
+            div()
+                .text_xs()
+                .font_semibold()
+                .text_color(cx.theme().muted_foreground)
+                .child(tr(bardo, title).to_uppercase())
+                .into_any_element()
+        };
+        h_flex()
+            .gap_1()
+            .items_center()
+            .child(heading)
+            .child(guide::info(bardo, id, tr(bardo, hint), at))
+            .into_any_element()
+    }
+}
+
+impl Render for StyleUsePanel {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.target.is_none() {
+            return div().into_any_element();
+        }
+        let title = self.render_title(cx);
+        if let Some(why) = self.unavailable {
+            let bardo = self.bardo.read(cx);
+            return v_flex()
+                .gap_2()
+                .child(title)
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(tr(bardo, why)),
+                )
+                .into_any_element();
+        }
+        // A channel's card shows the choice at once; a video's settings
+        // show one line until Change.
+        let body = if self.is_channel() || self.open {
+            self.render_choice(cx)
+        } else {
+            let notice = self.render_notice(cx);
+            let bardo = self.bardo.read(cx);
+            v_flex()
+                .gap_1()
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .items_center()
+                        .flex_wrap()
+                        .child(div().text_sm().min_w_0().child(self.summary(bardo)))
+                        .child(
+                            Button::new("style-use-change")
+                                .outline()
+                                .xsmall()
+                                .label(tr(bardo, Text::StyleUseChange))
+                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                    this.open = true;
+                                    this.notice = None;
+                                    cx.notify();
+                                })),
+                        ),
+                )
+                .children(notice)
+                .into_any_element()
+        };
+        v_flex().gap_2().child(title).child(body).into_any_element()
+    }
+}

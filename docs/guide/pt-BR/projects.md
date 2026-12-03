@@ -33,7 +33,7 @@ Nenhum dos dois é possível enquanto algo está pendente, e o diálogo lista o 
 
 Sob o nome do projeto, uma linha resume o que o vídeo é e como ele é feito: quem narra, o formato, a duração, o estilo visual, o modo e quanto o vídeo inteiro vai custar diante do teto (em cor de alerta quando passa dele). Passe o mouse sobre um item para ver qual configuração ele é. Cada valor é o do próprio vídeo ou, se ele não escolheu, o do canal.
 
-**Editar**, no fim da linha, abre as configurações numa janela por cima da tela. **Vídeo** tem o [narrador](#narrator), o [formato](#format), a [duração](#length) e o [estilo visual](#style); **Produção e gasto** tem o [modo](#mode), o [teto](#mode) e quanto o vídeo inteiro vai custar. Cada configuração tem o rótulo em cima e um ⓘ que a explica. A linha de resumo acompanha cada mudança; **Fechar** ou Esc fecham a janela, e ela também fecha quando você troca de vídeo, vai para outra tela ou começa um tour.
+**Editar**, no fim da linha, abre as configurações numa janela por cima da tela. **Vídeo** tem o [narrador](#narrator), o [formato](#format), a [duração](#length) e o [estilo visual](#style), depois [Estilo deste vídeo](#learned-style); **Produção e gasto** tem o [modo](#mode), o [teto](#mode) e quanto o vídeo inteiro vai custar. Cada configuração tem o rótulo em cima e um ⓘ que a explica. A linha de resumo acompanha cada mudança; **Fechar** ou Esc fecham a janela, e ela também fecha quando você troca de vídeo, vai para outra tela ou começa um tour.
 
 A seta no fim dos botões à direita do título recolhe o resumo, e junto a linha com o nicho, o gasto e, num anúncio, o produto, para sobrar mais espaço para as etapas; ela vale para todos os vídeos e o Bardo lembra dela. O que o teto tem a dizer e precisa de você (o teto padrão oferecido a um vídeo antigo, um vídeo acima do teto) aparece sob o título mesmo com o resumo recolhido.
 
@@ -62,6 +62,19 @@ A duração define só quanto dura o próximo roteiro e a [estimativa do vídeo 
 **Estilo visual**, ao lado da duração, diz como as imagens deste vídeo são desenhadas. **Do canal** segue o [estilo visual](channels.md#style) do canal; escolha qualquer um dos 26 estilos, ou **Pelas notas do canal**, só para este vídeo. O menu filtra enquanto você digita.
 
 O estilo vale para o que for desenhado a seguir: o próximo plano de cenas, as próximas imagens de cena, retratos do elenco e fundo de miniatura. Nada do que já foi desenhado muda, e trocar não custa nada. Quando o vídeo tem imagens em outro estilo, a etapa [Cenas](scenes.md#style) diz quantas são e oferece desenhá-las de novo. Uma [versão](script.md#versions) em outro idioma começa no estilo do vídeo de onde veio, seja qual for o do canal dela, para as imagens que ela traz continuarem combinando.
+
+<a id="learned-style"></a>
+## Estilo deste vídeo
+
+**Estilo deste vídeo**, nas configurações, é o [estilo aprendido](styles.md#in-use) com que o vídeo é feito. Uma linha diz o que está em uso; **Alterar** abre a escolha:
+
+- **Seguir o canal** usa o [estilo padrão](channels.md#default-style) do canal como ele estiver a cada etapa. Todo vídeo começa assim.
+- Um estilo aprendido que você escolher passa a ser o estilo próprio do vídeo, seja qual for o do canal.
+- **Sem estilo** não usa nenhum, seja qual for o do canal.
+
+**Seções em uso** lista Roteiro, Ritmo, Música e Narração com o texto do estilo e para onde cada uma vai. Mexa em uma chave num vídeo que segue o canal e ele passa a ter estilo próprio, a partir do estilo do canal. **Salvar** guarda a escolha; **Cancelar** descarta a que não foi salva.
+
+Mudar não custa nada e não altera nada já feito: o próximo roteiro, plano de cenas e prompt de música seguem a escolha. Um [vídeo avulso](#loose-videos) escolhe entre os estilos globais ou nenhum, e mantém a escolha quando entra num projeto. Uma [versão](script.md#versions) em outro idioma começa com o estilo que a origem usava, como estilo próprio; o roteiro dela é adaptado do roteiro da origem, então Roteiro e Narração não atuam nela. Um [anúncio](brief.md) ainda não usa estilo aprendido.
 
 <a id="mode"></a>
 ## Como é produzido, e quanto vai custar

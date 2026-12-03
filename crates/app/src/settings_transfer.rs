@@ -538,6 +538,21 @@ struct ChannelEntry {
     thumbnail_look: Option<String>,
     #[serde(default)]
     accounts: Vec<AccountEntry>,
+    /// The default learned style (#383), by name: the style of that name
+    /// here, the channel's project's own or else a global one, if there
+    /// is one. Missing from files made before the style in use, and for a
+    /// channel without a default: the channel here keeps what it has.
+    #[serde(default)]
+    default_style: Option<StyleEntry>,
+}
+
+/// A channel's default style: the style's name and the codes of the
+/// sections switched on, joined by commas.
+#[derive(Serialize, Deserialize)]
+struct StyleEntry {
+    name: String,
+    #[serde(default)]
+    sections: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -1078,6 +1093,7 @@ impl Bardo {
                 clip_fit: Some(details.clip_fit().code().to_owned()),
                 clip_stretch_percent: Some(details.stretch_limit().percent().into()),
                 accounts,
+                default_style: self.default_style_entry(channel.id),
             });
         }
         contents
@@ -1557,6 +1573,42 @@ impl Bardo {
         Ok(())
     }
 
+    /// A channel's default style as the file names it; `None` without
+    /// one.
+    fn default_style_entry(&self, channel: bardo_domain::ChannelId) -> Option<StyleEntry> {
+        let used = self.styles.channel_style(channel).ok().flatten()?;
+        let style = self.styles.style(used.style).ok().flatten()?;
+        Some(StyleEntry {
+            name: style.name().to_owned(),
+            sections: used.switches.codes(),
+        })
+    }
+
+    /// Gives `channel` the default style the file names, when a style of
+    /// that name is here: its project's own first, else a global one. A
+    /// style travels by name only, so with none of that name the channel
+    /// keeps the default it has.
+    fn bring_default_style(&self, channel: &bardo_domain::Channel, entry: &StyleEntry) {
+        let Ok(styles) = self.learned_styles(Some(channel.project)) else {
+            return;
+        };
+        let named = |global: bool| {
+            styles
+                .iter()
+                .find(|style| style.is_global() == global && style.text.same_name(&entry.name))
+        };
+        let Some(style) = named(false).or_else(|| named(true)) else {
+            return;
+        };
+        let used = bardo_domain::StyleInUse {
+            style: style.id,
+            switches: bardo_domain::StyleSwitches::from_codes(&entry.sections),
+        };
+        if let Err(error) = self.set_default_style(channel.id, Some(used)) {
+            tracing::warn!("could not set a channel's default style from a settings file: {error}");
+        }
+    }
+
     /// Brings the channel and its accounts in, and the sign-ins of
     /// `signed_in`; returns the sign-ins that failed.
     fn bring_channel(
@@ -1599,6 +1651,9 @@ impl Bardo {
             None => self.create_channel_at(owner, draft),
         }
         .map_err(|_| failed)?;
+        if let Some(style) = &entry.default_style {
+            self.bring_default_style(&channel, style);
+        }
         let mut sign_ins_failed = Vec::new();
         for network in entry.networks() {
             let Some(account_entry) = entry.account(network) else {
@@ -2236,6 +2291,72 @@ mod tests {
             .filter(|persona| persona.details.same_name("Voz da Marca"))
             .count();
         assert_eq!(named, 1);
+    }
+
+    #[test]
+    fn a_channels_default_style_travels_by_name_and_only_to_a_copy_that_has_one() {
+        use bardo_domain::{LearnedStyleDraft, StyleInUse, StyleSection, StyleSwitches};
+        let style = |name: &str| {
+            let mut draft = LearnedStyleDraft {
+                name: name.into(),
+                ..LearnedStyleDraft::default()
+            };
+            *draft.section_mut(StyleSection::Script) = "Open on a question.".into();
+            *draft.section_mut(StyleSection::Music) = "Slow piano.".into();
+            draft
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let source = Harness::new();
+        let app = source.start();
+        let quiet = app
+            .create_learned_style(None, style("Quiet explainer"))
+            .unwrap();
+        let channel = app
+            .create_channel(ChannelDraft {
+                name: "Canal".into(),
+                ..ChannelDraft::default()
+            })
+            .unwrap();
+        app.set_default_style(
+            channel.id,
+            Some(StyleInUse {
+                style: quiet.id,
+                switches: StyleSwitches::of(&[StyleSection::Music]),
+            }),
+        )
+        .unwrap();
+        let path = export(&app, &ticked(&app.settings_to_export()), dir.path());
+
+        let arrived = |other: &mut Bardo| {
+            let file = open(other, &path);
+            let all = ticked(&other.settings_to_import(&file));
+            other.import_settings(&file, &all);
+            let channel = other
+                .all_channels()
+                .unwrap()
+                .into_iter()
+                .find(|channel| channel.details.same_name("Canal"))
+                .unwrap();
+            other.styles.channel_style(channel.id).unwrap()
+        };
+
+        // No style of that name here: the channel arrives without one.
+        let bare = Harness::new();
+        assert_eq!(arrived(&mut bare.start()), None);
+
+        // One of that name here: the channel points at it, same sections.
+        let target = Harness::new();
+        let mut other = target.start();
+        let here = other
+            .create_learned_style(None, style("quiet explainer"))
+            .unwrap();
+        assert_eq!(
+            arrived(&mut other),
+            Some(StyleInUse {
+                style: here.id,
+                switches: StyleSwitches::of(&[StyleSection::Music]),
+            })
+        );
     }
 
     #[test]

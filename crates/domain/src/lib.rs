@@ -122,6 +122,7 @@ mod sharing;
 mod shot_look;
 mod speech;
 mod staging;
+mod style_use;
 mod take_analysis;
 mod take_model;
 mod template;
@@ -271,7 +272,7 @@ pub use job::{
 };
 pub use learned_style::{
     LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleRepository, LearnedStyleText,
-    NAME_FLOOR, StyleField, StyleFieldError, StyleProblem, StyleSection, floor_name_in,
+    NAME_FLOOR, StyleField, StyleFieldError, StyleProblem, StyleSection, StyleUsers, floor_name_in,
 };
 pub use localization::{
     Adaptation, AdaptationError, CarriedAudio, CarriedCut, Gap, Localization,
@@ -460,6 +461,7 @@ pub use speech::{
     VoiceChangeRequest, VoiceChanger, VoiceIsolator, split_for_speech,
 };
 pub use staging::{StagedUpload, StagingRepository};
+pub use style_use::{StyleInUse, StyleSwitches, VideoStyle};
 pub use take_analysis::{
     ANALYSIS_CHUNK_FRAMES, AnalysisPart, BLENDSHAPE_NAMES, DEPTH_FAR_PERMILLE, DEPTH_NEAR_PERMILLE,
     DepthEstimator, DepthHistogram, DepthMap, DepthRange, DepthScale, Device, EDGE_MARGIN,

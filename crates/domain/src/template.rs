@@ -125,6 +125,8 @@ impl TemplateKind {
                 TemplateVariable::ThemeTitle,
                 TemplateVariable::ThemeAngle,
                 TemplateVariable::TargetLength,
+                TemplateVariable::StyleScript,
+                TemplateVariable::StyleNarration,
             ],
             TemplateKind::ImagePrompt => &[
                 TemplateVariable::ChannelName,
@@ -140,6 +142,7 @@ impl TemplateKind {
                 TemplateVariable::FixedCast,
                 TemplateVariable::FixedPlaces,
                 TemplateVariable::FixedObjects,
+                TemplateVariable::StylePacing,
             ],
             TemplateKind::MusicPrompt => &[
                 TemplateVariable::ChannelName,
@@ -150,6 +153,7 @@ impl TemplateKind {
                 TemplateVariable::ThemeTitle,
                 TemplateVariable::ThemeAngle,
                 TemplateVariable::VideoLength,
+                TemplateVariable::StyleMusic,
             ],
             TemplateKind::Metadata => &[
                 TemplateVariable::ChannelName,
@@ -430,10 +434,22 @@ pub enum TemplateVariable {
     ChatOptions,
     /// The language the user reads Bardo in, which a reply is written in.
     ReplyLanguage,
+    /// The Script section of the video's style in use (#383): how the
+    /// script opens, is divided and ends. Added after the prompt under a
+    /// heading when the template does not place it.
+    StyleScript,
+    /// The Narration section of the video's style in use (#383): rhythm
+    /// written for the voice.
+    StyleNarration,
+    /// The Pacing section of the video's style in use (#383): how long
+    /// scenes run and how shots vary.
+    StylePacing,
+    /// The Music section of the video's style in use (#383).
+    StyleMusic,
 }
 
 impl TemplateVariable {
-    pub const ALL: [TemplateVariable; 52] = [
+    pub const ALL: [TemplateVariable; 56] = [
         TemplateVariable::ChannelName,
         TemplateVariable::ChannelNiche,
         TemplateVariable::ChannelThemes,
@@ -486,6 +502,10 @@ impl TemplateVariable {
         TemplateVariable::SceneChatHistory,
         TemplateVariable::ChatOptions,
         TemplateVariable::ReplyLanguage,
+        TemplateVariable::StyleScript,
+        TemplateVariable::StyleNarration,
+        TemplateVariable::StylePacing,
+        TemplateVariable::StyleMusic,
     ];
 
     /// The name written between the braces.
@@ -543,7 +563,29 @@ impl TemplateVariable {
             TemplateVariable::SceneChatHistory => "scene_chat",
             TemplateVariable::ChatOptions => "chat_options",
             TemplateVariable::ReplyLanguage => "reply_language",
+            TemplateVariable::StyleScript => "style_script",
+            TemplateVariable::StyleNarration => "style_narration",
+            TemplateVariable::StylePacing => "style_pacing",
+            TemplateVariable::StyleMusic => "style_music",
         }
+    }
+
+    /// Whether Bardo adds its value after the prompt, under a heading,
+    /// when a template does not place it: what a video picked of the
+    /// world (#337, #338) and the sections of its style in use (#383). A
+    /// default template places none of them, so a request stays as it was
+    /// while nothing is picked and no section is on.
+    pub fn is_added_when_unplaced(self) -> bool {
+        matches!(
+            self,
+            TemplateVariable::FixedCast
+                | TemplateVariable::FixedPlaces
+                | TemplateVariable::FixedObjects
+                | TemplateVariable::StyleScript
+                | TemplateVariable::StyleNarration
+                | TemplateVariable::StylePacing
+                | TemplateVariable::StyleMusic
+        )
     }
 
     /// The placeholder as written in a template: `{{name}}`.

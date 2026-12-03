@@ -22,6 +22,11 @@ O botão espera até haver um roteiro e um narrador cuja voz esteja na sua conta
 
 **Tocar** toca a narração e destaca cada palavra enquanto é falada. Clique numa palavra para tocar a partir dela. **Detalhes** diz qual voz e modelo leram, quanto custou, a duração e quando foi feita.
 
+<a id="delivery-notes"></a>
+## Notas de entrega do estilo
+
+Quando o [estilo aprendido](projects.md#learned-style) do vídeo tem a seção Narração em uso, a etapa mostra esse texto como **Notas de entrega do estilo**. É texto para ler ao lado dos [presets](personas.md#presets) do narrador: o Bardo não aplica nada a um narrador e não escolhe voz.
+
 <a id="stale"></a>
 ## Desatualizada
 

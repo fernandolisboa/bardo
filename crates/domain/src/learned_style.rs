@@ -11,7 +11,10 @@
 
 use std::time::SystemTime;
 
-use crate::{ProfileId, ProjectId, RepositoryError, VisualStyle};
+use crate::{
+    ChannelId, ProfileId, ProjectId, RepositoryError, StyleInUse, VideoProjectId, VideoStyle,
+    VisualStyle,
+};
 
 uuid_id!(
     /// Identifies a learned style.
@@ -359,8 +362,42 @@ pub trait LearnedStyleRepository: Send + Sync {
     fn styles(&self, owner: ProfileId) -> Result<Vec<LearnedStyle>, RepositoryError>;
 
     /// Deletes the style. Its linked copies become independent first, with
-    /// the text they hold.
+    /// the text they hold. A channel whose default it was has none, and a
+    /// video whose own style it was has no style.
     fn delete_style(&self, id: LearnedStyleId) -> Result<(), RepositoryError>;
+
+    /// The channel's default style (#383); `None` without one.
+    fn channel_style(&self, channel: ChannelId) -> Result<Option<StyleInUse>, RepositoryError>;
+
+    /// Sets or clears (`None`) the channel's default style.
+    fn set_channel_style(
+        &self,
+        channel: ChannelId,
+        style: Option<StyleInUse>,
+    ) -> Result<(), RepositoryError>;
+
+    /// The video's choice of style; a video nothing was chosen for
+    /// follows its channel.
+    fn video_style(&self, video: VideoProjectId) -> Result<VideoStyle, RepositoryError>;
+
+    fn set_video_style(
+        &self,
+        video: VideoProjectId,
+        style: VideoStyle,
+    ) -> Result<(), RepositoryError>;
+
+    /// The channels whose default is `style` and the videos whose own
+    /// style it is.
+    fn style_users(&self, style: LearnedStyleId) -> Result<StyleUsers, RepositoryError>;
+}
+
+/// Where a learned style is in use.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct StyleUsers {
+    /// The channels whose default it is.
+    pub channels: Vec<ChannelId>,
+    /// The videos whose own style it is.
+    pub videos: Vec<VideoProjectId>,
 }
 
 #[cfg(test)]

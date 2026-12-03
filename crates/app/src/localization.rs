@@ -498,6 +498,8 @@ pub(crate) struct LocalizationHandler {
     pub(crate) media: Arc<dyn MediaAssetRepository>,
     pub(crate) tracks: Arc<dyn MusicTrackRepository>,
     pub(crate) localizations: Arc<dyn LocalizationRepository>,
+    /// The style in use, which a version starts with as its own (#383).
+    pub(crate) styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
@@ -952,6 +954,16 @@ impl LocalizationHandler {
             }) {
                 remove_copies(&copied);
                 return Err(unexpected(error));
+            }
+            // And its source's style in use, as its own (#383): what it
+            // plans and scores next belongs with what it carries.
+            if let Err(error) = crate::style_in_use::carry_style_to_version(
+                &*self.styles,
+                &source,
+                version,
+                target.project,
+            ) {
+                tracing::warn!("could not give a version its source's style: {error}");
             }
             Ok(true)
         })();
@@ -1900,6 +1912,7 @@ mod tests {
             media: Arc::clone(&h.db) as _,
             tracks: Arc::clone(&h.db) as _,
             localizations: Arc::clone(&h.db) as _,
+            styles: Arc::clone(&h.db) as _,
             files: Arc::clone(&h.files) as _,
             text: Arc::clone(&h.text) as _,
             secrets: Arc::clone(&h.secrets) as _,

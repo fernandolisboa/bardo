@@ -414,8 +414,8 @@ impl Bardo {
         Ok(())
     }
 
-    /// Whether `channel` or one of its `videos` uses a narrator, product or
-    /// template owned by the channel's project.
+    /// Whether `channel` or one of its `videos` uses a narrator, product,
+    /// learned style or template owned by the channel's project.
     fn uses_project_items(
         &self,
         channel: &Channel,
@@ -446,6 +446,11 @@ impl Bardo {
             {
                 return Ok(true);
             }
+        }
+        // The channel's default style, or a video's own, of the project
+        // (#383).
+        if self.uses_project_style(channel.id, videos, channel.project)? {
+            return Ok(true);
         }
         let templated = self.templates.videos_using_templates_of(channel.project)?;
         Ok(videos.iter().any(|video| templated.contains(&video.id)))

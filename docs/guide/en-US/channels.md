@@ -90,10 +90,21 @@ Some video models only make clips of a few fixed lengths, such as 5 or 10 second
 
 Models that take any length in a range are not affected: their clips are made as long as the scene. Both choices apply to the clips made next; a clip already made keeps playing the way it was made ([Slowed clips](clips.md#stretch)).
 
+<a id="default-style"></a>
+## Default style
+
+A channel being edited shows **Default style** under the form: the [learned style](styles.md#in-use) its videos start with. Pick one of the project's own styles or a global one, or **No default style**; it is optional, and it is not the [visual style](#style) above, which says how pictures are drawn.
+
+**Sections in use** lists Script, Pacing, Music and Narration, each with the style's text and where it goes. Tick the ones that should act; a section with no text cannot be ticked. A style just picked starts with every section that has text on.
+
+Before you save, Bardo lists the channel's videos in progress that follow the default: they take the change from their next step on. Posted and archived videos are not listed, and nothing already made changes. **Save** here saves the default style alone, apart from the form's own Save.
+
+Every video can still pick another style, other sections or none ([Style for this video](projects.md#learned-style)). A channel being created gets a default style once it exists.
+
 <a id="project"></a>
 ## Its project
 
-A channel being edited shows, under the form, the [project](your-projects.md) it belongs to. **Move to another project…** picks the project it goes to, and the channel takes its ideas, videos, network accounts and media along; the channel then leaves this project's screens. Bardo says what stops the move while a post waits for its time, a job for the channel is queued or running, or one of its videos has a localized version in another channel of the project: see [Moving a channel](your-projects.md#move).
+A channel being edited shows, under the form, the [project](your-projects.md) it belongs to. **Move to another project…** picks the project it goes to, and the channel takes its ideas, videos, network accounts and media along; the channel then leaves this project's screens. Bardo says what stops the move while a post waits for its time, a job for the channel is queued or running, one of its videos has a localized version in another channel of the project, or the channel or one of its videos uses a learned style that belongs to this project: see [Moving a channel](your-projects.md#move).
 
 <a id="accounts"></a>
 ## Next: network accounts

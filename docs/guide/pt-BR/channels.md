@@ -90,10 +90,21 @@ Alguns modelos de vídeo só fazem clipes de poucas durações fixas, como 5 ou 
 
 Modelos que aceitam qualquer duração dentro de uma faixa não mudam: os clipes deles são feitos com a duração da cena. As duas escolhas valem para os próximos clipes; um clipe já feito continua tocando do jeito em que foi feito ([Clipes em câmera lenta](clips.md#stretch)).
 
+<a id="default-style"></a>
+## Estilo padrão
+
+Um canal em edição mostra **Estilo padrão** abaixo do formulário: o [estilo aprendido](styles.md#in-use) com que os vídeos dele começam. Escolha um dos estilos do projeto ou um global, ou **Sem estilo padrão**; é opcional, e não é o [estilo visual](#style) lá de cima, que diz como as imagens são desenhadas.
+
+**Seções em uso** lista Roteiro, Ritmo, Música e Narração, cada uma com o texto do estilo e para onde ele vai. Marque as que devem atuar; uma seção sem texto não pode ser marcada. Um estilo recém-escolhido começa com todas as seções que têm texto ligadas.
+
+Antes de salvar, o Bardo lista os vídeos em andamento do canal que seguem o padrão: eles passam a usar a mudança na próxima etapa. Vídeos publicados e arquivados não entram na lista, e nada do que já foi feito muda. O **Salvar** daqui salva só o estilo padrão, separado do Salvar do formulário.
+
+Cada vídeo ainda pode escolher outro estilo, outras seções ou nenhum ([Estilo deste vídeo](projects.md#learned-style)). Um canal em criação ganha estilo padrão depois de existir.
+
 <a id="project"></a>
 ## O projeto dele
 
-Um canal em edição mostra, embaixo do formulário, o [projeto](your-projects.md) a que pertence. **Mover para outro projeto…** escolhe o projeto para onde ele vai, e o canal leva junto as ideias, os vídeos, as contas nas redes e a mídia; depois disso ele sai das telas deste projeto. O Bardo diz o que impede a mudança enquanto uma publicação espera o horário, uma tarefa do canal está na fila ou em andamento, ou um vídeo dele tem uma versão localizada em outro canal do projeto: veja [Mover um canal](your-projects.md#move).
+Um canal em edição mostra, embaixo do formulário, o [projeto](your-projects.md) a que pertence. **Mover para outro projeto…** escolhe o projeto para onde ele vai, e o canal leva junto as ideias, os vídeos, as contas nas redes e a mídia; depois disso ele sai das telas deste projeto. O Bardo diz o que impede a mudança enquanto uma publicação espera o horário, uma tarefa do canal está na fila ou em andamento, um vídeo dele tem uma versão localizada em outro canal do projeto, ou o canal ou um vídeo dele usa um estilo aprendido que é deste projeto: veja [Mover um canal](your-projects.md#move).
 
 <a id="accounts"></a>
 ## Depois: as contas de rede

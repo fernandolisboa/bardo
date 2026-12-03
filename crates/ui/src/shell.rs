@@ -309,6 +309,13 @@ impl Shell {
                     this.show_in_library(event.0, window, cx);
                 },
             ),
+            cx.subscribe_in(
+                &styles,
+                window,
+                |this, _, event: &ShowGlobal, window, cx| {
+                    this.show_in_library(event.0, window, cx);
+                },
+            ),
         ];
         // A screen's "Tour this screen" and its ⓘ's "More in the guide".
         let tour_shell = cx.entity().downgrade();
@@ -536,6 +543,7 @@ impl Shell {
         let tab = match item {
             LibraryItem::Narrator(_) => LibraryTab::Narrators,
             LibraryItem::Product(_) => LibraryTab::Products,
+            LibraryItem::Style(_) => LibraryTab::Styles,
             _ => return,
         };
         self.library_tab = tab;
@@ -547,6 +555,9 @@ impl Shell {
             LibraryItem::Product(id) => self
                 .global_products
                 .update(cx, |products, cx| products.show(id, window, cx)),
+            LibraryItem::Style(id) => self
+                .global_styles
+                .update(cx, |styles, cx| styles.show(id, window, cx)),
             _ => {}
         }
     }

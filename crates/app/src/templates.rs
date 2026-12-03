@@ -1755,19 +1755,15 @@ mod tests {
         for kind in TemplateKind::ALL {
             let body = default_template(kind);
             let text = format!("{}\n{}", body.instructions(), body.prompt());
-            // The fixed cast is appended after the prompt when a template
-            // does not place it (#337), so the defaults, and the plans made
-            // from them, stay as they were while no character is picked.
-            for variable in kind.variables().iter().filter(|variable| {
-                !matches!(
-                    variable,
-                    bardo_domain::TemplateVariable::FixedCast
-                        | bardo_domain::TemplateVariable::FixedPlaces
-                        | bardo_domain::TemplateVariable::FixedObjects
-                )
-            }) {
-                assert!(
+            // What a video picked of the world (#337) and the sections of
+            // its style in use (#383) are appended after the prompt when a
+            // template does not place them, so the defaults, and what is
+            // made from them, stay as they were while nothing is picked
+            // and no section is on.
+            for variable in kind.variables() {
+                assert_eq!(
                     text.contains(&variable.placeholder()),
+                    !variable.is_added_when_unplaced(),
                     "{kind}: {variable:?}"
                 );
             }

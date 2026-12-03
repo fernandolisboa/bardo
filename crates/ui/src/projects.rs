@@ -52,6 +52,7 @@ use crate::parts::{Header, ScreenParts, Stages};
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
+use crate::style_in_use::{StyleTarget, StyleUseChanged, StyleUsePanel};
 use crate::who_appears::{WhoAppearsChanged, WhoAppearsPanel};
 use crate::{guide, layout};
 
@@ -170,6 +171,8 @@ pub struct ProjectsScreen {
     removal: Option<(Entity<RemovalPanel>, Subscription)>,
     /// Who appears in the open video, on the Scenes stage (#337).
     who_appears: Entity<WhoAppearsPanel>,
+    /// Style for this video (#383), in the settings popup.
+    learned_style: Entity<StyleUsePanel>,
     project: Option<VideoProjectId>,
     /// The stage on screen.
     stage: Stage,
@@ -605,6 +608,16 @@ impl ProjectsScreen {
                 cx.notify();
             }),
         );
+        let learned_style = cx.new(|_| StyleUsePanel::new(bardo.clone()));
+        // The Narration stage shows the style's delivery notes: read again.
+        subscriptions.push(
+            cx.subscribe(&learned_style, |this, _, _: &StyleUseChanged, cx| {
+                if let Some(id) = this.project {
+                    this.load_narration(id, cx);
+                }
+                cx.notify();
+            }),
+        );
         // Typing in the brief shows Save, and clears what the last save
         // said.
         // Typing on the end card shows Save, and clears what the last
@@ -652,6 +665,7 @@ impl ProjectsScreen {
             show_archived: false,
             removal: None,
             who_appears,
+            learned_style,
             project: None,
             stage: Stage::Script,
             selected_scene: None,
@@ -2372,6 +2386,11 @@ impl ProjectsScreen {
         self.bardo
             .update(cx, |bardo, _| bardo.open_video_settings(id));
         self.spend_cap_note = None;
+        // A choice left unsaved by an earlier visit is not kept.
+        self.learned_style.update(cx, |panel, cx| {
+            panel.show(None, window, cx);
+            panel.show(Some(StyleTarget::Video(id)), window, cx);
+        });
         window.focus(&self.settings_focus, cx);
         cx.notify();
     }
@@ -2733,6 +2752,7 @@ impl ProjectsScreen {
                     .gap_4()
                     .children(error)
                     .child(video)
+                    .child(self.learned_style.clone())
                     .children(production),
             );
         // Over the screen, which takes no clicks while it is up.
@@ -3485,6 +3505,34 @@ impl ProjectsScreen {
             .as_ref()
             .map(|ask| self.narration_question(NarrationWay::Recording, ask, cx));
         let bardo = self.bardo.read(cx);
+        // What the video's style says about delivery (#383): text to
+        // read beside the narrator, applied to nothing.
+        let delivery = view.delivery_notes.as_ref().map(|notes| {
+            v_flex()
+                .gap_1()
+                .child(
+                    h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(tr(bardo, Text::StyleUseDeliveryTitle)),
+                        )
+                        .child(guide::info(
+                            bardo,
+                            "narration-delivery-info",
+                            tr(bardo, Text::StyleUseDeliveryHint),
+                            guide::refs::NARRATION_DELIVERY,
+                        )),
+                )
+                .child(
+                    kit::well(cx)
+                        .text_xs()
+                        .child(SharedString::from(notes.clone())),
+                )
+        });
 
         Some(
             v_flex()
@@ -3502,6 +3550,7 @@ impl ProjectsScreen {
                     panel.child(muted(cx, tr(bardo, Text::NarrationEmpty)))
                 })
                 .children(player)
+                .children(delivery)
                 .child(
                     v_flex()
                         .gap_1()

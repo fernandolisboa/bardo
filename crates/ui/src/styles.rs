@@ -27,11 +27,12 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div, px,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
+    Window, div, px,
 };
 
 use crate::kit::{self, Tone};
-use crate::library::{self, BringForm, LibraryScope};
+use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
@@ -65,6 +66,8 @@ enum Notice {
     Brought(String, String),
     Error(Text),
 }
+
+impl EventEmitter<ShowGlobal> for StylesScreen {}
 
 pub struct StylesScreen {
     bardo: Entity<Bardo>,
@@ -376,6 +379,31 @@ impl StylesScreen {
         cx.notify();
     }
 
+    /// The style of `id` on the form, read again first: one just created
+    /// in the global library from a project's entry.
+    pub fn show(&mut self, id: LearnedStyleId, window: &mut Window, cx: &mut Context<Self>) {
+        self.reload_list(cx);
+        self.edit(id, window, cx);
+    }
+
+    /// With no project open, saves the new style the form holds in the
+    /// global library instead, so nothing typed is lost, and asks for it
+    /// on the Global library's tab.
+    fn create_global(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !(self.no_project && self.editing.is_none()) {
+            return;
+        }
+        let draft = self.draft(cx);
+        match self.bardo.read(cx).create_learned_style(None, draft) {
+            Ok(saved) => {
+                self.start_new(window, cx);
+                cx.emit(ShowGlobal(LibraryItem::Style(saved.id)));
+            }
+            Err(error) => self.show_error(error),
+        }
+        cx.notify();
+    }
+
     /// Deletes the edited style, once the user saw where it is used.
     fn delete(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(id) = self.editing else {
@@ -611,6 +639,27 @@ impl StylesScreen {
             LearnedStyleUse::LinkedCopy { project } => bardo
                 .text_with(Text::LearnedStyleUseLinked, &[("project", project)])
                 .into(),
+            LearnedStyleUse::ChannelDefault { project, channel } => bardo
+                .text_with(
+                    Text::LearnedStyleUseChannel,
+                    &[("project", project), ("channel", channel)],
+                )
+                .into(),
+            LearnedStyleUse::Video {
+                project: Some((project, channel)),
+                video,
+            } => bardo
+                .text_with(
+                    Text::LearnedStyleUseVideo,
+                    &[("project", project), ("channel", channel), ("video", video)],
+                )
+                .into(),
+            LearnedStyleUse::Video {
+                project: None,
+                video,
+            } => bardo
+                .text_with(Text::LearnedStyleUseLooseVideo, &[("video", video)])
+                .into(),
         }
     }
 
@@ -663,19 +712,30 @@ impl StylesScreen {
                         .child(tr(bardo, Text::LearnedStyleDeleteGlobal)),
                 )
             })
-            .when(!uses.is_empty(), |card| {
-                card.child(
-                    div()
-                        .text_sm()
-                        .child(tr(bardo, Text::LearnedStyleDeleteFollowed)),
-                )
-                .children(uses.iter().map(|used| {
-                    div().text_sm().child(SharedString::from(format!(
-                        "• {}",
-                        Self::use_line(bardo, used)
-                    )))
-                }))
-            })
+            // The linked copies that become independent, then the
+            // channels and videos that go to no style (#383).
+            .children([false, true].into_iter().filter_map(|in_use| {
+                let lines: Vec<&LearnedStyleUse> = uses
+                    .iter()
+                    .filter(|used| used.is_style_in_use() == in_use)
+                    .collect();
+                let heading = if in_use {
+                    Text::LearnedStyleDeleteUsed
+                } else {
+                    Text::LearnedStyleDeleteFollowed
+                };
+                (!lines.is_empty()).then(|| {
+                    v_flex()
+                        .gap_1()
+                        .child(div().text_sm().child(tr(bardo, heading)))
+                        .children(lines.into_iter().map(|used| {
+                            div().text_sm().child(SharedString::from(format!(
+                                "• {}",
+                                Self::use_line(bardo, used)
+                            )))
+                        }))
+                })
+            }))
             .child(
                 h_flex()
                     .gap_2()
@@ -731,9 +791,6 @@ impl StylesScreen {
     }
 
     fn render_form(&self, cx: &mut Context<Self>) -> AnyElement {
-        if self.no_project {
-            return Self::muted(tr(self.bardo.read(cx), Text::LibraryNoProject), cx);
-        }
         let uses = self.render_uses(cx);
         let delete = self
             .confirm_delete
@@ -778,6 +835,9 @@ impl StylesScreen {
             };
             kit::notice(tone, text, cx)
         });
+        // With no project open a new style has nowhere to be saved but
+        // the global library; a linked copy changes only in its original.
+        let block = SaveBlock::of(self.no_project, self.editing.is_some(), linked, false);
         let actions = h_flex()
             .flex_wrap()
             .gap_3()
@@ -785,11 +845,21 @@ impl StylesScreen {
                 Button::new("save-style")
                     .primary()
                     .label(tr(bardo, action))
-                    .disabled(linked)
+                    .disabled(block.is_some())
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)),
                     ),
             )
+            .when(block.is_some_and(SaveBlock::offers_global), |row| {
+                row.child(
+                    Button::new("create-style-global")
+                        .outline()
+                        .label(tr(bardo, Text::LibraryCreateGlobal))
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.create_global(window, cx)
+                        })),
+                )
+            })
             .when(self.editing.is_some(), |row| {
                 row.child(
                     Button::new("delete-style")
@@ -812,11 +882,8 @@ impl StylesScreen {
                 guide::refs::STYLES_NAMES,
             ))
             .children(notice.map(|notice| notice.flex_1().min_w_0()))
-            // A linked copy says why it cannot be saved (#411).
-            .children(
-                SaveBlock::of(false, self.editing.is_some(), linked, false)
-                    .map(|block| library::save_block_note(bardo, block, cx)),
-            );
+            // A disabled save says why (#411).
+            .children(block.map(|block| library::save_block_note(bardo, block, cx)));
         let sections = StyleSection::ALL
             .into_iter()
             .zip(&self.sections)
@@ -849,7 +916,8 @@ impl StylesScreen {
                             .child(Self::muted(tr(bardo, Text::LearnedStyleFormHint), cx))
                             .children(global_note),
                     )
-                    .child(self.import.clone())
+                    // Importing needs a project to import into.
+                    .children((!self.no_project).then(|| self.import.clone()))
                     .children(bring)
                     .child(kit::anchor_in(
                         TourAnchor::Control(Control::StyleSections),
@@ -980,7 +1048,6 @@ impl Render for StylesScreen {
                     .small()
                     .primary()
                     .label(tr(bardo, Text::NewLearnedStyle))
-                    .disabled(self.no_project)
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
                     )

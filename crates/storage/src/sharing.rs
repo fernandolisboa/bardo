@@ -473,7 +473,8 @@ fn fingerprint_trigger(sql: &str) -> String {
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "DROP TABLE learned_style;
+        "DROP TABLE video_style; DROP TABLE channel_style;
+         DROP TABLE learned_style;
          ALTER TABLE user_profile DROP COLUMN chat_placement;
          DROP TABLE bridge;
          ALTER TABLE user_profile DROP COLUMN video_summary;
@@ -1321,9 +1322,11 @@ fn repoint_uses(
              WHERE claim_id IN (SELECT id FROM product_claim WHERE product_id = ?1
                                 AND copied_from IS NOT NULL)",
         ],
-        // Nothing points at a learned style yet: a channel's default and a
-        // video's style in use come with #383.
-        "learned_style" => &[],
+        // A channel's default and a video's own style (#383).
+        "learned_style" => &[
+            "UPDATE channel_style SET style_id = ?2 WHERE style_id = ?1",
+            "UPDATE video_style SET style_id = ?2 WHERE style_id = ?1",
+        ],
         _ => &[
             "UPDATE video_cast_pick SET character_id = ?2 WHERE character_id = ?1",
             "UPDATE scene_cast SET character_id = ?2 WHERE character_id = ?1",

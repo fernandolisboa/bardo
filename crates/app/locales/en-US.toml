@@ -1299,6 +1299,10 @@ scene_request = "What the user asks to change, in their own words."
 scene_chat = "The scene chat's recent messages, oldest first, each marked as the user's or Claude's; \"none yet\" before the first."
 chat_options = "The options a reply may propose now, each with when it fits and its price."
 reply_language = "The language you read Bardo in, which the reply is written in."
+style_script = "The Script section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
+style_narration = "The Narration section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
+style_pacing = "The Pacing section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
+style_music = "The Music section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
 channel_name = "The channel's name."
 channel_niche = "The channel's niche."
 channel_themes = "The channel's recurring themes."
@@ -3223,7 +3227,7 @@ body = "The mode says which scenes become AI clips and with which model: Economy
 
 [tour.projects.edit]
 title = "Change the settings"
-body = "Edit opens this video's settings in a popup: narrator, format, length, visual style, mode and spend cap, each with its ⓘ. The summary updates as you change them. The arrow at the end of the buttons on the right collapses the summary for every video, to give the stages more room."
+body = "Edit opens this video's settings in a popup: narrator, format, length, visual style, mode and spend cap, each with its ⓘ, and Style for this video, the learned style it is made with. The summary updates as you change them. The arrow at the end of the buttons on the right collapses the summary for every video, to give the stages more room."
 
 [tour.projects.stages]
 title = "Its stages"
@@ -3594,7 +3598,7 @@ body = "Shorts are vertical and under a minute, and fit every network. Long vide
 
 [tour.channels.defaults]
 title = "Video model, captions and transitions"
-body = "The model that animates the channel's scene images into clips, picked by provider, model, version and variant, and whether a clip a little shorter than its scene is slowed to fit, and by how much, so you pay for fewer seconds. Then the look of the captions in its new projects and the color their spoken word lights up in, and the transition the editor puts on a cut. Any scene can pick another model, any project other captions, and any cut another transition."
+body = "The model that animates the channel's scene images into clips, picked by provider, model, version and variant, and whether a clip a little shorter than its scene is slowed to fit, and by how much, so you pay for fewer seconds. Then the look of the captions in its new projects and the color their spoken word lights up in, and the transition the editor puts on a cut. Any scene can pick another model, any project other captions, and any cut another transition. Under the form, Default style gives the channel a learned style its videos start with."
 
 [tour.channels.accounts]
 title = "Network accounts"
@@ -5208,7 +5212,7 @@ scheduled_post = "A post waits for its time in Bardo. Send it now or cancel its 
 held_on_network = "A post waits on its network to go public at its time. Make it public or remove it on the network first."
 active_job = "A job for this channel or one of its videos is queued or running. Wait for it or cancel it in Jobs."
 version_elsewhere = "One of its videos is a localized version of, or has one in, another channel of this project. Versions stay inside one project."
-project_items = "The channel or one of its videos uses a narrator or product of this project, or was written with one of its templates. A project's own items stay in it: pick global narrators and products first; a video made with this project's templates keeps the channel here."
+project_items = "The channel or one of its videos uses a narrator, product or learned style of this project, or was written with one of its templates. A project's own items stay in it: pick global narrators, products and styles first; a video made with this project's templates keeps the channel here."
 
 [project_spend]
 unknown = "Removed project"
@@ -5776,7 +5780,7 @@ keys = "Keys and budgets…"
 title = "Import {name}"
 hint = "It comes in as a new project, with a folder of its own and new ids. Its channels come without network connections: sign in again on Network accounts. Posts this profile already has are left out."
 from = "Exported by Bardo {version} on {date}."
-contents = "{channels} channels · {videos} videos · {world} world items · {narrators} narrators · {products} products · {size} of media"
+contents = "{channels} channels · {videos} videos · {world} world items · {narrators} narrators · {products} products · {styles} learned styles · {size} of media"
 templates = "Global templates it used"
 templates_hint = "Ticked ones come in as the project's own templates and win over the global ones inside it. The others stay the global ones; the texts already written keep what they were written with."
 confirm = "Import"
@@ -5807,7 +5811,7 @@ not_loaded = "Could not load the styles."
 new = "New learned style"
 new_title = "New learned style"
 edit_title = "Learned style"
-form_hint = "Text about technique, written by hand. Any section may stay empty. For now a style is kept, edited and shared; using one on a channel or a video comes in a later version."
+form_hint = "Text about technique, written by hand. Any section may stay empty. To use it, pick it as a channel's Default style or as a video's Style for this video and switch on the sections that should act."
 name = "Name"
 name_hint = "Yours, to find the style again. It never goes into a prompt."
 render_line = "Render line"
@@ -5825,15 +5829,19 @@ delete_followed = "These projects hold a linked copy that follows it. Each keeps
 delete_global = "This style is global: it is deleted for every project, not only this one."
 confirm_delete = "Delete style"
 uses = "Where it is used"
-uses_none = "No other project follows it with a linked copy."
+uses_none = "Nothing uses it: no channel, no video and no linked copy in another project."
 use_linked = "{project}: a linked copy follows it"
 names_hint = "On every save Bardo checks the render line and each section for names of studios, franchises, brands and artists. Text that holds one is marked, and nothing is saved until the name is gone."
+use_channel = "{project} › {channel}: default style"
+use_video = "{project} › {channel} › {video}: its own style"
+use_loose_video = "{video} (outside a project): its own style"
+delete_used = "These channels and videos use it and go to no style. Everything already written with it stays as it is:"
 
 [styles.error]
 not_found = "This style no longer exists."
 invalid = "Nothing was saved: see the marked fields."
 name_taken = "Another style has this name here."
-in_use = "Other projects follow this style."
+in_use = "This style is in use."
 not_saved = "Could not save the style."
 name_required = "Give the style a name."
 too_long = "This text is too long."
@@ -5855,6 +5863,57 @@ script = "How it opens, how it is divided, how it ends, sentence length, the kin
 music = "Family of genre, mood, tempo, instruments, how it behaves under the voice. Never an artist or a track."
 narration = "How it is delivered: pace, energy, pauses. Nothing about who speaks."
 themes = "The territory of subjects, kinds of angle, patterns of title and hook."
+
+[style_use]
+video_title = "Style for this video"
+channel_title = "Default style"
+label = "Learned style"
+video_hint = "The learned style this video is made with: it follows the channel's default, holds a style of its own, or has none. Each switched-on section adds its text to the script, the scene plan or the music prompt. Changing it costs nothing, does not touch the channel and changes nothing already made: the next script, scene plan and music prompt follow it."
+channel_hint = "The learned style this channel's videos start with, and which of its sections are switched on. It is optional: no channel is tied to a style, and every video can pick another style, other sections, or none. Videos that follow the channel take the default as it is at each step."
+follow = "Follow the channel"
+follow_named = "Follow the channel: {style}"
+follow_none = "Follow the channel: it has no default style"
+own = "Its own style"
+none = "No style"
+channel_none = "No default style"
+pick = "Pick a learned style"
+no_styles = "There is no learned style to pick yet. Write one under Styles."
+no_styles_loose = "A video outside a project picks among the global styles, and there is none yet. Write one in the Global library, under Styles."
+sections_title = "Sections in use"
+sections_follow_hint = "These are the channel's. Touch a switch and this video gets its own style, starting from the channel's."
+section_empty = "This section has no text in this style, so there is nothing to switch on."
+section_on = "In use"
+section_off = "Off"
+visual_later = "The Visual section and the render line do not act on a video yet: its pictures keep the visual style chosen for it."
+save = "Save"
+close = "Cancel"
+change = "Change"
+saved = "Saved. The next script, scene plan and music prompt follow it; nothing already made changed."
+saved_channel = "Saved. Videos that follow the channel take it from their next step on; nothing already made changed."
+unsaved = "Not saved yet."
+now_own = "This video now has its own style, starting from the channel's. Save to keep it."
+followers = "These videos in progress follow the channel and take the change from their next step on ({n}):"
+followers_none = "No video in progress follows the channel's default style."
+followers_more = "and {n} more"
+new_channel = "Create the channel first; then it can have a default style."
+summary_follow = "{style} (the channel's)"
+summary_sections = "{style} · {sections}"
+summary_no_sections = "{style} · no section on"
+delivery_title = "Delivery notes from the style"
+delivery_hint = "What this video's style says about how the narration is delivered. It is text to read beside the narrator's presets: Bardo applies nothing to a narrator and picks no voice."
+
+[style_use.error]
+channel_not_found = "This channel no longer exists."
+video_not_found = "This video no longer exists."
+another_projects = "This style belongs to another project. Pick one of this project's own or a global one."
+ad_video = "An ad takes no learned style yet."
+not_saved = "Could not save the style choice."
+
+[style_use.section_where]
+script = "Goes into the script prompt: how the script opens, is divided and ends. The narrator's tone still decides the wording."
+pacing = "Goes into the scene plan: how long scenes run and how shots vary, within the fit to the narration."
+music = "Goes into the music prompt. The music stays instrumental and names no artist or track."
+narration = "Goes into the script prompt as rhythm written for the voice. What it says about delivery is also shown on the Narration stage, as text to read; nothing is applied to a narrator."
 
 [tour.styles]
 name = "Styles tour"
@@ -5882,3 +5941,7 @@ body = "Saving checks every field for names of studios, franchises, brands and a
 [tour.styles.sharing]
 title = "Share with other projects"
 body = "Mark a style Shareable and other projects can import it, as a linked copy that follows every change or as an independent one. Export copies it to another project, Make global moves it to the global library, and Save to file makes a file for another computer."
+
+[tour.styles.use]
+title = "Put a style to use"
+body = "A style acts only where you switch it on. Under Channels, Default style gives a channel a learned style and the sections in use; in a video's settings, Style for this video follows the channel, picks another style or other sections, or none."
