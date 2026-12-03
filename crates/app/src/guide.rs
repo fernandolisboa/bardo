@@ -53,6 +53,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("products"),
     page!("performance-metrics"),
     page!("projects"),
+    page!("dossier"),
     page!("brief"),
     page!("script"),
     page!("narration"),

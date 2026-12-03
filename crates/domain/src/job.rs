@@ -543,10 +543,14 @@ pub enum JobFailureKind {
     /// will not read. The user draws the portrait, or chooses to draw that
     /// person from the description alone, then draws the scene.
     PortraitMissing,
+    /// The prompt for a model that draws or animates names a real person
+    /// of the video's dossier (#435): it was not sent. The user takes the
+    /// name out of the prompt and asks again.
+    RealPerson,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 21] = [
+    pub const ALL: [JobFailureKind; 22] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -568,6 +572,7 @@ impl JobFailureKind {
         JobFailureKind::VisionModels,
         JobFailureKind::OutOfDate,
         JobFailureKind::PortraitMissing,
+        JobFailureKind::RealPerson,
     ];
 
     /// Stable name stored in the database.
@@ -594,6 +599,7 @@ impl JobFailureKind {
             JobFailureKind::VisionModels => "vision_models",
             JobFailureKind::OutOfDate => "out_of_date",
             JobFailureKind::PortraitMissing => "portrait_missing",
+            JobFailureKind::RealPerson => "real_person",
         }
     }
 
@@ -619,7 +625,7 @@ impl JobFailureKind {
             | JobFailureKind::OffScript
             | JobFailureKind::VisionModels
             | JobFailureKind::OutOfDate => false,
-            JobFailureKind::PortraitMissing => false,
+            JobFailureKind::PortraitMissing | JobFailureKind::RealPerson => false,
         }
     }
 }

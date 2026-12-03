@@ -268,6 +268,8 @@ fn bridge_payload(job: &Job) -> Option<BridgePayload> {
 /// Makes bridges.
 pub(crate) struct BridgeHandler {
     pub(crate) owner: ProfileId,
+    /// The video's dossier, whose real people no prompt may name (#435).
+    pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
     pub(crate) bridges: Arc<dyn BridgeRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) media: Arc<dyn MediaEngine>,
@@ -340,6 +342,10 @@ impl ClipRequests for BridgeJob<'_> {
 
     fn project(&self) -> VideoProjectId {
         self.project
+    }
+
+    fn dossiers(&self) -> &dyn bardo_domain::DossierRepository {
+        self.handler.dossiers.as_ref()
     }
 
     fn costs(&self) -> &CostBook {

@@ -149,6 +149,11 @@ pub mod refs {
     pub const PROJECTS_STYLE: GuideRef = at("projects", "style");
     pub const PROJECTS_MODE: GuideRef = at("projects", "mode");
     pub const PROJECTS_LEARNED_STYLE: GuideRef = at("projects", "learned-style");
+    pub const DOSSIER_START: GuideRef = at("dossier", "start");
+    pub const DOSSIER_MARKS: GuideRef = at("dossier", "marks");
+    pub const DOSSIER_ENTRIES: GuideRef = at("dossier", "entries");
+    pub const DOSSIER_REVIEW: GuideRef = at("dossier", "review");
+    pub const DOSSIER_REAL_PEOPLE: GuideRef = at("dossier", "real-people");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
     pub const BRIEF_WORDS: GuideRef = at("brief", "words");
@@ -291,7 +296,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 137] = [
+    pub const ALL: [GuideRef; 142] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -306,6 +311,11 @@ pub mod refs {
         PROJECTS_STYLE,
         PROJECTS_MODE,
         PROJECTS_LEARNED_STYLE,
+        DOSSIER_START,
+        DOSSIER_MARKS,
+        DOSSIER_ENTRIES,
+        DOSSIER_REVIEW,
+        DOSSIER_REAL_PEOPLE,
         BRIEF_ANGLE,
         BRIEF_CLAIMS,
         BRIEF_WORDS,

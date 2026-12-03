@@ -137,6 +137,7 @@ fn state_words(state: StageState) -> &'static str {
         StageState::Working => "a job is working on it",
         StageState::Attention => "waits for the user",
         StageState::Partial => "partly done",
+        StageState::Optional => "optional, not started",
         StageState::Open => "not started",
         StageState::Locked => "locked until an earlier stage is done",
     }

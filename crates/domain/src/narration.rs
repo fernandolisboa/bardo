@@ -220,7 +220,7 @@ pub(crate) fn key(word: &str) -> String {
 
 /// The base letter of an accented Latin letter; combining marks (from
 /// decomposed text) vanish.
-fn fold_accent(c: char) -> Option<char> {
+pub(crate) fn fold_accent(c: char) -> Option<char> {
     if ('\u{0300}'..='\u{036f}').contains(&c) {
         return None;
     }

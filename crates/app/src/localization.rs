@@ -500,6 +500,9 @@ pub(crate) struct LocalizationHandler {
     pub(crate) localizations: Arc<dyn LocalizationRepository>,
     /// The style in use, which a version starts with as its own (#383).
     pub(crate) styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
+    /// Each video's dossier: a version takes a copy of its source's
+    /// (#435).
+    pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
@@ -971,6 +974,10 @@ impl LocalizationHandler {
                     .set_video_style(version, bardo_domain::VideoStyle::NoStyle)
                     .map_err(unexpected)?;
             }
+            // And a copy of its source's dossier (#435): the entries stay
+            // as they are, and a version's real people are its source's.
+            crate::dossiers::carry_dossier_to_version(&*self.dossiers, source.id, version)
+                .map_err(unexpected)?;
             Ok(true)
         })();
         match &saved {
@@ -1940,6 +1947,7 @@ mod tests {
             tracks: Arc::clone(&h.db) as _,
             localizations: Arc::clone(&h.db) as _,
             styles: Arc::clone(&h.db) as _,
+            dossiers: Arc::clone(&h.db) as _,
             files: Arc::clone(&h.files) as _,
             text: Arc::clone(&h.text) as _,
             secrets: Arc::clone(&h.secrets) as _,
@@ -2237,7 +2245,7 @@ mod tests {
             &app.render_summary(version.id).unwrap(),
             &app.export_summary(version.id).unwrap(),
         );
-        assert_eq!(stages[2].note, crate::StageNote::ScenesToPlace);
+        assert_eq!(stages[3].note, crate::StageNote::ScenesToPlace);
 
         let placed = app.place_scenes(version.id).unwrap();
         assert_eq!(placed.id, carried.plan.as_ref().unwrap().id);

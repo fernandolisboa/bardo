@@ -26,6 +26,7 @@ pub enum TourId {
     /// The Projects screen's tour: the project, its narrator and stages.
     Projects,
     /// The Brief stage's tour: what an ad says about its product.
+    Dossier,
     Brief,
     /// The Script stage's tour.
     Script,
@@ -96,7 +97,7 @@ pub enum TourId {
 }
 
 impl TourId {
-    pub const ALL: [TourId; 38] = [
+    pub const ALL: [TourId; 39] = [
         TourId::Welcome,
         TourId::Overview,
         TourId::Library,
@@ -104,6 +105,7 @@ impl TourId {
         TourId::Themes,
         TourId::Performance,
         TourId::Projects,
+        TourId::Dossier,
         TourId::Brief,
         TourId::Script,
         TourId::Narration,
@@ -146,6 +148,7 @@ impl TourId {
             TourId::Themes => "themes",
             TourId::Performance => "performance",
             TourId::Projects => "projects",
+            TourId::Dossier => "dossier",
             TourId::Brief => "brief",
             TourId::Script => "script",
             TourId::Narration => "narration",

@@ -22,6 +22,7 @@ mod costs;
 mod cut_suggestions;
 mod decision_engines;
 mod diagnostics;
+pub mod dossiers;
 mod editor;
 mod end_cards;
 mod export;
@@ -173,6 +174,7 @@ pub use diagnostics::{
     DiagnosticsError, DiagnosticsExport, DisplayInfo, GpuInfo, diagnostics_file_name,
     diagnostics_folder,
 };
+pub use dossiers::{DossierError, DossierStanding, DossierView};
 pub use editor::{
     BinScene, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView, CutBasis, EditAction,
     Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE, PREVIEW_PORTRAIT,
@@ -438,6 +440,8 @@ pub struct Repositories {
     pub styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
     /// The reference videos learned styles were learned from (#384).
     pub reference_videos: Arc<dyn bardo_domain::ReferenceVideoRepository>,
+    /// Each video's dossier (#435). Shared with the job queue.
+    pub dossiers: Arc<dyn bardo_domain::DossierRepository>,
     /// The files staged at a provider and not yet seen removed (#384).
     pub provider_files: Arc<dyn bardo_domain::ProviderFileRepository>,
     /// Ask Bardo's saved questions (#421). Shared with the job queue.
@@ -577,6 +581,7 @@ impl Repositories {
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
             reference_videos: Arc::clone(&db) as _,
+            dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&db))),
@@ -774,6 +779,8 @@ pub struct Bardo {
     /// The learned styles (#382).
     styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
     reference_videos: Arc<dyn bardo_domain::ReferenceVideoRepository>,
+    /// Each video's dossier (#435).
+    dossiers: Arc<dyn bardo_domain::DossierRepository>,
     provider_files: Arc<dyn bardo_domain::ProviderFileRepository>,
     /// Ask Bardo's saved questions (#421).
     help: Arc<dyn bardo_domain::HelpRepository>,
@@ -913,6 +920,7 @@ impl Bardo {
             personas,
             styles,
             reference_videos,
+            dossiers,
             provider_files,
             help,
             products,
@@ -1041,6 +1049,7 @@ impl Bardo {
             tracks: Arc::clone(&music_tracks),
             localizations: Arc::clone(&localizations),
             styles: Arc::clone(&styles),
+            dossiers: Arc::clone(&dossiers),
             files: Arc::clone(&files),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
@@ -1166,6 +1175,7 @@ impl Bardo {
         };
         let scene_handler = SceneHandler {
             owner: profile.id,
+            dossiers: Arc::clone(&dossiers),
             world: world_book.clone(),
             plans: Arc::clone(&scene_plans),
             narrations: Arc::clone(&narrations),
@@ -1189,6 +1199,7 @@ impl Bardo {
         );
         let clip_handler = ClipHandler {
             owner: profile.id,
+            dossiers: Arc::clone(&dossiers),
             plans: Arc::clone(&scene_plans),
             narrations: Arc::clone(&narrations),
             files: Arc::clone(&files),
@@ -1199,6 +1210,7 @@ impl Bardo {
         };
         let bridge_handler = crate::bridges::BridgeHandler {
             owner: profile.id,
+            dossiers: Arc::clone(&dossiers),
             bridges: Arc::clone(&bridges),
             files: Arc::clone(&files),
             media: Arc::clone(&providers.media),
@@ -1234,6 +1246,7 @@ impl Bardo {
         };
         let thumbnail_handler = crate::thumbnails::ThumbnailHandler {
             owner: profile.id,
+            dossiers: Arc::clone(&dossiers),
             thumbnails: Arc::clone(&thumbnails),
             files: Arc::clone(&files),
             text: Arc::clone(&providers.text),
@@ -1472,6 +1485,7 @@ impl Bardo {
             personas,
             styles,
             reference_videos,
+            dossiers,
             provider_files,
             help: Arc::clone(&help),
             products,
@@ -4136,6 +4150,7 @@ mod tests {
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
             reference_videos: Arc::clone(&db) as _,
+            dossiers: Arc::clone(&db) as _,
             provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&db))),

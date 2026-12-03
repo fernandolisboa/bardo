@@ -1,0 +1,1266 @@
+//! The Dossier stage of a narrated or loose video (#435): what is known
+//! about its topic before its script. A video without a dossier offers
+//! *Start the dossier*; once started, the **Topic** tab holds the title,
+//! the angle and the marks the video uses, and the **Entries** tab the
+//! entries, typed, edited, confirmed, rejected and deleted by hand. Rules
+//! and storage live in `bardo_app`; this file maps them to the screen.
+//! Nothing here is paid.
+
+use bardo_app::bardo_domain::{
+    Dossier, DossierEntry, DossierEntryId, EntryDraft, EntryFieldError, EntryKind, EntryOrigin,
+    EntryState, Mark, Marks, VideoProjectId,
+};
+use bardo_app::{Bardo, Control, DossierError, DossierView, Stage, Text, TourAnchor};
+use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
+use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::tab::{Tab, TabBar};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
+    v_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window, div,
+};
+
+use crate::guide;
+use crate::kit::{self, Tone};
+use crate::shell::tr;
+
+/// The dossier changed: the stages and what reads it are read again.
+pub struct DossierChanged;
+
+/// The tab on screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DossierTab {
+    Topic,
+    Entries,
+}
+
+/// What the panel says after the last action.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Notice {
+    Done(Text),
+    ConfirmedAll { confirmed: usize, skipped: usize },
+    Error(Text),
+}
+
+/// What the entry form is doing, while open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Form {
+    Add,
+    Edit(DossierEntryId),
+}
+
+/// Which entries the list shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Filter {
+    waiting_only: bool,
+    mark: Option<Mark>,
+    kind: Option<EntryKind>,
+}
+
+impl Filter {
+    fn shows(self, entry: &DossierEntry) -> bool {
+        (!self.waiting_only || entry.state == EntryState::Suggested)
+            && self.mark.is_none_or(|mark| entry.mark == mark)
+            && self.kind.is_none_or(|kind| entry.kind == kind)
+    }
+}
+
+pub struct DossierPanel {
+    bardo: Entity<Bardo>,
+    video: Option<VideoProjectId>,
+    view: Option<DossierView>,
+    /// Why the stage could not be read.
+    unavailable: Option<Text>,
+    tab: DossierTab,
+    /// The marks *Start the dossier* starts with.
+    start_marks: Marks,
+    filter: Filter,
+    form: Option<Form>,
+    form_mark: Mark,
+    form_kind: EntryKind,
+    name: Entity<InputState>,
+    when: Entity<InputState>,
+    text: Entity<TextareaState>,
+    address: Entity<InputState>,
+    field_errors: Vec<EntryFieldError>,
+    /// The entry *Delete* asks about.
+    asking_delete: Option<DossierEntryId>,
+    /// *Confirm all waiting* is asking first.
+    asking_confirm_all: bool,
+    notice: Option<Notice>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl EventEmitter<DossierChanged> for DossierPanel {}
+
+impl DossierPanel {
+    pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let name = cx.new(|cx| InputState::new(window, cx));
+        let when = cx.new(|cx| InputState::new(window, cx));
+        let text = cx.new(|cx| TextareaState::new(window, cx).auto_grow(2, 6));
+        let address = cx.new(|cx| InputState::new(window, cx).placeholder("https://"));
+        let mut subscriptions = Vec::new();
+        // Typing clears what the last save was refused with.
+        for input in [&name, &when, &address] {
+            subscriptions.push(cx.subscribe(input, |this, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) && !this.field_errors.is_empty() {
+                    this.field_errors.clear();
+                    cx.notify();
+                }
+            }));
+        }
+        subscriptions.push(cx.subscribe(&text, |this, _, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) && !this.field_errors.is_empty() {
+                this.field_errors.clear();
+                cx.notify();
+            }
+        }));
+        Self {
+            bardo,
+            video: None,
+            view: None,
+            unavailable: None,
+            tab: DossierTab::Topic,
+            start_marks: Marks::default(),
+            filter: Filter::default(),
+            form: None,
+            form_mark: Mark::Fact,
+            form_kind: EntryKind::Event,
+            name,
+            when,
+            text,
+            address,
+            field_errors: Vec::new(),
+            asking_delete: None,
+            asking_confirm_all: false,
+            notice: None,
+            _subscriptions: subscriptions,
+        }
+    }
+
+    /// Shows the Dossier stage of `video` as it is stored now. Returns
+    /// whether the video has a dossier. Another video starts on its
+    /// Topic tab with nothing said; the same one keeps its tab, its
+    /// filters and an entry being typed.
+    pub fn show(
+        &mut self,
+        video: Option<VideoProjectId>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let other = self.video != video;
+        self.video = video;
+        let read = video.map(|video| self.bardo.read(cx).dossier_view(video));
+        match read {
+            Some(Ok(view)) => {
+                self.unavailable = None;
+                if other || self.view.is_none() {
+                    self.start_marks = view.suggested_marks;
+                }
+                self.view = Some(view);
+            }
+            Some(Err(error)) => {
+                self.view = None;
+                self.unavailable = Some(error.message().unwrap_or(Text::DossierNotLoaded));
+            }
+            None => {
+                self.view = None;
+                self.unavailable = None;
+            }
+        }
+        if other {
+            let started = self.dossier().is_some_and(|d| !d.entries().is_empty());
+            self.tab = if started {
+                DossierTab::Entries
+            } else {
+                DossierTab::Topic
+            };
+            self.filter = Filter::default();
+            self.notice = None;
+            self.asking_delete = None;
+            self.asking_confirm_all = false;
+            self.close_form(window, cx);
+        }
+        cx.notify();
+        self.dossier().is_some()
+    }
+
+    fn dossier(&self) -> Option<&Dossier> {
+        self.view.as_ref().and_then(|view| view.dossier.as_ref())
+    }
+
+    /// Shows how a change ended and tells the stage.
+    fn changed<T>(
+        &mut self,
+        changed: Result<T, DossierError>,
+        done: impl FnOnce(&T) -> Notice,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<T> {
+        let out = match changed {
+            Ok(value) => {
+                self.notice = Some(done(&value));
+                self.field_errors.clear();
+                Some(value)
+            }
+            Err(error) => {
+                self.field_errors = error.field_errors().to_vec();
+                self.notice = error.message().map(Notice::Error);
+                None
+            }
+        };
+        self.show(self.video, window, cx);
+        cx.emit(DossierChanged);
+        out
+    }
+
+    fn start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        let started = self.bardo.read(cx).start_dossier(video, self.start_marks);
+        if self
+            .changed(started, |_| Notice::Done(Text::DossierStarted), window, cx)
+            .is_some()
+        {
+            self.tab = DossierTab::Entries;
+        }
+    }
+
+    fn set_mark(&mut self, mark: Mark, on: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let (Some(video), Some(marks)) = (self.video, self.dossier().map(Dossier::marks)) else {
+            return;
+        };
+        let changed = self
+            .bardo
+            .read(cx)
+            .set_dossier_marks(video, marks.with(mark, on));
+        // Nothing to say when it worked: the box shows it.
+        let ok = changed.is_ok();
+        self.changed(changed, |_| Notice::Done(Text::DossierSaved), window, cx);
+        if ok {
+            self.notice = None;
+        }
+    }
+
+    fn open_form(&mut self, form: Form, window: &mut Window, cx: &mut Context<Self>) {
+        let draft = match form {
+            Form::Add => {
+                let marks = self.dossier().map(Dossier::marks).unwrap_or_default();
+                // A new entry starts with the first mark the video uses.
+                let mark = marks.marks().first().copied().unwrap_or(Mark::Fact);
+                EntryDraft {
+                    mark,
+                    kind: EntryKind::Event,
+                    name: String::new(),
+                    when: String::new(),
+                    text: String::new(),
+                    address: String::new(),
+                }
+            }
+            Form::Edit(id) => match self.dossier().and_then(|d| d.entry(id)) {
+                Some(entry) => EntryDraft::of(entry),
+                None => return,
+            },
+        };
+        self.form = Some(form);
+        self.form_mark = draft.mark;
+        self.form_kind = draft.kind;
+        self.fill_inputs(&draft, window, cx);
+        self.field_errors.clear();
+        self.notice = None;
+        self.asking_delete = None;
+        cx.notify();
+    }
+
+    fn close_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.form = None;
+        self.field_errors.clear();
+        let empty = EntryDraft {
+            mark: Mark::Fact,
+            kind: EntryKind::Event,
+            name: String::new(),
+            when: String::new(),
+            text: String::new(),
+            address: String::new(),
+        };
+        self.fill_inputs(&empty, window, cx);
+    }
+
+    fn fill_inputs(&mut self, draft: &EntryDraft, window: &mut Window, cx: &mut Context<Self>) {
+        let (name, when, text, address) = (
+            draft.name.clone(),
+            draft.when.clone(),
+            draft.text.clone(),
+            draft.address.clone(),
+        );
+        self.name
+            .update(cx, |input, cx| input.set_value(name, window, cx));
+        self.when
+            .update(cx, |input, cx| input.set_value(when, window, cx));
+        self.text
+            .update(cx, |input, cx| input.set_value(text, window, cx));
+        self.address
+            .update(cx, |input, cx| input.set_value(address, window, cx));
+    }
+
+    fn draft(&self, cx: &App) -> EntryDraft {
+        EntryDraft {
+            mark: self.form_mark,
+            kind: self.form_kind,
+            name: self.name.read(cx).value().to_string(),
+            when: self.when.read(cx).value().to_string(),
+            text: self.text.read(cx).value().to_string(),
+            address: self.address.read(cx).value().to_string(),
+        }
+    }
+
+    fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (Some(video), Some(form)) = (self.video, self.form) else {
+            return;
+        };
+        let draft = self.draft(cx);
+        let saved = match form {
+            Form::Add => {
+                let before = self.dossier().map(Dossier::marks).unwrap_or_default();
+                let added = self.bardo.read(cx).add_dossier_entry(video, &draft);
+                self.changed(
+                    added,
+                    |(dossier, _)| {
+                        // Typing an entry with a mark the video did not
+                        // use ticks that mark on: say so.
+                        Notice::Done(
+                            if before.uses(draft.mark) || !dossier.marks().uses(draft.mark) {
+                                Text::DossierAdded
+                            } else {
+                                Text::DossierAddedMarkOn
+                            },
+                        )
+                    },
+                    window,
+                    cx,
+                )
+                .is_some()
+            }
+            Form::Edit(entry) => {
+                let edited = self.bardo.read(cx).edit_dossier_entry(video, entry, &draft);
+                self.changed(edited, |_| Notice::Done(Text::DossierSaved), window, cx)
+                    .is_some()
+            }
+        };
+        if saved {
+            self.close_form(window, cx);
+        }
+    }
+
+    fn set_state(
+        &mut self,
+        entry: DossierEntryId,
+        state: EntryState,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(video) = self.video else {
+            return;
+        };
+        let changed = self
+            .bardo
+            .read(cx)
+            .set_dossier_entry_state(video, entry, state);
+        let notice = if state == EntryState::Rejected {
+            Text::DossierRejectedNotice
+        } else {
+            Text::DossierConfirmedNotice
+        };
+        self.changed(changed, |_| Notice::Done(notice), window, cx);
+    }
+
+    fn delete(&mut self, entry: DossierEntryId, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        self.asking_delete = None;
+        if self.form == Some(Form::Edit(entry)) {
+            self.close_form(window, cx);
+        }
+        let deleted = self.bardo.read(cx).delete_dossier_entry(video, entry);
+        self.changed(
+            deleted,
+            |_| Notice::Done(Text::DossierDeletedNotice),
+            window,
+            cx,
+        );
+    }
+
+    fn confirm_all(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        self.asking_confirm_all = false;
+        let confirmed = self.bardo.read(cx).confirm_all_dossier_entries(video);
+        self.changed(
+            confirmed,
+            |(_, done)| Notice::ConfirmedAll {
+                confirmed: done.confirmed,
+                skipped: done.skipped,
+            },
+            window,
+            cx,
+        );
+    }
+
+    fn render_notice(&self, cx: &App) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        self.notice.as_ref().map(|notice| {
+            match notice {
+                Notice::Done(text) => kit::notice(Tone::Success, tr(bardo, *text), cx),
+                Notice::ConfirmedAll { confirmed, skipped } => kit::notice(
+                    if *skipped == 0 {
+                        Tone::Success
+                    } else {
+                        Tone::Warning
+                    },
+                    SharedString::from(bardo.text_with(
+                        Text::DossierConfirmAllDone,
+                        &[
+                            ("confirmed", &confirmed.to_string()),
+                            ("skipped", &skipped.to_string()),
+                        ],
+                    )),
+                    cx,
+                ),
+                Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, *text), cx),
+            }
+            .into_any_element()
+        })
+    }
+
+    /// One tick box per mark, with what the mark means.
+    fn mark_boxes(
+        &self,
+        id: &'static str,
+        marks: Marks,
+        on_click: fn(&mut Self, Mark, bool, &mut Window, &mut Context<Self>),
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        v_flex()
+            .gap_2()
+            .children(Mark::ALL.map(|mark| {
+                v_flex()
+                    .gap_0p5()
+                    .child(
+                        Checkbox::new((id, mark as usize))
+                            .label(tr(bardo, Text::DossierMarkName(mark)))
+                            .checked(marks.uses(mark))
+                            .on_click(cx.listener(move |this, checked: &bool, window, cx| {
+                                on_click(this, mark, *checked, window, cx)
+                            })),
+                    )
+                    .child(
+                        div()
+                            .pl_6()
+                            .text_xs()
+                            .text_color(theme.muted_foreground)
+                            .child(tr(bardo, Text::DossierMarkHint(mark))),
+                    )
+            }))
+            .when(marks.is_dramatized(), |boxes| {
+                boxes.child(kit::status(
+                    Tone::Info,
+                    tr(bardo, Text::DossierDramatized),
+                    cx,
+                ))
+            })
+            .into_any_element()
+    }
+
+    /// *Start the dossier*, before there is one.
+    fn render_start(&self, cx: &mut Context<Self>) -> AnyElement {
+        let boxes = self.mark_boxes(
+            "dossier-start-mark",
+            self.start_marks,
+            |this, mark, on, _, cx| {
+                this.start_marks = this.start_marks.with(mark, on);
+                this.notice = None;
+                cx.notify();
+            },
+            cx,
+        );
+        let bardo = self.bardo.read(cx);
+        let card = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::DossierStartTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "dossier-start-info",
+                        tr(bardo, Text::DossierStartHint),
+                        guide::refs::DOSSIER_START,
+                    )),
+            )
+            .child(muted(cx, tr(bardo, Text::DossierStartHint)))
+            .child(boxes)
+            .child(
+                h_flex().child(
+                    Button::new("dossier-start")
+                        .primary()
+                        .label(tr(bardo, Text::DossierStart))
+                        .disabled(self.start_marks.is_empty())
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| this.start(window, cx)),
+                        ),
+                ),
+            );
+        kit::anchor(TourAnchor::Control(Control::DossierStart), card).into_any_element()
+    }
+
+    /// The Topic tab: the title, the angle and the marks.
+    fn render_topic(
+        &self,
+        view: &DossierView,
+        dossier: &Dossier,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let boxes = self.mark_boxes(
+            "dossier-mark",
+            dossier.marks(),
+            |this, mark, on, window, cx| this.set_mark(mark, on, window, cx),
+            cx,
+        );
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let part = |name: Text, value: SharedString, faint: bool| {
+            v_flex()
+                .gap_0p5()
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.muted_foreground)
+                        .child(tr(bardo, name)),
+                )
+                .child(
+                    div()
+                        .text_sm()
+                        .when(faint, |line| line.text_color(theme.muted_foreground))
+                        .child(value),
+                )
+        };
+        let angle = if view.angle.trim().is_empty() {
+            (tr(bardo, Text::DossierTopicNoAngle), true)
+        } else {
+            (SharedString::from(view.angle.clone()), false)
+        };
+        let note = if view.project.is_loose() {
+            Text::DossierTopicLooseNote
+        } else {
+            Text::DossierTopicThemeNote
+        };
+        let topic = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(kit::section_heading(tr(bardo, Text::DossierTopicTitle)))
+            .child(part(
+                Text::DossierTopicName,
+                SharedString::from(view.title.clone()),
+                false,
+            ))
+            .child(part(Text::DossierTopicAngle, angle.0, angle.1))
+            .child(muted(cx, tr(bardo, note)));
+        let marks = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::DossierMarksTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "dossier-marks-info",
+                        tr(bardo, Text::DossierMarksHint),
+                        guide::refs::DOSSIER_MARKS,
+                    )),
+            )
+            .child(muted(cx, tr(bardo, Text::DossierMarksHint)))
+            .child(boxes);
+        vec![
+            topic.into_any_element(),
+            kit::anchor(TourAnchor::Control(Control::DossierMarks), marks).into_any_element(),
+        ]
+    }
+
+    /// The form that adds or edits an entry.
+    fn render_form(&self, form: Form, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let error = |field: EntryFieldError| -> Option<AnyElement> {
+            self.field_errors.contains(&field).then(|| {
+                div()
+                    .text_xs()
+                    .text_color(theme.danger)
+                    .child(tr(bardo, Text::DossierFieldError(field)))
+                    .into_any_element()
+            })
+        };
+        let hint = |text: Text| -> AnyElement {
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .child(tr(bardo, text))
+                .into_any_element()
+        };
+        let below = |field: EntryFieldError, text: Text| -> Option<AnyElement> {
+            Some(error(field).unwrap_or_else(|| hint(text)))
+        };
+        // A mark the video does not use yet is offered too: saving ticks
+        // it on.
+        let mark = ButtonGroup::new("dossier-form-mark")
+            .small()
+            .outline()
+            .children(Mark::ALL.map(|mark| {
+                Button::new(("dossier-form-mark-choice", mark as usize))
+                    .label(tr(bardo, Text::DossierMarkName(mark)))
+                    .selected(self.form_mark == mark)
+            }))
+            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
+                if let Some(mark) = clicked.first().and_then(|&i| Mark::ALL.get(i)) {
+                    this.form_mark = *mark;
+                    cx.notify();
+                }
+            }));
+        let kind = ButtonGroup::new("dossier-form-kind")
+            .small()
+            .outline()
+            .children(EntryKind::ALL.map(|kind| {
+                Button::new(("dossier-form-kind-choice", kind as usize))
+                    .label(tr(bardo, Text::DossierKindName(kind)))
+                    .selected(self.form_kind == kind)
+            }))
+            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
+                if let Some(kind) = clicked.first().and_then(|&i| EntryKind::ALL.get(i)) {
+                    this.form_kind = *kind;
+                    this.field_errors.clear();
+                    cx.notify();
+                }
+            }));
+        let title = match form {
+            Form::Add => Text::DossierAddTitle,
+            Form::Edit(_) => Text::DossierEditTitle,
+        };
+        let name_error =
+            error(EntryFieldError::NameRequired).or_else(|| error(EntryFieldError::NameTooLong));
+        let text_error =
+            error(EntryFieldError::TextRequired).or_else(|| error(EntryFieldError::TextTooLong));
+        kit::well(cx)
+            .p_3()
+            .gap_3()
+            .child(kit::section_heading(tr(bardo, title)))
+            .child(kit::field(
+                tr(bardo, Text::DossierFieldMark),
+                None,
+                h_flex().flex_wrap().child(mark).into_any_element(),
+                None,
+            ))
+            .child(kit::field(
+                tr(bardo, Text::DossierFieldKind),
+                None,
+                h_flex().flex_wrap().child(kind).into_any_element(),
+                None,
+            ))
+            .when(self.form_kind.has_name(), |well| {
+                well.child(kit::field(
+                    tr(bardo, Text::DossierFieldName),
+                    Some(guide::info(
+                        bardo,
+                        "dossier-real-people-info",
+                        tr(bardo, Text::DossierRealPerson),
+                        guide::refs::DOSSIER_REAL_PEOPLE,
+                    )),
+                    Input::new(&self.name).small().into_any_element(),
+                    Some(name_error.unwrap_or_else(|| hint(Text::DossierFieldNameHint))),
+                ))
+            })
+            .when(self.form_kind.has_when(), |well| {
+                well.child(kit::field(
+                    tr(bardo, Text::DossierFieldWhen),
+                    None,
+                    Input::new(&self.when).small().into_any_element(),
+                    below(EntryFieldError::WhenTooLong, Text::DossierFieldWhenHint),
+                ))
+            })
+            .child(kit::field(
+                tr(bardo, Text::DossierFieldText),
+                None,
+                Textarea::new(&self.text).into_any_element(),
+                Some(text_error.unwrap_or_else(|| hint(Text::DossierFieldTextHint))),
+            ))
+            .child(kit::field(
+                tr(bardo, Text::DossierFieldAddress),
+                None,
+                Input::new(&self.address).small().into_any_element(),
+                below(
+                    EntryFieldError::AddressInvalid,
+                    Text::DossierFieldAddressHint,
+                ),
+            ))
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        Button::new("dossier-form-save")
+                            .small()
+                            .primary()
+                            .label(tr(bardo, Text::DossierSave))
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.save_form(window, cx)
+                            })),
+                    )
+                    .child(
+                        Button::new("dossier-form-cancel")
+                            .small()
+                            .ghost()
+                            .label(tr(bardo, Text::DossierCancel))
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.close_form(window, cx);
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// One entry: its kind, name and when, what it says, its marks, its
+    /// sources and what can be done to it.
+    fn render_entry(&self, ix: usize, entry: &DossierEntry, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let id = entry.id;
+        let state_tone = match entry.state {
+            EntryState::Confirmed => Tone::Success,
+            EntryState::Suggested => Tone::Warning,
+            EntryState::Rejected => Tone::Neutral,
+        };
+        let mut heading = tr(bardo, Text::DossierKindName(entry.kind)).to_string();
+        if let Some(name) = &entry.name {
+            heading.push_str(" · ");
+            heading.push_str(name);
+        }
+        if let Some(when) = &entry.when {
+            heading.push_str(" · ");
+            heading.push_str(when);
+        }
+        let marks = h_flex()
+            .flex_wrap()
+            .gap_2()
+            .items_center()
+            .child(kit::status(
+                state_tone,
+                tr(bardo, Text::DossierStateName(entry.state)),
+                cx,
+            ))
+            .child(div().text_xs().text_color(theme.muted_foreground).child(tr(
+                bardo,
+                match entry.origin {
+                    EntryOrigin::Typed => Text::DossierTyped,
+                    EntryOrigin::Model => Text::DossierByModel,
+                },
+            )))
+            .when(
+                entry.state != EntryState::Rejected && entry.is_real_person(),
+                |marks| {
+                    marks.child(kit::status(
+                        Tone::Info,
+                        tr(bardo, Text::DossierRealPerson),
+                        cx,
+                    ))
+                },
+            )
+            .when(
+                entry.state == EntryState::Suggested && entry.checks_numbers(),
+                |marks| {
+                    marks.child(kit::status(
+                        Tone::Warning,
+                        tr(bardo, Text::DossierCheckNumbers),
+                        cx,
+                    ))
+                },
+            );
+        let sources = if entry.sources.is_empty() {
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .child(tr(bardo, Text::DossierNoSource))
+                .into_any_element()
+        } else {
+            v_flex()
+                .gap_0p5()
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.muted_foreground)
+                        .child(tr(bardo, Text::DossierSources)),
+                )
+                .children(entry.sources.iter().enumerate().map(|(n, source)| {
+                    let label = if source.title.trim().is_empty() {
+                        source.address.clone()
+                    } else {
+                        source.title.clone()
+                    };
+                    let line = div().text_xs().truncate().child(SharedString::from(label));
+                    if source.opens() {
+                        let url = source.address.clone();
+                        Button::new(("dossier-source", ix * 64 + n))
+                            .xsmall()
+                            .link()
+                            .label(SharedString::from(url.clone()))
+                            .on_click(move |_, _, cx| cx.open_url(&url))
+                            .into_any_element()
+                    } else {
+                        line.into_any_element()
+                    }
+                }))
+                .into_any_element()
+        };
+        let act = |name: &'static str, label: Text| {
+            Button::new((name, ix)).small().label(tr(bardo, label))
+        };
+        let mut actions = h_flex().flex_wrap().gap_2();
+        if self.asking_delete == Some(id) {
+            actions = actions
+                .child(div().text_sm().child(tr(bardo, Text::DossierDeleteAsk)))
+                .child(
+                    act("dossier-delete-yes", Text::DossierDeleteYes)
+                        .danger()
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.delete(id, window, cx)
+                        })),
+                )
+                .child(
+                    act("dossier-delete-no", Text::DossierDeleteNo)
+                        .ghost()
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.asking_delete = None;
+                            cx.notify();
+                        })),
+                );
+        } else {
+            if entry.state != EntryState::Confirmed {
+                actions = actions.child(
+                    act("dossier-confirm", Text::DossierConfirm)
+                        .outline()
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.set_state(id, EntryState::Confirmed, window, cx)
+                        })),
+                );
+            }
+            if entry.state != EntryState::Rejected {
+                actions =
+                    actions.child(act("dossier-reject", Text::DossierReject).ghost().on_click(
+                        cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.set_state(id, EntryState::Rejected, window, cx)
+                        }),
+                    ));
+            }
+            actions =
+                actions
+                    .child(
+                        act("dossier-edit", Text::DossierEdit)
+                            .ghost()
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.open_form(Form::Edit(id), window, cx)
+                            })),
+                    )
+                    .child(act("dossier-delete", Text::DossierDelete).ghost().on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.asking_delete = Some(id);
+                            this.notice = None;
+                            cx.notify();
+                        }),
+                    ));
+        }
+        kit::well(cx)
+            .p_3()
+            .gap_2()
+            .child(
+                div()
+                    .text_xs()
+                    .font_medium()
+                    .text_color(theme.muted_foreground)
+                    .child(SharedString::from(heading)),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .when(entry.state == EntryState::Rejected, |text| {
+                        text.text_color(theme.muted_foreground).line_through()
+                    })
+                    .child(SharedString::from(entry.text.clone())),
+            )
+            .child(marks)
+            .child(sources)
+            .child(actions)
+            .into_any_element()
+    }
+
+    /// The filters over the list.
+    fn render_filters(&self, dossier: &Dossier, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let used = dossier.marks().marks();
+        let mut marks = TabBar::new("dossier-filter-mark")
+            .segmented()
+            .small()
+            .selected_index(
+                self.filter
+                    .mark
+                    .and_then(|mark| used.iter().position(|m| *m == mark))
+                    .map_or(0, |ix| ix + 1),
+            )
+            .child(Tab::new().label(tr(bardo, Text::DossierFilterAllMarks)));
+        for mark in &used {
+            marks = marks.child(Tab::new().label(tr(bardo, Text::DossierMarkName(*mark))));
+        }
+        let marks = marks.on_click(cx.listener(move |this, index: &usize, _, cx| {
+            let used = this
+                .dossier()
+                .map(|dossier| dossier.marks().marks())
+                .unwrap_or_default();
+            this.filter.mark = index.checked_sub(1).and_then(|ix| used.get(ix).copied());
+            cx.notify();
+        }));
+        let kinds = ButtonGroup::new("dossier-filter-kind")
+            .small()
+            .outline()
+            .child(
+                Button::new("dossier-filter-kind-all")
+                    .label(tr(bardo, Text::DossierFilterAllKinds))
+                    .selected(self.filter.kind.is_none()),
+            )
+            .children(EntryKind::ALL.map(|kind| {
+                Button::new(("dossier-filter-kind-choice", kind as usize))
+                    .label(tr(bardo, Text::DossierKindName(kind)))
+                    .selected(self.filter.kind == Some(kind))
+            }))
+            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
+                if let Some(&ix) = clicked.first() {
+                    this.filter.kind = ix
+                        .checked_sub(1)
+                        .and_then(|ix| EntryKind::ALL.get(ix).copied());
+                    cx.notify();
+                }
+            }));
+        v_flex()
+            .gap_2()
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_3()
+                    .items_center()
+                    .when(used.len() > 1, |row| row.child(marks))
+                    .child(
+                        Checkbox::new("dossier-filter-waiting")
+                            .label(tr(bardo, Text::DossierFilterWaiting))
+                            .checked(self.filter.waiting_only)
+                            .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                                this.filter.waiting_only = *checked;
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .child(h_flex().flex_wrap().child(kinds))
+            .into_any_element()
+    }
+
+    /// The Entries tab: adding one, confirming the waiting ones, the
+    /// filters and the list, grouped by mark.
+    fn render_entries(&self, dossier: &Dossier, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let form = self.form.map(|form| self.render_form(form, cx));
+        let filters = (!dossier.entries().is_empty()).then(|| self.render_filters(dossier, cx));
+        let shown: Vec<&DossierEntry> = dossier
+            .ordered()
+            .into_iter()
+            .filter(|entry| self.filter.shows(entry))
+            .collect();
+        let mut groups: Vec<AnyElement> = Vec::new();
+        for mark in Mark::ALL {
+            let in_group: Vec<(usize, &DossierEntry)> = shown
+                .iter()
+                .copied()
+                .enumerate()
+                .filter(|(_, entry)| entry.mark == mark)
+                .collect();
+            if in_group.is_empty() {
+                continue;
+            }
+            let rows: Vec<AnyElement> = in_group
+                .iter()
+                .map(|(ix, entry)| self.render_entry(*ix, entry, cx))
+                .collect();
+            let bardo = self.bardo.read(cx);
+            groups.push(
+                v_flex()
+                    .gap_2()
+                    .child(
+                        div()
+                            .pt_1()
+                            .text_sm()
+                            .font_medium()
+                            .child(SharedString::from(bardo.text_with(
+                                Text::DossierGroup(mark),
+                                &[("n", &in_group.len().to_string())],
+                            ))),
+                    )
+                    .children(rows)
+                    .into_any_element(),
+            );
+        }
+        let bardo = self.bardo.read(cx);
+        let waiting = dossier.waiting();
+        let full = dossier.kept() >= bardo_app::bardo_domain::MAX_DOSSIER_ENTRIES;
+        let add = Button::new("dossier-add")
+            .small()
+            .primary()
+            .label(tr(bardo, Text::DossierAdd))
+            .disabled(self.form.is_some() || full)
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.open_form(Form::Add, window, cx)
+            }));
+        let confirm_all = (waiting > 0).then(|| {
+            if self.asking_confirm_all {
+                v_flex()
+                    .gap_2()
+                    .child(div().text_sm().child(SharedString::from(
+                        bardo.text_with(Text::DossierConfirmAllAsk, &[("n", &waiting.to_string())]),
+                    )))
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .child(
+                                Button::new("dossier-confirm-all-yes")
+                                    .small()
+                                    .primary()
+                                    .label(tr(bardo, Text::DossierConfirmAllYes))
+                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                        this.confirm_all(window, cx)
+                                    })),
+                            )
+                            .child(
+                                Button::new("dossier-confirm-all-no")
+                                    .small()
+                                    .ghost()
+                                    .label(tr(bardo, Text::DossierConfirmAllNo))
+                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                        this.asking_confirm_all = false;
+                                        cx.notify();
+                                    })),
+                            ),
+                    )
+                    .into_any_element()
+            } else {
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(
+                        Button::new("dossier-confirm-all")
+                            .small()
+                            .outline()
+                            .label(tr(bardo, Text::DossierConfirmAll))
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.asking_confirm_all = true;
+                                this.notice = None;
+                                cx.notify();
+                            })),
+                    )
+                    .child(guide::info(
+                        bardo,
+                        "dossier-confirm-all-info",
+                        tr(bardo, Text::DossierCheckNumbers),
+                        guide::refs::DOSSIER_REVIEW,
+                    ))
+                    .into_any_element()
+            }
+        });
+        let actions = h_flex()
+            .flex_wrap()
+            .gap_2()
+            .items_center()
+            .child(kit::anchor(TourAnchor::Control(Control::DossierAdd), add))
+            .children(confirm_all.map(|confirm| {
+                kit::anchor(TourAnchor::Control(Control::DossierConfirmAll), confirm)
+            }));
+        let empty = if dossier.entries().is_empty() {
+            Some(muted(cx, tr(bardo, Text::DossierEntriesNone)).into_any_element())
+        } else if shown.is_empty() {
+            Some(muted(cx, tr(bardo, Text::DossierEntriesFiltered)).into_any_element())
+        } else {
+            None
+        };
+        let list = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(SharedString::from(bardo.text_with(
+                        Text::DossierEntriesTitle,
+                        &[("n", &dossier.entries().len().to_string())],
+                    ))))
+                    .child(guide::info(
+                        bardo,
+                        "dossier-entries-info",
+                        tr(bardo, Text::DossierEntriesNone),
+                        guide::refs::DOSSIER_ENTRIES,
+                    )),
+            )
+            .child(actions)
+            .children(form)
+            .children(filters)
+            .children(empty)
+            .children(groups);
+        vec![kit::anchor(TourAnchor::Control(Control::DossierEntries), list).into_any_element()]
+    }
+}
+
+fn muted(cx: &App, text: SharedString) -> gpui_kit::Div {
+    div()
+        .text_sm()
+        .text_color(cx.theme().muted_foreground)
+        .child(text)
+}
+
+impl Render for DossierPanel {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let bardo = self.bardo.read(cx);
+        let title = v_flex()
+            .gap_1()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(kit::section_heading(tr(
+                        bardo,
+                        Text::StageName(Stage::Dossier),
+                    )))
+                    .child(guide::info(
+                        bardo,
+                        "dossier-info",
+                        tr(bardo, Text::DossierInfo),
+                        guide::refs::DOSSIER_START,
+                    )),
+            )
+            .child(muted(cx, tr(bardo, Text::DossierHint)));
+        let Some(view) = self.view.clone() else {
+            let error = self
+                .unavailable
+                .map(|text| kit::notice(Tone::Danger, tr(bardo, text), cx));
+            return v_flex()
+                .gap_4()
+                .child(title)
+                .children(error)
+                .into_any_element();
+        };
+        let notice = self.render_notice(cx);
+        let Some(dossier) = view.dossier.clone() else {
+            let start = self.render_start(cx);
+            return v_flex()
+                .gap_4()
+                .child(title)
+                .children(notice)
+                .child(start)
+                .into_any_element();
+        };
+        let bardo = self.bardo.read(cx);
+        let waiting = dossier.waiting();
+        let entries_label = if waiting > 0 {
+            SharedString::from(bardo.text_with(
+                Text::DossierTabEntriesWaiting,
+                &[("n", &waiting.to_string())],
+            ))
+        } else {
+            tr(bardo, Text::DossierTabEntries)
+        };
+        let tabs = kit::anchor(
+            TourAnchor::Control(Control::DossierTabs),
+            TabBar::new("dossier-tabs")
+                .segmented()
+                .small()
+                .selected_index(usize::from(self.tab == DossierTab::Entries))
+                .child(Tab::new().label(tr(bardo, Text::DossierTabTopic)))
+                .child(Tab::new().label(entries_label))
+                .on_click(cx.listener(|this, index: &usize, _, cx| {
+                    this.tab = if *index == 1 {
+                        DossierTab::Entries
+                    } else {
+                        DossierTab::Topic
+                    };
+                    cx.notify();
+                })),
+        );
+        let body = match self.tab {
+            DossierTab::Topic => self.render_topic(&view, &dossier, cx),
+            DossierTab::Entries => self.render_entries(&dossier, cx),
+        };
+        v_flex()
+            .gap_4()
+            .child(title)
+            .child(h_flex().child(tabs))
+            .children(notice)
+            .children(body)
+            .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bardo_app::bardo_domain::EntryState;
+
+    fn entry(mark: Mark, kind: EntryKind, state: EntryState) -> DossierEntry {
+        let fields = EntryDraft {
+            mark,
+            kind,
+            name: "Someone".into(),
+            when: String::new(),
+            text: "Said something".into(),
+            address: String::new(),
+        }
+        .check()
+        .unwrap();
+        let mut entry = DossierEntry::typed(fields, std::time::SystemTime::now());
+        entry.state = state;
+        entry
+    }
+
+    #[test]
+    fn the_filters_narrow_the_list_by_state_mark_and_kind() {
+        let fact = entry(Mark::Fact, EntryKind::Person, EntryState::Suggested);
+        let myth = entry(Mark::Myth, EntryKind::Place, EntryState::Confirmed);
+        let all = Filter::default();
+        assert!(all.shows(&fact) && all.shows(&myth));
+        let waiting = Filter {
+            waiting_only: true,
+            ..Filter::default()
+        };
+        assert!(waiting.shows(&fact) && !waiting.shows(&myth));
+        let myths = Filter {
+            mark: Some(Mark::Myth),
+            ..Filter::default()
+        };
+        assert!(!myths.shows(&fact) && myths.shows(&myth));
+        let people = Filter {
+            kind: Some(EntryKind::Person),
+            ..Filter::default()
+        };
+        assert!(people.shows(&fact) && !people.shows(&myth));
+    }
+}

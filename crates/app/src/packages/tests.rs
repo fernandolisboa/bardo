@@ -415,3 +415,39 @@ fn a_projects_learned_styles_come_along_as_they_are() {
     assert_eq!(styles[0].text, own.text);
     assert_ne!(styles[0].id, own.id);
 }
+
+#[test]
+fn a_videos_dossier_comes_along_with_its_entries_and_sources() {
+    let dir = tempfile::tempdir().unwrap();
+    let from = on_disk(&dir.path().join("a"));
+    let (bakery, video) = filled(&from, "Bakery");
+    from.start_dossier(
+        video.id,
+        bardo_domain::Marks::of(&[bardo_domain::Mark::Fact]),
+    )
+    .unwrap();
+    let draft = bardo_domain::EntryDraft {
+        mark: bardo_domain::Mark::Fact,
+        kind: bardo_domain::EntryKind::Person,
+        name: "Ada Baker".into(),
+        when: String::new(),
+        text: "Opened the first bakery in town.".into(),
+        address: "https://example.com/bakery".into(),
+    };
+    from.add_dossier_entry(video.id, &draft).unwrap();
+    let package = dir.path().join("bakery.bardo-project");
+    exported(&from, bakery.id, &package);
+
+    let to = on_disk(&dir.path().join("b"));
+    let id = imported(&to, &package);
+    let copy = videos(&to, id).pop().unwrap();
+    let dossier = to.dossier_view(copy.id).unwrap().dossier.unwrap();
+    assert_eq!(dossier.entries().len(), 1);
+    let entry = &dossier.entries()[0];
+    assert_eq!(entry.text, draft.text);
+    assert_eq!(entry.sources[0].address, draft.address);
+    assert_eq!(
+        to.real_people(copy.id).unwrap().names(),
+        ["Ada Baker".to_owned()]
+    );
+}

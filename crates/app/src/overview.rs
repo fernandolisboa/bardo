@@ -61,6 +61,8 @@ pub struct NextAction {
 /// What the user does next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StepKind {
+    /// Review the dossier's waiting entries (#435).
+    ReviewDossier(usize),
     ConfirmBrief,
     /// Keep or drop the claims that changed in the product.
     DecideClaims(usize),
@@ -188,7 +190,7 @@ pub fn next_step(stages: &[StageStatus], posts: Posts, estimates: &StepEstimates
         };
         match status.state {
             StageState::Working => return NextStep::Working(status.stage),
-            StageState::Done => continue,
+            StageState::Done | StageState::Optional => continue,
             StageState::Locked => {
                 if status.stage == Stage::Render
                     && status.note == StageNote::After(Stage::Edit)
@@ -218,6 +220,7 @@ pub fn next_step(stages: &[StageStatus], posts: Posts, estimates: &StepEstimates
             continue;
         }
         let step = match status.note {
+            StageNote::DossierWaiting(n) => StepKind::ReviewDossier(n),
             StageNote::BriefToConfirm => StepKind::ConfirmBrief,
             StageNote::BriefClaimsChanged(n) => StepKind::DecideClaims(n),
             StageNote::BriefIncomplete => StepKind::CompleteBrief,
@@ -433,6 +436,7 @@ impl Bardo {
         let n = |text: Text, n: usize| self.text_with(text, &[("n", &n.to_string())]);
         let plain = |text: Text| self.text(text).into_owned();
         match step {
+            StepKind::ReviewDossier(count) => n(Text::StepReviewDossier, count),
             StepKind::ConfirmBrief => plain(Text::StepConfirmBrief),
             StepKind::DecideClaims(count) => n(Text::StepDecideClaims, count),
             StepKind::CompleteBrief => plain(Text::StepCompleteBrief),

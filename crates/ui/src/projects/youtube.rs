@@ -368,6 +368,8 @@ impl ProjectsScreen {
 
     /// The thumbnail card of a long video's YouTube post.
     pub(super) fn render_thumbnail(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let typed_prompt = self.thumbnail_prompt.read(cx).value().to_string();
+        let real_person = self.real_person_note(&typed_prompt, cx);
         let view = self.thumbnail.as_ref()?;
         let bardo = self.bardo.read(cx);
         let heading = h_flex()
@@ -688,6 +690,7 @@ impl ProjectsScreen {
                         Some(Text::ThumbnailPromptHint),
                         Textarea::new(&self.thumbnail_prompt).into_any_element(),
                     ))
+                    .children(real_person)
                     .child(
                         h_flex()
                             .gap_2()
