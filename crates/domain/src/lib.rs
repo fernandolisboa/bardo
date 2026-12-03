@@ -144,6 +144,7 @@ mod voice;
 mod voice_sample;
 mod web_research;
 mod world;
+mod youtube_link;
 mod youtube_policy;
 
 pub use ad_angle::{
@@ -416,9 +417,9 @@ pub use reel::{
     format_cover_time, mp4_layout, parse_cover_time,
 };
 pub use reference_video::{
-    Analysed, AnalysisLimit, MAX_QUOTED_WORDS, MAX_REFERENCE_VIDEOS, Moment, ReferenceVideo,
-    ReferenceVideoDraft, ReferenceVideoError, ReferenceVideoId, ReferenceVideoRepository,
-    VideoAnalysis, VideoMeasures, drop_long_quotes,
+    Analysed, AnalysisLimit, EstimatedMeasures, MAX_QUOTED_WORDS, MAX_REFERENCE_VIDEOS, Moment,
+    ReferenceInput, ReferenceVideo, ReferenceVideoDraft, ReferenceVideoError, ReferenceVideoId,
+    ReferenceVideoRepository, VideoAnalysis, VideoMeasures, drop_long_quotes,
 };
 pub use removal::{
     DeletedKind, DeletedWork, Discard, Disposal, PACKED_VIDEOS, PermanentReason, RemovalBlock,
@@ -551,6 +552,7 @@ pub use world::{
     WorldItemFieldError, WorldItemId, WorldItemUse, WorldKind, WorldPick, WorldRepository,
     same_name,
 };
+pub use youtube_link::YouTubeVideo;
 pub use youtube_policy::{
     Forgotten, KEEP_AT_MOST, PRIVACY_POLICY_VERSION, PrivacyConsent, REFRESH_AFTER, UPKEEP_EVERY,
     YouTubeDataStore, YouTubeRetention, authorization_current, confirmed_at, keep_since,

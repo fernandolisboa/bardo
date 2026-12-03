@@ -1275,15 +1275,16 @@ fn written(db: &Database, style: &LearnedStyle, now: SystemTime) -> anyhow::Resu
     Ok(())
 }
 
-/// The documentary style's reference videos (#384): one analysed, with
-/// its measures and moments, and one whose analysis failed, so the list
-/// shows both states without a paid call.
+/// The documentary style's reference videos (#384, #386): a file analysed,
+/// with its measures and moments, and one whose analysis failed; a
+/// YouTube link analysed, with the model's estimates, and one Gemini could
+/// not read, so the list shows every state without a paid call.
 fn reference_videos(db: &Database, style: &LearnedStyle, now: SystemTime) -> anyhow::Result<()> {
     let video = |file: &str, label: &str, start: u64, length: u64| {
         ReferenceVideo::from_file(
             style.id,
             &ReferenceVideoDraft {
-                path: Path::new("videos").join(file),
+                input: ReferenceInput::File(Path::new("videos").join(file)),
                 label: label.into(),
                 start: Duration::from_secs(start),
                 confirmed: true,
@@ -1336,6 +1337,59 @@ fn reference_videos(db: &Database, style: &LearnedStyle, now: SystemTime) -> any
     let mut failed = video("lost-signal.mov", "", 0, 420)?;
     failed.failure = Some(JobFailureKind::UnexpectedAnswer.code().into());
     ReferenceVideoRepository::save_reference_video(db, &failed)?;
+
+    let link = |id: &str, label: &str, start: u64| {
+        let video = YouTubeVideo::from_id(id).ok_or_else(|| anyhow!("a video id: {id}"))?;
+        ReferenceVideo::from_link(
+            style.id,
+            &ReferenceVideoDraft {
+                input: ReferenceInput::Link(video),
+                label: label.into(),
+                start: Duration::from_secs(start),
+                confirmed: false,
+            },
+            AnalysisLimit::DEFAULT,
+            now,
+        )
+        .map_err(|error| anyhow!("the reference video {id}: {error}"))
+    };
+    let mut watched = link("Q7xb2Lm4pZk", "Deep field explainer", 15)?;
+    let analysis = VideoAnalysis::read(
+        &json!({
+            "visual": "Telescope images held still, with thin white labels that fade in \
+                       one at a time. Close crops on a single galaxy.",
+            "pacing": "Long holds of ten to twelve seconds; a quicker run of cuts at the \
+                       reveal near the end.",
+            "script": "Starts from what the eye sees, then zooms out step by step to the \
+                       scale of the whole field.",
+            "music": "A low drone that swells at each step out.",
+            "narration": "Measured and warm, with short sentences and long pauses.",
+            "themes": "How big the universe is, told through one picture.",
+            "subject": "What one small patch of sky holds",
+            "names": [],
+            "moments": [
+                {"second": 20, "shows": "The first label fades in over a single galaxy"},
+                {"second": 410, "shows": "A run of quick cuts as the full field is shown"},
+            ],
+            "music_share_percent": 90,
+            "shots_per_minute": 5.5,
+            "average_shot_seconds": 11,
+        })
+        .to_string(),
+        watched.excerpt,
+    )
+    .map_err(|error| anyhow!("the linked video's analysis: {error}"))?;
+    watched.take_analysis(Analysed {
+        at: now,
+        model: "gemini-3.8-flash".into(),
+        analysis,
+    });
+    ReferenceVideoRepository::save_reference_video(db, &watched)?;
+    let mut private = link("kR3vN8wT1yE", "", 0)?;
+    private.failure = Some(JobFailureKind::UnexpectedAnswer.code().into());
+    private.failure_reason =
+        Some("Request contains an invalid argument: the YouTube video is private.".into());
+    ReferenceVideoRepository::save_reference_video(db, &private)?;
     Ok(())
 }
 

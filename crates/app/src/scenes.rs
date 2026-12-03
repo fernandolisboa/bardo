@@ -3266,6 +3266,9 @@ pub(crate) mod tests {
         pub(crate) researcher: Arc<crate::product_sheets::testing::FakeResearcher>,
         /// The analysis model of reference videos.
         pub(crate) analyst: Arc<crate::style_learning::testing::FakeAnalyst>,
+        /// Reads reference videos in place of `analyst` when set: a real
+        /// adapter over a test transport.
+        pub(crate) other_analyst: Option<Arc<dyn bardo_domain::VideoAnalyst>>,
         pub(crate) images: Arc<FakeImages>,
         /// The video's music.
         pub(crate) music: Arc<crate::testing::FakeMusic>,
@@ -3324,6 +3327,7 @@ pub(crate) mod tests {
                 text: Arc::default(),
                 researcher: Arc::default(),
                 analyst: Arc::default(),
+                other_analyst: None,
                 images: Arc::default(),
                 music: Arc::default(),
                 clips: Arc::default(),
@@ -3470,7 +3474,10 @@ pub(crate) mod tests {
                 video_stats: Arc::clone(&self.stats) as _,
                 text: Arc::clone(&self.text) as _,
                 researcher: Arc::clone(&self.researcher) as _,
-                analyst: Arc::clone(&self.analyst) as _,
+                analyst: self
+                    .other_analyst
+                    .clone()
+                    .unwrap_or_else(|| Arc::clone(&self.analyst) as _),
                 decisions: vec![Arc::clone(&self.decisions) as _],
                 voices: Arc::new(FakeVoiceLibrary::default()),
                 speech: Arc::clone(&self.speech) as _,

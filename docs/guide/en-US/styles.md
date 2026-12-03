@@ -109,14 +109,14 @@ Nothing already made changes when you change a style's text, a channel's default
 <a id="reference-videos"></a>
 ## Reference videos
 
-A learned style can be learned from videos. Under the actions, **Reference videos** lists the videos a style of yours is learned from, at most 8. A new style can be learned in one step: on **New learned style**, give it a name, choose its files under **Reference videos** and press **Create and learn**. A **reference video** is a video file on this computer that is yours or that you may use this way. Bardo analyses an **excerpt** of it and keeps what was written about it: descriptions, measures and moments. It never keeps the video, its sound or a transcript.
+A learned style can be learned from videos. Under the actions, **Reference videos** lists the videos a style of yours is learned from, at most 8. A new style can be learned in one step: on **New learned style**, give it a name, add its videos under **Reference videos** and press **Create and learn**. A **reference video** is a video file on this computer that is yours or that you may use this way, or a [link to a public YouTube video](#youtube-links). Bardo analyses an **excerpt** of it and keeps what was written about it: descriptions, measures and moments. It never keeps the video, its sound or a transcript.
 
 **Add reference videos** asks for:
 
-- one or more **files**, chosen together; **Leave out** takes one off the list;
-- a **label**, if you want one, to tell the videos apart. Bardo never fills it from the file's name and never sends it in a prompt; without one the video is called by its number;
+- one or more **files**, chosen together, and **YouTube links**, one at a time with **Add link**; **Leave out** takes one off the list;
+- a **label**, if you want one, to tell the videos apart. Bardo never fills it from the file's name or the address and never sends it in a prompt; without one the video is called by its number;
 - where the **excerpt starts**, as minutes and seconds (`1:30`). Bardo analyses from there for at most the [analysis limit](api-keys.md#analysis-limit), 10 minutes unless you changed it, and says which part that is;
-- your **confirmation**, once for all of them, that the videos are yours or that you may use them this way. Nothing is analysed without it.
+- for files, your **confirmation**, once for all of them, that the videos are yours or that you may use them this way. No file is analysed without it.
 
 Before you start, the form shows the most the run can cost: every analysis and the writing of the style. That price is a ceiling: what is recorded in [Costs](costs.md#style-analysis) is never more. A run that would take Gemini or Claude past its budget asks first, once. It needs a Gemini key for the analyses and a Claude key for the writing ([API keys](api-keys.md)).
 
@@ -128,12 +128,24 @@ While a style is being learned, its reference videos cannot be added, relabelled
 
 A linked copy holds no reference videos and learns nothing further; **Unlink** it to make it the project's own.
 
+<a id="youtube-links"></a>
+### YouTube links
+
+Under **YouTube link**, paste the address of a public YouTube video and press **Add link**. Bardo reads YouTube addresses only, in three forms: `youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/shorts/…`. It checks the address's site as a whole, so an address that only looks like YouTube's is refused with *Bardo reads YouTube addresses only*. Bardo keeps the video's id alone and shows and sends the address rebuilt from it in one form; the text you pasted is not kept, and adding the same video twice says so.
+
+A link is watched by Google's Gemini API itself: the **Style learning** job sends the address with the excerpt you chose, in one request to Gemini, and nothing else. Bardo does not open, download or keep the video, takes no stills, sound or transcript from it and asks YouTube nothing about it. A link needs no confirmation, and its address is always one you typed or pasted: no screen of Bardo fills one in from research, rankings or metrics. See the [privacy policy](privacy.md#shared).
+
+Bardo does not know how long the video is, so the excerpt is planned for the whole [analysis limit](api-keys.md#analysis-limit) from where it starts, and the price shown is that ceiling; if the video ends sooner, Gemini stops at its end and what Gemini reports is what [Costs](costs.md#style-analysis) records, never more than the price shown. Reading YouTube videos is a preview feature of Gemini, free of charge while it lasts; Bardo prices it at the usual rate all the same, so the price stays a ceiling when that changes.
+
+Only public videos can be read. A private or unlisted video fails, and the reference video shows Google's reason as Google gave it.
+
 <a id="analysis"></a>
 ## What an analysis holds
 
 **Details** on a reference video opens its label, **Remove** and what was kept:
 
 - **Measures**, taken from the file itself by Bardo and not by the model: shots per minute, the average and the median shot, and how loud the sound is in LUFS. The share of the excerpt that has music is the model's estimate, and says so.
+- For a YouTube link, **Estimates** in place of measures: Bardo measures nothing of the video, so shots per minute and the average shot are the analysis model's estimates, and say so; there is no loudness.
 - The **analysis**: the video's subject and what it taught about each of the six sections, in the language Bardo was in when it ran. A section the video taught nothing about says so.
 - **Moments**: times in the video worth looking at again, each with a line on what it shows.
 - **Names it met**, listed only so they can be kept out of a style's text.

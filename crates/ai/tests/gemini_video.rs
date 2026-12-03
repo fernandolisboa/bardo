@@ -15,7 +15,7 @@ use bardo_ai::gemini_video::{
 use bardo_ai::http::{Method, TransportError};
 use bardo_domain::{
     AnalysisRequest, AnalysisSource, ApiKey, Excerpt, Metered, Provider, ProviderFailureKind,
-    StagedSource, Staging, Stop, VideoAnalyst, VideoFile,
+    StagedSource, Staging, Stop, VideoAnalyst, VideoFile, YouTubeVideo,
 };
 use common::{Scripted, fixture, recording_sleeper};
 
@@ -355,15 +355,102 @@ fn waits_until_the_file_is_read_then_asks_for_the_excerpt_in_the_schema() {
     assert_eq!(config["thinkingConfig"]["thinkingLevel"], "low");
 }
 
-#[test]
-fn an_address_is_refused_before_anything_is_sent() {
-    let adapter = analyst(&[]);
-    let request = AnalysisRequest {
-        source: AnalysisSource::Address("https://www.youtube.com/watch?v=abc".into()),
+fn youtube_request() -> AnalysisRequest {
+    AnalysisRequest {
+        source: AnalysisSource::Address(
+            YouTubeVideo::parse("https://youtu.be/dQw4w9WgXcQ?si=shared").unwrap(),
+        ),
+        excerpt: Excerpt {
+            start: Duration::from_secs(45),
+            length: Duration::from_secs(600),
+        },
         ..request()
+    }
+}
+
+#[test]
+fn a_youtube_video_is_read_from_its_address_in_one_request_to_gemini() {
+    let adapter = analyst(&["analyse-youtube"]);
+
+    let answer = adapter.analyse(&key(), &youtube_request()).unwrap();
+
+    assert_eq!(
+        answer.text,
+        r#"{"structure":"A cold open on the result, then the steps that led to it.","music_share":65}"#
+    );
+    assert_eq!(
+        answer.usage,
+        Metered {
+            input_tokens: 58_840,
+            output_tokens: 1_310 + 512,
+            ..Metered::default()
+        }
+    );
+    // One request, to the Gemini API: nothing waits for a file, and
+    // nothing goes to YouTube.
+    let sent = adapter.transport().sent();
+    let [call] = &sent[..] else {
+        panic!("one request: {sent:?}");
     };
-    let failure = adapter.analyse(&key(), &request).unwrap_err();
+    assert_eq!(call.method, Method::Post);
+    assert_eq!(
+        call.url,
+        format!("{MODELS_URL}/{ANALYSIS_MODEL}:generateContent")
+    );
+    assert!(
+        call.url
+            .starts_with("https://generativelanguage.googleapis.com/")
+    );
+    assert_eq!(call.header("x-goog-api-key"), Some(KEY));
+    let video = &call.body["contents"][0]["parts"][0];
+    // The address rebuilt from the video's id, never the text as typed.
+    assert_eq!(
+        video["fileData"],
+        serde_json::json!({ "fileUri": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" })
+    );
+    assert!(!call.body.to_string().contains("youtu.be"));
+    assert!(!call.body.to_string().contains("shared"));
+    // Gemini cuts the excerpt at the video's end.
+    assert_eq!(video["videoMetadata"]["startOffset"], "45s");
+    assert_eq!(video["videoMetadata"]["endOffset"], "645s");
+    assert_eq!(
+        call.body["generationConfig"]["responseJsonSchema"],
+        serde_json::from_str::<serde_json::Value>(SCHEMA).unwrap()
+    );
+}
+
+#[test]
+fn a_youtube_video_is_estimated_at_the_token_rate_for_the_whole_excerpt() {
+    let adapter = analyst(&[]);
+    let ceiling = adapter.ceiling(&youtube_request());
+    // Free while the feature is a preview, and estimated all the same.
+    assert!(ceiling.input_tokens >= 600 * VIDEO_TOKENS_PER_SECOND);
+    // `analyse-youtube.http` is the answer to this request.
+    assert!(ceiling.input_tokens >= 58_840);
+    assert!(ceiling.output_tokens >= 1_310 + 512);
+}
+
+#[test]
+fn a_youtube_video_gemini_cannot_read_fails_in_the_providers_words() {
+    let adapter = analyst(&["analyse-youtube-private"]);
+    let failure = adapter.analyse(&key(), &youtube_request()).unwrap_err();
     assert_eq!(failure.kind, ProviderFailureKind::Unexpected);
+    assert_eq!(
+        failure.detail,
+        "Request contains an invalid argument: the YouTube video is private or unavailable."
+    );
+    assert_eq!(failure.billed, None);
+    assert_eq!(adapter.transport().sent().len(), 1);
+}
+
+#[test]
+fn a_youtube_analysis_asked_to_stop_before_it_leaves_sends_nothing() {
+    let adapter = analyst(&["analyse-youtube"]);
+    let stop = Stop::when(|| true);
+    let failure = adapter
+        .analyse_until(&key(), &youtube_request(), &stop)
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::Unreachable);
     assert!(adapter.transport().sent().is_empty());
 }
 

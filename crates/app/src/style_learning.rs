@@ -1,6 +1,6 @@
-//! Learning a style from its reference videos (#384, #385,
-//! `docs/spec/learned-styles.md`, ADR-0052): video files are analysed,
-//! then the style is written from every analysis it holds.
+//! Learning a style from its reference videos (#384, #385, #386,
+//! `docs/spec/learned-styles.md`, ADR-0052): video files and YouTube links
+//! are analysed, then the style is written from every analysis it holds.
 //!
 //! A **style learning job** analyses the reference videos of its run one
 //! after another. For each, the media sidecar makes an **analysis copy**
@@ -13,6 +13,12 @@
 //! through when it starts and after every learning job
 //! ([`sweep_provider_files`]). The analysis copy lives in a folder of its
 //! own that goes when the job leaves it, however it ends.
+//!
+//! A YouTube link is read by the analysis model from its address: the one
+//! request is the analysis, with the address rebuilt from the video's id.
+//! Bardo requests nothing of the video, writes nothing of it to disk and
+//! measures nothing; the analysis model's estimates stand in for the
+//! measures.
 //!
 //! Once the run's analyses are in, one text call reads every analysis of
 //! the style and writes it ([`writing`]): the answer is kept in the
@@ -34,10 +40,10 @@ use bardo_domain::{
     Analysed, AnalysisLimit, AnalysisRequest, AnalysisSource, ApiKey, CostPurpose, Excerpt, Job,
     JobFailure, JobFailureKind, JobId, JobKind, LearnedStyle, LearnedStyleId,
     LearnedStyleRepository, LibraryItem, MAX_REFERENCE_VIDEOS, ProfileId, Progress, ProjectId,
-    ProviderFailure, ProviderFailureKind, ProviderFile, ProviderFileRepository, ReferenceVideo,
-    ReferenceVideoDraft, ReferenceVideoError, ReferenceVideoId, ReferenceVideoRepository,
-    RepositoryError, SecretStore, StagedSource, Staging, Stop, TextGenerator, UiLanguage,
-    VideoAnalysis, VideoAnalyst, VideoFile, VideoMeasures, WrittenStyle,
+    ProviderFailure, ProviderFailureKind, ProviderFile, ProviderFileRepository, ReferenceInput,
+    ReferenceVideo, ReferenceVideoDraft, ReferenceVideoError, ReferenceVideoId,
+    ReferenceVideoRepository, RepositoryError, SecretStore, StagedSource, Staging, Stop,
+    TextGenerator, UiLanguage, VideoAnalysis, VideoAnalyst, VideoFile, VideoMeasures, WrittenStyle,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::{MediaError, Monitor};
@@ -90,6 +96,8 @@ how it closes.
 - `moments`: up to 12 times that show the video's style well, each with `second`, counted from \
 the start of what you were given, and a line on what it shows.
 - `music_share_percent`: your estimate, from 0 to 100, of how much of the video has music.
+- `shots_per_minute`: your estimate of how many shots the video shows per minute.
+- `average_shot_seconds`: your estimate of how long a shot holds on average, in seconds.
 - Leave a field empty when the video teaches nothing about it.";
 
 /// The instructions of an analysis written in `language`.
@@ -100,19 +108,17 @@ fn instructions(language: UiLanguage) -> String {
     )
 }
 
-/// The analysis of `length` of a staged copy. The copy holds the excerpt
-/// alone, so it is read from its own start.
+/// The analysis of `excerpt` of `source`. A staged copy holds the
+/// excerpt alone, so it is read from its own start; a YouTube video is
+/// read from the excerpt's start in the video.
 fn analysis_request(
-    staged: StagedSource,
-    length: Duration,
+    source: AnalysisSource,
+    excerpt: Excerpt,
     language: UiLanguage,
 ) -> AnalysisRequest {
     AnalysisRequest {
-        source: AnalysisSource::Staged(staged),
-        excerpt: Excerpt {
-            start: Duration::ZERO,
-            length,
-        },
+        source,
+        excerpt,
         instructions: instructions(language),
         schema: VideoAnalysis::schema(),
         answer_tokens: ANALYSIS_ANSWER_TOKENS,
@@ -126,11 +132,17 @@ fn analysis_call(
     length: Duration,
     language: UiLanguage,
 ) -> PlannedCall {
+    // A copy and a link are asked for in the same words, so one request
+    // stands for both.
     let nothing_staged = StagedSource {
         name: String::new(),
         mime: COPY_MIME.to_owned(),
     };
-    let request = analysis_request(nothing_staged, length, language);
+    let excerpt = Excerpt {
+        start: Duration::ZERO,
+        length,
+    };
+    let request = analysis_request(AnalysisSource::Staged(nothing_staged), excerpt, language);
     PlannedCall::new(analyst.provider(), CostPurpose::StyleAnalysis, 1)
         .with_model(ANALYSIS_MODEL)
         .with_limit(analyst.ceiling(&request))
@@ -205,6 +217,7 @@ impl LearningError {
                 Text::ReferenceVideoStartsPastEnd
             }
             LearningError::Video(ReferenceVideoError::NoFile) => Text::ReferenceVideoNotAVideo,
+            LearningError::Video(ReferenceVideoError::NotYouTube) => Text::ReferenceVideoNotYouTube,
             LearningError::MissingKey => Text::ReferenceVideoMissingKey,
             LearningError::MissingWritingKey => Text::StyleWritingMissingKey,
             LearningError::Style(error) => error.message(),
@@ -427,6 +440,10 @@ pub(crate) fn remove_left_copies(now: SystemTime) {
     }
 }
 
+/// How a failed analysis call's detail starts: what follows is the
+/// provider's own words.
+const GEMINI_SAYS: &str = "Gemini: ";
+
 /// A failed call as the job reports it. A call that failed after it was
 /// billed is not one the queue makes again by itself.
 fn call_failed(failure: &ProviderFailure) -> JobFailure {
@@ -434,7 +451,7 @@ fn call_failed(failure: &ProviderFailure) -> JobFailure {
     if failure.billed.is_some() && kind.is_transient() {
         kind = JobFailureKind::RequestFailed;
     }
-    JobFailure::new(kind, format!("Gemini: {}", failure.detail))
+    JobFailure::new(kind, format!("{GEMINI_SAYS}{}", failure.detail))
 }
 
 /// How the analysis of one reference video ended short of an analysis.
@@ -535,7 +552,7 @@ impl JobHandler for StyleLearningHandler {
                     break;
                 }
                 Err(NotLearned::Failed(failure)) => {
-                    self.mark_failed(video_id, failure.kind);
+                    self.mark_failed(video_id, &failure);
                     failures.push(failure);
                 }
             }
@@ -607,15 +624,22 @@ impl StyleLearningHandler {
             .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no gemini key is saved"))
     }
 
-    /// Notes on the reference video why its analysis failed. The job's
-    /// own failure says it too, so a note that cannot be kept fails
-    /// nothing.
-    fn mark_failed(&self, id: ReferenceVideoId, kind: JobFailureKind) {
+    /// Notes on the reference video why its analysis failed: the kind,
+    /// and for a link the provider's own words (a private video), shown as
+    /// they are. A file's failure keeps no words, which could name where
+    /// it is. The job's own failure says it too, so a note that cannot be
+    /// kept fails nothing.
+    fn mark_failed(&self, id: ReferenceVideoId, failure: &JobFailure) {
         let marked = self.videos.reference_video(id).and_then(|video| {
             let Some(mut video) = video.filter(|video| !video.is_analysed()) else {
                 return Ok(());
             };
-            video.failure = Some(kind.code().to_owned());
+            video.failure = Some(failure.kind.code().to_owned());
+            video.failure_reason = video
+                .is_link()
+                .then(|| failure.detail.strip_prefix(GEMINI_SAYS))
+                .flatten()
+                .map(str::to_owned);
             self.videos.save_reference_video(&video)
         });
         if let Err(error) = marked {
@@ -878,6 +902,26 @@ impl StyleLearningHandler {
         if let Some(answer) = &point.answer {
             return Ok(self.keep(&mut video, answer)?);
         }
+        // A link is read by the analysis model from its address: nothing
+        // is copied, measured, staged or written to disk.
+        if let Some(link) = video.link.clone() {
+            let excerpt = video.excerpt;
+            let learned = self.analyse(
+                run,
+                &mut video,
+                AnalysisSource::Address(link),
+                excerpt,
+                &key,
+                &point_key,
+                saved,
+                cx,
+            );
+            let progress = Progress::of(run.done as u64 + 1, run.total as u64);
+            if let Err(error) = cx.save_checkpoint(to_json(saved), progress) {
+                tracing::warn!(%error, "could not keep where a style learning is");
+            }
+            return learned;
+        }
         let source = video.source.clone().ok_or_else(|| {
             JobFailure::new(
                 JobFailureKind::Files,
@@ -955,7 +999,20 @@ impl StyleLearningHandler {
         // checkpoint and on the list before the analysis is asked for,
         // and no sweep touches it while this job uses it.
         self.in_use.lock().unwrap().insert(staged.name.clone());
-        let learned = self.analyse(run, &mut video, &staged, &key, &point_key, saved, cx);
+        let copy_excerpt = Excerpt {
+            start: Duration::ZERO,
+            length: excerpt.length,
+        };
+        let learned = self.analyse(
+            run,
+            &mut video,
+            AnalysisSource::Staged(staged.clone()),
+            copy_excerpt,
+            &key,
+            &point_key,
+            saved,
+            cx,
+        );
         // Removed by a call of its own, however the analysis ended.
         if self.remove_staged(&key, &staged)
             && let Some(point) = saved.videos.get_mut(&point_key)
@@ -970,14 +1027,16 @@ impl StyleLearningHandler {
         learned
     }
 
-    /// Lists the staged copy, asks for its analysis and keeps the answer:
-    /// in the checkpoint first, then on the reference video.
+    /// Asks for the analysis of `excerpt` of `source` and keeps the
+    /// answer: in the checkpoint first, then on the reference video. A
+    /// staged copy is listed for removal before the analysis is asked for.
     #[allow(clippy::too_many_arguments)]
     fn analyse(
         &self,
         run: &Run<'_>,
         video: &mut ReferenceVideo,
-        staged: &StagedSource,
+        source: AnalysisSource,
+        excerpt: Excerpt,
         key: &ApiKey,
         point_key: &str,
         saved: &mut Checkpoint,
@@ -988,28 +1047,29 @@ impl StyleLearningHandler {
                 (((run.done as f32 + within) / run.total.max(1) as f32) * 1000.0) as u16,
             )
         };
-        saved.videos.entry(point_key.to_owned()).or_default().staged = Some(SavedStaged {
-            name: staged.name.clone(),
-            mime: staged.mime.clone(),
-        });
-        cx.save_checkpoint(to_json(saved), progress(0.6))
-            .map_err(unexpected)?;
-        self.provider_files
-            .add_provider_file(&ProviderFile {
-                staged: staged.clone(),
-                owner: self.owner,
-                provider: self.analyst.provider(),
-                owner_project: run.style.owner_project,
-                staged_at: SystemTime::now(),
-            })
-            .map_err(unexpected)?;
+        if let AnalysisSource::Staged(staged) = &source {
+            saved.videos.entry(point_key.to_owned()).or_default().staged = Some(SavedStaged {
+                name: staged.name.clone(),
+                mime: staged.mime.clone(),
+            });
+            cx.save_checkpoint(to_json(saved), progress(0.6))
+                .map_err(unexpected)?;
+            self.provider_files
+                .add_provider_file(&ProviderFile {
+                    staged: staged.clone(),
+                    owner: self.owner,
+                    provider: self.analyst.provider(),
+                    owner_project: run.style.owner_project,
+                    staged_at: SystemTime::now(),
+                })
+                .map_err(unexpected)?;
+        }
         if cx.should_stop() {
             return Err(NotLearned::Stopped);
         }
 
-        let length = video.excerpt.length;
-        let request = analysis_request(staged.clone(), length, run.language);
-        let call = analysis_call(&*self.analyst, length, run.language);
+        let request = analysis_request(source, excerpt, run.language);
+        let call = analysis_call(&*self.analyst, excerpt.length, run.language);
         // Noted on the job while it is out: an analysis cut short by
         // Bardo closing is counted once and not sent again (ADR-0030).
         let paying = self.costs.paying(cx.id(), &call, None, None)?;
@@ -1240,6 +1300,16 @@ impl Bardo {
         self.video_length(path)
     }
 
+    /// The excerpt of a YouTube link that a start typed as `start` would
+    /// analyse: the whole analysis limit, since the video's length is not
+    /// known; the provider cuts it at the video's end.
+    pub fn link_excerpt(&self, start: Duration) -> Excerpt {
+        Excerpt {
+            start,
+            length: self.profile.analysis_limit.duration(),
+        }
+    }
+
     /// The excerpt of a video `length` long that a start typed as `start`
     /// would analyse, at the analysis limit.
     pub fn excerpt_of(&self, length: Duration, start: Duration) -> Result<Excerpt, LearningError> {
@@ -1428,30 +1498,31 @@ impl Bardo {
         self.add_reference_videos(style, std::slice::from_ref(draft), consent)
     }
 
-    /// The reference videos `drafts` would be for `style`, each file read
-    /// for its length and its excerpt cut at the analysis limit. Refused
-    /// without the user's confirmation, which comes before anything reads
-    /// a file.
+    /// The reference videos `drafts` would be for `style`: each file read
+    /// for its length and its excerpt cut at the analysis limit, each link
+    /// read for the whole limit from its start. Refused without the user's
+    /// confirmation for a file, which comes before anything reads one.
     fn reference_videos_of(
         &self,
         style: LearnedStyleId,
         drafts: &[ReferenceVideoDraft],
     ) -> Result<Vec<ReferenceVideo>, LearningError> {
-        if drafts.iter().any(|draft| !draft.confirmed) {
+        if drafts
+            .iter()
+            .any(|draft| draft.needs_confirmation() && !draft.confirmed)
+        {
             return Err(ReferenceVideoError::NotConfirmed.into());
         }
         let now = SystemTime::now();
+        let limit = self.profile.analysis_limit;
         drafts
             .iter()
-            .map(|draft| {
-                let length = self.video_length(&draft.path)?;
-                Ok(ReferenceVideo::from_file(
-                    style,
-                    draft,
-                    length,
-                    self.profile.analysis_limit,
-                    now,
-                )?)
+            .map(|draft| match &draft.input {
+                ReferenceInput::File(path) => {
+                    let length = self.video_length(path)?;
+                    Ok(ReferenceVideo::from_file(style, draft, length, limit, now)?)
+                }
+                ReferenceInput::Link(_) => Ok(ReferenceVideo::from_link(style, draft, limit, now)?),
             })
             .collect()
     }
@@ -1677,8 +1748,8 @@ pub(crate) mod testing {
     use std::time::Duration;
 
     use bardo_domain::{
-        AnalysisAnswer, AnalysisRequest, AnalysisSource, ApiKey, Metered, Provider,
-        ProviderFailure, ProviderFailureKind, StagedSource, Staging, Stop, VideoAnalyst, VideoFile,
+        AnalysisAnswer, AnalysisRequest, ApiKey, Metered, Provider, ProviderFailure,
+        ProviderFailureKind, StagedSource, Staging, Stop, VideoAnalyst, VideoFile,
     };
 
     /// Stages what it is given under a new name, answers each analysis
@@ -1805,10 +1876,6 @@ pub(crate) mod testing {
             if stop.asked() {
                 return Err(given_up());
             }
-            assert!(
-                matches!(request.source, AnalysisSource::Staged(_)),
-                "only a staged file is analysed"
-            );
             self.keys.lock().unwrap().push(key.expose().to_owned());
             self.requests.lock().unwrap().push(request.clone());
             let deaf = *self.deaf.lock().unwrap();

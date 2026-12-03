@@ -1069,7 +1069,7 @@ pub const STYLES: Tour = {
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Styles,
-        version: 3,
+        version: 4,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "parts", control(Control::StylesParts)).learn(PAGE, "parts"),

@@ -5888,15 +5888,15 @@ holds_listed_name = "Take out “{name}”: the reference videos met this name, 
 [styles.reference]
 title = "Reference videos"
 hint = "The videos this style is learned from. Bardo analyses an excerpt of each one and keeps what was written about it: descriptions, measures and moments. It never keeps the video, its sound or a transcript."
-empty = "No reference videos yet. Add a video file of yours to have it analysed."
+empty = "No reference videos yet. Add a video file of yours or a YouTube link to have it analysed."
 linked = "A linked copy holds no reference videos and learns nothing further. Unlink it to make it this project's own."
 full = "A style holds at most 8 reference videos. Remove one to add another."
 add = "Add reference videos"
-add_hint = "Video files on this computer that are yours or that you may use this way. Bardo copies each excerpt small, has it analysed and keeps only what was written about it, then writes the style from every analysis as text for you to review."
+add_hint = "Video files on this computer that are yours or that you may use this way, or links to public YouTube videos. Bardo copies a file's excerpt small and has it analysed; a link is watched by Google's Gemini API from its address. Bardo keeps only what was written about each video, then writes the style from every analysis as text for you to review."
 choose_file = "Choose video file"
 no_file = "No file chosen"
 label = "Label"
-label_hint = "Yours, to tell the videos apart. Bardo never fills it from the file's name and never sends it in a prompt."
+label_hint = "Yours, to tell the videos apart. Bardo never fills it from the file's name or the address and never sends it in a prompt."
 start = "Excerpt starts at"
 start_hint = "Minutes and seconds, like 1:30. Bardo analyses from there for at most {minutes} minutes, the analysis limit set in Settings."
 plan = "Bardo will analyse {from} to {to} of a video {length} long."
@@ -5939,9 +5939,19 @@ choose_files = "Choose video files"
 leave_out = "Leave out"
 confirm_many = "These videos are mine, or I may use them this way."
 run_cost = "Analysing them and writing the style cost at most {amount}."
-new_hint = "Learn this style from video files: choose one or more, give the style a name above, then press Create and learn. Or write it by hand and press Create style."
+new_hint = "Learn this style from video files or YouTube links: add one or more, give the style a name above, then press Create and learn. Or write it by hand and press Create style."
 create_and_learn = "Create and learn"
 learning_started = "Style created. Bardo analyses its videos and writes it in Jobs; the text then waits here for your review."
+link = "YouTube link"
+link_hint = "The address of a public YouTube video. Google's Gemini API watches it from there; Bardo itself does not open, download or keep the video."
+add_link = "Add link"
+link_plan = "Bardo will ask for {from} to {to} of this video, or up to its end if it ends sooner."
+link_sent = "A YouTube address is sent to Google's Gemini API, which watches the video itself. Only public videos can be read: a private or unlisted one fails with Google's reason."
+link_excerpt = "{address} · excerpt {from} to {to} at most"
+estimates_title = "Estimates"
+estimates_hint = "Bardo measures nothing of a YouTube video: these numbers are the analysis model's estimates from watching it."
+estimated_shots = "About {rate} shots per minute · average shot about {average} s (the model's estimates)"
+failure_reason = "Google said: {reason}"
 
 [styles.reference.state]
 analysing = "Being analysed"
@@ -5962,6 +5972,8 @@ missing_key = "The analysis uses Google's Gemini API. Save a Gemini key under Se
 nothing_to_analyse = "Every reference video of this style is analysed."
 not_saved = "Could not save the reference video."
 missing_writing_key = "Bardo writes the style with Claude. Save a Claude key under Settings first."
+not_youtube = "Bardo reads YouTube addresses only."
+link_twice = "This YouTube video is already on the list."
 
 [styles.section]
 visual = "Visual"
@@ -6050,7 +6062,7 @@ body = "Saving checks every field for names of studios, franchises, brands and a
 
 [tour.styles.reference]
 title = "Reference videos"
-body = "A learned style can be learned from videos. Choose one or more video files of yours, say where each excerpt starts and confirm you may use them this way: Bardo has the excerpts analysed, keeps what was written about them, never the videos, and writes the style from them as pending text. The price shown before you start is the most it can cost."
+body = "A learned style can be learned from videos: video files of yours, confirmed as yours to use, or links to public YouTube videos, which Google's Gemini API watches from their address. Say where each excerpt starts: Bardo has the excerpts analysed, keeps what was written about them, never the videos, and writes the style from them as pending text. The price shown before you start is the most it can cost."
 
 [tour.styles.sharing]
 title = "Share with other projects"

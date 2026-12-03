@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     CopyKind, CostPurpose, CostRepository, JobFailureKind, JobState, LearnedStyle,
     LearnedStyleDraft, LibraryItem, Metered, Money, ProjectColor, ProjectDraft, ProjectId,
-    Provider, ProviderFile, StagedSource, StyleSection,
+    Provider, ProviderFile, StagedSource, StyleSection, YouTubeVideo,
 };
 use bardo_media::ffmpeg::{AudioStream, MediaInfo, VideoStream};
 
@@ -77,7 +77,7 @@ impl Videos {
 
 fn draft(path: &Path) -> ReferenceVideoDraft {
     ReferenceVideoDraft {
-        path: path.to_owned(),
+        input: ReferenceInput::File(path.to_owned()),
         label: String::new(),
         start: Duration::ZERO,
         confirmed: true,
@@ -251,6 +251,7 @@ fn a_file_is_not_analysed_before_the_user_confirmed() {
     let before = SystemTime::now();
     done(&app, add(&app, style.id, &path));
     let confirmed_at = videos(&app, style.id)[0].video.confirmed_at;
+    let confirmed_at = confirmed_at.unwrap();
     assert!(confirmed_at >= before - secs(1) && confirmed_at <= SystemTime::now());
 }
 
@@ -388,11 +389,14 @@ fn the_estimate_shown_is_never_less_than_what_the_call_is_recorded_at() {
             .plan_reference_video(style.id, &path, Duration::ZERO)
             .unwrap();
         let ceiling = h.analyst.ceiling(&analysis_request(
-            StagedSource {
+            AnalysisSource::Staged(StagedSource {
                 name: String::new(),
                 mime: COPY_MIME.into(),
+            }),
+            Excerpt {
+                start: Duration::ZERO,
+                length: secs(40),
             },
-            secs(40),
             UiLanguage::EnUs,
         ));
         match case {
@@ -1464,4 +1468,371 @@ fn a_run_writes_only_when_one_of_its_videos_is_analysed_and_again_when_more_are(
     let all = writings(&h);
     assert_eq!(all.len(), 3);
     assert!(all[2].prompt.contains("<reference_video number=\"3\">"));
+}
+
+// YouTube links (#386).
+
+fn youtube(typed: &str) -> YouTubeVideo {
+    YouTubeVideo::parse(typed).unwrap()
+}
+
+fn link_draft(typed: &str) -> ReferenceVideoDraft {
+    ReferenceVideoDraft {
+        input: ReferenceInput::Link(youtube(typed)),
+        label: String::new(),
+        start: Duration::ZERO,
+        confirmed: false,
+    }
+}
+
+/// The usual answer with the model's estimates of how fast it cuts.
+fn answer_with_estimates() -> serde_json::Value {
+    let mut answer = FakeAnalyst::usual_answer();
+    answer["shots_per_minute"] = serde_json::json!(12.5);
+    answer["average_shot_seconds"] = serde_json::json!(4.8);
+    answer
+}
+
+#[test]
+fn a_youtube_link_is_read_from_its_address_and_nothing_of_it_is_written_or_staged() {
+    let h = Harness::new();
+    let app = h.start();
+    let style = style(&app);
+    h.analyst.answer(answer_with_estimates());
+
+    let job = app
+        .add_reference_video(
+            style.id,
+            &ReferenceVideoDraft {
+                label: "The one about clips".into(),
+                start: secs(90),
+                ..link_draft("https://youtu.be/dQw4w9WgXcQ?si=shared")
+            },
+            BudgetConsent::Ask,
+        )
+        .unwrap();
+    done(&app, job);
+
+    let [shown] = &videos(&app, style.id)[..] else {
+        panic!("one reference video");
+    };
+    assert_eq!(shown.state, ReferenceVideoState::Analysed);
+    let video = &shown.video;
+    // The video's id is kept, never the address as typed.
+    assert_eq!(video.link, Some(youtube("youtube.com/watch?v=dQw4w9WgXcQ")));
+    assert_eq!((video.file_name.as_str(), video.length), ("", secs(0)));
+    assert_eq!((video.source.clone(), video.confirmed_at), (None, None));
+    // Read for the whole limit from its start; the provider cuts it.
+    let limit = AnalysisLimit::DEFAULT.duration();
+    assert_eq!(
+        video.excerpt,
+        Excerpt {
+            start: secs(90),
+            length: limit
+        }
+    );
+    // No measures: the model's estimates stand in, as estimates.
+    assert_eq!(video.measures, None);
+    let analysis = &video.analysed.as_ref().unwrap().analysis;
+    let estimated = analysis.estimated().unwrap();
+    assert_eq!(estimated.shots_per_minute_tenths, 125);
+    assert_eq!(estimated.average_shot, Duration::from_millis(4_800));
+    // A moment is kept at its time in the video.
+    let moments: Vec<_> = analysis.moments().iter().map(|moment| moment.at).collect();
+    assert_eq!(moments, [secs(95), secs(132)]);
+
+    // One analysis, of the address rebuilt from the id, with the excerpt
+    // as offsets in the video; nothing copied, measured or staged.
+    let [request] = &h.analyst.requests()[..] else {
+        panic!("one analysis");
+    };
+    assert_eq!(
+        request.source,
+        AnalysisSource::Address(youtube("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+    );
+    assert_eq!(
+        request.excerpt,
+        Excerpt {
+            start: secs(90),
+            length: limit
+        }
+    );
+    assert_eq!(request.schema, VideoAnalysis::schema());
+    let sent = format!("{request:?}");
+    assert!(
+        !sent.contains("clips") && !sent.contains("shared"),
+        "{sent}"
+    );
+    assert!(h.media.analysis_copies.lock().unwrap().is_empty());
+    assert!(h.analyst.staged.lock().unwrap().is_empty());
+    assert!(h.analyst.removals().is_empty());
+    assert!(listed(&app).is_empty());
+
+    // Written as pending text from its analysis, with the estimates.
+    let [writing] = &writings(&h)[..] else {
+        panic!("one writing");
+    };
+    assert!(
+        writing
+            .prompt
+            .contains("estimated by the analysis model: 12.5 shots per minute")
+    );
+    assert!(!writing.prompt.contains("dQw4w9WgXcQ"));
+    assert!(!pending(&app, style.id).is_empty());
+
+    // In Costs as a style analysis, never above what was shown.
+    let record = only_cost(&*h.db, app.profile().id, CostPurpose::StyleAnalysis);
+    assert_eq!(record.provider, Provider::Gemini);
+}
+
+#[test]
+fn a_link_asks_for_no_confirmation_and_a_file_beside_it_still_does() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    let file = files.file(&h, "a.mp4", 60);
+    let unconfirmed = ReferenceVideoDraft {
+        confirmed: false,
+        ..draft(&file)
+    };
+    let refused = app.add_reference_videos(
+        style.id,
+        &[
+            link_draft("https://www.youtube.com/shorts/dQw4w9WgXcQ"),
+            unconfirmed,
+        ],
+        BudgetConsent::Ask,
+    );
+    assert!(matches!(
+        refused,
+        Err(LearningError::Video(ReferenceVideoError::NotConfirmed))
+    ));
+    assert!(videos(&app, style.id).is_empty());
+    assert!(h.analyst.requests().is_empty());
+
+    let job = app
+        .add_reference_videos(
+            style.id,
+            &[
+                link_draft("https://www.youtube.com/shorts/dQw4w9WgXcQ"),
+                draft(&file),
+            ],
+            BudgetConsent::Ask,
+        )
+        .unwrap();
+    done(&app, job);
+    let shown = videos(&app, style.id);
+    assert_eq!(shown.len(), 2);
+    assert!(
+        shown
+            .iter()
+            .all(|video| video.state == ReferenceVideoState::Analysed)
+    );
+    assert_eq!(shown[0].video.confirmed_at, None);
+    assert!(shown[1].video.confirmed_at.is_some());
+    // The file alone was copied and staged.
+    assert_eq!(h.media.analysis_copies.lock().unwrap().len(), 1);
+    assert_eq!(h.analyst.staged.lock().unwrap().len(), 1);
+    assert_eq!(copies_are_gone(&h), 1);
+}
+
+#[test]
+fn a_links_estimate_is_the_limits_ceiling_and_never_under_what_is_recorded() {
+    for case in ["usual", "everything", "lost"] {
+        let h = Harness::new();
+        let app = h.start();
+        let style = style(&app);
+        let excerpt = app.link_excerpt(secs(30));
+        assert_eq!(excerpt.length, AnalysisLimit::DEFAULT.duration());
+        let estimate = app
+            .learning_estimate(LearningTarget::Style(style.id), &[excerpt.length])
+            .unwrap();
+        let ceiling = h.analyst.ceiling(&analysis_request(
+            AnalysisSource::Address(youtube("https://youtu.be/dQw4w9WgXcQ")),
+            excerpt,
+            UiLanguage::EnUs,
+        ));
+        // The same ceiling as the placeholder the estimate is made from.
+        let planned = analysis_call(&*h.analyst, excerpt.length, UiLanguage::EnUs);
+        assert_eq!(planned.ceiling, Some(ceiling));
+        match case {
+            "everything" => *h.analyst.usage.lock().unwrap() = Some(ceiling),
+            "lost" => *h.analyst.failure.lock().unwrap() = Some(lost_answer()),
+            _ => {}
+        }
+        let job = app
+            .add_reference_video(
+                style.id,
+                &ReferenceVideoDraft {
+                    start: secs(30),
+                    ..link_draft("https://youtu.be/dQw4w9WgXcQ")
+                },
+                BudgetConsent::Ask,
+            )
+            .unwrap();
+        let job = wait_done(&app, job);
+        assert_eq!(job.state() == JobState::Done, case != "lost", "{case}");
+        let record = only_cost(&*h.db, app.profile().id, CostPurpose::StyleAnalysis);
+        assert!(record.cost.amount() <= estimate.total(), "{case}");
+        assert!(record.usage.input_tokens <= ceiling.input_tokens, "{case}");
+        assert!(
+            record.usage.output_tokens <= ceiling.output_tokens,
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn a_video_gemini_cannot_read_fails_with_its_reason_shown_as_it_is() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    let private = || {
+        ProviderFailure::new(
+            ProviderFailureKind::Unexpected,
+            "Request contains an invalid argument: the YouTube video is private.",
+        )
+    };
+    *h.analyst.failure.lock().unwrap() = Some(private());
+    let failed = wait_done(
+        &app,
+        app.add_reference_video(
+            style.id,
+            &link_draft("https://youtu.be/dQw4w9WgXcQ"),
+            BudgetConsent::Ask,
+        )
+        .unwrap(),
+    );
+    assert_eq!(failed.state(), JobState::Failed);
+    let [shown] = &videos(&app, style.id)[..] else {
+        panic!("one reference video");
+    };
+    assert_eq!(
+        shown.state,
+        ReferenceVideoState::Failed(JobFailureKind::UnexpectedAnswer)
+    );
+    assert_eq!(
+        shown.video.failure_reason.as_deref(),
+        Some("Request contains an invalid argument: the YouTube video is private.")
+    );
+    // Nothing was billed for it.
+    assert!(
+        h.db.recent_costs(app.profile().id, CostPurpose::StyleAnalysis, 10)
+            .unwrap()
+            .is_empty()
+    );
+
+    // A file's failure keeps no words: they could say where it is.
+    let file = files.file(&h, "a.mp4", 60);
+    wait_done(&app, add(&app, style.id, &file));
+    let shown = videos(&app, style.id);
+    assert_eq!(shown[1].video.failure_reason, None);
+    assert!(shown[1].video.failure.is_some());
+
+    // Analysed once the video is public, the reason goes.
+    *h.analyst.failure.lock().unwrap() = None;
+    done(
+        &app,
+        app.analyse_reference_videos(style.id, BudgetConsent::Ask)
+            .unwrap(),
+    );
+    let shown = videos(&app, style.id);
+    assert_eq!(shown[0].video.failure_reason, None);
+    assert_eq!(shown[0].state, ReferenceVideoState::Analysed);
+}
+
+/// Answers every request with an analysis and keeps where each went.
+#[derive(Default)]
+struct Recorder {
+    sent: std::sync::Mutex<Vec<bardo_ai::http::HttpRequest>>,
+}
+
+impl bardo_ai::http::Transport for Recorder {
+    fn send(
+        &self,
+        request: &bardo_ai::http::HttpRequest,
+    ) -> Result<bardo_ai::http::HttpResponse, bardo_ai::http::TransportError> {
+        self.sent.lock().unwrap().push(request.clone());
+        let body = serde_json::json!({
+            "candidates": [{
+                "content": { "parts": [{ "text": answer_with_estimates().to_string() }] },
+                "finishReason": "STOP",
+            }],
+            "usageMetadata": { "promptTokenCount": 60_000, "candidatesTokenCount": 1_500 },
+            "modelVersion": FakeAnalyst::MODEL,
+        });
+        Ok(bardo_ai::http::HttpResponse::new(200, body.to_string()))
+    }
+}
+
+/// The recorder, kept by the test as the adapter uses it.
+struct Shared(Arc<Recorder>);
+
+impl bardo_ai::http::Transport for Shared {
+    fn send(
+        &self,
+        request: &bardo_ai::http::HttpRequest,
+    ) -> Result<bardo_ai::http::HttpResponse, bardo_ai::http::TransportError> {
+        self.0.send(request)
+    }
+}
+
+#[test]
+fn learning_from_a_link_sends_one_request_to_the_gemini_api_and_none_to_youtube() {
+    let recorder = Arc::new(Recorder::default());
+    let mut h = Harness::new();
+    h.other_analyst = Some(Arc::new(bardo_ai::GeminiVideoAnalyst::with_transport(
+        Shared(Arc::clone(&recorder)),
+    )));
+    let app = h.start();
+    let style = style(&app);
+    let before: HashSet<std::ffi::OsString> = std::fs::read_dir(std::env::temp_dir())
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.file_name())
+        .collect();
+
+    let job = app
+        .add_reference_video(
+            style.id,
+            &link_draft("https://m.youtube.com/watch?feature=share&v=dQw4w9WgXcQ"),
+            BudgetConsent::Ask,
+        )
+        .unwrap();
+    done(&app, job);
+    assert_eq!(
+        videos(&app, style.id)[0].state,
+        ReferenceVideoState::Analysed
+    );
+
+    let sent = recorder.sent.lock().unwrap().clone();
+    let [request] = &sent[..] else {
+        panic!(
+            "one request: {:?}",
+            sent.iter().map(|r| &r.url).collect::<Vec<_>>()
+        );
+    };
+    assert_eq!(request.method, bardo_ai::http::Method::Post);
+    assert_eq!(
+        request.url,
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
+    );
+    let body: serde_json::Value = serde_json::from_slice(request.body.as_deref().unwrap()).unwrap();
+    assert_eq!(
+        body["contents"][0]["parts"][0]["fileData"]["fileUri"],
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    );
+    assert!(!body.to_string().contains("m.youtube.com"));
+    // Nothing of the video was written: no analysis copy or its folder.
+    assert!(h.media.analysis_copies.lock().unwrap().is_empty());
+    let after: Vec<std::ffi::OsString> = std::fs::read_dir(std::env::temp_dir())
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.file_name())
+        .filter(|name| !before.contains(name))
+        .filter(|name| name.to_string_lossy().starts_with(COPY_FOLDER_PREFIX))
+        .collect();
+    assert!(after.is_empty(), "{after:?}");
 }
