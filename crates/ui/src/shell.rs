@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{BudgetLevel, ProjectId, TourId, VideoProjectId};
+use bardo_app::bardo_domain::{BudgetLevel, LibraryItem, ProjectId, TourId, VideoProjectId};
 use bardo_app::{
     Bardo, Destination, GuidePlace, GuideRef, ScreenTour, SettingsTab, SetupTarget, SpendSummary,
     Stage, Text, TourMove, TourPlace,
@@ -25,7 +25,7 @@ use crate::guide_screen::{GuideScreen, GuideScreenEvent, OpenGuide, TourThisScre
 use crate::jobs::JobsPanel;
 use crate::kit::Tone;
 use crate::layout;
-use crate::library::LibraryScope;
+use crate::library::{LibraryScope, ShowGlobal};
 use crate::missed::{MissedChanged, MissedPosts};
 use crate::network_accounts::OpenNetworkSettings;
 use crate::overview::{OpenIdeas, OpenLooseVideos, OpenVideo, OverviewScreen};
@@ -293,6 +293,22 @@ impl Shell {
                     this.show_ad_video(event.0, window, cx);
                 },
             ),
+            // Created in the global library from a project entry with no
+            // project open (#411): shown on the Global library's tab.
+            cx.subscribe_in(
+                &products,
+                window,
+                |this, _, event: &ShowGlobal, window, cx| {
+                    this.show_in_library(event.0, window, cx);
+                },
+            ),
+            cx.subscribe_in(
+                &personas,
+                window,
+                |this, _, event: &ShowGlobal, window, cx| {
+                    this.show_in_library(event.0, window, cx);
+                },
+            ),
         ];
         // A screen's "Tour this screen" and its ⓘ's "More in the guide".
         let tour_shell = cx.entity().downgrade();
@@ -513,6 +529,26 @@ impl Shell {
         self.pick(Destination::Videos, window, cx);
         self.projects
             .update(cx, |projects, cx| projects.show_project(video, window, cx));
+    }
+
+    /// A narrator or product on the Global library's tab.
+    fn show_in_library(&mut self, item: LibraryItem, window: &mut Window, cx: &mut Context<Self>) {
+        let tab = match item {
+            LibraryItem::Narrator(_) => LibraryTab::Narrators,
+            LibraryItem::Product(_) => LibraryTab::Products,
+            _ => return,
+        };
+        self.library_tab = tab;
+        self.pick(Destination::Library, window, cx);
+        match item {
+            LibraryItem::Narrator(id) => self
+                .global_personas
+                .update(cx, |personas, cx| personas.show(id, window, cx)),
+            LibraryItem::Product(id) => self
+                .global_products
+                .update(cx, |products, cx| products.show(id, window, cx)),
+            _ => {}
+        }
     }
 
     /// Re-reads the screen the global library's tab shows.

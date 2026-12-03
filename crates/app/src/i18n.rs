@@ -1680,6 +1680,10 @@ pub enum Text {
     /// Placeholders: `{name}`, `{project}`.
     LibraryBrought,
     LibraryNoProject,
+    /// Beside a disabled save on a project entry with no project open.
+    LibrarySaveNeedsProject,
+    /// Saves the form in the global library instead.
+    LibraryCreateGlobal,
     TemplateSourceProject,
     TemplateSourceGlobal,
     TemplateSourceProjectHint,
@@ -5740,6 +5744,8 @@ impl Text {
             Text::SharingGlobalUsedBy => "sharing.global_used_by",
             Text::LibraryBrought => "library.brought",
             Text::LibraryNoProject => "library.no_project",
+            Text::LibrarySaveNeedsProject => "library.save_needs_project",
+            Text::LibraryCreateGlobal => "library.create_global",
             Text::TemplateSourceProject => "templates.source_project",
             Text::TemplateSourceGlobal => "templates.source_global",
             Text::TemplateSourceProjectHint => "templates.source_project_hint",
@@ -9309,6 +9315,8 @@ mod tests {
             Text::SharingGlobalUsedBy,
             Text::LibraryBrought,
             Text::LibraryNoProject,
+            Text::LibrarySaveNeedsProject,
+            Text::LibraryCreateGlobal,
             Text::TemplateSourceProject,
             Text::TemplateSourceGlobal,
             Text::TemplateSourceProjectHint,

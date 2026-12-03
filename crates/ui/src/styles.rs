@@ -16,7 +16,8 @@ use bardo_app::bardo_domain::{
     VisualStyle,
 };
 use bardo_app::{
-    Bardo, Control, Destination, LearnedStyleError, LearnedStyleUse, SharingError, Text, TourAnchor,
+    Bardo, Control, Destination, LearnedStyleError, LearnedStyleUse, SaveBlock, SharingError, Text,
+    TourAnchor,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
@@ -810,7 +811,12 @@ impl StylesScreen {
                 tr(bardo, Text::LearnedStyleNamesHint),
                 guide::refs::STYLES_NAMES,
             ))
-            .children(notice.map(|notice| notice.flex_1().min_w_0()));
+            .children(notice.map(|notice| notice.flex_1().min_w_0()))
+            // A linked copy says why it cannot be saved (#411).
+            .children(
+                SaveBlock::of(false, self.editing.is_some(), linked, false)
+                    .map(|block| library::save_block_note(bardo, block, cx)),
+            );
         let sections = StyleSection::ALL
             .into_iter()
             .zip(&self.sections)

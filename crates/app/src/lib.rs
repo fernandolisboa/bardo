@@ -187,7 +187,7 @@ pub use i18n::{Catalog, Text};
 pub use item_file::ItemFileError;
 pub use jobs::{JobActionError, JobContext, JobGroups, JobHandler, JobSettings, TestJob};
 pub use learned_styles::{LearnedStyleError, LearnedStyleUse};
-pub use library::{LibraryUse, usable_in};
+pub use library::{LibraryUse, SaveBlock, usable_in};
 pub use localization::{
     LocalizationError, MadeVersion, VersionBlock, VersionScenes, VersionSource, VersionTarget,
     VersionsView,

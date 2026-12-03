@@ -3393,7 +3393,7 @@ body = "Stability, similarity, style exaggeration and speed set how ElevenLabs r
 
 [tour.personas.share]
 title = "Save and share"
-body = "Save, duplicate, or export the persona to a file for another computer; Import from file at the top brings one in. A package holds a reference to the voice, never audio or keys. Sharing, just above, lets other projects import it, exports a copy to one of them or makes it global."
+body = "Save, duplicate, or export the persona to a file for another computer; Import from file at the top brings one in. With no project open, Create in the global library saves it there instead. A package holds a reference to the voice, never audio or keys. Sharing, just above, lets other projects import it, exports a copy to one of them or makes it global."
 
 [tour.personas.realistic]
 title = "Realistic voice"
@@ -3432,7 +3432,7 @@ body = "An optional PNG logo for the ad's end card. Like the images, it stays in
 
 [tour.products.actions]
 title = "Save and tidy up"
-body = "Save the brief, duplicate it for a variant, archive a product you no longer advertise, or delete one no project uses. Sharing, below, lets other projects import it, exports a copy to one of them or makes it global."
+body = "Save the brief, duplicate it for a variant, archive a product you no longer advertise, or delete one no project uses. With no project open, Create in the global library saves it there instead. Sharing, below, lets other projects import it, exports a copy to one of them or makes it global."
 
 [tour.products-sheet]
 name = "Products tour, part 2: the sheet"
@@ -5280,6 +5280,8 @@ bring_name = "Name in this project"
 bring_confirm = "Bring it"
 brought = "{name} is now in {project}."
 no_project = "Open a project to see its items. The global library is under Global library."
+save_needs_project = "No project is open: open one in the switcher by the logo to save here, or create it in the global library, which every project can use."
+create_global = "Create in the global library"
 
 [sharing]
 not_found = "This item is no longer there."

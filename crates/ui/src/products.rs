@@ -15,7 +15,9 @@ use bardo_app::bardo_domain::{
     ProductImageKind, ProductKind, ProductLogo, ProductOwnership, ProductPicture, ProjectId,
     Sharing, split_facts,
 };
-use bardo_app::{Bardo, Control, Destination, LibraryUse, ProductError, Text, TourAnchor};
+use bardo_app::{
+    Bardo, Control, Destination, LibraryUse, ProductError, SaveBlock, Text, TourAnchor,
+};
 use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
@@ -31,7 +33,7 @@ use gpui_kit::{
 
 use crate::ad_angles::{AnglesSection, OpenProject};
 use crate::kit::{self, Tone};
-use crate::library::{self, BringForm, LibraryScope};
+use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
 use crate::product_concept::ConceptSection;
 use crate::product_sheet::SheetSection;
@@ -143,6 +145,7 @@ struct ShownLogo {
 }
 
 impl EventEmitter<OpenProject> for ProductsScreen {}
+impl EventEmitter<ShowGlobal> for ProductsScreen {}
 
 pub struct ProductsScreen {
     bardo: Entity<Bardo>,
@@ -705,6 +708,31 @@ impl ProductsScreen {
         };
         cx.notify();
         saved
+    }
+
+    /// Shows a product, as the Global library's tab does for one just
+    /// created there from a project entry (#411).
+    pub fn show(&mut self, id: ProductId, window: &mut Window, cx: &mut Context<Self>) {
+        self.reload_list(cx);
+        self.edit(id, window, cx);
+    }
+
+    /// With no project open, saves the new product the form holds in the
+    /// global library instead, so nothing typed is lost, and asks for it
+    /// on the Global library's tab (#411).
+    fn create_global(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !(self.no_project && self.editing.is_none()) {
+            return;
+        }
+        let draft = self.draft(cx);
+        match self.bardo.read(cx).create_product_in(None, draft) {
+            Ok(saved) => {
+                self.start_new(window, cx);
+                cx.emit(ShowGlobal(LibraryItem::Product(saved.id)));
+            }
+            Err(error) => self.show_error(&error),
+        }
+        cx.notify();
     }
 
     fn duplicate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1884,6 +1912,12 @@ impl ProductsScreen {
             kit::notice(tone, text, cx)
         });
 
+        let block = SaveBlock::of(
+            self.no_project,
+            self.editing.is_some(),
+            linked,
+            self.confirm.is_some(),
+        );
         let actions = h_flex()
             .flex_wrap()
             .gap_3()
@@ -1891,15 +1925,24 @@ impl ProductsScreen {
                 Button::new("save-product")
                     .primary()
                     .label(tr(bardo, action))
-                    .disabled(
-                        self.confirm.is_some()
-                            || linked
-                            || (self.no_project && self.editing.is_none()),
-                    )
+                    .disabled(self.confirm.is_some() || block.is_some())
+                    .when_some(block, |button, block| {
+                        button.tooltip(tr(bardo, block.reason()))
+                    })
                     .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                         this.save(window, cx);
                     })),
             )
+            .when(block.is_some_and(SaveBlock::offers_global), |row| {
+                row.child(
+                    Button::new("create-product-global")
+                        .outline()
+                        .label(tr(bardo, Text::LibraryCreateGlobal))
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.create_global(window, cx)
+                        })),
+                )
+            })
             .when(self.editing.is_some(), |row| {
                 row.child(
                     Button::new("duplicate-product")
@@ -1942,7 +1985,12 @@ impl ProductsScreen {
                     guide::refs::PRODUCTS_ARCHIVE,
                 ))
             })
-            .children(notice.map(|notice| notice.flex_1().min_w_0()));
+            .children(notice.map(|notice| notice.flex_1().min_w_0()))
+            .children(block.map(|block| {
+                div()
+                    .w_full()
+                    .child(library::save_block_note(bardo, block, cx))
+            }));
 
         div()
             .child(
