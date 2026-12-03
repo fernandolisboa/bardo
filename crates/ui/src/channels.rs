@@ -1108,6 +1108,9 @@ impl ChannelsScreen {
         self.notice = None;
         self.moving = None;
         self.fill(&draft, window, cx);
+        // Picking a channel starts from what is saved, as the form does.
+        self.default_style
+            .update(cx, |panel, cx| panel.show(None, window, cx));
         self.show_default_style(window, cx);
         cx.notify();
     }

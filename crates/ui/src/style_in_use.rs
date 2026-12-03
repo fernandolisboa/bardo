@@ -98,6 +98,8 @@ pub struct StyleUsePanel {
     followers: Vec<String>,
     saved: Choice,
     draft: Choice,
+    /// The video is a version in another language.
+    version: bool,
     /// Why there is nothing to choose (an ad, a deleted video).
     unavailable: Option<Text>,
     /// A video's card opens on a summary; Change shows the rest.
@@ -124,6 +126,7 @@ impl StyleUsePanel {
             followers: Vec::new(),
             saved: nothing,
             draft: nothing,
+            version: false,
             unavailable: None,
             open: false,
             select: None,
@@ -170,6 +173,7 @@ impl StyleUsePanel {
         self.followers.clear();
         self.channel_default = None;
         self.has_channel = false;
+        self.version = false;
         let mut saved = Choice {
             pick: Pick::Nothing,
             switches: StyleSwitches::none(),
@@ -203,6 +207,7 @@ impl StyleUsePanel {
                     };
                     self.channel_default = view.channel_default;
                     self.has_channel = view.has_channel;
+                    self.version = view.version;
                     self.styles = view.styles;
                 }
                 Err(error) => self.unavailable = Some(error.message()),
@@ -396,7 +401,17 @@ impl StyleUsePanel {
                 self.notice = Some(Notice::Saved);
                 cx.emit(StyleUseChanged);
             }
-            Err(error) => self.notice = Some(Notice::Error(error.message())),
+            Err(error) => {
+                // What is on offer may have changed (a style deleted
+                // meanwhile): read it again, keeping the choice if it
+                // still can be made.
+                self.read(cx);
+                if self.offers(draft.pick) {
+                    self.draft = draft;
+                }
+                self.fill_select(window, cx);
+                self.notice = Some(Notice::Error(error.message()));
+            }
         }
         cx.notify();
     }
@@ -547,6 +562,9 @@ impl StyleUsePanel {
                         }),
                 )
                 .children(rows)
+                .when(self.version, |sections| {
+                    sections.child(small(Text::StyleUseVersionHint))
+                })
                 .child(small(Text::StyleUseVisualLater))
                 .into_any_element(),
         )

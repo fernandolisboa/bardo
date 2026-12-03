@@ -89,6 +89,9 @@ pub struct VideoStyleView {
     /// The styles it may pick: its project's own and the global ones, or
     /// the global ones for a loose video, by name.
     pub styles: Vec<LearnedStyle>,
+    /// Whether it is a version in another language: its script is
+    /// adapted from its source's, so Script and Narration do not act.
+    pub version: bool,
 }
 
 impl VideoStyleView {
@@ -344,6 +347,7 @@ impl Bardo {
             },
             has_channel: video.channel.is_some(),
             styles: self.learned_styles(owner)?,
+            version: self.localizations.localization(video.id)?.is_some(),
         })
     }
 

@@ -609,15 +609,16 @@ impl ProjectsScreen {
             }),
         );
         let learned_style = cx.new(|_| StyleUsePanel::new(bardo.clone()));
-        // The Narration stage shows the style's delivery notes: read again.
-        subscriptions.push(
-            cx.subscribe(&learned_style, |this, _, _: &StyleUseChanged, cx| {
-                if let Some(id) = this.project {
-                    this.load_narration(id, cx);
-                }
+        // The estimates are of prompts that hold the style, and the
+        // Narration stage shows its delivery notes: read the video again.
+        subscriptions.push(cx.subscribe_in(
+            &learned_style,
+            window,
+            |this, _, _: &StyleUseChanged, window, cx| {
+                this.load(window, cx);
                 cx.notify();
-            }),
-        );
+            },
+        ));
         // Typing in the brief shows Save, and clears what the last save
         // said.
         // Typing on the end card shows Save, and clears what the last
