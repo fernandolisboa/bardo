@@ -16,7 +16,7 @@ tour: appearance
 - **Chaves de API**: o motor de decisão e uma chave por provedor de IA, guardada no Gerenciador de Credenciais do Windows. Veja [Suas chaves de API](api-keys.md).
 - **Redes**: os apps com que o Bardo entra no YouTube, no Instagram e no TikTok. Veja [Credenciais de app das redes](app-credentials.md).
 - **Publicação**: se os Reels agendados saem com o Bardo fechado. Veja [Publicar com o Bardo fechado](background-agent.md).
-- **Aparência**: o layout, o tema, o idioma da interface, onde o chat da cena abre e os tours guiados, abaixo.
+- **Aparência**: o layout, o tema, o idioma da interface, onde o chat da cena abre, os tours guiados e o modelo que responde ao Pergunte ao Bardo, abaixo.
 - **Métricas**: quando os números dos seus posts sincronizam sozinhos. Veja [Sincronizar métricas](metrics-sync.md).
 - **Armazenamento**: a pasta base, onde os projetos novos ganham a pasta deles. Veja [Armazenamento](storage.md).
 - **Backup**: o backup do seu trabalho, os backups automáticos semanais e a restauração. Veja [Backup e restauração](backup.md).
@@ -75,3 +75,13 @@ Embaixo e flutuante, o chat acompanha a cena que você escolhe, então escolher 
 ## Tours guiados
 
 Cada tela, etapa e aba das Configurações tem o próprio tour, que nunca começa sozinho. **Oferecer tours em telas novas** marca o **Tour desta tela** de uma tela como **Novo** até você fazer ou pular o tour dela; desligado, a marca não aparece e o botão continua. **Reiniciar tours**, no menu Guia, mostra todos os tours como nunca vistos e oferece o tour de boas-vindas de novo. Numa janela estreita, os botões de tour e as marcas deles passam para baixo do título da tela em vez de encurtá-lo.
+
+<a id="help-model"></a>
+## Modelo do Pergunte ao Bardo
+
+Qual modelo do Claude responde às perguntas que você faz no Guia ([Pergunte ao Bardo](ask-bardo.md)):
+
+- **Modelo rápido** (o padrão): responde em poucos segundos e custa o mínimo. Ele lê o guia e aponta, o que basta para a maioria das perguntas.
+- **Modelo principal**: o modelo com que o resto do Bardo escreve. Mais lento e muitas vezes mais caro; use quando o modelo rápido errar uma pergunta.
+
+A linha Pergunte ao Bardo, no Guia, diz o modelo e mostra o máximo que uma pergunta pode custar antes de você perguntar. A escolha fica salva no seu perfil e viaja num [arquivo de configurações](backup.md#settings-file) com as suas outras preferências.

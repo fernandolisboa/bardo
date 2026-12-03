@@ -1116,6 +1116,11 @@ impl ProjectsScreen {
         }
     }
 
+    /// The video open here, on whichever screen the window shows.
+    pub fn open_video(&self) -> Option<VideoProjectId> {
+        self.project
+    }
+
     /// The stage on screen, when a project is open.
     pub fn current_stage(&self) -> Option<Stage> {
         self.project?;

@@ -16,7 +16,7 @@ tour: appearance
 - **API keys**: the decision engine, and one key per AI provider, kept in Windows Credential Manager. See [Your API keys](api-keys.md).
 - **Networks**: the apps Bardo signs in to YouTube, Instagram and TikTok with. See [Network app credentials](app-credentials.md).
 - **Publishing**: whether scheduled Reels go out while Bardo is closed. See [Publishing while Bardo is closed](background-agent.md).
-- **Appearance**: the layout, the theme, the interface language, where the scene chat opens and the guided tours, below.
+- **Appearance**: the layout, the theme, the interface language, where the scene chat opens, the guided tours and the model that answers Ask Bardo, below.
 - **Metrics**: when your posts' numbers sync by themselves. See [Syncing metrics](metrics-sync.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
 - **Backup**: backing up your work, the weekly automatic backups and restoring. See [Backup and restore](backup.md).
@@ -75,3 +75,13 @@ At the bottom and floating, the chat follows the scene you pick, so picking anot
 ## Guided tours
 
 Every screen, stage and Settings tab has a tour of its own, which never starts by itself. **Offer tours on new screens** marks a screen's **Tour this screen** as **New** until you take or skip its tour; turned off, the mark never shows and the button stays. **Reset tours**, in the Guide menu, shows every tour as never seen and offers the welcome tour again. In a narrow window the tour buttons and their marks go under the screen's title rather than cut it short.
+
+<a id="help-model"></a>
+## Ask Bardo's model
+
+Which Claude model answers the questions you ask in the Guide ([Ask Bardo](ask-bardo.md)):
+
+- **Quick model** (the default): answers in a few seconds and costs the least. It reads the guide and points, which is enough for most questions.
+- **Main model**: the model the rest of Bardo writes with. Slower and many times the price; try it when the quick model gets a question wrong.
+
+The Ask Bardo row in the Guide names the model and shows the most a question can cost before you ask. The choice is saved for your profile and travels in a [settings file](backup.md#settings-file) with your other preferences.

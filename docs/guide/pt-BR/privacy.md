@@ -23,7 +23,7 @@ Do YouTube, com a sua própria chave de API ou a autorização do seu canal:
 - os números públicos dos seus posts (visualizações, curtidas, comentários) e, num canal conectado, os números de dono do YouTube Analytics: visualizações engajadas, tempo assistido, visualização média, a curva de retenção do público e, num canal do Programa de Parcerias do YouTube, receita estimada e CPM;
 - na pesquisa de nichos: vídeos públicos recentes de um mercado (ids, datas de publicação e visualizações) e o número de inscritos dos canais deles.
 
-De você: o que você digita no Bardo (canais, roteiros, metadados), a mídia que você importa ou gera, e as suas chaves de API e credenciais de app.
+De você: o que você digita no Bardo (canais, roteiros, metadados, as perguntas que você faz a ele), a mídia que você importa ou gera, e as suas chaves de API e credenciais de app.
 
 O Bardo não lê comentários, mensagens, a identidade de inscritos nem dados privados de outros canais, e nada sobre quem assiste aos seus vídeos além dos totais acima.
 
@@ -58,6 +58,21 @@ O Bardo só envia dados aos serviços que você configurou, com as suas própria
 
 Cada um desses serviços trata o que recebe pela sua própria política de privacidade. Nada vai para quem faz o Bardo nem para mais ninguém. [Exportar diagnóstico](about.md#diagnostics) gera um arquivo que só você decide compartilhar, com toda chave, token e nome de conta mascarados.
 
+<a id="ask-bardo"></a>
+## Perguntas que você faz ao Bardo
+
+Quando você faz uma pergunta no Guia ([Pergunte ao Bardo](ask-bardo.md)), o Bardo a envia ao Claude, da Anthropic, com a sua própria chave. Só perguntar envia: digitar no campo, buscar no guia e abrir uma resposta salva não enviam nada.
+
+O que vai com uma pergunta:
+
+- a pergunta como você digitou e, numa continuação, as perguntas e respostas anteriores da mesma conversa;
+- trechos do guia do próprio Bardo e o sumário dele;
+- a situação no app: a versão e o idioma do Bardo, o lugar de onde você perguntou, o nome do projeto aberto e quantos canais, vídeos, produtos, narradores, personagens e modelos ele tem, o título do vídeo aberto, o tipo dele e o estado das etapas, quais provedores têm chave salva e quais redes têm conta conectada, quantas tarefas estão rodando e de que tipo foram as últimas falhas, e se um orçamento ou um teto de gasto foi atingido.
+
+O que o Bardo nunca acrescenta: uma chave, um token ou uma chave secreta; um roteiro, o texto de uma narração ou um prompt; o briefing ou a ficha de um produto; um arquivo ou o caminho dele; os detalhes de uma falha; o nome de uma conta; nem nada lido do YouTube ou de outra rede. Uma chave salva que apareça no que você digitou é mascarada antes de ir.
+
+A Anthropic trata o que recebe pela política de privacidade dela. A pergunta e a resposta ficam salvas no seu computador, no banco de dados do Bardo, até você removê-las com **Excluir** ou **Limpar minhas perguntas**, ou até saírem das 50 conversas que o Bardo mantém. O texto de uma pergunta nunca é gravado no log.
+
 <a id="cookies"></a>
 ## Cookies
 
@@ -76,7 +91,7 @@ O Bardo não guarda cookies e não coloca nada no seu dispositivo para rastrear 
 <a id="changes"></a>
 ## Mudanças nesta política
 
-Quando o Bardo passar a usar dados de um jeito que esta política não descreve, a política muda antes e o Bardo pede que você a aceite de novo antes de usar o YouTube. As versões anteriores estão no histórico desta página no [repositório do Bardo](https://github.com/fernandolisboa/bardo/commits/main/docs/guide/pt-BR/privacy.md).
+Quando o Bardo passar a usar dados de um jeito que esta política não descreve, a política muda antes e o Bardo pede que você a aceite de novo antes de usar o YouTube. Esta é a versão 2: ela acrescentou [Perguntas que você faz ao Bardo](#ask-bardo). As versões anteriores estão no histórico desta página no [repositório do Bardo](https://github.com/fernandolisboa/bardo/commits/main/docs/guide/pt-BR/privacy.md).
 
 <a id="contact"></a>
 ## Contato

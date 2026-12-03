@@ -100,6 +100,12 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Library(LibraryTab::Products),
         Control::NewProduct,
     ),
+    // The model that answers Ask Bardo (#422): the Appearance tour lights
+    // it with the tours setting, as one part.
+    (
+        GuidePlace::Settings(SettingsTab::Appearance),
+        Control::AppearanceHelpModel,
+    ),
 ];
 
 /// The pointer-only controls, each once: their names and what they do
@@ -321,7 +327,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 182] = [
+    pub const ALL: [Control; 183] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -483,6 +489,7 @@ impl Control {
         Control::AppearanceFollow,
         Control::AppearanceLanguage,
         Control::AppearanceTours,
+        Control::AppearanceHelpModel,
         Control::AppearanceChatPlacement,
         Control::MetricsSync,
         Control::AgentSwitch,
@@ -672,6 +679,7 @@ impl Control {
             Control::AppearanceFollow => "appearance-follow",
             Control::AppearanceLanguage => "appearance-language",
             Control::AppearanceTours => "appearance-tours",
+            Control::AppearanceHelpModel => "appearance-help-model",
             Control::AppearanceChatPlacement => "appearance-chat-placement",
             Control::MetricsSync => "metrics-sync",
             Control::AgentSwitch => "agent-switch",

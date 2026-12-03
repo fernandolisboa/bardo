@@ -43,7 +43,7 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands.
 ## How a question works
 
 1. The user types in the Guide's field (*Search the guide or ask a question*). As they type, Bardo lists the guide's best matching sections: free, on the computer, in any state of the network. Enter opens the first of them, as today.
-2. Above the results, the ***Ask Bardo*** row shows the model and the most the question can cost (*Ask Bardo · quick model · under US$ 0.01*). It is never the row Enter picks: the user asks with Ctrl+Enter, by clicking the row, or by moving onto it with the arrows and pressing Enter. When a saved answer has the same question, it is listed first and costs nothing. Sending needs the app's Claude key; without one the row says so and links to Settings › API keys.
+2. Above the results, the ***Ask Bardo*** row shows the model and the most the question can cost (*Ask Bardo · under $0.01 · quick model*). It is never the row Enter picks: the user asks with Ctrl+Enter, by clicking the row, or by moving onto it with the arrows and pressing Enter. When a saved answer has the same question, it is listed first and costs nothing. Sending needs the app's Claude key; without one the row says so and links to Settings › API keys.
 3. A **help job** builds the request and asks the help model. The model receives:
    - the question, with the conversation's earlier questions and answers when it is a follow-up;
    - the **guide excerpts** the retrieval chose (*Retrieval*), each with its page and section id;

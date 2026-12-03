@@ -4,15 +4,26 @@
 //! it places any other screen. The pages are `bardo_app`'s [`Guide`],
 //! read from `docs/guide/`; this screen only draws them and follows their
 //! links.
+//!
+//! Ask Bardo (#422, docs/spec/ask-bardo.md) lives here too: the field
+//! lists the *Ask Bardo* row over the matching sections, an answer shows
+//! in the content as a page of its own, and the contents gain *Your
+//! questions*. What the rows are, which one Enter takes and what a
+//! conversation shows are `bardo_app`'s (`HelpField`, `HelpPage`); the
+//! answer page is drawn in [`answer`].
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::Duration;
 
-use bardo_app::bardo_domain::{TourId, UiLanguage};
+use bardo_app::bardo_domain::{
+    HelpConversationId, HelpQuestionId, JobId, TourId, UiLanguage, VideoProjectId,
+};
 use bardo_app::{
-    Bardo, CatalogPlace, Destination, GuideHit, GuideLink, GuidePage, GuidePlace, PointerTarget,
-    Step, Text,
+    AnswerStep, AskRow, AskState, Bardo, BudgetConsent, CatalogPlace, Destination, FieldHighlight,
+    FieldPick, FieldRow, GuideLink, GuidePage, GuidePlace, HelpAskError, HelpField, HelpListEntry,
+    HelpPage, JobActionError, PointerTarget, SettingsTab, SpendEstimate, Step, Text,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState, MoveDown, MoveUp};
@@ -21,8 +32,8 @@ use gpui_kit::component::{IconName, Sizable as _, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Bounds, ClickEvent, ElementId, Entity, EventEmitter, FocusHandle, KeyBinding,
-    Pixels, Point, ScrollHandle, SharedString, Subscription, Window, actions, canvas, div, point,
-    px, rems,
+    Pixels, Point, ScrollHandle, SharedString, Subscription, Task, Window, actions, canvas, div,
+    point, px, rems,
 };
 
 use crate::appearance::look;
@@ -31,16 +42,28 @@ use crate::kit;
 use crate::layout;
 use crate::parts::{Collection, CollectionKeys, CollectionKind, Header, ScreenParts, Tile};
 use crate::shell::tr;
+use crate::spend;
 
-actions!(guide, [OpenGuide, TourThisScreen]);
+mod answer;
 
-/// F1 opens the guide from any screen; Shift+F1 starts the screen's tour.
+actions!(guide, [OpenGuide, TourThisScreen, AskBardo]);
+
+/// F1 opens the guide from any screen; Shift+F1 starts the screen's tour;
+/// Ctrl+F1 opens the guide to ask Bardo, from any screen but the editor.
 pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("f1", OpenGuide, None),
         KeyBinding::new("shift-f1", TourThisScreen, None),
+        KeyBinding::new("ctrl-f1", AskBardo, None),
     ]);
 }
+
+/// How often the screen looks at the jobs: a question being answered
+/// shows its answer when its job ends.
+const POLL_EVERY: Duration = Duration::from_millis(250);
+
+/// How many of *Your questions* the contents list until asked for all.
+const RECENT_QUESTIONS: usize = 5;
 
 /// The page's Markdown is laid out in the background, section by section,
 /// so a move to a section keeps aiming at it until its place has held for
@@ -57,18 +80,56 @@ pub enum GuideScreenEvent {
     Go(GuidePlace),
     /// A `bardo:show/` link: open the place and light the control (#419).
     Show(PointerTarget),
+    /// *Show me* on a step of an answer (#422).
+    ShowStep(AnswerStep),
 }
 
-/// A search's results, for the query, language and place they answer.
-struct Found {
+/// The rows under the field, for what they were listed for. `stamp` is
+/// the screen's: it moves when anything the rows read may have changed.
+struct Listed {
     query: String,
     language: UiLanguage,
     place: Option<GuidePlace>,
-    hits: Rc<Vec<GuideHit>>,
+    video: Option<VideoProjectId>,
+    stamp: u64,
+    field: Rc<HelpField>,
 }
 
-/// A section to bring to the top of the page, or the page's top.
+/// A paid step waiting for the user's answer to the budget question.
+struct OverBudget {
+    what: Paid,
+    estimate: SpendEstimate,
+}
+
+/// What the budget question was asked about.
+#[derive(Clone)]
+enum Paid {
+    Ask {
+        typed: String,
+        conversation: Option<HelpConversationId>,
+    },
+    Retry(JobId),
+}
+
+/// What *Delete* or *Clear my questions* asks to confirm.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Confirm {
+    Delete(HelpConversationId),
+    Clear,
+}
+
+/// A row of the contents: one of *Your questions*, the row that lists
+/// them all, or a page.
+enum Entry {
+    Question(HelpListEntry),
+    AllQuestions(usize),
+    Page { id: String, title: String },
+}
+
+/// A section to bring to the top of the page, the page's top, or its end.
 struct Reveal {
+    /// The end of the page: a follow-up just asked.
+    end: bool,
     section: Option<String>,
     frames: u8,
     /// Frames the target has held still.
@@ -85,8 +146,39 @@ pub struct GuideScreen {
     search: Entity<InputState>,
     /// What the search box holds, as last read.
     query: String,
-    /// The search result the keyboard is on.
-    highlight: usize,
+    /// The row under the field the keyboard is on; at rest it is never
+    /// *Ask Bardo*.
+    highlight: FieldHighlight,
+    /// A highlight to take once the field holds this text (*Ask again*
+    /// puts the question in the field, on the *Ask Bardo* row).
+    highlight_for: Option<(String, FieldHighlight)>,
+    /// The conversation shown in the content, over the open page.
+    showing: Option<HelpConversationId>,
+    /// The follow-up field under an answer, and what it holds.
+    follow_up: Entity<InputState>,
+    follow_text: String,
+    /// The follow-up's price, for the text, conversation and stamp it
+    /// was made for.
+    follow_row: RefCell<Option<(String, HelpConversationId, u64, AskRow)>>,
+    /// Whether *Your questions* lists them all.
+    all_questions: bool,
+    over_budget: Option<OverBudget>,
+    confirm: Option<Confirm>,
+    /// The answer last copied.
+    copied: Option<HelpQuestionId>,
+    /// Why the last action did nothing.
+    problem: Option<Text>,
+    /// Moves when what the rows, the list or the answer read may have
+    /// changed, so each is read again.
+    stamp: u64,
+    /// The jobs as last seen.
+    revision: u64,
+    /// The video open when the Guide was opened.
+    video: Option<VideoProjectId>,
+    /// *Your questions*, for the stamp they were read at.
+    questions: RefCell<Option<(u64, Rc<Vec<HelpListEntry>>)>>,
+    /// The conversation shown, for the stamp it was read at.
+    answer: RefCell<Option<ReadAnswer>>,
     /// Takes ↑/↓ and Enter over the contents.
     keys: FocusHandle,
     list_scroll: ScrollHandle,
@@ -97,11 +189,15 @@ pub struct GuideScreen {
     reveal: Option<Reveal>,
     /// The language the search box's placeholder is in.
     language: Option<UiLanguage>,
-    /// The last search's results, for its query and language.
-    found: RefCell<Option<Found>>,
+    /// The rows last listed under the field.
+    listed: RefCell<Option<Listed>>,
+    /// A saved question or conversation could not be read: the next
+    /// render says so.
+    load_failed: Cell<bool>,
     /// The place the Guide was opened from while it is open: the
     /// ranking lifts that place's page.
     asked_from: Option<GuidePlace>,
+    _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -110,36 +206,106 @@ impl EventEmitter<GuideScreenEvent> for GuideScreen {}
 impl GuideScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| InputState::new(window, cx));
-        let subscriptions = vec![cx.subscribe_in(
-            &search,
-            window,
-            |this, input, event: &InputEvent, window, cx| match event {
-                InputEvent::Change => {
-                    this.query = input.read(cx).value().to_string();
-                    this.highlight = 0;
-                    this.list_scroll.scroll_to_item(0);
-                    cx.notify();
+        let follow_up = cx.new(|cx| InputState::new(window, cx));
+        let subscriptions = vec![
+            cx.subscribe_in(
+                &search,
+                window,
+                |this, input, event: &InputEvent, window, cx| match event {
+                    InputEvent::Change => {
+                        this.query = input.read(cx).value().to_string();
+                        // Whatever is typed puts the keyboard back to rest,
+                        // off the *Ask Bardo* row.
+                        this.highlight = match this.highlight_for.take() {
+                            Some((text, highlight)) if text == this.query => highlight,
+                            _ => FieldHighlight::Resting,
+                        };
+                        this.list_scroll.scroll_to_item(0);
+                        cx.notify();
+                    }
+                    // Ctrl+Enter asks; Enter alone takes the row the
+                    // keyboard is on, which at rest is never *Ask Bardo*.
+                    InputEvent::PressEnter {
+                        secondary: true, ..
+                    } => this.ctrl_enter(window, cx),
+                    InputEvent::PressEnter { shift: false, .. } => this.pick(window, cx),
+                    _ => {}
+                },
+            ),
+            cx.subscribe_in(
+                &follow_up,
+                window,
+                |this, input, event: &InputEvent, window, cx| match event {
+                    InputEvent::Change => {
+                        this.follow_text = input.read(cx).value().to_string();
+                        cx.notify();
+                    }
+                    // A follow-up is paid: Ctrl+Enter or its button.
+                    InputEvent::PressEnter {
+                        secondary: true, ..
+                    } => this.ask_follow_up(window, cx),
+                    _ => {}
+                },
+            ),
+            // A key saved, another model, another language: what the rows
+            // say is read again.
+            cx.observe(&bardo, |this, _, cx| {
+                this.stamp = this.stamp.wrapping_add(1);
+                cx.notify();
+            }),
+        ];
+        let poll = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(POLL_EVERY).await;
+                if this.update(cx, |this, cx| this.poll(cx)).is_err() {
+                    break;
                 }
-                InputEvent::PressEnter { .. } => this.pick(window, cx),
-                _ => {}
-            },
-        )];
+            }
+        });
         let page = bardo.read(cx).guide().first().id.clone();
+        let revision = bardo.read(cx).jobs_revision();
         Self {
             bardo,
             page,
             search,
             query: String::new(),
-            highlight: 0,
+            highlight: FieldHighlight::Resting,
+            highlight_for: None,
+            showing: None,
+            follow_up,
+            follow_text: String::new(),
+            follow_row: RefCell::default(),
+            all_questions: false,
+            over_budget: None,
+            confirm: None,
+            copied: None,
+            problem: None,
+            stamp: 0,
+            revision,
+            video: None,
+            questions: RefCell::default(),
+            answer: RefCell::default(),
             keys: cx.focus_handle(),
             list_scroll: ScrollHandle::new(),
             scroll: ScrollHandle::new(),
             sections: Rc::default(),
             reveal: None,
             language: None,
-            found: RefCell::default(),
+            listed: RefCell::default(),
+            load_failed: Cell::new(false),
             asked_from: None,
+            _poll: poll,
             _subscriptions: subscriptions,
+        }
+    }
+
+    /// A question being answered shows its answer when its job ends.
+    fn poll(&mut self, cx: &mut Context<Self>) {
+        let revision = self.bardo.read(cx).jobs_revision();
+        if revision != self.revision {
+            self.revision = revision;
+            self.stamp = self.stamp.wrapping_add(1);
+            cx.notify();
         }
     }
 
@@ -155,7 +321,11 @@ impl GuideScreen {
             self.sections.borrow_mut().clear();
         }
         self.page = page.to_owned();
+        // A page takes the content from an answer.
+        self.showing = None;
+        self.confirm = None;
         self.reveal = Some(Reveal {
+            end: false,
             section: section.map(str::to_owned),
             frames: REVEAL_FRAMES,
             steady: 0,
@@ -164,13 +334,54 @@ impl GuideScreen {
         cx.notify();
     }
 
+    /// The page again, in place of an answer.
+    #[cfg(feature = "showcase")]
+    pub(crate) fn leave_answer(&mut self, cx: &mut Context<Self>) {
+        self.showing = None;
+        self.confirm = None;
+        cx.notify();
+    }
+
     /// Remembers where the Guide was opened from: the screen, project
-    /// stage, Settings tab or global library tab the user was on.
-    pub fn set_asked_from(&mut self, place: Option<GuidePlace>, cx: &mut Context<Self>) {
-        if self.asked_from != place {
-            self.asked_from = place;
-            cx.notify();
+    /// stage, Settings tab or global library tab the user was on, and the
+    /// video open there. A question asked says both.
+    pub fn set_asked_from(
+        &mut self,
+        place: Option<GuidePlace>,
+        video: Option<VideoProjectId>,
+        cx: &mut Context<Self>,
+    ) {
+        self.asked_from = place;
+        self.video = video;
+        // The app may have changed while the Guide was away.
+        self.stamp = self.stamp.wrapping_add(1);
+        cx.notify();
+    }
+
+    /// Shows a saved conversation in the content, at its top.
+    pub fn show_answer(
+        &mut self,
+        conversation: HelpConversationId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.showing != Some(conversation) {
+            self.follow_up
+                .update(cx, |field, cx| field.set_value("", window, cx));
+            self.follow_text.clear();
+            self.copied = None;
         }
+        self.showing = Some(conversation);
+        self.confirm = None;
+        self.problem = None;
+        self.reveal = Some(Reveal {
+            end: false,
+            section: None,
+            frames: REVEAL_FRAMES,
+            steady: 0,
+            left_at: None,
+        });
+        cx.notify();
     }
 
     /// F1: the page for `place` (else its screen's, else the first), with
@@ -191,99 +402,400 @@ impl GuideScreen {
             .update(cx, |search, cx| search.focus(window, cx));
     }
 
-    /// The search's results, ranked for the whole question and the place
-    /// the Guide was opened from; run once per query, language and place.
-    fn hits(&self, cx: &App) -> Rc<Vec<GuideHit>> {
+    /// What the field lists for what is typed: a saved answer, the *Ask
+    /// Bardo* row, the matching sections. Built on the computer, once per
+    /// text, language, place and stamp; typing sends nothing.
+    fn field(&self, cx: &App) -> Rc<HelpField> {
         if self.query.trim().is_empty() {
             return Rc::default();
         }
-        let guide = self.bardo.read(cx).guide();
-        let mut found = self.found.borrow_mut();
-        if let Some(found) = &*found
-            && found.query == self.query
-            && found.language == guide.language()
-            && found.place == self.asked_from
+        let bardo = self.bardo.read(cx);
+        let language = bardo.ui_language();
+        let mut listed = self.listed.borrow_mut();
+        if let Some(listed) = &*listed
+            && listed.query == self.query
+            && listed.language == language
+            && listed.place == self.asked_from
+            && listed.video == self.video
+            && listed.stamp == self.stamp
         {
-            return found.hits.clone();
+            return listed.field.clone();
         }
-        let hits = Rc::new(guide.ranked(&self.query, self.asked_from));
-        *found = Some(Found {
+        let field = Rc::new(bardo.help_field(&self.query, self.asked_from, self.video));
+        *listed = Some(Listed {
             query: self.query.clone(),
-            language: guide.language(),
+            language,
             place: self.asked_from,
-            hits: hits.clone(),
+            video: self.video,
+            stamp: self.stamp,
+            field: field.clone(),
         });
-        hits
+        field
     }
 
-    /// The pages in the contents' order.
-    fn page_order(&self, cx: &App) -> Vec<String> {
-        self.bardo
-            .read(cx)
-            .guide()
-            .contents()
-            .into_iter()
-            .flat_map(|(_, pages)| pages)
-            .map(|page| page.id.clone())
-            .collect()
+    /// *Your questions*, newest first.
+    fn questions(&self, cx: &App) -> Rc<Vec<HelpListEntry>> {
+        let mut kept = self.questions.borrow_mut();
+        if let Some((stamp, list)) = &*kept
+            && *stamp == self.stamp
+        {
+            return list.clone();
+        }
+        let list = Rc::new(self.bardo.read(cx).help_list().unwrap_or_else(|error| {
+            tracing::warn!(%error, "could not read the saved help questions");
+            self.load_failed.set(true);
+            Vec::new()
+        }));
+        *kept = Some((self.stamp, list.clone()));
+        list
     }
 
-    /// The contents' row of `page`, counting each group's heading row.
-    fn contents_row(&self, page: &str, cx: &App) -> usize {
-        let mut row = 0;
-        for (_, pages) in self.bardo.read(cx).guide().contents() {
-            row += 1;
-            match pages.iter().position(|entry| entry.id == page) {
-                Some(at) => return row + at,
-                None => row += pages.len(),
+    /// The conversation shown; `None` once it holds nothing.
+    fn answer_page(&self, cx: &App) -> Option<Rc<HelpPage>> {
+        let conversation = self.showing?;
+        let mut kept = self.answer.borrow_mut();
+        if let Some((of, stamp, page)) = &*kept
+            && *of == conversation
+            && *stamp == self.stamp
+        {
+            return page.clone();
+        }
+        let page = match self.bardo.read(cx).help_page(conversation) {
+            Ok(page) => page.map(Rc::new),
+            Err(error) => {
+                tracing::warn!(%error, "could not read a help conversation");
+                self.load_failed.set(true);
+                None
             }
-        }
-        0
-    }
-
-    /// ↑/↓: through the search results while searching, else to the
-    /// previous or next page.
-    fn step(&mut self, step: Step, cx: &mut Context<Self>) {
-        if self.query.trim().is_empty() {
-            let order = self.page_order(cx);
-            let at = order.iter().position(|id| *id == self.page).unwrap_or(0);
-            let to = match step {
-                Step::Previous => at.saturating_sub(1),
-                Step::Next => (at + 1).min(order.len().saturating_sub(1)),
-            };
-            if to != at {
-                let page = order[to].clone();
-                self.open(&page, None, cx);
-                self.list_scroll
-                    .scroll_to_item(self.contents_row(&page, cx));
-            }
-            return;
-        }
-        let count = self.hits(cx).len();
-        if count == 0 {
-            return;
-        }
-        self.highlight = match step {
-            Step::Previous => self.highlight.saturating_sub(1),
-            Step::Next => (self.highlight + 1).min(count - 1),
         };
-        self.list_scroll.scroll_to_item(self.highlight);
+        *kept = Some((conversation, self.stamp, page.clone()));
+        page
+    }
+
+    /// The contents' rows: *Your questions*, then the pages by group. The
+    /// name is the group each row starts.
+    fn entries(&self, cx: &App) -> Vec<(Option<SharedString>, Entry)> {
+        let bardo = self.bardo.read(cx);
+        let questions = self.questions(cx);
+        let shown = if self.all_questions {
+            questions.len()
+        } else {
+            questions.len().min(RECENT_QUESTIONS)
+        };
+        let mut entries: Vec<(Option<SharedString>, Entry)> = questions
+            .iter()
+            .take(shown)
+            .enumerate()
+            .map(|(ix, entry)| {
+                (
+                    (ix == 0).then(|| tr(bardo, Text::HelpYourQuestions)),
+                    Entry::Question(entry.clone()),
+                )
+            })
+            .collect();
+        if shown < questions.len() {
+            entries.push((None, Entry::AllQuestions(questions.len())));
+        }
+        for (group, pages) in bardo.guide().contents() {
+            for (ix, page) in pages.into_iter().enumerate() {
+                entries.push((
+                    (ix == 0).then(|| tr(bardo, Text::GuideGroupName(group))),
+                    Entry::Page {
+                        id: page.id.clone(),
+                        title: page.title.clone(),
+                    },
+                ));
+            }
+        }
+        entries
+    }
+
+    /// Opens what a row of the contents holds.
+    fn open_entry(&mut self, entry: &Entry, window: &mut Window, cx: &mut Context<Self>) {
+        match entry {
+            Entry::Question(question) => self.show_answer(question.conversation, window, cx),
+            Entry::AllQuestions(_) => {
+                self.all_questions = true;
+                cx.notify();
+            }
+            Entry::Page { id, .. } => self.open(id, None, cx),
+        }
+    }
+
+    /// ↑/↓: through the rows under the field while something is typed,
+    /// else to the previous or next of the contents (a question, a page).
+    fn step(&mut self, step: Step, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.query.trim().is_empty() {
+            let field = self.field(cx);
+            self.highlight = field.step(self.highlight, step);
+            if let Some(row) = field.row(self.highlight) {
+                // The sections sit under a heading row of their own.
+                let heading = usize::from(matches!(field.rows[row], FieldRow::Hit(_)));
+                self.list_scroll.scroll_to_item(row + heading);
+            }
+            cx.notify();
+            return;
+        }
+        let entries = self.entries(cx);
+        let at = entries
+            .iter()
+            .position(|(_, entry)| match entry {
+                Entry::Question(question) => self.showing == Some(question.conversation),
+                Entry::AllQuestions(_) => false,
+                Entry::Page { id, .. } => self.showing.is_none() && *id == self.page,
+            })
+            .unwrap_or(0);
+        let to = match step {
+            Step::Previous => at.saturating_sub(1),
+            Step::Next => (at + 1).min(entries.len().saturating_sub(1)),
+        };
+        if to == at {
+            return;
+        }
+        // Onto the row that lists them all: they list, and the keyboard
+        // is on the next question, which took the row's place.
+        let entries = if matches!(entries[to].1, Entry::AllQuestions(_)) {
+            self.all_questions = true;
+            self.entries(cx)
+        } else {
+            entries
+        };
+        let Some((_, entry)) = entries.get(to) else {
+            return;
+        };
+        self.open_entry(entry, window, cx);
+        let headings = entries[..=to]
+            .iter()
+            .filter(|(group, _)| group.is_some())
+            .count();
+        self.list_scroll.scroll_to_item(to + headings);
+    }
+
+    /// Enter: the row the keyboard is on. At rest that is the saved
+    /// answer or the first section, never *Ask Bardo*.
+    fn pick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(pick) = self.field(cx).enter(self.highlight) {
+            self.act(pick, window, cx);
+        }
+    }
+
+    /// Ctrl+Enter: asks what is typed, wherever the keyboard is.
+    fn ctrl_enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(pick) = self.field(cx).ctrl_enter() {
+            self.act(pick, window, cx);
+        }
+    }
+
+    /// A click on row `at` under the field.
+    fn click_row(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let field = self.field(cx);
+        if let Some(key) = field.keys().get(at) {
+            self.highlight = FieldHighlight::On(*key);
+        }
+        match field.pick(at) {
+            Some(pick) => self.act(pick, window, cx),
+            None => cx.notify(),
+        }
+    }
+
+    fn act(&mut self, pick: FieldPick, window: &mut Window, cx: &mut Context<Self>) {
+        match pick {
+            FieldPick::Open { page, section } => self.open(&page, section.as_deref(), cx),
+            FieldPick::Saved(conversation) => self.show_answer(conversation, window, cx),
+            FieldPick::Ask => {
+                let typed = self.query.clone();
+                self.ask(typed, None, BudgetConsent::Ask, window, cx);
+            }
+            FieldPick::AddKey => {
+                cx.emit(GuideScreenEvent::Go(GuidePlace::Settings(
+                    SettingsTab::Keys,
+                )));
+            }
+        }
+    }
+
+    /// Sends `typed`, as a new question or as a follow-up in
+    /// `conversation`: the only step here that reaches the network, taken
+    /// by a click, Ctrl+Enter, or Enter with the keyboard put on the row.
+    fn ask(
+        &mut self,
+        typed: String,
+        conversation: Option<HelpConversationId>,
+        consent: BudgetConsent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (place, video) = (self.asked_from, self.video);
+        let asked = self.bardo.update(cx, |bardo, cx| {
+            let asked = bardo.ask_help_typed(&typed, place, video, conversation, consent);
+            cx.notify();
+            asked
+        });
+        self.over_budget = None;
+        self.problem = None;
+        match asked {
+            Ok(asked) => match conversation {
+                None => {
+                    self.clear_search(window, cx);
+                    self.show_answer(asked.conversation, window, cx);
+                }
+                Some(_) => {
+                    self.follow_up
+                        .update(cx, |field, cx| field.set_value("", window, cx));
+                    self.follow_text.clear();
+                    self.showing = Some(asked.conversation);
+                    self.reveal = Some(Reveal {
+                        end: true,
+                        section: None,
+                        frames: REVEAL_FRAMES,
+                        steady: 0,
+                        left_at: None,
+                    });
+                }
+            },
+            Err(HelpAskError::OverBudget(estimate)) => {
+                self.over_budget = Some(OverBudget {
+                    what: Paid::Ask {
+                        typed,
+                        conversation,
+                    },
+                    estimate,
+                });
+            }
+            Err(HelpAskError::Repository(error)) => {
+                tracing::warn!(%error, "could not send a help question");
+                self.problem = Some(Text::HelpNotSent);
+            }
+            // The row says why: no key, a question being answered, a
+            // conversation that is full, nothing typed.
+            Err(_) => {}
+        }
+        self.stamp = self.stamp.wrapping_add(1);
         cx.notify();
     }
 
-    /// Enter: opens the highlighted search result.
-    fn pick(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        let hits = self.hits(cx);
-        if let Some(hit) = hits.get(self.highlight.min(hits.len().saturating_sub(1))) {
-            self.open(&hit.page, hit.section.as_deref(), cx);
+    fn ask_follow_up(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(conversation) = self.showing else {
+            return;
+        };
+        if self.follow_text.trim().is_empty() {
+            return;
         }
+        let typed = self.follow_text.clone();
+        self.ask(typed, Some(conversation), BudgetConsent::Ask, window, cx);
+    }
+
+    /// The budget question's *Generate anyway*.
+    fn confirm_paid(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.over_budget.take().map(|over| over.what) {
+            Some(Paid::Ask {
+                typed,
+                conversation,
+            }) => self.ask(typed, conversation, BudgetConsent::Confirmed, window, cx),
+            Some(Paid::Retry(job)) => self.try_again(job, BudgetConsent::Confirmed, cx),
+            None => {}
+        }
+    }
+
+    /// *Stop*: gives the question up; an answer that arrived whole is
+    /// saved all the same.
+    fn stop(&mut self, job: JobId, cx: &mut Context<Self>) {
+        let stopped = self.bardo.update(cx, |bardo, cx| {
+            let stopped = bardo.cancel_job(job);
+            cx.notify();
+            stopped
+        });
+        self.problem = stopped.err().map(|error| error.message());
+        self.stamp = self.stamp.wrapping_add(1);
+        cx.notify();
+    }
+
+    /// *Try again*: goes on from the replies the job keeps.
+    fn try_again(&mut self, job: JobId, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let retried = self.bardo.update(cx, |bardo, cx| {
+            let retried = bardo.retry_job_with(job, consent);
+            cx.notify();
+            retried
+        });
+        self.over_budget = None;
+        self.problem = match retried {
+            Ok(()) => None,
+            Err(JobActionError::OverBudget(estimate)) => {
+                self.over_budget = Some(OverBudget {
+                    what: Paid::Retry(job),
+                    estimate: *estimate,
+                });
+                None
+            }
+            Err(error) => Some(error.message()),
+        };
+        self.stamp = self.stamp.wrapping_add(1);
+        cx.notify();
+    }
+
+    /// *Delete* and *Clear my questions*, once confirmed.
+    fn remove(&mut self, what: Confirm, cx: &mut Context<Self>) {
+        let removed = self.bardo.update(cx, |bardo, cx| {
+            let removed = match what {
+                Confirm::Delete(conversation) => bardo.delete_help_conversation(conversation),
+                Confirm::Clear => bardo.clear_help_questions(),
+            };
+            cx.notify();
+            removed
+        });
+        self.confirm = None;
+        match removed {
+            Ok(()) => {
+                self.problem = None;
+                self.showing = None;
+                self.copied = None;
+            }
+            Err(error) => {
+                tracing::warn!(%error, "could not remove saved help questions");
+                self.problem = Some(Text::HelpNotRemoved);
+            }
+        }
+        self.stamp = self.stamp.wrapping_add(1);
+        cx.notify();
+    }
+
+    /// *Delete* and *Clear my questions* ask first, at the page's end,
+    /// where the question and its two answers show whole.
+    fn ask_before(&mut self, confirm: Confirm, cx: &mut Context<Self>) {
+        self.confirm = Some(confirm);
+        self.reveal = Some(Reveal {
+            end: true,
+            section: None,
+            frames: REVEAL_FRAMES,
+            steady: 0,
+            left_at: None,
+        });
+        cx.notify();
+    }
+
+    /// *Ask again*, and *New question*: puts `question` in the field with
+    /// the keyboard on the *Ask Bardo* row, which shows its price. Asking
+    /// is still the user's next step.
+    fn ask_again(&mut self, question: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let on = FieldHighlight::On(bardo_app::RowKey::Ask);
+        if self.query == question {
+            self.highlight = on;
+        } else {
+            self.highlight_for = Some((question.to_owned(), on));
+            let question = question.to_owned();
+            self.search
+                .update(cx, |search, cx| search.set_value(question, window, cx));
+        }
+        self.focus_search(window, cx);
+        cx.notify();
     }
 
     fn clear_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.search
             .update(cx, |search, cx| search.set_value("", window, cx));
         self.query.clear();
-        self.highlight = 0;
+        self.highlight = FieldHighlight::Resting;
+        self.highlight_for = None;
         cx.notify();
     }
 
@@ -311,6 +823,7 @@ impl GuideScreen {
             return;
         }
         let target = match &reveal.section {
+            None if reveal.end => Some(point(current.x, -self.scroll.max_offset().y)),
             None => Some(point(current.x, px(0.))),
             Some(section) => self.sections.borrow().get(section).map(|bounds| {
                 let viewport = self.scroll.bounds();
@@ -336,17 +849,18 @@ impl GuideScreen {
         cx.notify();
     }
 
-    /// The contents by group, or the search results.
+    /// The contents (*Your questions*, then the pages by group), or the
+    /// rows for what is typed: a saved answer, *Ask Bardo*, the sections.
     fn collection(&self, page: &GuidePage, cx: &mut Context<Self>) -> Collection {
         let mut collection = Collection::new(CollectionKind::List, "guide-contents");
         let search = div()
             .w_full()
-            .capture_action(cx.listener(|this, _: &MoveUp, _, cx| {
-                this.step(Step::Previous, cx);
+            .capture_action(cx.listener(|this, _: &MoveUp, window, cx| {
+                this.step(Step::Previous, window, cx);
                 cx.stop_propagation();
             }))
-            .capture_action(cx.listener(|this, _: &MoveDown, _, cx| {
-                this.step(Step::Next, cx);
+            .capture_action(cx.listener(|this, _: &MoveDown, window, cx| {
+                this.step(Step::Next, window, cx);
                 cx.stop_propagation();
             }))
             .capture_action(cx.listener(|this, _: &Escape, window, cx| {
@@ -366,8 +880,8 @@ impl GuideScreen {
         let this = cx.entity().downgrade();
         let on_step = {
             let this = this.clone();
-            Rc::new(move |step: Step, _: &mut Window, cx: &mut App| {
-                let _ = this.update(cx, |this, cx| this.step(step, cx));
+            Rc::new(move |step: Step, window: &mut Window, cx: &mut App| {
+                let _ = this.update(cx, |this, cx| this.step(step, window, cx));
             })
         };
         let on_enter = {
@@ -384,61 +898,133 @@ impl GuideScreen {
             hint: Some(guide::keys_hint(
                 bardo,
                 Text::GuideSearchKeys,
-                guide::refs::SHORTCUTS_GUIDE,
+                guide::refs::ASK_BARDO,
             )),
             scroll: self.list_scroll.clone(),
         });
 
         if self.query.trim().is_empty() {
-            for (group, pages) in bardo.guide().contents() {
-                for (ix, entry) in pages.into_iter().enumerate() {
-                    let id = entry.id.clone();
-                    let mut tile = Tile::new(
-                        ElementId::Name(format!("guide-page-{id}").into()),
-                        Rc::new(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.open(&id, None, cx);
-                        })),
-                    );
-                    tile.group = (ix == 0).then(|| tr(bardo, Text::GuideGroupName(group)));
-                    tile.title = Some(SharedString::from(entry.title.clone()));
-                    tile.selected = entry.id == page.id;
-                    collection.tiles.push(tile);
-                }
+            for (ix, (group, entry)) in self.entries(cx).into_iter().enumerate() {
+                let (title, text, status, selected) =
+                    match &entry {
+                        Entry::Question(question) => (
+                            SharedString::from(question.question.clone()),
+                            (question.questions > 1).then(|| {
+                                SharedString::from(bardo.text_with(
+                                    Text::HelpQuestionCount,
+                                    &[("count", &question.questions.to_string())],
+                                ))
+                            }),
+                            question.waiting.then(|| {
+                                kit::status(kit::Tone::Info, tr(bardo, Text::HelpWaitingMark), cx)
+                                    .into_any_element()
+                            }),
+                            self.showing == Some(question.conversation),
+                        ),
+                        Entry::AllQuestions(count) => (
+                            SharedString::from(bardo.text_with(
+                                Text::HelpAllQuestions,
+                                &[("count", &count.to_string())],
+                            )),
+                            None,
+                            None,
+                            false,
+                        ),
+                        Entry::Page { id, title } => (
+                            SharedString::from(title.clone()),
+                            None,
+                            None,
+                            self.showing.is_none() && *id == page.id,
+                        ),
+                    };
+                let id = match &entry {
+                    Entry::Question(_) | Entry::AllQuestions(_) => {
+                        ElementId::NamedInteger("guide-question".into(), ix as u64)
+                    }
+                    Entry::Page { id, .. } => ElementId::Name(format!("guide-page-{id}").into()),
+                };
+                let mut tile = Tile::new(
+                    id,
+                    Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        this.open_entry(&entry, window, cx);
+                    })),
+                );
+                tile.group = group;
+                tile.title = Some(title);
+                tile.text = text;
+                tile.status = status;
+                tile.selected = selected;
+                collection.tiles.push(tile);
             }
             return collection;
         }
 
-        let hits = self.hits(cx);
-        if hits.is_empty() {
-            collection.empty = Some(
+        let field = self.field(cx);
+        let on = field.row(self.highlight);
+        let mut hits = 0;
+        for (ix, row) in field.rows.iter().enumerate() {
+            let mut tile = Tile::new(
+                ("guide-row", ix),
+                Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.click_row(ix, window, cx);
+                })),
+            );
+            match row {
+                FieldRow::Saved(saved) => {
+                    tile.title = Some(SharedString::from(saved.question.clone()));
+                    tile.text = Some(tr(bardo, Text::HelpSavedRow));
+                }
+                FieldRow::Ask(ask) => {
+                    tile.title = Some(tr(bardo, Text::HelpAskRow));
+                    tile.text = Some(match ask.state {
+                        AskState::Ready => SharedString::from(answer::price_line(bardo, *ask)),
+                        AskState::MissingKey => tr(bardo, Text::HelpAskRowAddKey),
+                        AskState::Busy => tr(bardo, Text::HelpWaitingMark),
+                    });
+                }
+                FieldRow::Hit(hit) => {
+                    let title = match &hit.section_title {
+                        Some(section) => format!("{} › {section}", hit.page_title),
+                        None => hit.page_title.clone(),
+                    };
+                    // The sections sit under the guide's name, apart from
+                    // the rows that are Ask Bardo's.
+                    tile.group = (hits == 0).then(|| tr(bardo, Text::GuideUserGuide));
+                    hits += 1;
+                    tile.title = Some(SharedString::from(title));
+                    tile.text = Some(SharedString::from(hit.snippet.clone()));
+                }
+            }
+            tile.selected = on == Some(ix);
+            collection.tiles.push(tile);
+        }
+        // Why the row cannot send, in full: a row keeps to a line.
+        let t = look(cx).tokens;
+        let why = field.ask().and_then(|ask| match ask.state {
+            AskState::Ready => None,
+            AskState::MissingKey => Some(Text::HelpAskRowMissingKey),
+            AskState::Busy => Some(Text::HelpAskRowBusy),
+        });
+        if let Some(why) = why {
+            collection.controls.push(
+                kit::notice(kit::Tone::Info, tr(bardo, why), cx)
+                    .w_full()
+                    .text_xs()
+                    .into_any_element(),
+            );
+        }
+        if hits == 0 {
+            collection.controls.push(
                 div()
-                    .text_sm()
-                    .text_color(look(cx).tokens.text2)
+                    .w_full()
+                    .text_xs()
+                    .text_color(t.text2)
                     .child(SharedString::from(bardo.text_with(
                         Text::GuideSearchEmpty,
                         &[("query", self.query.trim())],
                     )))
                     .into_any_element(),
             );
-        }
-        let highlight = self.highlight.min(hits.len().saturating_sub(1));
-        for (ix, hit) in hits.iter().enumerate() {
-            let title = match &hit.section_title {
-                Some(section) => format!("{} › {section}", hit.page_title),
-                None => hit.page_title.clone(),
-            };
-            let (target, section) = (hit.page.clone(), hit.section.clone());
-            let mut tile = Tile::new(
-                ("guide-hit", ix),
-                Rc::new(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.highlight = ix;
-                    this.open(&target, section.as_deref(), cx);
-                })),
-            );
-            tile.title = Some(SharedString::from(title));
-            tile.text = Some(SharedString::from(hit.snippet.clone()));
-            tile.selected = ix == highlight;
-            collection.tiles.push(tile);
         }
         collection
     }
@@ -570,6 +1156,9 @@ impl GuideScreen {
     }
 }
 
+/// A conversation as read: whose, at which stamp, and what it held.
+type ReadAnswer = (HelpConversationId, u64, Option<Rc<HelpPage>>);
+
 /// A place's name as the navigation says it: "Settings › API keys".
 fn place_name(bardo: &Bardo, place: GuidePlace) -> String {
     bardo.place_name(CatalogPlace::At(place))
@@ -584,6 +1173,10 @@ impl Render for GuideScreen {
             self.search.update(cx, |search, cx| {
                 search.set_placeholder(placeholder, window, cx)
             });
+            let placeholder = tr(self.bardo.read(cx), Text::HelpFollowUpPlaceholder);
+            self.follow_up.update(cx, |field, cx| {
+                field.set_placeholder(placeholder, window, cx)
+            });
         }
         if self.reveal.is_some() {
             let this = cx.entity().downgrade();
@@ -591,21 +1184,73 @@ impl Render for GuideScreen {
                 let _ = this.update(cx, |this, cx| this.apply_reveal(cx));
             });
         }
+        // A conversation that holds nothing any more (deleted, or its
+        // only question stopped) gives the content back to the page.
+        let answer = self.answer_page(cx);
+        if answer.is_none() && self.showing.is_some() {
+            self.showing = None;
+            self.confirm = None;
+        }
+        self.questions(cx);
+        if self.load_failed.take() {
+            self.problem = Some(Text::HelpNotLoaded);
+        }
         let guide = self.bardo.read(cx).guide();
         let page = guide
             .page(&self.page)
             .unwrap_or_else(|| guide.first())
             .clone();
         let bardo = self.bardo.read(cx);
-        let mut header = Header::new(SharedString::from(page.title.clone()));
-        header.trail = vec![
-            tr(bardo, Text::DestinationName(Destination::Guide)).into_any_element(),
-            tr(bardo, Text::GuideGroupName(page.group)).into_any_element(),
-        ];
-        let mut parts = ScreenParts::new(header);
+        let guide_name = tr(bardo, Text::DestinationName(Destination::Guide));
+        let mut parts = match &answer {
+            Some(answer) => {
+                let mut header = Header::new(SharedString::from(answer::title(answer)));
+                header.trail = vec![
+                    guide_name.into_any_element(),
+                    tr(bardo, Text::HelpYourQuestions).into_any_element(),
+                ];
+                ScreenParts::new(header)
+            }
+            None => {
+                let mut header = Header::new(SharedString::from(page.title.clone()));
+                header.trail = vec![
+                    guide_name.into_any_element(),
+                    tr(bardo, Text::GuideGroupName(page.group)).into_any_element(),
+                ];
+                ScreenParts::new(header)
+            }
+        };
+        let problem = self.problem.map(|problem| {
+            kit::notice(kit::Tone::Danger, tr(bardo, problem), cx).into_any_element()
+        });
+        let over_budget = self.over_budget.as_ref().map(|over| {
+            let this = cx.entity().downgrade();
+            let cancel = this.clone();
+            spend::budget_question(
+                "guide-ask-budget",
+                bardo,
+                &over.estimate,
+                cx,
+                move |_, window, cx| {
+                    let _ = this.update(cx, |this, cx| this.confirm_paid(window, cx));
+                },
+                move |_, _, cx| {
+                    let _ = cancel.update(cx, |this, cx| {
+                        this.over_budget = None;
+                        cx.notify();
+                    });
+                },
+            )
+        });
+        parts.notices = problem.into_iter().chain(over_budget).collect();
         parts.collection = Some(self.collection(&page, cx));
-        parts.content = vec![self.content(&page, cx)];
-        parts.aside = vec![self.aside(&page, cx)];
+        match &answer {
+            Some(answer) => parts.content = vec![self.answer_content(answer, cx)],
+            None => {
+                parts.content = vec![self.content(&page, cx)];
+                parts.aside = vec![self.aside(&page, cx)];
+            }
+        }
         parts.scroll = Some(self.scroll.clone());
         layout::screen(parts, cx)
     }

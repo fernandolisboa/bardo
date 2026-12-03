@@ -203,8 +203,7 @@ fn nearest(sent: &HelpSent) -> Vec<String> {
 
 impl HelpAnswer {
     /// The answer as text: its lead, then its steps numbered, with bold
-    /// names as written. What *Copy* copies and a follow-up sends as the
-    /// earlier answer.
+    /// names as written. What a follow-up sends as the earlier answer.
     pub fn as_text(&self) -> String {
         let mut out = self.reply.clone();
         for (number, step) in self.steps.iter().enumerate() {
@@ -214,6 +213,14 @@ impl HelpAnswer {
             out.push_str(&format!("{}. {}", number + 1, step.text));
         }
         out
+    }
+}
+
+impl HelpAnswer {
+    /// What *Copy* copies: the answer as plain text, its bold marks
+    /// removed.
+    pub fn as_plain_text(&self) -> String {
+        self.as_text().replace("**", "")
     }
 }
 

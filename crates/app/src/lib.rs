@@ -188,9 +188,11 @@ pub use guide::{
 };
 pub use guide_site::{SiteFile, SiteOptions, guide_site};
 pub use help::{
-    AnswerKind, EarlierTurn, HelpAnswer, HelpAnswerError, HelpAskError, HelpAsked, HelpCall,
-    HelpEstimate, HelpPointer, HelpReply, HelpSent, HelpStep, HelpTurn, LibraryFacts, NetworkFact,
-    ProjectFacts, SentPlace, Situation, SwitcherState, VideoFacts, check_answer,
+    AnswerKind, AskRow, AskState, EarlierTurn, FieldHighlight, FieldPick, FieldRow, FollowUp,
+    HelpAnswer, HelpAnswerError, HelpAskError, HelpAsked, HelpCall, HelpEstimate, HelpField,
+    HelpListEntry, HelpPage, HelpPageTurn, HelpPending, HelpPendingState, HelpPointer, HelpReply,
+    HelpSent, HelpSource, HelpStep, HelpTurn, LibraryFacts, MAX_CONVERSATION, NetworkFact,
+    ProjectFacts, RowKey, SavedRow, SentPlace, Situation, SwitcherState, VideoFacts, check_answer,
 };
 pub use i18n::{Catalog, Text};
 pub use item_file::ItemFileError;
@@ -237,7 +239,7 @@ pub use plans::{
     PlanStatus,
 };
 pub use pointers::{
-    OfferKind, PointerError, PointerMove, PointerOffer, PointerTarget, PointerView,
+    AnswerStep, OfferKind, PointerError, PointerMove, PointerOffer, PointerTarget, PointerView,
 };
 pub use product_concepts::{ConceptError, ConceptView};
 pub use product_sheets::{SheetError, SheetRun, SheetView};

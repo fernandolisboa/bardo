@@ -34,6 +34,8 @@ pub const SHORTCUTS: &[ShortcutGroup] = &[
             shortcut(&["↑", "↓"], "guide_move"),
             shortcut(&["Enter"], "guide_pick"),
             shortcut(&["Esc"], "guide_clear"),
+            shortcut(&["Ctrl+F1"], "ask_open"),
+            shortcut(&["Ctrl+Enter"], "ask_send"),
         ],
     },
     ShortcutGroup {

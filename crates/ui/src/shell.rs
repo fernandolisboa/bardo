@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{BudgetLevel, LibraryItem, ProjectId, TourId, VideoProjectId};
 use bardo_app::{
-    Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, PointerMove, PointerTarget, ScreenTour,
-    SettingsTab, SetupTarget, SpendSummary, Stage, Text, TourMove, TourPlace,
+    AnswerStep, Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, PointerMove, PointerTarget,
+    ScreenTour, SettingsTab, SetupTarget, SpendSummary, Stage, Text, TourMove, TourPlace,
 };
 use bardo_app::{LibraryTab, NavEntry};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -21,7 +21,7 @@ use crate::channels::ChannelsScreen;
 use crate::costs::CostsScreen;
 use crate::editor::{EditorEvent, EditorScreen};
 use crate::guide::{Guide, GuideEvent, GuideHooks};
-use crate::guide_screen::{GuideScreen, GuideScreenEvent, OpenGuide, TourThisScreen};
+use crate::guide_screen::{AskBardo, GuideScreen, GuideScreenEvent, OpenGuide, TourThisScreen};
 use crate::jobs::JobsPanel;
 use crate::kit::Tone;
 use crate::layout;
@@ -237,7 +237,10 @@ impl Shell {
                         this.guide_event(GuideEvent::Start(tour), window, cx);
                     }
                     GuideScreenEvent::Go(place) => this.go(place, window, cx),
-                    GuideScreenEvent::Show(target) => this.show_pointer(target, window, cx),
+                    GuideScreenEvent::Show(target) => {
+                        this.show_pointer(target, false, window, cx);
+                    }
+                    GuideScreenEvent::ShowStep(from) => this.show_answer_step(from, window, cx),
                 },
             ),
             // Budgets change on the costs screen.
@@ -641,8 +644,8 @@ impl Shell {
                 bardo.decline_tour_offer(never);
                 None
             }
-            GuideEvent::Reset | GuideEvent::OpenGuide => None,
-            GuideEvent::PointerDone => {
+            GuideEvent::Reset | GuideEvent::OpenGuide | GuideEvent::AskBardo => None,
+            GuideEvent::PointerDone | GuideEvent::PointerBack(_) => {
                 bardo.close_pointer();
                 None
             }
@@ -672,8 +675,9 @@ impl Shell {
         }
         self.guide.update(cx, |guide, cx| guide.moved(cx));
         match event {
-            GuideEvent::OpenGuide => self.open_guide(window, cx),
-            GuideEvent::PointerFollow(target) => self.show_pointer(target, window, cx),
+            GuideEvent::OpenGuide | GuideEvent::AskBardo => self.open_guide(window, cx),
+            GuideEvent::PointerFollow(target) => self.show_pointer(target, true, window, cx),
+            GuideEvent::PointerBack(from) => self.back_to_answer(from, window, cx),
             GuideEvent::LearnMore(guide) => {
                 // From the missed posts' own tour: the list is put off, as
                 // "Decide later" does, so the guide shows.
@@ -798,8 +802,10 @@ impl Shell {
         } else {
             self.place(cx)
         };
+        // A question asked there says which video is open.
+        let video = self.projects.read(cx).open_video();
         self.guide_screen
-            .update(cx, |screen, cx| screen.set_asked_from(place, cx));
+            .update(cx, |screen, cx| screen.set_asked_from(place, video, cx));
     }
 
     fn open_guide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -997,32 +1003,106 @@ impl Shell {
     /// against what is open now, opens it as a link to it does, and lights
     /// the control. A place that cannot be used now stays closed and the
     /// card says why. Never over a tour, nor while the missed posts list
-    /// holds the window.
-    fn show_pointer(&mut self, target: PointerTarget, window: &mut Window, cx: &mut Context<Self>) {
+    /// holds the window. An `offer` followed from a card that came from an
+    /// answer still leads back to it (#422).
+    fn show_pointer(
+        &mut self,
+        target: PointerTarget,
+        offer: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let missed_open = self.editor.is_none() && self.missed.read(cx).is_open();
         let video_open = self.projects.read(cx).current_stage().is_some();
         let moved = self.bardo.update(cx, |bardo, cx| {
             let state = bardo.place_state(video_open).ok()?;
-            let moved = bardo.show_pointer(target, state, missed_open);
+            let moved = if offer {
+                bardo.follow_pointer_offer(target, state, missed_open)
+            } else {
+                bardo.show_pointer(target, state, missed_open)
+            };
             cx.notify();
             moved.ok()
         });
         let Some(moved) = moved else {
             return;
         };
+        self.pointer_moved(moved, target.place, window, cx);
+    }
+
+    /// *Show me* on a step of an answer (#422): the step's place and
+    /// control are checked against what is open now, as any pointer's are,
+    /// and the card says what the step says and leads back to the answer.
+    fn show_answer_step(&mut self, from: AnswerStep, window: &mut Window, cx: &mut Context<Self>) {
+        let missed_open = self.editor.is_none() && self.missed.read(cx).is_open();
+        let video_open = self.projects.read(cx).current_stage().is_some();
+        let moved = self.bardo.update(cx, |bardo, cx| {
+            let step = bardo.help_step(from).ok().flatten()?;
+            let pointer = step.pointer?;
+            let state = bardo.place_state(video_open).ok()?;
+            let moved = bardo.show_answer_step(from, pointer, &step.text, state, missed_open);
+            cx.notify();
+            moved.ok().map(|moved| (moved, pointer.place))
+        });
+        let Some((moved, place)) = moved else {
+            return;
+        };
+        self.pointer_moved(moved, place, window, cx);
+    }
+
+    /// Opens what a pointer that started asks for.
+    fn pointer_moved(
+        &mut self,
+        moved: PointerMove,
+        place: CatalogPlace,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.guide.update(cx, |guide, cx| guide.close_cards(cx));
         match moved {
             PointerMove::Open(place) => self.go(place, window, cx),
             // The title bar's switcher and the navigation are not drawn over
             // the editor: it closes, as a link to another place closes it.
-            PointerMove::Stay
-                if target.place == CatalogPlace::EveryScreen && self.editor.is_some() =>
-            {
+            PointerMove::Stay if place == CatalogPlace::EveryScreen && self.editor.is_some() => {
                 self.close_editor(window, cx)
             }
+            // A place that cannot be used now, said from the guide over
+            // the editor: the card shows over the guide, which stays.
             PointerMove::Stay => {}
         }
         cx.notify();
+    }
+
+    /// *Back to the answer* on a pointer's card (#422): the Guide, on the
+    /// conversation the step belongs to.
+    fn back_to_answer(&mut self, from: AnswerStep, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_update_notes(cx);
+        self.remember_guide_origin(cx);
+        self.guide_screen.update(cx, |screen, cx| {
+            screen.show_answer(from.conversation, window, cx);
+        });
+        if self.editor.is_some() {
+            self.cover_editor(cx);
+        } else {
+            self.screen = Destination::Guide;
+        }
+        cx.notify();
+    }
+
+    /// Ctrl+F1: the Guide with the keyboard in its field, to ask Bardo.
+    /// From any screen but the editor, where the guide over it has the
+    /// field; not during a tour, which keeps its step, nor while the
+    /// missed posts list holds the window.
+    fn on_ask_bardo(&mut self, _: &AskBardo, window: &mut Window, cx: &mut Context<Self>) {
+        let missed_open = self.editor.is_none() && self.missed.read(cx).is_open();
+        if missed_open || self.bardo.read(cx).tour_step(false).is_some() {
+            return;
+        }
+        if self.editor.is_some() && !self.guide_over_editor {
+            return;
+        }
+        self.guide.update(cx, |guide, cx| guide.close_cards(cx));
+        self.open_guide(window, cx);
     }
 
     fn go(&mut self, place: GuidePlace, window: &mut Window, cx: &mut Context<Self>) {
@@ -1234,6 +1314,7 @@ impl Render for Shell {
             .size_full()
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::on_open_guide))
+            .on_action(cx.listener(Self::on_ask_bardo))
             .on_action(cx.listener(Self::on_tour_this_screen))
             .child(
                 TitleBar::new(colors)
@@ -1428,6 +1509,23 @@ impl Shell {
             bardo_app::ShowcasePlace::Guide => {
                 self.close_editor(window, cx);
                 self.show(Destination::Guide, window, cx);
+                self.guide_screen
+                    .update(cx, |guide, cx| guide.leave_answer(cx));
+            }
+            // The newest saved question's answer.
+            bardo_app::ShowcasePlace::Answer => {
+                self.close_editor(window, cx);
+                self.show(Destination::Guide, window, cx);
+                let newest = self
+                    .bardo
+                    .read(cx)
+                    .help_list()
+                    .ok()
+                    .and_then(|questions| questions.first().map(|q| q.conversation));
+                if let Some(conversation) = newest {
+                    self.guide_screen
+                        .update(cx, |guide, cx| guide.show_answer(conversation, window, cx));
+                }
             }
         }
         cx.notify();

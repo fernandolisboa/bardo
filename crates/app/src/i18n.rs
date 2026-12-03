@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use crate::{AdAnglesMissing, Destination, GuideGroup, NavEntry, NavSection, Stage, UploadBlock};
 
+use bardo_domain::HelpModel;
 use bardo_domain::ModelLevel;
 use bardo_domain::ProductionMode;
 use bardo_domain::ProjectColor;
@@ -3279,6 +3280,78 @@ pub enum Text {
     ToursSettingOffer,
     ToursSettingHint,
     ToursSettingNotSaved,
+    // Ask Bardo in the Guide (#422).
+    /// The *Ask Bardo* row above the Guide's results (#422).
+    HelpAskRow,
+    /// Placeholders: `{model}`, `{price}`.
+    HelpAskRowReady,
+    /// Placeholder: `{amount}`. The most a question can cost, below a cent.
+    HelpBoundUnder,
+    /// Placeholder: `{amount}`.
+    HelpBoundUpTo,
+    HelpBoundUnknown,
+    HelpAskRowMissingKey,
+    HelpAskRowAddKey,
+    HelpAskRowBusy,
+    /// Under a saved answer to the question typed.
+    HelpSavedRow,
+    /// The group of saved conversations in the Guide's collection.
+    HelpYourQuestions,
+    /// Placeholder: `{count}`.
+    HelpQuestionCount,
+    HelpWaitingMark,
+    HelpClear,
+    HelpClearConfirm,
+    HelpClearYes,
+    HelpCancel,
+    HelpDelete,
+    HelpDeleteConfirm,
+    HelpDeleteYes,
+    HelpCopy,
+    HelpCopied,
+    /// Over each question on the answer page.
+    HelpAsked,
+    HelpSources,
+    HelpNearest,
+    HelpUnconfirmed,
+    HelpUnknownNames,
+    HelpNotCovered,
+    HelpOutOfScope,
+    HelpQuestionBack,
+    /// Placeholders: `{cost}`, `{model}`.
+    HelpCost,
+    /// Placeholder: `{model}`.
+    HelpCostUnknown,
+    HelpOlder,
+    HelpAskAgain,
+    HelpUnreadable,
+    HelpWaiting,
+    HelpStop,
+    HelpFailed,
+    HelpTryAgain,
+    HelpFollowUpPlaceholder,
+    /// Placeholder: `{price}`.
+    HelpFollowUpAsk,
+    HelpFollowUpHint,
+    /// Placeholder: `{count}`.
+    HelpFull,
+    HelpNewQuestion,
+    /// On the card of a pointer that came from an answer.
+    HelpBackToAnswer,
+    HelpNotSent,
+    HelpNotRemoved,
+    HelpNotLoaded,
+    /// The Guide menu's row that opens the Guide to ask.
+    GuideAskBardo,
+    /// The Appearance tab's choice of the model that answers Ask Bardo.
+    HelpModelSettingTitle,
+    HelpModelSettingHint,
+    /// The help model as the *Ask Bardo* row names it.
+    HelpModelName(HelpModel),
+    HelpModelChoice(HelpModel),
+    HelpModelDescription(HelpModel),
+    /// Placeholder: `{count}`. Under the latest of *Your questions*.
+    HelpAllQuestions,
     /// A group of keyboard shortcuts, by key.
     ShortcutGroup(&'static str),
     /// What a keyboard shortcut does, by key.
@@ -4410,6 +4483,66 @@ impl Text {
             Text::ToursSettingOffer => "tours_setting.offer",
             Text::ToursSettingHint => "tours_setting.hint",
             Text::ToursSettingNotSaved => "tours_setting.not_saved",
+            Text::HelpAskRow => "ask.row.title",
+            Text::HelpAskRowReady => "ask.row.ready",
+            Text::HelpBoundUnder => "ask.bound.under",
+            Text::HelpBoundUpTo => "ask.bound.up_to",
+            Text::HelpBoundUnknown => "ask.bound.unknown",
+            Text::HelpAskRowMissingKey => "ask.row.missing_key",
+            Text::HelpAskRowAddKey => "ask.row.add_key",
+            Text::HelpAskRowBusy => "ask.row.busy",
+            Text::HelpSavedRow => "ask.row.saved",
+            Text::HelpYourQuestions => "ask.your_questions",
+            Text::HelpQuestionCount => "ask.question_count",
+            Text::HelpWaitingMark => "ask.waiting_mark",
+            Text::HelpClear => "ask.clear",
+            Text::HelpClearConfirm => "ask.clear_confirm",
+            Text::HelpClearYes => "ask.clear_yes",
+            Text::HelpCancel => "ask.cancel",
+            Text::HelpDelete => "ask.delete",
+            Text::HelpDeleteConfirm => "ask.delete_confirm",
+            Text::HelpDeleteYes => "ask.delete_yes",
+            Text::HelpCopy => "ask.copy",
+            Text::HelpCopied => "ask.copied",
+            Text::HelpAsked => "ask.asked",
+            Text::HelpSources => "ask.sources",
+            Text::HelpNearest => "ask.nearest",
+            Text::HelpUnconfirmed => "ask.unconfirmed",
+            Text::HelpUnknownNames => "ask.unknown_names",
+            Text::HelpNotCovered => "ask.not_covered",
+            Text::HelpOutOfScope => "ask.out_of_scope",
+            Text::HelpQuestionBack => "ask.question_back",
+            Text::HelpCost => "ask.cost",
+            Text::HelpCostUnknown => "ask.cost_unknown",
+            Text::HelpOlder => "ask.older",
+            Text::HelpAskAgain => "ask.ask_again",
+            Text::HelpUnreadable => "ask.unreadable",
+            Text::HelpWaiting => "ask.waiting",
+            Text::HelpStop => "ask.stop",
+            Text::HelpFailed => "ask.failed",
+            Text::HelpTryAgain => "ask.try_again",
+            Text::HelpFollowUpPlaceholder => "ask.follow_up.placeholder",
+            Text::HelpFollowUpAsk => "ask.follow_up.ask",
+            Text::HelpFollowUpHint => "ask.follow_up.hint",
+            Text::HelpFull => "ask.full",
+            Text::HelpNewQuestion => "ask.new_question",
+            Text::HelpBackToAnswer => "ask.back_to_answer",
+            Text::HelpNotSent => "ask.not_sent",
+            Text::HelpNotRemoved => "ask.not_removed",
+            Text::HelpNotLoaded => "ask.not_loaded",
+            Text::GuideAskBardo => "guide.ask",
+            Text::HelpModelSettingTitle => "help_model_setting.title",
+            Text::HelpModelSettingHint => "help_model_setting.hint",
+            Text::HelpModelName(model) => {
+                return format!("ask.model.{}", model.code()).into();
+            }
+            Text::HelpModelChoice(model) => {
+                return format!("help_model_setting.choice.{}", model.code()).into();
+            }
+            Text::HelpModelDescription(model) => {
+                return format!("help_model_setting.description.{}", model.code()).into();
+            }
+            Text::HelpAllQuestions => "ask.all_questions",
             Text::ChannelsTitle => "channels.title",
             Text::ChannelsEmpty => "channels.empty",
             Text::ChannelsNotLoaded => "channels.not_loaded",
@@ -8087,6 +8220,23 @@ impl Catalog {
         self.dollars(amount, 2)
     }
 
+    /// The most a help question can cost, as the *Ask Bardo* row says it
+    /// (#422): `under $0.01` below a cent, else `up to $0.16`, rounded up
+    /// to the cent so what is billed never passes what was shown.
+    pub fn help_bound(&self, bound: Option<Money>) -> String {
+        let Some(bound) = bound else {
+            return self.get(Text::HelpBoundUnknown).into_owned();
+        };
+        let cent = Money::from_cents(1);
+        if bound < cent {
+            let cent = self.dollars(cent, 2);
+            return self.format(Text::HelpBoundUnder, &[("amount", &cent)]);
+        }
+        let cents = bound.micros().div_ceil(cent.micros());
+        let amount = self.dollars(Money::from_cents(cents), 2);
+        self.format(Text::HelpBoundUpTo, &[("amount", &amount)])
+    }
+
     /// A price, to the millionth when it needs it: `$4.00`, `$0.042`.
     pub fn price(&self, amount: Money) -> String {
         self.dollars(amount, 6)
@@ -11726,6 +11876,62 @@ mod tests {
             Text::ToursSettingHint,
             Text::ToursSettingNotSaved,
         ]);
+        texts.extend([
+            Text::HelpAskRow,
+            Text::HelpAskRowReady,
+            Text::HelpBoundUnder,
+            Text::HelpBoundUpTo,
+            Text::HelpBoundUnknown,
+            Text::HelpAskRowMissingKey,
+            Text::HelpAskRowAddKey,
+            Text::HelpAskRowBusy,
+            Text::HelpSavedRow,
+            Text::HelpYourQuestions,
+            Text::HelpQuestionCount,
+            Text::HelpWaitingMark,
+            Text::HelpClear,
+            Text::HelpClearConfirm,
+            Text::HelpClearYes,
+            Text::HelpCancel,
+            Text::HelpDelete,
+            Text::HelpDeleteConfirm,
+            Text::HelpDeleteYes,
+            Text::HelpCopy,
+            Text::HelpCopied,
+            Text::HelpAsked,
+            Text::HelpSources,
+            Text::HelpNearest,
+            Text::HelpUnconfirmed,
+            Text::HelpUnknownNames,
+            Text::HelpNotCovered,
+            Text::HelpOutOfScope,
+            Text::HelpQuestionBack,
+            Text::HelpCost,
+            Text::HelpCostUnknown,
+            Text::HelpOlder,
+            Text::HelpAskAgain,
+            Text::HelpUnreadable,
+            Text::HelpWaiting,
+            Text::HelpStop,
+            Text::HelpFailed,
+            Text::HelpTryAgain,
+            Text::HelpFollowUpPlaceholder,
+            Text::HelpFollowUpAsk,
+            Text::HelpFollowUpHint,
+            Text::HelpFull,
+            Text::HelpNewQuestion,
+            Text::HelpBackToAnswer,
+            Text::HelpNotSent,
+            Text::HelpNotRemoved,
+            Text::HelpNotLoaded,
+            Text::GuideAskBardo,
+            Text::HelpModelSettingTitle,
+            Text::HelpModelSettingHint,
+        ]);
+        texts.extend([Text::HelpAllQuestions]);
+        texts.extend(HelpModel::ALL.map(Text::HelpModelName));
+        texts.extend(HelpModel::ALL.map(Text::HelpModelChoice));
+        texts.extend(HelpModel::ALL.map(Text::HelpModelDescription));
         texts.extend([
             Text::StylesHint,
             Text::StylesPartVisual,

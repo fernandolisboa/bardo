@@ -11,9 +11,9 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{ThemeFamily, TourId};
 use bardo_app::{
-    Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, LibraryTab, OfferKind, PointerTarget,
-    PointerView, SHORTCUTS, ScreenTour, SetupTarget, Spot, Stage, Text, TourAnchor, TourPlace,
-    TourStepView,
+    AnswerStep, Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, LibraryTab, OfferKind,
+    PointerTarget, PointerView, SHORTCUTS, ScreenTour, SetupTarget, Spot, Stage, Text, TourAnchor,
+    TourPlace, TourStepView,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::popover::Popover;
@@ -66,6 +66,10 @@ pub enum GuideEvent {
     PointerDone,
     /// A blocked pointer's offer: a pointer to where it is fixed.
     PointerFollow(PointerTarget),
+    /// *Back to the answer* on the card of an answer's step (#422).
+    PointerBack(AnswerStep),
+    /// "Ask Bardo…": the Guide screen, with the keyboard in its field.
+    AskBardo,
 }
 
 /// What a screen's own controls ask of the Guide: start the screen's tour
@@ -272,17 +276,18 @@ pub mod refs {
     pub const SETTINGS_LAYOUT: GuideRef = at("settings", "layout");
     pub const SETTINGS_TOURS: GuideRef = at("settings", "tours");
     pub const SETTINGS_CHAT_PLACEMENT: GuideRef = at("settings", "chat-placement");
+    pub const SETTINGS_HELP_MODEL: GuideRef = at("settings", "help-model");
+    pub const ASK_BARDO: GuideRef = at("ask-bardo", "ask");
     pub const METRICS_ON_START: GuideRef = at("metrics-sync", "on-start");
     pub const AGENT_ON: GuideRef = at("background-agent", "turn-on");
     pub const SHORTCUTS_LISTS: GuideRef = at("shortcuts", "lists");
-    pub const SHORTCUTS_GUIDE: GuideRef = at("shortcuts", "guide");
     pub const PRIVACY_POLICY: GuideRef = at("privacy", "youtube");
     pub const PROJECT_KEYS: GuideRef = at("project-keys", "own-keys");
     pub const PROJECT_BUDGETS: GuideRef = at("project-keys", "budgets");
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 136] = [
+    pub const ALL: [GuideRef; 137] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -411,10 +416,11 @@ pub mod refs {
         SETTINGS_LAYOUT,
         SETTINGS_TOURS,
         SETTINGS_CHAT_PLACEMENT,
+        SETTINGS_HELP_MODEL,
+        ASK_BARDO,
         METRICS_ON_START,
         AGENT_ON,
         SHORTCUTS_LISTS,
-        SHORTCUTS_GUIDE,
         PRIVACY_POLICY,
         PROJECT_KEYS,
         PROJECT_BUDGETS,
@@ -632,6 +638,8 @@ pub fn keys_info(id: impl Into<ElementId>, hint: KeysHint) -> Popover {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MenuItem {
     UserGuide,
+    /// Opens the Guide to ask (Ctrl+F1).
+    AskBardo,
     Tour(TourId),
     /// The current screen's tour (Shift+F1 unless the stage has one).
     ScreenTour(TourId),
@@ -803,7 +811,11 @@ impl Guide {
         let bardo = self.bardo.read(cx);
         // The welcome tour, and the screen's own; the other screens' tours
         // start from their screens and their guide pages.
-        let mut items = vec![MenuItem::UserGuide, MenuItem::Tour(TourId::Welcome)];
+        let mut items = vec![
+            MenuItem::UserGuide,
+            MenuItem::AskBardo,
+            MenuItem::Tour(TourId::Welcome),
+        ];
         items.extend(self.screen_tour.map(|tour| MenuItem::ScreenTour(tour.tour)));
         items.extend(self.stage_tour.map(|tour| MenuItem::StageTour(tour.tour)));
         if bardo.resumable_tour().is_some() {
@@ -817,6 +829,7 @@ impl Guide {
         self.menu = None;
         match item {
             MenuItem::UserGuide => cx.emit(GuideEvent::OpenGuide),
+            MenuItem::AskBardo => cx.emit(GuideEvent::AskBardo),
             MenuItem::Tour(tour) | MenuItem::ScreenTour(tour) | MenuItem::StageTour(tour) => {
                 cx.emit(GuideEvent::Start(tour))
             }
@@ -898,14 +911,23 @@ impl Guide {
                         )
                     })
                     .collect();
+                let offered = !buttons.is_empty();
+                if let Some(from) = pointer.from_answer {
+                    buttons.push((
+                        Text::HelpBackToAnswer,
+                        Kind::Outline,
+                        Act::Send(GuideEvent::PointerBack(from)),
+                    ));
+                }
                 buttons.push((
                     Text::PointerGotIt,
                     Kind::Primary,
                     Act::Send(GuideEvent::PointerDone),
                 ));
                 // Enter takes the first offer of a blocked pointer: what
-                // the card says to do.
-                (buttons, 0)
+                // the card says to do. Otherwise it is *Got it*.
+                let default = if offered { 0 } else { buttons.len() - 1 };
+                (buttons, default)
             }
             Layer::Shortcuts => (
                 vec![(Text::ShortcutsClose, Kind::Primary, Act::CloseShortcuts)],
@@ -1096,30 +1118,46 @@ impl Guide {
             .text_xs()
             .text_color(t.text2)
             // Where it is; the title bar and the navigation need no name.
-            .child(match pointer.target.place {
-                CatalogPlace::EveryScreen => SharedString::default(),
-                place => SharedString::from(bardo.place_name(place)),
+            .child(match (pointer.place, pointer.title) {
+                // A place alone names the card, below.
+                (CatalogPlace::EveryScreen, _) | (_, None) => SharedString::default(),
+                (place, Some(_)) => SharedString::from(bardo.place_name(place)),
             })
             .child(tr(bardo, Text::TourEscHint));
-        let title = div()
-            .text_lg()
-            .font_semibold()
-            .child(tr(bardo, pointer.title));
+        let title = div().text_lg().font_semibold().child(match pointer.title {
+            Some(title) => tr(bardo, title),
+            None => SharedString::from(bardo.place_name(pointer.place)),
+        });
+        // An answer's step says what the answer said to do here; the
+        // names it marks in bold read plain on the card.
+        let step = pointer
+            .from_answer
+            .and(bardo.pointer_step_text())
+            .map(|text| {
+                div()
+                    .text_sm()
+                    .child(SharedString::from(text.replace("**", "")))
+            });
         let body = match pointer.blocked {
-            Some(_) => {
-                kit::notice(kit::Tone::Warning, tr(bardo, pointer.body), cx).into_any_element()
-            }
-            None => div()
-                .text_sm()
-                .text_color(t.text2)
-                .child(tr(bardo, pointer.body))
-                .into_any_element(),
+            Some(_) => Some(
+                kit::notice(kit::Tone::Warning, tr(bardo, pointer.body), cx).into_any_element(),
+            ),
+            // A place alone has nothing to describe but the step.
+            None if step.is_some() && pointer.anchor.is_none() => None,
+            None => Some(
+                div()
+                    .text_sm()
+                    .text_color(t.text2)
+                    .child(tr(bardo, pointer.body))
+                    .into_any_element(),
+            ),
         };
         let buttons = self.button_row(Layer::Pointer(pointer), cx);
         self.frame(CARD_WIDTH, cx)
             .child(header)
             .child(title)
-            .child(body)
+            .children(step)
+            .children(body)
             .child(div().pt_1().child(buttons))
             .into_any_element()
     }
@@ -1218,6 +1256,7 @@ impl Guide {
                 let item = *item;
                 let (label, new) = match item {
                     MenuItem::UserGuide => (tr(bardo, Text::GuideUserGuide), false),
+                    MenuItem::AskBardo => (tr(bardo, Text::GuideAskBardo), false),
                     MenuItem::Tour(tour) => {
                         (tr(bardo, Text::TourName(tour)), bardo.tour_is_new(tour))
                     }
@@ -1236,6 +1275,7 @@ impl Guide {
                 // The row's key, as the shortcuts list draws keys.
                 let key = match item {
                     MenuItem::UserGuide => Some("F1"),
+                    MenuItem::AskBardo => Some("Ctrl+F1"),
                     MenuItem::ScreenTour(_) if self.stage_tour.is_none() => Some("Shift+F1"),
                     MenuItem::StageTour(_) => Some("Shift+F1"),
                     _ => None,
@@ -1413,7 +1453,7 @@ impl Render for Guide {
         let kind = |layer: Option<Layer>| layer.map(|layer| std::mem::discriminant(&layer));
         let changed = kind(layer) != kind(self.shown)
             || matches!((layer, self.shown), (Some(Layer::Tour(a)), Some(Layer::Tour(b))) if a.tour != b.tour)
-            || matches!((layer, self.shown), (Some(Layer::Pointer(a)), Some(Layer::Pointer(b))) if a.target != b.target);
+            || matches!((layer, self.shown), (Some(Layer::Pointer(a)), Some(Layer::Pointer(b))) if (a.place, a.anchor) != (b.place, b.anchor));
         if changed {
             match layer {
                 // A card took over: the keyboard goes to it, and comes back

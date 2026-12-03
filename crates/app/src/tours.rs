@@ -400,6 +400,8 @@ pub enum Control {
     AppearanceLanguage,
     /// Settings › Appearance: "Offer tours on new screens".
     AppearanceTours,
+    /// Settings › Appearance: the model that answers Ask Bardo (#422).
+    AppearanceHelpModel,
     /// Settings › Appearance: where the scene chat opens (#371).
     AppearanceChatPlacement,
     /// Settings › Metrics: when metrics sync on start.
@@ -1588,7 +1590,7 @@ pub const APPEARANCE: Tour = {
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Appearance,
-        version: 2,
+        version: 3,
         place: Some(AT),
         steps: &[
             TourStep::at("tab", TourAnchor::Toolbar)
@@ -2073,6 +2075,8 @@ pub(crate) struct TourBook {
     run: Option<TourRun>,
     /// The pointer on screen (#419), kept beside the tour run.
     pub(crate) pointer: Option<crate::pointers::PointerRun>,
+    /// The text of the help answer's step the pointer came from (#422).
+    pub(crate) pointer_text: Option<String>,
     /// The first-run offer was answered (or a tour started) this session.
     offer_answered: bool,
 }
@@ -2098,6 +2102,7 @@ impl TourBook {
             progress,
             run: None,
             pointer: None,
+            pointer_text: None,
             offer_answered: false,
         }
     }
@@ -2241,6 +2246,7 @@ impl Bardo {
         let book = &mut self.tours;
         // A tour takes over from a pointer.
         book.pointer = None;
+        book.pointer_text = None;
         book.record_run();
         book.offer_answered = true;
         let run = TourRun::new(tour, step, from);
@@ -2412,6 +2418,7 @@ impl Bardo {
         book.progress.clear();
         book.run = None;
         book.pointer = None;
+        book.pointer_text = None;
         book.offer_answered = false;
         Ok(())
     }

@@ -3124,7 +3124,7 @@ body = "What you spent this month, and how much of your budgets is used. Set a m
 
 [tour.welcome.guide]
 title = "Guide and tours"
-body = "Come back here to take this tour again, resume one you closed, see the keyboard shortcuts or read the user guide. F1 opens the guide from any screen."
+body = "Come back here to take this tour again, resume one you closed, see the keyboard shortcuts or read the user guide. F1 opens the guide from any screen, and its field takes a question in your own words: Ask Bardo answers it in steps."
 
 [tour.research]
 name = "Research tour"
@@ -3834,8 +3834,8 @@ title = "Scene chat"
 body = "Where Adjust with AI opens the scene chat: beside the scene, in a dock at the bottom, or in a floating box next to the scene. The chat's header has the same choice."
 
 [tour.appearance.tours]
-title = "Tours on new screens"
-body = "Marks a screen's Tour this screen as New until you take or skip its tour. Tours never start on their own."
+title = "Tours and Ask Bardo"
+body = "Offer tours on new screens marks a screen's Tour this screen as New until you take or skip its tour; tours never start on their own. Under it, the model that answers the questions you ask in the Guide: the quick one costs the least."
 
 [tour.metrics-sync]
 name = "Metrics tour"
@@ -3958,10 +3958,11 @@ on_this_page = "On this page"
 show_me = "Show me"
 go_to = "Go to {place}"
 more = "More in the guide"
+ask = "Ask Bardo…"
 
 [guide.search]
-placeholder = "Search the guide or type a question"
-keys = "↑ and ↓ move through the list, Enter opens, Esc clears the search."
+placeholder = "Search the guide or ask a question"
+keys = "↑ and ↓ move through the list, Enter opens, Ctrl+Enter asks Bardo, Esc clears the search."
 empty = "Nothing in the guide matches “{query}”."
 
 [guide.group]
@@ -3980,9 +3981,11 @@ needs_video = "No video is open. Open one on Videos first."
 
 [pointer]
 new_product = "New product"
+appearance_help_model = "Ask Bardo's model"
 
 [pointer_body]
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
+appearance_help_model = "Which Claude model answers the questions you ask in the Guide. The quick model is the default and costs the least; the Ask Bardo row shows the model and the most a question can cost before you ask."
 
 [pointer_card]
 got_it = "Got it"
@@ -3995,6 +3998,78 @@ title = "Guided tours"
 offer = "Offer tours on new screens"
 hint = "Marks a screen's “Tour this screen” button as new until you take or skip its tour. Tours never start on their own."
 not_saved = "Couldn't save the setting. Try again."
+
+[help_model_setting]
+title = "Ask Bardo"
+hint = "Which Claude model answers the questions you ask in the Guide. The Ask Bardo row shows the model and the most a question can cost before you ask."
+
+[help_model_setting.choice]
+quick = "Quick model"
+main = "Main model"
+
+[help_model_setting.description]
+quick = "Answers in a few seconds and costs the least. It reads the guide and points, which is enough for most questions."
+main = "The model the rest of Bardo writes with. Slower and many times the price; try it when the quick model gets a question wrong."
+
+[ask]
+your_questions = "Your questions"
+question_count = "{count} questions"
+waiting_mark = "Answering…"
+clear = "Clear my questions"
+clear_confirm = "Remove every saved question and answer? This cannot be undone."
+clear_yes = "Clear all"
+cancel = "Cancel"
+delete = "Delete"
+delete_confirm = "Delete this conversation? This cannot be undone."
+delete_yes = "Delete it"
+copy = "Copy"
+copied = "Copied"
+asked = "You asked"
+sources = "From the guide"
+nearest = "Nearest in the guide"
+unconfirmed = "The guide does not confirm this answer."
+unknown_names = "This answer names something the guide does not have; that name is shown without bold."
+not_covered = "The guide does not cover this."
+out_of_scope = "Ask Bardo only answers how to use Bardo."
+question_back = "Bardo needs to know more. Answer in the field below."
+cost = "Cost {cost} · {model}"
+cost_unknown = "No price set · {model}"
+older = "Another version of Bardo wrote this answer, and Bardo may have changed since."
+ask_again = "Ask again"
+unreadable = "This version of Bardo cannot read this answer."
+waiting = "Bardo is reading the guide…"
+stop = "Stop"
+failed = "Bardo could not answer."
+try_again = "Try again"
+full = "This conversation has its {count} questions."
+new_question = "New question"
+back_to_answer = "Back to the answer"
+not_sent = "Could not send the question. Try again."
+not_removed = "Could not remove it. Try again."
+not_loaded = "Could not read your questions."
+all_questions = "Show all {count} questions"
+
+[ask.row]
+title = "Ask Bardo"
+ready = "{price} · {model} · Ctrl+Enter"
+missing_key = "Add the app's Claude key to ask. A project's own key is not used for help."
+add_key = "Open Settings › API keys"
+busy = "Bardo is answering a question. Ask again when it is done."
+saved = "Saved answer · shows again at no cost"
+
+[ask.bound]
+under = "under {amount}"
+up_to = "up to {amount}"
+unknown = "no price set for this model"
+
+[ask.follow_up]
+placeholder = "Ask a follow-up"
+ask = "Ask · {price}"
+hint = "Ctrl+Enter asks. A follow-up is a question of its own, with its own price; Enter alone sends nothing."
+
+[ask.model]
+quick = "quick model"
+main = "main model"
 
 [shortcuts]
 title = "Keyboard shortcuts"
@@ -4013,6 +4088,8 @@ tour_screen = "Start the tour of this screen or stage"
 guide_move = "Move through the contents or the search results"
 guide_pick = "Open the highlighted page"
 guide_clear = "Clear the search"
+ask_open = "Open the Guide to ask Bardo, from any screen but the editor"
+ask_send = "Ask Bardo what is typed in the Guide's field"
 tour_next = "Next step"
 tour_back = "Previous step"
 tour_close = "Close the tour (resume it from the Guide) or a show me card"

@@ -3124,7 +3124,7 @@ body = "Quanto você gastou neste mês e quanto dos seus orçamentos já foi usa
 
 [tour.welcome.guide]
 title = "Guia e tours"
-body = "Volte aqui para refazer este tour, retomar um que você fechou, ver os atalhos de teclado ou ler o guia do usuário. F1 abre o guia em qualquer tela."
+body = "Volte aqui para refazer este tour, retomar um que você fechou, ver os atalhos de teclado ou ler o guia do usuário. F1 abre o guia em qualquer tela, e o campo dele aceita uma pergunta com as suas palavras: o Pergunte ao Bardo responde em passos."
 
 [tour.research]
 name = "Tour da Pesquisa"
@@ -3834,8 +3834,8 @@ title = "Chat da cena"
 body = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel embaixo ou numa caixa flutuante ao lado da cena. O cabeçalho do chat tem a mesma escolha."
 
 [tour.appearance.tours]
-title = "Tours em telas novas"
-body = "Marca o Tour desta tela de uma tela como Novo até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
+title = "Tours e Pergunte ao Bardo"
+body = "Oferecer tours em telas novas marca o Tour desta tela de uma tela como Novo até você fazer ou pular o tour dela; os tours nunca começam sozinhos. Embaixo, o modelo que responde às perguntas que você faz no Guia: o rápido custa o mínimo."
 
 [tour.metrics-sync]
 name = "Tour de Métricas"
@@ -3958,10 +3958,11 @@ on_this_page = "Nesta página"
 show_me = "Mostre para mim"
 go_to = "Ir para {place}"
 more = "Mais no guia"
+ask = "Pergunte ao Bardo…"
 
 [guide.search]
-placeholder = "Buscar no guia ou escrever uma pergunta"
-keys = "↑ e ↓ percorrem a lista, Enter abre, Esc limpa a busca."
+placeholder = "Buscar no guia ou fazer uma pergunta"
+keys = "↑ e ↓ percorrem a lista, Enter abre, Ctrl+Enter pergunta ao Bardo, Esc limpa a busca."
 empty = "Nada no guia corresponde a “{query}”."
 
 [guide.group]
@@ -3980,9 +3981,11 @@ needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
 
 [pointer]
 new_product = "Novo produto"
+appearance_help_model = "Modelo do Pergunte ao Bardo"
 
 [pointer_body]
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
+appearance_help_model = "Qual modelo do Claude responde às perguntas que você faz no Guia. O modelo rápido é o padrão e custa o mínimo; a linha Pergunte ao Bardo mostra o modelo e o máximo que a pergunta pode custar antes de você perguntar."
 
 [pointer_card]
 got_it = "Entendi"
@@ -3995,6 +3998,78 @@ title = "Tours guiados"
 offer = "Oferecer tours em telas novas"
 hint = "Marca o botão “Tour desta tela” como novo até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
 not_saved = "Não foi possível salvar a configuração. Tente de novo."
+
+[help_model_setting]
+title = "Pergunte ao Bardo"
+hint = "Qual modelo do Claude responde às perguntas que você faz no Guia. A linha Pergunte ao Bardo mostra o modelo e o máximo que a pergunta pode custar antes de você perguntar."
+
+[help_model_setting.choice]
+quick = "Modelo rápido"
+main = "Modelo principal"
+
+[help_model_setting.description]
+quick = "Responde em poucos segundos e custa o mínimo. Ele lê o guia e aponta, o que basta para a maioria das perguntas."
+main = "O modelo com que o resto do Bardo escreve. Mais lento e muitas vezes mais caro; use quando o modelo rápido errar uma pergunta."
+
+[ask]
+your_questions = "Suas perguntas"
+question_count = "{count} perguntas"
+waiting_mark = "Respondendo…"
+clear = "Limpar minhas perguntas"
+clear_confirm = "Remover todas as perguntas e respostas salvas? Não dá para desfazer."
+clear_yes = "Limpar tudo"
+cancel = "Cancelar"
+delete = "Excluir"
+delete_confirm = "Excluir esta conversa? Não dá para desfazer."
+delete_yes = "Excluir a conversa"
+copy = "Copiar"
+copied = "Copiado"
+asked = "Você perguntou"
+sources = "Do guia"
+nearest = "O mais próximo no guia"
+unconfirmed = "O guia não confirma esta resposta."
+unknown_names = "Esta resposta cita algo que o guia não tem; esse nome aparece sem negrito."
+not_covered = "O guia não cobre isso."
+out_of_scope = "O Pergunte ao Bardo só responde como usar o Bardo."
+question_back = "O Bardo precisa saber mais. Responda no campo abaixo."
+cost = "Custou {cost} · {model}"
+cost_unknown = "Sem preço definido · {model}"
+older = "Outra versão do Bardo escreveu esta resposta, e o Bardo pode ter mudado desde então."
+ask_again = "Perguntar de novo"
+unreadable = "Esta versão do Bardo não consegue ler esta resposta."
+waiting = "O Bardo está lendo o guia…"
+stop = "Parar"
+failed = "O Bardo não conseguiu responder."
+try_again = "Tentar de novo"
+full = "Esta conversa já tem as {count} perguntas que cabem nela."
+new_question = "Nova pergunta"
+back_to_answer = "Voltar à resposta"
+not_sent = "Não foi possível enviar a pergunta. Tente de novo."
+not_removed = "Não foi possível remover. Tente de novo."
+not_loaded = "Não foi possível ler suas perguntas."
+all_questions = "Mostrar as {count} perguntas"
+
+[ask.row]
+title = "Pergunte ao Bardo"
+ready = "{price} · {model} · Ctrl+Enter"
+missing_key = "Adicione a chave do Claude do app para perguntar. A chave própria de um projeto não é usada na ajuda."
+add_key = "Abrir Configurações › Chaves de API"
+busy = "O Bardo está respondendo a uma pergunta. Pergunte de novo quando ele terminar."
+saved = "Resposta salva · aparece de novo sem custo"
+
+[ask.bound]
+under = "menos de {amount}"
+up_to = "até {amount}"
+unknown = "sem preço definido para este modelo"
+
+[ask.follow_up]
+placeholder = "Pergunte mais sobre isto"
+ask = "Perguntar · {price}"
+hint = "Ctrl+Enter pergunta. Cada continuação é uma pergunta à parte, com preço próprio; só Enter não envia nada."
+
+[ask.model]
+quick = "modelo rápido"
+main = "modelo principal"
 
 [shortcuts]
 title = "Atalhos de teclado"
@@ -4013,6 +4088,8 @@ tour_screen = "Começar o tour desta tela ou etapa"
 guide_move = "Percorrer o sumário ou os resultados da busca"
 guide_pick = "Abrir a página destacada"
 guide_clear = "Limpar a busca"
+ask_open = "Abrir o Guia para perguntar ao Bardo, de qualquer tela menos o editor"
+ask_send = "Perguntar ao Bardo o que está digitado no campo do Guia"
 tour_next = "Próximo passo"
 tour_back = "Passo anterior"
 tour_close = "Fechar o tour (dá para retomar pelo Guia) ou um cartão de mostrar"

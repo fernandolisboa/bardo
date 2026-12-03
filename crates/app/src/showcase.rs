@@ -18,11 +18,13 @@ pub enum ShowcasePlace {
     Place(GuidePlace),
     /// The user guide's own screen.
     Guide,
+    /// The Guide showing a saved answer to a question asked of Ask Bardo.
+    Answer,
 }
 
 impl ShowcasePlace {
     /// Every place: the screens, the stages and the Settings tabs in the
-    /// guide's order, then the Guide screen. The Videos, Settings and
+    /// guide's order, then the Guide screen and an answer in it. The Videos, Settings and
     /// Global library screens always show one of their stages or tabs,
     /// which stand for them.
     pub fn all() -> Vec<ShowcasePlace> {
@@ -37,16 +39,17 @@ impl ShowcasePlace {
                 )
             })
             .map(ShowcasePlace::Place)
-            .chain([ShowcasePlace::Guide])
+            .chain([ShowcasePlace::Guide, ShowcasePlace::Answer])
             .collect()
     }
 
     /// Its name in file names: `research`, `projects-script`,
-    /// `settings-keys`, `guide`.
+    /// `settings-keys`, `guide`, `guide-answer`.
     pub fn code(self) -> String {
         match self {
             ShowcasePlace::Place(place) => place.code().replace('/', "-"),
             ShowcasePlace::Guide => Destination::Guide.code().to_owned(),
+            ShowcasePlace::Answer => format!("{}-answer", Destination::Guide.code()),
         }
     }
 }
@@ -89,12 +92,13 @@ pub fn base_theme() -> UiTheme {
 }
 
 /// The places every theme is shown on: the busiest ones, with lists,
-/// cards, charts, inputs and the timeline.
-pub const THEMED_PLACES: [ShowcasePlace; 4] = [
+/// cards, charts, inputs and the timeline, and an answer's own marks.
+pub const THEMED_PLACES: [ShowcasePlace; 5] = [
     ShowcasePlace::Place(GuidePlace::Stage(Stage::Render)),
     ShowcasePlace::Place(GuidePlace::Stage(Stage::Edit)),
     ShowcasePlace::Place(GuidePlace::Screen(Destination::Costs)),
     ShowcasePlace::Place(GuidePlace::Settings(SettingsTab::Appearance)),
+    ShowcasePlace::Answer,
 ];
 
 impl Shot {
@@ -272,6 +276,8 @@ mod tests {
         let places = ShowcasePlace::all();
         assert!(places.contains(&ShowcasePlace::Place(GuidePlace::Stage(Stage::Edit))));
         assert!(places.contains(&ShowcasePlace::Guide));
+        assert!(places.contains(&ShowcasePlace::Answer));
+        assert_eq!(ShowcasePlace::Answer.code(), "guide-answer");
         assert!(!places.contains(&ShowcasePlace::Place(GuidePlace::Screen(
             Destination::Settings
         ))));

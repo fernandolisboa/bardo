@@ -18,6 +18,8 @@
 //!   sheet its facts make, two ad angles for the first channel and the ad
 //!   project one of them started, waiting at its Brief stage; and an
 //!   archived product.
+//! - Two saved questions to Ask Bardo, as checked answers leave them: one
+//!   with steps that point at controls, one in Portuguese with a follow-up.
 
 use std::path::Path;
 use std::process::Command;
@@ -170,6 +172,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     }
     world(&db, profile, &space, &probe, &ffmpeg, now)?;
     styles(&db, profile, &space, now)?;
+    questions(&db, profile, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
         .start_loose_video(bardo_app::LooseVideoDraft {
@@ -1160,6 +1163,111 @@ fn jobs(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Result<()
 /// Styles tab each list something of their own. The project's own is the
 /// space channel's default style, every section on, so its videos follow
 /// it (#383).
+/// Two conversations with Ask Bardo, saved as a help job saves them: the
+/// newest has steps that point at controls, the older one is in Portuguese
+/// and has a follow-up.
+fn questions(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Result<()> {
+    let save = |conversation,
+                question: &str,
+                asked_from: &str,
+                language,
+                answer: Value,
+                micros,
+                asked_at|
+     -> anyhow::Result<()> {
+        HelpRepository::save_help_question(
+            db,
+            &SavedHelpQuestion {
+                id: HelpQuestionId::new(),
+                owner: profile,
+                conversation,
+                question: question.to_owned(),
+                asked_from: Some(asked_from.to_owned()),
+                language,
+                answer: answer.to_string(),
+                model: "claude-haiku-5-5".to_owned(),
+                version: env!("CARGO_PKG_VERSION").to_owned(),
+                costs: Vec::new(),
+                billed: Some(Money::from_micros(micros)),
+                job: None,
+                asked_at,
+            },
+        )?;
+        Ok(())
+    };
+    let voices = HelpConversationId::new();
+    save(
+        voices,
+        "como eu troco a voz de um vídeo?",
+        "videos/narration",
+        UiLanguage::PtBr,
+        json!({
+            "kind": "answer",
+            "reply": "A voz vem do narrador do vídeo. Troque o narrador e gere a narração de novo.",
+            "steps": [
+                {
+                    "text": "No cabeçalho do vídeo, escolha outro narrador.",
+                    "place": "videos/narration",
+                    "anchor": "video-narrator",
+                },
+                {
+                    "text": "Gere a narração de novo: a anterior continua salva até você aprovar a nova.",
+                    "place": "videos/narration",
+                    "anchor": "narration-generate",
+                },
+            ],
+            "sources": ["narration#generate", "personas#voice"],
+        }),
+        3_400,
+        now - 2 * DAY,
+    )?;
+    save(
+        voices,
+        "e quanto custa gerar de novo?",
+        "videos/narration",
+        UiLanguage::PtBr,
+        json!({
+            "kind": "answer",
+            "reply": "Gerar de novo é uma chamada paga ao provedor da voz. O Bardo mostra a estimativa antes de enviar.",
+            "steps": [],
+            "sources": ["costs#spent"],
+        }),
+        2_900,
+        now - 2 * DAY + Duration::from_secs(90),
+    )?;
+    save(
+        HelpConversationId::new(),
+        "why can't I create a product?",
+        "products",
+        UiLanguage::EnUs,
+        json!({
+            "kind": "answer",
+            "reply": "No project is open, and a product belongs to a project. Open one, or create the product in the global library instead.",
+            "steps": [
+                {
+                    "text": "Open or create a project with the project switcher in the title bar.",
+                    "place": "app",
+                    "anchor": "open-project",
+                },
+                {
+                    "text": "Or create a global product, which every project can use: **New product**.",
+                    "place": "library/products",
+                    "anchor": "new-product",
+                },
+                {
+                    "text": "Fill in the brief and save. The product's sheet is made from it.",
+                    "place": "",
+                    "anchor": "",
+                },
+            ],
+            "sources": ["products#library", "your-projects#no-project", "global-library#tabs"],
+        }),
+        4_200,
+        now - Duration::from_secs(1800),
+    )?;
+    Ok(())
+}
+
 fn styles(
     db: &Database,
     profile: ProfileId,

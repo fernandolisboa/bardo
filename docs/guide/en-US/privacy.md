@@ -23,7 +23,7 @@ From YouTube, with your own API key or your channel's authorization:
 - your posts' public numbers (views, likes, comments) and, for a connected channel, its owner's numbers from YouTube Analytics: engaged views, watch time, average view, the audience retention curve and, for a channel in the YouTube Partner Program, estimated revenue and CPM;
 - for niche research: recent public videos in a market (their ids, publish dates and view counts) and their channels' subscriber counts.
 
-From you: what you type into Bardo (channels, scripts, metadata), the media you import or generate, and your API keys and app credentials.
+From you: what you type into Bardo (channels, scripts, metadata, the questions you ask it), the media you import or generate, and your API keys and app credentials.
 
 Bardo reads no comments, messages, subscribers' identities or any other channel's private data, and nothing about people who watch your videos beyond the totals above.
 
@@ -58,6 +58,21 @@ Bardo sends data only to the services you set up, with your own keys, to do what
 
 Each of those services handles what it receives under its own privacy policy. Nothing goes to Bardo's makers or to anyone else. [Export diagnostics](about.md#diagnostics) makes a file only you can choose to share, with every key, token and account name masked.
 
+<a id="ask-bardo"></a>
+## Questions you ask Bardo
+
+When you ask a question in the Guide ([Ask Bardo](ask-bardo.md)), Bardo sends it to Anthropic's Claude with your own key. Only asking sends: typing in the field, searching the guide and opening a saved answer send nothing.
+
+What goes with a question:
+
+- the question as you typed it, and for a follow-up the earlier questions and answers of the same conversation;
+- excerpts of Bardo's own guide and its table of contents;
+- the situation in the app: Bardo's version and language, the place you asked from, the open project's name and how many channels, videos, products, narrators, characters and templates it has, the open video's title, its kind and the state of its stages, which providers have a key saved and which networks have an account connected, how many jobs are running and what kind the last failures were, and whether a budget or a spend cap has been reached.
+
+What Bardo never adds: a key, token or secret; a script, a narration's words or a prompt; a product's brief or sheet; a file or its path; a failure's details; an account's name; or anything read from YouTube or another network. A saved key found in what you typed is masked before it goes.
+
+Anthropic handles what it receives under its own privacy policy. The question and its answer are saved on your computer, in Bardo's database, until you remove them with **Delete** or **Clear my questions**, or until they are no longer among the 50 conversations Bardo keeps. A question's text is never written to the log.
+
 <a id="cookies"></a>
 ## Cookies
 
@@ -76,7 +91,7 @@ Bardo stores no cookies and places nothing on your device to track you. Your bro
 <a id="changes"></a>
 ## Changes to this policy
 
-When Bardo starts using data in a way this policy does not describe, the policy changes first and Bardo asks you to accept it again before using YouTube. Earlier versions are in the history of this page in [Bardo's repository](https://github.com/fernandolisboa/bardo/commits/main/docs/guide/en-US/privacy.md).
+When Bardo starts using data in a way this policy does not describe, the policy changes first and Bardo asks you to accept it again before using YouTube. This is version 2: it added [Questions you ask Bardo](#ask-bardo). Earlier versions are in the history of this page in [Bardo's repository](https://github.com/fernandolisboa/bardo/commits/main/docs/guide/en-US/privacy.md).
 
 <a id="contact"></a>
 ## Contact

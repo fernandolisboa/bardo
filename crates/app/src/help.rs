@@ -1,8 +1,9 @@
 //! Ask Bardo's answer layer (issue #420, ADR-0054): the situation, the
 //! request a help question sends, what Bardo checks of the answer, and the
 //! computed estimate (#420); the help job that sends the request and keeps
-//! the replies, and the saved questions (#421). Nothing drawn: the Guide
-//! (#422) shows them.
+//! the replies, and the saved questions (#421); what the Guide shows of
+//! them (#422): its field's rows, the answer page and *Your questions*.
+//! Nothing drawn here.
 //!
 //! A question goes like this:
 //!
@@ -20,7 +21,9 @@
 mod answer;
 mod ask;
 mod estimate;
+mod field;
 mod job;
+mod page;
 mod request;
 mod situation;
 
@@ -31,7 +34,13 @@ pub use ask::{HelpAskError, HelpAsked, HelpTurn};
 pub use estimate::{
     HelpEstimate, QUICK_MODEL_RATE_RISES_AT, output_limit, request_tokens, tokens_of,
 };
+pub use field::{
+    AskRow, AskState, FieldHighlight, FieldPick, FieldRow, HelpField, RowKey, SavedRow,
+};
 pub(crate) use job::HelpQuestionHandler;
+pub use page::{
+    FollowUp, HelpListEntry, HelpPage, HelpPageTurn, HelpPending, HelpPendingState, HelpSource,
+};
 pub use request::{
     ANSWER_TOKENS, EarlierTurn, HelpCall, HelpSent, MAX_ANSWER_TEXT_CHARS, MAX_CONVERSATION,
     MAX_LOOK_SECTIONS, MAX_LOOK_WORDS, MAX_QUESTION_CHARS, MAX_REPLY_CHARS, MAX_STEP_CHARS,
@@ -42,6 +51,8 @@ pub use situation::{
     SwitcherState, VideoFacts,
 };
 
+#[cfg(test)]
+mod guide_tests;
 #[cfg(test)]
 mod job_tests;
 #[cfg(test)]

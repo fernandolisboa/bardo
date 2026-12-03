@@ -4,6 +4,46 @@ What changed in each version of Bardo, newest first. Each version is a
 [release on GitHub](https://github.com/fernandolisboa/bardo/releases) with the
 installer, and its notes there are the section below.
 
+## Unreleased
+
+### Ask Bardo
+
+- **Ask Bardo in the Guide** (#422): type a question in the Guide's field
+  and the **Ask Bardo** row over the results sends it to Claude when you
+  choose to, with the model and the most it can cost shown first. Enter
+  alone never asks: use Ctrl+Enter, click the row, or move onto it with the
+  arrows. The answer opens as a page of its own with numbered steps,
+  **Show me** on the steps that have a control to light, the guide sections
+  it came from, what it cost, **Copy** and a follow-up field. Answers are
+  saved under **Your questions**; opening one again costs nothing.
+- **Ctrl+F1** and **Ask Bardo…** in the Guide menu open the Guide to ask,
+  from any screen but the editor.
+- **Settings › Appearance** chooses the model that answers: the quick model
+  (the default) or the main one.
+
+### Privacy policy, version 2
+
+A question you ask goes to Anthropic's Claude with what the guide's
+[Privacy policy](docs/guide/en-US/privacy.md#ask-bardo) now lists, so the
+policy changed and Bardo asks you to accept it again under Settings › About.
+Asking Bardo does not wait for that. Until you accept, YouTube waits, as the
+bar over the screens says:
+
+- saving a YouTube Data API key or YouTube app credentials, and connecting a
+  YouTube channel;
+- niche research and syncing YouTube posts' numbers;
+- starting a YouTube upload and changing a YouTube schedule. An upload
+  already queued, or resumed by the background agent, ends with *accept
+  Bardo's privacy policy in Settings › About first* and is not sent again by
+  itself: retry it from Jobs after accepting;
+- the daily confirmation of a YouTube connection. A connection not confirmed
+  for 30 days is removed with what was read through it, so accept within
+  that time to keep it.
+
+Videos already uploaded and scheduled on YouTube publish at their time:
+YouTube publishes those itself. Reels and X posts, the background agent
+included, do not depend on the policy.
+
 ## 0.5.1
 
 ### Rendering

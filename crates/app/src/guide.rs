@@ -44,6 +44,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("api-keys"),
     page!("get-api-keys"),
     page!("first-video"),
+    page!("ask-bardo"),
     page!("your-projects"),
     page!("overview"),
     page!("global-library"),

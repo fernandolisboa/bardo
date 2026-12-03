@@ -15,9 +15,11 @@ Keys are named as they are printed on the keyboard. The Guide menu lists them to
 | --- | --- |
 | F1 | Opens the guide at the page for the screen you are on; type a few words or a whole question to search |
 | Shift+F1 | Starts the tour of the project stage you are on, else of the screen, when it has one |
-| ↑ ↓ | Moves through the contents or the search results while you type |
-| Enter | Opens the highlighted page |
+| ↑ ↓ | Moves through the contents, or through the rows under the field while you type |
+| Enter | Opens the highlighted row. It never asks Bardo unless you moved onto the Ask Bardo row with the arrows |
 | Esc | Clears the search |
+| Ctrl+F1 | Opens the guide to [ask Bardo](ask-bardo.md), from any screen but the editor |
+| Ctrl+Enter | Asks Bardo what is typed in the guide's field; in the field under an answer, sends the follow-up |
 
 <a id="tour"></a>
 ## Guided tour

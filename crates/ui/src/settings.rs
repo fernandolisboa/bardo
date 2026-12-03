@@ -17,8 +17,8 @@ use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
     AppCredentialsFieldError, BYTEPLUS_DEFAULT_REGION, BytePlusField, BytePlusFieldError,
-    ChatPlacement, DecisionEngineId, KeyCheckOutcome, LayoutId, MetricsSyncOnStart, Network,
-    Provider, ThemeFamily, ThemeMode, UiLanguage, UiTheme, UiThemePreference,
+    ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId, MetricsSyncOnStart,
+    Network, Provider, ThemeFamily, ThemeMode, UiLanguage, UiTheme, UiThemePreference,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
@@ -694,6 +694,17 @@ impl SettingsScreen {
     fn set_offer_tours(&mut self, on: bool, cx: &mut Context<Self>) {
         let result = self.bardo.update(cx, |bardo, cx| {
             let result = bardo.set_offer_screen_tours(on);
+            cx.notify();
+            result
+        });
+        self.appearance_error = result.err().map(|_| Text::ToursSettingNotSaved);
+        cx.notify();
+    }
+
+    /// The model that answers Ask Bardo (#422).
+    fn set_help_model(&mut self, chosen: HelpModel, cx: &mut Context<Self>) {
+        let result = self.bardo.update(cx, |bardo, cx| {
+            let result = bardo.set_help_model(chosen);
             cx.notify();
             result
         });
@@ -2151,6 +2162,46 @@ impl SettingsScreen {
                     .into_any_element(),
             ],
         );
+        // The model that answers Ask Bardo (#422), beside the tours: the
+        // tour lights both as one part, and a pointer lights the choice.
+        let help_model = bardo.help_model();
+        let help_part = part(
+            TourAnchor::Control(Control::AppearanceHelpModel),
+            vec![
+                kit::section_heading(tr(bardo, Text::HelpModelSettingTitle))
+                    .child(guide::info(
+                        bardo,
+                        "help-model-info",
+                        tr(bardo, Text::HelpModelSettingHint),
+                        guide::refs::SETTINGS_HELP_MODEL,
+                    ))
+                    .into_any_element(),
+                h_flex()
+                    .flex_wrap()
+                    .child(
+                        ButtonGroup::new("help-model")
+                            .outline()
+                            .children(HelpModel::ALL.map(|choice| {
+                                Button::new(choice.code())
+                                    .label(tr(bardo, Text::HelpModelChoice(choice)))
+                                    .selected(choice == help_model)
+                            }))
+                            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
+                                if let Some(choice) =
+                                    clicked.first().and_then(|&i| HelpModel::ALL.get(i))
+                                {
+                                    this.set_help_model(*choice, cx);
+                                }
+                            })),
+                    )
+                    .into_any_element(),
+                div()
+                    .text_xs()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::HelpModelDescription(help_model)))
+                    .into_any_element(),
+            ],
+        );
         let tours_part = part(
             TourAnchor::Control(Control::AppearanceTours),
             vec![
@@ -2173,9 +2224,10 @@ impl SettingsScreen {
                         guide::refs::SETTINGS_TOURS,
                     ))
                     .into_any_element(),
+                div().h_2().into_any_element(),
+                help_part.into_any_element(),
             ],
         );
-
         v_flex()
             .gap_3()
             .children(
