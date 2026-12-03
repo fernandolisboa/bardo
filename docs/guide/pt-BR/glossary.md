@@ -90,6 +90,8 @@ As palavras que o Bardo usa, em termos simples.
 
 **Estilo aprendido**: um jeito de fazer vídeos escrito em texto, em seis seções (Visual, Ritmo, Roteiro, Música, Narração, Temas) e uma linha de renderização. Descreve técnica e não cita estúdio, marca nem artista ([Estilos](styles.md)).
 
+**Vídeo de referência**: um arquivo de vídeo com que um estilo aprendido é aprendido, seu ou que você pode usar desta forma. O Bardo analisa um **trecho** dele, com no máximo o **limite de análise** (10 minutos por padrão), e guarda a **análise**, as **medidas** e os **momentos**, nunca o vídeo ([Vídeos de referência](styles.md#reference-videos)).
+
 **Estilo em uso**: o estilo aprendido com que um vídeo é feito e as seções dele que estão ligadas. Um canal pode ter um **estilo padrão**; um vídeo segue o canal, tem estilo próprio ou não tem nenhum ([Pôr um estilo em uso](styles.md#in-use)).
 
 **Linha de renderização**: a parte de um estilo aprendido que um modelo de desenho lê: um parágrafo em inglês sobre meio, traço, luz, textura e paleta ([A linha de renderização](styles.md#render-line)).

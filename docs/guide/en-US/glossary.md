@@ -90,6 +90,8 @@ The words Bardo uses, in plain terms.
 
 **Learned style**: a way of making videos written down as text, in six sections (Visual, Pacing, Script, Music, Narration, Themes) and a render line. It describes technique and names no studio, brand or artist ([Styles](styles.md)).
 
+**Reference video**: a video file a learned style is learned from, yours or one you may use this way. Bardo analyses an **excerpt** of it, at most the **analysis limit** long (10 minutes by default), and keeps its **analysis**, **measures** and **moments**, never the video ([Reference videos](styles.md#reference-videos)).
+
 **Style in use**: the learned style a video is made with and the sections of it that are switched on. A channel may hold a **default style**; a video follows it, holds its own, or has none ([Putting a style to use](styles.md#in-use)).
 
 **Render line**: the part of a learned style a drawing model reads: one paragraph in English on medium, line, light, texture and palette ([The render line](styles.md#render-line)).

@@ -1,0 +1,27 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"structure\":\"Opens on a question, then"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "MAX_TOKENS",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 6712,
+    "candidatesTokenCount": 3800,
+    "totalTokenCount": 10712,
+    "thoughtsTokenCount": 200
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "v2"
+}

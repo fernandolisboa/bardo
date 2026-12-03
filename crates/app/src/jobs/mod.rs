@@ -63,6 +63,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) thumbnails: ThumbnailHandler,
     pub(crate) looks: PersonaLookHandler,
     pub(crate) sheets: crate::product_sheets::ProductSheetHandler,
+    pub(crate) learnings: crate::style_learning::StyleLearningHandler,
     pub(crate) concepts: crate::product_concepts::ProductConceptHandler,
     pub(crate) scene_chats: crate::scene_chat::SceneChatHandler,
     pub(crate) ad_angles: crate::ad_angles::AdAngleHandler,
@@ -111,6 +112,7 @@ pub(crate) fn built_in_handlers(
         thumbnails,
         looks,
         sheets,
+        learnings,
         concepts,
         scene_chats,
         ad_angles,
@@ -164,6 +166,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::ThumbnailImage, thumbnails);
     handlers.insert(JobKind::PersonaLook, Arc::new(looks));
     handlers.insert(JobKind::ProductResearch, Arc::new(sheets));
+    handlers.insert(JobKind::StyleLearning, Arc::new(learnings));
     handlers.insert(JobKind::ProductConcept, Arc::new(concepts));
     handlers.insert(JobKind::SceneChat, Arc::new(scene_chats));
     let ad_angles = Arc::new(ad_angles);
@@ -394,6 +397,12 @@ impl Bardo {
         // A product's sheet job belongs to no video: what it still has to
         // pay for is checked against the provider's budget alone.
         if let Some(calls) = self.sheet_calls_left(&job) {
+            return Ok(self
+                .check_budget_for(job.origin().project, &calls, consent)?
+                .err());
+        }
+        // Nor do a learned style's analyses.
+        if let Some(calls) = self.learning_calls_left(&job) {
             return Ok(self
                 .check_budget_for(job.origin().project, &calls, consent)?
                 .err());
@@ -2257,6 +2266,8 @@ mod tests {
             world: Arc::clone(db) as _,
             sharing: Arc::clone(db) as _,
             styles: Arc::clone(db) as _,
+            reference_videos: Arc::clone(db) as _,
+            provider_files: Arc::clone(db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(db))),
             world_files: Arc::new(bardo_storage::MemoryWorldFiles::default()),
             ads: Arc::clone(db) as _,

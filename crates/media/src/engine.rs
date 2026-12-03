@@ -186,6 +186,28 @@ pub trait MediaEngine: Send + Sync {
 
     /// The picture at `path` scaled to cover `size` and centred, as RGB.
     fn cover_picture(&self, path: &Path, size: (u32, u32)) -> Result<RgbFrame, MediaError>;
+
+    /// The analysis copy of `length` of `source` from `start` (360 lines,
+    /// two frames a second, one channel of sound, MP4), and when the
+    /// picture changes shot, counted from the excerpt's start.
+    fn analysis_copy(
+        &self,
+        source: &Path,
+        start: Duration,
+        length: Duration,
+        destination: &Path,
+        monitor: &dyn Monitor,
+    ) -> Result<Vec<Duration>, MediaError>;
+
+    /// Loudness of the sound of `length` of `source` from `start`; `None`
+    /// for a source with no sound.
+    fn excerpt_loudness(
+        &self,
+        source: &Path,
+        start: Duration,
+        length: Duration,
+        monitor: &dyn Monitor,
+    ) -> Result<Option<Loudness>, MediaError>;
 }
 
 /// The bundled ffmpeg, located the first time it is needed. A failed
@@ -407,5 +429,28 @@ impl MediaEngine for BundledFfmpeg {
 
     fn cover_picture(&self, path: &Path, size: (u32, u32)) -> Result<RgbFrame, MediaError> {
         self.ffmpeg()?.cover_picture(path, size)
+    }
+
+    fn analysis_copy(
+        &self,
+        source: &Path,
+        start: Duration,
+        length: Duration,
+        destination: &Path,
+        monitor: &dyn Monitor,
+    ) -> Result<Vec<Duration>, MediaError> {
+        self.ffmpeg()?
+            .analysis_copy(source, start, length, destination, monitor)
+    }
+
+    fn excerpt_loudness(
+        &self,
+        source: &Path,
+        start: Duration,
+        length: Duration,
+        monitor: &dyn Monitor,
+    ) -> Result<Option<Loudness>, MediaError> {
+        self.ffmpeg()?
+            .excerpt_loudness(source, start, length, monitor)
     }
 }

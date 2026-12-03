@@ -38,6 +38,7 @@ mod project;
 mod project_folders;
 mod project_key;
 mod publication;
+mod reference_video;
 mod removal;
 mod render;
 mod research;

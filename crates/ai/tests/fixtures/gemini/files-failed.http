@@ -1,0 +1,16 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "name": "files/q7x2m4k9wz1a",
+  "displayName": "bardo-analysis",
+  "mimeType": "video/mp4",
+  "sizeBytes": "10",
+  "uri": "https://generativelanguage.googleapis.com/v1beta/files/q7x2m4k9wz1a",
+  "state": "FAILED",
+  "source": "UPLOADED",
+  "error": {
+    "code": 3,
+    "message": "The video could not be decoded."
+  }
+}

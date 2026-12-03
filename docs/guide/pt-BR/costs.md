@@ -22,6 +22,11 @@ Os números no topo somam tudo: quanto foi gasto e em quantos provedores; quanto
 
 Uma chamada que não entregou nada ainda pode custar dinheiro, e ela é contada. Uma resposta que o provedor cortou ou deixou vazia é contada pelo que o provedor diz ter usado. Um pedido que foi enviado e nunca teve resposta é contado como uma estimativa do que uma chamada dessas costuma custar, porque o provedor pode ter cobrado por ele; veja [Um pedido pago ficou sem resposta](troubleshooting.md#answer-lost).
 
+<a id="style-analysis"></a>
+## Análise de estilo
+
+A análise de um [vídeo de referência](styles.md#reference-videos) é paga ao Gemini por tokens, e um vídeo custa cerca de 100 tokens por segundo de trecho. Ela fica registrada no projeto do estilo e sem vídeo; a de um estilo global não tem projeto. O Bardo a confere com o orçamento do Gemini antes de o aprendizado começar, e o preço que ele mostra ali é o máximo em que a chamada chega a ser registrada.
+
 <a id="budgets"></a>
 ## Orçamentos
 

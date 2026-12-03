@@ -16,6 +16,11 @@ about_tab = "About"
 publishing_tab = "Publishing"
 backup_tab = "Backup"
 project_tab = "This project"
+analysis_limit = "Analysis limit"
+analysis_limit_hint = "The most minutes of one reference video Bardo analyses when a style is learned, from 1 to 60. A longer video is cut there; the price of an analysis grows with its length. Reference videos already added keep their excerpts."
+analysis_limit_minutes = "minutes"
+analysis_limit_not_saved = "Could not save the analysis limit."
+analysis_limit_caption = "From 1 to 60. Used when a reference video is added to a learned style."
 
 [language]
 en-US = "English (US)"
@@ -375,6 +380,7 @@ claims_check = "Claims check"
 shot_backdrop = "Product shot backdrop"
 product_concept = "Concept image"
 scene_chat = "Scene chat reply"
+style_learning = "Style learning"
 
 [job.state]
 queued = "Queued"
@@ -3979,6 +3985,8 @@ needs_video = "No video is open. Open one on Videos first."
 
 [pointer]
 new_product = "New product"
+style_render_line = "Render line"
+analysis_limit = "Analysis limit"
 
 [tours_setting]
 title = "Guided tours"
@@ -5856,6 +5864,76 @@ too_long = "This text is too long."
 holds_name = "Take out “{name}”: a style describes technique and names no studio, franchise, brand or artist."
 catalog_opening = "Do not begin with “{opening}”: those are the opening words of a catalog style. Describe the look in your own words."
 
+[styles.reference]
+title = "Reference videos"
+hint = "The videos this style is learned from. Bardo analyses an excerpt of each one and keeps what was written about it: descriptions, measures and moments. It never keeps the video, its sound or a transcript."
+empty = "No reference videos yet. Add a video file of yours to have it analysed."
+linked = "A linked copy holds no reference videos and learns nothing further. Unlink it to make it this project's own."
+full = "A style holds at most 8 reference videos. Remove one to add another."
+add = "Add reference video"
+add_hint = "A video file on this computer that is yours or that you may use this way. Bardo copies the excerpt small, has it analysed and keeps only what was written about it."
+choose_file = "Choose video file"
+no_file = "No file chosen"
+label = "Label"
+label_hint = "Yours, to tell the videos apart. Bardo never fills it from the file's name and never sends it in a prompt."
+start = "Excerpt starts at"
+start_hint = "Minutes and seconds, like 1:30. Bardo analyses from there for at most {minutes} minutes, the analysis limit set in Settings."
+plan = "Bardo will analyse {from} to {to} of a video {length} long."
+confirm = "This video is mine, or I may use it this way."
+sent = "The excerpt is sent to Google's Gemini API to be analysed. Bardo asks for its removal as soon as the analysis ends, and Google removes it within 48 hours in any case."
+start_add = "Add and analyse"
+cancel_add = "Cancel"
+numbered = "Reference video {n}"
+excerpt = "{file} · excerpt {from} to {to} of {length}"
+analysed_at = "Analysed on {date} by {model}"
+measures_title = "Measures"
+measures_hint = "Taken from the file itself by Bardo, not by the model: where the picture changes shot and how loud the sound is."
+shots = "{rate} shots per minute · average shot {average} s · median {median} s"
+loudness = "Loudness {lufs} LUFS"
+no_sound = "No sound to speak of"
+music_share = "Music in about {percent}% of it (the model's estimate)"
+analysis_title = "Analysis"
+subject = "Its subject"
+nothing_observed = "The video taught nothing about this."
+moments_title = "Moments"
+moments_none = "The analysis names no moment."
+names = "Names it met"
+names_hint = "Listed only so they can be kept out of a style's text."
+show = "Details"
+hide = "Hide details"
+analyse_waiting = "Analyse the ones without an analysis"
+save_label = "Save label"
+remove = "Remove"
+remove_hint = "Removes the reference video with its analysis and measures. The style's text does not change."
+added = "Reference video added. Its analysis runs in Jobs."
+started = "The analysis runs in Jobs."
+label_saved = "Label saved."
+removed = "Reference video removed."
+busy_note = "A learning of this style is running: reference videos can be added, removed or relabelled when it ends. Cancel it in Jobs."
+create_first = "Create the style to add its reference videos."
+cost = "Its analysis costs at most {amount}."
+waiting_cost = "Analysing them costs at most {amount}."
+moment = "{at} · {shows}"
+
+[styles.reference.state]
+analysing = "Being analysed"
+analysed = "Analysed"
+failed = "Analysis failed"
+not_analysed = "Not analysed"
+
+[styles.reference.error]
+not_found = "This reference video no longer exists."
+busy = "This style is being learned. Wait for the job to end, or cancel it in Jobs."
+too_many = "A style holds at most 8 reference videos."
+not_a_video = "Bardo could not read this file as a video."
+not_confirmed = "Confirm that the video is yours or that you may use it this way."
+label_too_long = "Use at most 80 characters for the label."
+starts_past_end = "The excerpt starts after the video ends."
+start_invalid = "Type the start as minutes and seconds, like 1:30."
+missing_key = "The analysis uses Google's Gemini API. Save a Gemini key under Settings first."
+nothing_to_analyse = "Every reference video of this style is analysed."
+not_saved = "Could not save the reference video."
+
 [styles.section]
 visual = "Visual"
 pacing = "Pacing"
@@ -5934,16 +6012,16 @@ title = "Your styles"
 body = "The open project's own styles, its linked copies and the global ones every project can use. Pick one to open it, or press New learned style."
 
 [tour.styles.sections]
-title = "Name and sections"
-body = "Six sections of text about technique: Visual, Pacing, Script, Music, Narration and Themes. Any of them may stay empty. The name is yours and never goes into a prompt."
-
-[tour.styles.render]
-title = "The render line"
-body = "One paragraph in English that a drawing model reads: medium, line, light, texture and palette. It is kept apart from the Visual section's framing notes."
+title = "Name, sections and render line"
+body = "Six sections of text about technique: Visual, Pacing, Script, Music, Narration and Themes. Any of them may stay empty. The render line is one paragraph in English that a drawing model reads, kept apart from the Visual section's framing notes. The name is yours and never goes into a prompt."
 
 [tour.styles.actions]
 title = "Save, and names stay out"
 body = "Saving checks every field for names of studios, franchises, brands and artists; text that holds one is marked and not saved. Deleting shows where the style is used first."
+
+[tour.styles.reference]
+title = "Reference videos"
+body = "A learned style can be learned from videos. Add a video file of yours, say where its excerpt starts and confirm you may use it this way: Bardo has the excerpt analysed and keeps what was written about it, never the video. The price shown before you start is the most it can cost."
 
 [tour.styles.sharing]
 title = "Share with other projects"

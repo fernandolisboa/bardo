@@ -19,7 +19,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// The privacy policy's version. Raised when Bardo starts using YouTube
 /// data in a way the accepted version did not describe, so the user is
 /// asked to accept it again (policy III.D.1).
-pub const PRIVACY_POLICY_VERSION: u32 = 1;
+///
+/// Version 2: the policy says what a reference video's analysis sends
+/// to Google's Gemini API and when it is removed (#384).
+pub const PRIVACY_POLICY_VERSION: u32 = 2;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

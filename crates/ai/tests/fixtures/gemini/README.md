@@ -31,3 +31,27 @@ Lost and failed answers (ADR-0030): `generate-internal.http` (the API's
 own 500, `INTERNAL`, written from the documented error shape) and
 `generate-bad-gateway.http` (synthetic, a front end's 502 page in place of
 the API's answer).
+
+## Video analysis (`gemini_video.rs`)
+
+Replayed by the video analyst's tests in place of the Files API
+(`POST /upload/v1beta/files`, `GET` and `DELETE /v1beta/files/{id}`) and
+`models.generateContent`. All written from the documented response shapes
+on 2026-12-03, because recording them needs a real key (re-record when the
+real-key session finds a difference):
+
+- The resumable upload: `files-start.http` (the upload's address and a
+  chunk granularity of 4 bytes, so a test stages a ten-byte file in three
+  chunks), `files-chunk.http`, `files-finalized.http` (the file, still
+  `PROCESSING`) and `files-query-active.http` (the answer to the `query`
+  command: four bytes held).
+- The file's state: `files-processing.http`, `files-active.http`,
+  `files-failed.http`.
+- Removal: `files-deleted.http`, `files-not-found.http`,
+  `files-forbidden.http`.
+- The analysis: `analyse-video.http` (the answer as JSON text, usage with
+  thinking tokens), `analyse-max-tokens.http` (cut at its limit),
+  `analyse-blocked.http` (`promptFeedback.blockReason`).
+
+The error answers (`generate-rate-limited`, `generate-internal`,
+`generate-bad-gateway`, `generate-rejected`) are the image tests' own.

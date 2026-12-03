@@ -473,7 +473,9 @@ fn fingerprint_trigger(sql: &str) -> String {
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "DROP TABLE video_style; DROP TABLE channel_style;
+        "DROP TABLE provider_file; DROP TABLE reference_video;
+         ALTER TABLE user_profile DROP COLUMN analysis_limit;
+         DROP TABLE video_style; DROP TABLE channel_style;
          DROP TABLE learned_style;
          ALTER TABLE user_profile DROP COLUMN chat_placement;
          DROP TABLE bridge;
@@ -668,6 +670,31 @@ fn copy_rows(
             )
             .map_err(boxed)?;
         }
+    }
+    if table.table == "learned_style" && !linked {
+        // An independent copy carries how the style was learned: its
+        // reference videos with their analyses and measures (#384). A
+        // linked copy follows the text alone.
+        let carried: Vec<String> = columns(tx, "reference_video")
+            .map_err(boxed)?
+            .into_iter()
+            .filter(|column| column != "id" && column != "style_id")
+            .collect();
+        tx.execute(
+            &format!(
+                "INSERT INTO reference_video (id, style_id, {columns})
+                 SELECT {NEW_ID}, ?1, {values} FROM reference_video r
+                 WHERE r.style_id = ?2 ORDER BY r.added_at, r.rowid",
+                columns = carried.join(", "),
+                values = carried
+                    .iter()
+                    .map(|column| format!("r.{column}"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            ),
+            params![copy, original],
+        )
+        .map_err(boxed)?;
     }
     Ok(())
 }

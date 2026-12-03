@@ -1,0 +1,33 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+server: scaffolding on HTTPServer2
+
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"structure\":\"Opens on a question, then three numbered parts and a recap.\",\"music_share\":40}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 6712,
+    "candidatesTokenCount": 842,
+    "totalTokenCount": 7810,
+    "promptTokensDetails": [
+      { "modality": "TEXT", "tokenCount": 512 },
+      { "modality": "VIDEO", "tokenCount": 4180 },
+      { "modality": "AUDIO", "tokenCount": 2020 }
+    ],
+    "thoughtsTokenCount": 256
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "v1"
+}

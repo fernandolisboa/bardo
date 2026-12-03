@@ -285,7 +285,7 @@ pub struct LoudnessTarget {
 const MEASURED_RANGE: f32 = 11.0;
 
 /// Measurements do not depend on the target, but `loudnorm` needs one.
-const REFERENCE_TARGET: LoudnessTarget = LoudnessTarget {
+pub(super) const REFERENCE_TARGET: LoudnessTarget = LoudnessTarget {
     integrated: -14.0,
     true_peak: -1.0,
 };
@@ -824,7 +824,7 @@ fn audio_graph(plan: &RenderPlan, first_input: usize) -> (Vec<Input<'_>>, String
     (inputs, chains.join(";"))
 }
 
-fn loudnorm(target: LoudnessTarget) -> String {
+pub(super) fn loudnorm(target: LoudnessTarget) -> String {
     format!(
         "loudnorm=I={}:TP={}:LRA={MEASURED_RANGE}",
         target.integrated, target.true_peak
@@ -1061,7 +1061,7 @@ struct LoudnormJson {
 }
 
 /// The JSON block loudnorm prints at the end of its run.
-fn parse_loudness(log: &str) -> Result<Loudness, MediaError> {
+pub(super) fn parse_loudness(log: &str) -> Result<Loudness, MediaError> {
     let start = log
         .rfind('{')
         .ok_or_else(|| MediaError::Parse("no loudnorm summary".into()))?;

@@ -45,6 +45,11 @@ O **Motor de decisão**, no alto da aba, escolhe o motor que ranqueia as ideias 
 
 Por enquanto há um motor, o **JEV (TypeSafe)**, que usa a sua chave da TypeSafe. Uma nova escolha vale para o próximo ranqueamento ou pontuação; uma tarefa já na fila termina com o motor com que começou. A escolha vai num [arquivo de configurações](backup.md#settings-file) junto com as suas outras preferências.
 
+<a id="analysis-limit"></a>
+## Limite de análise
+
+O **Limite de análise**, abaixo do motor de decisão, é o máximo de minutos de um [vídeo de referência](styles.md#reference-videos) que o Bardo analisa ao aprender um estilo: 10 por padrão, de 1 a 60. Digite um número e aperte Enter; um número fora da faixa vai para o mais próximo possível. Um vídeo mais longo é cortado ali antes de qualquer envio, e uma análise custa mais quanto mais longo o trecho. Vídeos de referência já adicionados mantêm os trechos que têm. O limite também aparece onde um vídeo de referência é adicionado, e vai num [arquivo de configurações](backup.md#settings-file).
+
 <a id="step-by-step"></a>
 ## Passo a passo de cada chave
 

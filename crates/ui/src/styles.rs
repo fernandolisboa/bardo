@@ -36,6 +36,7 @@ use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
+use crate::style_reference::ReferenceSection;
 use crate::{guide, layout};
 
 /// The two parts of the screen.
@@ -100,6 +101,8 @@ pub struct StylesScreen {
     bring: Option<BringForm>,
     /// The edited style's sharing, below its actions.
     sharing: Entity<SharingPanel>,
+    /// The edited style's reference videos, below its sections (#384).
+    reference: Entity<ReferenceSection>,
     /// *Import from another project* and *Open item file…*.
     import: Entity<ImportPanel>,
     /// How the listed styles take part in sharing, for their tags.
@@ -121,6 +124,9 @@ impl StylesScreen {
         let sharing = cx.new(|_| SharingPanel::new(bardo.clone(), "style-sharing"));
         let import =
             cx.new(|_| ImportPanel::new(bardo.clone(), "style-import", LibraryKind::Style));
+        let form_scroll = ScrollHandle::new();
+        let reference =
+            cx.new(|cx| ReferenceSection::new(bardo.clone(), form_scroll.clone(), window, cx));
         let mut subscriptions = vec![
             cx.subscribe_in(&sharing, window, |this, _, event, window, cx| {
                 this.shared_changed(*event, window, cx)
@@ -149,7 +155,7 @@ impl StylesScreen {
             browsing: VisualStyle::ALL[0],
             styles: Vec::new(),
             load_failed: false,
-            form_scroll: ScrollHandle::new(),
+            form_scroll,
             editing: None,
             name,
             render_line,
@@ -161,6 +167,7 @@ impl StylesScreen {
             uses: Vec::new(),
             bring: None,
             sharing,
+            reference,
             import,
             shared: HashMap::new(),
             _subscriptions: subscriptions,
@@ -320,6 +327,8 @@ impl StylesScreen {
         self.fill(&LearnedStyleDraft::default(), window, cx);
         self.sharing
             .update(cx, |sharing, cx| sharing.show(None, cx));
+        self.reference
+            .update(cx, |reference, cx| reference.show(None, cx));
         cx.notify();
     }
 
@@ -346,6 +355,11 @@ impl StylesScreen {
             .map(|style| (LibraryItem::Style(style.id), style.name().to_owned()));
         self.sharing
             .update(cx, |sharing, cx| sharing.show(shown, cx));
+        // Its reference videos follow the same pick; a linked copy says
+        // there that it holds none.
+        let edited = self.editing;
+        self.reference
+            .update(cx, |reference, cx| reference.show(edited, cx));
     }
 
     fn show_error(&mut self, error: LearnedStyleError) {
@@ -972,6 +986,7 @@ impl StylesScreen {
                         v_flex().gap_3().child(actions).children(uses),
                         scroll,
                     ))
+                    .child(self.reference.clone())
                     .when(has_sharing, |form| {
                         form.child(kit::anchor_in(
                             TourAnchor::Control(Control::LibrarySharing),

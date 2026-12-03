@@ -2381,7 +2381,20 @@ pub(crate) mod testing {
         /// The ends of bridges taken: from what, when (none for a still)
         /// and at what size.
         pub(crate) bridge_frames: Mutex<Vec<BridgeFrame>>,
+        /// What probing a reference video finds, by where the file is.
+        pub(crate) reference_videos: Mutex<HashMap<PathBuf, MediaInfo>>,
+        /// The analysis copies made: of what, from when, how long, where.
+        pub(crate) analysis_copies: Mutex<Vec<AnalysisCopy>>,
+        /// Where an analysis copy says the shot changes.
+        pub(crate) shot_changes: Mutex<Vec<Duration>>,
+        /// Holds analysis copies (they wait to be cancelled) while set.
+        pub(crate) copy_hold: AtomicBool,
+        /// How loud an excerpt measures; no sound unless set.
+        pub(crate) excerpt_loudness: Mutex<Option<f32>>,
     }
+
+    /// An analysis copy made: of what, from when, how long and where.
+    pub(crate) type AnalysisCopy = (PathBuf, Duration, Duration, PathBuf);
 
     /// One end of a bridge taken: from what, when and at what size.
     pub(crate) type BridgeFrame = (PathBuf, Option<Duration>, Option<(u32, u32)>);
@@ -2464,6 +2477,9 @@ pub(crate) mod testing {
             if self.not_found.load(Ordering::SeqCst) {
                 return Err(MediaError::NotFound { tried: Vec::new() });
             }
+            if let Some(info) = self.reference_videos.lock().unwrap().get(path) {
+                return Ok(info.clone());
+            }
             if let Some(&(width, height)) = self.gray_sizes.lock().unwrap().get(path) {
                 return Ok(MediaInfo {
                     duration: Duration::from_secs(1),
@@ -2480,9 +2496,14 @@ pub(crate) mod testing {
             let contents = match &self.files {
                 Some(files) => {
                     let project = path.parent().and_then(Path::file_name).unwrap();
-                    let project: VideoProjectId = uuid::Uuid::parse_str(&project.to_string_lossy())
-                        .unwrap()
-                        .into();
+                    let Ok(project) = uuid::Uuid::parse_str(&project.to_string_lossy()) else {
+                        return Err(MediaError::Failed {
+                            program: "ffprobe".into(),
+                            status: "exit status: 1".into(),
+                            log: format!("{name}: Invalid data found when processing input"),
+                        });
+                    };
+                    let project: VideoProjectId = project.into();
                     files
                         .read(project, &name)
                         .map_err(|error| MediaError::Io(std::io::Error::other(error.to_string())))?
@@ -2899,6 +2920,57 @@ pub(crate) mod testing {
                 height: size.1,
                 rgb: vec![128; size.0 as usize * size.1 as usize * 3],
             })
+        }
+
+        /// Writes a small file where the copy goes, once nothing holds
+        /// it, and says the shots change where `shot_changes` says.
+        fn analysis_copy(
+            &self,
+            source: &Path,
+            start: Duration,
+            length: Duration,
+            destination: &Path,
+            monitor: &dyn Monitor,
+        ) -> Result<Vec<Duration>, MediaError> {
+            self.check(source)?;
+            // As ffmpeg: the copy is there while it is written.
+            std::fs::write(destination, b"analysis copy")?;
+            self.analysis_copies.lock().unwrap().push((
+                source.to_owned(),
+                start,
+                length,
+                destination.to_owned(),
+            ));
+            while self.copy_hold.load(Ordering::SeqCst) {
+                if monitor.should_stop() {
+                    let _ = std::fs::remove_file(destination);
+                    return Err(MediaError::Cancelled);
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            monitor.progress(1.0);
+            Ok(self.shot_changes.lock().unwrap().clone())
+        }
+
+        fn excerpt_loudness(
+            &self,
+            source: &Path,
+            _start: Duration,
+            _length: Duration,
+            _monitor: &dyn Monitor,
+        ) -> Result<Option<Loudness>, MediaError> {
+            self.check(source)?;
+            Ok(self
+                .excerpt_loudness
+                .lock()
+                .unwrap()
+                .map(|integrated| Loudness {
+                    integrated,
+                    true_peak: -3.0,
+                    range: 6.0,
+                    threshold: integrated - 10.0,
+                    target_offset: 0.0,
+                }))
         }
     }
 

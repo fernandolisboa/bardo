@@ -1,0 +1,10 @@
+HTTP/2 403
+content-type: application/json; charset=UTF-8
+
+{
+  "error": {
+    "code": 403,
+    "message": "You do not have permission to access the File q7x2m4k9wz1a or it may not exist.",
+    "status": "PERMISSION_DENIED"
+  }
+}

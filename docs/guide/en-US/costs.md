@@ -22,6 +22,11 @@ The figures at the top add it up: what was spent, across how many providers; how
 
 A call that gave you nothing can still cost money, and it is counted. An answer the provider cut short or left empty is counted from what the provider says it used. A request that was sent and never answered is counted as an estimate of what such a call usually costs, because the provider may have charged for it; see [A paid request got no answer](troubleshooting.md#answer-lost).
 
+<a id="style-analysis"></a>
+## Style analysis
+
+The analysis of a [reference video](styles.md#reference-videos) is paid to Gemini by its tokens, and a video costs about 100 tokens a second of excerpt. It is recorded under the style's project and no video; a global style's has no project. Bardo checks it against Gemini's budget before the learning starts, and the price it shows there is the most the call is ever recorded at.
+
 <a id="budgets"></a>
 ## Budgets
 

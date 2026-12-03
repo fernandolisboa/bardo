@@ -216,6 +216,10 @@ pub(crate) struct PlannedCall {
     /// research): estimates then show this in place of what such calls
     /// usually use.
     pub(crate) ceiling: Option<Metered>,
+    /// Whether nothing the call uses can pass its ceiling (an analysis of
+    /// a video of known length): what a lost answer is recorded as is
+    /// then held to the ceiling too.
+    pub(crate) limited: bool,
 }
 
 impl PlannedCall {
@@ -243,6 +247,7 @@ impl PlannedCall {
             audio_seconds: None,
             output_tokens: None,
             ceiling: None,
+            limited: false,
         }
     }
 
@@ -281,6 +286,15 @@ impl PlannedCall {
         self
     }
 
+    /// `with_ceiling` for a call that cannot use more than `most`
+    /// whatever happens: a lost answer is never recorded above it, so the
+    /// estimate shown is never under what is recorded.
+    pub(crate) fn with_limit(mut self, most: Metered) -> Self {
+        self.ceiling = Some(most);
+        self.limited = true;
+        self
+    }
+
     pub(crate) fn with_audio_seconds(mut self, seconds: u64) -> Self {
         self.audio_seconds = Some(seconds);
         self
@@ -313,6 +327,10 @@ impl PlannedCall {
         }
         if let Some(tokens) = self.output_tokens {
             usage.output_tokens = tokens;
+        }
+        if let (true, Some(most)) = (self.limited, self.ceiling) {
+            usage.input_tokens = usage.input_tokens.min(most.input_tokens);
+            usage.output_tokens = usage.output_tokens.min(most.output_tokens);
         }
         usage
     }
@@ -410,6 +428,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider) -> Metered {
         },
         // The brief and the notes in, the sheet as JSON out.
         CostPurpose::ProductSheet => tokens(9_000, 4_000),
+        // A ten minute excerpt at about 100 tokens a second, and the
+        // analysis as JSON out. The first real analysis replaces this.
+        CostPurpose::StyleAnalysis => tokens(60_000, 4_000),
         // The sheet's claims, the channel and the frameworks in, five
         // angles as JSON out.
         CostPurpose::AdAngles => tokens(2_000, 2_000),

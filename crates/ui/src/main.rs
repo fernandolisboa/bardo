@@ -47,6 +47,7 @@ mod showcase;
 mod spend;
 mod storage;
 mod style_in_use;
+mod style_reference;
 mod styles;
 mod templates;
 mod themes;

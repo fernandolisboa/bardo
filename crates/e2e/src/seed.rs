@@ -1200,6 +1200,7 @@ fn styles(
              nobody expected.",
         ],
     )?;
+    reference_videos(db, &documentary, now)?;
     LearnedStyleRepository::set_channel_style(
         db,
         channel.id,
@@ -1222,6 +1223,70 @@ fn styles(
             "",
         ],
     )?;
+    Ok(())
+}
+
+/// The documentary style's reference videos (#384): one analysed, with
+/// its measures and moments, and one whose analysis failed, so the list
+/// shows both states without a paid call.
+fn reference_videos(db: &Database, style: &LearnedStyle, now: SystemTime) -> anyhow::Result<()> {
+    let video = |file: &str, label: &str, start: u64, length: u64| {
+        ReferenceVideo::from_file(
+            style.id,
+            &ReferenceVideoDraft {
+                path: Path::new("videos").join(file),
+                label: label.into(),
+                start: Duration::from_secs(start),
+                confirmed: true,
+            },
+            Duration::from_secs(length),
+            AnalysisLimit::DEFAULT,
+            now,
+        )
+        .map_err(|error| anyhow!("the reference video {file}: {error}"))
+    };
+    let mut analysed = video("voyager-cut.mp4", "The Voyager episode", 30, 754)?;
+    let analysis = VideoAnalysis::read(
+        &json!({
+            "visual": "Wide star fields with one small subject low in the frame. Slow \
+                       push-ins on instrument details; diagrams drawn in thin amber lines.",
+            "pacing": "Three cuts in the first ten seconds, then shots of six to eight \
+                       seconds. A black frame before each new part.",
+            "script": "Opens on a question with a number in it. Three parts, each closing \
+                       on what is still unknown.",
+            "music": "Ambient pads and a sparse piano under the voice, rising only between \
+                      parts.",
+            "narration": "One calm voice, unhurried, with a pause before each figure.",
+            "themes": "",
+            "subject": "A probe that kept answering long after its mission ended",
+            "names": ["Voyager"],
+            "moments": [
+                {"second": 4, "shows": "The opening question over a slow star field"},
+                {"second": 83, "shows": "Hard cut to a close-up as the first figure is read"},
+                {"second": 312, "shows": "A black frame, then the second part's title"},
+            ],
+            "music_share_percent": 85,
+        })
+        .to_string(),
+        analysed.excerpt,
+    )
+    .map_err(|error| anyhow!("the reference video's analysis: {error}"))?;
+    analysed.measures = Some(VideoMeasures::of(
+        analysed.excerpt.length,
+        &(1..92)
+            .map(|shot| Duration::from_millis(shot * 6_500))
+            .collect::<Vec<_>>(),
+        Some(-16.4),
+    ));
+    analysed.take_analysis(Analysed {
+        at: now,
+        model: "gemini-3.8-flash".into(),
+        analysis,
+    });
+    ReferenceVideoRepository::save_reference_video(db, &analysed)?;
+    let mut failed = video("lost-signal.mov", "", 0, 420)?;
+    failed.failure = Some(JobFailureKind::UnexpectedAnswer.code().into());
+    ReferenceVideoRepository::save_reference_video(db, &failed)?;
     Ok(())
 }
 

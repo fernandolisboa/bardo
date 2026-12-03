@@ -7,6 +7,7 @@
 //! Every call here blocks until the child is done; the app runs them on its
 //! job threads and passes a [`Monitor`] for progress and cancel.
 
+mod analysis;
 mod captions;
 mod card;
 mod control;
@@ -28,6 +29,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
+pub use analysis::{ANALYSIS_FPS, ANALYSIS_LINES};
 pub use captions::{CaptionLine, CaptionLook, CaptionTrack, caption_look, highlight_colour};
 pub use control::{ControlOutput, FrameSink, VoiceCut};
 pub use encoders::{Encoders, VideoEncoder};

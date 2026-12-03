@@ -228,10 +228,14 @@ pub enum Control {
     StylesParts,
     /// Styles: a learned style's name and its six sections.
     StyleSections,
-    /// Styles: the render line a drawing model reads.
+    /// Styles: the render line a drawing model reads. Lit by pointers
+    /// only since the tour's step on the sections covers it (#384).
     StyleRenderLine,
     /// Styles: Save and Delete, and where the style is used.
     StyleActions,
+    /// Styles: a learned style's reference videos and *Add reference
+    /// video* (#384).
+    StyleReferenceVideos,
     /// World, Styles, Narrators, Products and Templates: the edited item's
     /// sharing: Shareable, what a linked copy follows, Export to another
     /// project, Make global and Save to file (#340).
@@ -380,6 +384,9 @@ pub enum Control {
     JobRetry,
     /// Settings › API keys: which decision engine ranks and scores.
     DecisionEngine,
+    /// Settings › API keys: the analysis limit, the most minutes of one
+    /// reference video Bardo analyses (#384). Lit by pointers only.
+    AnalysisLimit,
     /// Settings › API keys: where the keys are kept.
     KeysKept,
     /// Settings › API keys: the first provider's card.
@@ -1052,15 +1059,15 @@ pub const WORLD: Tour = {
 };
 
 /// Styles: the two parts, the list, a learned style's sections and render
-/// line, saving and deleting it, and sharing it, in the order the form
-/// shows them, then where a style is put to use.
+/// line, saving and deleting it, its reference videos, and sharing it, in
+/// the order the form shows them, then where a style is put to use.
 pub const STYLES: Tour = {
     const AT: Destination = Destination::Styles;
     const PAGE: &str = "styles";
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Styles,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "parts", control(Control::StylesParts)).learn(PAGE, "parts"),
@@ -1068,12 +1075,12 @@ pub const STYLES: Tour = {
             on(AT, "sections", control(Control::StyleSections))
                 .missing(FORM)
                 .learn(PAGE, "sections"),
-            on(AT, "render", control(Control::StyleRenderLine))
-                .missing(FORM)
-                .learn(PAGE, "render-line"),
             on(AT, "actions", control(Control::StyleActions))
                 .missing(FORM)
                 .learn(PAGE, "names"),
+            on(AT, "reference", control(Control::StyleReferenceVideos))
+                .missing(FORM)
+                .learn(PAGE, "reference-videos"),
             on(AT, "sharing", control(Control::LibrarySharing))
                 .missing(FORM)
                 .learn(PAGE, "sharing"),

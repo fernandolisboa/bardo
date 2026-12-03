@@ -33,6 +33,10 @@ pub enum LearnedStyleError {
     /// Another style of the same owner has the name.
     #[error("the name is taken")]
     NameTaken,
+    /// A learning job of the style is queued, running or still stopping:
+    /// it is not deleted meanwhile.
+    #[error("the style is being learned")]
+    Learning,
     /// The style is used: deleting it needs the user to have seen where.
     #[error("in use: {0:?}")]
     InUse(Vec<LearnedStyleUse>),
@@ -58,6 +62,7 @@ impl LearnedStyleError {
             LearnedStyleError::Linked => Text::SharingLinkedReadOnly,
             LearnedStyleError::Invalid(_) => Text::LearnedStyleInvalid,
             LearnedStyleError::NameTaken => Text::LearnedStyleNameTaken,
+            LearnedStyleError::Learning => Text::ReferenceVideoBusy,
             LearnedStyleError::InUse(_) => Text::LearnedStyleInUse,
             LearnedStyleError::Repository(_) => Text::LearnedStyleNotSaved,
         }
@@ -265,6 +270,9 @@ impl Bardo {
         confirmed: bool,
     ) -> Result<(), LearnedStyleError> {
         let uses = self.learned_style_uses(id)?;
+        if self.style_is_learning(id) {
+            return Err(LearnedStyleError::Learning);
+        }
         if !confirmed && !uses.is_empty() {
             return Err(LearnedStyleError::InUse(uses));
         }

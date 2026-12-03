@@ -8,7 +8,7 @@ tour: styles
 
 # Estilos
 
-**Estilos** é onde ficam os jeitos de fazer os seus vídeos. Tem duas partes: **Estilos visuais**, o catálogo de visuais em que o Bardo desenha um vídeo, e **Estilos aprendidos**, jeitos de fazer vídeos escritos em texto: como eles são, como cortam, como o roteiro é montado, a música, a narração e os assuntos. Os estilos do projeto aberto ficam em [Estilos](bardo:go/styles); o que todo projeto pode usar fica na [aba Estilos da biblioteca global](bardo:go/library/styles). Nada aqui custa: um estilo é texto. [Mostre a tela para mim](bardo:tour/styles).
+**Estilos** é onde ficam os jeitos de fazer os seus vídeos. Tem duas partes: **Estilos visuais**, o catálogo de visuais em que o Bardo desenha um vídeo, e **Estilos aprendidos**, jeitos de fazer vídeos escritos em texto: como eles são, como cortam, como o roteiro é montado, a música, a narração e os assuntos. Os estilos do projeto aberto ficam em [Estilos](bardo:go/styles); o que todo projeto pode usar fica na [aba Estilos da biblioteca global](bardo:go/library/styles). Escrever um estilo não custa nada: um estilo é texto. Só a análise de um [vídeo de referência](#reference-videos) é paga. [Mostre a tela para mim](bardo:tour/styles).
 
 <a id="parts"></a>
 ## Estilos visuais e estilos aprendidos
@@ -82,6 +82,38 @@ O texto de uma seção ligada entra depois do prompt, sob um título que diz par
 
 Nada do que já foi feito muda quando você muda o texto de um estilo, o padrão de um canal ou a escolha de um vídeo: o próximo roteiro, plano de cenas e prompt de música seguem a mudança.
 
+<a id="reference-videos"></a>
+## Vídeos de referência
+
+Um estilo aprendido pode ser aprendido com vídeos. Abaixo das ações, **Vídeos de referência** lista os vídeos com que um estilo seu é aprendido, no máximo 8. Um **vídeo de referência** é um arquivo de vídeo neste computador que é seu ou que você pode usar desta forma. O Bardo analisa um **trecho** dele e guarda o que foi escrito sobre ele: descrições, medidas e momentos. Nunca guarda o vídeo, o som nem uma transcrição.
+
+**Adicionar vídeo de referência** pede:
+
+- o **arquivo**;
+- um **rótulo**, se você quiser, para distinguir os vídeos. O Bardo nunca o preenche com o nome do arquivo e nunca o envia em um prompt; sem rótulo, o vídeo é chamado pelo número;
+- onde o **trecho começa**, em minutos e segundos (`1:30`). O Bardo analisa a partir dali por no máximo o [limite de análise](api-keys.md#analysis-limit), 10 minutos se você não mudou, e diz qual parte é essa;
+- a sua **confirmação** de que o vídeo é seu ou de que você pode usá-lo desta forma. Nada é analisado sem ela.
+
+Antes de começar, o formulário mostra o máximo que a análise pode custar. Esse preço é um teto: o que fica registrado em [Custos](costs.md#style-analysis) nunca é maior. Uma análise que levaria o Gemini além do orçamento pergunta antes. Ela precisa de uma chave do Gemini ([Chaves de API](api-keys.md)).
+
+**Adicionar e analisar** inicia uma tarefa de **Aprendizado de estilo**, que também aparece em [Tarefas](jobs.md), onde você pode pará-la. Para cada vídeo, o Bardo faz uma cópia pequena do trecho (360 linhas, dois quadros por segundo, som mono), envia para a API Gemini do Google, manda analisar e pede a remoção assim que a análise termina; o Google a remove em até 48 horas de qualquer forma. A cópia pequena no seu computador é apagada como quer que a tarefa termine. Se uma remoção falha, o Bardo mantém o arquivo numa lista e pede de novo quando um aprendizado posterior termina e quando o Bardo abre da próxima vez. Veja a [política de privacidade](privacy.md#shared).
+
+Enquanto um estilo está sendo aprendido, não dá para adicionar, rotular nem remover os vídeos de referência dele, e o estilo não pode ser excluído. Um vídeo cuja análise falha não para os outros: ele diz o motivo, e **Analisar os que estão sem análise** tenta de novo, com o preço mostrado antes. Uma análise cuja resposta chegou nunca é paga duas vezes, mesmo que a tarefa tenha parado logo depois. Remover um vídeo de referência remove a análise e as medidas dele; o texto do estilo não muda.
+
+Uma cópia vinculada não guarda vídeos de referência nem aprende mais nada; use **Desvincular** para torná-la do projeto.
+
+<a id="analysis"></a>
+## O que uma análise guarda
+
+**Detalhes**, em um vídeo de referência, abre o rótulo, **Remover** e o que foi guardado:
+
+- **Medidas**, tiradas do próprio arquivo pelo Bardo e não pelo modelo: planos por minuto, o plano médio e a mediana, e o volume do som em LUFS. A parte do trecho que tem música é estimativa do modelo, e isso está dito.
+- A **análise**: o assunto do vídeo e o que ele ensinou sobre cada uma das seis seções, no idioma em que o Bardo estava quando ela rodou. Uma seção sobre a qual o vídeo não ensinou nada diz isso.
+- **Momentos**: instantes do vídeo que vale rever, cada um com uma linha sobre o que mostra.
+- **Nomes encontrados**, listados só para ficarem fora do texto de um estilo.
+
+Uma análise descreve técnica. Ela não guarda nenhuma citação com mais de 8 palavras: uma mais longa é retirada antes de qualquer coisa ser salva, e cada campo tem um limite de tamanho. A análise não muda sozinha o texto do estilo.
+
 <a id="delete"></a>
 ## Onde é usado, e excluir
 
@@ -90,9 +122,9 @@ Junto das ações, **Onde é usado** lista os projetos que têm uma cópia vincu
 <a id="sharing"></a>
 ## Compartilhar com outros projetos
 
-Abaixo das ações, **Compartilhamento** marca um estilo como **Compartilhável** para seus outros projetos, exporta uma cópia para um deles, torna o estilo global ou o salva em um arquivo `.bardo-item`; **Importar de outro projeto** e **Abrir arquivo de item…**, no topo, trazem um para cá. Uma cópia vinculada segue toda mudança do original e não pode ser editada até você **Desvincular**, o que mantém o texto dela. O arquivo de um estilo guarda só o texto. O texto que chega em um arquivo passa pela mesma conferência de nomes antes de ser guardado, e o arquivo abre como cópia independente; um Bardo mais antigo que este recusa o arquivo de um estilo. Veja [Compartilhar entre projetos](global-library.md#sharing).
+Abaixo das ações, **Compartilhamento** marca um estilo como **Compartilhável** para seus outros projetos, exporta uma cópia para um deles, torna o estilo global ou o salva em um arquivo `.bardo-item`; **Importar de outro projeto** e **Abrir arquivo de item…**, no topo, trazem um para cá. Uma cópia vinculada segue toda mudança do original e não pode ser editada até você **Desvincular**, o que mantém o texto dela. O arquivo de um estilo guarda só o texto, sem os vídeos de referência. Uma cópia vinculada também não guarda nenhum; uma cópia independente leva as análises, as medidas e os momentos, nunca o caminho de um arquivo. O texto que chega em um arquivo passa pela mesma conferência de nomes antes de ser guardado, e o arquivo abre como cópia independente; um Bardo mais antigo que este recusa o arquivo de um estilo. Veja [Compartilhar entre projetos](global-library.md#sharing).
 
 <a id="backup"></a>
 ## Backups e pacotes de projeto
 
-Os [backups](backup.md) levam os seus estilos, e um [pacote de projeto](your-projects.md#export) leva os do projeto. O [arquivo de configurações](settings.md) não leva: ele guarda preferências, não o seu trabalho. Ele leva, sim, o nome do [estilo padrão](channels.md#default-style) de um canal e as seções dele, e uma cópia do Bardo que tenha um estilo com esse nome o dá ao canal. Excluir um projeto exclui os estilos dele; os globais ficam.
+Os [backups](backup.md) levam os seus estilos, e um [pacote de projeto](your-projects.md#export) leva os do projeto, cada um com as análises, as medidas e os momentos dos vídeos de referência. O [arquivo de configurações](settings.md) não leva: ele guarda preferências, não o seu trabalho. Ele leva, sim, o nome do [estilo padrão](channels.md#default-style) de um canal e as seções dele, e uma cópia do Bardo que tenha um estilo com esse nome o dá ao canal. Excluir um projeto exclui os estilos dele; os globais ficam.

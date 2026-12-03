@@ -257,6 +257,9 @@ pub struct SettingsScreen {
     decision_engine: EngineSelect,
     /// Why the last decision engine choice was not saved.
     engine_error: Option<Text>,
+    /// The analysis limit in minutes, saved on Enter or on leaving it.
+    analysis_limit: Entity<InputState>,
+    limit_error: Option<Text>,
     /// Why the last theme or language change was not saved.
     appearance_error: Option<Text>,
     /// Why the background agent did not turn on or off.
@@ -413,6 +416,19 @@ impl SettingsScreen {
                 }
             },
         ));
+        let analysis_limit = {
+            let minutes = bardo.read(cx).analysis_limit().minutes().to_string();
+            cx.new(|cx| InputState::new(window, cx).default_value(minutes))
+        };
+        subscriptions.push(cx.subscribe_in(
+            &analysis_limit,
+            window,
+            |this, _, event: &InputEvent, window, cx| {
+                if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                    this.set_analysis_limit(window, cx);
+                }
+            },
+        ));
         let decision_engine = {
             let bardo = bardo.read(cx);
             let choices = engine_choices(bardo);
@@ -473,6 +489,8 @@ impl SettingsScreen {
             metrics_error: None,
             decision_engine,
             engine_error: None,
+            analysis_limit,
+            limit_error: None,
             appearance_error: None,
             agent_error: None,
             agent_work: None,
@@ -677,6 +695,33 @@ impl SettingsScreen {
             result
         });
         self.metrics_error = result.err().map(|_| Text::MetricsSettingNotSaved);
+        cx.notify();
+    }
+
+    /// Saves the typed analysis limit, moved to the nearest it can be
+    /// (1 to 60 minutes), and shows what was saved. Anything that is not
+    /// a number shows the saved limit again.
+    fn set_analysis_limit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let typed = self.analysis_limit.read(cx).value().trim().parse::<i64>();
+        let saved = match typed {
+            Ok(minutes) => {
+                let result = self.bardo.update(cx, |bardo, cx| {
+                    let result = bardo.set_analysis_limit(minutes);
+                    cx.notify();
+                    result
+                });
+                self.limit_error = result
+                    .is_err()
+                    .then_some(Text::SettingsAnalysisLimitNotSaved);
+                result.is_ok()
+            }
+            Err(_) => false,
+        };
+        let shown = self.bardo.read(cx).analysis_limit().minutes().to_string();
+        if (saved || typed.is_err()) && *self.analysis_limit.read(cx).value() != *shown {
+            self.analysis_limit
+                .update(cx, |input, cx| input.set_value(shown, window, cx));
+        }
         cx.notify();
     }
 
@@ -1746,6 +1791,41 @@ impl SettingsScreen {
                             .text_xs()
                             .text_color(look(cx).tokens.text2)
                             .child(tr(bardo, Text::DecisionEngineCaption))
+                            .into_any_element(),
+                    ),
+                ),
+                Some(&self.scroll),
+            ))
+            .children(
+                self.limit_error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+            )
+            .child(kit::anchor_in(
+                TourAnchor::Control(Control::AnalysisLimit),
+                kit::field(
+                    tr(bardo, Text::SettingsAnalysisLimit),
+                    Some(guide::info(
+                        bardo,
+                        "analysis-limit-info",
+                        tr(bardo, Text::SettingsAnalysisLimitHint),
+                        guide::refs::ANALYSIS_LIMIT,
+                    )),
+                    h_flex()
+                        .gap_2()
+                        .items_center()
+                        .child(div().w_20().child(Input::new(&self.analysis_limit).small()))
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_color(look(cx).tokens.text2)
+                                .child(tr(bardo, Text::SettingsAnalysisLimitMinutes)),
+                        )
+                        .into_any_element(),
+                    Some(
+                        div()
+                            .text_xs()
+                            .text_color(look(cx).tokens.text2)
+                            .child(tr(bardo, Text::SettingsAnalysisLimitCaption))
                             .into_any_element(),
                     ),
                 ),

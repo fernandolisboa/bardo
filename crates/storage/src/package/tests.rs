@@ -1146,6 +1146,79 @@ fn a_projects_learned_styles_travel_as_they_are_and_no_one_elses() {
 }
 
 #[test]
+fn a_styles_reference_videos_travel_with_it_without_where_their_files_were() {
+    let source = source();
+    let own = style(
+        &source.db,
+        source.owner,
+        "Atlas",
+        Some(source.seeded.project),
+    );
+    let other = style(
+        &source.db,
+        source.owner,
+        "Garage's",
+        Some(source.other.project),
+    );
+    for (id, style) in [
+        ("11111111-1111-4111-8111-111111111111", &own),
+        ("22222222-2222-4222-8222-222222222222", &other),
+    ] {
+        sql(
+            &source.db,
+            "INSERT INTO reference_video (id, style_id, file_name, length_ms, label,
+                 excerpt_start_ms, excerpt_ms, confirmed_at, source, analysis, analysed_at,
+                 analysis_model, measured_ms, shots, average_shot_ms, median_shot_ms, added_at)
+             VALUES (?1, ?2, 'trip.mp4', 900000, 'Fast cuts', 0, 600000, 7,
+                 'C:\\Users\\me\\trip.mp4', '{\"subject\":\"A trip\"}', 8, 'gemini-test',
+                 600000, 40, 15000, 12000, 9)",
+            &[&id, style],
+        );
+    }
+    sql(
+        &source.db,
+        "INSERT INTO provider_file (name, profile_id, provider, mime, staged_at)
+         VALUES ('files/abc', ?1, 'gemini', 'video/mp4', 5)",
+        &[&source.owner.to_string()],
+    );
+    let (package, _) = source.export();
+    let records = records_of(&package, &source.folder("records.db"));
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM reference_video"), 1);
+    assert_eq!(
+        one(
+            &records,
+            "SELECT COUNT(*) FROM reference_video WHERE source IS NOT NULL"
+        ),
+        0,
+        "where the file was stays on this computer"
+    );
+    // The list of provider files to remove is this computer's.
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM provider_file"), 0);
+    drop(records);
+
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    let row: (String, String, i64, i64) = db
+        .conn()
+        .query_row(
+            "SELECT r.label, r.analysis, r.shots, r.confirmed_at FROM reference_video r
+             JOIN learned_style s ON s.id = r.style_id WHERE s.name = 'Atlas'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        row,
+        (
+            "Fast cuts".to_owned(),
+            "{\"subject\":\"A trip\"}".to_owned(),
+            40,
+            7
+        )
+    );
+}
+
+#[test]
 fn the_styles_in_use_travel_with_the_global_style_they_point_at() {
     let source = source();
     let own = style(

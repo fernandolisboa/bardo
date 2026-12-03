@@ -107,6 +107,7 @@ mod provider_key;
 mod publication;
 mod redaction;
 mod reel;
+mod reference_video;
 mod removal;
 mod render;
 mod repository;
@@ -135,6 +136,7 @@ mod tour;
 mod transition;
 mod update;
 mod upload;
+mod video_analyst;
 mod visual_style;
 mod voice;
 mod voice_sample;
@@ -406,6 +408,11 @@ pub use reel::{
     REEL_MAX_DURATION, REEL_MAX_WIDTH, REEL_MIN_DURATION, ReelFile, ReelSpecProblem, check_reel,
     format_cover_time, mp4_layout, parse_cover_time,
 };
+pub use reference_video::{
+    Analysed, AnalysisLimit, MAX_QUOTED_WORDS, MAX_REFERENCE_VIDEOS, Moment, ReferenceVideo,
+    ReferenceVideoDraft, ReferenceVideoError, ReferenceVideoId, ReferenceVideoRepository,
+    VideoAnalysis, VideoMeasures, drop_long_quotes,
+};
 pub use removal::{
     DeletedKind, DeletedWork, Discard, Disposal, PACKED_VIDEOS, PermanentReason, RemovalBlock,
     RemovalRepository, Trash, confirms_name,
@@ -518,6 +525,10 @@ pub use upload::{
     InvalidUploadTransition, NetworkPost, ScheduleChange, ScheduleOutcome, ThumbnailOutcome,
     UPLOAD_CHUNK, UPLOAD_CHUNK_UNIT, Upload, UploadError, UploadErrorKind, UploadFailure,
     UploadOutcome, UploadRun, UploadStatus, UploadedVideo, VideoState, VideoUpload, VideoUploader,
+};
+pub use video_analyst::{
+    AnalysisAnswer, AnalysisRequest, AnalysisSource, Excerpt, ProviderFile, ProviderFileRepository,
+    StagedSource, Staging, VideoAnalyst, VideoFile,
 };
 pub use visual_style::{StyleChoice, VisualStyle};
 pub use voice::{InvalidVoiceRef, Voice, VoiceCategory, VoiceLibrary, VoicePreviews, VoiceRef};

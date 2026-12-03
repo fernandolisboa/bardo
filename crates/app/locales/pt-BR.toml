@@ -16,6 +16,11 @@ about_tab = "Sobre"
 publishing_tab = "Publicação"
 backup_tab = "Backup"
 project_tab = "Este projeto"
+analysis_limit = "Limite de análise"
+analysis_limit_hint = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo, de 1 a 60. Um vídeo mais longo é cortado ali; o preço de uma análise cresce com a duração. Vídeos de referência já adicionados mantêm seus trechos."
+analysis_limit_minutes = "minutos"
+analysis_limit_not_saved = "Não foi possível salvar o limite de análise."
+analysis_limit_caption = "De 1 a 60. Vale quando um vídeo de referência é adicionado a um estilo aprendido."
 
 [language]
 en-US = "English (US)"
@@ -375,6 +380,7 @@ claims_check = "Checagem de afirmações"
 shot_backdrop = "Fundo de foto do produto"
 product_concept = "Imagem de conceito"
 scene_chat = "Resposta do chat da cena"
+style_learning = "Aprendizado de estilo"
 
 [job.state]
 queued = "Na fila"
@@ -3979,6 +3985,8 @@ needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
 
 [pointer]
 new_product = "Novo produto"
+style_render_line = "Linha de renderização"
+analysis_limit = "Limite de análise"
 
 [tours_setting]
 title = "Tours guiados"
@@ -5856,6 +5864,76 @@ too_long = "Este texto está longo demais."
 holds_name = "Tire “{name}”: um estilo descreve técnica e não cita estúdio, franquia, marca nem artista."
 catalog_opening = "Não comece com “{opening}”: são as palavras de abertura de um estilo do catálogo. Descreva o visual com as suas palavras."
 
+[styles.reference]
+title = "Vídeos de referência"
+hint = "Os vídeos com que este estilo é aprendido. O Bardo analisa um trecho de cada um e guarda o que foi escrito sobre ele: descrições, medidas e momentos. Nunca guarda o vídeo, o som nem uma transcrição."
+empty = "Nenhum vídeo de referência ainda. Adicione um arquivo de vídeo seu para ser analisado."
+linked = "Uma cópia vinculada não guarda vídeos de referência nem aprende mais nada. Desvincule para torná-la deste projeto."
+full = "Um estilo guarda no máximo 8 vídeos de referência. Remova um para adicionar outro."
+add = "Adicionar vídeo de referência"
+add_hint = "Um arquivo de vídeo neste computador que é seu ou que você pode usar desta forma. O Bardo faz uma cópia pequena do trecho, manda analisar e guarda só o que foi escrito sobre ele."
+choose_file = "Escolher arquivo de vídeo"
+no_file = "Nenhum arquivo escolhido"
+label = "Rótulo"
+label_hint = "Seu, para distinguir os vídeos. O Bardo nunca o preenche com o nome do arquivo e nunca o envia em um prompt."
+start = "O trecho começa em"
+start_hint = "Minutos e segundos, como 1:30. O Bardo analisa a partir dali por no máximo {minutes} minutos, o limite de análise definido em Configurações."
+plan = "O Bardo vai analisar de {from} a {to} de um vídeo de {length}."
+confirm = "Este vídeo é meu, ou eu posso usá-lo desta forma."
+sent = "O trecho é enviado à API Gemini do Google para ser analisado. O Bardo pede a remoção assim que a análise termina, e o Google o remove em até 48 horas de qualquer forma."
+start_add = "Adicionar e analisar"
+cancel_add = "Cancelar"
+numbered = "Vídeo de referência {n}"
+excerpt = "{file} · trecho de {from} a {to} de {length}"
+analysed_at = "Analisado em {date} por {model}"
+measures_title = "Medidas"
+measures_hint = "Tiradas do próprio arquivo pelo Bardo, não pelo modelo: onde a imagem muda de plano e o volume do som."
+shots = "{rate} planos por minuto · plano médio de {average} s · mediana de {median} s"
+loudness = "Volume de {lufs} LUFS"
+no_sound = "Praticamente sem som"
+music_share = "Música em cerca de {percent}% dele (estimativa do modelo)"
+analysis_title = "Análise"
+subject = "Assunto"
+nothing_observed = "O vídeo não ensinou nada sobre isto."
+moments_title = "Momentos"
+moments_none = "A análise não aponta nenhum momento."
+names = "Nomes encontrados"
+names_hint = "Listados só para ficarem fora do texto de um estilo."
+show = "Detalhes"
+hide = "Ocultar detalhes"
+analyse_waiting = "Analisar os que estão sem análise"
+save_label = "Salvar rótulo"
+remove = "Remover"
+remove_hint = "Remove o vídeo de referência com a análise e as medidas. O texto do estilo não muda."
+added = "Vídeo de referência adicionado. A análise roda em Tarefas."
+started = "A análise roda em Tarefas."
+label_saved = "Rótulo salvo."
+removed = "Vídeo de referência removido."
+busy_note = "Um aprendizado deste estilo está rodando: dá para adicionar, remover ou rotular vídeos de referência quando ele terminar. Cancele em Tarefas."
+create_first = "Crie o estilo para adicionar os vídeos de referência."
+cost = "A análise custa no máximo {amount}."
+waiting_cost = "Analisá-los custa no máximo {amount}."
+moment = "{at} · {shows}"
+
+[styles.reference.state]
+analysing = "Em análise"
+analysed = "Analisado"
+failed = "A análise falhou"
+not_analysed = "Não analisado"
+
+[styles.reference.error]
+not_found = "Este vídeo de referência não existe mais."
+busy = "Este estilo está sendo aprendido. Espere a tarefa terminar ou cancele em Tarefas."
+too_many = "Um estilo guarda no máximo 8 vídeos de referência."
+not_a_video = "O Bardo não conseguiu ler este arquivo como vídeo."
+not_confirmed = "Confirme que o vídeo é seu ou que você pode usá-lo desta forma."
+label_too_long = "Use no máximo 80 caracteres no rótulo."
+starts_past_end = "O trecho começa depois do fim do vídeo."
+start_invalid = "Digite o início em minutos e segundos, como 1:30."
+missing_key = "A análise usa a API Gemini do Google. Salve antes uma chave do Gemini em Configurações."
+nothing_to_analyse = "Todos os vídeos de referência deste estilo já foram analisados."
+not_saved = "Não foi possível salvar o vídeo de referência."
+
 [styles.section]
 visual = "Visual"
 pacing = "Ritmo"
@@ -5934,16 +6012,16 @@ title = "Seus estilos"
 body = "Os estilos do projeto aberto, as cópias vinculadas dele e os globais, que todo projeto pode usar. Escolha um para abrir, ou clique em Novo estilo aprendido."
 
 [tour.styles.sections]
-title = "Nome e seções"
-body = "Seis seções de texto sobre técnica: Visual, Ritmo, Roteiro, Música, Narração e Temas. Qualquer uma pode ficar vazia. O nome é seu e nunca entra em um prompt."
-
-[tour.styles.render]
-title = "A linha de renderização"
-body = "Um parágrafo em inglês que um modelo de desenho lê: meio, traço, luz, textura e paleta. Fica separada das notas de enquadramento da seção Visual."
+title = "Nome, seções e linha de renderização"
+body = "Seis seções de texto sobre técnica: Visual, Ritmo, Roteiro, Música, Narração e Temas. Qualquer uma pode ficar vazia. A linha de renderização é um parágrafo em inglês que um modelo de desenho lê, separada das notas de enquadramento da seção Visual. O nome é seu e nunca entra em um prompt."
 
 [tour.styles.actions]
 title = "Salvar, e os nomes ficam de fora"
 body = "Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, marcas e artistas; o texto que tiver um fica marcado e não é salvo. Antes de excluir, ele mostra onde o estilo é usado."
+
+[tour.styles.reference]
+title = "Vídeos de referência"
+body = "Um estilo aprendido pode ser aprendido com vídeos. Adicione um arquivo de vídeo seu, diga onde o trecho começa e confirme que pode usá-lo desta forma: o Bardo manda analisar o trecho e guarda o que foi escrito sobre ele, nunca o vídeo. O preço mostrado antes de começar é o máximo que pode custar."
 
 [tour.styles.sharing]
 title = "Compartilhar com outros projetos"
