@@ -25,8 +25,9 @@ pub enum TourId {
     Performance,
     /// The Projects screen's tour: the project, its narrator and stages.
     Projects,
-    /// The Brief stage's tour: what an ad says about its product.
+    /// The Dossier stage's tour: what is known about the video's topic.
     Dossier,
+    /// The Brief stage's tour: what an ad says about its product.
     Brief,
     /// The Script stage's tour.
     Script,

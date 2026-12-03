@@ -13,7 +13,7 @@ The dossier is what is known about a video's topic before its script: real facts
 <a id="start"></a>
 ## Starting the dossier
 
-**Start the dossier** asks what the video tells: **Real facts**, **Myths and legends**, **Fiction**, in any combination, at least one. Real facts is ticked first for a video from a theme, nothing for a loose video. Once started, the stage shows two tabs, **Topic** and **Entries**, and the stage list marks it with how many entries it holds, or with how many wait for you.
+**Start the dossier** asks what the video tells: **Real facts**, **Myths and legends**, **Fiction**, in any combination, at least one. Real facts is ticked first for a video from a theme, nothing for a loose video. Once started, the stage shows two tabs, **Topic** and **Entries**, and the stage list marks it with how many confirmed entries it holds, or with how many wait for you.
 
 <a id="topic"></a>
 ## Topic
@@ -44,7 +44,7 @@ The **Entries** tab lists the entries grouped by mark, then by kind: events in t
 
 An entry you type is confirmed at once. Typing one with a mark the video does not use yet ticks that mark on. A dossier holds at most 200 entries, rejected ones aside.
 
-Each entry shows its state (**Confirmed**, **Waiting** or **Rejected**), who wrote it and its sources; a source opens in the browser on click, and only `http` and `https` addresses do. **Confirm**, **Reject**, **Edit** and **Delete** act on one entry. Editing an entry makes it yours and confirms it. Rejecting keeps it listed, crossed out, so a later research does not bring it back; deleting removes it for good. The filters show the waiting entries only, one mark or one kind.
+Each entry shows its state (**Confirmed**, **Waiting** or **Rejected**), who wrote it and its sources; a source opens in the browser on click, and only `http` and `https` addresses do. **Confirm**, **Reject**, **Edit** and **Delete** act on one entry. Editing an entry makes it yours and confirms it. Rejecting keeps it listed, crossed out, so a later research run does not bring it back. **Delete** asks first, then removes it for good; a later research run may bring it back. The filters show the waiting entries only, one kind, or one mark when the video uses more than one.
 
 <a id="review"></a>
 ## Confirming the waiting entries
@@ -54,12 +54,12 @@ Entries a model writes arrive **Waiting** and reach no prompt until you confirm 
 <a id="prompts"></a>
 ## What reaches the script and the scene plan
 
-Only confirmed entries reach a prompt. The **Script** and **Image prompt** [templates](templates.md) hold the variable `{{dossier}}`: the confirmed entries grouped as facts, myths and legends, and fiction, each group under a fixed line that says how to use it. When a template does not place it, Bardo adds it after the prompt under a fixed heading. A video with no dossier, or with no confirmed entry, sends exactly what it sent before.
+Only confirmed entries reach a prompt. The **Script** and **Image prompt** [templates](templates.md) hold the variable `{{dossier}}`: the confirmed entries grouped as facts, myths and legends, and fiction, each group under a fixed line that says how to use it. When a template does not place it, Bardo adds it after the prompt under a fixed heading. When the dossier holds a real person, the scene plan's `{{dossier}}` starts with the rule on showing real people (below). A video with no dossier, or with no confirmed entry, sends exactly what it sent before.
 
 <a id="real-people"></a>
 ## Real people
 
-A person marked fact or myth is a **real person**. A real person is never named in a prompt sent to a model that draws or animates: scene image prompts, motion prompts, cast portraits, thumbnail backgrounds, scene chat edits of an image or clip, and bridges. The scene planner is told to show real people by role, era and setting, never by name or likeness. A prompt that holds a real person's full name, as whole words and ignoring case and accents, is marked where you edit it and is not sent until the name is gone; the step that would send it fails and says why. The check covers only the people the dossier names: a real person it does not hold is yours to notice.
+A person marked fact or myth is a **real person**. A real person is never named in a prompt sent to a model that draws or animates: scene image prompts, motion prompts, cast portraits, thumbnail backgrounds, scene chat edits of an image or clip, and bridges. The scene planner is told to show real people by role, era and setting, never by name or likeness. A prompt that holds a real person's full name, as whole words and ignoring case and accents, is marked where you see or edit it (a scene's image and motion prompts, the thumbnail prompt, a scene chat option, a bridge's note) and is not sent until the name is gone; the step that would send it fails and says why. The check covers only the people the dossier names: a real person it does not hold is yours to notice.
 
 <a id="travel"></a>
 ## Versions, packages and backups

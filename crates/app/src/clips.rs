@@ -800,16 +800,26 @@ pub(crate) trait ClipRequests {
         // A prompt that names a real person of the dossier is not sent
         // (#435): the request fails where it belongs, and nothing is noted
         // as sent, so the user's retry once the name is gone sends it.
+        // A request already sent and waiting on a lost answer is looked
+        // for, not refused: the clip may be started and charged already.
+        let already_sent = self
+            .run_of(order.scene)
+            .is_some_and(|run| run.sent_at.is_some());
         let prompt = match request {
             Ask::Clip(request) => request.prompt.as_str(),
             Ask::Edit(request) => request.instruction.as_str(),
         };
-        if let Err(failure) = crate::dossiers::refuse_real_person(
-            self.dossiers(),
-            self.project(),
-            prompt,
-            &self.label(order),
-        ) {
+        let refused = if already_sent {
+            Ok(())
+        } else {
+            crate::dossiers::refuse_real_person(
+                self.dossiers(),
+                self.project(),
+                prompt,
+                &self.label(order),
+            )
+        };
+        if let Err(failure) = refused {
             if failure.kind != JobFailureKind::RealPerson {
                 return Err(failure);
             }

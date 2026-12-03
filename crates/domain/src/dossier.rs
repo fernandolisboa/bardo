@@ -549,10 +549,21 @@ fn when_order(when: Option<&str>) -> Option<i64> {
         .take(9)
         .collect();
     let number: i64 = digits.parse().ok()?;
-    let lower = when.to_lowercase();
-    let before = [" bc", "bce", "a.c", "a. c", "b.c"]
-        .iter()
-        .any(|era| lower.contains(era));
+    // The era right after the number: "300 BC", "300BC", "300 B.C.E.",
+    // "300 a.C.", "300 a. C.", "300 a.e.c.".
+    let mut words = when[start + digits.len()..].split_whitespace().map(|word| {
+        word.chars()
+            .filter(|c| *c != '.' && *c != ',')
+            .flat_map(char::to_lowercase)
+            .collect::<String>()
+    });
+    let first = words.next().unwrap_or_default();
+    let eras = ["bc", "bce", "ac", "aec"];
+    let before = eras.contains(&first.as_str())
+        || (first.len() <= 2
+            && words
+                .next()
+                .is_some_and(|second| eras.contains(&format!("{first}{second}").as_str())));
     Some(if before { -number } else { number })
 }
 
@@ -795,6 +806,12 @@ impl Dossier {
             entry.state = state;
             entry.changed_at = now;
         }
+        // An entry brought back from rejected holds its mark again: the
+        // mark may have been switched off meanwhile.
+        if state != EntryState::Rejected {
+            let mark = entry.mark;
+            self.marks = self.marks.with(mark, true);
+        }
         Ok(())
     }
 
@@ -844,9 +861,6 @@ impl Dossier {
     /// holds one. `None` when there is nothing to say.
     pub fn prompt_text(&self, used: DossierUse) -> Option<String> {
         let mut parts: Vec<String> = Vec::new();
-        if used == DossierUse::ScenePlan && !self.real_people().is_empty() {
-            parts.push(REAL_PEOPLE_RULE.to_owned());
-        }
         let ordered = self.ordered();
         for mark in Mark::ALL {
             let lines: Vec<String> = ordered
@@ -858,19 +872,60 @@ impl Dossier {
                 parts.push(format!("{}:\n{}", mark.prompt_heading(), lines.join("\n")));
             }
         }
-        (!parts.is_empty()).then(|| parts.join("\n\n"))
+        // Nothing confirmed: nothing at all, so a video sends what it
+        // sent without a dossier.
+        if parts.is_empty() {
+            return None;
+        }
+        if used == DossierUse::ScenePlan && !self.real_people().is_empty() {
+            parts.insert(0, REAL_PEOPLE_RULE.to_owned());
+        }
+        Some(parts.join("\n\n"))
     }
+}
+
+/// The base letters of Latin Extended-A (U+0100 to U+017F), in order:
+/// what each letter is without its accent or stroke.
+const LATIN_EXTENDED_A: &[u8; 128] = b"aaaaaaccccccccddddeeeeeeeeeegggggggghhhhiiiiiiiiiiiijjkkkllllllllllnnnnnnnnnoooooooorrrrrrssssssssttttttuuuuuuuuuuuuwwyyyzzzzzzs";
+
+/// `c`, lowercase, as the plain letters a name is matched on: accents,
+/// strokes and combining marks dropped (Kōji is koji, Wałęsa is walesa,
+/// Straße is strasse), and anything else that is not a letter or a digit
+/// a space.
+fn fold_name_char(c: char, into: &mut String) {
+    if ('\u{0300}'..='\u{036f}').contains(&c) {
+        return;
+    }
+    let base = match c {
+        '\u{0100}'..='\u{017f}' => char::from(LATIN_EXTENDED_A[c as usize - 0x100]),
+        'ø' => 'o',
+        'æ' => {
+            into.push_str("ae");
+            return;
+        }
+        'ß' => {
+            into.push_str("ss");
+            return;
+        }
+        'þ' => {
+            into.push_str("th");
+            return;
+        }
+        'ð' => 'd',
+        'ș' => 's',
+        'ț' => 't',
+        other => crate::narration::fold_accent(other).unwrap_or(' '),
+    };
+    into.push(if base.is_alphanumeric() { base } else { ' ' });
 }
 
 /// The words of `text` for matching names: lowercase letters and digits,
 /// accents dropped, split at everything else.
 fn name_words(text: &str) -> Vec<String> {
-    let folded: String = text
-        .chars()
-        .flat_map(char::to_lowercase)
-        .filter_map(crate::narration::fold_accent)
-        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
-        .collect();
+    let mut folded = String::with_capacity(text.len());
+    for c in text.chars().flat_map(char::to_lowercase) {
+        fold_name_char(c, &mut folded);
+    }
     folded.split_whitespace().map(str::to_owned).collect()
 }
 
@@ -1321,10 +1376,24 @@ mod tests {
                 "Designer.",
             ))
             .unwrap();
+        // Nothing confirmed: nothing is sent, the rule included.
         assert_eq!(dossier.prompt_text(DossierUse::Script), None);
-        assert_eq!(
-            dossier.prompt_text(DossierUse::ScenePlan).unwrap(),
-            REAL_PEOPLE_RULE
+        assert_eq!(dossier.prompt_text(DossierUse::ScenePlan), None);
+        dossier
+            .add_typed(
+                fields(Mark::Fact, EntryKind::Place, "Kyoto", "Where it began."),
+                at(1),
+            )
+            .unwrap();
+        let plan = dossier.prompt_text(DossierUse::ScenePlan).unwrap();
+        assert!(plan.starts_with(REAL_PEOPLE_RULE));
+        assert!(plan.contains("Kyoto"));
+        assert!(!plan.contains("Ana Lima"));
+        assert!(
+            !dossier
+                .prompt_text(DossierUse::Script)
+                .unwrap()
+                .contains(REAL_PEOPLE_RULE)
         );
     }
 
@@ -1337,12 +1406,7 @@ mod tests {
         )
         .unwrap();
         for typed in [
-            fields(
-                Mark::Fact,
-                EntryKind::Person,
-                "Shigeru Miyamoto",
-                "Designer.",
-            ),
+            fields(Mark::Fact, EntryKind::Person, "Ada Harwick", "Designer."),
             fields(
                 Mark::Myth,
                 EntryKind::Person,
@@ -1366,18 +1430,15 @@ mod tests {
             .set_state(rejected_id, EntryState::Rejected, at(2))
             .unwrap();
         let people = dossier.real_people();
-        assert_eq!(people.names(), ["Shigeru Miyamoto", "José Álvarez"]);
+        assert_eq!(people.names(), ["Ada Harwick", "José Álvarez"]);
     }
 
     #[test]
     fn a_prompt_names_a_real_person_as_whole_words_ignoring_case_and_accents() {
-        let people = RealPeople::new(vec![
-            "Shigeru Miyamoto".to_owned(),
-            "José Álvarez".to_owned(),
-        ]);
+        let people = RealPeople::new(vec!["Ada Harwick".to_owned(), "José Álvarez".to_owned()]);
         assert_eq!(
-            people.named_in("A portrait of SHIGERU  miyamoto's desk, 1985"),
-            Some("Shigeru Miyamoto")
+            people.named_in("A portrait of ADA  harwick's desk, 1985"),
+            Some("Ada Harwick")
         );
         assert_eq!(
             people.named_in("jose alvarez at work"),
@@ -1387,13 +1448,16 @@ mod tests {
             people.named_in("Jose\u{301} A\u{301}lvarez smiles"),
             Some("José Álvarez")
         );
+        let wider = RealPeople::new(vec!["Kōji Kondō".to_owned(), "Lech Wałęsa".to_owned()]);
+        assert_eq!(wider.named_in("Koji Kondo at a piano"), Some("Kōji Kondō"));
+        assert_eq!(wider.named_in("lech walesa speaks"), Some("Lech Wałęsa"));
         // A part of a name, or a longer word, is not the name.
-        assert_eq!(people.named_in("Miyamoto's studio"), None);
-        assert_eq!(people.named_in("ShigeruMiyamoto"), None);
+        assert_eq!(people.named_in("Harwick's studio"), None);
+        assert_eq!(people.named_in("AdaHarwick"), None);
         assert_eq!(people.named_in("a designer at his desk"), None);
         assert_eq!(
-            people.named_in_any(["a desk", "Shigeru Miyamoto waves"]),
-            Some("Shigeru Miyamoto")
+            people.named_in_any(["a desk", "Ada Harwick waves"]),
+            Some("Ada Harwick")
         );
         assert_eq!(RealPeople::default().named_in("anything"), None);
     }
@@ -1408,5 +1472,36 @@ mod tests {
         assert!(named.checks_numbers());
         let plain = suggested(Mark::Fact, EntryKind::Point, None, "A platform game.");
         assert!(!plain.checks_numbers());
+    }
+
+    #[test]
+    fn an_entry_brought_back_from_rejected_holds_its_mark_again() {
+        let mut dossier = Dossier::new(
+            VideoProjectId::new(),
+            Marks::of(&[Mark::Fact, Mark::Myth]),
+            at(0),
+        )
+        .unwrap();
+        let id = dossier
+            .add_typed(fields(Mark::Fact, EntryKind::Point, "", "A fact."), at(1))
+            .unwrap();
+        dossier.set_state(id, EntryState::Rejected, at(2)).unwrap();
+        dossier.set_marks(Marks::of(&[Mark::Myth])).unwrap();
+        dossier.set_state(id, EntryState::Confirmed, at(3)).unwrap();
+        assert!(dossier.marks().uses(Mark::Fact));
+        dossier
+            .set_marks(dossier.marks().with(Mark::Fiction, true))
+            .unwrap();
+    }
+
+    #[test]
+    fn events_before_the_common_era_come_first() {
+        assert_eq!(when_order(Some("300 BC")), Some(-300));
+        assert_eq!(when_order(Some("300BC")), Some(-300));
+        assert_eq!(when_order(Some("44 a. C.")), Some(-44));
+        assert_eq!(when_order(Some("200 a.e.c.")), Some(-200));
+        assert_eq!(when_order(Some("1990 across Europe")), Some(1990));
+        assert_eq!(when_order(Some("August 1993")), Some(1993));
+        assert_eq!(when_order(Some("no date")), None);
     }
 }

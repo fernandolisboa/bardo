@@ -1932,11 +1932,18 @@ impl SceneHandler {
         };
         // Nor one whose prompt names a real person of the dossier (#435):
         // the scene's own prompt, which holds the description, says so.
-        if crate::dossiers::refuse_real_person(self.dossiers.as_ref(), project, &prompt, "picture")
-            .is_err()
-        {
-            tracing::warn!("a world picture's prompt names a real person: not drawn");
-            return Ok(None);
+        match crate::dossiers::refuse_real_person(
+            self.dossiers.as_ref(),
+            project,
+            &prompt,
+            "picture",
+        ) {
+            Ok(()) => {}
+            Err(failure) if failure.kind == JobFailureKind::RealPerson => {
+                tracing::warn!("a world picture's prompt names a real person: not drawn");
+                return Ok(None);
+            }
+            Err(failure) => return Err(failure),
         }
         let request = ImageRequest {
             prompt: prompt.clone(),

@@ -172,6 +172,12 @@ impl DossierPanel {
                 self.unavailable = None;
             }
         }
+        // A mark the video no longer uses filters nothing: its tab is gone.
+        if let Some(mark) = self.filter.mark
+            && !self.dossier().is_some_and(|d| d.marks().uses(mark))
+        {
+            self.filter.mark = None;
+        }
         if other {
             let started = self.dossier().is_some_and(|d| !d.entries().is_empty());
             self.tab = if started {
@@ -425,7 +431,11 @@ impl DossierPanel {
                         Tone::Warning
                     },
                     SharedString::from(bardo.text_with(
-                        Text::DossierConfirmAllDone,
+                        if *skipped == 0 {
+                            Text::DossierConfirmAllDoneAll
+                        } else {
+                            Text::DossierConfirmAllDone
+                        },
                         &[
                             ("confirmed", &confirmed.to_string()),
                             ("skipped", &skipped.to_string()),
@@ -819,7 +829,7 @@ impl DossierPanel {
                     let line = div().text_xs().truncate().child(SharedString::from(label));
                     if source.opens() {
                         let url = source.address.clone();
-                        Button::new(("dossier-source", ix * 64 + n))
+                        Button::new(SharedString::from(format!("dossier-source-{ix}-{n}")))
                             .xsmall()
                             .link()
                             .label(SharedString::from(url.clone()))
@@ -1083,7 +1093,7 @@ impl DossierPanel {
                     .child(guide::info(
                         bardo,
                         "dossier-confirm-all-info",
-                        tr(bardo, Text::DossierCheckNumbers),
+                        tr(bardo, Text::DossierConfirmAllInfo),
                         guide::refs::DOSSIER_REVIEW,
                     ))
                     .into_any_element()

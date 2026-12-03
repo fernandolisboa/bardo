@@ -645,8 +645,18 @@ impl LocalizationHandler {
             .map_err(unexpected)?
             .is_some()
         {
-            // Cut short after the version was saved: its adaptation may
-            // still be counted on the channel alone.
+            // Cut short after the version was saved, perhaps before its
+            // dossier was copied (#435): a version without one gets it now.
+            if self
+                .dossiers
+                .dossier(version)
+                .map_err(unexpected)?
+                .is_none()
+            {
+                crate::dossiers::carry_dossier_to_version(&*self.dossiers, source_id, version)
+                    .map_err(unexpected)?;
+            }
+            // Its adaptation may still be counted on the channel alone.
             if let Some((_, cost)) = answer.kept() {
                 self.applied(cost, version, answer);
             }

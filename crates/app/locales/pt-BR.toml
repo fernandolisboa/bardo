@@ -1311,7 +1311,7 @@ style_script = "A seção Roteiro do estilo em uso no vídeo, ou uma linha dizen
 style_narration = "A seção Narração do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 style_pacing = "A seção Ritmo do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 style_music = "A seção Música do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
-dossier = "As entradas confirmadas do dossiê do vídeo, agrupadas em fatos, mitos e lendas, e ficção, cada grupo sob uma linha que diz como usá-lo; nos modelos de prompts de imagem, depois de uma regra para mostrar pessoas reais pelo papel. Uma linha dizendo que não há nenhuma quando o vídeo não tem entrada confirmada. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
+dossier = "As entradas confirmadas do dossiê do vídeo, agrupadas em fatos, mitos e lendas, e ficção, cada grupo sob uma linha que diz como usá-lo; nos modelos de prompts de imagem, depois de uma regra para mostrar pessoas reais pelo papel quando o dossiê tem alguma. Uma linha dizendo que não há nenhuma quando o vídeo não tem entrada confirmada. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 channel_name = "O nome do canal."
 channel_niche = "O nicho do canal."
 channel_themes = "Os temas recorrentes do canal."
@@ -4874,7 +4874,7 @@ myth_fact = "Uma crença comum · o fato que corrige · o produto como a escolha
 offer = "A oferta em si · o que é o produto e para quem · o motivo mais forte para aceitar · o que fazer em seguida"
 
 [tour.dossier]
-name = "Tour do dossiê"
+name = "Tour do Dossiê"
 
 [tour.dossier.start]
 title = "Começar o dossiê"
@@ -6182,10 +6182,12 @@ delete_ask = "Excluir esta entrada de vez? Uma pesquisa futura pode trazê-la de
 delete_yes = "Excluir"
 delete_no = "Manter"
 confirm_all = "Confirmar todas as que aguardam"
-confirm_all_ask = "Confirmar as {n} entradas que aguardam? Fatos e mitos que têm um número continuam aguardando, para você conferir com a fonte um por um."
+confirm_all_ask = "Confirmar todas as entradas que aguardam ({n})? Fatos e mitos que têm um número continuam aguardando, para você conferir com a fonte um por um."
 confirm_all_yes = "Confirmar"
 confirm_all_no = "Agora não"
-confirm_all_done = "{confirmed} confirmadas. {skipped} com números aguardam sua conferência."
+confirm_all_done = "Confirmadas: {confirmed}. Ainda aguardam sua conferência dos números: {skipped}."
+confirm_all_done_all = "Confirmadas: {confirmed}."
+confirm_all_info = "Confirma de uma vez todas as entradas que aguardam, menos os fatos e mitos que têm um número, que aguardam você conferi-los com a fonte."
 check_numbers = "Confira os números com a fonte"
 sources = "Fontes"
 no_source = "Sem fonte"
@@ -6231,7 +6233,7 @@ fiction = "Ficção"
 
 [dossier.mark_hint]
 fact = "Coisas verdadeiras, cada uma com a página que diz isso."
-myth = "Lendas, boatos e afirmações contestadas, contados como tal."
+myth = "Lendas, boatos e afirmações disputadas, contadas como tal."
 fiction = "Inventado para este vídeo: personagens, lugares, acontecimentos."
 
 [dossier.mark_in_use]

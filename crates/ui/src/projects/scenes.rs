@@ -2838,8 +2838,6 @@ impl ProjectsScreen {
         }
     }
 
-    /// The open prompt editor of scene `index`, with `hint` above its
-    /// buttons.
     /// What a prompt for a model that draws or animates says when it names
     /// a real person of the video's dossier (#435): it is not sent until
     /// the name is gone.
@@ -2859,6 +2857,8 @@ impl ProjectsScreen {
         )
     }
 
+    /// The open prompt editor of scene `index`, with `hint` above its
+    /// buttons.
     fn render_prompt_editor(
         &self,
         index: usize,
