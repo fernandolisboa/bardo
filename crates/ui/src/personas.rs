@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{LibraryItem, LibraryKind, ProjectId, Sharing};
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Destination, LibraryUse, PersonaError, SamplePlayer,
+    Bardo, BudgetConsent, Control, Destination, LibraryUse, PersonaError, SamplePlayer, SaveBlock,
     SpendEstimate, Text, TourAnchor, VoiceSample, VoiceSampleError, VoiceSampling, VoiceStatus,
     persona_package_folder,
 };
@@ -31,13 +31,13 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString,
-    Subscription, Task, Window, div, px,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, PathPromptOptions, ScrollHandle,
+    SharedString, Subscription, Task, Window, div, px,
 };
 use std::collections::HashMap;
 
 use crate::kit::{self, Tone};
-use crate::library::{self, BringForm, LibraryScope};
+use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
 use crate::persona_look::LookSection;
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
@@ -161,6 +161,8 @@ enum Notice {
     Brought(String, String),
     Error(Text),
 }
+
+impl EventEmitter<ShowGlobal> for PersonasScreen {}
 
 pub struct PersonasScreen {
     bardo: Entity<Bardo>,
@@ -629,6 +631,31 @@ impl PersonasScreen {
     fn edited_persona(&self) -> Option<&Persona> {
         let id = self.editing?;
         self.personas.iter().find(|persona| persona.id == id)
+    }
+
+    /// Shows a narrator, as the Global library's tab does for one just
+    /// created there from a project entry (#411).
+    pub fn show(&mut self, id: PersonaId, window: &mut Window, cx: &mut Context<Self>) {
+        self.reload_list(cx);
+        self.edit(id, window, cx);
+    }
+
+    /// With no project open, saves the new narrator the form holds in the
+    /// global library instead, so nothing typed is lost, and asks for it
+    /// on the Global library's tab (#411).
+    fn create_global(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !(self.no_project && self.editing.is_none()) {
+            return;
+        }
+        let draft = self.draft(cx);
+        match self.bardo.read(cx).create_persona_in(None, draft) {
+            Ok(saved) => {
+                self.start_new(window, cx);
+                cx.emit(ShowGlobal(LibraryItem::Narrator(saved.id)));
+            }
+            Err(error) => self.show_error(&error),
+        }
+        cx.notify();
     }
 
     fn duplicate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1654,6 +1681,12 @@ impl PersonasScreen {
             .map(|uses| self.render_confirm(uses, cx));
         let bring = self.render_bring(cx);
         let linked = self.sharing.read(cx).is_linked();
+        let block = SaveBlock::of(
+            self.no_project,
+            self.editing.is_some(),
+            linked,
+            self.confirm.is_some(),
+        );
         let has_sharing = self.sharing.read(cx).has_content();
         let global_note = self
             .edited_persona()
@@ -1803,20 +1836,30 @@ impl PersonasScreen {
                 .child(kit::anchor_in(
                     TourAnchor::Control(Control::PersonaShare),
                     h_flex()
+                        .flex_wrap()
                         .gap_3()
                         .child(
                             Button::new("save-persona")
                                 .primary()
                                 .label(tr(bardo, action))
-                                .disabled(
-                                    self.confirm.is_some()
-                                        || linked
-                                        || (self.no_project && self.editing.is_none()),
-                                )
+                                .disabled(self.confirm.is_some() || block.is_some())
+                                .when_some(block, |button, block| {
+                                    button.tooltip(tr(bardo, block.reason()))
+                                })
                                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                     this.save(false, window, cx)
                                 })),
                         )
+                        .when(block.is_some_and(SaveBlock::offers_global), |row| {
+                            row.child(
+                                Button::new("create-persona-global")
+                                    .outline()
+                                    .label(tr(bardo, Text::LibraryCreateGlobal))
+                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                        this.create_global(window, cx)
+                                    })),
+                            )
+                        })
                         .when(self.editing.is_some(), |row| {
                             row.child(
                                 Button::new("duplicate-persona")
@@ -1842,7 +1885,12 @@ impl PersonasScreen {
                                 guide::refs::PERSONAS_SHARE,
                             ))
                         })
-                        .children(notice.map(|notice| notice.flex_1())),
+                        .children(notice.map(|notice| notice.flex_1()))
+                        .children(block.map(|block| {
+                            div()
+                                .w_full()
+                                .child(library::save_block_note(bardo, block, cx))
+                        })),
                     scroll,
                 )),
         )
