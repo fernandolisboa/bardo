@@ -46,7 +46,7 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands.
 
 | Term | Meaning |
 | --- | --- |
-| **Interface style** | Where every screen places its parts and how they are shaped: the navigation, the header, the type families and sizes, corners, heights, and how surfaces are told apart. Three ship: Bancada, Palco, Caderno. Chosen per profile. Takes the place of **Layout**. Never changes what anything does, and never a color. *Style* for short on the screen (pt-BR *Estilo*); not a *visual style*, the look of a video's pictures (ADR-0032), nor a caption style. In code, `UiStyle`. |
+| **Interface style** | Where every screen places its parts and how they are shaped: the navigation, the header, the type families and sizes, corners, heights, and how surfaces are told apart. Three ship: Bancada, Palco, Caderno. Chosen per profile. Takes the place of **Layout**. Never changes what anything does, and never a color. On the screen always *Interface style* (pt-BR *Estilo da interface*), never *Style* alone: a *visual style* is the look of a video's pictures (ADR-0032), and the Styles place of the navigation holds those and what was learned from reference videos (#381). In code, `UiStyle`. |
 | **Interface theme** | The colors of the interface, as today, in ten schemes. A base theme no longer carries corners or a font; a terminal theme still does (below). |
 | **Theme preference** | A light theme, a dark theme, and the **mode** that says which shows: light, dark, or following Windows. Both themes are kept whichever shows. |
 | **Accent** | The color of the primary action and of what is chosen. *Automatic* (the style's choice), one of the eight project colors, or *the open project's color*. |
@@ -203,13 +203,13 @@ So the accent choice applies to base themes. Under a terminal or high contrast t
 
 ### Settings › Appearance
 
-In this order: **Style** (a card per style, Bancada, Palco, Caderno, each a small drawing of its arrangement and one line; the cards wrap into rows as styles are added); **Mode** (light, dark or follow Windows) and the **Theme** for light and for dark; **Accent** (*Automatic*, *The open project's*, and the eight colors, each named); **Density**; **Sidebar** (*automatic*: whole from 960 px of window width and collapsed below; *always whole*; *always collapsed*); **Hints** (the existing choice to offer tours); **Scenes view** (the style's own, table, gallery, reading); **Start screen** (the Overview, or the last video open); **Chat placement** (as today). A later slice adds **Interface size** (90, 100, 110, 125%: type and spacing together; pictures and the editor's timeline keep their own zoom).
+In this order: **Interface style** (a card per style, Bancada, Palco, Caderno, each a small drawing of its arrangement and one line; the cards wrap into rows as styles are added); **Mode** (light, dark or follow Windows) and the **Theme** for light and for dark; **Accent** (*Automatic*, *The open project's*, and the eight colors, each named); **Density**; **Sidebar** (*automatic*: whole from 960 px of window width and collapsed below; *always whole*; *always collapsed*); **Hints** (the existing choice to offer tours); **Scenes view** (the style's own, table, gallery, reading); **Start screen** (the Overview, or the last video open); **Chat placement** (as today). A later slice adds **Interface size** (90, 100, 110, 125%: type and spacing together; pictures and the editor's timeline keep their own zoom).
 
-While only Bancada exists, the Style control shows its one card.
+While only Bancada exists, the control shows its one card.
 
 ### The Appearance button
 
-In the title bar, right of *Search or go to…* (alone in that spot until the command palette lands). It opens a panel with **Style**, **Mode**, **Theme** (of the mode showing), **Accent** and **Density**, and a link to Settings › Appearance. A choice applies at once and is saved to the profile; the panel stays open to try another. It is reached by Tab and from the command palette; arrows move inside a group, Esc closes it and returns the focus to the button. Every swatch has a name, read by screen readers and shown on hover and focus. Over the editor the panel says that the editor keeps its own look.
+In the title bar, right of *Search or go to…* (alone in that spot until the command palette lands). It opens a panel with **Interface style**, **Mode**, **Theme** (of the mode showing), **Accent** and **Density**, and a link to Settings › Appearance. A choice applies at once and is saved to the profile; the panel stays open to try another. It is reached by Tab and from the command palette; arrows move inside a group, Esc closes it and returns the focus to the button. Every swatch has a name, read by screen readers and shown on hover and focus. Over the editor the panel says that the editor keeps its own look.
 
 ### What is stored
 
@@ -246,6 +246,25 @@ Both layouts retire in the first slice (decided on 2026-12-03). A profile on eit
 | A sentence under every title | The first line of the help menu, and empty states |
 | An info mark beside most labels | Kept for money, what cannot be undone and a network's rule; elsewhere the field's hint |
 | Base themes in the Windows interface font | The style's family (Geist in Bancada) |
+
+## Work that lands meanwhile
+
+The redesign takes many slices, and other features keep landing between them: new places (the Styles place of #381), new actions, fixes to what a button says when it is disabled. None of it may be lost when a screen is redrawn, and none of it should have to be done twice.
+
+**For a redesign slice:**
+
+- It starts from `main` as it is that day, never from the screens as this spec or `docs/design/styles.md` describe them. Where they differ, `main` is right about what a screen does, and the spec about how it is drawn.
+- Before it changes a screen it writes that screen's **inventory** in the PR: every part, action (with what disables it and the reason shown), fact, notice, empty state, key, tour, info mark and Guide link the screen has on `main`. After the change each line is ticked as reachable under the same label, or says where its text went (an info mark to a hint). A line is never dropped silently; dropping one is a decision for the issue.
+- The tests of the screen's state in `app` pass unchanged, or change only where the slice says why.
+- A place added since this spec joins the nearest slice that has not run, at the latest the one that clears the remaining screens (#403), and the showcase walk gains its shots when it lands, as every new place's does today.
+
+**For any other work while the redesign runs:**
+
+- It builds on the kit and the parts as they are on `main` that day, and gives actions and facts as data wherever the screen already does.
+- Once the ratchet exists (#396) it adds no size written by hand, so nothing has to be migrated after it.
+- It never asks which style is on, and uses no color outside the tokens.
+- Help it adds goes where help lives at the time: the Guide's menu today, the help button once #399 lands. Something that answers questions about the app is one more entry of that menu and of the command palette (#407), and a link that takes the user to a place and a control points at the anchors the tours already use.
+- When it touches a piece a pending slice will redraw (the title bar, the navigation, a header, the help menu, Settings › Appearance), its issue says so, and the slice's inventory picks it up.
 
 ## Growing
 

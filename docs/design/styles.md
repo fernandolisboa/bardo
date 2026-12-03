@@ -43,7 +43,7 @@ Under 960 px of window the field and the Appearance button show their icons only
 
 A popover under the Appearance button, on the overlay level, 436 wide:
 
-- **Estilo** (Style), as a caption, over three cards side by side: Bancada, Palco, Caderno. Each card is a small drawing of the arrangement (a sidebar and rows; a rail, a large picture and two cards; lines of text) over its name. The chosen card has the selection's edge and its name in semibold.
+- **Estilo da interface** (Interface style), as a caption, over a card per style, side by side: Bancada, Palco, Caderno. Each card is a small drawing of the arrangement (a sidebar and rows; a rail, a large picture and two cards; lines of text) over its name. The chosen card has the selection's edge and its name in semibold.
 - **Modo** (Mode): a segmented control *Claro* (Light), *Escuro* (Dark), *Windows*.
 - **Tema** (Theme): a select with the theme of the mode showing ("Grafite", "Papel").
 - **Destaque** (Accent): *Automático* and *Do projeto* (the open project's) as two small buttons, then eight round swatches, 20 across, each with its name on hover and focus; the chosen one has a ring. Under a terminal or high contrast theme, the theme's accent alone and the line "Este tema traz o próprio destaque" (This theme brings its own accent).
