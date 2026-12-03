@@ -3967,6 +3967,14 @@ publishing = "Publicação"
 costs = "Custos e orçamentos"
 reference = "Referência"
 
+[catalog_place]
+every_screen = "Todas as telas"
+needs_project = "Nenhum projeto está aberto, e este lugar mostra o trabalho do projeto aberto. Abra ou crie um projeto no seletor ao lado do logo."
+needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
+
+[pointer]
+new_product = "Novo produto"
+
 [tours_setting]
 title = "Tours guiados"
 offer = "Oferecer tours em telas novas"

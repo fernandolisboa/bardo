@@ -2179,16 +2179,20 @@ impl Render for ProductsScreen {
                     .into_any_element(),
             );
         }
+        // A pointer-only anchor (#418): help answers point at it.
         actions.push(
-            Button::new("new-product")
-                .small()
-                .primary()
-                .label(tr(bardo, Text::NewProduct))
-                .disabled(self.no_project)
-                .on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
-                )
-                .into_any_element(),
+            kit::anchor(
+                TourAnchor::Control(Control::NewProduct),
+                Button::new("new-product")
+                    .small()
+                    .primary()
+                    .label(tr(bardo, Text::NewProduct))
+                    .disabled(self.no_project)
+                    .on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+                    ),
+            )
+            .into_any_element(),
         );
         header.actions = actions;
         let mut parts = ScreenParts::new(header);

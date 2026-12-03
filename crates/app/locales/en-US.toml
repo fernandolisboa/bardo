@@ -3967,6 +3967,14 @@ publishing = "Publishing"
 costs = "Costs and budgets"
 reference = "Reference"
 
+[catalog_place]
+every_screen = "Every screen"
+needs_project = "No project is open, and this place shows the open project's work. Open or create a project in the switcher by the logo."
+needs_video = "No video is open. Open one on Videos first."
+
+[pointer]
+new_product = "New product"
+
 [tours_setting]
 title = "Guided tours"
 offer = "Offer tours on new screens"

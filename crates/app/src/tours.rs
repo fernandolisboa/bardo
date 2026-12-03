@@ -433,6 +433,9 @@ pub enum Control {
     ProjectKeyCard,
     /// Settings › This project: the first own key's budget.
     ProjectKeyBudget,
+    /// Products, in a project or the global library: *New product*. Only
+    /// pointers light it (a pointer-only anchor, #418).
+    NewProduct,
 }
 
 /// A place a step opens before it shows, so its anchor is on screen.
