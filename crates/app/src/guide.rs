@@ -47,6 +47,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("your-projects"),
     page!("overview"),
     page!("global-library"),
+    page!("ask-bardo"),
     page!("niche-research"),
     page!("themes-ranking"),
     page!("products"),

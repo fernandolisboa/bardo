@@ -17,8 +17,8 @@ use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
     AppCredentialsFieldError, BYTEPLUS_DEFAULT_REGION, BytePlusField, BytePlusFieldError,
-    ChatPlacement, DecisionEngineId, KeyCheckOutcome, LayoutId, MetricsSyncOnStart, Network,
-    Provider, ThemeFamily, ThemeMode, UiLanguage, UiTheme, UiThemePreference,
+    ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId, MetricsSyncOnStart,
+    Network, Provider, ThemeFamily, ThemeMode, UiLanguage, UiTheme, UiThemePreference,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
@@ -685,6 +685,16 @@ impl SettingsScreen {
             result
         });
         self.appearance_error = result.err().map(|_| Text::ChatPlacementNotSaved);
+        cx.notify();
+    }
+
+    fn set_help_model(&mut self, chosen: HelpModel, cx: &mut Context<Self>) {
+        let result = self.bardo.update(cx, |bardo, cx| {
+            let result = bardo.set_help_model(chosen);
+            cx.notify();
+            result
+        });
+        self.appearance_error = result.err().map(|_| Text::HelpModelNotSaved);
         cx.notify();
     }
 
@@ -2255,6 +2265,46 @@ impl SettingsScreen {
                     .into_any_element(),
             ],
         );
+        // Which model answers Ask Bardo (#422): the choice, and what it
+        // costs.
+        let help_model = bardo.help_model();
+        let help_part = part(
+            TourAnchor::Control(Control::AppearanceHelpModel),
+            vec![
+                kit::section_heading(tr(bardo, Text::HelpModelTitle))
+                    .child(guide::info(
+                        bardo,
+                        "help-model-info",
+                        tr(bardo, Text::HelpModelHint),
+                        guide::refs::SETTINGS_HELP_MODEL,
+                    ))
+                    .into_any_element(),
+                h_flex()
+                    .flex_wrap()
+                    .child(
+                        ButtonGroup::new("help-model")
+                            .outline()
+                            .children(HelpModel::ALL.map(|choice| {
+                                Button::new(choice.code())
+                                    .label(tr(bardo, Text::HelpModelName(choice)))
+                                    .selected(choice == help_model)
+                            }))
+                            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
+                                if let Some(choice) =
+                                    clicked.first().and_then(|&i| HelpModel::ALL.get(i))
+                                {
+                                    this.set_help_model(*choice, cx);
+                                }
+                            })),
+                    )
+                    .into_any_element(),
+                div()
+                    .text_xs()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::HelpModelDescription(help_model)))
+                    .into_any_element(),
+            ],
+        );
 
         v_flex()
             .gap_3()
@@ -2272,6 +2322,8 @@ impl SettingsScreen {
             .child(chat_part)
             .child(div().h_2())
             .child(tours_part)
+            .child(div().h_2())
+            .child(help_part)
             .into_any_element()
     }
 

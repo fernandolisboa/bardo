@@ -132,19 +132,29 @@ impl HelpRepository for Database {
                 ],
             )
             .map_err(boxed)?;
-            // Only the most recently asked conversations stay.
-            tx.execute(
-                "DELETE FROM help_question
-                 WHERE profile_id = ?1
+            // Only the most recently asked conversations stay, and what
+            // the ended jobs of those that go keep of them goes too.
+            let older = "profile_id = ?1
                    AND conversation_id NOT IN (
                        SELECT conversation_id FROM help_question
                        WHERE profile_id = ?1
                        GROUP BY conversation_id
                        ORDER BY MAX(asked_at) DESC, MAX(rowid) DESC
-                       LIMIT ?2)",
-                params![saved.owner.to_string(), KEPT_HELP_CONVERSATIONS as i64],
+                       LIMIT ?2)";
+            let kept = params![saved.owner.to_string(), KEPT_HELP_CONVERSATIONS as i64];
+            tx.execute(
+                &format!(
+                    "UPDATE job SET payload = '{{}}', checkpoint = NULL
+                     WHERE kind = 'help_question' AND state NOT IN ('queued', 'running')
+                       AND CASE WHEN json_valid(payload)
+                           THEN json_extract(payload, '$.conversation') END IN (
+                           SELECT conversation_id FROM help_question WHERE {older})"
+                ),
+                kept,
             )
             .map_err(boxed)?;
+            tx.execute(&format!("DELETE FROM help_question WHERE {older}"), kept)
+                .map_err(boxed)?;
         }
         tx.commit().map_err(boxed)
     }
@@ -235,23 +245,42 @@ impl HelpRepository for Database {
         &self,
         conversation: HelpConversationId,
     ) -> Result<(), RepositoryError> {
-        self.conn()
-            .execute(
-                "DELETE FROM help_question WHERE conversation_id = ?1",
-                [conversation.to_string()],
-            )
-            .map_err(boxed)?;
-        Ok(())
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        tx.execute(
+            "DELETE FROM help_question WHERE conversation_id = ?1",
+            [conversation.to_string()],
+        )
+        .map_err(boxed)?;
+        // What its ended help jobs keep of it: the question, the earlier
+        // turns, the excerpts and the replies. Jobs at work keep theirs.
+        tx.execute(
+            "UPDATE job SET payload = '{}', checkpoint = NULL
+             WHERE kind = 'help_question' AND state NOT IN ('queued', 'running')
+               AND CASE WHEN json_valid(payload)
+                   THEN json_extract(payload, '$.conversation') END = ?1",
+            [conversation.to_string()],
+        )
+        .map_err(boxed)?;
+        tx.commit().map_err(boxed)
     }
 
     fn clear_help_questions(&self, owner: ProfileId) -> Result<(), RepositoryError> {
-        self.conn()
-            .execute(
-                "DELETE FROM help_question WHERE profile_id = ?1",
-                [owner.to_string()],
-            )
-            .map_err(boxed)?;
-        Ok(())
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        tx.execute(
+            "DELETE FROM help_question WHERE profile_id = ?1",
+            [owner.to_string()],
+        )
+        .map_err(boxed)?;
+        tx.execute(
+            "UPDATE job SET payload = '{}', checkpoint = NULL
+             WHERE kind = 'help_question' AND profile_id = ?1
+               AND state NOT IN ('queued', 'running')",
+            [owner.to_string()],
+        )
+        .map_err(boxed)?;
+        tx.commit().map_err(boxed)
     }
 }
 
@@ -259,14 +288,14 @@ impl HelpRepository for Database {
 mod tests {
     use std::time::{Duration, SystemTime};
 
-    use bardo_domain::{ProfileRepository, UserProfile};
+    use bardo_domain::{Job, JobKind, JobRepository, ProfileRepository, UserProfile};
 
     use super::*;
 
     fn setup() -> (Database, ProfileId) {
         let db = Database::open_in_memory().unwrap();
         let profile = UserProfile::new(UiLanguage::EnUs);
-        db.save(&profile).unwrap();
+        ProfileRepository::save(&db, &profile).unwrap();
         (db, profile.id)
     }
 
@@ -372,5 +401,68 @@ mod tests {
 
         db.clear_help_questions(owner).unwrap();
         assert!(db.help_conversations(owner).unwrap().is_empty());
+    }
+
+    /// A help job of `conversation` in `state`, saved.
+    fn help_job(db: &Database, owner: ProfileId, conversation: HelpConversationId) -> Job {
+        let payload = format!(
+            r#"{{"conversation":"{conversation}","question":"q","model":"quick","sent":{{"question":"Como crio um produto?"}}}}"#
+        );
+        let job = Job::new(owner, JobKind::HelpQuestion, payload);
+        JobRepository::save(db, &job).unwrap();
+        job
+    }
+
+    fn payload_of(db: &Database, owner: ProfileId, job: JobId) -> String {
+        JobRepository::list(db, owner)
+            .unwrap()
+            .into_iter()
+            .find(|listed| listed.id() == job)
+            .unwrap()
+            .payload()
+            .to_owned()
+    }
+
+    #[test]
+    fn deleting_a_conversation_empties_what_its_ended_jobs_keep() {
+        let (db, owner) = setup();
+        let one = HelpConversationId::new();
+        let two = HelpConversationId::new();
+        let mut ended = help_job(&db, owner, one);
+        ended.start(SystemTime::now()).unwrap();
+        ended.complete().unwrap();
+        JobRepository::save(&db, &ended).unwrap();
+        let at_work = help_job(&db, owner, one);
+        let other = help_job(&db, owner, two);
+
+        db.delete_help_conversation(one).unwrap();
+        assert_eq!(payload_of(&db, owner, ended.id()), "{}");
+        assert!(payload_of(&db, owner, at_work.id()).contains("Como crio"));
+        assert!(payload_of(&db, owner, other.id()).contains("Como crio"));
+
+        // Clear empties every ended help job's.
+        let mut cancelled = other.clone();
+        cancelled.cancel().unwrap();
+        JobRepository::save(&db, &cancelled).unwrap();
+        db.clear_help_questions(owner).unwrap();
+        assert_eq!(payload_of(&db, owner, other.id()), "{}");
+        assert!(payload_of(&db, owner, at_work.id()).contains("Como crio"));
+    }
+
+    #[test]
+    fn a_conversation_that_goes_for_a_newer_one_empties_what_its_jobs_keep() {
+        let (db, owner) = setup();
+        let oldest = HelpConversationId::new();
+        let mut job = help_job(&db, owner, oldest);
+        job.cancel().unwrap();
+        JobRepository::save(&db, &job).unwrap();
+        db.save_help_question(&asked(owner, oldest, "q", 0))
+            .unwrap();
+        for at in 1..=KEPT_HELP_CONVERSATIONS {
+            db.save_help_question(&asked(owner, HelpConversationId::new(), "q", at as u64))
+                .unwrap();
+        }
+        assert!(db.help_conversation(oldest).unwrap().is_empty());
+        assert_eq!(payload_of(&db, owner, job.id()), "{}");
     }
 }

@@ -3130,7 +3130,7 @@ body = "Quanto você gastou neste mês e quanto dos seus orçamentos já foi usa
 
 [tour.welcome.guide]
 title = "Guia e tours"
-body = "Volte aqui para refazer este tour, retomar um que você fechou, ver os atalhos de teclado ou ler o guia do usuário. F1 abre o guia em qualquer tela."
+body = "Volte aqui para refazer este tour, retomar um que você fechou, ver os atalhos de teclado, ler o guia do usuário ou fazer uma pergunta ao Bardo. F1 abre o guia em qualquer tela, Ctrl+F1 pergunta."
 
 [tour.research]
 name = "Tour da Pesquisa"
@@ -3841,7 +3841,8 @@ body = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel emb
 
 [tour.appearance.tours]
 title = "Tours em telas novas"
-body = "Marca o Tour desta tela de uma tela como Novo até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
+body = "Marca o Tour desta tela de uma tela como Novo até você fazer ou pular o tour dela. Os tours nunca começam sozinhos. Abaixo, escolha qual modelo responde o Pergunte ao Bardo."
+
 
 [tour.metrics-sync]
 name = "Tour de Métricas"
@@ -3964,10 +3965,12 @@ on_this_page = "Nesta página"
 show_me = "Mostre para mim"
 go_to = "Ir para {place}"
 more = "Mais no guia"
+your_questions = "Suas perguntas"
+ask_bardo = "Pergunte ao Bardo…"
 
 [guide.search]
-placeholder = "Buscar no guia ou escrever uma pergunta"
-keys = "↑ e ↓ percorrem a lista, Enter abre, Esc limpa a busca."
+placeholder = "Buscar no guia ou fazer uma pergunta"
+keys = "↑ e ↓ percorrem a lista, Enter abre, Ctrl+Enter pergunta ao Bardo, Esc limpa a busca."
 empty = "Nada no guia corresponde a “{query}”."
 
 [guide.group]
@@ -3988,17 +3991,20 @@ needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
 new_product = "Novo produto"
 style_render_line = "Linha de renderização"
 analysis_limit = "Limite de análise"
+appearance_help_model = "Pergunte ao Bardo"
 
 [pointer_body]
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
 style_render_line = "O que um estilo aprendido define para a renderização dos vídeos que o usam. Fica vazio até o estilo ser aprendido com os vídeos de referência."
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
+appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
 
 [pointer_card]
 got_it = "Entendi"
 offer_switcher = "Mostrar o seletor de projetos"
 offer_videos = "Mostrar onde abrir um vídeo"
 offer_instead = "Mostrar em: {place}"
+back_to_answer = "Voltar à resposta"
 
 [tours_setting]
 title = "Tours guiados"
@@ -4045,6 +4051,8 @@ editor_tour = "Começar o tour do editor"
 next_cut = "Próxima sugestão"
 accept_cut = "Aceitar a sugestão"
 reject_cut = "Rejeitar a sugestão"
+ask_open = "Pergunte ao Bardo: o Guia com o teclado no campo (fora do editor)"
+ask_send = "Perguntar ao Bardo o que foi escrito (pago; Enter sozinho nunca pergunta)"
 
 [agent]
 title = "Agente em segundo plano"
@@ -6081,3 +6089,57 @@ highlight = "Palavra falada"
 transition = "Transição"
 motion = "Movimento nas imagens"
 strength = "Intensidade do movimento"
+
+[ask]
+row = "Pergunte ao Bardo"
+up_to = "até {amount}"
+price_unknown = "preço desconhecido"
+no_key = "Adicione uma chave do Claude para perguntar. A chave própria de um projeto não é usada na ajuda."
+open_keys = "Abrir {place}"
+busy = "Outra pergunta está sendo respondida. Aguarde ou pare-a na página dela."
+saved = "Sua resposta anterior · grátis"
+not_sent = "Não foi possível enviar a pergunta. Tente de novo."
+conversation_full = "Esta conversa já tem 10 perguntas. Comece outra."
+
+[help_model]
+title = "Pergunte ao Bardo"
+hint = "O Pergunte ao Bardo responde como usar o Bardo a partir do guia, pago com a chave do Claude do app. Cada pergunta mostra o preço antes de você perguntar."
+not_saved = "Não foi possível salvar o ajuste. Tente de novo."
+
+[help_model.name]
+quick = "Modelo rápido"
+main = "Modelo principal"
+
+[help_model.description]
+quick = "Claude Haiku 5.5: responde em poucos segundos, por uma fração de centavo por pergunta."
+main = "O modelo com que o Bardo escreve todo o resto: mais lento, e alguns centavos por pergunta."
+
+[help_answer]
+title = "Pergunte ao Bardo"
+waiting = "O Bardo está lendo o guia…"
+stop = "Parar"
+stopped = "Parada. Nada mais é pago, a menos que você tente de novo."
+failed = "Sem resposta: {reason}"
+try_again = "Tentar de novo"
+sources = "Do guia"
+not_covered = "O guia não trata disso. Estas seções chegam mais perto:"
+out_of_scope = "O Pergunte ao Bardo só responde como usar o Bardo."
+question_back = "O Bardo precisa saber mais. Responda no campo abaixo."
+unconfirmed = "O guia não confirma esta resposta. Confira antes de agir."
+unknown_names = "Esta resposta citou algo que o guia não tem, mostrado sem negrito."
+cost = "{model} · {price}"
+cost_unknown = "{model} · preço desconhecido"
+older = "Respondida por outra versão do Bardo: o app pode ter mudado desde então."
+unreadable = "Esta versão do Bardo não consegue ler esta resposta."
+ask_again = "Perguntar de novo"
+copy = "Copiar"
+copied = "Copiada"
+delete = "Excluir"
+delete_busy = "Uma pergunta daqui está sendo respondida. Pare-a antes."
+not_deleted = "Não foi possível excluir. Tente de novo."
+follow_up = "Faça outra pergunta sobre isso"
+follow_up_ask = "Perguntar · {price}"
+full = "Esta conversa tem 10 perguntas."
+new_question = "Nova pergunta"
+kept = "Perguntas e respostas ficam neste computador: as últimas 50 conversas."
+clear = "Limpar minhas perguntas"

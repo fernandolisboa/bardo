@@ -29,6 +29,11 @@ The analysis of a [reference video](styles.md#reference-videos) is paid to Gemin
 
 The **style writing** that follows is paid to Claude by its tokens: one call per learning, recorded the same way. Its price is shown with the analyses' before the run, and the run checks both budgets once.
 
+<a id="ask-bardo"></a>
+## Ask Bardo
+
+A question to [Ask Bardo](ask-bardo.md) is paid to Claude with the app's key, never a project's, and recorded under no project and no channel, so a video's spend cap does not count it. Its row shows the most the question can cost before you ask, the app's Claude budget is checked against that, and the answer shows what was billed.
+
 <a id="budgets"></a>
 ## Budgets
 

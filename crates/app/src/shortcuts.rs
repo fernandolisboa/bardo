@@ -31,8 +31,10 @@ pub const SHORTCUTS: &[ShortcutGroup] = &[
         shortcuts: &[
             shortcut(&["F1"], "guide_open"),
             shortcut(&["Shift+F1"], "tour_screen"),
+            shortcut(&["Ctrl+F1"], "ask_open"),
             shortcut(&["↑", "↓"], "guide_move"),
             shortcut(&["Enter"], "guide_pick"),
+            shortcut(&["Ctrl+Enter"], "ask_send"),
             shortcut(&["Esc"], "guide_clear"),
         ],
     },

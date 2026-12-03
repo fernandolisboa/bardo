@@ -29,6 +29,11 @@ A análise de um [vídeo de referência](styles.md#reference-videos) é paga ao 
 
 A **escrita de estilo** que vem depois é paga ao Claude por tokens: uma chamada por aprendizado, registrada do mesmo jeito. O preço dela aparece junto com o das análises antes da execução, e a execução confere os dois orçamentos uma vez só.
 
+<a id="ask-bardo"></a>
+## Pergunte ao Bardo
+
+Uma pergunta ao [Pergunte ao Bardo](ask-bardo.md) é paga ao Claude com a chave do app, nunca com a de um projeto, e registrada sem projeto e sem canal, então o limite de gasto de um vídeo não a conta. A linha dela mostra o máximo que a pergunta pode custar antes de você perguntar, o orçamento do Claude do app é conferido com esse valor, e a resposta mostra o que foi cobrado.
+
 <a id="budgets"></a>
 ## Orçamentos
 

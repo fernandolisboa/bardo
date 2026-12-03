@@ -112,6 +112,10 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Keys),
         Control::AnalysisLimit,
     ),
+    (
+        GuidePlace::Settings(SettingsTab::Appearance),
+        Control::AppearanceHelpModel,
+    ),
 ];
 
 /// The pointer-only controls, each once: their names and what they do
@@ -333,7 +337,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 184] = [
+    pub const ALL: [Control; 185] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -498,6 +502,7 @@ impl Control {
         Control::AppearanceLanguage,
         Control::AppearanceTours,
         Control::AppearanceChatPlacement,
+        Control::AppearanceHelpModel,
         Control::MetricsSync,
         Control::AgentSwitch,
         Control::AgentStatus,
@@ -689,6 +694,7 @@ impl Control {
             Control::AppearanceLanguage => "appearance-language",
             Control::AppearanceTours => "appearance-tours",
             Control::AppearanceChatPlacement => "appearance-chat-placement",
+            Control::AppearanceHelpModel => "appearance-help-model",
             Control::MetricsSync => "metrics-sync",
             Control::AgentSwitch => "agent-switch",
             Control::AgentStatus => "agent-status",
