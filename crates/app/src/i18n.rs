@@ -3207,6 +3207,13 @@ pub enum Text {
     MissedNotMissed,
     MissedNotUpdated,
     ScheduleProblem(ScheduleProblem),
+    /// The place catalog's *every screen* (#418).
+    PlaceEveryScreen,
+    /// Why a place cannot be used now (#418).
+    PlaceNeedsProject,
+    PlaceNeedsVideo,
+    /// A pointer-only anchor's name: a control no tour step lights.
+    PointerAnchorName(crate::Control),
     /// A tour by name, in the Guide menu.
     TourName(TourId),
     /// A tour step's title, by tour and step key.
@@ -4346,6 +4353,12 @@ impl Text {
             Text::ShortcutGroup(group) => return format!("shortcuts.group.{group}").into(),
             Text::ShortcutAction(action) => return format!("shortcuts.action.{action}").into(),
             Text::GuideGroupName(group) => return format!("guide.group.{}", group.code()).into(),
+            Text::PointerAnchorName(control) => {
+                return format!("pointer.{}", control.code().replace('-', "_")).into();
+            }
+            Text::PlaceEveryScreen => "catalog_place.every_screen",
+            Text::PlaceNeedsProject => "catalog_place.needs_project",
+            Text::PlaceNeedsVideo => "catalog_place.needs_video",
             Text::TourStepCount => "tour.step_count",
             Text::TourEscHint => "tour.esc_hint",
             Text::TourBack => "tour.back",
@@ -11792,6 +11805,14 @@ mod tests {
         ]);
         texts.extend(bardo_domain::StyleSwitches::SWITCHABLE.map(Text::StyleUseSectionWhere));
         texts.extend(GuideGroup::ALL.map(Text::GuideGroupName));
+        texts.extend([
+            Text::PlaceEveryScreen,
+            Text::PlaceNeedsProject,
+            Text::PlaceNeedsVideo,
+        ]);
+        for place in crate::CatalogPlace::all() {
+            texts.extend(place.anchors().into_iter().map(|anchor| anchor.name));
+        }
         texts
     }
 

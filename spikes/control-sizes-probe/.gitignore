@@ -1,0 +1,4 @@
+# The families tools/fonts.py fetches and the probe's own output.
+/fonts/
+/out/
+/target/

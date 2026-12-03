@@ -1,0 +1,26 @@
+# Spike for issue #394: draws the component library's button, input and
+# select at two interface styles' sizes by each candidate, tabular figures
+# in the styles' families and box shadows, and writes what it measured.
+# Not part of the app: it has its own workspace and lock file so
+# `cargo test` at the root never builds it. Results and the decision:
+# docs/spikes/control-sizes.md.
+[package]
+name = "control-sizes-probe"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+license = "UNLICENSED"
+publish = false
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+# The pin the app has.
+gpui-kit = "=0.7.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

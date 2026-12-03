@@ -1,0 +1,72 @@
+name: Control sizes spike
+
+# Issue #394: runs control-sizes-probe on the Windows runner, which has no
+# graphics card, so it draws as the showcase walk does there. What it
+# measured and photographed is the artifact. Runs when the spike changes,
+# or by hand. The Linux walk (walk.sh, the only one with the menu steps)
+# is run by hand: docs/spikes/control-sizes.md says how.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - spikes/control-sizes-probe/**
+      - .github/workflows/control-sizes-spike.yml
+      # What walk.ps1 and tools/fonts.py read from the app.
+      - e2e/windows/Window.psm1
+      - crates/ui/fonts/JetBrainsMono-*.ttf
+
+concurrency:
+  group: control-sizes-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  probe:
+    name: Probe (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # The compiler the app's Windows workflows build with.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spikes/control-sizes-probe
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Fetch the styles' families and make their variants
+        run: |
+          pip install -r spikes/control-sizes-probe/tools/requirements.txt
+          python spikes/control-sizes-probe/tools/fonts.py probe-fonts
+      - name: Format and lint
+        working-directory: spikes/control-sizes-probe
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+      - name: Build the probe
+        working-directory: spikes/control-sizes-probe
+        run: cargo build --locked
+      - name: Walk
+        shell: pwsh
+        timeout-minutes: 12
+        run: >
+          ./spikes/control-sizes-probe/walk.ps1
+          -Probe (Resolve-Path spikes/control-sizes-probe/target/debug/control-sizes-probe.exe).Path
+          -Fonts probe-fonts
+          -Out probe-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: control-sizes-windows
+          path: probe-out
+          retention-days: 14

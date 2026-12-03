@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{TourId, UiLanguage};
 use bardo_app::{
-    Bardo, Destination, GuideHit, GuideLink, GuidePage, GuidePlace, SettingsTab, Step, Text,
+    Bardo, CatalogPlace, Destination, GuideHit, GuideLink, GuidePage, GuidePlace, Step, Text,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState, MoveDown, MoveUp};
@@ -551,33 +551,7 @@ impl GuideScreen {
 
 /// A place's name as the navigation says it: "Settings › API keys".
 fn place_name(bardo: &Bardo, place: GuidePlace) -> String {
-    let (screen, part) = match place {
-        GuidePlace::Screen(place) => (place, None),
-        GuidePlace::Stage(stage) => (Destination::Videos, Some(Text::StageName(stage))),
-        GuidePlace::Library(tab) => (
-            Destination::Library,
-            Some(Text::DestinationName(tab.place())),
-        ),
-        GuidePlace::Settings(tab) => (
-            Destination::Settings,
-            Some(match tab {
-                SettingsTab::Keys => Text::SettingsKeysTab,
-                SettingsTab::Networks => Text::SettingsNetworksTab,
-                SettingsTab::Publishing => Text::SettingsPublishingTab,
-                SettingsTab::Appearance => Text::SettingsAppearanceTab,
-                SettingsTab::Metrics => Text::MetricsSettingsTab,
-                SettingsTab::Storage => Text::SettingsStorageTab,
-                SettingsTab::Project => Text::SettingsProjectTab,
-                SettingsTab::Backup => Text::SettingsBackupTab,
-                SettingsTab::About => Text::SettingsAboutTab,
-            }),
-        ),
-    };
-    let screen = bardo.text(Text::DestinationName(screen)).into_owned();
-    match part {
-        Some(part) => format!("{screen} › {}", bardo.text(part)),
-        None => screen,
-    }
+    bardo.place_name(CatalogPlace::At(place))
 }
 
 impl Render for GuideScreen {
