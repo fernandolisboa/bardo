@@ -536,6 +536,7 @@ fn sheet_request(
     }
     prompt.push_str("\nFill in the product sheet.");
     TextRequest {
+        model: bardo_domain::TextModel::Main,
         instructions: SHEET_INSTRUCTIONS.to_owned(),
         prompt,
         images: pictures,

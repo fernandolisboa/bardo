@@ -14,16 +14,17 @@
 //! the schema is sent as written
 //! (`serde_json` keeps the order of keys, see the workspace manifest), so a
 //! schema can make Claude write one field before another. If Claude's
-//! safety rules decline a request, the API re-runs it on Anthropic's
-//! recommended fallback model in the same call
-//! (`fallbacks: "default"`).
+//! safety rules decline a request to the main model, the API re-runs it on
+//! Anthropic's recommended fallback model in the same call
+//! (`fallbacks: "default"`). The quick model (#421) has no server-side
+//! fallback: a request it declines stays declined.
 
 use std::io::{BufRead, BufReader, Read};
 use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, GeneratedText, Provider, ProviderFailure, ProviderFailureKind, Stop, TextEffort,
-    TextFormat, TextGenerator, TextRequest, TokenUsage,
+    TextFormat, TextGenerator, TextModel, TextRequest, TokenUsage,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -39,7 +40,29 @@ use crate::retry::{
 };
 
 pub const MESSAGES_URL: &str = "https://api.anthropic.com/v1/messages";
+/// The main model: every text task Bardo writes with.
 pub const MODEL: &str = "claude-opus-5-5";
+/// The quick model (#421): Ask Bardo's default, for short answers that
+/// read and point. Its prices rise for a prompt over 100,000 tokens.
+pub const QUICK_MODEL: &str = "claude-haiku-5-5";
+
+/// The model id a request for `model` is sent to.
+pub fn model_id(model: TextModel) -> &'static str {
+    match model {
+        TextModel::Main => MODEL,
+        TextModel::Quick => QUICK_MODEL,
+    }
+}
+
+/// Whether `request` asks for Anthropic's server-side fallback on a
+/// refusal. The quick model has none: Anthropic documents that a list of
+/// fallback models is rejected for it and that `"default"` changes
+/// nothing, so its requests go without. Nor does a request at the lowest
+/// effort (a help answer, #421): its cost is bounded at its own model's
+/// rates before it is sent, and a fallback model may bill more.
+pub fn has_fallback(request: &TextRequest) -> bool {
+    request.model == TextModel::Main && request.effort != TextEffort::Lowest
+}
 /// Room for thinking plus the answer; generous so an answer is never cut.
 pub const MAX_TOKENS: u32 = 16_000;
 /// The model's default made explicit: enough thought for creative work
@@ -50,6 +73,12 @@ pub const EFFORT: &str = "medium";
 pub const CAREFUL_EFFORT: &str = "high";
 /// Room for that thought on top of the answer.
 pub const CAREFUL_MAX_TOKENS: u32 = 32_000;
+/// The least thought either model offers (both document `low`), for
+/// answers that read and point (#421).
+pub const LOWEST_EFFORT: &str = "low";
+/// Room for a short answer and the little thought before it. Thought is
+/// billed as output, so this is what keeps the most a call can cost small.
+pub const LOWEST_MAX_TOKENS: u32 = 3_000;
 /// The most a model writes in one answer, thought included: the limit of
 /// the model Bardo asks and of the fallback Anthropic documents for it.
 pub const MAX_OUTPUT_TOKENS: u32 = 128_000;
@@ -60,6 +89,7 @@ pub fn effort_settings(effort: TextEffort) -> (&'static str, u32) {
     match effort {
         TextEffort::Everyday => (EFFORT, MAX_TOKENS),
         TextEffort::Careful => (CAREFUL_EFFORT, CAREFUL_MAX_TOKENS),
+        TextEffort::Lowest => (LOWEST_EFFORT, LOWEST_MAX_TOKENS),
     }
 }
 
@@ -90,13 +120,15 @@ pub fn max_tokens(effort: TextEffort, answer_tokens: Option<u64>) -> u32 {
 /// Gates `fallbacks: "default"`.
 pub const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 
-/// The Messages API request for `request`. `with_fallback` adds the
-/// server-side fallback on a declined request.
+/// The Messages API request for `request`, to its model. `with_fallback`
+/// adds the server-side fallback on a declined request; it is never sent
+/// for a model that has none ([`has_fallback`]).
 pub fn message_request(
     key: &ApiKey,
     request: &TextRequest,
     with_fallback: bool,
 ) -> Result<HttpRequest, ProviderFailure> {
+    let with_fallback = with_fallback && has_fallback(request);
     let (effort, _) = effort_settings(request.effort);
     let mut output_config = json!({ "effort": effort });
     if let TextFormat::Json { schema } = &request.format {
@@ -130,7 +162,7 @@ pub fn message_request(
         Value::Array(blocks)
     };
     let mut body = json!({
-        "model": MODEL,
+        "model": model_id(request.model),
         "max_tokens": max_tokens(request.effort, request.answer_tokens),
         "stream": true,
         "system": request.instructions,
@@ -201,12 +233,21 @@ fn parse_whole(response: &HttpResponse) -> Result<StreamedAnswer, ProviderFailur
 /// usable or not. A refusal says it when Claude bills it. A stream that
 /// stopped before the answer's end is a lost answer.
 pub fn read_answer(answer: StreamedAnswer) -> Result<GeneratedText, ProviderFailure> {
+    read_answer_of(answer, MODEL)
+}
+
+/// [`read_answer`] of a request sent to `asked`: the model named when the
+/// answer names none.
+pub fn read_answer_of(
+    answer: StreamedAnswer,
+    asked: &str,
+) -> Result<GeneratedText, ProviderFailure> {
     arrived_whole(&answer)?;
     let model = answer
         .model
         .clone()
         .filter(|model| !model.is_empty())
-        .unwrap_or_else(|| MODEL.to_owned());
+        .unwrap_or_else(|| asked.to_owned());
     let usage = answer.usage;
     let failed = |failure: ProviderFailure| failure.billed(model.clone(), usage.into());
     match answer.stop_reason.as_deref() {
@@ -666,10 +707,13 @@ impl<T: Transport> TextGenerator for ClaudeTextGenerator<T> {
         request: &TextRequest,
         stop: &Stop,
     ) -> Result<GeneratedText, ProviderFailure> {
-        let mut answered = self.send(key, request, true, stop)?;
+        let with_fallback = has_fallback(request);
+        let mut answered = self.send(key, request, with_fallback, stop)?;
         // An account without access to the fallback beta still gets its
         // text, only without the fallback.
-        if bad_request(&answered).is_some_and(|message| message.contains("anthropic-beta")) {
+        if with_fallback
+            && bad_request(&answered).is_some_and(|message| message.contains("anthropic-beta"))
+        {
             answered = self.send(key, request, false, stop)?;
         }
         // An empty balance is reported as a bad request.
@@ -682,7 +726,9 @@ impl<T: Transport> TextGenerator for ClaudeTextGenerator<T> {
             ));
         }
         let response = match answered {
-            Answered::Answer(answer) => return read_answer(*answer),
+            Answered::Answer(answer) => {
+                return read_answer_of(*answer, model_id(request.model));
+            }
             Answered::Refused(response) => response,
         };
         Err(failure(Provider::Claude, &response))

@@ -309,15 +309,17 @@ impl HelpSent {
     /// The request of `call`.
     pub fn request(&self, guide: &Guide, call: HelpCall) -> TextRequest {
         TextRequest {
+            // The help model is the profile's choice: the job sets it.
+            model: bardo_domain::TextModel::Main,
             instructions: HELP_INSTRUCTIONS.to_owned(),
             prompt: self.prompt(guide, call),
             images: Vec::new(),
             format: TextFormat::Json {
                 schema: help_schema(call),
             },
-            // The lowest the port offers today. #421 adds a lower effort with
-            // a small limit, which brings the estimate's bound down with it.
-            effort: TextEffort::Everyday,
+            // Reading and pointing: the least thought, with a small limit,
+            // which keeps the estimate's bound small too.
+            effort: TextEffort::Lowest,
             answer_tokens: Some(ANSWER_TOKENS),
         }
     }

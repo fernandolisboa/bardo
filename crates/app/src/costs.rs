@@ -423,6 +423,11 @@ fn first_guess(purpose: CostPurpose, provider: Provider) -> Metered {
         // 1,600 tokens once Claude scales it) in, a short reply and an
         // instruction and a prompt per option out.
         CostPurpose::SceneChat => tokens(4_500, 700),
+        // The guide's excerpts, its map, the places and the situation in,
+        // a short answer with a little thought out (Ask Bardo, #421). Its
+        // estimate is computed from the request instead: this is only what
+        // a lost answer is recorded as before Bardo has seen one.
+        CostPurpose::Help => tokens(13_000, 1_000),
         CostPurpose::ProductConcept => match provider {
             Provider::Claude => tokens(900, 300),
             _ => Metered {

@@ -60,7 +60,7 @@ const CHUNK: usize = 1024 * 1024;
 /// Tables that never travel: the profile's own, secrets' companions,
 /// caches and the queue's bookkeeping. `job` travels apart (done ones
 /// only), `user_profile` as the one row the records hang from.
-const LEFT_OUT: [&str; 15] = [
+const LEFT_OUT: [&str; 16] = [
     "user_profile",
     "job",
     "network_connection",
@@ -76,6 +76,8 @@ const LEFT_OUT: [&str; 15] = [
     "project_budget",
     "rate",
     "tour_progress",
+    // Ask Bardo's questions are the profile's, not a project's (#421).
+    "help_question",
     "runner_hold",
     "job_runner",
 ];

@@ -596,6 +596,9 @@ pub enum CostPurpose {
     SceneChat,
     /// A video provider editing a scene's clip from its scene chat (#370).
     ClipEdit,
+    /// Claude answering a question about using Bardo (Ask Bardo, #421),
+    /// with the app's key and for no project, channel or video.
+    Help,
 }
 
 /// The rate-table model of a post X bills without a link in its text.
@@ -646,7 +649,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 36] = [
+    pub const ALL: [CostPurpose; 37] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -683,6 +686,7 @@ impl CostPurpose {
         CostPurpose::WorldPicture,
         CostPurpose::SceneChat,
         CostPurpose::ClipEdit,
+        CostPurpose::Help,
     ];
 
     /// Stable identifier for storage. Never change one.
@@ -724,6 +728,7 @@ impl CostPurpose {
             CostPurpose::WorldPicture => "world_picture",
             CostPurpose::SceneChat => "scene_chat",
             CostPurpose::ClipEdit => "clip_edit",
+            CostPurpose::Help => "help",
         }
     }
 }

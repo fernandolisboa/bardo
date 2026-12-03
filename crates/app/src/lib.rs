@@ -187,9 +187,9 @@ pub use guide::{
 };
 pub use guide_site::{SiteFile, SiteOptions, guide_site};
 pub use help::{
-    AnswerKind, EarlierTurn, HelpAnswer, HelpAnswerError, HelpCall, HelpEstimate, HelpPointer,
-    HelpReply, HelpSent, HelpStep, LibraryFacts, NetworkFact, ProjectFacts, SentPlace, Situation,
-    SwitcherState, VideoFacts, check_answer,
+    AnswerKind, EarlierTurn, HelpAnswer, HelpAnswerError, HelpAskError, HelpAsked, HelpCall,
+    HelpEstimate, HelpPointer, HelpReply, HelpSent, HelpStep, HelpTurn, LibraryFacts, NetworkFact,
+    ProjectFacts, SentPlace, Situation, SwitcherState, VideoFacts, check_answer,
 };
 pub use i18n::{Catalog, Text};
 pub use item_file::ItemFileError;
@@ -425,6 +425,8 @@ pub struct Repositories {
     pub sharing: Arc<dyn bardo_domain::SharingRepository>,
     /// The learned styles (#382).
     pub styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
+    /// Ask Bardo's saved questions (#421). Shared with the job queue.
+    pub help: Arc<dyn bardo_domain::HelpRepository>,
     /// The world's picture files. Shared with the job queue.
     pub world_files: Arc<dyn bardo_domain::WorldFiles>,
     /// Project packages written, read and brought in (#342). Shared with
@@ -559,6 +561,7 @@ impl Repositories {
             world: Arc::clone(&db) as _,
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
+            help: Arc::clone(&db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&db))),
             world_files: Arc::new(bardo_storage::MemoryWorldFiles::default()),
             project_keys: Arc::clone(&db) as _,
@@ -750,6 +753,8 @@ pub struct Bardo {
     personas: Arc<dyn PersonaRepository>,
     /// The learned styles (#382).
     styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
+    /// Ask Bardo's saved questions (#421).
+    help: Arc<dyn bardo_domain::HelpRepository>,
     products: Arc<dyn ProductRepository>,
     ads: Arc<dyn AdRepository>,
     end_cards: Arc<dyn bardo_domain::EndCardRepository>,
@@ -884,6 +889,7 @@ impl Bardo {
             scripts,
             personas,
             styles,
+            help,
             products,
             ads,
             end_cards,
@@ -1223,6 +1229,13 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
+        let help_handler = crate::help::HelpQuestionHandler {
+            owner: profile.id,
+            help: Arc::clone(&help),
+            text: Arc::clone(&providers.text),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+        };
         let concept_handler = crate::product_concepts::ProductConceptHandler {
             owner: profile.id,
             products: Arc::clone(&products),
@@ -1379,6 +1392,7 @@ impl Bardo {
                     sheets: sheet_handler,
                     concepts: concept_handler,
                     scene_chats: scene_chat_handler,
+                    help: help_handler,
                     ad_angles: ad_angle_handler,
                     chapters: chapters_handler,
                     renders: render_handler,
@@ -1416,6 +1430,7 @@ impl Bardo {
             scripts,
             personas,
             styles,
+            help: Arc::clone(&help),
             products,
             ads,
             end_cards,
@@ -1589,6 +1604,27 @@ impl Bardo {
         }
         let updated = UserProfile {
             chat_placement: placement,
+            ..self.profile.clone()
+        };
+        self.profiles.save(&updated)?;
+        self.profile = updated;
+        Ok(())
+    }
+
+    /// Which model answers Ask Bardo (#421): the quick one unless the
+    /// user chose the main one.
+    pub fn help_model(&self) -> bardo_domain::HelpModel {
+        self.profile.help_model
+    }
+
+    /// Changes which model answers Ask Bardo and remembers it. On failure
+    /// the current model stays.
+    pub fn set_help_model(&mut self, model: bardo_domain::HelpModel) -> Result<(), AppError> {
+        if model == self.profile.help_model {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            help_model: model,
             ..self.profile.clone()
         };
         self.profiles.save(&updated)?;
@@ -1852,6 +1888,9 @@ pub(crate) mod testing {
         pub(crate) release: std::sync::atomic::AtomicBool,
         /// The key each request was sent with, in order.
         pub(crate) keys: Mutex<Vec<String>>,
+        /// What each call fails with, in order, before `answers` are
+        /// taken: `None` lets that call answer.
+        pub(crate) failures: Mutex<Vec<Option<ProviderFailure>>>,
     }
 
     impl FakeTextGenerator {
@@ -1981,6 +2020,14 @@ pub(crate) mod testing {
             if let Some(failure) = self.failure.lock().unwrap().clone() {
                 return Err(failure);
             }
+            {
+                let mut failures = self.failures.lock().unwrap();
+                if !failures.is_empty()
+                    && let Some(failure) = failures.remove(0)
+                {
+                    return Err(failure);
+                }
+            }
             let check = Self::is_check(request);
             if check && let Some(failure) = self.check_failure.lock().unwrap().clone() {
                 return Err(failure);
@@ -2001,7 +2048,12 @@ pub(crate) mod testing {
             };
             Ok(GeneratedText {
                 text,
-                model: "claude-fake".into(),
+                // The quick model answers as itself, so its calls are
+                // priced at its rates.
+                model: match request.model {
+                    bardo_domain::TextModel::Main => "claude-fake".into(),
+                    bardo_domain::TextModel::Quick => bardo_ai::claude::QUICK_MODEL.into(),
+                },
                 usage: *self.usage.lock().unwrap(),
             })
         }
@@ -3992,6 +4044,7 @@ mod tests {
             world: Arc::clone(&db) as _,
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
+            help: Arc::clone(&db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&db))),
             world_files: Arc::new(bardo_storage::MemoryWorldFiles::default()),
             places: crate::test_places(),

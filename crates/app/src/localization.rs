@@ -545,6 +545,7 @@ impl LocalizationHandler {
     ) -> Result<bardo_domain::GeneratedText, JobFailure> {
         let key = self.key()?;
         let request = TextRequest {
+            model: bardo_domain::TextModel::Main,
             effort: TextEffort::Everyday,
             // The adaptation is about as long as the script it adapts,
             // which the prompt carries, at about three characters a token.

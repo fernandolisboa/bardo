@@ -58,6 +58,9 @@ pub(crate) enum Work {
         project: String,
         scene: usize,
     },
+    /// Claude's answer to a help question (#421): one at a time for the
+    /// whole profile, whatever it is about.
+    Help,
 }
 
 /// The fields the payloads of these jobs name what they work on with.
@@ -108,6 +111,7 @@ impl Work {
                 | JobKind::ShotBackdrop
                 | JobKind::ProductConcept
                 | JobKind::SceneChat
+                | JobKind::HelpQuestion
         ) {
             return None;
         }
@@ -144,6 +148,7 @@ impl Work {
                 project: on.project?,
                 scene: on.scene?,
             },
+            JobKind::HelpQuestion => Self::Help,
             _ => return None,
         })
     }
@@ -279,6 +284,14 @@ mod tests {
                 project: "p".into(),
                 scene: 2,
             })
+        );
+        // One help answer at a time for the whole profile.
+        assert_eq!(
+            work(
+                JobKind::HelpQuestion,
+                serde_json::json!({"conversation": "c", "question": "q"})
+            ),
+            Some(Work::Help)
         );
     }
 

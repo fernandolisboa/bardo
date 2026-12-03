@@ -21,6 +21,7 @@ mod export;
 mod export_files;
 mod files;
 mod folders;
+mod help_question;
 mod installers;
 mod job;
 mod learned_style;

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::{
-    ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, LayoutId, MetricsSyncOnStart,
+    ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, HelpModel, LayoutId, MetricsSyncOnStart,
     PrivacyConsent, RepositoryError, Score, UiThemePreference,
 };
 
@@ -116,6 +116,9 @@ pub struct UserProfile {
     /// Where the scene chat opens (#371): beside the scene until the user
     /// picks the bottom dock or the floating box.
     pub chat_placement: ChatPlacement,
+    /// Which model answers Ask Bardo (#421): the quick one until the user
+    /// picks the main one.
+    pub help_model: HelpModel,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -137,6 +140,7 @@ impl UserProfile {
             update_check: true,
             video_summary: true,
             chat_placement: ChatPlacement::default(),
+            help_model: HelpModel::default(),
             privacy: None,
         }
     }
