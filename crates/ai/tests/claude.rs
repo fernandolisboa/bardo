@@ -11,14 +11,14 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use bardo_ai::ClaudeTextGenerator;
-use bardo_ai::claude::{FALLBACK_BETA, MESSAGES_URL, MODEL};
+use bardo_ai::claude::{FALLBACK_BETA, MESSAGES_URL, MODEL, QUICK_MODEL};
 use bardo_ai::http::{
     HttpRequest, HttpResponse, Method, StreamedResponse, Transport, TransportError,
 };
 use bardo_ai::idle::Watched;
 use bardo_domain::{
     ApiKey, BilledUse, ImageFormat, Metered, Provider, ProviderFailureKind, Stop, TextEffort,
-    TextFormat, TextGenerator, TextImage, TextRequest, TokenUsage,
+    TextFormat, TextGenerator, TextImage, TextModel, TextRequest, TokenUsage,
 };
 use common::{Scripted, fixture, recording_sleeper};
 use serde_json::json;
@@ -32,6 +32,7 @@ fn key() -> ApiKey {
 
 fn request(format: TextFormat) -> TextRequest {
     TextRequest {
+        model: bardo_domain::TextModel::Main,
         effort: TextEffort::Everyday,
         answer_tokens: None,
         instructions: "You plan videos for a faceless channel.".into(),
@@ -92,6 +93,7 @@ fn sends_a_messages_request_with_the_schema_and_the_fallback() {
 fn a_careful_request_asks_for_more_thought_and_more_room() {
     let claude = generator(&["messages-themes"]);
     let careful = TextRequest {
+        model: bardo_domain::TextModel::Main,
         effort: TextEffort::Careful,
         answer_tokens: None,
         ..request(TextFormat::Prose)
@@ -116,6 +118,7 @@ fn a_careful_request_asks_for_more_thought_and_more_room() {
 fn limit_sent(effort: TextEffort, answer_tokens: u64) -> u64 {
     let claude = generator(&["messages-themes"]);
     let sized = TextRequest {
+        model: bardo_domain::TextModel::Main,
         effort,
         answer_tokens: Some(answer_tokens),
         ..request(TextFormat::Prose)
@@ -1142,4 +1145,106 @@ fn an_invalid_schema_fails_before_calling() {
         .unwrap_err();
     assert_eq!(failure.kind, ProviderFailureKind::Unexpected);
     assert!(claude.transport().sent().is_empty());
+}
+
+// ---- The quick model (#421) ----
+
+fn quick(effort: TextEffort, answer_tokens: Option<u64>) -> TextRequest {
+    TextRequest {
+        model: TextModel::Quick,
+        effort,
+        answer_tokens,
+        ..json_request()
+    }
+}
+
+#[test]
+fn the_quick_model_is_asked_without_a_fallback_at_the_lowest_effort() {
+    let claude = generator(&["messages-quick-help"]);
+    let answer = claude
+        .generate(&key(), &quick(TextEffort::Lowest, None))
+        .unwrap();
+    // The model named in the answer is the one recorded.
+    assert_eq!(answer.model, QUICK_MODEL);
+    assert_eq!(answer.usage.input_tokens, 12_480);
+    assert_eq!(answer.usage.output_tokens, 388);
+    assert!(answer.text.starts_with("{\"kind\":\"answer\""));
+
+    let sent = claude.transport().sent();
+    assert_eq!(sent.len(), 1);
+    let sent = &sent[0];
+    assert_eq!(sent.body["model"], QUICK_MODEL);
+    // Anthropic documents no server-side fallback for the quick model: a
+    // list is rejected, and "default" changes nothing.
+    assert!(sent.body.get("fallbacks").is_none());
+    assert_eq!(sent.header("anthropic-beta"), None);
+    assert_eq!(sent.body["output_config"]["effort"], "low");
+    assert_eq!(sent.body["max_tokens"], 3_000);
+    assert!(sent.body.get("thinking").is_none(), "the model decides");
+    assert!(sent.body.get("temperature").is_none());
+    assert_eq!(sent.body["output_config"]["format"]["type"], "json_schema");
+}
+
+#[test]
+fn a_help_answer_sized_at_a_thousand_tokens_gets_four_thousand() {
+    let claude = generator(&["messages-quick-help"]);
+    claude
+        .generate(&key(), &quick(TextEffort::Lowest, Some(1_000)))
+        .unwrap();
+    assert_eq!(claude.transport().sent()[0].body["max_tokens"], 4_000);
+    assert_eq!(
+        bardo_ai::claude::max_tokens(TextEffort::Lowest, Some(1_000)),
+        4_000
+    );
+}
+
+#[test]
+fn the_main_model_at_the_lowest_effort_goes_without_a_fallback() {
+    let claude = generator(&["messages-themes"]);
+    let lowest = TextRequest {
+        effort: TextEffort::Lowest,
+        ..json_request()
+    };
+    claude.generate(&key(), &lowest).unwrap();
+    let sent = &claude.transport().sent()[0];
+    assert_eq!(sent.body["model"], MODEL);
+    // Its bound is priced at the main model's rates: no other model may
+    // answer it.
+    assert!(sent.body.get("fallbacks").is_none());
+    assert_eq!(sent.header("anthropic-beta"), None);
+    assert_eq!(sent.body["output_config"]["effort"], "low");
+    assert_eq!(sent.body["max_tokens"], 3_000);
+}
+
+#[test]
+fn a_quick_refusal_is_declined_once_and_never_sent_to_another_model() {
+    let claude = generator(&["messages-quick-refusal"]);
+    let failure = claude
+        .generate(&key(), &quick(TextEffort::Lowest, Some(1_000)))
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::Declined);
+    // general_harms before anything was written is not billed.
+    assert_eq!(failure.billed, None);
+    assert_eq!(claude.transport().sent().len(), 1);
+}
+
+#[test]
+fn a_quick_answer_cut_at_its_limit_is_billed_to_the_quick_model() {
+    let mut cut = fixture("claude", "messages-max-tokens");
+    cut.body = cut.body.replace("claude-opus-5-5", "claude-haiku-5-5");
+    let claude = ClaudeTextGenerator::with_transport(Scripted::new(vec![cut]));
+    let failure = claude
+        .generate(&key(), &quick(TextEffort::Lowest, Some(1_000)))
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::Unexpected);
+    assert_eq!(failure.billed.unwrap().model, QUICK_MODEL);
+}
+
+#[test]
+fn every_other_request_still_goes_to_the_main_model() {
+    // A request built as every text job builds it names the main model.
+    let claude = generator(&["messages-themes"]);
+    claude.generate(&key(), &json_request()).unwrap();
+    assert_eq!(claude.transport().sent()[0].body["model"], MODEL);
+    assert_eq!(TextModel::default(), TextModel::Main);
 }

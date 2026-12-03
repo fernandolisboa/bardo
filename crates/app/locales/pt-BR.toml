@@ -375,6 +375,7 @@ claims_check = "Checagem de afirmações"
 shot_backdrop = "Fundo de foto do produto"
 product_concept = "Imagem de conceito"
 scene_chat = "Resposta do chat da cena"
+help_question = "Resposta do Pergunte ao Bardo"
 
 [job.state]
 queued = "Na fila"

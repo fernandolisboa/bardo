@@ -233,10 +233,15 @@ pub enum JobKind {
     /// and media first, then its records in one transaction. Starts over
     /// on resume, unless the records went in already.
     ProjectImport,
+    /// Has Claude answer a question about using Bardo (Ask Bardo, #421):
+    /// at most two calls, the second after a look at more of the guide.
+    /// Each paid reply is kept in the checkpoint until the answer is
+    /// saved, so a resumed job pays for none twice. One at a time.
+    HelpQuestion,
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 49] = [
+    pub const ALL: [JobKind; 50] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -286,6 +291,7 @@ impl JobKind {
         JobKind::ProjectExport,
         JobKind::ProjectImport,
         JobKind::SceneChat,
+        JobKind::HelpQuestion,
     ];
 
     /// Stable name stored in the database.
@@ -340,6 +346,7 @@ impl JobKind {
             JobKind::ProjectExport => "project_export",
             JobKind::ProjectImport => "project_import",
             JobKind::SceneChat => "scene_chat",
+            JobKind::HelpQuestion => "help_question",
         }
     }
 }

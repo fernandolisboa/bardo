@@ -16,7 +16,7 @@
 //!   [`MAX_LOOK_SECTIONS`] of them and [`MAX_LOOK_WORDS`] words; one with
 //!   none left is *not covered*.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::guide::{GuideExcerpt, fold, plain_text};
 use crate::help::request::{
@@ -113,8 +113,15 @@ pub fn check_answer(
     call: HelpCall,
     answer: &str,
 ) -> Result<HelpReply, HelpAnswerError> {
-    let raw: RawAnswer =
-        serde_json::from_str(answer).map_err(|e| HelpAnswerError(e.to_string()))?;
+    // The error names where, never what: the model's text may echo the
+    // question, which is never logged (the failure's detail is).
+    let raw: RawAnswer = serde_json::from_str(answer).map_err(|e| {
+        HelpAnswerError(format!(
+            "not the JSON asked for (line {}, column {})",
+            e.line(),
+            e.column()
+        ))
+    })?;
     let kind = match raw.kind.as_str() {
         "answer" => AnswerKind::Answer,
         "question" => AnswerKind::Question,
@@ -141,7 +148,7 @@ pub fn check_answer(
                 unknown_names: checker.unknown,
             }));
         }
-        other => return Err(HelpAnswerError(format!("unknown kind {other:?}"))),
+        _ => return Err(HelpAnswerError("an unknown kind".to_owned())),
     };
 
     let mut sources: Vec<String> = Vec::new();
@@ -207,6 +214,114 @@ impl HelpAnswer {
             out.push_str(&format!("{}. {}", number + 1, step.text));
         }
         out
+    }
+}
+
+impl AnswerKind {
+    /// Stable code, used in the saved answer.
+    pub fn code(self) -> &'static str {
+        match self {
+            AnswerKind::Answer => "answer",
+            AnswerKind::Question => "question",
+            AnswerKind::NotCovered => "not_covered",
+            AnswerKind::OutOfScope => "out_of_scope",
+        }
+    }
+
+    fn from_code(code: &str) -> Option<Self> {
+        [
+            AnswerKind::Answer,
+            AnswerKind::Question,
+            AnswerKind::NotCovered,
+            AnswerKind::OutOfScope,
+        ]
+        .into_iter()
+        .find(|kind| kind.code() == code)
+    }
+}
+
+/// A checked answer as it is saved: places and anchors by their codes, so
+/// it reads back after an update.
+#[derive(Serialize, Deserialize)]
+struct SavedAnswer {
+    kind: String,
+    reply: String,
+    steps: Vec<SavedStep>,
+    sources: Vec<String>,
+    #[serde(default)]
+    unconfirmed: bool,
+    #[serde(default)]
+    unknown_names: bool,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SavedStep {
+    text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    place: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    anchor: Option<String>,
+}
+
+impl HelpAnswer {
+    /// The answer in the form it is saved in.
+    pub fn to_saved(&self) -> String {
+        let saved = SavedAnswer {
+            kind: self.kind.code().to_owned(),
+            reply: self.reply.clone(),
+            steps: self
+                .steps
+                .iter()
+                .map(|step| SavedStep {
+                    text: step.text.clone(),
+                    place: step.pointer.map(|pointer| pointer.place.code()),
+                    anchor: step
+                        .pointer
+                        .and_then(|pointer| pointer.anchor)
+                        .map(TourAnchor::code),
+                })
+                .collect(),
+            sources: self.sources.clone(),
+            unconfirmed: self.unconfirmed,
+            unknown_names: self.unknown_names,
+        };
+        serde_json::to_string(&saved).expect("a saved answer serializes")
+    }
+
+    /// An answer read back from its saved form. A step whose place this
+    /// version no longer has keeps its text without a pointer, and one
+    /// whose anchor the place no longer has points at the place alone.
+    pub fn from_saved(saved: &str) -> Result<HelpAnswer, HelpAnswerError> {
+        let saved: SavedAnswer =
+            serde_json::from_str(saved).map_err(|e| HelpAnswerError(e.to_string()))?;
+        let kind = AnswerKind::from_code(&saved.kind)
+            .ok_or_else(|| HelpAnswerError(format!("unknown kind {:?}", saved.kind)))?;
+        Ok(HelpAnswer {
+            kind,
+            reply: saved.reply,
+            steps: saved
+                .steps
+                .into_iter()
+                .map(|step| HelpStep {
+                    pointer: step
+                        .place
+                        .as_deref()
+                        .and_then(CatalogPlace::parse)
+                        .map(|place| HelpPointer {
+                            place,
+                            anchor: step
+                                .anchor
+                                .as_deref()
+                                .and_then(|code| place.anchor(code))
+                                .map(|anchor| anchor.anchor),
+                        }),
+                    text: step.text,
+                })
+                .collect(),
+            sources: saved.sources,
+            unconfirmed: saved.unconfirmed,
+            unknown_names: saved.unknown_names,
+        })
     }
 }
 

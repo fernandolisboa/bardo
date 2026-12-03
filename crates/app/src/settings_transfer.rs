@@ -378,6 +378,8 @@ struct PreferencesEntry {
     decision_engine: Option<String>,
     #[serde(default)]
     chat_placement: Option<String>,
+    #[serde(default)]
+    help_model: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -973,6 +975,7 @@ impl Bardo {
                 video_summary: Some(profile.video_summary),
                 decision_engine: Some(profile.decision_engine.code().to_owned()),
                 chat_placement: Some(profile.chat_placement.code().to_owned()),
+                help_model: Some(profile.help_model.code().to_owned()),
             });
         }
         if has(SettingsItem::Costs) {
@@ -1414,6 +1417,14 @@ impl Bardo {
         {
             self.set_chat_placement(placement).map_err(failed)?;
         }
+        // A help model this copy does not know keeps the current one.
+        if let Some(model) = entry
+            .help_model
+            .as_deref()
+            .and_then(|code| code.parse::<bardo_domain::HelpModel>().ok())
+        {
+            self.set_help_model(model).map_err(failed)?;
+        }
         // An engine this copy does not offer keeps the current one.
         if let Some(engine) = entry
             .decision_engine
@@ -1726,6 +1737,7 @@ mod tests {
         app.set_auto_backup(false).unwrap();
         app.set_video_summary_shown(false).unwrap();
         app.set_chat_placement(ChatPlacement::Floating).unwrap();
+        app.set_help_model(bardo_domain::HelpModel::Main).unwrap();
         app.set_budget(Provider::Claude, "25").unwrap();
         let persona = app
             .create_persona(PersonaDraft {
@@ -2080,6 +2092,7 @@ mod tests {
         assert!(!other.profile().auto_backup);
         assert!(!other.video_summary_shown());
         assert_eq!(other.chat_placement(), ChatPlacement::Floating);
+        assert_eq!(other.help_model(), bardo_domain::HelpModel::Main);
         let budgets = other.cost_book.costs.budgets(owner).unwrap();
         assert_eq!(budgets.len(), 1);
         assert_eq!(budgets[0].monthly, Money::from_cents(2500));

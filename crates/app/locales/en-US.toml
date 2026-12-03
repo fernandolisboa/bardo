@@ -375,6 +375,7 @@ claims_check = "Claims check"
 shot_backdrop = "Product shot backdrop"
 product_concept = "Concept image"
 scene_chat = "Scene chat reply"
+help_question = "Ask Bardo answer"
 
 [job.state]
 queued = "Queued"

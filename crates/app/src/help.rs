@@ -1,7 +1,8 @@
 //! Ask Bardo's answer layer (issue #420, ADR-0054): the situation, the
 //! request a help question sends, what Bardo checks of the answer, and the
-//! computed estimate. No network and nothing drawn: the help job (#421)
-//! sends the request and keeps the replies, the Guide (#422) shows them.
+//! computed estimate (#420); the help job that sends the request and keeps
+//! the replies, and the saved questions (#421). Nothing drawn: the Guide
+//! (#422) shows them.
 //!
 //! A question goes like this:
 //!
@@ -17,16 +18,20 @@
 //!    [`HelpSent::with_look`] adds for the second and last call.
 
 mod answer;
+mod ask;
 mod estimate;
+mod job;
 mod request;
 mod situation;
 
 pub use answer::{
     AnswerKind, HelpAnswer, HelpAnswerError, HelpPointer, HelpReply, HelpStep, check_answer,
 };
+pub use ask::{HelpAskError, HelpAsked, HelpTurn};
 pub use estimate::{
     HelpEstimate, QUICK_MODEL_RATE_RISES_AT, output_limit, request_tokens, tokens_of,
 };
+pub(crate) use job::HelpQuestionHandler;
 pub use request::{
     ANSWER_TOKENS, EarlierTurn, HelpCall, HelpSent, MAX_ANSWER_TEXT_CHARS, MAX_CONVERSATION,
     MAX_LOOK_SECTIONS, MAX_LOOK_WORDS, MAX_QUESTION_CHARS, MAX_REPLY_CHARS, MAX_STEP_CHARS,
@@ -37,5 +42,7 @@ pub use situation::{
     SwitcherState, VideoFacts,
 };
 
+#[cfg(test)]
+mod job_tests;
 #[cfg(test)]
 mod tests;

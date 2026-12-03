@@ -305,6 +305,7 @@ impl PersonaLookHandler {
     fn write(&self, payload: &DrawPayload, job: JobId, stop: &Stop) -> Result<Written, JobFailure> {
         let key = self.key(Provider::Claude)?;
         let request = TextRequest {
+            model: bardo_domain::TextModel::Main,
             effort: TextEffort::Everyday,
             answer_tokens: None,
             instructions: payload.instructions.clone(),

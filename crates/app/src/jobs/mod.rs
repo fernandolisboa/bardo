@@ -65,6 +65,7 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) sheets: crate::product_sheets::ProductSheetHandler,
     pub(crate) concepts: crate::product_concepts::ProductConceptHandler,
     pub(crate) scene_chats: crate::scene_chat::SceneChatHandler,
+    pub(crate) help: crate::help::HelpQuestionHandler,
     pub(crate) ad_angles: crate::ad_angles::AdAngleHandler,
     pub(crate) chapters: ChaptersHandler,
     pub(crate) renders: RenderHandler,
@@ -113,6 +114,7 @@ pub(crate) fn built_in_handlers(
         sheets,
         concepts,
         scene_chats,
+        help,
         ad_angles,
         chapters,
         renders,
@@ -166,6 +168,7 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::ProductResearch, Arc::new(sheets));
     handlers.insert(JobKind::ProductConcept, Arc::new(concepts));
     handlers.insert(JobKind::SceneChat, Arc::new(scene_chats));
+    handlers.insert(JobKind::HelpQuestion, Arc::new(help));
     let ad_angles = Arc::new(ad_angles);
     handlers.insert(JobKind::AdAngleSuggestion, Arc::clone(&ad_angles) as _);
     handlers.insert(JobKind::AdAngleRanking, ad_angles);
@@ -404,6 +407,11 @@ impl Bardo {
             return Ok(self
                 .check_budget_for(job.origin().project, &calls, consent)?
                 .err());
+        }
+        // Nor does a help question (#421): the calls it has yet to pay
+        // for, against the app's budget.
+        if let Some(calls) = self.help_calls_left(&job) {
+            return Ok(self.check_budget_for(None, &calls, consent)?.err());
         }
         // Nor does a product's concept image (#280).
         if let Some(calls) = self.concept_calls_left(&job) {
@@ -2257,6 +2265,7 @@ mod tests {
             world: Arc::clone(db) as _,
             sharing: Arc::clone(db) as _,
             styles: Arc::clone(db) as _,
+            help: Arc::clone(db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(db))),
             world_files: Arc::new(bardo_storage::MemoryWorldFiles::default()),
             ads: Arc::clone(db) as _,

@@ -161,6 +161,7 @@ impl CheckBrief {
             as_data(&numbered(text.sentences())),
         );
         TextRequest {
+            model: bardo_domain::TextModel::Main,
             effort: TextEffort::Everyday,
             answer_tokens: None,
             instructions: instructions.to_owned(),
