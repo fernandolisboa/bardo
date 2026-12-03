@@ -129,7 +129,7 @@ Enquanto um estilo está sendo aprendido, não dá para adicionar, rotular nem r
 Uma cópia vinculada não guarda vídeos de referência nem aprende mais nada; use **Desvincular** para torná-la do projeto.
 
 <a id="youtube-links"></a>
-### Links do YouTube
+## Links do YouTube
 
 Em **Link do YouTube**, cole o endereço de um vídeo público do YouTube e clique em **Adicionar link**. O Bardo lê apenas endereços do YouTube, em três formas: `youtube.com/watch?v=…`, `youtu.be/…` e `youtube.com/shorts/…`. Ele confere o site do endereço por inteiro, então um endereço que só parece ser do YouTube é recusado com *O Bardo lê apenas endereços do YouTube*. O Bardo guarda só o id do vídeo e mostra e envia o endereço refeito a partir dele, numa forma só; o texto que você colou não é guardado, e adicionar o mesmo vídeo duas vezes avisa.
 

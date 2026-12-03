@@ -129,7 +129,7 @@ While a style is being learned, its reference videos cannot be added, relabelled
 A linked copy holds no reference videos and learns nothing further; **Unlink** it to make it the project's own.
 
 <a id="youtube-links"></a>
-### YouTube links
+## YouTube links
 
 Under **YouTube link**, paste the address of a public YouTube video and press **Add link**. Bardo reads YouTube addresses only, in three forms: `youtube.com/watch?v=…`, `youtu.be/…` and `youtube.com/shorts/…`. It checks the address's site as a whole, so an address that only looks like YouTube's is refused with *Bardo reads YouTube addresses only*. Bardo keeps the video's id alone and shows and sends the address rebuilt from it in one form; the text you pasted is not kept, and adding the same video twice says so.
 
