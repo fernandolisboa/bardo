@@ -102,6 +102,17 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     ),
 ];
 
+/// The pointer-only controls, each once: their names and what they do
+/// are written for pointers' cards.
+#[cfg(test)]
+pub(crate) fn pointer_only_controls() -> impl Iterator<Item = Control> {
+    POINTER_ONLY
+        .iter()
+        .enumerate()
+        .filter(|(ix, (_, control))| POINTER_ONLY[..*ix].iter().all(|(_, c)| c != control))
+        .map(|(_, (_, control))| *control)
+}
+
 impl CatalogPlace {
     /// The code of *every screen*.
     pub const EVERY_SCREEN: &'static str = "app";
@@ -262,6 +273,21 @@ impl CatalogPlace {
         self.anchors()
             .into_iter()
             .find(|anchor| anchor.code() == code)
+    }
+
+    /// The first tour step here that lights `anchor`, with its tour: what
+    /// a pointer's card says and where it falls back to (#419). `None` for
+    /// a pointer-only anchor.
+    pub fn step_lighting(
+        self,
+        anchor: TourAnchor,
+    ) -> Option<(&'static Tour, &'static crate::TourStep)> {
+        self.tours().find_map(|tour| {
+            tour.steps
+                .iter()
+                .find(|step| step.anchor == Some(anchor))
+                .map(|step| (tour, step))
+        })
     }
 
     /// The tours whose steps make its anchors: the welcome tour for every

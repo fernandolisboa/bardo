@@ -58,4 +58,4 @@ O Bardo mescla os quadros intermediários em vez de repeti-los, então um clipe 
 <a id="cost"></a>
 ## Quanto custa um clipe
 
-Sob o modelo, **Próximo clipe** diz quanto vai durar o próximo clipe da cena, se ele vai tocar em câmera lenta e quanto ele custa pela tarifa do provedor; a estimativa sob **Animar cenas sem clipe** soma a rodada. O provedor cobra cada segundo. Um modelo sem tarifa em [Custos](bardo:go/costs) avisa, e você pode cadastrar o preço dele lá.
+Sob o modelo, **Próximo clipe** ([mostrar](bardo:show/videos/clips#clip-cost)) diz quanto vai durar o próximo clipe da cena, se ele vai tocar em câmera lenta e quanto ele custa pela tarifa do provedor; a estimativa sob **Animar cenas sem clipe** soma a rodada. O provedor cobra cada segundo. Um modelo sem tarifa em [Custos](bardo:go/costs) avisa, e você pode cadastrar o preço dele lá.

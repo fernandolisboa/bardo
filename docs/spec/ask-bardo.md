@@ -117,7 +117,7 @@ The answer comes as JSON against a schema: `kind` (`answer`, `question`, `not_co
 
 The prompt asks for the same things the checks enforce: to take the second look before saying *not covered* when the map has a likelier heading, to put in bold only names copied from the excerpts, and to answer *out of scope* for anything that is not about using Bardo.
 
-A pointer is checked again when it is clicked, against the state at that moment: a place that needs an open project while none is open shows the reason instead of opening an empty screen, and offers the pointer to the project switcher. A form with unsaved changes asks before *Show me* leaves it, as it does for any navigation.
+A pointer is checked again when it is clicked, against the state at that moment: a place that needs an open project while none is open shows the reason instead of opening an empty screen, and offers the pointer to the project switcher. *Show me* leaves a screen as any navigation does: the screens keep what their forms hold when the user leaves them, so it asks nothing first (#419).
 
 ## Pointers
 

@@ -58,4 +58,4 @@ Bardo blends the frames in between instead of repeating them, so a slowed clip d
 <a id="cost"></a>
 ## What a clip costs
 
-Under the model, **Next clip** says how long the scene's next clip will run, whether it will play slowed, and what it costs at the provider's rate; the estimate under **Animate scenes without a clip** adds them up for the run. The provider bills each second. A model with no rate in [Costs](bardo:go/costs) says so, and you can add its price there.
+Under the model, **Next clip** ([show me](bardo:show/videos/clips#clip-cost)) says how long the scene's next clip will run, whether it will play slowed, and what it costs at the provider's rate; the estimate under **Animate scenes without a clip** adds them up for the run. The provider bills each second. A model with no rate in [Costs](bardo:go/costs) says so, and you can add its price there.

@@ -25,7 +25,7 @@ Uma chamada que não entregou nada ainda pode custar dinheiro, e ela é contada.
 <a id="budgets"></a>
 ## Orçamentos
 
-**Orçamentos** lista cada provedor pago: quanto foi usado, quanto foi gasto e o orçamento dele. **Definir orçamento** dá ao provedor um limite mensal em dólares; **Alterar** e **Remover** mudam esse limite.
+**Orçamentos** ([mostrar](bardo:show/costs#costs-budgets)) lista cada provedor pago: quanto foi usado, quanto foi gasto e o orçamento dele. **Definir orçamento** dá ao provedor um limite mensal em dólares; **Alterar** e **Remover** mudam esse limite.
 
 - **A partir de 80%**: antes de uma geração que levaria o provedor a 80% do orçamento ou mais, a estimativa avisa, e o provedor aparece como **Perto do orçamento**.
 - **Em 100%**: uma geração que atingiria o orçamento, ou qualquer uma depois que ele foi atingido, pergunta **Gerar mesmo assim?** antes de começar. Nada começa além de um orçamento sem a sua confirmação, e nada em andamento é interrompido no meio.

@@ -13,7 +13,7 @@ tour: backup
 <a id="back-up"></a>
 ## Backing up
 
-**Back up…** asks where to save a `.zip` file (Documents, unless you pick another folder) and makes it as a job, with its progress on the tab and on [Jobs](jobs.md). Bardo stays open and keeps working meanwhile: the database is copied in one consistent moment, even while the [background agent](background-agent.md) sends a post.
+**Back up…** ([show me](bardo:show/settings/backup#backup-create)) asks where to save a `.zip` file (Documents, unless you pick another folder) and makes it as a job, with its progress on the tab and on [Jobs](jobs.md). Bardo stays open and keeps working meanwhile: the database is copied in one consistent moment, even while the [background agent](background-agent.md) sends a post.
 
 The backup holds the [database](data-and-keys.md#database): your channels, personas, products with their images and logo, templates, projects, scripts, research, posts and schedules, costs and settings. Tick **Include media** to take the [project folders](data-and-keys.md#projects) too, each one with the place it came from: the narration, images, clips, music, imported files and renders. The tab says how big they are. A project whose folder cannot be found is left out: its media stays where it is. The editor's preview copies are left out, because the editor makes them again when a project opens, and so are the voice sample cache, the logs and the [exports](data-and-keys.md#exports), which are your own files already.
 

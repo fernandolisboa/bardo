@@ -55,6 +55,7 @@ mod personas;
 mod place_catalog;
 mod placements;
 mod plans;
+mod pointers;
 mod product_checks;
 mod product_concepts;
 mod product_sheets;
@@ -234,6 +235,9 @@ pub use placements::{
 pub use plans::{
     PlanCheck, PlanCheckResult, PlanConnect, PlanConnectResult, PlanConsent, PlanError, PlanState,
     PlanStatus,
+};
+pub use pointers::{
+    OfferKind, PointerError, PointerMove, PointerOffer, PointerTarget, PointerView,
 };
 pub use product_concepts::{ConceptError, ConceptView};
 pub use product_sheets::{SheetError, SheetRun, SheetView};

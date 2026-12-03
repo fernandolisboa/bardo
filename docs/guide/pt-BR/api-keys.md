@@ -69,7 +69,7 @@ Depois de salva, uma chave nunca mais aparece: o cartão dela diz **Chave salva,
 <a id="testing"></a>
 ## Testar uma chave
 
-**Testar chave** faz a chamada mais barata que o provedor oferece e que exige uma chave válida, e diz o que encontrou: a chave funciona, o provedor recusou, falta uma permissão ou uma API ativada, ou uma cota ou falta de créditos está bloqueando agora. Um teste da YouTube Data API usa 1 unidade da sua cota diária.
+**Testar chave** ([mostrar](bardo:show/settings/keys#key-test)) faz a chamada mais barata que o provedor oferece e que exige uma chave válida, e diz o que encontrou: a chave funciona, o provedor recusou, falta uma permissão ou uma API ativada, ou uma cota ou falta de créditos está bloqueando agora. Um teste da YouTube Data API usa 1 unidade da sua cota diária.
 
 <a id="budgets"></a>
 ## Custos e orçamentos

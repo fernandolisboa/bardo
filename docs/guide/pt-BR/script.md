@@ -84,7 +84,7 @@ Cada faixa guarda o prompt, a duração pedida, o modelo e a tarefa que a fez. A
 <a id="versions"></a>
 ## Versões em outros idiomas
 
-No fim da etapa Roteiro, **Versões em outros idiomas** faz o mesmo vídeo de novo para outro canal seu com outro idioma ou país, como um canal em inglês para os Estados Unidos e um em português para o Brasil. Antes, o vídeo precisa da narração e das cenas planejadas nessa narração. Cada canal possível aparece com o idioma, o país e o narrador (a persona padrão do canal) e quanto custa a adaptação; **Fazer versão** inicia o job.
+No fim da etapa Roteiro, **Versões em outros idiomas** ([mostrar](bardo:show/videos/script#script-versions)) faz o mesmo vídeo de novo para outro canal seu com outro idioma ou país, como um canal em inglês para os Estados Unidos e um em português para o Brasil. Antes, o vídeo precisa da narração e das cenas planejadas nessa narração. Cada canal possível aparece com o idioma, o país e o narrador (a persona padrão do canal) e quanto custa a adaptação; **Fazer versão** inicia o job.
 
 O Claude adapta em vez de traduzir, a partir do **modelo de localização** ([Modelos](templates.md#kinds)): expressões, unidades, moedas, datas e referências do novo país, com os fatos mantidos e cada frase com mais ou menos o mesmo tempo de fala. Ele responde com um título e uma frase adaptada para cada frase da narração, para que cada cena siga a sua frase; qualquer outra resposta faz o job falhar e nada é criado. Só então a versão começa como um projeto desse canal, com:
 

@@ -25,7 +25,7 @@ A call that gave you nothing can still cost money, and it is counted. An answer 
 <a id="budgets"></a>
 ## Budgets
 
-**Budgets** lists each paid provider: what was used, what was spent, and its budget. **Set budget** gives a provider a monthly limit in US dollars; **Change** and **Remove** edit it.
+**Budgets** ([show me](bardo:show/costs#costs-budgets)) lists each paid provider: what was used, what was spent, and its budget. **Set budget** gives a provider a monthly limit in US dollars; **Change** and **Remove** edit it.
 
 - **From 80%**: before a generation that would take a provider to 80% of its budget or more, the estimate warns you, and the provider shows **Near budget**.
 - **At 100%**: a generation that would reach the budget, or any one after it was reached, asks **Generate anyway?** before it starts. Nothing starts past a budget without your confirmation, and nothing running is ever cut off midway.

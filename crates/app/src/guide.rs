@@ -9,7 +9,8 @@
 //! gives the section an id that stays the same in every language (GitHub
 //! and the site link to it too). Links are Markdown links: another page
 //! (`page.md#section`), a section of the same page (`#section`), a place
-//! in Bardo (`bardo:go/<place>`), a tour (`bardo:tour/<tour>`), or the web.
+//! in Bardo (`bardo:go/<place>`), a tour (`bardo:tour/<tour>`), a control
+//! to light at a place (`bardo:show/<place>#<anchor>`, #419), or the web.
 
 use bardo_domain::{Network, Provider, TourId, UiLanguage};
 
@@ -234,6 +235,8 @@ pub enum GuideLink {
     },
     Tour(TourId),
     Go(GuidePlace),
+    /// A pointer (#419): opens the place and lights the anchor.
+    Show(crate::PointerTarget),
     /// A web address, opened in the browser.
     External(String),
 }
@@ -265,6 +268,7 @@ impl GuideLink {
                 "guide" => page_at(target),
                 "tour" => TourId::from_code(target).map(GuideLink::Tour),
                 "go" => GuidePlace::parse(target).map(GuideLink::Go),
+                "show" => crate::PointerTarget::parse(target).map(GuideLink::Show),
                 _ => None,
             };
         }
@@ -1018,7 +1022,8 @@ pub(crate) fn link_problems(pages: &[GuidePage]) -> Vec<String> {
                         section.is_none_or(|section| target.section(&section).is_some())
                     }),
                 Some(GuideLink::External(url)) => url.starts_with("https://"),
-                Some(GuideLink::Tour(_) | GuideLink::Go(_)) => true,
+                // A pointer's place and anchor were checked as it was read.
+                Some(GuideLink::Tour(_) | GuideLink::Go(_) | GuideLink::Show(_)) => true,
                 None => false,
             };
             if !resolved {
@@ -1217,11 +1222,26 @@ Text of the **first** part.
             Some(GuideLink::Go(GuidePlace::Stage(Stage::Render)))
         );
         assert_eq!(
+            GuideLink::parse("bardo:show/products#new-product", "here"),
+            Some(GuideLink::Show(
+                crate::PointerTarget::parse("products#new-product").unwrap()
+            ))
+        );
+        assert_eq!(
+            GuideLink::parse("bardo:show/app#open-project", "here"),
+            Some(GuideLink::Show(crate::PointerTarget::switcher()))
+        );
+        assert_eq!(
             GuideLink::parse("https://example.com/a", "here"),
             Some(GuideLink::External("https://example.com/a".into()))
         );
         for broken in [
             "bardo:go/kitchen",
+            // A pointer names a place and one of its anchors.
+            "bardo:show/products",
+            "bardo:show/kitchen#new-product",
+            "bardo:show/products#nowhere",
+            "bardo:show/costs#new-product",
             "bardo:tour/nowhere",
             "bardo:open/research",
             "../adr/0001.md",
@@ -1552,17 +1572,19 @@ Text of the **first** part.
             sample(
                 "a",
                 &["one"],
-                "[ok](b.md#two) [ok](#one) [ok](bardo:go/costs)",
+                "[ok](b.md#two) [ok](#one) [ok](bardo:go/costs) \
+                 [ok](bardo:show/products#new-product)",
             ),
             sample(
                 "b",
                 &["two"],
-                "[bad](a.md#nine) [bad](c.md) [bad](http://x.org) [bad](bardo:go/x)",
+                "[bad](a.md#nine) [bad](c.md) [bad](http://x.org) [bad](bardo:go/x) \
+                 [bad](bardo:show/products#nowhere) [bad](bardo:show/nowhere#header)",
             ),
         ];
         assert_eq!(
             link_problems(&pages).len(),
-            4,
+            6,
             "{:?}",
             link_problems(&pages)
         );
