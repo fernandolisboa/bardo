@@ -5875,7 +5875,7 @@ name_required = "Give the style a name."
 too_long = "This text is too long."
 holds_name = "Take out “{name}”: a style describes technique and names no studio, franchise, brand or artist."
 catalog_opening = "Do not begin with “{opening}”: those are the opening words of a catalog style. Describe the look in your own words."
-holds_listed_name = "Take out “{name}”: the reference videos met this name, and a style names no one. Where it is an ordinary word, allow it in this section."
+holds_listed_name = "Take out “{name}”: the reference videos met this name, and a style names no one. In a section where it is an ordinary word, you can allow it; never in the render line."
 
 [styles.reference]
 title = "Reference videos"

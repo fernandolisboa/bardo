@@ -122,6 +122,8 @@ pub struct StylesScreen {
     /// The pending text of each field as the user edits it, in the order
     /// of [`PendingText::fields`].
     pending_areas: [Entity<TextareaState>; PENDING_FIELDS],
+    /// The style the pending text was read for.
+    pending_of: Option<LearnedStyleId>,
     /// What the names check says of each field's pending text as edited.
     pending_problems: [Option<StyleProblem>; PENDING_FIELDS],
     /// *Import from another project* and *Open item file…*.
@@ -203,6 +205,7 @@ impl StylesScreen {
             reference,
             pending: Vec::new(),
             pending_areas,
+            pending_of: None,
             pending_problems: Default::default(),
             import,
             shared: HashMap::new(),
@@ -391,19 +394,38 @@ impl StylesScreen {
     }
 
     /// Reads the edited style's pending text again into its areas.
+    /// A field whose pending text the user is editing keeps the edit
+    /// while the stored pending text is the one it was edited from; a
+    /// newer writing replaces it.
     fn load_pending(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let before = if self.pending_of == self.editing {
+            std::mem::take(&mut self.pending)
+        } else {
+            Vec::new()
+        };
+        self.pending_of = self.editing;
         self.pending = self
             .editing
             .and_then(|id| self.bardo.read(cx).style_pending_text(id).ok())
             .unwrap_or_default();
         self.pending_problems = Default::default();
         for review in self.pending.clone() {
-            let Some(ix) = pending_ix(review.pending.field) else {
+            let field = review.pending.field;
+            let Some(ix) = pending_ix(field) else {
                 continue;
             };
-            let text = review.pending.text.clone();
-            self.pending_areas[ix].update(cx, |area, cx| area.set_value(text, window, cx));
-            self.pending_problems[ix] = review.problem;
+            let edited = before.iter().any(|old| {
+                old.pending.field == field
+                    && old.pending.text == review.pending.text
+                    && self.pending_areas[ix].read(cx).value() != old.pending.text.as_str()
+            });
+            if edited {
+                self.check_pending(field, cx);
+            } else {
+                let text = review.pending.text.clone();
+                self.pending_areas[ix].update(cx, |area, cx| area.set_value(text, window, cx));
+                self.pending_problems[ix] = review.problem;
+            }
         }
     }
 
@@ -459,9 +481,29 @@ impl StylesScreen {
         }
         let text = self.pending_areas[ix].read(cx).value().to_string();
         match self.bardo.read(cx).accept_pending_text(id, field, &text) {
-            Ok(_) => {
+            Ok(saved) => {
+                // Only the accepted field changes on the form: what the
+                // user typed in the others and did not save stays.
+                let accepted = match field {
+                    StyleField::RenderLine => saved.text.render_line().to_owned(),
+                    StyleField::Section(section) => saved.text.section(section).to_owned(),
+                    StyleField::Name => String::new(),
+                };
+                let input = match field {
+                    StyleField::RenderLine => Some(&self.render_line),
+                    StyleField::Section(section) => StyleSection::ALL
+                        .iter()
+                        .position(|known| *known == section)
+                        .map(|ix| &self.sections[ix]),
+                    StyleField::Name => None,
+                };
+                if let Some(input) = input.cloned() {
+                    input.update(cx, |area, cx| area.set_value(accepted, window, cx));
+                }
+                self.filled = Some(saved.text);
+                self.field_errors.retain(|error| error.field != field);
                 self.reload_list(cx);
-                self.edit(id, window, cx);
+                self.load_pending(window, cx);
                 self.notice = Some(Notice::Done(Text::PendingTextAccepted));
             }
             Err(LearnedStyleError::Invalid(errors)) => {

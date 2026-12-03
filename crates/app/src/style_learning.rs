@@ -330,6 +330,10 @@ struct Checkpoint {
     /// does not put back what the user discarded since.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     taken: bool,
+    /// The analysed reference videos the writing was asked from, sorted:
+    /// a run taken up again that holds more writes again from all.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    basis: Vec<String>,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(payload: &str) -> Result<T, JobFailure> {
@@ -554,7 +558,8 @@ impl JobHandler for StyleLearningHandler {
         }
         // The style is written from every analysis it holds, also when a
         // reference video of the run failed: the others are not lost.
-        let writing = match self.write(style_id, language, total, &mut saved, cx) {
+        let run_videos: Vec<String> = payload.videos.clone();
+        let writing = match self.write(style_id, &run_videos, language, &mut saved, cx) {
             Ok(()) | Err(NotLearned::Stopped) => None,
             Err(NotLearned::Failed(failure)) => Some(failure),
         };
@@ -682,35 +687,43 @@ impl StyleLearningHandler {
             .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no claude key is saved"))
     }
 
-    /// Writes the style from every analysis it holds, unless the job holds
-    /// the writing already, and puts it on the style as pending text. No
-    /// analysis, no writing.
+    /// Writes the style from every analysis it holds and puts it on the
+    /// style as pending text, when a reference video of the run
+    /// (`run_videos`) is analysed. A writing the job holds from the same
+    /// analyses is never paid for again nor put back; one from fewer is
+    /// written again from all.
     fn write(
         &self,
         style: LearnedStyleId,
+        run_videos: &[String],
         language: UiLanguage,
-        total: usize,
         saved: &mut Checkpoint,
         cx: &mut JobContext,
     ) -> Result<(), NotLearned> {
-        if saved.taken {
-            return Ok(());
-        }
         let stored = self
             .styles
             .style(style)
             .map_err(unexpected)?
             .ok_or_else(|| JobFailure::unexpected("the style is gone"))?;
+        let videos = self.videos.reference_videos(style).map_err(unexpected)?;
+        let analysed: Vec<&ReferenceVideo> =
+            videos.iter().filter(|video| video.is_analysed()).collect();
+        // Nothing new to write from: no video of this run was analysed.
+        if !analysed
+            .iter()
+            .any(|video| run_videos.contains(&video.id.to_string()))
+        {
+            return Ok(());
+        }
+        let mut basis: Vec<String> = analysed.iter().map(|video| video.id.to_string()).collect();
+        basis.sort();
+        if saved.taken && saved.basis == basis {
+            return Ok(());
+        }
         let answer = match saved.written.clone() {
             // An answer that arrived is never paid for again.
-            Some(answer) => answer,
-            None => {
-                let videos = self.videos.reference_videos(style).map_err(unexpected)?;
-                let analysed: Vec<&ReferenceVideo> =
-                    videos.iter().filter(|video| video.is_analysed()).collect();
-                if analysed.is_empty() {
-                    return Ok(());
-                }
+            Some(answer) if saved.basis == basis => answer,
+            _ => {
                 if cx.should_stop() {
                     return Err(NotLearned::Stopped);
                 }
@@ -732,17 +745,16 @@ impl StyleLearningHandler {
                     .unwrap_or_else(|| stored.names.clone());
                 let answer = self.ask_writing(&analysed, &names, language, cx)?;
                 saved.written = Some(answer.clone());
+                saved.taken = false;
+                saved.basis = basis;
                 let progress = Progress::from_permille(990);
                 cx.save_checkpoint(to_json(saved), progress)
                     .map_err(unexpected)?;
                 answer
             }
         };
-        // Stopped after the answer was paid: it stays in the checkpoint,
-        // and the job run again takes it in without paying.
-        if cx.should_stop() {
-            return Err(NotLearned::Stopped);
-        }
+        // Taken in even when a stop was asked meanwhile: it was paid for,
+        // and pending text reaches no prompt until the user accepts it.
         let written = read_written(&answer)?;
         let now = SystemTime::now();
         for pending in written.pending(now) {
@@ -754,8 +766,7 @@ impl StyleLearningHandler {
             .save_suggested(style, &written.suggested)
             .map_err(unexpected)?;
         saved.taken = true;
-        let done = Progress::of(total as u64, total.max(1) as u64);
-        if let Err(error) = cx.save_checkpoint(to_json(saved), done) {
+        if let Err(error) = cx.save_checkpoint(to_json(saved), Progress::from_permille(1000)) {
             tracing::warn!(%error, "could not keep that a style's writing was taken in");
         }
         tracing::info!("wrote a learned style as pending text");
@@ -1625,19 +1636,22 @@ impl Bardo {
             .filter(|video| !video.is_analysed())
             .map(|video| video.excerpt.length)
             .collect();
+        let language = serde_json::from_str::<LearningPayload>(job.payload())
+            .ok()
+            .and_then(|payload| payload.language.parse::<UiLanguage>().ok())
+            .unwrap_or(self.profile.ui_language);
+        // A new analysis means a new writing from all; else one is left
+        // unless the job holds it.
+        let writes = !lengths.is_empty() || (held.written.is_none() && !held.taken);
         let mut calls = self.analysis_calls(lengths);
-        if held.written.is_none() && !held.taken {
+        if writes {
             let style = self.styles.style(style).ok().flatten();
             let analyses = self
                 .reference_videos
                 .reference_videos(style.as_ref()?.id)
                 .ok()?
                 .len();
-            calls.push(planned_writing(
-                analyses,
-                &style?.names,
-                self.profile.ui_language,
-            ));
+            calls.push(planned_writing(analyses, &style?.names, language));
         }
         (!calls.is_empty()).then_some(calls)
     }

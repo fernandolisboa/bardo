@@ -347,11 +347,15 @@ impl Bardo {
         self.styles.style(copy)?.ok_or(SharingError::NotFound)
     }
 
-    /// The style's own, to change: not a linked copy.
+    /// The style's own, to review: not a linked copy, and not while a
+    /// learning of it is at work, which writes its names and pending text.
     fn style_to_review(&self, id: LearnedStyleId) -> Result<LearnedStyle, LearnedStyleError> {
         let style = self.own_learned_style(id)?;
         if self.is_linked_copy(LibraryItem::Style(id)) {
             return Err(LearnedStyleError::Linked);
+        }
+        if self.style_is_learning(id) {
+            return Err(LearnedStyleError::Learning);
         }
         Ok(style)
     }

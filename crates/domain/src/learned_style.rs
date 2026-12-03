@@ -370,8 +370,10 @@ pub enum NameNotAllowed {
 }
 
 impl StyleNames {
-    /// The most names a style keeps: as many as its analyses can list.
-    pub const MAX_NAMES: usize = 320;
+    /// The most names a style keeps: room for its reference videos'
+    /// analyses many times over, as a name stays listed when its video is
+    /// removed and another is added.
+    pub const MAX_NAMES: usize = 2_000;
     /// The longest name kept, in characters.
     pub const MAX_NAME_CHARS: usize = 80;
 

@@ -5875,7 +5875,7 @@ name_required = "Dê um nome ao estilo."
 too_long = "Este texto está longo demais."
 holds_name = "Tire “{name}”: um estilo descreve técnica e não cita estúdio, franquia, marca nem artista."
 catalog_opening = "Não comece com “{opening}”: são as palavras de abertura de um estilo do catálogo. Descreva o visual com as suas palavras."
-holds_listed_name = "Tire “{name}”: os vídeos de referência citaram esse nome, e um estilo não nomeia ninguém. Se aqui for uma palavra comum, permita-a nesta seção."
+holds_listed_name = "Tire “{name}”: os vídeos de referência citaram esse nome, e um estilo não nomeia ninguém. Numa seção onde ele for uma palavra comum, você pode permiti-lo; na linha de renderização, nunca."
 
 [styles.reference]
 title = "Vídeos de referência"

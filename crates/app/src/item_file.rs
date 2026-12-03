@@ -32,8 +32,8 @@ use bardo_domain::{
     LearnedStyleDraft, LearnedStyleText, LibraryItem, LibraryKind, Look, PendingText,
     PictureOrigin, PictureProvenance, ProductDraft, ProductImage, ProductImageKind, ProductKind,
     ProductLogo, ProductOwnership, ProductPicture, ProjectId, Provider, ReferencePicture,
-    ReferencePictureId, StyleField, StyleNames, StyleSection, TemplateBody, TemplateKind,
-    WorldItemDraft, WorldKind,
+    ReferencePictureId, StyleField, StyleNames, StyleSection, SuggestedSettings, TemplateBody,
+    TemplateKind, WorldItemDraft, WorldKind,
 };
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
@@ -147,6 +147,9 @@ struct StyleV2 {
     /// whose analyses met none, or a file written before the list.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     names: Option<serde_json::Value>,
+    /// The settings its writing suggested, as it stores them (#385).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    suggested: Option<serde_json::Value>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -347,6 +350,7 @@ pub(crate) fn write(app: &Bardo, item: LibraryItem) -> Result<String, SharingErr
                         themes: section(StyleSection::Themes),
                     },
                     names: serde_json::from_str(&found.names.to_json()).ok(),
+                    suggested: serde_json::from_str(&found.suggested.to_json()).ok(),
                 }),
                 ..envelope("style")
             }
@@ -515,26 +519,43 @@ fn open_style(
             crate::LearnedStyleError::ProjectNotFound => SharingError::ProjectNotFound,
             _ => ItemFileError::Invalid.into(),
         })?;
-    if !names.is_empty() {
-        app.styles.save_style_names(created.id, &names)?;
-    }
-    let now = SystemTime::now();
-    for field in PendingText::fields() {
-        let held = match field {
-            StyleField::RenderLine => text.render_line(),
-            StyleField::Section(section) => text.section(section),
-            StyleField::Name => continue,
-        };
-        if !held.trim().is_empty() {
-            app.styles.set_pending_text(
-                created.id,
-                &PendingText {
-                    field,
-                    text: held.to_owned(),
-                    written_at: now,
-                },
-            )?;
+    let suggested = style
+        .suggested
+        .map(|suggested| SuggestedSettings::from_json(&suggested.to_string()))
+        .unwrap_or_default();
+    let arrived = (|| -> Result<(), bardo_domain::RepositoryError> {
+        if !names.is_empty() {
+            app.styles.save_style_names(created.id, &names)?;
         }
+        if !suggested.is_empty() {
+            app.styles.save_suggested(created.id, &suggested)?;
+        }
+        let now = SystemTime::now();
+        for field in PendingText::fields() {
+            let held = match field {
+                StyleField::RenderLine => text.render_line(),
+                StyleField::Section(section) => text.section(section),
+                StyleField::Name => continue,
+            };
+            if !held.trim().is_empty() {
+                app.styles.set_pending_text(
+                    created.id,
+                    &PendingText {
+                        field,
+                        text: held.to_owned(),
+                        written_at: now,
+                    },
+                )?;
+            }
+        }
+        Ok(())
+    })();
+    // A style whose text could not arrive is not left behind empty.
+    if let Err(error) = arrived {
+        if let Err(cleanup) = app.styles.delete_style(created.id) {
+            tracing::warn!(%cleanup, "could not remove a style whose file did not open");
+        }
+        return Err(error.into());
     }
     Ok(LibraryItem::Style(created.id))
 }
