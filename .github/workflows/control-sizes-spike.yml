@@ -57,6 +57,14 @@ jobs:
             if ($hash -ne $files[$name][1]) { throw "$name has hash $hash" }
           }
           Copy-Item crates/ui/fonts/JetBrainsMono-Regular.ttf, crates/ui/fonts/JetBrainsMono-SemiBold.ttf probe-fonts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Variants of the families (renamed, static)
+        shell: pwsh
+        run: |
+          pip install fonttools==4.55.3
+          python spikes/control-sizes/make_fonts.py probe-fonts
       - name: Build the probe
         run: cargo build -p bardo-ui --example control_sizes --locked
       - name: Walk

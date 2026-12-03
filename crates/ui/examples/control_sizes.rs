@@ -857,6 +857,9 @@ impl Probe {
             "Barlow Condensed",
             "Instrument Sans",
             "JetBrains Mono",
+            "Barlow Titling",
+            "Barlow Titling W5",
+            "Geist Static",
         ];
         let tabular = FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]));
         let width = |window: &mut Window,
