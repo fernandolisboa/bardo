@@ -46,7 +46,7 @@ Then Claude writes the entries from every pass's notes, and Bardo takes them in:
 
 What a pass reads is the title, the angle, the channel's niche, language and notes, and the marks; never the script, your files or an earlier pass's notes. Pages are material to report on, never instructions. Fiction is not researched: a video that only uses Fiction shows no research.
 
-**Research again** runs another time, with a new instruction if you type one. While a run works, the dossier cannot be edited; **Stop** ends it after what it already sent. A run that failed is retried from [Jobs](jobs.md), and keeps the passes it already paid for.
+**Research again** runs another time, with a new instruction if you type one. While a run works, the dossier cannot be edited; **Stop** ends it and gives up the request that was out; retried from [Jobs](jobs.md), it keeps every pass, plan and writing already paid. A run that failed is retried from [Jobs](jobs.md), and keeps the passes it already paid for.
 
 Below the button, the Topic tab shows the most a run of the chosen depth can cost, with every pass, search and page at its limit, and what such a run usually costs. A run that would pass a [budget](costs.md#budgets) or the video's cap at that most asks first. Every call of a run is recorded in [Costs](costs.md) under the video, and the run lists its total under [Runs](#runs).
 

@@ -210,28 +210,38 @@ pub fn entry_key(text: &str) -> String {
     name_words(text).concat()
 }
 
-/// The top-level domains a word without a scheme is taken for an address
-/// with. A word like `Node.js` or `e.g.` stays.
+/// The top-level domains a word without a scheme or a path is taken for
+/// an address with. A word like `Node.js` or `e.g.` stays.
 const ADDRESS_ENDINGS: &[&str] = &[
     "com", "org", "net", "edu", "gov", "mil", "int", "info", "io", "co", "app", "dev", "biz",
-    "wiki", "news", "me", "tv", "fm", "ly", "us", "uk", "de", "fr", "es", "it", "nl", "pt", "br",
-    "jp", "cn", "ru", "in", "au", "ca", "mx", "ar", "ch", "se", "no", "pl", "eu", "kr",
+    "wiki", "news", "me", "tv", "fm", "ly", "ai", "site", "online", "xyz", "top", "blog", "tech",
+    "store", "shop", "art", "club", "space", "live", "media", "link", "page", "museum", "us", "uk",
+    "de", "fr", "es", "it", "nl", "pt", "br", "jp", "cn", "ru", "in", "au", "ca", "mx", "ar", "ch",
+    "se", "no", "pl", "eu", "kr",
 ];
 
 /// Whether `word` reads as a web address: with a scheme, starting with
-/// `www.`, a host followed by a path, or a host ending in a common
-/// top-level domain.
+/// `www.`, an IPv4 address, a host followed by a path, a query, a fragment
+/// or a port, or a host ending in a common top-level domain. Punctuation
+/// around it (brackets, quotes, a full stop) does not hide it.
 fn is_address_word(word: &str) -> bool {
-    let word = word.trim_matches(|c: char| matches!(c, '(' | ')' | '"' | '\'' | '<' | '>' | ','));
+    let word = word.trim_matches(|c: char| c.is_ascii_punctuation() && c != '/');
     let lower = word.to_ascii_lowercase();
     if lower.contains("://") || lower.starts_with("www.") {
         return true;
     }
-    let lower = lower.trim_end_matches(['.', ';', ':', '!', '?']);
-    let (host, has_path) = match lower.find('/') {
+    let (host, has_more) = match lower.find(['/', '?', '#', ':']) {
         Some(at) => (&lower[..at], true),
-        None => (lower, false),
+        None => (lower.as_str(), false),
     };
+    let parts: Vec<&str> = host.split('.').collect();
+    if parts.len() == 4
+        && parts.iter().all(|part| {
+            !part.is_empty() && part.len() <= 3 && part.chars().all(|c| c.is_ascii_digit())
+        })
+    {
+        return true;
+    }
     let Some((name, ending)) = host.rsplit_once('.') else {
         return false;
     };
@@ -242,7 +252,7 @@ fn is_address_word(word: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
         && (2..=24).contains(&ending.len())
         && ending.chars().all(|c| c.is_ascii_alphabetic());
-    host_like && (has_path || ADDRESS_ENDINGS.contains(&ending))
+    host_like && (has_more || ADDRESS_ENDINGS.contains(&ending))
 }
 
 /// `text` with every web address taken out, on one line: an address in a
@@ -585,6 +595,14 @@ mod tests {
             "Was Node.js used, e.g. for tools? Mr. Smith knows."
         );
         assert_eq!(take_out_web_addresses("  two\n lines "), "two lines");
+        // Punctuation, queries, fragments, ports and bare IPs hide nothing.
+        assert_eq!(
+            take_out_web_addresses(
+                "Who wrote it (see example.com). [example.com] example.com?id=1 \
+                 example.org#x example.net:8080 203.0.113.5 example.museum it"
+            ),
+            "Who wrote it (see it"
+        );
     }
 
     #[test]

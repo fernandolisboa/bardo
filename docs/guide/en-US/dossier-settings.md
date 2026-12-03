@@ -23,4 +23,4 @@ The channels whose [Dossier research depth](channels.md#defaults) is not **As in
 <a id="sent"></a>
 ## What a research sends
 
-What each run sends to Anthropic's Claude, with the app's Claude key, and what it never sends, as the [privacy policy](privacy.md#shared) says.
+What each run sends to Anthropic's Claude, with the Claude key (the project's own, when it has one), and what it never sends, as the [privacy policy](privacy.md#shared) says.

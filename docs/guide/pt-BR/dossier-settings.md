@@ -23,4 +23,4 @@ Os canais cuja [Profundidade da pesquisa do dossiê](channels.md#defaults) não 
 <a id="sent"></a>
 ## O que uma pesquisa envia
 
-O que cada execução envia ao Claude, da Anthropic, com a chave do Claude do app, e o que ela nunca envia, como diz a [política de privacidade](privacy.md#shared).
+O que cada execução envia ao Claude, da Anthropic, com a chave do Claude (a do próprio projeto, quando ele tem uma), e o que ela nunca envia, como diz a [política de privacidade](privacy.md#shared).

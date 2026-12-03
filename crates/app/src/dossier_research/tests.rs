@@ -128,6 +128,8 @@ fn a_full_run_researches_in_passes_plans_questions_and_writes_entries_that_wait(
             "Two million people watched.",
             &["https://else.example/x"],
         ),
+        // A kind Bardo does not know.
+        entry("fact", "creature", "", "A creature watched.", &[WIKI]),
         // Fiction is not a mark this run may write.
         entry("fiction", "person", "Captain Vega", "Invented.", &[]),
         entry(
@@ -227,7 +229,7 @@ fn a_full_run_researches_in_passes_plans_questions_and_writes_entries_that_wait(
         (ResearchDepth::Full, 3, false)
     );
     let taken = run.taken.unwrap();
-    assert_eq!((taken.added, taken.known, taken.dropped), (3, 0, 2));
+    assert_eq!((taken.added, taken.known, taken.dropped), (3, 0, 3));
     assert!(run.cost.is_some_and(|cost| cost > Money::ZERO));
     let owner = app.profile().id;
     assert_eq!(

@@ -31,9 +31,10 @@ use bardo_domain::{
     ApiKey, ChannelRepository, CostPurpose, Dossier, DossierRepository, EntryKind,
     FOCUS_INSTRUCTION_MAX, Focus, Job, JobFailure, JobFailureKind, JobId, JobKind, Mark, Metered,
     Money, PLANNED_QUESTIONS, PLANNED_TERMS, PageRead, ProfileId, Progress, Provider,
-    ProviderFailure, RepositoryError, ResearchDepth, ResearchLimits, ResearchRequest, SecretStore,
-    Stop, TakenIn, TextEffort, TextFormat, TextGenerator, TextRequest, ThemeRepository, UiLanguage,
-    VideoProject, VideoProjectId, WebResearcher, WrittenEntry, next_focus,
+    ProviderFailure, QUESTION_MAX, RepositoryError, ResearchDepth, ResearchLimits, ResearchRequest,
+    SecretStore, Stop, TakenIn, TextEffort, TextFormat, TextGenerator, TextRequest,
+    ThemeRepository, UiLanguage, VideoProject, VideoProjectId, WebResearcher, WrittenEntry,
+    next_focus,
 };
 use serde::{Deserialize, Serialize};
 
@@ -67,6 +68,8 @@ pub struct DossierRun {
     pub instruction: Option<String>,
     /// Passes made so far.
     pub passes: usize,
+    /// Its plan is kept.
+    pub planned: bool,
     /// The run had no focus left before its last pass.
     pub ended_early: bool,
     /// The run wrote its entries and is taking them in or done.
@@ -79,9 +82,16 @@ pub struct DossierRun {
 }
 
 impl DossierRun {
-    /// Whether it is reading the web: before its last pass.
+    /// Whether it is planning its questions, after its first pass.
+    pub fn is_planning(&self) -> bool {
+        self.job.state().is_active() && self.passes > 0 && !self.planned && !self.written
+    }
+
+    /// Whether it is reading the web: before its last pass, and not
+    /// planning.
     pub fn is_researching(&self) -> bool {
         self.job.state().is_active()
+            && !self.is_planning()
             && !self.written
             && !self.ended_early
             && self.passes < self.depth.passes()
@@ -350,10 +360,10 @@ fn read_plan(answer: &str) -> Result<Plan, JobFailure> {
     ))
 }
 
-/// The entries in a writing call's answer. One whose mark or kind is not
-/// one Bardo knows is left out; what its sources are worth is decided
-/// when the dossier takes it in.
-fn read_entries(answer: &str) -> Result<Vec<WrittenEntry>, JobFailure> {
+/// The entries in a writing call's answer, and how many were left out
+/// because their mark or kind is not one Bardo knows; what the sources of
+/// the others are worth is decided when the dossier takes them in.
+fn read_entries(answer: &str) -> Result<(Vec<WrittenEntry>, usize), JobFailure> {
     let answer: WritingAnswer = serde_json::from_str(answer).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
@@ -364,10 +374,14 @@ fn read_entries(answer: &str) -> Result<Vec<WrittenEntry>, JobFailure> {
         let text = text.trim().to_owned();
         (!text.is_empty()).then_some(text)
     };
-    Ok(answer
+    let read: Vec<EntryAnswer> = answer
         .entries
         .into_iter()
         .take(WRITTEN_ENTRIES_MAX)
+        .collect();
+    let all = read.len();
+    let entries: Vec<WrittenEntry> = read
+        .into_iter()
         .filter_map(|entry| {
             Some(WrittenEntry {
                 mark: entry.mark.parse().ok()?,
@@ -378,7 +392,9 @@ fn read_entries(answer: &str) -> Result<Vec<WrittenEntry>, JobFailure> {
                 sources: entry.sources,
             })
         })
-        .collect())
+        .collect();
+    let unknown = all - entries.len();
+    Ok((entries, unknown))
 }
 
 /// What a run reads about its video: the theme's title and angle and the
@@ -623,6 +639,9 @@ impl JobHandler for DossierResearchHandler {
             Progress::of(done.min(steps), steps)
         };
 
+        // A pass kept before its question was marked done (Bardo closed
+        // between the two) marks it now.
+        self.mark_taken_questions(project, &saved)?;
         loop {
             if cx.should_stop() {
                 return Ok(());
@@ -672,17 +691,14 @@ impl JobHandler for DossierResearchHandler {
                 .map_err(unexpected)?;
             // A question a pass took is marked done. The job is the only
             // one changing the dossier while it runs.
-            if let Focus::Question(question) = &focus {
-                let mut dossier = self.dossier(project)?;
-                if dossier.mark_question_done(question) {
-                    self.dossiers.save_dossier(&dossier).map_err(unexpected)?;
-                }
+            if matches!(focus, Focus::Question(_)) {
+                self.mark_taken_questions(project, &saved)?;
             }
         }
         if cx.should_stop() {
             return Ok(());
         }
-        let entries = match &saved.written {
+        let (entries, unknown) = match &saved.written {
             Some(answer) => read_entries(answer)?,
             None => {
                 let dossier = self.dossier(project)?;
@@ -705,7 +721,8 @@ impl JobHandler for DossierResearchHandler {
         // holds, so an attempt that saved and stopped before the queue
         // knew can run again.
         let mut dossier = self.dossier(project)?;
-        let taken = dossier.take_written(entries, &pages, now);
+        let mut taken = dossier.take_written(entries, &pages, now);
+        taken.dropped += unknown;
         self.dossiers.save_dossier(&dossier).map_err(unexpected)?;
         tracing::info!(
             added = taken.added,
@@ -729,6 +746,31 @@ impl JobHandler for DossierResearchHandler {
 }
 
 impl DossierResearchHandler {
+    /// Marks done every question a kept pass looked up.
+    fn mark_taken_questions(
+        &self,
+        project: VideoProjectId,
+        saved: &Checkpoint,
+    ) -> Result<(), JobFailure> {
+        let questions: Vec<&str> = saved
+            .passes
+            .iter()
+            .filter_map(|pass| pass.question.as_deref())
+            .collect();
+        if questions.is_empty() {
+            return Ok(());
+        }
+        let mut dossier = self.dossier(project)?;
+        let mut changed = false;
+        for question in questions {
+            changed |= dossier.mark_question_done(question);
+        }
+        if changed {
+            self.dossiers.save_dossier(&dossier).map_err(unexpected)?;
+        }
+        Ok(())
+    }
+
     fn video(&self, id: VideoProjectId) -> Result<VideoProject, JobFailure> {
         self.themes
             .project(id)
@@ -881,7 +923,7 @@ impl DossierResearchHandler {
         project: VideoProjectId,
         job: JobId,
         stop: &Stop,
-    ) -> Result<(String, Vec<WrittenEntry>), JobFailure> {
+    ) -> Result<(String, (Vec<WrittenEntry>, usize)), JobFailure> {
         let request = writing_request(topic, passes);
         let answer = self.ask(&request, CostPurpose::DossierWriting, project, job, stop)?;
         let entries = read_entries(&answer)?;
@@ -972,6 +1014,7 @@ impl Bardo {
                     depth: payload.depth(),
                     instruction: payload.instruction.clone(),
                     passes: saved.passes.len(),
+                    planned: saved.planned.is_some(),
                     ended_early: saved.ended,
                     written: saved.written.is_some(),
                     taken: saved.taken.map(|taken| TakenIn {
@@ -1000,10 +1043,21 @@ impl Bardo {
         write: bool,
         at_most: bool,
     ) -> Vec<PlannedCall> {
-        let longest_focus = Focus::Question("q".repeat(FOCUS_INSTRUCTION_MAX));
-        let sample = pass_request(topic, &longest_focus, None);
-        let sent = text_tokens(sample.instructions.chars().count() + sample.prompt.chars().count());
-        let pass_ceiling = self.researcher.ceiling(&sample.limits, sent);
+        // The longest a pass's request can be: its focus at the longest an
+        // instruction or a question is, in the longer of their wrappers.
+        let longest = "q".repeat(FOCUS_INSTRUCTION_MAX.max(QUESTION_MAX));
+        let samples = [
+            pass_request(topic, &Focus::Question(longest.clone()), None),
+            pass_request(topic, &Focus::Instruction, Some(&longest)),
+        ];
+        let sent = samples
+            .iter()
+            .map(|sample| {
+                text_tokens(sample.instructions.chars().count() + sample.prompt.chars().count())
+            })
+            .max()
+            .unwrap_or_default();
+        let pass_ceiling = self.researcher.ceiling(&ResearchLimits::PRODUCT, sent);
         // The most a pass can write is what the notes of one can hold.
         let notes = pass_ceiling.output_tokens + PAGES_LIST_TOKENS;
         let topic_tokens = text_tokens(topic.text().chars().count() + 200);

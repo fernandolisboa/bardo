@@ -43,17 +43,30 @@ use crate::spend::{budget_question, estimate_note};
 /// How often the panel looks at its research run while one is shown.
 const POLL_EVERY: Duration = Duration::from_millis(250);
 
-/// What the panel last saw of the dossier's runs: the last run, its
-/// state and progress, and whether one is still stopping.
-type Seen = (Option<(JobId, JobState, u16)>, bool);
+/// What the panel last saw of the dossier's runs: each run's state and
+/// progress, whether one is at work and whether one is still stopping. A
+/// run retried from Jobs is an older one, so every run counts.
+type Seen = (Vec<(JobId, JobState, u16)>, bool, bool);
 
 fn seen(view: &DossierView) -> Seen {
     (
         view.runs
-            .last()
-            .map(|run| (run.job.id(), run.job.state(), run.job.progress().permille())),
+            .iter()
+            .map(|run| (run.job.id(), run.job.state(), run.job.progress().permille()))
+            .collect(),
+        view.busy,
         view.stopping,
     )
+}
+
+/// The run the Topic tab follows: the one at work (a run retried from
+/// Jobs may be an older one), else the newest.
+fn current(view: &DossierView) -> Option<&DossierRun> {
+    view.runs
+        .iter()
+        .rev()
+        .find(|run| run.job.state().is_active())
+        .or_else(|| view.runs.last())
 }
 
 /// Whether a dossier with these marks is researched: fiction is not.
@@ -207,7 +220,7 @@ impl DossierPanel {
             new_question,
             editing_question: None,
             question_edit,
-            seen: (None, false),
+            seen: (Vec::new(), false, false),
             revision: 0,
             _poll: poll,
             _subscriptions: subscriptions,
@@ -345,7 +358,7 @@ impl DossierPanel {
 
     /// Stops the run at work; what it already sent is finished first.
     fn stop(&mut self, cx: &mut Context<Self>) {
-        let Some(run) = self.view.as_ref().and_then(|view| view.runs.last()) else {
+        let Some(run) = self.view.as_ref().and_then(current) else {
             return;
         };
         if self.bardo.read(cx).cancel_job(run.job.id()).is_err() {
@@ -949,10 +962,7 @@ impl DossierPanel {
                 }),
             )
         });
-        let active = view
-            .runs
-            .last()
-            .is_some_and(|run| run.job.state().is_active());
+        let active = current(view).is_some_and(|run| run.job.state().is_active());
         let buttons = h_flex()
             .flex_wrap()
             .gap_2()
@@ -1030,7 +1040,7 @@ impl DossierPanel {
     fn render_run_status(&self, view: &DossierView, cx: &App) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        let run = view.runs.last()?;
+        let run = current(view)?;
         let working = |text: SharedString| {
             h_flex()
                 .gap_2()
@@ -1049,6 +1059,9 @@ impl DossierPanel {
         }
         Some(match run.job.state() {
             JobState::Queued => working(tr(bardo, Text::DossierResearchWaiting)),
+            JobState::Running if run.is_planning() => {
+                working(tr(bardo, Text::DossierResearchPlanning))
+            }
             JobState::Running if run.is_researching() => {
                 working(SharedString::from(bardo.text_with(
                     Text::DossierResearchPass,
