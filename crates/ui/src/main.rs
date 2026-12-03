@@ -12,6 +12,7 @@ mod backup;
 mod brand;
 mod channels;
 mod costs;
+mod dossier;
 mod editor;
 mod guide;
 mod guide_screen;

@@ -127,6 +127,7 @@ impl TemplateKind {
                 TemplateVariable::TargetLength,
                 TemplateVariable::StyleScript,
                 TemplateVariable::StyleNarration,
+                TemplateVariable::Dossier,
             ],
             TemplateKind::ImagePrompt => &[
                 TemplateVariable::ChannelName,
@@ -143,6 +144,7 @@ impl TemplateKind {
                 TemplateVariable::FixedPlaces,
                 TemplateVariable::FixedObjects,
                 TemplateVariable::StylePacing,
+                TemplateVariable::Dossier,
             ],
             TemplateKind::MusicPrompt => &[
                 TemplateVariable::ChannelName,
@@ -446,10 +448,15 @@ pub enum TemplateVariable {
     StylePacing,
     /// The Music section of the video's style in use (#383).
     StyleMusic,
+    /// The confirmed entries of the video's dossier (#435), grouped by
+    /// mark under fixed lines that say how to use them; for the scene plan,
+    /// with the rule on real people first. Added after the prompt under a
+    /// heading when the template does not place it.
+    Dossier,
 }
 
 impl TemplateVariable {
-    pub const ALL: [TemplateVariable; 56] = [
+    pub const ALL: [TemplateVariable; 57] = [
         TemplateVariable::ChannelName,
         TemplateVariable::ChannelNiche,
         TemplateVariable::ChannelThemes,
@@ -506,6 +513,7 @@ impl TemplateVariable {
         TemplateVariable::StyleNarration,
         TemplateVariable::StylePacing,
         TemplateVariable::StyleMusic,
+        TemplateVariable::Dossier,
     ];
 
     /// The name written between the braces.
@@ -567,14 +575,16 @@ impl TemplateVariable {
             TemplateVariable::StyleNarration => "style_narration",
             TemplateVariable::StylePacing => "style_pacing",
             TemplateVariable::StyleMusic => "style_music",
+            TemplateVariable::Dossier => "dossier",
         }
     }
 
     /// Whether Bardo adds its value after the prompt, under a heading,
     /// when a template does not place it: what a video picked of the
-    /// world (#337, #338) and the sections of its style in use (#383). A
-    /// default template places none of them, so a request stays as it was
-    /// while nothing is picked and no section is on.
+    /// world (#337, #338), the sections of its style in use (#383) and its
+    /// dossier (#435). A default template places none of them, so a
+    /// request stays as it was while nothing is picked, no section is on
+    /// and no entry is confirmed.
     pub fn is_added_when_unplaced(self) -> bool {
         matches!(
             self,
@@ -585,6 +595,7 @@ impl TemplateVariable {
                 | TemplateVariable::StyleNarration
                 | TemplateVariable::StylePacing
                 | TemplateVariable::StyleMusic
+                | TemplateVariable::Dossier
         )
     }
 

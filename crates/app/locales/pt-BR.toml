@@ -412,6 +412,7 @@ off_script = "A gravação não segue o roteiro de perto o bastante. Grave de no
 vision_models = "Os modelos de rosto, profundidade e máscara estão faltando, danificados ou não rodaram. Reinstale o Bardo para recolocá-los e tente de novo."
 out_of_date = "A narração foi feita de novo depois que estas cenas foram planejadas, então nada mais foi feito para elas. Na etapa Cenas, ajuste as cenas à narração ou planeje de novo (numa versão, posicione as cenas), e comece de novo."
 portrait_missing = "O retrato de uma pessoa ou a imagem de um objeto da cena está faltando ou não pôde ser enviado, e uma cena não é desenhada sem ele. Desenhe-o de novo em Pessoas nesta cena ou Objetos nesta cena, ou escolha ali desenhar sem ele, e depois desenhe a cena."
+real_person = "O prompt nomeia uma pessoa real do dossiê do vídeo, por isso não foi enviado. Tire o nome do prompt e mostre a pessoa pelo papel, pela época e pelo cenário, e tente de novo."
 
 [job.error]
 not_updated = "Não foi possível atualizar a tarefa. Tente de novo."
@@ -1310,6 +1311,7 @@ style_script = "A seção Roteiro do estilo em uso no vídeo, ou uma linha dizen
 style_narration = "A seção Narração do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 style_pacing = "A seção Ritmo do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 style_music = "A seção Música do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
+dossier = "As entradas confirmadas do dossiê do vídeo, agrupadas em fatos, mitos e lendas, e ficção, cada grupo sob uma linha que diz como usá-lo; nos modelos de prompts de imagem, depois de uma regra para mostrar pessoas reais pelo papel quando o dossiê tem alguma. Uma linha dizendo que não há nenhuma quando o vídeo não tem entrada confirmada. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
 channel_name = "O nome do canal."
 channel_niche = "O nicho do canal."
 channel_themes = "Os temas recorrentes do canal."
@@ -2121,6 +2123,10 @@ brief_incomplete = "Falta alguma coisa"
 brief_claim = "1 afirmação"
 brief_claims = "{n} afirmações"
 script_brief_changed = "O briefing mudou"
+dossier_optional = "Opcional"
+dossier_waiting = "{n} aguardando"
+dossier_entry = "1 entrada"
+dossier_entries = "{n} entradas"
 
 [scenes.filter]
 all = "Todas"
@@ -2230,6 +2236,7 @@ edit = "Edição"
 render = "Render"
 publish = "Publicação"
 brief = "Briefing"
+dossier = "Dossiê"
 
 [stage.after]
 script = "Depois do roteiro"
@@ -2241,6 +2248,7 @@ edit = "Depois da edição"
 render = "Depois do render"
 publish = "Depois da publicação"
 brief = "Depois de confirmar o briefing"
+dossier = "Depois do dossiê"
 
 [appearance.layout]
 title = "Layout"
@@ -4865,6 +4873,33 @@ three_reasons = "A promessa de três motivos · o primeiro · o segundo · o ter
 myth_fact = "Uma crença comum · o fato que corrige · o produto como a escolha que vem daí · o que fazer em seguida"
 offer = "A oferta em si · o que é o produto e para quem · o motivo mais forte para aceitar · o que fazer em seguida"
 
+[tour.dossier]
+name = "Tour do Dossiê"
+
+[tour.dossier.start]
+title = "Começar o dossiê"
+body = "O dossiê é opcional. Marque o que o vídeo conta, fatos reais, mitos e lendas, ficção ou uma mistura, e comece."
+
+[tour.dossier.tabs]
+title = "Tema e Entradas"
+body = "Tema mostra o título, o ângulo e as marcas do vídeo. Entradas guarda o que se sabe, agrupado por marca."
+
+[tour.dossier.marks]
+title = "Marcas"
+body = "Cada entrada é um fato, um mito ou ficção, e o roteiro a conta desse jeito. Fatos e ficção juntos tornam o vídeo dramatizado."
+
+[tour.dossier.add]
+title = "Adicionar uma entrada"
+body = "Digite um acontecimento, uma pessoa, um lugar, uma obra, uma coisa ou um ponto. Uma entrada digitada por você já fica confirmada."
+
+[tour.dossier.entries]
+title = "As entradas"
+body = "Só as entradas confirmadas chegam ao roteiro e ao plano de cenas. Confirme, rejeite, edite ou exclua cada uma. Uma pessoa real nunca é nomeada num prompt que desenha ou anima."
+
+[tour.dossier.confirm-all]
+title = "Confirmar todas as que aguardam"
+body = "Confirma de uma vez todas as entradas que aguardam, mas fatos e mitos com números continuam aguardando, para você conferir com a fonte."
+
 [tour.brief]
 name = "Tour do Briefing"
 
@@ -5304,6 +5339,7 @@ export_again = "exportar de novo"
 export_rest = "exportar os arquivos que faltam"
 resume_export = "retomar a exportação"
 post = "enviar o vídeo ou vincular a publicação"
+review_dossier = "revisar as entradas do dossiê que aguardam ({n})"
 
 [library]
 hint = "Narradores, produtos e modelos que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
@@ -6155,3 +6191,124 @@ full = "Esta conversa tem 10 perguntas."
 new_question = "Nova pergunta"
 kept = "Perguntas e respostas ficam neste computador: as últimas 50 conversas."
 clear = "Limpar minhas perguntas"
+
+[dossier]
+info = "O que o Bardo sabe sobre o tema deste vídeo antes do roteiro."
+hint = "Opcional. O que se sabe sobre o tema: fatos reais, mitos e lendas, e ficção, cada um confirmado por você antes que um roteiro ou um plano de cenas o leia. Um vídeo sem dossiê segue a partir do Roteiro como antes."
+start_title = "Começar o dossiê"
+start_hint = "Marque o que este vídeo conta. Você adiciona entradas depois de começar, e nada chega a um prompt antes de você confirmar."
+start = "Começar o dossiê"
+started = "Dossiê começado. Adicione o que você sabe em Entradas."
+dramatized = "Fatos e ficção juntos: este vídeo é dramatizado."
+tab_topic = "Tema"
+tab_entries = "Entradas"
+tab_entries_waiting = "Entradas ({n} aguardando)"
+topic_title = "Tema"
+topic_name = "Título"
+topic_angle = "Ângulo"
+topic_no_angle = "Sem ângulo"
+topic_theme_note = "Do tema do vídeo: altere-o onde o tema está."
+topic_loose_note = "A ideia digitada para este vídeo avulso."
+marks_title = "Marcas"
+marks_hint = "O que as entradas deste vídeo podem ser, em qualquer combinação. Uma marca que entradas usam fica ligada até elas serem rejeitadas, excluídas ou receberem outra marca."
+entries_title = "Entradas ({n})"
+entries_none = "Nenhuma entrada ainda. Adicione o que você sabe sobre o tema: cada entrada que você digita já fica confirmada."
+entries_filtered = "Nenhuma entrada corresponde a esses filtros."
+add = "Adicionar uma entrada"
+edit_title = "Editar a entrada"
+add_title = "Nova entrada"
+save = "Salvar e confirmar"
+cancel = "Cancelar"
+added = "Entrada adicionada e confirmada."
+added_mark_on = "Entrada adicionada e confirmada; a marca dela agora está ligada neste vídeo."
+saved = "Entrada salva e confirmada."
+confirmed_notice = "Entrada confirmada."
+rejected_notice = "Entrada rejeitada. Ela continua na lista, para que uma pesquisa futura não a traga de volta."
+deleted_notice = "Entrada excluída."
+confirm = "Confirmar"
+reject = "Rejeitar"
+edit = "Editar"
+delete = "Excluir"
+delete_ask = "Excluir esta entrada de vez? Uma pesquisa futura pode trazê-la de volta; rejeitar a mantém fora."
+delete_yes = "Excluir"
+delete_no = "Manter"
+confirm_all = "Confirmar todas as que aguardam"
+confirm_all_ask = "Confirmar todas as entradas que aguardam ({n})? Fatos e mitos que têm um número continuam aguardando, para você conferir com a fonte um por um."
+confirm_all_yes = "Confirmar"
+confirm_all_no = "Agora não"
+confirm_all_done = "Confirmadas: {confirmed}. Ainda aguardam sua conferência dos números: {skipped}."
+confirm_all_done_all = "Confirmadas: {confirmed}."
+confirm_all_info = "Confirma de uma vez todas as entradas que aguardam, menos os fatos e mitos que têm um número, que aguardam você conferi-los com a fonte."
+check_numbers = "Confira os números com a fonte"
+sources = "Fontes"
+no_source = "Sem fonte"
+typed = "Digitada por você"
+by_model = "Escrita por um modelo"
+real_person = "Pessoa real: nunca nomeada em um prompt que desenha ou anima"
+filter_waiting = "Só as que aguardam"
+filter_all_marks = "Todas as marcas"
+filter_all_kinds = "Todos os tipos"
+prompt_real_person = "Nomeia {name}, uma pessoa real do dossiê do vídeo: não é enviado enquanto o nome estiver ali. Mostre a pessoa pelo papel, pela época e pelo cenário."
+
+[dossier.error]
+not_loaded = "Não foi possível carregar o dossiê."
+not_offered = "Um anúncio não tem dossiê: a pesquisa e a ficha do produto fazem esse trabalho."
+none = "Este vídeo ainda não tem dossiê."
+already_started = "Este vídeo já tem um dossiê."
+no_marks = "Marque pelo menos um: Fatos reais, Mitos e lendas ou Ficção."
+full = "O dossiê tem 200 entradas, sem contar as rejeitadas. Exclua ou rejeite algumas antes."
+entry_not_found = "Essa entrada não existe mais; a lista mostra o dossiê como está agora."
+not_saved = "Não foi possível salvar o dossiê. Tente de novo."
+
+[dossier.field]
+mark = "Marca"
+kind = "Tipo"
+name = "Nome"
+name_hint = "Obrigatório para uma pessoa. Uma pessoa marcada como fato ou mito é uma pessoa real: nunca é nomeada em um prompt que desenha ou anima."
+when = "Quando"
+when_hint = "Uma data, um ano ou uma época, como você diria."
+text = "O que diz"
+text_hint = "Até 400 caracteres."
+address = "Endereço da fonte"
+address_hint = "A página de onde veio, se houver: um endereço http ou https."
+
+[dossier.group]
+fact = "Fatos ({n})"
+myth = "Mitos e lendas ({n})"
+fiction = "Ficção ({n})"
+
+[dossier.mark]
+fact = "Fatos reais"
+myth = "Mitos e lendas"
+fiction = "Ficção"
+
+[dossier.mark_hint]
+fact = "Coisas verdadeiras, cada uma com a página que diz isso."
+myth = "Lendas, boatos e afirmações disputadas, contadas como tal."
+fiction = "Inventado para este vídeo: personagens, lugares, acontecimentos."
+
+[dossier.mark_in_use]
+fact = "Algumas entradas são fatos: rejeite-as ou exclua-as, ou dê a elas outra marca, antes de desligar Fatos reais."
+myth = "Algumas entradas são mitos: rejeite-as ou exclua-as, ou dê a elas outra marca, antes de desligar Mitos e lendas."
+fiction = "Algumas entradas são ficção: rejeite-as ou exclua-as, ou dê a elas outra marca, antes de desligar Ficção."
+
+[dossier.kind]
+event = "Acontecimento"
+person = "Pessoa"
+place = "Lugar"
+work = "Obra"
+thing = "Coisa"
+point = "Ponto"
+
+[dossier.state]
+confirmed = "Confirmada"
+suggested = "Aguardando"
+rejected = "Rejeitada"
+
+[dossier.field_error]
+text_required = "Escreva o que a entrada diz."
+text_too_long = "No máximo 400 caracteres."
+name_required = "Uma pessoa precisa de um nome."
+name_too_long = "No máximo 80 caracteres."
+when_too_long = "No máximo 60 caracteres."
+address_invalid = "Use um endereço http ou https."

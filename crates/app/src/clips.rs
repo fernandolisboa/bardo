@@ -415,6 +415,8 @@ fn plan_failure(provider: Provider, error: &crate::PlanError) -> JobFailure {
 /// Runs clip jobs.
 pub(crate) struct ClipHandler {
     pub(crate) owner: ProfileId,
+    /// The video's dossier, whose real people no prompt may name (#435).
+    pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
     pub(crate) plans: Arc<dyn ScenePlanRepository>,
     /// Says whether the plan is still on the project's narration.
     pub(crate) narrations: Arc<dyn NarrationRepository>,
@@ -670,6 +672,9 @@ pub(crate) trait ClipRequests {
 
     fn project(&self) -> VideoProjectId;
 
+    /// The video's dossier, whose real people no prompt may name (#435).
+    fn dossiers(&self) -> &dyn bardo_domain::DossierRepository;
+
     fn costs(&self) -> &CostBook;
 
     /// What the clip of `order` is paid for.
@@ -792,6 +797,35 @@ pub(crate) trait ClipRequests {
         request: Ask<'_>,
         cx: &mut JobContext,
     ) -> Result<Step, JobFailure> {
+        // A prompt that names a real person of the dossier is not sent
+        // (#435): the request fails where it belongs, and nothing is noted
+        // as sent, so the user's retry once the name is gone sends it.
+        // A request already sent and waiting on a lost answer is looked
+        // for, not refused: the clip may be started and charged already.
+        let already_sent = self
+            .run_of(order.scene)
+            .is_some_and(|run| run.sent_at.is_some());
+        let prompt = match request {
+            Ask::Clip(request) => request.prompt.as_str(),
+            Ask::Edit(request) => request.instruction.as_str(),
+        };
+        let refused = if already_sent {
+            Ok(())
+        } else {
+            crate::dossiers::refuse_real_person(
+                self.dossiers(),
+                self.project(),
+                prompt,
+                &self.label(order),
+            )
+        };
+        if let Err(failure) = refused {
+            if failure.kind != JobFailureKind::RealPerson {
+                return Err(failure);
+            }
+            self.show_failed(order, &failure)?;
+            return Ok(Step::Failed(failure));
+        }
         let number = self
             .run_of(order.scene)
             .expect("staging adds the request's run")
@@ -1145,6 +1179,10 @@ impl ClipRequests for ClipJob<'_> {
 
     fn project(&self) -> VideoProjectId {
         self.project
+    }
+
+    fn dossiers(&self) -> &dyn bardo_domain::DossierRepository {
+        self.handler.dossiers.as_ref()
     }
 
     fn costs(&self) -> &CostBook {

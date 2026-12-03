@@ -91,6 +91,20 @@ pub enum Control {
     ProjectMode,
     /// Projects: the button that opens the video's settings popup (#366).
     ProjectSettingsEdit,
+    /// Dossier: starting it, with the marks the video uses.
+    DossierStart,
+    /// Dossier: the Topic and Entries tabs.
+    DossierTabs,
+    /// Dossier: the marks the video uses (real facts, myths and legends,
+    /// fiction).
+    DossierMarks,
+    /// Dossier: the entries, grouped by mark, each confirmed, rejected,
+    /// edited or deleted.
+    DossierEntries,
+    /// Dossier: adding an entry by hand.
+    DossierAdd,
+    /// Dossier: confirming every waiting entry but those with numbers.
+    DossierConfirmAll,
     /// Brief: the product and the angle the ad project was approved from.
     BriefAngle,
     /// Brief: the claims the video uses, each switchable off.
@@ -783,6 +797,39 @@ pub const PROJECTS: Tour = {
             on(AT, "loose", control(Control::LooseNew))
                 .missing(HEADER)
                 .learn(PAGE, "loose-videos"),
+        ],
+    }
+};
+
+/// Dossier: starting it, the tabs, the marks, adding an entry, the
+/// entries and confirming the waiting ones.
+pub const DOSSIER: Tour = {
+    const AT: Stage = Stage::Dossier;
+    const PAGE: &str = "dossier";
+    const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::Dossier,
+        version: 1,
+        place: Some(TourPlace::Stage(AT)),
+        steps: &[
+            at_stage(AT, "start", control(Control::DossierStart))
+                .missing(PAGE_PART)
+                .learn(PAGE, "start"),
+            at_stage(AT, "tabs", control(Control::DossierTabs))
+                .missing(PAGE_PART)
+                .learn(PAGE, "topic"),
+            at_stage(AT, "marks", control(Control::DossierMarks))
+                .missing(PAGE_PART)
+                .learn(PAGE, "marks"),
+            at_stage(AT, "add", control(Control::DossierAdd))
+                .missing(PAGE_PART)
+                .learn(PAGE, "entries"),
+            at_stage(AT, "entries", control(Control::DossierEntries))
+                .missing(PAGE_PART)
+                .learn(PAGE, "entries"),
+            at_stage(AT, "confirm-all", control(Control::DossierConfirmAll))
+                .missing(PAGE_PART)
+                .learn(PAGE, "review"),
         ],
     }
 };
@@ -1803,7 +1850,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 38] = [
+    pub const ALL: [&'static Tour; 39] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -1811,6 +1858,7 @@ impl Tour {
         &THEMES,
         &PERFORMANCE,
         &PROJECTS,
+        &DOSSIER,
         &BRIEF,
         &SCRIPT,
         &NARRATION,
@@ -1853,6 +1901,7 @@ impl Tour {
             TourId::Themes => &THEMES,
             TourId::Performance => &PERFORMANCE,
             TourId::Projects => &PROJECTS,
+            TourId::Dossier => &DOSSIER,
             TourId::Brief => &BRIEF,
             TourId::Script => &SCRIPT,
             TourId::Narration => &NARRATION,
@@ -2941,6 +2990,7 @@ mod tests {
             assert_eq!(Tour::of_screen(screen).map(|t| t.id), Some(tour));
         }
         let stages = [
+            (Stage::Dossier, TourId::Dossier),
             (Stage::Brief, TourId::Brief),
             (Stage::Script, TourId::Script),
             (Stage::Narration, TourId::Narration),

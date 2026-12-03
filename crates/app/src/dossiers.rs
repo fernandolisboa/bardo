@@ -1,0 +1,887 @@
+//! A video's dossier (#435, docs/spec/dossier.md, ADR-0055): the Dossier
+//! stage of a narrated video or a loose video, its marks and its entries,
+//! typed and reviewed by the user; what `{{dossier}}` sends to the Script
+//! and Image prompt templates; and the names of its real people, which no
+//! prompt for a model that draws or animates may hold.
+
+use std::time::SystemTime;
+
+use bardo_domain::{
+    ConfirmedAll, Dossier, DossierEntryId, DossierRepository, DossierUse, EntryDraft,
+    EntryFieldError, EntryState, Marks, RealPeople, RepositoryError, TemplateBody, TemplateValues,
+    TemplateVariable, VideoProject, VideoProjectId,
+};
+
+use crate::{Bardo, Text};
+
+/// What a placed `{{dossier}}` reads when the video has nothing to send.
+pub(crate) const NO_DOSSIER: &str = "None: this video's dossier has no confirmed entry.";
+
+/// The heading Bardo writes above the dossier when it adds it after a
+/// prompt. Fixed and in English, as every instruction a model reads.
+const DOSSIER_HEADING: &str = "What is known about this video's topic, from its dossier. Use \
+     each entry as the line above its group says";
+
+/// Why a change to a dossier did not happen.
+#[derive(Debug, thiserror::Error)]
+pub enum DossierError {
+    #[error("video project not found")]
+    ProjectNotFound,
+    /// An ad has its product's research and sheet instead.
+    #[error("an ad project has no dossier")]
+    NotOffered,
+    #[error("the video has no dossier")]
+    NoDossier,
+    #[error("the video already has a dossier")]
+    AlreadyStarted,
+    #[error(transparent)]
+    Dossier(bardo_domain::DossierError),
+    #[error(transparent)]
+    Repository(#[from] RepositoryError),
+}
+
+impl From<bardo_domain::DossierError> for DossierError {
+    fn from(error: bardo_domain::DossierError) -> Self {
+        DossierError::Dossier(error)
+    }
+}
+
+impl DossierError {
+    /// What the Dossier stage says. Field errors are shown next to their
+    /// fields.
+    pub fn message(&self) -> Option<Text> {
+        use bardo_domain::DossierError as Rule;
+        match self {
+            DossierError::ProjectNotFound => Some(Text::ProjectNotFound),
+            DossierError::NotOffered => Some(Text::DossierNotOffered),
+            DossierError::NoDossier => Some(Text::DossierNone),
+            DossierError::AlreadyStarted => Some(Text::DossierAlreadyStarted),
+            DossierError::Dossier(Rule::NoMarks) => Some(Text::DossierNoMarks),
+            DossierError::Dossier(Rule::MarkInUse(mark)) => Some(Text::DossierMarkInUse(*mark)),
+            DossierError::Dossier(Rule::Full) => Some(Text::DossierFull),
+            DossierError::Dossier(Rule::EntryNotFound) => Some(Text::DossierEntryNotFound),
+            DossierError::Dossier(Rule::Fields(_)) => None,
+            DossierError::Repository(_) => Some(Text::DossierNotSaved),
+        }
+    }
+
+    pub fn field_errors(&self) -> &[EntryFieldError] {
+        match self {
+            DossierError::Dossier(bardo_domain::DossierError::Fields(errors)) => errors,
+            _ => &[],
+        }
+    }
+}
+
+/// Where a video's Dossier stage stands, as the project's stages read it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DossierStanding {
+    /// The video has no dossier: the stage is optional.
+    None,
+    /// The video has one.
+    Started {
+        /// Entries a model wrote, waiting for the user.
+        waiting: usize,
+        /// Confirmed entries.
+        confirmed: usize,
+    },
+}
+
+/// The Dossier stage of a video.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DossierView {
+    pub project: VideoProject,
+    /// The theme's title, or a loose video's typed idea.
+    pub title: String,
+    /// The theme's angle, or the angle typed with a loose video's idea.
+    pub angle: String,
+    /// The marks *Start the dossier* ticks first: *Real facts* for a theme
+    /// from a niche, none for a loose video.
+    pub suggested_marks: Marks,
+    /// `None` until the dossier is started.
+    pub dossier: Option<Dossier>,
+}
+
+impl Bardo {
+    fn dossier_video(&self, id: VideoProjectId) -> Result<VideoProject, DossierError> {
+        let video = self
+            .themes
+            .project(id)?
+            .filter(|video| video.owner == self.profile.id)
+            .ok_or(DossierError::ProjectNotFound)?;
+        if video.is_ad() {
+            return Err(DossierError::NotOffered);
+        }
+        Ok(video)
+    }
+
+    /// The Dossier stage of `project`.
+    pub fn dossier_view(&self, project: VideoProjectId) -> Result<DossierView, DossierError> {
+        let project = self.dossier_video(project)?;
+        let angle = self.video_angle(&project)?;
+        Ok(DossierView {
+            title: project.title.clone(),
+            angle,
+            suggested_marks: if project.is_loose() {
+                Marks::default()
+            } else {
+                Marks {
+                    fact: true,
+                    ..Marks::default()
+                }
+            },
+            dossier: self.dossiers.dossier(project.id)?,
+            project,
+        })
+    }
+
+    /// Where the video's Dossier stage stands; `None` for an ad, which
+    /// has no such stage.
+    pub(crate) fn dossier_standing(
+        &self,
+        project: &VideoProject,
+    ) -> Result<Option<DossierStanding>, RepositoryError> {
+        if project.is_ad() {
+            return Ok(None);
+        }
+        Ok(Some(match self.dossiers.dossier(project.id)? {
+            None => DossierStanding::None,
+            Some(dossier) => DossierStanding::Started {
+                waiting: dossier.waiting(),
+                confirmed: dossier.confirmed(),
+            },
+        }))
+    }
+
+    /// Starts the video's dossier with the marks it uses.
+    pub fn start_dossier(
+        &self,
+        project: VideoProjectId,
+        marks: Marks,
+    ) -> Result<Dossier, DossierError> {
+        let project = self.dossier_video(project)?;
+        if self.dossiers.dossier(project.id)?.is_some() {
+            return Err(DossierError::AlreadyStarted);
+        }
+        let dossier = Dossier::new(project.id, marks, SystemTime::now())?;
+        self.dossiers.save_dossier(&dossier)?;
+        Ok(dossier)
+    }
+
+    /// Changes `project`'s dossier with `change` and saves it.
+    fn change_dossier<T>(
+        &self,
+        project: VideoProjectId,
+        change: impl FnOnce(&mut Dossier, SystemTime) -> Result<T, bardo_domain::DossierError>,
+    ) -> Result<(Dossier, T), DossierError> {
+        let project = self.dossier_video(project)?;
+        let mut dossier = self
+            .dossiers
+            .dossier(project.id)?
+            .ok_or(DossierError::NoDossier)?;
+        let done = change(&mut dossier, SystemTime::now())?;
+        self.dossiers.save_dossier(&dossier)?;
+        Ok((dossier, done))
+    }
+
+    /// Changes the marks the video uses.
+    pub fn set_dossier_marks(
+        &self,
+        project: VideoProjectId,
+        marks: Marks,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| dossier.set_marks(marks))?
+            .0)
+    }
+
+    /// Adds an entry the user typed, confirmed at once.
+    pub fn add_dossier_entry(
+        &self,
+        project: VideoProjectId,
+        draft: &EntryDraft,
+    ) -> Result<(Dossier, DossierEntryId), DossierError> {
+        let fields = draft.check().map_err(bardo_domain::DossierError::Fields)?;
+        self.change_dossier(project, |dossier, now| dossier.add_typed(fields, now))
+    }
+
+    /// Edits an entry: it becomes the user's, confirmed.
+    pub fn edit_dossier_entry(
+        &self,
+        project: VideoProjectId,
+        entry: DossierEntryId,
+        draft: &EntryDraft,
+    ) -> Result<Dossier, DossierError> {
+        let fields = draft.check().map_err(bardo_domain::DossierError::Fields)?;
+        Ok(self
+            .change_dossier(project, |dossier, now| dossier.edit(entry, fields, now))?
+            .0)
+    }
+
+    /// Confirms an entry, or rejects it (kept, so a later run does not
+    /// bring it back).
+    pub fn set_dossier_entry_state(
+        &self,
+        project: VideoProjectId,
+        entry: DossierEntryId,
+        state: EntryState,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, now| dossier.set_state(entry, state, now))?
+            .0)
+    }
+
+    /// Deletes an entry for good.
+    pub fn delete_dossier_entry(
+        &self,
+        project: VideoProjectId,
+        entry: DossierEntryId,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| dossier.delete(entry))?
+            .0)
+    }
+
+    /// Confirms every waiting entry but the facts and myths that hold a
+    /// digit.
+    pub fn confirm_all_dossier_entries(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<(Dossier, ConfirmedAll), DossierError> {
+        self.change_dossier(project, |dossier, now| Ok(dossier.confirm_all_waiting(now)))
+    }
+
+    /// The names of the video's real people; none without a dossier.
+    pub fn real_people(&self, project: VideoProjectId) -> Result<RealPeople, RepositoryError> {
+        Ok(self
+            .dossiers
+            .dossier(project)?
+            .map(|dossier| dossier.real_people())
+            .unwrap_or_default())
+    }
+
+    /// The real person `prompt` names, if any: such a prompt is not sent
+    /// to a model that draws or animates.
+    pub fn real_person_in(
+        &self,
+        project: VideoProjectId,
+        prompt: &str,
+    ) -> Result<Option<String>, RepositoryError> {
+        Ok(self
+            .real_people(project)?
+            .named_in(prompt)
+            .map(str::to_owned))
+    }
+
+    /// What `{{dossier}}` holds for `project`; `None` when it says
+    /// nothing.
+    pub(crate) fn dossier_text(
+        &self,
+        project: &VideoProject,
+        used: DossierUse,
+    ) -> Result<Option<String>, RepositoryError> {
+        if project.is_ad() {
+            return Ok(None);
+        }
+        Ok(self
+            .dossiers
+            .dossier(project.id)?
+            .and_then(|dossier| dossier.prompt_text(used)))
+    }
+}
+
+/// Gives `values` the dossier's text, or [`NO_DOSSIER`].
+pub(crate) fn insert_dossier_value(values: &mut TemplateValues, text: Option<&str>) {
+    values.insert(
+        TemplateVariable::Dossier,
+        text.unwrap_or(NO_DOSSIER).to_owned(),
+    );
+}
+
+/// Adds the dossier's text to `prompt` under its heading when `template`
+/// can place it and does not. With nothing to say `prompt` is left exactly
+/// as it was.
+pub(crate) fn add_unplaced_dossier(
+    prompt: &mut String,
+    template: &TemplateBody,
+    text: Option<&str>,
+) {
+    let Some(text) = text else {
+        return;
+    };
+    if !template
+        .kind()
+        .variables()
+        .contains(&TemplateVariable::Dossier)
+        || template.uses(TemplateVariable::Dossier)
+    {
+        return;
+    }
+    *prompt = format!(
+        "{}\n\n{DOSSIER_HEADING}:\n<dossier>\n{text}\n</dossier>",
+        prompt.trim_end()
+    );
+}
+
+/// Copies the source's dossier to a new version in another language: the
+/// entries stay as they are.
+pub(crate) fn carry_dossier_to_version(
+    dossiers: &dyn DossierRepository,
+    source: VideoProjectId,
+    version: VideoProjectId,
+) -> Result<(), RepositoryError> {
+    let Some(dossier) = dossiers.dossier(source)? else {
+        return Ok(());
+    };
+    let entries = dossier
+        .entries()
+        .iter()
+        .map(|entry| bardo_domain::DossierEntry {
+            id: DossierEntryId::new(),
+            ..entry.clone()
+        })
+        .collect();
+    dossiers.save_dossier(&Dossier::restore(
+        version,
+        dossier.marks(),
+        entries,
+        dossier.created_at,
+    ))
+}
+
+/// Refuses a prompt for a model that draws or animates while it names a
+/// real person of `project`'s dossier: nothing is sent, and the failure
+/// says which name to take out. `what` says what the prompt was for, for
+/// the failure's detail.
+pub(crate) fn refuse_real_person(
+    dossiers: &dyn DossierRepository,
+    project: VideoProjectId,
+    prompt: &str,
+    what: &str,
+) -> Result<(), bardo_domain::JobFailure> {
+    let people = dossiers
+        .dossier(project)
+        .map_err(|error| bardo_domain::JobFailure::unexpected(error.to_string()))?
+        .map(|dossier| dossier.real_people())
+        .unwrap_or_default();
+    match people.named_in(prompt) {
+        None => Ok(()),
+        Some(name) => Err(bardo_domain::JobFailure::new(
+            bardo_domain::JobFailureKind::RealPerson,
+            format!("{what}: its prompt names {name}, a real person of the video's dossier"),
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bardo_domain::{
+        DossierEntry, EntryKind, EntryOrigin, EntrySource, JobFailureKind, JobState, Mark,
+        Narration, NarrationRepository, REAL_PEOPLE_RULE, RenderedPrompt, ScenePlanRepository,
+        TemplateKind,
+    };
+
+    use super::*;
+    use crate::scenes::tests::{Harness, done, project, wait_done};
+    use crate::{BudgetConsent, LooseVideoDraft, Stage, StageNote, StageState, opening_stage};
+
+    fn facts() -> Marks {
+        Marks::of(&[Mark::Fact])
+    }
+
+    fn typed(mark: Mark, kind: EntryKind, name: &str, text: &str) -> EntryDraft {
+        EntryDraft {
+            mark,
+            kind,
+            name: name.to_owned(),
+            when: String::new(),
+            text: text.to_owned(),
+            address: String::new(),
+        }
+    }
+
+    /// An entry a model wrote, waiting for the user.
+    fn suggestion(mark: Mark, kind: EntryKind, name: Option<&str>, text: &str) -> DossierEntry {
+        DossierEntry {
+            id: DossierEntryId::new(),
+            mark,
+            kind,
+            name: name.map(str::to_owned),
+            when: None,
+            text: text.to_owned(),
+            arrived: String::new(),
+            origin: EntryOrigin::Model,
+            state: EntryState::Suggested,
+            sources: vec![EntrySource {
+                address: "https://example.org/probe".to_owned(),
+                title: "The probe".to_owned(),
+                read_at: Some(SystemTime::now()),
+            }],
+            added_at: SystemTime::now(),
+            changed_at: SystemTime::now(),
+        }
+    }
+
+    fn suggest(app: &Bardo, video: VideoProjectId, entry: DossierEntry) {
+        let mut dossier = app.dossiers.dossier(video).unwrap().unwrap();
+        dossier.add_suggested(entry).unwrap();
+        app.dossiers.save_dossier(&dossier).unwrap();
+    }
+
+    /// The two requests a dossier reaches, as they would be sent now: the
+    /// script's and the scene plan's.
+    fn requests(app: &Bardo, video: &VideoProject) -> [RenderedPrompt; 2] {
+        let video = app.themes.project(video.id).unwrap().unwrap();
+        let script = app
+            .channel_template(TemplateKind::Script, video.channel)
+            .unwrap();
+        let plan = app
+            .channel_template(TemplateKind::ImagePrompt, video.channel)
+            .unwrap();
+        let narration: Narration = app.narrations.narration(video.id).unwrap().unwrap();
+        [
+            app.render_script(&video, &script).unwrap().0,
+            app.render_plan(&video, &narration, &plan).unwrap().0,
+        ]
+    }
+
+    fn stage(app: &Bardo, video: VideoProjectId) -> crate::StageStatus {
+        let script = app.script(video).unwrap();
+        script.dossier.map_or_else(
+            || panic!("no Dossier stage"),
+            |_| {
+                let stages = crate::project_stages(
+                    &script,
+                    &app.narration(video).unwrap(),
+                    &app.scenes(video).unwrap(),
+                    &app.render_summary(video).unwrap(),
+                    &app.export_summary(video).unwrap(),
+                );
+                stages[0]
+            },
+        )
+    }
+
+    #[test]
+    fn a_video_without_a_dossier_or_a_confirmed_entry_sends_what_it_sent() {
+        let h = Harness::new();
+        let app = h.start();
+        let video = h.narrated_project(&app);
+        let before = requests(&app, &video);
+        assert!(!before[0].prompt.contains("<dossier>"));
+
+        app.start_dossier(video.id, facts()).unwrap();
+        assert_eq!(requests(&app, &video), before);
+        // Waiting and rejected entries reach no prompt, and fiction no rule.
+        suggest(
+            &app,
+            video.id,
+            suggestion(
+                Mark::Fact,
+                EntryKind::Point,
+                None,
+                "The probe was lost in 1999.",
+            ),
+        );
+        let rejected = suggestion(Mark::Fact, EntryKind::Point, None, "It was found.");
+        let rejected_id = rejected.id;
+        suggest(&app, video.id, rejected);
+        app.set_dossier_entry_state(video.id, rejected_id, EntryState::Rejected)
+            .unwrap();
+        app.add_dossier_entry(
+            video.id,
+            &typed(
+                Mark::Fiction,
+                EntryKind::Person,
+                "Captain Vega",
+                "Invented.",
+            ),
+        )
+        .unwrap();
+        let entry = app
+            .dossier_view(video.id)
+            .unwrap()
+            .dossier
+            .unwrap()
+            .entries()[2]
+            .id;
+        app.set_dossier_entry_state(video.id, entry, EntryState::Rejected)
+            .unwrap();
+        assert_eq!(requests(&app, &video), before);
+    }
+
+    #[test]
+    fn confirmed_entries_are_added_after_the_prompt_under_the_dossiers_heading() {
+        let h = Harness::new();
+        let app = h.start();
+        let video = h.narrated_project(&app);
+        let [script, plan] = requests(&app, &video);
+        app.start_dossier(video.id, Marks::of(&[Mark::Fact, Mark::Myth]))
+            .unwrap();
+        app.add_dossier_entry(
+            video.id,
+            &typed(
+                Mark::Fact,
+                EntryKind::Point,
+                "",
+                "The probe weighed 600 kg.",
+            ),
+        )
+        .unwrap();
+        app.add_dossier_entry(
+            video.id,
+            &typed(
+                Mark::Myth,
+                EntryKind::Thing,
+                "Last signal",
+                "Said to hold a voice.",
+            ),
+        )
+        .unwrap();
+        let [dossier_script, dossier_plan] = requests(&app, &video);
+        let entries = "Facts: state these as fact:\n- Point: The probe weighed 600 kg.\n\n\
+            Myths and legends: tell these as a legend or a claim, never as fact:\n\
+            - Thing, Last signal: Said to hold a voice.";
+        let heading = format!("\n\n{DOSSIER_HEADING}:\n<dossier>\n");
+        assert_eq!(
+            dossier_script.prompt,
+            format!("{}{heading}{entries}\n</dossier>", script.prompt.trim_end())
+        );
+        assert_eq!(dossier_script.instructions, script.instructions);
+        assert_eq!(
+            dossier_plan.prompt,
+            format!("{}{heading}{entries}\n</dossier>", plan.prompt.trim_end())
+        );
+
+        // A real person: the planner is told how real people are shown,
+        // and the script is not.
+        app.add_dossier_entry(
+            video.id,
+            &typed(
+                Mark::Fact,
+                EntryKind::Person,
+                "Ada Ruiz",
+                "Led the mission.",
+            ),
+        )
+        .unwrap();
+        let [script, plan] = requests(&app, &video);
+        assert!(!script.prompt.contains(REAL_PEOPLE_RULE));
+        assert!(
+            script
+                .prompt
+                .contains("- Person, Ada Ruiz: Led the mission.")
+        );
+        assert!(
+            plan.prompt
+                .contains(&format!("<dossier>\n{REAL_PEOPLE_RULE}\n\nFacts"))
+        );
+    }
+
+    #[test]
+    fn a_template_that_places_the_dossier_decides_where_and_it_is_not_added_twice() {
+        let h = Harness::new();
+        let app = h.start();
+        let video = h.narrated_project(&app);
+        app.save_template(
+            TemplateKind::Script,
+            "",
+            "Theme: {{theme_title}}\nKnown: [{{dossier}}]",
+        )
+        .unwrap();
+        let [script, _] = requests(&app, &video);
+        assert_eq!(
+            script.prompt,
+            format!("Theme: The probe that never came home\nKnown: [{NO_DOSSIER}]")
+        );
+        app.start_dossier(video.id, facts()).unwrap();
+        app.add_dossier_entry(
+            video.id,
+            &typed(Mark::Fact, EntryKind::Point, "", "It launched at dawn."),
+        )
+        .unwrap();
+        let [script, plan] = requests(&app, &video);
+        assert_eq!(
+            script.prompt,
+            "Theme: The probe that never came home\n\
+             Known: [Facts: state these as fact:\n- Point: It launched at dawn.]"
+        );
+        // The scene plan's template was not edited: it gets it added.
+        assert!(
+            plan.prompt
+                .ends_with("- Point: It launched at dawn.\n</dossier>")
+        );
+    }
+
+    #[test]
+    fn the_stage_is_optional_without_a_dossier_and_waits_on_suggested_entries() {
+        let h = Harness::new();
+        let app = h.start();
+        let video = project(&app);
+        let status = stage(&app, video.id);
+        assert_eq!(status.stage, Stage::Dossier);
+        assert_eq!(status.state, StageState::Optional);
+        assert_eq!(status.note, StageNote::DossierOptional);
+        let stages = crate::project_stages(
+            &app.script(video.id).unwrap(),
+            &app.narration(video.id).unwrap(),
+            &app.scenes(video.id).unwrap(),
+            &app.render_summary(video.id).unwrap(),
+            &app.export_summary(video.id).unwrap(),
+        );
+        assert_eq!(opening_stage(&stages), Stage::Script, "it opens as before");
+
+        app.start_dossier(video.id, facts()).unwrap();
+        assert_eq!(stage(&app, video.id).state, StageState::Done);
+        assert_eq!(stage(&app, video.id).note, StageNote::DossierEntries(0));
+        suggest(
+            &app,
+            video.id,
+            suggestion(Mark::Fact, EntryKind::Point, None, "Waiting."),
+        );
+        let status = stage(&app, video.id);
+        assert_eq!(status.state, StageState::Attention);
+        assert_eq!(status.note, StageNote::DossierWaiting(1));
+        app.confirm_all_dossier_entries(video.id).unwrap();
+        assert_eq!(stage(&app, video.id).note, StageNote::DossierEntries(1));
+    }
+
+    #[test]
+    fn a_loose_video_has_the_stage_with_no_mark_ticked_and_an_ad_has_none() {
+        let h = Harness::new();
+        let app = crate::ad_angles::testing::start(&h);
+        let loose = app
+            .start_loose_video(LooseVideoDraft {
+                title: "Lighthouses of the north".into(),
+                angle: "Who kept them".into(),
+                copy_from: None,
+            })
+            .unwrap();
+        let view = app.dossier_view(loose.id).unwrap();
+        assert_eq!(view.suggested_marks, Marks::default());
+        assert_eq!(view.title, "Lighthouses of the north");
+        assert_eq!(view.angle, "Who kept them");
+        assert_eq!(stage(&app, loose.id).stage, Stage::Dossier);
+        let themed = project(&app);
+        assert_eq!(
+            app.dossier_view(themed.id).unwrap().suggested_marks,
+            facts()
+        );
+
+        let (_, _, ad) = crate::ad_angles::testing::ad_project(&h, &app);
+        assert!(app.script(ad.id).unwrap().dossier.is_none());
+        assert!(matches!(
+            app.dossier_view(ad.id),
+            Err(DossierError::NotOffered)
+        ));
+        assert!(matches!(
+            app.start_dossier(ad.id, facts()),
+            Err(DossierError::NotOffered)
+        ));
+    }
+
+    #[test]
+    fn entries_are_typed_edited_reviewed_and_deleted() {
+        let h = Harness::new();
+        let app = h.start();
+        let video = project(&app);
+        assert!(matches!(
+            app.add_dossier_entry(video.id, &typed(Mark::Fact, EntryKind::Point, "", "X")),
+            Err(DossierError::NoDossier)
+        ));
+        assert!(matches!(
+            app.start_dossier(video.id, Marks::default()),
+            Err(DossierError::Dossier(bardo_domain::DossierError::NoMarks))
+        ));
+        app.start_dossier(video.id, facts()).unwrap();
+        assert!(matches!(
+            app.start_dossier(video.id, facts()),
+            Err(DossierError::AlreadyStarted)
+        ));
+        let invalid = app
+            .add_dossier_entry(video.id, &typed(Mark::Fact, EntryKind::Person, "", "Who?"))
+            .unwrap_err();
+        assert_eq!(invalid.field_errors(), [EntryFieldError::NameRequired]);
+        assert_eq!(invalid.message(), None);
+
+        let (dossier, id) = app
+            .add_dossier_entry(
+                video.id,
+                &typed(
+                    Mark::Myth,
+                    EntryKind::Place,
+                    "Dark Bay",
+                    "Ships vanish there.",
+                ),
+            )
+            .unwrap();
+        assert!(dossier.marks().myth, "an entry's mark is switched on");
+        assert_eq!(dossier.entry(id).unwrap().state, EntryState::Confirmed);
+        assert!(matches!(
+            app.set_dossier_marks(video.id, facts()),
+            Err(DossierError::Dossier(
+                bardo_domain::DossierError::MarkInUse(Mark::Myth)
+            ))
+        ));
+
+        let model = suggestion(Mark::Fact, EntryKind::Point, None, "It flew 9 years.");
+        let model_id = model.id;
+        suggest(&app, video.id, model);
+        suggest(
+            &app,
+            video.id,
+            suggestion(Mark::Fact, EntryKind::Point, None, "It was blue."),
+        );
+        let (_, all) = app.confirm_all_dossier_entries(video.id).unwrap();
+        assert_eq!((all.confirmed, all.skipped), (1, 1));
+        let mut edited = typed(Mark::Fact, EntryKind::Point, "", "It flew 8 years.");
+        edited.address = "https://example.org/log".into();
+        let dossier = app.edit_dossier_entry(video.id, model_id, &edited).unwrap();
+        let entry = dossier.entry(model_id).unwrap();
+        assert_eq!(
+            (entry.state, entry.origin, entry.sources.len()),
+            (EntryState::Confirmed, EntryOrigin::Typed, 2)
+        );
+        app.set_dossier_entry_state(video.id, model_id, EntryState::Rejected)
+            .unwrap();
+        let dossier = app.delete_dossier_entry(video.id, id).unwrap();
+        assert!(dossier.entry(id).is_none());
+        app.set_dossier_marks(video.id, facts()).unwrap();
+        assert!(matches!(
+            app.delete_dossier_entry(video.id, id),
+            Err(DossierError::Dossier(
+                bardo_domain::DossierError::EntryNotFound
+            ))
+        ));
+    }
+
+    #[test]
+    fn a_scene_whose_prompt_names_a_real_person_is_not_drawn_until_the_name_is_gone() {
+        let h = Harness::new();
+        let app = h.start();
+        let (video, _) = h.planned_project(&app);
+        app.start_dossier(video.id, facts()).unwrap();
+        app.add_dossier_entry(
+            video.id,
+            &typed(
+                Mark::Fact,
+                EntryKind::Person,
+                "Ada Ruiz",
+                "Led the mission.",
+            ),
+        )
+        .unwrap();
+        app.edit_scene_prompt(video.id, 1, "ADA RUÍZ waving at the probe")
+            .unwrap();
+        assert_eq!(
+            app.real_person_in(video.id, "ADA RUÍZ waving").unwrap(),
+            Some("Ada Ruiz".to_owned())
+        );
+        let job = wait_done(
+            &app,
+            app.generate_scene_images(video.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(job.state(), JobState::Failed);
+        assert_eq!(job.failure().unwrap().kind, JobFailureKind::RealPerson);
+        let prompts = h.images.prompts();
+        assert_eq!(prompts.len(), 2, "the other scenes are drawn");
+        assert!(prompts.iter().all(|prompt| !prompt.contains("RUÍZ")));
+        let plan = app.scene_plans.scene_plan(video.id).unwrap().unwrap();
+        assert_eq!(plan.scenes()[1].failure(), Some(JobFailureKind::RealPerson));
+        assert!(plan.scenes()[1].picture().is_none());
+
+        // Shown by role, it is drawn.
+        app.edit_scene_prompt(video.id, 1, "The mission's leader waving at the probe")
+            .unwrap();
+        done(
+            &app,
+            app.generate_scene_images(video.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(h.images.prompts().len(), 3);
+    }
+
+    #[test]
+    fn a_clip_whose_motion_prompt_names_a_real_person_is_not_submitted() {
+        let h = Harness::new();
+        let app = h.start();
+        let (video, _) = h.drawn_project(&app);
+        app.start_dossier(video.id, Marks::of(&[Mark::Myth]))
+            .unwrap();
+        app.add_dossier_entry(
+            video.id,
+            &typed(
+                Mark::Myth,
+                EntryKind::Person,
+                "Jon Kell",
+                "Said to have seen it.",
+            ),
+        )
+        .unwrap();
+        app.edit_scene_motion_prompt(video.id, 0, "Jon Kell looks up as it passes")
+            .unwrap();
+        let job = wait_done(
+            &app,
+            app.generate_scene_clip(video.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(job.state(), JobState::Failed);
+        assert_eq!(job.failure().unwrap().kind, JobFailureKind::RealPerson);
+        assert!(h.clips.submissions().is_empty(), "nothing was submitted");
+
+        // A rejected entry no longer guards its name.
+        let id = app
+            .dossier_view(video.id)
+            .unwrap()
+            .dossier
+            .unwrap()
+            .entries()[0]
+            .id;
+        app.set_dossier_entry_state(video.id, id, EntryState::Rejected)
+            .unwrap();
+        done(
+            &app,
+            app.generate_scene_clip(video.id, 0, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        assert_eq!(h.clips.submissions().len(), 1);
+    }
+
+    #[test]
+    fn a_version_in_another_language_gets_a_copy_of_the_dossier() {
+        let h = Harness::new();
+        let app = h.start();
+        let source = project(&app);
+        let version = project(&app);
+        // No dossier: none to copy.
+        carry_dossier_to_version(&*app.dossiers, source.id, version.id).unwrap();
+        assert_eq!(app.dossiers.dossier(version.id).unwrap(), None);
+
+        app.start_dossier(source.id, facts()).unwrap();
+        app.add_dossier_entry(
+            source.id,
+            &typed(Mark::Fact, EntryKind::Person, "Ada Baker", "Baked bread."),
+        )
+        .unwrap();
+        carry_dossier_to_version(&*app.dossiers, source.id, version.id).unwrap();
+        let from = app.dossiers.dossier(source.id).unwrap().unwrap();
+        let copy = app.dossiers.dossier(version.id).unwrap().unwrap();
+        assert_eq!(copy.marks(), from.marks());
+        assert_eq!(copy.entries().len(), 1);
+        assert_eq!(copy.entries()[0].text, from.entries()[0].text);
+        assert_ne!(copy.entries()[0].id, from.entries()[0].id);
+        // Each changes on its own afterwards.
+        let id = copy.entries()[0].id;
+        app.delete_dossier_entry(version.id, id).unwrap();
+        assert_eq!(
+            app.dossiers
+                .dossier(source.id)
+                .unwrap()
+                .unwrap()
+                .entries()
+                .len(),
+            1
+        );
+    }
+}

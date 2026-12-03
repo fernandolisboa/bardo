@@ -264,6 +264,8 @@ fn draw_call() -> PlannedCall {
 /// Runs the thumbnail's writing and drawing jobs.
 pub(crate) struct ThumbnailHandler {
     pub(crate) owner: ProfileId,
+    /// The video's dossier, whose real people no prompt may name (#435).
+    pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
     pub(crate) thumbnails: Arc<dyn ThumbnailRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) text: Arc<dyn TextGenerator>,
@@ -406,6 +408,13 @@ impl ThumbnailHandler {
         if drawn.iter().any(|background| background.job == Some(job)) {
             return Ok(());
         }
+        // Not while it names a real person of the dossier (#435).
+        crate::dossiers::refuse_real_person(
+            self.dossiers.as_ref(),
+            project,
+            &payload.prompt,
+            "the thumbnail's background",
+        )?;
         let key = self.key(Provider::Gemini)?;
         let request = ImageRequest {
             prompt: payload.prompt.clone(),
@@ -1256,6 +1265,7 @@ pub(crate) mod tests {
 
         let handler = ThumbnailHandler {
             owner: app.profile().id,
+            dossiers: Arc::clone(&h.db) as _,
             thumbnails: Arc::clone(&h.db) as _,
             files: Arc::clone(&h.files) as _,
             text: Arc::clone(&h.text) as _,

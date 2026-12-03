@@ -9,11 +9,17 @@ use bardo_domain::Scene;
 
 use bardo_domain::JobState;
 
-use crate::{Bardo, ExportSummary, NarrationView, RenderSummary, ScenesView, ScriptView, Text};
+use crate::{
+    Bardo, DossierStanding, ExportSummary, NarrationView, RenderSummary, ScenesView, ScriptView,
+    Text,
+};
 
 /// A step of making a video, in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Stage {
+    /// What is known about the video's topic (#435): the first stage of
+    /// every video but an ad, optional.
+    Dossier,
     /// What an ad says about its product: the first stage of an ad
     /// project, and of no other.
     Brief,
@@ -30,7 +36,8 @@ pub enum Stage {
 }
 
 impl Stage {
-    pub const ALL: [Stage; 9] = [
+    pub const ALL: [Stage; 10] = [
+        Stage::Dossier,
         Stage::Brief,
         Stage::Script,
         Stage::Narration,
@@ -47,7 +54,8 @@ impl Stage {
     pub fn is_page(self) -> bool {
         matches!(
             self,
-            Stage::Brief
+            Stage::Dossier
+                | Stage::Brief
                 | Stage::Script
                 | Stage::Narration
                 | Stage::Capture
@@ -61,6 +69,7 @@ impl Stage {
     /// The stage's name in links (`bardo:go/videos/script`).
     pub fn code(self) -> &'static str {
         match self {
+            Stage::Dossier => "dossier",
             Stage::Brief => "brief",
             Stage::Script => "script",
             Stage::Narration => "narration",
@@ -93,11 +102,20 @@ pub enum StageState {
     Open,
     /// Waits on an earlier stage, or is not available yet.
     Locked,
+    /// Nothing done, and nothing needed: the video goes on without it
+    /// (a video with no dossier). Counts as done for where a video opens.
+    Optional,
 }
 
 /// The stage's status line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StageNote {
+    /// The video has no dossier, which it does not need.
+    DossierOptional,
+    /// Entries a model wrote wait for the user.
+    DossierWaiting(usize),
+    /// The dossier's confirmed entries.
+    DossierEntries(usize),
     /// The brief waits for the user to confirm it.
     BriefToConfirm,
     /// Claims the video copied were edited or rejected in the product;
@@ -181,9 +199,10 @@ impl StageStatus {
 }
 
 /// Every stage of a project, in order, from its script, narration, scenes,
-/// renders and exports as the projects screen loads them. The Brief stage
-/// is there only for an ad project, and the Capture stage only while the
-/// narration is a capture's.
+/// renders and exports as the projects screen loads them. The Dossier
+/// stage is there for every project but an ad, the Brief stage only for an
+/// ad project, and the Capture stage only while the narration is a
+/// capture's.
 pub fn project_stages(
     script: &ScriptView,
     narration: &NarrationView,
@@ -192,6 +211,24 @@ pub fn project_stages(
     exports: &ExportSummary,
 ) -> Vec<StageStatus> {
     let running = |job: Option<&bardo_domain::Job>| job.is_some_and(|job| job.state().is_active());
+
+    let dossier_stage = script.dossier.map(|dossier| match dossier {
+        DossierStanding::None => StageStatus::new(
+            Stage::Dossier,
+            StageState::Optional,
+            StageNote::DossierOptional,
+        ),
+        DossierStanding::Started { waiting, .. } if waiting > 0 => StageStatus::new(
+            Stage::Dossier,
+            StageState::Attention,
+            StageNote::DossierWaiting(waiting),
+        ),
+        DossierStanding::Started { confirmed, .. } => StageStatus::new(
+            Stage::Dossier,
+            StageState::Done,
+            StageNote::DossierEntries(confirmed),
+        ),
+    });
 
     let brief_stage = script.brief.map(|brief| {
         if brief.to_decide > 0 {
@@ -459,8 +496,9 @@ pub fn project_stages(
         StageStatus::new(Stage::Publish, StageState::Open, StageNote::ExportReady)
     };
 
-    brief_stage
+    dossier_stage
         .into_iter()
+        .chain(brief_stage)
         .chain([script_stage, narration_stage])
         .chain(capture_stage)
         .chain([
@@ -484,6 +522,10 @@ impl Bardo {
             )
         };
         match note {
+            StageNote::DossierOptional => self.text(Text::StageDossierOptional).into_owned(),
+            StageNote::DossierWaiting(waiting) => n(Text::StageDossierWaiting, waiting),
+            StageNote::DossierEntries(1) => self.text(Text::StageDossierEntry).into_owned(),
+            StageNote::DossierEntries(entries) => n(Text::StageDossierEntries, entries),
             StageNote::BriefToConfirm => self.text(Text::StageBriefToConfirm).into_owned(),
             StageNote::BriefClaimsChanged(1) => {
                 self.text(Text::StageBriefClaimChanged).into_owned()
@@ -532,11 +574,16 @@ impl Bardo {
 }
 
 /// The stage a project opens on: the first page stage with work left,
-/// else the last one that can be opened.
+/// else the last one that can be opened. An optional stage counts as done.
 pub fn opening_stage(stages: &[StageStatus]) -> Stage {
     let pages = || stages.iter().filter(|status| status.stage.is_page());
     pages()
-        .find(|status| !matches!(status.state, StageState::Done | StageState::Locked))
+        .find(|status| {
+            !matches!(
+                status.state,
+                StageState::Done | StageState::Locked | StageState::Optional
+            )
+        })
         .or_else(|| {
             pages()
                 .rev()
@@ -925,9 +972,9 @@ mod tests {
         let done = |stage| StageStatus::new(stage, StageState::Done, StageNote::Working);
         let mut stages: Vec<_> = Stage::ALL.into_iter().map(done).collect();
         assert_eq!(opening_stage(&stages), Stage::Publish);
-        stages[8] = StageStatus::locked(Stage::Publish, StageNote::After(Stage::Render));
+        stages[9] = StageStatus::locked(Stage::Publish, StageNote::After(Stage::Render));
         assert_eq!(opening_stage(&stages), Stage::Render);
-        stages[7] = StageStatus::locked(Stage::Render, StageNote::After(Stage::Edit));
+        stages[8] = StageStatus::locked(Stage::Render, StageNote::After(Stage::Edit));
         assert_eq!(opening_stage(&stages), Stage::Clips);
     }
 

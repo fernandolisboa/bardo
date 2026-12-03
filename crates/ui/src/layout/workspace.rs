@@ -617,7 +617,7 @@ fn step(item: StageItem, current: Stage, on_pick: OnPick<Stage>, cx: &App) -> An
         StageState::Done => (Icon::new(IconName::Check), t.success, t.success_bg),
         StageState::Working => (Icon::new(IconName::LoaderCircle), t.info, t.info_bg),
         StageState::Attention => (Icon::new(IconName::TriangleAlert), t.warning, t.warning_bg),
-        StageState::Partial | StageState::Open => {
+        StageState::Partial | StageState::Open | StageState::Optional => {
             (Icon::new(icons::stage(stage)), t.text2, t.sunken)
         }
         StageState::Locked => (

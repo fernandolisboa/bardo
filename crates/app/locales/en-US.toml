@@ -412,6 +412,7 @@ off_script = "The recording does not follow the script closely enough. Record it
 vision_models = "The face, depth and mask models are missing, damaged or would not run. Reinstall Bardo to put them back, then retry."
 out_of_date = "The narration was made again since these scenes were planned, so nothing more was made for them. On the Scenes stage, fit the scenes to the narration or plan them again (on a version, place them), then start again."
 portrait_missing = "The portrait of a person or the picture of an object in the scene is missing or could not be sent, and a scene is not drawn without it. Draw it again under People in this scene or Objects in this scene, or choose to draw without it there, then draw the scene."
+real_person = "The prompt names a real person of the video's dossier, so it was not sent. Take the name out of the prompt and show the person by role, era and setting, then try again."
 
 [job.error]
 not_updated = "Could not update the job. Try again."
@@ -1310,6 +1311,7 @@ style_script = "The Script section of the video's style in use, or a line saying
 style_narration = "The Narration section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
 style_pacing = "The Pacing section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
 style_music = "The Music section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
+dossier = "The confirmed entries of the video's dossier, grouped as facts, myths and legends, and fiction, each group under a line that says how to use it; in image prompts templates, after a rule on showing real people by role when the dossier holds one. A line saying there is none when the video has no confirmed entry. Bardo adds it after the prompt under a heading when the template does not place it."
 channel_name = "The channel's name."
 channel_niche = "The channel's niche."
 channel_themes = "The channel's recurring themes."
@@ -2121,6 +2123,10 @@ brief_incomplete = "Something is missing"
 brief_claim = "1 claim"
 brief_claims = "{n} claims"
 script_brief_changed = "The brief changed"
+dossier_optional = "Optional"
+dossier_waiting = "{n} waiting"
+dossier_entry = "1 entry"
+dossier_entries = "{n} entries"
 
 [scenes.filter]
 all = "All"
@@ -2230,6 +2236,7 @@ edit = "Edit"
 render = "Render"
 publish = "Publish"
 brief = "Brief"
+dossier = "Dossier"
 
 [stage.after]
 script = "After the script"
@@ -2241,6 +2248,7 @@ edit = "After the edit"
 render = "After the render"
 publish = "After publishing"
 brief = "After the brief is confirmed"
+dossier = "After the dossier"
 
 [appearance.layout]
 title = "Layout"
@@ -4865,6 +4873,33 @@ three_reasons = "A promise of three reasons · the first · the second · the th
 myth_fact = "A common belief · the fact that corrects it · the product as the choice that follows · what to do next"
 offer = "The offer itself · what the product is and for whom · the strongest reason to take it · what to do next"
 
+[tour.dossier]
+name = "Dossier tour"
+
+[tour.dossier.start]
+title = "Start the dossier"
+body = "A dossier is optional. Tick what the video tells, real facts, myths and legends, fiction or a mix, and start it."
+
+[tour.dossier.tabs]
+title = "Topic and Entries"
+body = "Topic shows the video's title, angle and marks. Entries holds what is known, grouped by mark."
+
+[tour.dossier.marks]
+title = "Marks"
+body = "Each entry is a fact, a myth or fiction, and the script tells it that way. Facts and fiction together make the video dramatized."
+
+[tour.dossier.add]
+title = "Add an entry"
+body = "Type an event, a person, a place, a work, a thing or a point. An entry you type is confirmed at once."
+
+[tour.dossier.entries]
+title = "The entries"
+body = "Only confirmed entries reach the script and the scene plan. Confirm, reject, edit or delete each one. A real person is never named in a prompt that draws or animates."
+
+[tour.dossier.confirm-all]
+title = "Confirm all waiting"
+body = "Confirms every waiting entry at once, but facts and myths that hold a number stay waiting, for you to check against their source."
+
 [tour.brief]
 name = "Brief tour"
 
@@ -5304,6 +5339,7 @@ export_again = "export again"
 export_rest = "export the files left"
 resume_export = "resume the export"
 post = "upload it or link the post"
+review_dossier = "review the dossier's waiting entries ({n})"
 
 [library]
 hint = "Narrators, products and templates every project can use. A project's own are on its entries."
@@ -6155,3 +6191,124 @@ full = "This conversation holds 10 questions."
 new_question = "New question"
 kept = "Questions and answers stay on this computer: the last 50 conversations."
 clear = "Clear my questions"
+
+[dossier]
+info = "What Bardo knows about this video's topic before its script."
+hint = "Optional. What is known about the topic: real facts, myths and legends, and fiction, each one confirmed by you before a script or a scene plan reads it. A video without a dossier goes on from Script as before."
+start_title = "Start the dossier"
+start_hint = "Tick what this video tells. You add entries once it is started, and nothing reaches a prompt until you confirm it."
+start = "Start the dossier"
+started = "Dossier started. Add what you know under Entries."
+dramatized = "Facts and fiction together: this video is dramatized."
+tab_topic = "Topic"
+tab_entries = "Entries"
+tab_entries_waiting = "Entries ({n} waiting)"
+topic_title = "Topic"
+topic_name = "Title"
+topic_angle = "Angle"
+topic_no_angle = "No angle"
+topic_theme_note = "From the video's theme: change it where the theme is."
+topic_loose_note = "The idea typed for this loose video."
+marks_title = "Marks"
+marks_hint = "What this video's entries may be, in any combination. A mark that entries use stays on until they are rejected, deleted or given another mark."
+entries_title = "Entries ({n})"
+entries_none = "No entries yet. Add what you know about the topic: each entry you type is confirmed at once."
+entries_filtered = "No entry matches these filters."
+add = "Add an entry"
+edit_title = "Edit the entry"
+add_title = "New entry"
+save = "Save and confirm"
+cancel = "Cancel"
+added = "Entry added and confirmed."
+added_mark_on = "Entry added and confirmed; its mark is now on for this video."
+saved = "Entry saved and confirmed."
+confirmed_notice = "Entry confirmed."
+rejected_notice = "Entry rejected. It stays listed, so a later research run does not bring it back."
+deleted_notice = "Entry deleted."
+confirm = "Confirm"
+reject = "Reject"
+edit = "Edit"
+delete = "Delete"
+delete_ask = "Delete this entry for good? A later research run may bring it back; rejecting keeps it out."
+delete_yes = "Delete it"
+delete_no = "Keep it"
+confirm_all = "Confirm all waiting"
+confirm_all_ask = "Confirm every waiting entry ({n})? Facts and myths that hold a number stay waiting, for you to check against their source one by one."
+confirm_all_yes = "Confirm them"
+confirm_all_no = "Not now"
+confirm_all_done = "Confirmed: {confirmed}. Still waiting for you to check their numbers: {skipped}."
+confirm_all_done_all = "Confirmed: {confirmed}."
+confirm_all_info = "Confirms every waiting entry at once, but facts and myths that hold a number, which wait for you to check them against their source."
+check_numbers = "Check the numbers against the source"
+sources = "Sources"
+no_source = "No source"
+typed = "Typed by you"
+by_model = "Written by a model"
+real_person = "Real person: never named in a prompt that draws or animates"
+filter_waiting = "Waiting only"
+filter_all_marks = "All marks"
+filter_all_kinds = "All kinds"
+prompt_real_person = "Names {name}, a real person of the video's dossier: it is not sent until the name is gone. Show the person by role, era and setting instead."
+
+[dossier.error]
+not_loaded = "The dossier could not be loaded."
+not_offered = "An ad has no dossier: its product's research and sheet do that work."
+none = "This video has no dossier yet."
+already_started = "This video already has a dossier."
+no_marks = "Tick at least one: Real facts, Myths and legends or Fiction."
+full = "The dossier holds 200 entries, rejected ones aside. Delete or reject some first."
+entry_not_found = "That entry is gone; the list shows the dossier as it is now."
+not_saved = "The dossier could not be saved. Try again."
+
+[dossier.field]
+mark = "Mark"
+kind = "Kind"
+name = "Name"
+name_hint = "Required for a person. A person marked fact or myth is a real person: never named in a prompt that draws or animates."
+when = "When"
+when_hint = "A date, a year or an era, as you would say it."
+text = "What it says"
+text_hint = "Up to 400 characters."
+address = "Source address"
+address_hint = "The page it came from, if any: an http or https address."
+
+[dossier.group]
+fact = "Facts ({n})"
+myth = "Myths and legends ({n})"
+fiction = "Fiction ({n})"
+
+[dossier.mark]
+fact = "Real facts"
+myth = "Myths and legends"
+fiction = "Fiction"
+
+[dossier.mark_hint]
+fact = "True things, each with the page that says so."
+myth = "Legends, rumours and disputed claims, told as such."
+fiction = "Invented for this video: characters, places, events."
+
+[dossier.mark_in_use]
+fact = "Some entries are facts: reject or delete them, or give them another mark, before switching Real facts off."
+myth = "Some entries are myths: reject or delete them, or give them another mark, before switching Myths and legends off."
+fiction = "Some entries are fiction: reject or delete them, or give them another mark, before switching Fiction off."
+
+[dossier.kind]
+event = "Event"
+person = "Person"
+place = "Place"
+work = "Work"
+thing = "Thing"
+point = "Point"
+
+[dossier.state]
+confirmed = "Confirmed"
+suggested = "Waiting"
+rejected = "Rejected"
+
+[dossier.field_error]
+text_required = "Write what the entry says."
+text_too_long = "At most 400 characters."
+name_required = "A person needs a name."
+name_too_long = "At most 80 characters."
+when_too_long = "At most 60 characters."
+address_invalid = "Use an http or https address."

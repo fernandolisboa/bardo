@@ -46,6 +46,7 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
+use crate::dossier::{DossierChanged, DossierPanel};
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
 use crate::parts::{Header, ScreenParts, Stages};
@@ -173,6 +174,13 @@ pub struct ProjectsScreen {
     who_appears: Entity<WhoAppearsPanel>,
     /// Style for this video (#383), in the settings popup.
     learned_style: Entity<StyleUsePanel>,
+    /// The open video's Dossier stage (#435).
+    dossier: Entity<DossierPanel>,
+    /// The open video has a dossier: the stage's tour is offered.
+    dossier_started: bool,
+    /// The open video's real people (#435): a prompt for a model that
+    /// draws or animates naming one is marked where it is edited.
+    real_people: bardo_app::bardo_domain::RealPeople,
     project: Option<VideoProjectId>,
     /// The stage on screen.
     stage: Stage,
@@ -608,6 +616,17 @@ impl ProjectsScreen {
                 cx.notify();
             }),
         );
+        let dossier = cx.new(|cx| DossierPanel::new(bardo.clone(), window, cx));
+        // A change to the dossier changes the stages' marks and what the
+        // script and scene plan read: read the video again.
+        subscriptions.push(cx.subscribe_in(
+            &dossier,
+            window,
+            |this, _, _: &DossierChanged, window, cx| {
+                this.load(window, cx);
+                cx.notify();
+            },
+        ));
         let learned_style = cx.new(|_| StyleUsePanel::new(bardo.clone()));
         // The estimates are of prompts that hold the style, and the
         // Narration stage shows its delivery notes: read the video again.
@@ -667,6 +686,9 @@ impl ProjectsScreen {
             removal: None,
             who_appears,
             learned_style,
+            dossier,
+            dossier_started: false,
+            real_people: Default::default(),
             project: None,
             stage: Stage::Script,
             selected_scene: None,
@@ -1155,6 +1177,8 @@ impl ProjectsScreen {
         let stage = self.shown_stage(&self.stages()?);
         let plan = self.scenes.as_ref().and_then(|scenes| scenes.plan.as_ref());
         let made = match stage {
+            // A started dossier is something made.
+            Stage::Dossier => self.dossier_started,
             // An ad project always has its brief to show.
             Stage::Brief => self.brief.is_some(),
             Stage::Script => self.view.as_ref().is_some_and(|view| view.script.is_some()),
@@ -1673,9 +1697,17 @@ impl ProjectsScreen {
             self.end_card = None;
             self.who_appears
                 .update(cx, |panel, cx| panel.show(None, window, cx));
+            self.dossier
+                .update(cx, |panel, cx| panel.show(None, window, cx));
+            self.dossier_started = false;
+            self.real_people = Default::default();
             return;
         };
         self.load_brief(id, window, cx);
+        self.dossier_started = self
+            .dossier
+            .update(cx, |panel, cx| panel.show(Some(id), window, cx));
+        self.real_people = self.bardo.read(cx).real_people(id).unwrap_or_default();
         self.load_narration(id, cx);
         self.load_versions(id, cx);
         self.load_scenes(id, cx);
@@ -3999,6 +4031,10 @@ impl Render for ProjectsScreen {
         };
         let current = self.shown_stage(&stages);
         match current {
+            Stage::Dossier => {
+                parts.content = vec![self.dossier.clone().into_any_element()];
+                parts.scroll = Some(self.page_scroll.clone());
+            }
             Stage::Brief => {
                 parts.content = self.brief_page(cx);
                 parts.scroll = Some(self.page_scroll.clone());

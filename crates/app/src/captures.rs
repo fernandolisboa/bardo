@@ -1888,10 +1888,10 @@ pub(crate) mod tests {
         let stages = s.stages(project.id);
         let order: Vec<Stage> = stages.iter().map(|status| status.stage).collect();
         assert_eq!(
-            order[..3],
+            order[1..4],
             [Stage::Script, Stage::Narration, Stage::Capture]
         );
-        let status = stages[2];
+        let status = stages[3];
         // One second of narration is one take, too short to perform.
         assert_eq!(capture.takes.as_slice()[0].flag(), Some(TakeFlag::TooShort));
         assert_eq!(

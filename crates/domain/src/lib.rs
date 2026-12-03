@@ -62,6 +62,7 @@ mod cost;
 mod cut_retention;
 mod cut_suggestion;
 mod decision;
+mod dossier;
 mod due;
 mod edit;
 mod end_card;
@@ -244,6 +245,13 @@ pub use cut_suggestion::{
 pub use decision::{
     Answer, ChoiceAnswer, Confidence, DecisionEngine, DecisionEngineId, Decisions, InvalidQuestion,
     Question, Questions, ScoreAnswer, UnknownDecisionEngine, YesNoAnswer,
+};
+pub use dossier::{
+    ConfirmedAll, Dossier, DossierEntry, DossierEntryId, DossierError, DossierRepository,
+    DossierUse, ENTRY_ADDRESS_MAX, ENTRY_NAME_MAX, ENTRY_TEXT_MAX, ENTRY_WHEN_MAX, EntryDraft,
+    EntryFieldError, EntryFields, EntryKind, EntryOrigin, EntrySource, EntryState,
+    MAX_DOSSIER_ENTRIES, Mark, Marks, REAL_PEOPLE_RULE, RealPeople, UnknownDossierCode,
+    is_web_address,
 };
 pub use due::{DUE_GRACE, DueStep, PREPARE_AHEAD, UNPUBLISHED_LIFETIME, due_step, prepare_at};
 pub use edit::{Edge, Edit, EditError, HISTORY_DEPTH, History, Item, ItemRef, Shift, Track};

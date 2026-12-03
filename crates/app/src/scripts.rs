@@ -14,9 +14,9 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    AdRepository, ApiKey, Channel, ChannelId, CheckedScript, CostPurpose, GeneratedScript,
-    Generation, GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind, Money,
-    NoPendingScript, ProfileId, Provider, RepositoryError, Script, ScriptFieldError,
+    AdRepository, ApiKey, Channel, ChannelId, CheckedScript, CostPurpose, DossierUse,
+    GeneratedScript, Generation, GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind,
+    Money, NoPendingScript, ProfileId, Provider, RepositoryError, Script, ScriptFieldError,
     ScriptRepository, ScriptText, SecretStore, Stop, TemplateKind, TemplateUsed, TemplateValues,
     TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator,
     TextRequest, UiLanguage, VideoProject, VideoProjectId,
@@ -132,6 +132,8 @@ pub struct ScriptView {
     /// The claims checks of an ad project's scripts; `None` for any other
     /// project, and before a script is written.
     pub claims: Option<ScriptClaims>,
+    /// Where the Dossier stage stands; `None` for an ad, which has none.
+    pub dossier: Option<crate::DossierStanding>,
 }
 
 /// The script job's payload: the rendered prompt and where it came from.
@@ -582,6 +584,12 @@ impl Bardo {
         // The sections of the style in use (#383): each its text, or a
         // line saying none is in use.
         crate::style_in_use::insert_style_values(&mut values, &self.style_lines(project)?);
+        // The dossier's confirmed entries (#435), or a line saying there
+        // is none. The scene plan gives the planner's own.
+        crate::dossiers::insert_dossier_value(
+            &mut values,
+            self.dossier_text(project, DossierUse::Script)?.as_deref(),
+        );
         Ok(values)
     }
 
@@ -619,6 +627,7 @@ impl Bardo {
         Ok(ScriptView {
             claims: self.script_claims(&project, script.as_ref(), brief.as_ref())?,
             brief: self.brief_standing(&project, script.as_ref())?,
+            dossier: self.dossier_standing(&project)?,
             script,
             job: self.latest_script_job(project.id),
             estimate,
@@ -669,6 +678,12 @@ impl Bardo {
             &mut rendered.prompt,
             &template.body,
             &self.style_lines(project)?,
+        );
+        // The dossier's confirmed entries (#435), likewise. An ad has none.
+        crate::dossiers::add_unplaced_dossier(
+            &mut rendered.prompt,
+            &template.body,
+            self.dossier_text(project, DossierUse::Script)?.as_deref(),
         );
         Ok((rendered, brief))
     }
