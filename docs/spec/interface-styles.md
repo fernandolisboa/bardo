@@ -1,0 +1,315 @@
+# Interface styles spec
+
+- Status: Proposed. Defaults chosen on 2026-12-02; each slice may revisit its own details before it starts. One decision is still open: what happens to the Workspace and Studio layouts (see *Workspace and Studio*).
+- Date: 2026-12-02
+- Parent issue: #393 (a sub-issue of the PRD, #4)
+- Builds on: interface themes (#59), screen parts (#60), layouts (#61), the title bar drawn by Bardo, the project switcher and project colors (ADR-0047), the compact video header (#366), guided tours and the Guide, the settings file (#162), chat placement (#371)
+- Decision record: ADR-0053 (`docs/adr/0053-a-style-places-and-shapes-the-interface-a-theme-only-colors-it.md`)
+- Screens: `docs/design/styles.md`
+
+## Goal
+
+Bardo works, and looks unfinished. An audit of the showcase walk's screenshots on 2026-12-02 (35 places in both layouts and both languages, the ten themes on the places the walk shows them in, at 1000 × 700 and 640 × 600; samples in `docs/design/styles/`) found the same causes on every screen:
+
+| # | Problem | What shows |
+| --- | --- | --- |
+| 1 | The header swallows the screen | On the Scenes stage at 1000 × 700 the scenes start 408 px down in Workspace (58% of the window) and 368 px down in Studio (53%). No scene picture fits above the fold. |
+| 2 | No type scale | Screen, section and card titles sit between 14 and 20 px at similar weights. |
+| 3 | Everything is a box with the same border | Cards inside cards inside panels, all with a 1 px border on nearly equal grounds. No levels, no shadow. |
+| 4 | The accent does everything | Selection, primary buttons, "next step", "new" chips, the current stage, priority and the budget warning share one color. The Overview shows a primary button per video. |
+| 5 | Chips, buttons and facts look alike | A narrator's name and a format read as buttons; ordinary buttons read as labels; the segmented control marks its choice in gray, as if disabled. |
+| 6 | Help competes with the work | Two tour buttons with "new" marks in every header, an info mark beside most labels, a fixed sentence under every title. |
+| 7 | A video app with almost no pictures | The Overview, the video list and Ideas are text only; scene pictures are small and below the fold. |
+| 8 | Studio does not scale | Its top tabs wrap to two rows at 1260 px (en-US) and three at 1000 px (pt-BR); the stage tabs wrap too. |
+| 9 | Uneven density | A loose sidebar beside tight forms; Overview cards spend 150 px on three lines; the right column changes width from screen to screen. |
+| 10 | Long forms with no grouping | Narrators, World, Products and Channels are one full-width column of equal fields, with loose actions above. |
+
+The editor is the exception: its own palette, even density and a clear hierarchy.
+
+This feature gives the interface a **common foundation** (a type scale, a spacing scale with densities, surface levels, a rule for the accent, a one-line header, pictures first) and, on it, three **interface styles** the user chooses between: **Bancada**, **Palco** and **Caderno**. A style is chosen like a theme: in Settings › Appearance and from an **Appearance** button in the title bar.
+
+## Principles
+
+- **Screens build parts; a style arranges and shapes them.** The rule of layouts stays (CONTEXT.md, *Layout*): a screen decides what is shown and what a click does, never where it goes or how it is drawn. Every part and every action a screen builds is reachable in every style, under the same label and with the same rank. A style may fold a part behind a disclosure or a menu, never drop it, and never rewrites a text: a fact has one short form, and a style only chooses how facts are joined and where they sit. Three styles must not become three apps.
+- **Four independent choices.** *Style* (where things go and their shape), *Theme* (colors), *Accent* (the color of the primary action and the selection) and *Density* (how much fits). Changing one never resets another. Each applies at once, without a restart, and keeps the place, the selection, the scroll and what is typed in unsaved fields, as changing the layout does today.
+- **The accent means one thing.** One primary action per screen, and what is chosen. Warnings, news, priority and "to review" have their own treatments, and no state is told by color alone.
+- **The work starts high.** At comfortable density and 100% size, a screen's collection or content starts no lower than 180 px from the top of a 1000 × 700 window (today, 408 on the Scenes stage).
+- **Pictures first.** A video and a scene are always shown with their picture.
+- **Help in one place.** One help button per screen; an info mark only where it earns its place.
+- **Every combination is legible.** Contrast is tested for every theme and every accent it accepts. A stored choice that cannot be shown under the current theme is kept, not shown, and the control says so.
+- **Nothing the user set is lost.** Stored choices migrate; a value this version does not know reads as the default.
+
+## Vocabulary
+
+Each slice adds its terms to `docs/CONTEXT.md` when it lands.
+
+| Term | Meaning |
+| --- | --- |
+| **Interface style** | Where every screen places its parts and how they are shaped: the navigation, the header, the type families and sizes, corners, heights, and how surfaces are told apart. Three ship: Bancada, Palco, Caderno. Chosen per profile. Takes the place of **Layout**. Never changes what anything does, and never a color. *Style* for short on the screen (pt-BR *Estilo*); not a *visual style*, the look of a video's pictures (ADR-0032), nor a caption style. In code, `UiStyle`. |
+| **Interface theme** | The colors of the interface, as today, in ten schemes. A base theme no longer carries corners or a font; a terminal theme still does (below). |
+| **Theme preference** | A light theme, a dark theme, and the **mode** that says which shows: light, dark, or following Windows. Both themes are kept whichever shows. |
+| **Accent** | The color of the primary action and of what is chosen. *Automatic* (the style's choice), one of the eight project colors, or *the open project's color*. |
+| **Density** | Compact, comfortable or spacious: the heights of rows and controls, paddings and gaps. Never a type size. |
+| **Type scale** | Five named text roles (caption, body, heading, title, display) in two weights. A style gives each a family and a size. |
+| **Surface level** | One of four: *ground* (the window), *panel*, *raised* (a card, a chosen segment) and *overlay* (menus, popovers, dialogs). A style decides how levels are told apart: tone, lines or shadow. A field or a well is not a level: it is the theme's sunken tone, inside any level. |
+| **Scenes view** | How the scenes of a video are shown on the Scenes and Clips stages: *table*, *gallery* or *reading*. Any style shows any view; each has a default. Not the storyboard plan (ADR-0029), which says what the scenes are. |
+| **Miniature** | The small picture that stands for a video or a scene wherever it is listed. |
+| **Appearance button** | The button in the title bar that opens the quick choices: style, mode and theme, accent, density. |
+
+## The common foundation
+
+It holds in every style. A style supplies the values.
+
+### Type
+
+| Role | Used for |
+| --- | --- |
+| **caption** | Column heads, labels, counters, times, secondary lines |
+| **body** | Everything else |
+| **heading** | Titles of rows, cards, sections and the inspector |
+| **title** | The screen's title |
+| **display** | A featured title or figure (the video to resume, the month's spending) |
+
+Two weights: regular and one strong weight (semibold). Today's medium goes to one or the other. Figures (prices, times, counts) line up in columns: tabular figures, or the style's monospace family. No text is smaller than 11 px at any interface size. The kit's text helpers take a role, not a number.
+
+### Spacing and density
+
+Paddings and gaps come from one scale of seven steps (4, 8, 12, 16, 20, 24 and 32 px at 100% size). A style gives, for each density, the heights of a control, a row and a row with a miniature, and the padding of a panel (the table under *The three styles*). The header, the stage strip and the toolbar have one height per style and do not follow density. The inspector and the aside have one width each per style and window class (*Narrower windows*), the same on every screen.
+
+### Surfaces
+
+Four levels (ground, panel, raised, overlay), which differ in every base theme: today Paper draws panel and raised in the same white, and no theme has an overlay tone. A border is drawn only where it separates two things of the same level (table rows, a panel's edge); a box never sits in a box of the same level. Overlays carry the style's shadow, read from one token (today each overlay sets its own), or an outline in high contrast and terminal themes.
+
+### Color
+
+- The **accent fill** is for the one primary action of a screen (below).
+- The **accent tint** and edge mark what is chosen: the picked row, the current place, the stage on screen. A switch that is on, a slider and a progress bar keep the accent too: they show a chosen or reached value. A bar that warns (a budget nearly spent) uses the warning tone.
+- **Focus** is its own ring, 2 px, in the theme's focus color whatever the accent, drawn outside the selection's edge, so a selected and a focused item differ. The ring around what a tour lights is the same.
+- A **warning** uses the warning tone with its icon and words; **to review** and **new** the info tone, as a chip or a dot beside a word; **priority** a number; a **stage's state** a mark (below).
+- A miniature's placeholder is a neutral ground with the project's color as a small swatch, not a fill. The Bardo mark keeps the theme's own color.
+
+**The primary action** of a screen is, in this order: (1) in an open dialog, the dialog's, and nothing behind the dialog is primary; (2) else the pending decision of the picked item (*Use new* on a scene with a new picture), in the inspector or the open item; (3) else the stage's next step, in the toolbar (*Draw the scenes*, *Animate 5 clips*, *Render*, *Publish*), when the stage has one ready; (4) else the screen's create action, in the header (*New video*, *New character*); (5) else none. A form's *Save* is primary while the form has changes. The Overview features one video, the one touched last, with its next step as the primary; the others are listed with quiet actions.
+
+### Three families
+
+- **Button**: an action, with a **rank** the screen gives it: *primary* (accent fill), *secondary*, *quiet* (text only) or *danger*. A style draws ranks; it never changes one. A toggle and a filter are buttons.
+- **Chip**: a state (*ready*, *to review*, *failed*). Small, with a tone, never clickable.
+- **Fact**: something true about the item (a channel, a format, a narrator, a price). Plain text, with a label or an icon, no ground and no border.
+
+The **segmented control** shows its choice raised, on the panel's ground.
+
+### Header, tabs and stages
+
+A screen's header is one line: where it is (a way back when inside a video), the title, the facts, the help button, a *more* menu, and the create action when the screen has one. A video's summary line (#366) becomes its facts, and its settings open from them. Nothing wraps: the title shortens with an ellipsis down to 160 px, then facts leave from the right into a "+N" that opens them. A place with tabs (Ideas, World, Channels and accounts, the Global library, Settings) shows them as one row under the header, where a video shows its stages.
+
+A video's stages are one strip, one row high. Each stage shows the mark of its state and at most one short fact ("1 to review", "0 of 5"):
+
+| State (`StageState`) | Mark |
+| --- | --- |
+| Done | A check |
+| Working | A spinner |
+| Attention | A dot in the info tone, with the count as the stage's fact |
+| Partial | A half-filled ring |
+| Open | An empty ring |
+| Locked | A lock |
+
+The stage on screen has the selection's treatment. The strip holds up to nine stages (an ad's brief and a capture's takes included) and never wraps: when it does not fit, stages give up their fact, then their name, starting with the ones farthest from the stage on screen; a stage without its name keeps its mark and shows the name on hover, on focus and to screen readers. The slice chooses between measuring the names and deciding by the window's width and the number of stages.
+
+### Help
+
+One **help button** per screen opens the menu the Guide entry opens today: the screen's explaining sentence as its first line, then the tour of this screen, the tour of this stage, panel or list where there is one, and the Guide page. F1 and Shift+F1 do what they do today, and the navigation's Guide entry opens the Guide. While tours are offered (the existing setting, shown as *Hints*) and a tour of the screen has been neither taken nor dismissed, the button shows its label (*Tour of this screen*) beside the icon; afterwards, the icon alone. The editor keeps its own tour button.
+
+An **info mark** stays where a click spends money, where something cannot be undone and where a network's rule applies. Elsewhere it goes, and its text becomes the field's hint, shown under the field while it has the focus and still ending with *More in the guide*. Each slice does this for the screens it touches. The guide coverage test (`crates/app/src/guide.rs`) is unchanged.
+
+### Miniatures
+
+Every video and every scene is listed with its miniature: the Overview, the video list, the stages. A scene's is its picture (`Scene::picture`: the composed shot, else the drawn image in use; a picture waiting for review never counts). A video's is that of the first scene of its current plan that has one. A miniature is never cropped: where scenes are reviewed (the Scenes and Clips stages, the inspector) its slot takes the video's shape; in a list of videos the slot is 16:9 and an upright picture sits whole and centered in it. Before a picture exists, the placeholder in the video's shape; a video outside any project has no swatch.
+
+Miniatures are small copies made off the interface thread and kept in a cache folder of the app's data, keyed by the picture's file and its modified time. The cache is left out of backups and project packages, loses a project's entries with the project, and can always be made again; a missing miniature shows the placeholder and never blocks a list.
+
+### Forms
+
+Fields come in named groups, two columns when the width allows. An item's actions (import from another project, open an item file, export, make global) live in the item's own *more* menu, not above the form.
+
+### Command palette
+
+*Search or go to…* in the title bar, also on Ctrl K: type to reach any place, any video of the open project, any project, the Appearance choices, and the actions the current screen gives as data (its header's and its toolbar's). It runs what the screens already do, and nothing paid without the confirmation the screen asks.
+
+### Narrower windows
+
+| Window | What yields |
+| --- | --- |
+| Under 1200 wide | The aside goes under the content; the inspector narrows to 320 (300 in Palco); a table gives up columns from the right, least important first. |
+| Under 960 wide | The navigation collapses, as Workspace's does today; *Search or go to…* and the Appearance button show their icons only; the jobs line leaves the title bar for the navigation's Jobs entry. The inspector lies over the collection's right side, opened by picking an item and closed with Esc or its own button. |
+| 640 × 600 (the narrow shell) | As under 960, and the gallery and the reading view give way to the table. The title bar keeps a drag area at least 120 px wide. |
+
+## The three styles
+
+Starting values, tuned by each style's slice without adding a role. Sizes in px at 100% size. Where three values are given they are for compact / comfortable / spacious.
+
+| | **Bancada** | **Palco** | **Caderno** |
+| --- | --- | --- | --- |
+| Idea | The editor's language for the whole app: a studio tool | The picture in front, in the project's color | The video as a document read top to bottom |
+| Families | Geist; Geist Mono for figures | Barlow; Barlow Condensed for title and display | Instrument Sans |
+| caption / body / heading / title / display | 11 / 13 / 15 / 18 / 24 | 12 / 14 / 22 / 30 / 40 | 13 / 15 / 18 / 28 / 34 |
+| Corners (control / panel) | 5 / 8 | 10 / 18, buttons fully round | 8 / 12 |
+| Levels told apart by | Tone and hairlines; shadow on overlays only | A card one tone above a ground tinted with the accent, with a shadow in light themes; no hairlines | Rules and white space; no panels; one wash for what is open |
+| Navigation | A sidebar (204) with icons and counters | A floating panel (212) with icons | A column of text (236), no icons |
+| Navigation, collapsed | A rail of icons | A floating rail of icons | A menu button that opens the column over the content |
+| Control height | 24 / 28 / 32 | 36 / 40 / 44 | 32 / 36 / 40 |
+| Row | 26 / 30 / 34 | 32 / 36 / 40 | 28 / 32 / 36 |
+| Row with a miniature | 56 / 64 / 72 | 64 / 72 / 80 | 56 / 64 / 72 |
+| Panel padding and gap | 12 / 16 / 20 | 16 / 20 / 24 | 16 / 20 / 24 |
+| Header / strip / toolbar | 48 / 44 / 44 | 56 / 48 / in the strip | 56 / 44 / 40 |
+| Inspector / aside, from 1200 wide | 372 / 288 | 330 / none (cards under the content) | 372 / 240 |
+| Default scenes view | Table | Gallery | Reading |
+| Default accent (*Automatic*) | The theme's | The open project's color | The theme's |
+| How much shows per screen | Most | Medium | Least |
+
+- **Bancada** is for long sessions: more per screen, figures in columns, the same manner as the editor from start to end. It keeps the list-with-inspector structure the screens already have, so it comes first and is the default.
+- **Palco** fits what the product makes. Its gallery of upright miniatures shows at a glance what otherwise takes opening scene by scene: whether a character, an object and the color hold from scene to scene. It depends on pictures (a new project is mostly placeholders) and is roomier on forms and tables.
+- **Caderno** is the calmest and reads best on Script and Narration. It shows less per screen. Its default view of scenes, *reading*, opens the picked scene in place, in the list, with what the inspector shows; it is the one part that does not exist yet, so it comes last.
+
+All three share the title bar (the mark, the project switcher, *Search or go to…*, the Appearance button, the jobs line, which moves there from the navigation, and the window buttons) and the editor, which is the same in every style, as it is in every layout today. The month's spending shows on the Costs entry of the navigation in every style, and in its tooltip while the navigation is collapsed.
+
+### Scenes views
+
+Views are for the scenes of a video, on the Scenes and Clips stages (a `Grid` collection today). Every other collection has one form per style, drawn from the parts that exist (rows in Bancada and Caderno, cards in Palco); tables such as Costs and Jobs stay tables in every style and take the content's whole width.
+
+| View | Shows | The picked scene opens |
+| --- | --- | --- |
+| **Table** | One row per scene: number, miniature, narration over the picture's prompt, time, the scene's facts as columns (image, clip, model, cost, as Studio's table has), state. Studio's keys work, and are listed in the help menu. | In the style's inspector |
+| **Gallery** | One miniature per scene in the video's shape, 222 high when upright and 124 when wide, wrapping into rows; under each, its number, time and narration. Today's scene cards, with the picture in front. | In the style's inspector |
+| **Reading** | One row per scene: time, narration over the prompt, a small miniature | In place, in the list; no inspector shows |
+
+The view is chosen on the stage's toolbar and in Settings, for every video. The scene chat's *beside the scene* placement follows the picked scene: in the inspector, or inside the open scene in the reading view.
+
+### Styles and themes
+
+A theme colors every style. Two families of themes also shape it:
+
+- **Base themes** (Paper, Sand, Graphite, Slate) are colors only. Corners, border width and families come from the style.
+- **Terminal themes** (Black Gold, Brass, Phosphor, Phosphor Light) stay whole themes: in every style they keep square corners, framed panels in place of shadows, their own accent and JetBrains Mono for all text. The style still decides where things go and the sizes, with title and display held to 20 and 24, since a monospace family runs wide. Where a style has no panels (Caderno), the outlines go on the navigation and on what is open.
+- **High contrast** themes keep their 2 px outlines, their own accent and their own selection and status tones. A style's shadow becomes an outline, and a style's tinted ground or wash is not drawn; what is chosen also carries a check or semibold text.
+
+So the accent choice applies to base themes. Under a terminal or high contrast theme the control shows the theme's accent and says the theme brings its own; the stored choice is kept for when a base theme shows again.
+
+### Accent
+
+*Automatic* is the default: the theme's own accent, untouched, in Bancada and Caderno; the open project's color in Palco (the theme's accent while no project is open). The eight colors are the project colors (`ProjectColor`), whose values move from the interface crate to data beside the themes. Each has, for light and for dark, a fill, the text on it, a text color for links and an edge; the tint of what is chosen is computed over each theme's own grounds. The contrast test checks each against every base theme, and that it stands apart from that theme's warning and danger tones; a color that fails under a theme gets that theme's own variant of it, and none is hidden. In the Accent control a color is never labeled with a theme's name (the color coded `slate` is not *Slate*).
+
+## Choosing
+
+### Settings › Appearance
+
+In this order: **Style** (three cards, Bancada, Palco, Caderno, each a small drawing of its arrangement and one line); **Mode** (light, dark or follow Windows) and the **Theme** for light and for dark; **Accent** (*Automatic*, *The open project's*, and the eight colors, each named); **Density**; **Sidebar** (*automatic*: whole from 960 px of window width and collapsed below; *always whole*; *always collapsed*); **Hints** (the existing choice to offer tours); **Scenes view** (the style's own, table, gallery, reading); **Start screen** (the Overview, or the last video open); **Chat placement** (as today). A later slice adds **Interface size** (90, 100, 110, 125%: type and spacing together; pictures and the editor's timeline keep their own zoom).
+
+While only Bancada exists, the Style control shows its one card.
+
+### The Appearance button
+
+In the title bar, right of *Search or go to…* (alone in that spot until the command palette lands). It opens a panel with **Style**, **Mode**, **Theme** (of the mode showing), **Accent** and **Density**, and a link to Settings › Appearance. A choice applies at once and is saved to the profile; the panel stays open to try another. It is reached by Tab and from the command palette; arrows move inside a group, Esc closes it and returns the focus to the button. Every swatch has a name, read by screen readers and shown on hover and focus. Over the editor the panel says that the editor keeps its own look.
+
+### What is stored
+
+Profile settings:
+
+| Setting | Values | Default | Takes the place of | Slice |
+| --- | --- | --- | --- | --- |
+| Style | `bancada`, `palco`, `caderno` | `bancada` | The column `ui_layout`, renamed `ui_style` (if the layouts retire, `workspace` and `studio` read as `bancada`) | #395; `palco` #405; `caderno` #406 |
+| Scenes view | `style`, `table`, `gallery`, `reading` | `style` | A profile on Studio starts on `table` | #395; `reading` #406 |
+| Theme preference | `system:<light>:<dark>`, `light:<light>:<dark>`, `dark:<light>:<dark>` | `system:paper:graphite` | `fixed:<theme>` reads as that theme's mode, the other slot at its default | #404 |
+| Accent | `auto`, `project`, a project color's code | `auto` | | #404 |
+| Density | `compact`, `comfortable`, `spacious` | `comfortable` | | #404 |
+| Sidebar | `auto`, `whole`, `collapsed` | `auto` | | #404 |
+| Start screen | `overview`, `last-video` | `overview` | | #404 |
+| Interface size | `90`, `100`, `110`, `125` | `100` | | #408 |
+
+A value a version does not know reads as the default, as the theme and layout already do.
+
+The settings file keeps its key `theme` and gains one key per setting above. An import reads each value strictly and keeps the current one when it does not know it; a `fixed:<theme>` of an older file is converted, not compared with what a newer Bardo would write; an older file's `layout` is ignored and never changes the style.
+
+## Workspace and Studio
+
+**Proposed, not yet confirmed:** both layouts retire in the first slice. A profile on either moves to Bancada, which starts as Workspace's arrangement and keeps Studio's scenes table as the table view (a profile that was on Studio starts on it). Studio is not rebuilt: its top tabs no longer fit fourteen places (problem 8), and keeping it means one more arrangement to draw, test and document in every slice below.
+
+If Workspace is kept, it becomes a fourth style on the foundation and every slice carries four arrangements; if both are kept, five. The first slice (#395) does not start before this is settled; the spike (#394) does not depend on it.
+
+### What changes for someone used to today
+
+| Today | After |
+| --- | --- |
+| Studio's status bar shows budgets and the jobs line at all times | The jobs line in the title bar; the month's spending on the Costs entry of the navigation; budgets on the Overview and in Costs |
+| Studio's inspector under the table | The inspector beside the collection, or over it in a narrow window |
+| Studio's top tabs | The sidebar |
+| Workspace's scene cards | The gallery view, in any style |
+| *Tour of this screen* and *Tour of this stage* as labeled buttons | One help button; it keeps its label until the screen's tour is taken or dismissed |
+| A sentence under every title | The first line of the help menu, and empty states |
+| An info mark beside most labels | Kept for money, what cannot be undone and a network's rule; elsewhere the field's hint |
+| Base themes in the Windows interface font | The style's family (Geist in Bancada) |
+
+## How it enters the code
+
+What the code is today decides the size of this work:
+
+- **Sizes are written by hand.** Outside the editor, the interface crate sets a text size in about 650 places and a padding or gap in about 1,450, in some 55 files; the kit holds almost none of them. The foundation therefore lands as tokens and kit helpers plus a **ratchet**: an `xtask` check (like `lint-deps`) that counts text sizes, paddings and gaps written by hand outside the kit and the arrangements, and may only go down. Each slice brings the screens it touches to zero; one slice clears the rest before a second style or a density can be chosen. The editor's modules are exempt.
+- **Stock controls size themselves.** The pinned component library fixes the height and the label size of its button, input and select by size class and by the window's rem. A spike (#394) settles, before any token is written, how a control takes a style's height and text role: wrappers in the kit, a rem per style, or both. Its result decides whether the spacing scale is in px or in fractions of the rem, and how *Interface size* works.
+- **Several parts are opaque.** A screen hands its toolbar, content, aside, header actions and inspector body over as drawn elements, so a style can place them but not shape them. The designs need these as data: an **action** (label, rank, estimate, what it runs), a **fact**, the header's facts and actions, the Overview's featured video and its videos as a collection of tiles with a miniature, the inspector's sections, a form's groups. Each arrives with the slice that needs it (*Slices*), and the old arrangement of that part goes in the same slice.
+
+Where things go:
+
+- **Domain** (`crates/domain/src/appearance.rs`): `UiStyle` takes `LayoutId`'s place; `Accent`, `Density`, `SidebarMode`, `ScenesView`; `UiThemePreference` keeps both slots and a mode.
+- **App** (`crates/app/src/appearance.rs`): a style's values (type, heights and paddings per density, corners, surface manner), the accents and the project colors are plain data beside `themes.json`. One pure function resolves *style × theme × accent × density* into what the interface paints with, so the rules above and the contrast of every combination are tested without a window. A theme's family, not a radius of zero, says that it is a terminal theme.
+- **UI**: `Tokens` (`crates/ui/src/appearance.rs`) gains the type roles, the heights and paddings, the overlay level and the shadow; the kit (`crates/ui/src/kit.rs`) reads them. The styles are the arrangements of `crates/ui/src/layout/`; the scenes views and the new typed parts live in `crates/ui/src/parts.rs`. Families are embedded like JetBrains Mono (all under the SIL Open Font License, each with its license file), two weights each.
+- **Storage**: one migration per slice that adds settings, taking the next free number at the time.
+
+## Testing
+
+- **Contrast**: the pairs tested per theme today, for every base theme with every accent, light and dark; the pairs of each style's surface manner (text on a tinted ground in Palco, on the wash in Caderno); the accent apart from warning and danger; the four levels apart in every base theme.
+- **Resolution**: unit tests of the pure function for the rules of *Styles and themes*, for every density, and for unknown stored values.
+- **The ratchet**, in CI.
+- **The showcase walk** (the Look job, `e2e/README.md`) runs once per style, as it runs once per layout today, and adds: the Overview, the video list, Scenes, Costs and Settings › Appearance at the three densities; the Overview and Scenes in Palco in each of the eight accents, on Paper and on Graphite. The job is split per style to stay inside its time limit. Each shot's record gains the bounds of the navigation, the header, the stage strip and the collection (the tour registry already knows them) and the grounds the pure function resolved, so the checks can say: nothing wraps; the Scenes collection starts no lower than 180 px at 1000 × 700, comfortable; the ground on screen is the resolved one, tinted or not.
+- **Windows**: checks that need the real system (the families and tabular figures as DirectWrite draws them, following Windows' light and dark, the title bar's drag area) are added to the regression session on #239.
+
+## Not in this feature
+
+- The editor's own screen: it is the reference, and stays the same in every style.
+- New screens or new functions, other than the command palette.
+- Views for collections other than scenes.
+- Animation. *Reduce motion* arrives with the first animation.
+- A style per project, or per window.
+- Choices of corners and of font apart from the style: a style and a terminal theme already choose them, and each would multiply what is drawn and tested.
+- A theme made by the user (duplicate a theme and change its base colors): a later feature of its own.
+
+## Acceptance
+
+- The choices are independent, apply without a restart and survive a restart, a settings export and an import.
+- A screen works in a combination when the showcase walk draws it and its checks pass: nothing wraps in the navigation, the header, the tabs or the strip, no text is clipped or overlaps, and the 180 px line holds. Every screen works in every combination the walk photographs (*Testing*), down to the narrow shell.
+- Every part and action of a screen is reachable in every style under the same label and rank.
+- The ratchet is at zero before Palco lands; no screen shows two primary buttons.
+- Every theme and accent combination passes the contrast test.
+- A profile from before this feature opens with its theme, and with Bancada.
+- Guide pages and tours updated in the same PR as each screen change (coverage test in `crates/app/src/guide.rs`); new terms in `docs/CONTEXT.md`.
+
+## Slices
+
+One at a time: all touch the kit, the parts and the texts.
+
+0. **#394 Spike: stock controls at each style's sizes.** A button, an input and a select at Bancada's and Palco's heights and text roles; px or rem for the spacing scale; tabular figures in the five families.
+1. **#395 Interface styles take the layouts' place.** `UiStyle` with Bancada, which starts as Workspace's arrangement; Studio retires and its scenes table stays as the table view, beside the gallery; stored layouts and the settings file migrate. Waits on the open decision.
+2. **#396 Design tokens: the type roles, heights and paddings by density, the four levels, read by the kit.** The pure function; the ratchet; Geist and Geist Mono embedded; base themes become colors only, with levels that differ.
+3. **#397 Kit families: button ranks, chip and fact, the segmented control, focus apart from selection, and one primary action per screen.** Actions and facts as data.
+4. **#398 Bancada's shell: the compact navigation with counters, and the title bar with the jobs line.**
+5. **#399 One-line header, tab row, stage strip and one help button.** The header's facts and actions as data; info marks to hints on the screens it touches.
+6. **#400 Miniatures: the Overview and the video list show each video's picture.** The featured video and the videos as tiles; the cache.
+7. **#401 Scenes: the table with miniatures, the gallery with the picture in front, and a clean inspector.** The inspector's sections as data.
+8. **#402 Forms in groups: Narrators, World, Products, Channels.**
+9. **#403 Every remaining screen on the scales.** Ideas, Costs, Jobs, Performance, Templates, Settings, the Guide: the ratchet reaches zero.
+10. **#404 Appearance choices and the Appearance button: mode and theme, accent, density, sidebar, start screen.**
+11. **#405 Palco: floating navigation and cards, the project's color, the gallery by default.**
+12. **#406 Caderno: text navigation and the reading view, where a scene opens in place.**
+13. **#407 Command palette: Search or go to, Ctrl K.**
+14. **#408 Interface size.**
+15. **#409 Design sheets of the three styles, the Guide's pictures, and a last pass over the ten themes.**
+
+Slices 1 to 5 already change the whole app.
