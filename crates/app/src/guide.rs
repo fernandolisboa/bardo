@@ -15,6 +15,10 @@ use bardo_domain::{Network, Provider, TourId, UiLanguage};
 
 use crate::{Destination, LibraryTab, SettingsTab, Stage, TourPlace};
 
+#[cfg(test)]
+mod gate;
+mod rank;
+
 /// One page in both languages, embedded from `docs/guide/<language>/`.
 pub(crate) struct PageSource {
     pub(crate) id: &'static str,
@@ -483,15 +487,6 @@ impl GuidePage {
             .flat_map(links_in)
             .collect()
     }
-
-    /// The page as plain text, for search.
-    fn units(&self) -> impl Iterator<Item = (Option<&GuideSection>, &str, &str)> {
-        std::iter::once((None, self.title.as_str(), self.intro.as_str())).chain(
-            self.sections
-                .iter()
-                .map(|section| (Some(section), section.title.as_str(), section.body.as_str())),
-        )
-    }
 }
 
 /// The targets of the Markdown links in `markdown` (`[text](target)`).
@@ -557,15 +552,6 @@ pub fn fold(text: &str) -> Vec<char> {
         .collect()
 }
 
-fn find(haystack: &[char], needle: &[char]) -> Option<usize> {
-    if needle.is_empty() || needle.len() > haystack.len() {
-        return None;
-    }
-    haystack
-        .windows(needle.len())
-        .position(|window| window == needle)
-}
-
 /// A search result: a page, or one of its sections.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GuideHit {
@@ -578,8 +564,12 @@ pub struct GuideHit {
     pub snippet: String,
 }
 
-/// The most results a search returns.
+/// The most results the Guide's field lists.
 const MAX_HITS: usize = 40;
+/// The most sections a question's excerpts hold.
+pub const MAX_EXCERPT_SECTIONS: usize = 12;
+/// The most words a question's excerpts hold.
+pub const MAX_EXCERPT_WORDS: usize = 4_000;
 /// Characters of context on each side of a match in a snippet.
 const SNIPPET_CONTEXT: usize = 60;
 
@@ -588,6 +578,7 @@ const SNIPPET_CONTEXT: usize = 60;
 pub struct Guide {
     language: UiLanguage,
     pages: Vec<GuidePage>,
+    index: rank::Index,
 }
 
 impl Guide {
@@ -605,14 +596,23 @@ impl Guide {
                     panic!("docs/guide/{language}/{}.md is invalid: {error}", source.id)
                 })
             })
-            .collect();
-        Self { language, pages }
+            .collect::<Vec<_>>();
+        Self::from_parsed(language, pages)
+    }
+
+    fn from_parsed(language: UiLanguage, pages: Vec<GuidePage>) -> Self {
+        let index = rank::Index::build(language, &pages);
+        Self {
+            language,
+            pages,
+            index,
+        }
     }
 
     /// A guide of other pages, for tests.
     #[cfg(test)]
     pub(crate) fn from_pages(language: UiLanguage, pages: Vec<GuidePage>) -> Self {
-        Self { language, pages }
+        Self::from_parsed(language, pages)
     }
 
     pub fn language(&self) -> UiLanguage {
@@ -664,70 +664,107 @@ impl Guide {
             .unwrap_or_else(|| self.first())
     }
 
-    /// The pages and sections whose title, headings or text hold every word
-    /// of `query`, ignoring case and accents: headings first, then titles,
-    /// then text, each in the contents' order.
-    pub fn search(&self, query: &str) -> Vec<GuideHit> {
-        let words: Vec<Vec<char>> = query.split_whitespace().map(fold).collect();
-        if words.is_empty() {
-            return Vec::new();
-        }
-        let order: Vec<&GuidePage> = self
-            .contents()
+    /// The pages and sections that answer `question` best, for the
+    /// Guide's field: the same ranking as [`Guide::excerpts`], with the
+    /// words around the first match.
+    pub fn ranked(&self, question: &str, place: Option<GuidePlace>) -> Vec<GuideHit> {
+        self.index
+            .rank(self.language, &self.pages, question, place, true)
             .into_iter()
-            .flat_map(|(_, pages)| pages)
-            .collect();
-        let mut hits: Vec<(u32, GuideHit)> = Vec::new();
-        for page in order {
-            let page_title = fold(&page.title);
-            for (section, heading, markdown) in page.units() {
-                let text = plain_text(markdown);
-                let folded_heading = fold(heading);
-                let folded_text = fold(&text);
-                let mut score = 0;
-                let mut first_in_text = None;
-                // The page's title counts only for a unit that has one of
-                // the words itself, so a title word alone does not list
-                // every section of its page.
-                let mut in_unit = false;
-                for word in &words {
-                    let in_title = find(&page_title, word).is_some();
-                    if find(&folded_heading, word).is_some() {
-                        score += 3;
-                        in_unit = true;
-                    } else if let Some(at) = find(&folded_text, word) {
-                        score += if in_title { 2 } else { 1 };
-                        first_in_text = first_in_text.or(Some(at));
-                        in_unit = true;
-                    } else if in_title {
-                        score += 2;
-                    } else {
-                        score = 0;
-                        break;
-                    }
-                }
-                if score == 0 || !in_unit {
-                    continue;
-                }
-                hits.push((
-                    score,
-                    GuideHit {
-                        page: page.id.clone(),
-                        section: section.map(|section| section.id.clone()),
-                        page_title: page.title.clone(),
-                        section_title: section.map(|section| section.title.clone()),
-                        snippet: snippet(&text, first_in_text),
-                    },
-                ));
-            }
-        }
-        // Stable: equal scores keep the contents' order.
-        hits.sort_by_key(|hit| std::cmp::Reverse(hit.0));
-        hits.into_iter()
             .take(MAX_HITS)
-            .map(|(_, hit)| hit)
+            .map(|scored| {
+                let unit = &self.index.units[scored.unit];
+                let page = &self.pages[unit.page];
+                let section = unit.section.map(|ix| &page.sections[ix]);
+                GuideHit {
+                    page: page.id.clone(),
+                    section: section.map(|section| section.id.clone()),
+                    page_title: page.title.clone(),
+                    section_title: section.map(|section| section.title.clone()),
+                    snippet: snippet(&unit.text, scored.first_match),
+                }
+            })
             .collect()
     }
+
+    /// What is sent to answer `question`, asked from `place`: the best
+    /// units in order, up to [`MAX_EXCERPT_SECTIONS`] sections and
+    /// [`MAX_EXCERPT_WORDS`] words. A page's introduction rides along with
+    /// the first of its sections, inside the words and outside the
+    /// sections. A unit that would pass the words is left out, and a later,
+    /// shorter one may still fit.
+    pub fn excerpts(&self, question: &str, place: Option<GuidePlace>) -> Vec<GuideExcerpt> {
+        let mut out: Vec<GuideExcerpt> = Vec::new();
+        let mut words = 0;
+        let mut sections = 0;
+        let excerpt = |page: &GuidePage, section: Option<&GuideSection>| {
+            let markdown = section.map_or(&page.intro, |section| &section.body).clone();
+            GuideExcerpt {
+                page: page.id.clone(),
+                section: section.map(|section| section.id.clone()),
+                page_title: page.title.clone(),
+                section_title: section.map(|section| section.title.clone()),
+                words: markdown.split_whitespace().count(),
+                markdown,
+            }
+        };
+        // A question sent is whole: its last word is no prefix.
+        for scored in self
+            .index
+            .rank(self.language, &self.pages, question, place, false)
+        {
+            if sections == MAX_EXCERPT_SECTIONS {
+                break;
+            }
+            let unit = &self.index.units[scored.unit];
+            let page = &self.pages[unit.page];
+            let has_intro = |out: &[GuideExcerpt]| {
+                out.iter()
+                    .any(|excerpt| excerpt.page == page.id && excerpt.section.is_none())
+            };
+            match unit.section {
+                None => {
+                    if has_intro(&out) {
+                        continue;
+                    }
+                    let intro = excerpt(page, None);
+                    if words + intro.words <= MAX_EXCERPT_WORDS {
+                        words += intro.words;
+                        out.push(intro);
+                    }
+                }
+                Some(ix) => {
+                    let section = excerpt(page, Some(&page.sections[ix]));
+                    let intro = (!has_intro(&out) && !page.intro.trim().is_empty())
+                        .then(|| excerpt(page, None));
+                    let cost = section.words + intro.as_ref().map_or(0, |intro| intro.words);
+                    if words + cost > MAX_EXCERPT_WORDS {
+                        continue;
+                    }
+                    words += cost;
+                    sections += 1;
+                    out.extend(intro);
+                    out.push(section);
+                }
+            }
+        }
+        out
+    }
+}
+
+/// A unit of the guide sent to answer a question: a section, or a page's
+/// introduction.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuideExcerpt {
+    pub page: String,
+    /// `None` for the page's introduction.
+    pub section: Option<String>,
+    pub page_title: String,
+    pub section_title: Option<String>,
+    /// The unit's Markdown, without its heading.
+    pub markdown: String,
+    /// How many words `markdown` holds.
+    pub words: usize,
 }
 
 /// The text around char `at`, or the text's start, cut at words.
@@ -1220,45 +1257,142 @@ Text of the **first** part.
     }
 
     #[test]
-    fn search_ignores_accents_and_case() {
+    fn ranking_ignores_accents_and_case() {
         let guide = Guide::load(UiLanguage::PtBr);
-        let hits = guide.search("narracao");
+        let hits = guide.ranked("narracao", None);
         assert!(!hits.is_empty());
         assert!(
-            hits.iter().any(
-                |hit| hit.section_title.as_deref() == Some("Escolha um narrador")
-                    || hit.snippet.to_lowercase().contains("narração")
-            ),
+            hits.iter()
+                .any(|hit| hit.page == "narration"
+                    || hit.snippet.to_lowercase().contains("narração")),
             "{hits:?}"
         );
-        assert_eq!(guide.search("NARRAÇÃO"), hits);
+        assert_eq!(guide.ranked("NARRAÇÃO", None), hits);
     }
 
     #[test]
-    fn search_ranks_headings_before_text_and_needs_every_word() {
+    fn ranking_weighs_headings_and_needs_no_every_word() {
         let guide = Guide::load(UiLanguage::EnUs);
-        let hits = guide.search("budget");
-        assert_eq!(hits[0].page, "api-keys");
-        assert_eq!(hits[0].section.as_deref(), Some("budgets"));
+        let hits = guide.ranked("budget", None);
+        assert!(
+            hits.iter().take(3).any(|hit| hit
+                .section_title
+                .as_deref()
+                .is_some_and(|title| title.contains("udget"))),
+            "a heading match comes first: {hits:?}"
+        );
         assert!(
             hits.iter().any(|hit| hit.page == "glossary"),
             "text matches too: {hits:?}"
         );
-        assert!(guide.search("budget zzzz").is_empty(), "every word");
-        for hit in guide.search("keys") {
-            let page = guide.page(&hit.page).unwrap();
-            let unit = page
-                .units()
-                .into_iter()
-                .find(|(section, ..)| section.map(|section| &section.id) == hit.section.as_ref())
-                .unwrap();
-            let unit = fold(&format!("{} {}", unit.1, plain_text(unit.2)));
-            assert!(
-                find(&unit, &fold("key")).is_some(),
-                "a title word alone lists no section: {hit:?}"
-            );
+        let with_noise = guide.ranked("budget zzzz", None);
+        assert_eq!(
+            with_noise[0],
+            guide.ranked("budget ", None)[0],
+            "a word the guide lacks is no bar"
+        );
+        assert!(guide.ranked("   ", None).is_empty());
+        assert!(guide.ranked("zzzz", None).is_empty());
+    }
+
+    #[test]
+    fn the_word_being_typed_matches_as_a_prefix() {
+        let guide = Guide::load(UiLanguage::EnUs);
+        let typing = guide.ranked("produ", None);
+        assert!(
+            typing.iter().any(|hit| hit.page == "products"),
+            "{typing:?}"
+        );
+        assert!(
+            guide.ranked("produ ", None).is_empty(),
+            "a finished word is a whole word"
+        );
+        assert!(!guide.ranked("n", None).is_empty(), "from the first letter");
+    }
+
+    #[test]
+    fn the_place_asked_from_lifts_its_page() {
+        let guide = Guide::load(UiLanguage::EnUs);
+        let question = "out of date";
+        let anywhere = guide.ranked(question, None);
+        let from_narration = guide.ranked(question, Some(GuidePlace::Stage(Stage::Narration)));
+        let at = |hits: &[GuideHit]| hits.iter().position(|hit| hit.page == "narration").unwrap();
+        assert!(at(&from_narration) < at(&anywhere), "{anywhere:?}");
+        assert_eq!(from_narration[0].page, "narration");
+    }
+
+    #[test]
+    fn excerpts_stay_within_twelve_sections_and_four_thousand_words() {
+        let guide = Guide::load(UiLanguage::EnUs);
+        for question in [
+            "how do I upload a video to youtube and schedule it",
+            "a b c",
+            "key",
+        ] {
+            let excerpts = guide.excerpts(question, None);
+            let sections = excerpts
+                .iter()
+                .filter(|excerpt| excerpt.section.is_some())
+                .count();
+            let words: usize = excerpts.iter().map(|excerpt| excerpt.words).sum();
+            assert!(sections <= MAX_EXCERPT_SECTIONS, "{question}: {sections}");
+            assert!(words <= MAX_EXCERPT_WORDS, "{question}: {words}");
         }
-        assert!(guide.search("   ").is_empty());
+        let many = guide.excerpts("video", None);
+        assert_eq!(
+            many.iter()
+                .filter(|excerpt| excerpt.section.is_some())
+                .count(),
+            MAX_EXCERPT_SECTIONS
+        );
+    }
+
+    #[test]
+    fn an_introduction_rides_with_the_first_of_its_sections() {
+        let guide = Guide::load(UiLanguage::EnUs);
+        let excerpts = guide.excerpts("budget reached", None);
+        for (ix, excerpt) in excerpts.iter().enumerate() {
+            let page = guide.page(&excerpt.page).unwrap();
+            let intros = excerpts
+                .iter()
+                .filter(|other| other.page == excerpt.page && other.section.is_none())
+                .count();
+            assert!(intros <= 1, "one introduction per page: {excerpts:?}");
+            if excerpt.section.is_some() && !page.intro.trim().is_empty() {
+                let intro = excerpts
+                    .iter()
+                    .position(|other| other.page == excerpt.page && other.section.is_none());
+                assert!(intro.is_some_and(|intro| intro < ix), "{excerpts:?}");
+            }
+        }
+        let words: usize = excerpts.iter().map(|excerpt| excerpt.words).sum();
+        assert_eq!(
+            words,
+            excerpts
+                .iter()
+                .map(|excerpt| excerpt.markdown.split_whitespace().count())
+                .sum::<usize>()
+        );
+    }
+
+    #[test]
+    fn ranking_the_whole_guide_keeps_up_with_typing() {
+        // The Guide's field ranks every unit at each keystroke, on the
+        // window's thread: it must stay well under a frame's worth of work
+        // in a release build. Debug builds are slower; the bound is loose.
+        let guide = Guide::load(UiLanguage::PtBr);
+        let question = "por que não consigo criar um produto sem projeto aberto na biblioteca";
+        let rounds = 20;
+        let started = std::time::Instant::now();
+        for _ in 0..rounds {
+            std::hint::black_box(
+                guide.excerpts(question, Some(GuidePlace::Screen(Destination::Products))),
+            );
+            std::hint::black_box(guide.ranked("p", None));
+        }
+        let each = started.elapsed() / (rounds * 2);
+        eprintln!("ranking {} units: {each:?} each", guide.index.units.len());
+        assert!(each < std::time::Duration::from_millis(100), "{each:?}");
     }
 
     #[test]

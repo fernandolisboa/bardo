@@ -730,6 +730,7 @@ impl Shell {
     /// screen rather than its menu.
     fn show(&mut self, place: Destination, window: &mut Window, cx: &mut Context<Self>) {
         if place == Destination::Guide {
+            self.remember_guide_origin(cx);
             self.screen = Destination::Guide;
             cx.notify();
         } else {
@@ -738,10 +739,11 @@ impl Shell {
     }
 
     /// Where the user is, as the guide names places: the open project's
-    /// stage, the Settings tab, or the screen.
+    /// stage, the Settings tab, the global library's tab, or the screen.
     fn place(&self, cx: &App) -> Option<GuidePlace> {
         match self.screen {
             Destination::Guide => None,
+            Destination::Library => Some(GuidePlace::Library(self.library_tab)),
             Destination::Videos => Some(
                 self.projects
                     .read(cx)
@@ -766,8 +768,28 @@ impl Shell {
         });
     }
 
+    /// The Guide remembers the place it is opened from while it is open:
+    /// the editor's stage over the editor, else the screen, stage, Settings
+    /// tab or global library tab. Called before the Guide comes on screen;
+    /// once it is there, the place stays.
+    fn remember_guide_origin(&mut self, cx: &mut Context<Self>) {
+        let place = if self.editor.is_some() {
+            if self.guide_over_editor {
+                return;
+            }
+            Some(GuidePlace::Stage(Stage::Edit))
+        } else if self.screen == Destination::Guide {
+            return;
+        } else {
+            self.place(cx)
+        };
+        self.guide_screen
+            .update(cx, |screen, cx| screen.set_asked_from(place, cx));
+    }
+
     fn open_guide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.close_update_notes(cx);
+        self.remember_guide_origin(cx);
         if self.editor.is_some() {
             if self.guide_over_editor {
                 self.guide_screen
@@ -917,6 +939,7 @@ impl Shell {
 
     /// The Guide screen at `section`, over the editor when it is open.
     fn show_section(&mut self, section: GuideRef, cx: &mut Context<Self>) {
+        self.remember_guide_origin(cx);
         self.guide_screen.update(cx, |screen, cx| {
             screen.open(section.page, Some(section.section), cx);
         });
