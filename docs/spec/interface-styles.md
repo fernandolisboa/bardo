@@ -72,7 +72,7 @@ It holds in every style. A style supplies the values.
 | **title** | The screen's title |
 | **display** | A featured title or figure (the video to resume, the month's spending) |
 
-Two weights: regular and one strong weight (semibold). Today's medium goes to one or the other. Figures (prices, times, counts) line up in columns with tabular figures (the `tnum` feature), which Geist, Barlow, Barlow Condensed and Instrument Sans all carry and the text system applies on Windows and on Linux (#394); a style may still draw figures in a monospace family, as Bancada does, by choice. A family is embedded as static files, one per weight: a variable file's weight is applied on Windows and not by the text system of the Linux screenshots. A family whose name ends in a width (Barlow Condensed) is not found by that name on Windows, and is embedded under a family name of its own. No text is smaller than 11 px at any interface size. The kit's text helpers take a role, not a number.
+Two weights: regular and one strong weight (semibold). Today's medium goes to one or the other. Figures (prices, times, counts) line up in columns with tabular figures (the `tnum` feature), which the styles' proportional families carry and the text system applies on Windows and on Linux (#394). They line up within one weight (a semibold figure is wider than a regular one in Geist and in Barlow), so a column of figures keeps one weight, or is drawn in a monospace family, as Bancada's are by choice. A family is embedded as static files, one per weight, as JetBrains Mono is: a variable file's weight is applied by DirectWrite and not by the text system GPUI uses on Linux, and a static file draws the same on both. A family is asked for by a name the text system of Windows finds: "Barlow Condensed" is not found by that name there, so #405 embeds it under a family name of its own or picks another family for Palco's titles. No text role is smaller than 11 px at any interface size. The kit's text helpers take a role, not a number.
 
 ### Spacing and density
 
@@ -84,19 +84,22 @@ A style gives, for each density, the heights of a control, a row and a row with 
 
 ### Interface size
 
-*Interface size* (#408) is the window's rem: 14.4, 16, 17.6 or 20 px for 90, 100, 110 and 125%. Type and spacing follow together because both are in rem units: the text roles, the spacing scale, a style's heights and paddings, and what the component library sizes by itself. GPUI lays out on whole pixels, so edges stay sharp and the steps are not exact multiples: at 90% the scale is 4, 7, 11, 14, 18, 22 and 29 px, and Bancada's comfortable control is 25 px high.
+*Interface size* (#408) is the window's rem: 14.4, 16, 17.6 or 20 px for 90, 100, 110 and 125%. Type and spacing follow together because both are in rem units: the text roles, the spacing scale, a style's heights, paddings and widths, and what the component library sizes by itself. The pure function takes the interface size and gives the rem and each text role in rem units, the floor included (a role is never under 11 px over the size), so the floor is tested without a window. GPUI lays out on whole pixels of the display, so edges stay sharp and the steps are not exact multiples: on a display at 100%, the scale at 90% is about 4, 7, 11, 14, 18, 22 and 29 px, and Bancada's comfortable control is 25 px high.
 
 By rule, these do not follow:
 
-- hairlines, outlines and the focus ring, which stay 1 and 2 px;
-- pictures and miniatures, whose sizes are kept in px, and the editor, which is drawn inside a scope that holds the rem at 16 px and keeps its own zoom;
-- a text role under 11 px: at 90% Bancada's caption stays at 11 px while its body goes to 11.7.
+- hairlines, outlines and the focus ring, which stay 1 and 2 px, and corners and shadows, in every theme (the title and display a terminal theme holds at 20 and 24 px follow, like any text);
+- a picture whose size the window or the user gives (the gallery's, a preview, the inspector's); a miniature in a row follows its row;
+- the editor. In #408 it is drawn inside a rem scope (*How it enters the code*) of 16 px, so it stays as it is today at every interface size, its menus with it, while a dialog opened over it follows the window. Its timeline has a zoom of its own and it writes some 250 sizes in literal px, which would otherwise have to move first. Bringing the editor's text to the interface size is a later step, not part of these slices;
+- a text role at its floor: at 90% Bancada's caption stays at 11 px while its body goes to 11.7.
 
-Everything else written in px does not follow either, and has to move first: outside the editor the interface crate writes some 390 sizes in literal px, mostly widths and heights (the sidebar's width, the navigation's rows, a chip's height, the title bar). Before *Interface size* is offered each becomes a size in rem units or one of the exceptions above. A few sizes inside the component library are px too (a popup menu's row is 26 px high whatever its text): the walk at 90 and 125% checks that nothing is clipped.
+The px figures of this spec are for 100%. A window's class (*Narrower windows*) is measured in the same unit, the window's width over the interface size, so at 125% a window 1200 px wide is in the class under 960; the smallest window grows with the size (640 × 600 times it); and the header's 180 px line is 180 px at 100%: at the other sizes nothing may wrap or clip.
+
+Everything else written in px does not follow either, and has to move first: outside the editor the interface crate writes about 285 sizes in literal px (tests and zeros left out), mostly widths and heights (the sidebar's width, the navigation's rows, a chip's height, the title bar). Before *Interface size* is offered each becomes a size in rem units or one of the exceptions above, and text the library sizes at 0.75 rem (10.8 px at 90%) is brought into the kit or a rem scope before 90% is offered. A few sizes inside the component library are px too (a popup menu's row is at least 26 px high whatever its text): the walk at 90 and 125% checks that nothing is clipped.
 
 ### Surfaces
 
-Four levels (ground, panel, raised, overlay), which differ in every base theme: today Paper draws panel and raised in the same white, and no theme has an overlay tone. A border is drawn only where it separates two things of the same level (table rows, a panel's edge); a box never sits in a box of the same level. Overlays carry the style's shadow, read from one token (today each overlay sets its own), or an outline in high contrast and terminal themes. A shadow of any color, offset, blur and spread draws without a graphics card as with one (#394), so the showcase walk photographs the shadows a user sees.
+Four levels (ground, panel, raised, overlay), which differ in every base theme: today Paper draws panel and raised in the same white, and no theme has an overlay tone. A border is drawn only where it separates two things of the same level (table rows, a panel's edge); a box never sits in a box of the same level. Overlays carry the style's shadow, read from one token (today each overlay sets its own), or an outline in high contrast and terminal themes. An outer shadow with a color, an offset, a blur and a spread draws under software rendering as the code asks, the same on Direct3D and on Vulkan (#394), so the showcase walk, which runs without a graphics card, shows a style's shadows; how they compare on a machine with a graphics card is a check for the regression session.
 
 ### Color
 
@@ -220,7 +223,7 @@ So the accent choice applies to base themes. Under a terminal or high contrast t
 
 ### Settings › Appearance
 
-In this order: **Interface style** (a card per style, Bancada, Palco, Caderno, each a small drawing of its arrangement and one line; the cards wrap into rows as styles are added); **Mode** (light, dark or follow Windows) and the **Theme** for light and for dark; **Accent** (*Automatic*, *The open project's*, and the eight colors, each named); **Density**; **Sidebar** (*automatic*: whole from 960 px of window width and collapsed below; *always whole*; *always collapsed*); **Hints** (the existing choice to offer tours); **Scenes view** (the style's own, table, gallery, reading); **Start screen** (the Overview, or the last video open); **Chat placement** (as today). A later slice adds **Interface size** (90, 100, 110, 125%: type and spacing together; pictures and the editor's timeline keep their own zoom).
+In this order: **Interface style** (a card per style, Bancada, Palco, Caderno, each a small drawing of its arrangement and one line; the cards wrap into rows as styles are added); **Mode** (light, dark or follow Windows) and the **Theme** for light and for dark; **Accent** (*Automatic*, *The open project's*, and the eight colors, each named); **Density**; **Sidebar** (*automatic*: whole from 960 px of window width and collapsed below; *always whole*; *always collapsed*); **Hints** (the existing choice to offer tours); **Scenes view** (the style's own, table, gallery, reading); **Start screen** (the Overview, or the last video open); **Chat placement** (as today). A later slice adds **Interface size** (90, 100, 110, 125%: type and spacing together; pictures and the editor keep their size, *Interface size*).
 
 While only Bancada exists, the control shows its one card.
 
@@ -290,7 +293,7 @@ More styles and more choices are meant to follow. What each costs is fixed here 
 **A new style** is:
 
 1. a value of `UiStyle`, with its code;
-2. its values as data: families (embedded, with their license), the five text roles, heights and paddings for the three densities (and which of the component library's size classes its controls start from, which picks their icons and inner gaps), corners, how levels are told apart, its default scenes view and what *Automatic* means for its accent;
+2. its values as data: families (embedded with their license as static files, regular and semibold, under a family name the text system of Windows finds, with tabular figures or a family for figures), the five text roles, heights and paddings for the three densities, corners, how levels are told apart, its default scenes view and what *Automatic* means for its accent;
 3. one arrangement in `crates/ui/src/layout/`: the navigation, whole and collapsed, the header, the strip, where the inspector and the aside go, and how it yields in narrower windows;
 4. its card (a small drawing and one line), a section in `docs/design/styles.md` and a paragraph in the Guide;
 5. its run of the showcase walk, and the contrast pairs of its surface manner.
@@ -310,14 +313,29 @@ It is offered in Settings › Appearance; the Appearance button keeps to the few
 
 What the code is today decides the size of this work:
 
-- **Sizes are written by hand.** Outside the editor, in some 60 files of the interface crate (counted by #394, the kit and the arrangements included):
-  - a text size in 652 places, every one a rem helper of GPUI's and all but ten of them `text_xs` (343) or `text_sm` (299): today's caption and body;
+- **Sizes are written by hand.** Outside the editor, in the 65 files of the interface crate (counted by #394 on the commit that added this spec, the kit and the arrangements included; `spikes/control-sizes-probe/tools/count_sizes.py` counts them again):
+  - a text size in 652 places, each a rem helper of GPUI's and all but ten of them `text_xs` (343) or `text_sm` (299): today's caption and body;
   - a padding, gap or margin in 1,458 places: 1,330 rem helpers on the steps of the scale, 106 off them (mostly 2 and 6 px) and 22 in literal px;
-  - another 365 sizes in literal px, mostly widths and heights;
-  - 635 stock controls built on the spot (522 buttons, 70 inputs, 43 selects), with 577 size classes named.
+  - about 285 other sizes in literal px, mostly widths and heights (365 `px(` in all, tests and zeros included);
+  - 635 stock controls built on the spot (522 buttons, 70 inputs, 43 selects), and a size class named 577 times, most of them on these controls.
 
-  The kit holds almost none of them. The foundation therefore lands as tokens and kit helpers plus a **ratchet**: an `xtask` check (like `lint-deps`) that counts, outside the kit and the arrangements, a text size, a padding, gap or margin off the scale or in literal px, and a stock button, input or select built outside the kit (its size class is a size written by hand). It may only go down. A rem helper on a step of the scale is the scale, and is not counted, so most paddings and gaps stay as they are; the ratchet cannot tell a panel's padding, which follows density, from a fixed gap, so a slice that redraws a screen moves its panel paddings and gaps to the density's token and its review checks that. Each slice brings the screens it touches to zero; one slice clears the rest before a second style or a density can be chosen. A second count, the other sizes in literal px, reaches zero before *Interface size* is offered (#408). The editor's modules are exempt from both.
-- **Stock controls take their sizes from the kit.** The pinned component library fixes the height and the label size of its button, input and select by size class and by the window's rem, and the spike (#394) measured the ways around it. The kit builds every stock control. It sets the height and the side padding on the control's frame through `Styled`, which all three apply after their size class, and the text role of an input and of a select the same way. A button's label goes in as a child that carries the role's size, with the same text as the button's accessible name, because a button applies its size class's text to an inner element that `Styled` does not reach. A select's choices draw their own rows at the role's size. (`Input::h` is the library's own method for a text area and does nothing on a one-line input: the kit calls `Styled::h`.) Where the library fixes a text size and leaves no way in (a popup menu's rows), the kit draws the part inside a **rem scope**: a small element that draws its child against another rem, here one fit to the body role (the role's size over 0.875), which a menu opened from inside it keeps. A tooltip is drawn by the window, outside any scope, and a stock button's own tooltip cannot be styled: the kit attaches tooltips itself, at a role's size (not measured by the spike; #397 settles it). No screen builds a stock control or names a size class, and a test of the kit draws each control and reads its height and its text size, so a new pin of the library that changes any of this fails there.
+  The kit holds almost none of them. The foundation therefore lands as tokens and kit helpers plus a **ratchet**: an `xtask` check (like `lint-deps`) with two counts, each of which may only go down.
+
+  The first counts, outside the kit and the arrangements, a text size, a padding, gap or margin off the scale or in literal px, and a stock button, input or select built outside the kit (its size class is a size written by hand). A rem helper on a step of the scale is the scale, and is not counted, so most paddings and gaps stay as they are. Each slice brings the screens it touches to zero; one slice clears the rest before a second style or a density can be chosen.
+
+  The second counts every other size in literal px outside tests, the kit's and the arrangements' included, and reaches zero before *Interface size* is offered (#408). A size that moves is written through a kit helper that takes px at 100% and applies rem units; one that stays in px by rule (a hairline, the focus ring, a picture) goes through a kit helper that says so. Neither is counted.
+
+  The editor's modules are exempt from both. The ratchet cannot tell a panel's padding, which follows density, from a fixed gap. So the kit's parts that density moves (a panel or card, a list's row) take their padding and gap from the density, a slice that redraws a screen moves it onto them, and its review checks that no screen pads a panel or spaces its rows with a helper of its own; the walk at three densities shows it for the screens it photographs.
+- **Stock controls take their sizes from the kit.** The pinned component library fixes the height and the label size of its button, input and select by size class and by the window's rem, and the spike (#394) measured the ways around it. The kit builds every stock button, input and select; no screen builds one or names a size class.
+  - The kit sets the height and the side padding on the control's frame through `Styled`, which all three apply after their size class, and the text role of an input and of a select the same way. It picks the size class nearest the height, which still sets the icon and the inner gaps.
+  - A button's label goes in as a child that carries the role's size, with the same text as the button's accessible name, because a button applies its size class's text to an inner element that `Styled` does not reach.
+  - A select's choices draw their own rows at the role's size.
+  - `Input::h` is the library's own method for a text area and does nothing on a one-line input: the kit calls `Styled::h`.
+  - The label rows of a popup menu are sized by the library, at 0.875 rem. The kit draws a menu inside a **rem scope**: a small element that draws its child against another rem, here the one at which 0.875 rem is the body role's drawn size (14.857 px for Bancada at 100%). A menu opened from inside a scope keeps the scope's rem. (A popup menu also takes rows the caller draws, which can carry any size but have to rebuild the label, the icon and the key hint; #397 may use them where a scope does not suit.)
+  - A tooltip is drawn at the window's root, outside any scope, and a stock button's own tooltip cannot be styled: the kit attaches tooltips itself, at a role's size. The spike did not measure this; #397 settles it.
+  - A test of the kit draws each control and reads its height and its text size, so a new pin of the library that changes any of this fails there.
+
+  The other stock parts that size themselves by class (outside the editor: 31 checkboxes, 30 text areas, 17 button groups, 14 tabs) were not measured. #397 brings each into the kit the same way, or says why it stays.
 - **Several parts are opaque.** A screen hands its toolbar, content, aside, header actions and inspector body over as drawn elements, so a style can place them but not shape them. The designs need these as data: an **action** (label, rank, estimate, what it runs), a **fact**, the header's facts and actions, the Overview's featured video and its videos as a collection of tiles with a miniature, the inspector's sections, a form's groups. Each arrives with the slice that needs it (*Slices*), and the old arrangement of that part goes in the same slice.
 
 Where things go:
@@ -332,8 +350,9 @@ Where things go:
 - **Contrast**: the pairs tested per theme today, for every base theme with every accent, light and dark; the pairs of each style's surface manner (text on a tinted ground in Palco, on the wash in Caderno); the accent apart from warning and danger; the four levels apart in every base theme.
 - **Resolution**: unit tests of the pure function for the rules of *Styles and themes*, for every density, and for unknown stored values.
 - **The ratchet**, in CI, and a test of the kit that draws each stock control and reads the height and the text size it came out with.
+- **Interface size** (#408): unit tests of the pure function for each size and the floor; the showcase walk at 90 and 125%.
 - **The showcase walk** (the Look job, `e2e/README.md`) runs once per style, as it runs once per layout today, and adds: the Overview, the video list, Scenes, Costs and Settings › Appearance at the three densities; the Overview and Scenes in Palco in each of the eight accents, on Paper and on Graphite. The job is split per style to stay inside its time limit. Each shot's record gains the bounds of the navigation, the header, the stage strip and the collection (the tour registry already knows them) and the grounds the pure function resolved, so the checks can say: nothing wraps; the Scenes collection starts no lower than 180 px at 1000 × 700, comfortable; the ground on screen is the resolved one, tinted or not.
-- **Windows**: checks that need the real system (the embedded families on a machine that has the same families installed, a display scale above 100%, following Windows' light and dark, the title bar's drag area) are added to the regression session on #239.
+- **Windows**: checks that need the real system (the embedded families on a machine that has the same families installed, shadows on a machine with a graphics card, a display scale above 100%, following Windows' light and dark, the title bar's drag area) are added to the regression session on #239.
 
 ## Not in this feature
 
@@ -349,7 +368,7 @@ Where things go:
 - The choices are independent, apply without a restart and survive a restart, a settings export and an import.
 - A screen works in a combination when the showcase walk draws it and its checks pass: nothing wraps in the navigation, the header, the tabs or the strip, no text is clipped or overlaps, and the 180 px line holds. Every screen works in every combination the walk photographs (*Testing*), down to the narrow shell.
 - Every part and action of a screen is reachable in every style under the same label and rank.
-- The ratchet is at zero before Palco lands; no screen shows two primary buttons.
+- The ratchet's first count is at zero before Palco lands, its second before *Interface size* is offered; no screen shows two primary buttons.
 - Every theme and accent combination passes the contrast test.
 - A profile from before this feature opens with its theme, and with Bancada.
 - Guide pages and tours updated in the same PR as each screen change (coverage test in `crates/app/src/guide.rs`); new terms in `docs/CONTEXT.md`.
@@ -360,19 +379,19 @@ One at a time: all touch the kit, the parts and the texts.
 
 0. **#394 Spike: stock controls at each style's sizes.** Done (`docs/spikes/control-sizes.md`): the kit builds the stock controls and gives them a style's height and text role; the rem is the interface size and never a style's; the spacing scale is in rem units; tabular figures work in the styles' families, which are embedded as static files.
 1. **#395 Interface styles take the layouts' place.** `UiStyle` with Bancada, which starts as Workspace's arrangement; Studio retires and its scenes table stays as the table view, beside the gallery; stored layouts and the settings file migrate.
-2. **#396 Design tokens: the type roles, heights and paddings by density, the four levels, read by the kit.** The pure function; the kit's text roles and sizes in rem units, its constructors for the stock button, input and select and the test that draws them; the ratchet, counting what *How it enters the code* lists; Geist and Geist Mono embedded; base themes become colors only, with levels that differ.
-3. **#397 Kit families: button ranks, chip and fact, the segmented control, focus apart from selection, and one primary action per screen.** Actions and facts as data. The rem scope for the menus the library draws, and tooltips at a role's size.
+2. **#396 Design tokens: the type roles, heights and paddings by density, the four levels, read by the kit.** The pure function; the kit's text roles and sizes in rem units, its constructors for the stock button, input and select (which take a rank from the start, drawn as today's variants) and the test that draws them; the ratchet, counting what *How it enters the code* lists; Geist and Geist Mono embedded; base themes become colors only, with levels that differ.
+3. **#397 Kit families: button ranks, chip and fact, the segmented control, focus apart from selection, and one primary action per screen.** Actions and facts as data. The rem scope for the menus the library draws, tooltips at a role's size, and the other stock parts (checkbox, text area, button group, tabs).
 4. **#398 Bancada's shell: the compact navigation with counters, and the title bar with the jobs line.**
 5. **#399 One-line header, tab row, stage strip and one help button.** The header's facts and actions as data; info marks to hints on the screens it touches.
 6. **#400 Miniatures: the Overview and the video list show each video's picture.** The featured video and the videos as tiles; the cache.
 7. **#401 Scenes: the table with miniatures, the gallery with the picture in front, and a clean inspector.** The inspector's sections as data.
 8. **#402 Forms in groups: Narrators, World, Products, Channels.**
-9. **#403 Every remaining screen on the scales.** Ideas, Costs, Jobs, Performance, Templates, Settings, the Guide: the ratchet reaches zero.
+9. **#403 Every remaining screen on the scales.** Ideas, Costs, Jobs, Performance, Templates, Settings, the Guide: the ratchet's first count reaches zero.
 10. **#404 Appearance choices and the Appearance button: mode and theme, accent, density, sidebar, start screen.**
 11. **#405 Palco: floating navigation and cards, the project's color, the gallery by default.** Barlow Condensed under a family name of its own, or another family for titles.
 12. **#406 Caderno: text navigation and the reading view, where a scene opens in place.**
 13. **#407 Command palette: Search or go to, Ctrl K.**
-14. **#408 Interface size.** The window's rem, after the last sizes in literal px move to rem units; the editor in a scope of its own; the walk at 90 and 125%.
+14. **#408 Interface size.** The window's rem, after the last sizes in literal px move to rem units (the ratchet's second count at zero); the editor held at 100% in a rem scope; window classes by the window's width over the size; the walk at 90 and 125%.
 15. **#409 Design sheets of the three styles, the Guide's pictures, and a last pass over the ten themes.**
 
 Slices 1 to 5 already change the whole app.
