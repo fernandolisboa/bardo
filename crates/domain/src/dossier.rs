@@ -12,6 +12,15 @@ use std::time::SystemTime;
 
 use crate::{RepositoryError, VideoProjectId};
 
+mod research;
+
+pub use research::{
+    DossierQuestion, FOCUS_INSTRUCTION_MAX, Focus, MAX_DOSSIER_QUESTIONS, MAX_MEDIA_TERMS,
+    MEDIA_TERM_MAX, MEDIA_TERM_SHOWS_MAX, MediaTerm, PLANNED_QUESTIONS, PLANNED_TERMS,
+    QUESTION_MAX, ResearchDepth, TakenIn, WrittenEntry, entry_key, next_focus,
+    take_out_web_addresses,
+};
+
 uuid_id!(
     /// Identifies one entry of a dossier.
     DossierEntryId
@@ -581,6 +590,15 @@ pub enum DossierError {
     EntryNotFound,
     #[error("the entry is not valid")]
     Fields(Vec<EntryFieldError>),
+    /// A question with nothing left once web addresses are taken out.
+    #[error("a question needs text")]
+    QuestionEmpty,
+    #[error("a question holds at most {QUESTION_MAX} characters")]
+    QuestionTooLong,
+    #[error("the dossier holds {MAX_DOSSIER_QUESTIONS} questions")]
+    QuestionsFull,
+    #[error("no such question")]
+    QuestionNotFound,
 }
 
 /// What *Confirm all waiting* did.
@@ -611,6 +629,10 @@ pub struct Dossier {
     pub project: VideoProjectId,
     marks: Marks,
     entries: Vec<DossierEntry>,
+    /// What later passes research, in order (#436).
+    questions: Vec<DossierQuestion>,
+    /// What the media banks will be asked for (#436, used from #440).
+    media_terms: Vec<MediaTerm>,
     pub created_at: SystemTime,
 }
 
@@ -628,6 +650,8 @@ impl Dossier {
             project,
             marks,
             entries: Vec::new(),
+            questions: Vec::new(),
+            media_terms: Vec::new(),
             created_at: now,
         })
     }
@@ -643,8 +667,21 @@ impl Dossier {
             project,
             marks,
             entries,
+            questions: Vec::new(),
+            media_terms: Vec::new(),
             created_at,
         }
+    }
+
+    /// The dossier with its questions and media terms as stored.
+    pub fn with_research(
+        mut self,
+        questions: Vec<DossierQuestion>,
+        media_terms: Vec<MediaTerm>,
+    ) -> Self {
+        self.questions = questions;
+        self.media_terms = media_terms;
+        self
     }
 
     pub fn marks(&self) -> Marks {

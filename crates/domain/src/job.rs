@@ -244,10 +244,16 @@ pub enum JobKind {
     /// Each paid reply is kept in the checkpoint until the answer is
     /// saved, so a resumed job pays for none twice. One at a time.
     HelpQuestion,
+    /// Researches a video's topic for its dossier (#436, ADR-0055): web
+    /// research passes, each with one focus, a planning call after the
+    /// first, then one call that writes the entries. Each pass's notes and
+    /// each answer are kept in the checkpoint as they arrive, so a resumed
+    /// job pays for none twice.
+    DossierResearch,
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 51] = [
+    pub const ALL: [JobKind; 52] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -299,6 +305,7 @@ impl JobKind {
         JobKind::SceneChat,
         JobKind::StyleLearning,
         JobKind::HelpQuestion,
+        JobKind::DossierResearch,
     ];
 
     /// Stable name stored in the database.
@@ -355,6 +362,7 @@ impl JobKind {
             JobKind::SceneChat => "scene_chat",
             JobKind::StyleLearning => "style_learning",
             JobKind::HelpQuestion => "help_question",
+            JobKind::DossierResearch => "dossier_research",
         }
     }
 }

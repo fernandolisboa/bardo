@@ -27,7 +27,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 4: the policy says that a YouTube link added to a learned
 /// style sends its address to Google's Gemini API, which reads the video
 /// itself, and that Bardo fetches nothing of it (#386).
-pub const PRIVACY_POLICY_VERSION: u32 = 4;
+/// Version 5: the policy says what a dossier's research sends to Anthropic
+/// and what its web tools fetch and search for (#436).
+pub const PRIVACY_POLICY_VERSION: u32 = 5;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

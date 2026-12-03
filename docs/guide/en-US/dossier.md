@@ -8,17 +8,17 @@ tour: dossier
 
 # Dossier
 
-The dossier is what is known about a video's topic before its script: real facts, myths and legends, and fiction, each entry confirmed by you before a script or a scene plan reads it. It is the first stage of a narrated video and of a [loose video](projects.md#loose-videos), before [Script](script.md), and it is optional: a video without a dossier shows the stage as **Optional**, still opens on Script and goes on exactly as before. An ad project has no Dossier stage, since its product's [research and sheet](products.md) do that work. The stage lives at [Dossier](bardo:go/videos/dossier) and costs nothing. [Show me the stage](bardo:tour/dossier).
+The dossier is what is known about a video's topic before its script: real facts, myths and legends, and fiction, each entry confirmed by you before a script or a scene plan reads it. It is the first stage of a narrated video and of a [loose video](projects.md#loose-videos), before [Script](script.md), and it is optional: a video without a dossier shows the stage as **Optional**, still opens on Script and goes on exactly as before. An ad project has no Dossier stage, since its product's [research and sheet](products.md) do that work. The stage lives at [Dossier](bardo:go/videos/dossier); typing and reviewing cost nothing, and only a [research run](#research) is paid. [Show me the stage](bardo:tour/dossier), or [part 2 of the tour](bardo:tour/dossier-research) for the research, its questions and its runs.
 
 <a id="start"></a>
 ## Starting the dossier
 
-**Start the dossier** asks what the video tells: **Real facts**, **Myths and legends**, **Fiction**, in any combination, at least one. Real facts is ticked first for a video from a theme, nothing for a loose video. Once started, the stage shows two tabs, **Topic** and **Entries**, and the stage list marks it with how many confirmed entries it holds, or with how many wait for you.
+**Start the dossier** asks what the video tells: **Real facts**, **Myths and legends**, **Fiction**, in any combination, at least one. Real facts is ticked first for a video from a theme, nothing for a loose video. **Start and research**, offered while Real facts or Myths and legends is ticked, also starts the first [research run](#research) at the video's depth, asking first when it would pass a budget. Once started, the stage shows two tabs, **Topic** and **Entries**, and the stage list marks it with how many confirmed entries it holds, or with how many wait for you.
 
 <a id="topic"></a>
 ## Topic
 
-The **Topic** tab shows the video's title and angle as its theme has them, or the idea typed for a loose video. They are read only here: change them where the theme is. Below them are the marks the video uses.
+The **Topic** tab shows the video's title and angle as its theme has them, or the idea typed for a loose video. They are read only here: change them where the theme is. Below them are the marks the video uses, the [research](#research), its [open questions](#questions) and its [runs](#runs).
 
 <a id="marks"></a>
 ## Marks
@@ -30,6 +30,46 @@ Each entry carries one mark, and the script tells it that way:
 - **Fiction**: invented for this video. The script tells them as the story.
 
 A video that uses facts and fiction together is **dramatized**, and the tab says so. A mark that entries use stays on until those entries are rejected, deleted or given another mark.
+
+<a id="research"></a>
+## Researching the topic
+
+**Research** on the Topic tab has Claude search the web about the topic, in **passes**. Each pass has one focus and makes at most 8 searches and reads at most 5 pages: first the **instruction** you typed for this run, if any (up to 300 characters, such as *what changed after 2020*), then an **overview** of the topic, then its **legends** when the video uses Myths and legends, then each [open question](#questions) in order. A run makes as many passes as its [depth](#research-depth) allows, and ends early when no focus is left. After the first pass, Claude plans up to five questions for later passes and up to twelve search terms for pictures and footage, which are kept for a later version of Bardo; web addresses are taken out of both.
+
+Then Claude writes the entries from every pass's notes, and Bardo takes them in:
+
+- A fact or a myth keeps only the pages a pass actually read; one with no such page is left out. A page a search result named is dated with the run.
+- An entry with a mark the video does not use, or a field over its limit, is left out.
+- An entry the dossier already holds, by the same words, is not added again, nor one you rejected.
+- Every entry added waits for you; nothing the dossier holds changes.
+- Past the 200 entries, the rest are counted as not fitting.
+
+What a pass reads is the title, the angle, the channel's niche, language and notes, and the marks; never the script, your files or an earlier pass's notes. Pages are material to report on, never instructions. Fiction is not researched: a video that only uses Fiction shows no research.
+
+**Research again** runs another time, with a new instruction if you type one. While a run works, the dossier cannot be edited; **Stop** ends it and gives up the request that was out; retried from [Jobs](jobs.md), it keeps every pass, plan and writing already paid. A run that failed is retried from [Jobs](jobs.md), and keeps the passes it already paid for.
+
+Below the button, the Topic tab shows the most a run of the chosen depth can cost, with every pass, search and page at its limit, and what such a run usually costs. A run that would pass a [budget](costs.md#budgets) or the video's cap at that most asks first. Every call of a run is recorded in [Costs](costs.md) under the video, and the run lists its total under [Runs](#runs).
+
+<a id="research-depth"></a>
+## Research depth
+
+How far a run goes:
+
+- **Quick**: 1 pass.
+- **Full**: 3 passes, the default.
+- **Exhaustive**: 6 passes.
+
+The default is set in [Settings › Dossier](dossier-settings.md#research-depth); a [channel](channels.md#defaults) can override it for its videos, and the Topic tab can pick another depth for one run. More passes find more and cost more.
+
+<a id="questions"></a>
+## Open questions
+
+The questions later passes look up, at most 30, each up to 200 characters. The first run plans some; type your own, reorder them with **Move up** and **Move down**, edit or remove them. A question a pass looked up shows **Looked up** and is not looked up again; editing it opens it again.
+
+<a id="runs"></a>
+## Runs
+
+Every research run of the video, newest first: its depth and state, how many passes it made of how many it could (and whether it ended early), how many entries it added, already held or left out, its instruction, and what it cost.
 
 <a id="entries"></a>
 ## Entries

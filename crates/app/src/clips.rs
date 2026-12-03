@@ -3655,6 +3655,7 @@ mod tests {
             ChannelDraft {
                 clip_fit: fit,
                 stretch_limit: StretchLimit::new(percent),
+                research_depth: None,
                 ..ChannelDraft::from(&channel.details)
             },
         )

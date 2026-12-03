@@ -36,6 +36,22 @@ pub enum DossierError {
     AlreadyStarted,
     #[error(transparent)]
     Dossier(bardo_domain::DossierError),
+    /// A research of the dossier is at work: the dossier changes when it
+    /// ends, so it waits (#436).
+    #[error("the dossier is being researched")]
+    Busy,
+    /// Research calls Claude, and no key is saved for it.
+    #[error("no Claude key saved")]
+    MissingKey,
+    /// The video uses only *Fiction*: there is nothing to research.
+    #[error("nothing to research")]
+    NothingToResearch,
+    #[error("the instruction is too long")]
+    InstructionTooLong,
+    /// The run would reach a budget or the video's cap; the stage asks
+    /// before starting it with `BudgetConsent::Confirmed`.
+    #[error("over budget")]
+    OverBudget(Box<crate::SpendEstimate>),
     #[error(transparent)]
     Repository(#[from] RepositoryError),
 }
@@ -61,6 +77,15 @@ impl DossierError {
             DossierError::Dossier(Rule::Full) => Some(Text::DossierFull),
             DossierError::Dossier(Rule::EntryNotFound) => Some(Text::DossierEntryNotFound),
             DossierError::Dossier(Rule::Fields(_)) => None,
+            DossierError::Dossier(Rule::QuestionEmpty) => Some(Text::DossierQuestionEmpty),
+            DossierError::Dossier(Rule::QuestionTooLong) => Some(Text::DossierQuestionTooLong),
+            DossierError::Dossier(Rule::QuestionsFull) => Some(Text::DossierQuestionsFull),
+            DossierError::Dossier(Rule::QuestionNotFound) => Some(Text::DossierQuestionNotFound),
+            DossierError::Busy => Some(Text::DossierBusy),
+            DossierError::MissingKey => Some(Text::DossierMissingKey),
+            DossierError::NothingToResearch => Some(Text::DossierNothingToResearch),
+            DossierError::InstructionTooLong => Some(Text::DossierInstructionTooLong),
+            DossierError::OverBudget(_) => Some(Text::BudgetReachedTitle),
             DossierError::Repository(_) => Some(Text::DossierNotSaved),
         }
     }
@@ -84,12 +109,24 @@ pub enum DossierStanding {
         waiting: usize,
         /// Confirmed entries.
         confirmed: usize,
+        /// A research of it is at work (#436).
+        researching: bool,
     },
 }
 
 /// The Dossier stage of a video.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DossierView {
+    /// The depth a research starts at: the video's channel's, or the
+    /// profile's default (#436).
+    pub depth: bardo_domain::ResearchDepth,
+    /// The research runs, oldest first.
+    pub runs: Vec<crate::DossierRun>,
+    /// A run is at work, or one that was cancelled is still stopping: the
+    /// dossier cannot be edited meanwhile.
+    pub busy: bool,
+    /// A run that was cancelled is still stopping.
+    pub stopping: bool,
     pub project: VideoProject,
     /// The theme's title, or a loose video's typed idea.
     pub title: String,
@@ -103,7 +140,7 @@ pub struct DossierView {
 }
 
 impl Bardo {
-    fn dossier_video(&self, id: VideoProjectId) -> Result<VideoProject, DossierError> {
+    pub(crate) fn dossier_video(&self, id: VideoProjectId) -> Result<VideoProject, DossierError> {
         let video = self
             .themes
             .project(id)?
@@ -120,6 +157,10 @@ impl Bardo {
         let project = self.dossier_video(project)?;
         let angle = self.video_angle(&project)?;
         Ok(DossierView {
+            depth: self.default_research_depth(&project),
+            runs: self.dossier_runs(project.id)?,
+            busy: self.dossier_is_busy(project.id),
+            stopping: self.dossier_stopping(project.id),
             title: project.title.clone(),
             angle,
             suggested_marks: if project.is_loose() {
@@ -149,6 +190,7 @@ impl Bardo {
             Some(dossier) => DossierStanding::Started {
                 waiting: dossier.waiting(),
                 confirmed: dossier.confirmed(),
+                researching: self.dossier_is_busy(project.id),
             },
         }))
     }
@@ -179,6 +221,10 @@ impl Bardo {
             .dossiers
             .dossier(project.id)?
             .ok_or(DossierError::NoDossier)?;
+        // A run's last write would undo the change (ADR-0055 point 9).
+        if self.dossier_is_busy(project.id) {
+            return Err(DossierError::Busy);
+        }
         let done = change(&mut dossier, SystemTime::now())?;
         self.dossiers.save_dossier(&dossier)?;
         Ok((dossier, done))
@@ -249,6 +295,51 @@ impl Bardo {
         project: VideoProjectId,
     ) -> Result<(Dossier, ConfirmedAll), DossierError> {
         self.change_dossier(project, |dossier, now| Ok(dossier.confirm_all_waiting(now)))
+    }
+
+    /// Adds a question for a later pass to research, last.
+    pub fn add_dossier_question(
+        &self,
+        project: VideoProjectId,
+        text: &str,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| dossier.add_question(text))?
+            .0)
+    }
+
+    /// Changes a question's text: it is open again.
+    pub fn edit_dossier_question(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        text: &str,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| dossier.edit_question(index, text))?
+            .0)
+    }
+
+    /// Moves a question to `to`: earlier ones are researched first.
+    pub fn move_dossier_question(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        to: usize,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| dossier.move_question(index, to))?
+            .0)
+    }
+
+    pub fn remove_dossier_question(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| dossier.remove_question(index))?
+            .0)
     }
 
     /// The names of the video's real people; none without a dossier.
@@ -341,12 +432,10 @@ pub(crate) fn carry_dossier_to_version(
             ..entry.clone()
         })
         .collect();
-    dossiers.save_dossier(&Dossier::restore(
-        version,
-        dossier.marks(),
-        entries,
-        dossier.created_at,
-    ))
+    dossiers.save_dossier(
+        &Dossier::restore(version, dossier.marks(), entries, dossier.created_at)
+            .with_research(dossier.questions().to_vec(), dossier.media_terms().to_vec()),
+    )
 }
 
 /// Refuses a prompt for a model that draws or animates while it names a

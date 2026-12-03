@@ -85,6 +85,9 @@ pub struct ChannelDraft {
     /// How far a clip is stretched under [`ClipFit::Stretch`]; kept while
     /// the channel covers every scene, for when it stretches again.
     pub stretch_limit: StretchLimit,
+    /// How far a dossier research of the channel's videos goes (#436);
+    /// `None` follows the profile's default in Settings › Dossier.
+    pub research_depth: Option<crate::ResearchDepth>,
 }
 
 /// Why a draft is not a valid channel. One entry per offending field, so a
@@ -133,6 +136,7 @@ pub struct ChannelDetails {
     style: StyleChoice,
     clip_fit: ClipFit,
     stretch_limit: StretchLimit,
+    research_depth: Option<crate::ResearchDepth>,
 }
 
 impl ChannelDetails {
@@ -200,6 +204,7 @@ impl ChannelDetails {
             style: draft.style,
             clip_fit: draft.clip_fit,
             stretch_limit: draft.stretch_limit,
+            research_depth: draft.research_depth,
         })
     }
 
@@ -296,6 +301,12 @@ impl ChannelDetails {
         self.stretch_limit
     }
 
+    /// How far a dossier research of the channel's videos goes; `None`
+    /// follows the profile's default.
+    pub fn research_depth(&self) -> Option<crate::ResearchDepth> {
+        self.research_depth
+    }
+
     /// The limit the channel's next clips stretch within; `None` when
     /// every clip covers its scene.
     pub fn clip_stretch(&self) -> Option<StretchLimit> {
@@ -335,6 +346,7 @@ impl From<&ChannelDetails> for ChannelDraft {
             style: details.style,
             clip_fit: details.clip_fit,
             stretch_limit: details.stretch_limit,
+            research_depth: details.research_depth,
         }
     }
 }
@@ -545,6 +557,7 @@ mod tests {
             style: StyleChoice::Catalog(crate::VisualStyle::Manga),
             clip_fit: ClipFit::Cover,
             stretch_limit: StretchLimit::new(25),
+            research_depth: None,
         })
         .unwrap();
         assert_eq!(details.clip_fit(), ClipFit::Cover);

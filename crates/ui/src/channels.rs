@@ -6,8 +6,8 @@
 use bardo_app::bardo_domain::{
     CaptionHighlight, CaptionStyle, Channel, ChannelDraft, ChannelFieldError, ChannelId, ClipFit,
     ClipModelRef, ContentLanguage, Country, ModelName, MotionDefault, MotionPattern,
-    MotionStrength, PersonaId, ProductionMode, StretchLimit, StyleChoice, TakeModel, ThumbnailLook,
-    Transition, TransitionKind, VideoFormat, frame_time,
+    MotionStrength, PersonaId, ProductionMode, ResearchDepth, StretchLimit, StyleChoice, TakeModel,
+    ThumbnailLook, Transition, TransitionKind, VideoFormat, frame_time,
 };
 use std::rc::Rc;
 
@@ -17,7 +17,9 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::{ActiveTheme as _, IndexPath, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, IndexPath, Selectable as _, Sizable as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div, px,
@@ -268,6 +270,9 @@ pub struct ChannelsScreen {
     /// The picked clip and take models; `None` follows the default.
     clip_model: Option<ClipModelRef>,
     take_model: Option<ClipModelRef>,
+    /// The depth its dossiers are researched at; `None` follows Settings
+    /// (#436).
+    research_depth: Option<ResearchDepth>,
     caption_style: ChoiceSelect<CaptionStyle>,
     caption_highlight: ChoiceSelect<CaptionHighlight>,
     thumbnail_look: ChoiceSelect<ThumbnailLook>,
@@ -432,6 +437,7 @@ impl ChannelsScreen {
             persona,
             clip_model: None,
             take_model: None,
+            research_depth: None,
             caption_style,
             caption_highlight,
             thumbnail_look,
@@ -937,6 +943,7 @@ impl ChannelsScreen {
                     .iter()
                     .any(|offered| offered.id == *model)
             });
+        self.research_depth = draft.research_depth;
         self.take_model = draft.take_model.clone().filter(|model| {
             bardo
                 .take_models()
@@ -1085,6 +1092,7 @@ impl ChannelsScreen {
                 .selected_value()
                 .copied()
                 .unwrap_or_default(),
+            research_depth: self.research_depth,
         }
     }
 
@@ -1281,6 +1289,31 @@ impl ChannelsScreen {
                     None,
                 )
             };
+        // Each choice is a button of its own, so the row wraps on a narrow
+        // window.
+        let depth_picker = h_flex()
+            .flex_wrap()
+            .gap_1()
+            .children(
+                std::iter::once(None)
+                    .chain(ResearchDepth::ALL.into_iter().map(Some))
+                    .enumerate()
+                    .map(|(ix, depth)| {
+                        Button::new(("channel-research-depth", ix))
+                            .small()
+                            .outline()
+                            .label(match depth {
+                                Some(depth) => tr(bardo, Text::DossierDepthName(depth)),
+                                None => tr(bardo, Text::ChannelResearchDepthAsSettings),
+                            })
+                            .selected(depth == self.research_depth)
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.research_depth = depth;
+                                cx.notify();
+                            }))
+                    }),
+            )
+            .into_any_element();
         let scroll = Some(&self.form_scroll);
         let tagged =
             |anchor: TourAnchor, element: AnyElement| kit::anchor_in(anchor, element, scroll);
@@ -1439,6 +1472,13 @@ impl ChannelsScreen {
                             Text::ChannelTakeModelHint,
                             guide::refs::CHANNELS_DEFAULTS,
                             take_picker,
+                        ))
+                        .child(explained(
+                            "channel-research-depth-info",
+                            Text::ChannelResearchDepth,
+                            Text::ChannelResearchDepthHint,
+                            guide::refs::DOSSIER_RESEARCH_DEPTH,
+                            depth_picker,
                         ))
                         .child(
                             h_flex()

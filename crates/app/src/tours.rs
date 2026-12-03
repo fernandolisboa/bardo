@@ -105,6 +105,19 @@ pub enum Control {
     DossierAdd,
     /// Dossier: confirming every waiting entry but those with numbers.
     DossierConfirmAll,
+    /// Dossier: researching the topic in passes, at a depth, with an
+    /// instruction (#436).
+    DossierResearch,
+    /// Dossier: the open questions later passes look up (#436).
+    DossierQuestions,
+    /// Dossier: the research runs and what each cost (#436).
+    DossierRuns,
+    /// Settings › Dossier: the default research depth (#436).
+    SettingsResearchDepth,
+    /// Settings › Dossier: the channels with a depth of their own.
+    SettingsDossierChannels,
+    /// Settings › Dossier: what a research sends.
+    SettingsDossierSent,
     /// Brief: the product and the angle the ad project was approved from.
     BriefAngle,
     /// Brief: the claims the video uses, each switchable off.
@@ -1823,6 +1836,57 @@ pub const STORAGE: Tour = {
     }
 };
 
+/// Dossier, part 2: researching the topic, its open questions and its
+/// runs, all on the Topic tab of a started dossier.
+pub const DOSSIER_RESEARCH: Tour = {
+    const AT: Stage = Stage::Dossier;
+    const PAGE: &str = "dossier";
+    const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::DossierResearch,
+        version: 1,
+        place: Some(TourPlace::Stage(AT)),
+        steps: &[
+            at_stage(AT, "research", control(Control::DossierResearch))
+                .missing(PAGE_PART)
+                .learn(PAGE, "research"),
+            at_stage(AT, "questions", control(Control::DossierQuestions))
+                .missing(PAGE_PART)
+                .learn(PAGE, "questions"),
+            at_stage(AT, "runs", control(Control::DossierRuns))
+                .missing(PAGE_PART)
+                .learn(PAGE, "runs"),
+        ],
+    }
+};
+
+/// Settings › Dossier: the default research depth, the channels with a
+/// depth of their own, and what a research sends.
+pub const DOSSIER_SETTINGS: Tour = {
+    const AT: TourPlace = TourPlace::Settings(SettingsTab::Dossier);
+    const PAGE: &str = "dossier-settings";
+    const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::DossierSettings,
+        version: 1,
+        place: Some(AT),
+        steps: &[
+            TourStep::at("depth", control(Control::SettingsResearchDepth))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "research-depth"),
+            TourStep::at("channels", control(Control::SettingsDossierChannels))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "channels"),
+            TourStep::at("sent", control(Control::SettingsDossierSent))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "sent"),
+        ],
+    }
+};
+
 pub const PROJECT_KEYS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Project);
     const PAGE: &str = "project-keys";
@@ -1850,7 +1914,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 39] = [
+    pub const ALL: [&'static Tour; 41] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -1859,6 +1923,7 @@ impl Tour {
         &PERFORMANCE,
         &PROJECTS,
         &DOSSIER,
+        &DOSSIER_RESEARCH,
         &BRIEF,
         &SCRIPT,
         &NARRATION,
@@ -1890,6 +1955,7 @@ impl Tour {
         &BACKUP,
         &STORAGE,
         &PROJECT_KEYS,
+        &DOSSIER_SETTINGS,
     ];
 
     pub fn get(id: TourId) -> &'static Tour {
@@ -1933,6 +1999,8 @@ impl Tour {
             TourId::Backup => &BACKUP,
             TourId::Storage => &STORAGE,
             TourId::ProjectKeys => &PROJECT_KEYS,
+            TourId::DossierSettings => &DOSSIER_SETTINGS,
+            TourId::DossierResearch => &DOSSIER_RESEARCH,
         }
     }
 
@@ -3014,6 +3082,7 @@ mod tests {
             (SettingsTab::Backup, TourId::Backup),
             (SettingsTab::Storage, TourId::Storage),
             (SettingsTab::Project, TourId::ProjectKeys),
+            (SettingsTab::Dossier, TourId::DossierSettings),
         ];
         for (tab, tour) in tabs {
             assert_eq!(Tour::of(TourPlace::Settings(tab)).map(|t| t.id), Some(tour));

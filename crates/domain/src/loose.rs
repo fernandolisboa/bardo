@@ -78,6 +78,8 @@ impl VideoSettings {
         draft.name = channel.name().to_owned();
         draft.niche = channel.niche().to_owned();
         draft.themes = channel.themes().to_vec();
+        // A video keeps no research depth of its own: the channel's.
+        draft.research_depth = channel.research_depth();
         ChannelDetails::validate(draft).unwrap_or_else(|_| channel.clone())
     }
 

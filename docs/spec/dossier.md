@@ -99,6 +99,17 @@ One **dossier research job** per run, with progress, cancel and resume. Its work
 
 **Research again** runs the same job, with an optional instruction ("find what happened to the studio after 2010") as its first focus. It adds; nothing confirmed, edited or rejected changes.
 
+Settled in the second slice (#436):
+
+- A video keeps no depth of its own: a run starts at its channel's depth, else the profile's, and the Topic tab can pick another for one run. A loose video follows the profile's.
+- Research is offered only while the video uses *Real facts* or *Myths and legends*; with only *Fiction*, the Topic tab says fiction is not researched (the story bible comes with #437). *Start the dossier* offers *Start and research* beside it, which starts the dossier and then the first run at the video's depth; the Topic tab shows that run, or its budget question.
+- An instruction holds at most 300 characters, trimmed; a blank one is none. A dossier holds at most 30 questions; a question the user types or edits holds at most 200 characters and has its web addresses taken out like a planned one; an edited question opens again. Planned questions and terms that the dossier already holds (ignoring case, accents and spaces) are not added again. A dossier holds at most 60 media terms of at most 80 characters, each with what it shows in at most 200; they are stored only, for #440.
+- Every run plans after its first pass, even a Quick one, so its questions wait for the next run. A run starts from its focus order again: the passes of an earlier run do not count.
+- The writing call asks for at most 80 entries; Bardo reads no more. An entry whose mark the video does not use, whose mark or kind Bardo does not know, or whose fields break an entry's limits is dropped and counted as left out. A page a pass names among the pages it read keeps the time the provider gave; one it only found by search is dated with the moment the run takes the entries in.
+- The planning call is recorded under *Dossier research*, beside the passes. A run's cost on the Topic tab is the sum of its recorded calls; a call with no price makes it *not priced*.
+- While a run is at work the Topic tab shows its pass (*pass k of at most n*), then *Writing the entries*; *Stop* cancels it, and the dossier stays read only until the request it sent is given up. A run that ended shows what it added, and a warning when the dossier was full.
+- **Settings › Dossier** holds the default depth, the channels with a depth of their own, and what a research sends. A channel's form holds *Dossier research depth* (*As in Settings* or a depth). Both travel in the settings file.
+
 ### The story bible
 
 With *Fiction* ticked, *Write the story bible* is one text call with no tools, in the same job kind and work: from what the run reads about the video, the confirmed fact and myth entries when there are any, and the user's instruction, it writes fiction entries (characters as persons, places, events with their order in *when*, and points for the rules of the story's world), at most 60, every one *suggested*. A dramatized video's bible keeps the confirmed facts as they are and invents around them.

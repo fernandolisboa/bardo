@@ -122,6 +122,9 @@ pub struct UserProfile {
     /// Which model answers Ask Bardo (#421): the quick one until the user
     /// picks the main one.
     pub help_model: HelpModel,
+    /// How far a dossier research goes (#436): Full until the user picks
+    /// another in Settings › Dossier; a channel may override it.
+    pub research_depth: crate::ResearchDepth,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -145,6 +148,7 @@ impl UserProfile {
             chat_placement: ChatPlacement::default(),
             analysis_limit: AnalysisLimit::default(),
             help_model: HelpModel::default(),
+            research_depth: crate::ResearchDepth::default(),
             privacy: None,
         }
     }

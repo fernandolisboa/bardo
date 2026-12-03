@@ -22,6 +22,7 @@ mod costs;
 mod cut_suggestions;
 mod decision_engines;
 mod diagnostics;
+pub mod dossier_research;
 pub mod dossiers;
 mod editor;
 mod end_cards;
@@ -175,6 +176,7 @@ pub use diagnostics::{
     DiagnosticsError, DiagnosticsExport, DisplayInfo, GpuInfo, diagnostics_file_name,
     diagnostics_folder,
 };
+pub use dossier_research::DossierRun;
 pub use dossiers::{DossierError, DossierStanding, DossierView};
 pub use editor::{
     BinScene, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView, CutBasis, EditAction,
@@ -1293,6 +1295,16 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
+        let dossier_research_handler = crate::dossier_research::DossierResearchHandler {
+            owner: profile.id,
+            dossiers: Arc::clone(&dossiers),
+            themes: Arc::clone(&themes),
+            channels: Arc::clone(&channels),
+            researcher: Arc::clone(&providers.researcher),
+            text: Arc::clone(&providers.text),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+        };
         let concept_handler = crate::product_concepts::ProductConceptHandler {
             owner: profile.id,
             products: Arc::clone(&products),
@@ -1451,6 +1463,7 @@ impl Bardo {
                     concepts: concept_handler,
                     scene_chats: scene_chat_handler,
                     help: help_handler,
+                    dossier_research: dossier_research_handler,
                     ad_angles: ad_angle_handler,
                     chapters: chapters_handler,
                     renders: render_handler,
@@ -1688,6 +1701,30 @@ impl Bardo {
         }
         let updated = UserProfile {
             help_model: model,
+            ..self.profile.clone()
+        };
+        self.profiles.save(&updated)?;
+        self.profile = updated;
+        Ok(())
+    }
+
+    /// How far a dossier research goes unless a channel or a run picks
+    /// another (#436): Full until the user changes it.
+    pub fn research_depth(&self) -> bardo_domain::ResearchDepth {
+        self.profile.research_depth
+    }
+
+    /// Changes the default research depth and remembers it. On failure
+    /// the current depth stays.
+    pub fn set_research_depth(
+        &mut self,
+        depth: bardo_domain::ResearchDepth,
+    ) -> Result<(), AppError> {
+        if depth == self.profile.research_depth {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            research_depth: depth,
             ..self.profile.clone()
         };
         self.profiles.save(&updated)?;
