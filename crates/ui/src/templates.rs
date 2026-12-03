@@ -12,7 +12,9 @@ use bardo_app::bardo_domain::{
 };
 use std::rc::Rc;
 
-use bardo_app::{Bardo, Control, Destination, TemplateError, Text, TourAnchor, default_template};
+use bardo_app::{
+    Bardo, Control, Destination, SaveBlock, TemplateError, Text, TourAnchor, default_template,
+};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Textarea, TextareaState};
 use gpui_kit::component::{
@@ -413,6 +415,9 @@ impl TemplatesScreen {
         let source = self.render_source(cx);
         let confirm = self.render_confirm(cx);
         let linked = self.sharing.read(cx).is_linked();
+        // A template is always shown as saved (its current version), so
+        // only a project entry with none open counts as new (#411).
+        let block = SaveBlock::of(self.no_project, false, linked, self.confirm.is_some());
         let shared = self.sharing.read(cx).has_content().then(|| {
             kit::anchor_in(
                 TourAnchor::Control(Control::LibrarySharing),
@@ -527,7 +532,10 @@ impl TemplatesScreen {
                     .child(
                         Button::new("save-template")
                             .primary()
-                            .disabled(self.no_project || linked || self.confirm.is_some())
+                            .disabled(self.confirm.is_some() || block.is_some())
+                            .when_some(block, |button, block| {
+                                button.tooltip(tr(bardo, block.reason()))
+                            })
                             .label(tr(bardo, Text::SaveTemplate))
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.save(false, window, cx)
@@ -559,6 +567,7 @@ impl TemplatesScreen {
                     ),
                 scroll,
             ))
+            .children(block.map(|block| library::save_block_note(bardo, block, cx)))
             .children(confirm)
             .children(
                 self.notice
