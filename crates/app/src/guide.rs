@@ -697,17 +697,7 @@ impl Guide {
         let mut out: Vec<GuideExcerpt> = Vec::new();
         let mut words = 0;
         let mut sections = 0;
-        let excerpt = |page: &GuidePage, section: Option<&GuideSection>| {
-            let markdown = section.map_or(&page.intro, |section| &section.body).clone();
-            GuideExcerpt {
-                page: page.id.clone(),
-                section: section.map(|section| section.id.clone()),
-                page_title: page.title.clone(),
-                section_title: section.map(|section| section.title.clone()),
-                words: markdown.split_whitespace().count(),
-                markdown,
-            }
-        };
+        let excerpt = GuideExcerpt::of;
         // A question sent is whole: its last word is no prefix.
         for scored in self
             .index
@@ -754,7 +744,7 @@ impl Guide {
 
 /// A unit of the guide sent to answer a question: a section, or a page's
 /// introduction.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct GuideExcerpt {
     pub page: String,
     /// `None` for the page's introduction.
@@ -765,6 +755,46 @@ pub struct GuideExcerpt {
     pub markdown: String,
     /// How many words `markdown` holds.
     pub words: usize,
+}
+
+impl GuideExcerpt {
+    /// `section` of `page`, or the page's introduction for `None`.
+    pub fn of(page: &GuidePage, section: Option<&GuideSection>) -> GuideExcerpt {
+        let markdown = section.map_or(&page.intro, |section| &section.body).clone();
+        GuideExcerpt {
+            page: page.id.clone(),
+            section: section.map(|section| section.id.clone()),
+            page_title: page.title.clone(),
+            section_title: section.map(|section| section.title.clone()),
+            words: markdown.split_whitespace().count(),
+            markdown,
+        }
+    }
+
+    /// `page#section`, or `page` for an introduction: how a help answer
+    /// names it as a source.
+    pub fn source(&self) -> String {
+        match &self.section {
+            Some(section) => format!("{}#{section}", self.page),
+            None => self.page.clone(),
+        }
+    }
+}
+
+impl Guide {
+    /// The unit `source` names (`page#section`, or `page` for its
+    /// introduction), if the guide has it.
+    pub fn excerpt(&self, source: &str) -> Option<GuideExcerpt> {
+        let (page, section) = match source.split_once('#') {
+            Some((page, section)) => (page, Some(section)),
+            None => (source, None),
+        };
+        let page = self.page(page)?;
+        match section {
+            Some(id) => Some(GuideExcerpt::of(page, Some(page.section(id)?))),
+            None => Some(GuideExcerpt::of(page, None)),
+        }
+    }
 }
 
 /// The text around char `at`, or the text's start, cut at words.

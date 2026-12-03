@@ -48,7 +48,7 @@ pub enum PlaceNeed {
 }
 
 /// What a place's needs are checked against: the app at one moment.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct PlaceState {
     /// A project is open (not *No project*, not none at all).
     pub project_open: bool,
