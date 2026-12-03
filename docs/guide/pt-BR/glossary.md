@@ -96,6 +96,10 @@ As palavras que o Bardo usa, em termos simples.
 
 **Linha de renderização**: a parte de um estilo aprendido que um modelo de desenho lê: um parágrafo em inglês sobre meio, traço, luz, textura e paleta ([A linha de renderização](styles.md#render-line)).
 
+**Texto pendente**: texto que o Bardo escreveu para um campo de um estilo aprendido a partir dos vídeos de referência, ou que chegou em um arquivo de item, esperando abaixo do campo você aceitar ou descartar. Não entra em nenhum prompt ([Texto pendente](styles.md#pending)).
+
+**Nomes mantidos de fora**: a lista de um estilo aprendido com os nomes que os vídeos de referência citaram. Um texto que contenha um deles é recusado, a não ser numa seção onde você o permitiu ([Os nomes ficam de fora](styles.md#names)).
+
 **Cena**: um trecho da narração com uma imagem e, se quiser, um clipe.
 
 **Clipe**: um vídeo curto que um modelo de vídeo faz a partir da imagem de uma cena. Opcional.

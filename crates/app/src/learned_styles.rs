@@ -12,7 +12,8 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     CopyKind, LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleText, LibraryItem,
-    ProjectId, RepositoryError, StyleFieldError, StyleProblem,
+    NameNotAllowed, PendingText, ProjectId, RepositoryError, StyleField, StyleFieldError,
+    StyleNames, StyleProblem, StyleSection, field_problem,
 };
 
 use crate::{AppError, Bardo, SharingError, Text};
@@ -40,6 +41,12 @@ pub enum LearnedStyleError {
     /// The style is used: deleting it needs the user to have seen where.
     #[error("in use: {0:?}")]
     InUse(Vec<LearnedStyleUse>),
+    /// The field has no pending text any more (#385).
+    #[error("no pending text")]
+    PendingGone,
+    /// The name cannot be allowed: off the style's list, or of the floor.
+    #[error(transparent)]
+    NameNotAllowed(NameNotAllowed),
     #[error(transparent)]
     Repository(#[from] RepositoryError),
 }
@@ -64,6 +71,13 @@ impl LearnedStyleError {
             LearnedStyleError::NameTaken => Text::LearnedStyleNameTaken,
             LearnedStyleError::Learning => Text::ReferenceVideoBusy,
             LearnedStyleError::InUse(_) => Text::LearnedStyleInUse,
+            LearnedStyleError::PendingGone => Text::PendingTextGone,
+            LearnedStyleError::NameNotAllowed(NameNotAllowed::Floor) => {
+                Text::StyleNameFloorNotAllowed
+            }
+            LearnedStyleError::NameNotAllowed(NameNotAllowed::NotListed) => {
+                Text::StyleNameNotListed
+            }
             LearnedStyleError::Repository(_) => Text::LearnedStyleNotSaved,
         }
     }
@@ -74,6 +88,17 @@ impl LearnedStyleError {
             _ => &[],
         }
     }
+}
+
+/// A field's pending text as its style shows it (#385): what the job
+/// wrote, or what arrived in an item file, and what keeps it from being
+/// accepted as it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingReview {
+    pub pending: PendingText,
+    /// A name of the floor or of the style's list it holds, or a limit it
+    /// passes; `None` when it can be accepted as it is.
+    pub problem: Option<StyleProblem>,
 }
 
 /// One place a learned style is used.
@@ -165,6 +190,19 @@ impl Bardo {
         owner: Option<ProjectId>,
         draft: LearnedStyleDraft,
     ) -> Result<LearnedStyle, LearnedStyleError> {
+        let style = self.new_learned_style(owner, draft)?;
+        self.styles.save_style(&style)?;
+        tracing::info!("created a learned style");
+        Ok(style)
+    }
+
+    /// The style `draft` would be in `owner`, checked as
+    /// [`Self::create_learned_style`] checks it, and not saved.
+    pub(crate) fn new_learned_style(
+        &self,
+        owner: Option<ProjectId>,
+        draft: LearnedStyleDraft,
+    ) -> Result<LearnedStyle, LearnedStyleError> {
         if let Some(project) = owner
             && !self.own_project_exists(project)?
         {
@@ -172,14 +210,16 @@ impl Bardo {
         }
         let text = LearnedStyleText::validate(draft).map_err(LearnedStyleError::Invalid)?;
         self.style_name_free(owner, text.name(), None)?;
-        let style = LearnedStyle::new(self.profile.id, owner, text, SystemTime::now());
-        self.styles.save_style(&style)?;
-        tracing::info!("created a learned style");
-        Ok(style)
+        Ok(LearnedStyle::new(
+            self.profile.id,
+            owner,
+            text,
+            SystemTime::now(),
+        ))
     }
 
-    /// Saves the style's name and text, checked as a new style's. A
-    /// linked copy is read-only.
+    /// Saves the style's name and text, checked as a new style's and
+    /// against the style's list of names. A linked copy is read-only.
     pub fn edit_learned_style(
         &self,
         id: LearnedStyleId,
@@ -189,7 +229,9 @@ impl Bardo {
         if self.is_linked_copy(LibraryItem::Style(id)) {
             return Err(LearnedStyleError::Linked);
         }
-        let text = LearnedStyleText::validate(draft).map_err(LearnedStyleError::Invalid)?;
+        // Held to the style's own list of names too (#385).
+        let text = LearnedStyleText::validate_with(draft, &style.names)
+            .map_err(LearnedStyleError::Invalid)?;
         // A name that stays is never asked about again.
         if !style.text.same_name(text.name()) {
             self.style_name_free(style.owner_project, text.name(), Some(id))?;
@@ -305,13 +347,134 @@ impl Bardo {
         self.styles.style(copy)?.ok_or(SharingError::NotFound)
     }
 
+    /// The style's own, to change: not a linked copy.
+    fn style_to_review(&self, id: LearnedStyleId) -> Result<LearnedStyle, LearnedStyleError> {
+        let style = self.own_learned_style(id)?;
+        if self.is_linked_copy(LibraryItem::Style(id)) {
+            return Err(LearnedStyleError::Linked);
+        }
+        Ok(style)
+    }
+
+    /// The style's pending text, field by field, each checked against the
+    /// name floor and the style's list (#385). A linked copy has none.
+    pub fn style_pending_text(
+        &self,
+        id: LearnedStyleId,
+    ) -> Result<Vec<PendingReview>, LearnedStyleError> {
+        let style = self.own_learned_style(id)?;
+        if self.is_linked_copy(LibraryItem::Style(id)) {
+            return Ok(Vec::new());
+        }
+        Ok(self
+            .styles
+            .pending_text(id)?
+            .into_iter()
+            .map(|pending| PendingReview {
+                problem: field_problem(pending.field, &pending.text, &style.names),
+                pending,
+            })
+            .collect())
+    }
+
+    /// Accepts the field's pending text as `text` (the pending text as
+    /// the user edited it): it becomes the field's text, still editable,
+    /// and the pending text goes. Text that holds a name of the floor or
+    /// of the style's list not allowed in the field, or passes the
+    /// field's limit, is refused and nothing changes. The other fields
+    /// are left as they are saved.
+    pub fn accept_pending_text(
+        &self,
+        id: LearnedStyleId,
+        field: StyleField,
+        text: &str,
+    ) -> Result<LearnedStyle, LearnedStyleError> {
+        let mut style = self.style_to_review(id)?;
+        if !self
+            .styles
+            .pending_text(id)?
+            .iter()
+            .any(|pending| pending.field == field)
+        {
+            return Err(LearnedStyleError::PendingGone);
+        }
+        let text = match field {
+            StyleField::RenderLine => text.split_whitespace().collect::<Vec<_>>().join(" "),
+            _ => text.trim().to_owned(),
+        };
+        if let Some(problem) = field_problem(field, &text, &style.names) {
+            return Err(LearnedStyleError::Invalid(vec![StyleFieldError {
+                field,
+                problem,
+            }]));
+        }
+        let mut draft = LearnedStyleDraft::from(&style.text);
+        match field {
+            StyleField::Name => return Err(LearnedStyleError::PendingGone),
+            StyleField::RenderLine => draft.render_line = text,
+            StyleField::Section(section) => *draft.section_mut(section) = text,
+        }
+        style.text = LearnedStyleText::restore(draft);
+        style.updated_at = SystemTime::now();
+        self.styles.save_style(&style)?;
+        self.styles.discard_pending_text(id, field)?;
+        tracing::info!("accepted a style's pending text");
+        Ok(style)
+    }
+
+    /// Discards the field's pending text; the field's own text stays.
+    pub fn discard_pending_text(
+        &self,
+        id: LearnedStyleId,
+        field: StyleField,
+    ) -> Result<(), LearnedStyleError> {
+        self.style_to_review(id)?;
+        self.styles.discard_pending_text(id, field)?;
+        Ok(())
+    }
+
+    /// Allows a name of the style's list in one section, where it is an
+    /// ordinary word or a subject the section needs; it stays refused in
+    /// the other sections and in the render line. A name of the floor is
+    /// never allowed.
+    pub fn allow_style_name(
+        &self,
+        id: LearnedStyleId,
+        section: StyleSection,
+        name: &str,
+    ) -> Result<StyleNames, LearnedStyleError> {
+        let mut style = self.style_to_review(id)?;
+        style
+            .names
+            .allow(section, name)
+            .map_err(LearnedStyleError::NameNotAllowed)?;
+        self.styles.save_style_names(id, &style.names)?;
+        Ok(style.names)
+    }
+
+    /// Refuses a name in a section again.
+    pub fn refuse_style_name(
+        &self,
+        id: LearnedStyleId,
+        section: StyleSection,
+        name: &str,
+    ) -> Result<StyleNames, LearnedStyleError> {
+        let mut style = self.style_to_review(id)?;
+        style.names.refuse(section, name);
+        self.styles.save_style_names(id, &style.names)?;
+        Ok(style.names)
+    }
+
     /// What is wrong with a field, as its screen says it.
-    pub fn style_problem_text(&self, problem: StyleProblem) -> String {
+    pub fn style_problem_text(&self, problem: &StyleProblem) -> String {
         match problem {
             StyleProblem::Required => self.text(Text::LearnedStyleNameRequired).into_owned(),
             StyleProblem::TooLong => self.text(Text::LearnedStyleTooLong).into_owned(),
             StyleProblem::HoldsName(name) => {
                 self.text_with(Text::LearnedStyleHoldsName, &[("name", name)])
+            }
+            StyleProblem::HoldsListedName(name) => {
+                self.text_with(Text::LearnedStyleHoldsListedName, &[("name", name)])
             }
             StyleProblem::CatalogOpening(style) => self.text_with(
                 Text::LearnedStyleCatalogOpening,
@@ -448,10 +611,10 @@ mod tests {
         assert_eq!(app.learned_styles(None).unwrap()[0].text, saved.text);
 
         // Each problem reads as a sentence that names what to take out.
-        let holds = app.style_problem_text(StyleProblem::HoldsName("ghibli"));
+        let holds = app.style_problem_text(&StyleProblem::HoldsName("ghibli"));
         assert!(holds.contains("ghibli"), "{holds}");
         let opening =
-            app.style_problem_text(StyleProblem::CatalogOpening(VisualStyle::OilPainting));
+            app.style_problem_text(&StyleProblem::CatalogOpening(VisualStyle::OilPainting));
         assert!(opening.contains("Oil painting"), "{opening}");
     }
 
@@ -703,7 +866,26 @@ mod tests {
         let opened = app.open_item_text(&file, Some(sea), false).unwrap();
         let copy = app.own_learned_style(style_of(opened)).unwrap();
         assert_eq!(copy.owner_project, Some(sea));
-        assert_eq!(copy.text, original.text);
+        // The text arrives as pending text, field by field, for the user
+        // to accept: the new style has its name and nothing else.
+        assert_eq!(copy.name(), "Atlas");
+        assert!(
+            StyleSection::ALL
+                .iter()
+                .all(|s| copy.text.section(*s).is_empty())
+        );
+        assert!(copy.text.render_line().is_empty());
+        let arrived = app.style_pending_text(copy.id).unwrap();
+        assert_eq!(arrived.len(), 7);
+        for review in &arrived {
+            assert_eq!(review.problem, None);
+            let original_text = match review.pending.field {
+                StyleField::RenderLine => original.text.render_line(),
+                StyleField::Section(section) => original.text.section(section),
+                StyleField::Name => unreachable!(),
+            };
+            assert_eq!(review.pending.text, original_text);
+        }
         assert_eq!(
             app.item_sharing(opened).unwrap().sharing,
             Default::default()
@@ -779,5 +961,217 @@ mod tests {
         ));
         app.open_item_file_as(&path, LibraryKind::Style, None, false)
             .unwrap();
+    }
+
+    #[test]
+    fn a_style_file_carries_the_names_and_where_each_is_allowed() {
+        let app = start();
+        let style = app.create_learned_style(None, draft("Atlas")).unwrap();
+        // Without names the file holds no list, as before.
+        let plain = app.item_file(LibraryItem::Style(style.id)).unwrap();
+        assert!(!plain.contains("\"names\""));
+
+        let mut listed = StyleNames::default();
+        listed.add(["Night Owl", "Gem Office Supplies"]);
+        app.styles.save_style_names(style.id, &listed).unwrap();
+        app.allow_style_name(style.id, StyleSection::Themes, "Night Owl")
+            .unwrap();
+        let file = app.item_file(LibraryItem::Style(style.id)).unwrap();
+        let opened = app.open_item_text(&file, None, false).unwrap();
+        let copy = app.own_learned_style(style_of(opened)).unwrap();
+        assert_eq!(copy.names.names(), ["Night Owl", "Gem Office Supplies"]);
+        assert_eq!(copy.names.allowed(StyleSection::Themes), ["Night Owl"]);
+        assert!(copy.names.allowed(StyleSection::Script).is_empty());
+
+        // A file whose text holds a listed name where it is not allowed
+        // is held to the list as a typed style is.
+        let edited = file.replace("Opens on a question.", "Opens as Night Owl does.");
+        assert!(matches!(
+            app.open_item_text(&edited, None, false),
+            Err(SharingError::File(ItemFileError::Invalid))
+        ));
+        let allowed = file.replace("Small inventions.", "Small inventions, Night Owl's way.");
+        app.open_item_text(&allowed, None, false).unwrap();
+    }
+
+    /// A style whose learning met `Night Owl` and the floor's `Disney`,
+    /// with pending text in Themes, Script and the render line that names
+    /// the first.
+    fn reviewed(app: &Bardo) -> LearnedStyle {
+        reviewed_in(app, None)
+    }
+
+    fn reviewed_in(app: &Bardo, owner: Option<ProjectId>) -> LearnedStyle {
+        let style = app.create_learned_style(owner, draft("Atlas")).unwrap();
+        let mut listed = StyleNames::default();
+        listed.add(["Night Owl", "Disney"]);
+        app.styles.save_style_names(style.id, &listed).unwrap();
+        for (field, text) in [
+            (
+                StyleField::Section(StyleSection::Themes),
+                "Night sky stories, as Night Owl tells them.",
+            ),
+            (
+                StyleField::Section(StyleSection::Script),
+                "Opens like Night Owl: a question.",
+            ),
+            (StyleField::RenderLine, "Ink and wash, Night Owl blues."),
+        ] {
+            app.styles
+                .set_pending_text(
+                    style.id,
+                    &PendingText {
+                        field,
+                        text: text.into(),
+                        written_at: SystemTime::now(),
+                    },
+                )
+                .unwrap();
+        }
+        app.own_learned_style(style.id).unwrap()
+    }
+
+    #[test]
+    fn allowing_a_name_in_one_section_leaves_it_refused_in_the_others() {
+        let app = start();
+        let style = reviewed(&app);
+        let themes = StyleField::Section(StyleSection::Themes);
+        let script = StyleField::Section(StyleSection::Script);
+        let problems = |app: &Bardo| -> Vec<Option<StyleProblem>> {
+            app.style_pending_text(style.id)
+                .unwrap()
+                .into_iter()
+                .map(|review| review.problem)
+                .collect()
+        };
+        let held = Some(StyleProblem::HoldsListedName("Night Owl".into()));
+        assert_eq!(problems(&app), [held.clone(), held.clone(), held.clone()]);
+        // Marked text cannot be accepted, and nothing changes.
+        let refused = app.accept_pending_text(
+            style.id,
+            themes,
+            "Night sky stories, as Night Owl tells them.",
+        );
+        assert!(matches!(refused, Err(LearnedStyleError::Invalid(_))));
+        assert_eq!(
+            app.own_learned_style(style.id)
+                .unwrap()
+                .text
+                .section(StyleSection::Themes),
+            "Small inventions."
+        );
+
+        // Allowed in Themes, it is accepted there and nowhere else.
+        let names = app
+            .allow_style_name(style.id, StyleSection::Themes, "night owl")
+            .unwrap();
+        assert_eq!(names.allowed(StyleSection::Themes), ["Night Owl"]);
+        let accepted = app
+            .accept_pending_text(
+                style.id,
+                themes,
+                "Night sky stories, as Night Owl tells them.",
+            )
+            .unwrap();
+        assert_eq!(
+            accepted.text.section(StyleSection::Themes),
+            "Night sky stories, as Night Owl tells them."
+        );
+        assert!(matches!(
+            app.accept_pending_text(style.id, script, "Opens like Night Owl: a question."),
+            Err(LearnedStyleError::Invalid(_))
+        ));
+        assert!(matches!(
+            app.accept_pending_text(
+                style.id,
+                StyleField::RenderLine,
+                "Ink and wash, Night Owl blues."
+            ),
+            Err(LearnedStyleError::Invalid(_))
+        ));
+        // Typed text is held to the same list.
+        let mut typed = LearnedStyleDraft::from(&accepted.text);
+        *typed.section_mut(StyleSection::Music) = "Night Owl's piano.".into();
+        assert!(matches!(
+            app.edit_learned_style(style.id, typed),
+            Err(LearnedStyleError::Invalid(_))
+        ));
+        // Edited before it is accepted, the name is gone and it passes.
+        let script_now = app
+            .accept_pending_text(style.id, script, "Opens on a question, then waits.")
+            .unwrap();
+        assert_eq!(
+            script_now.text.section(StyleSection::Script),
+            "Opens on a question, then waits."
+        );
+        assert_eq!(app.style_pending_text(style.id).unwrap().len(), 1);
+        assert!(matches!(
+            app.accept_pending_text(style.id, script, "Again."),
+            Err(LearnedStyleError::PendingGone)
+        ));
+
+        // A name of the floor is never allowed, even when listed.
+        assert!(matches!(
+            app.allow_style_name(style.id, StyleSection::Themes, "Disney"),
+            Err(LearnedStyleError::NameNotAllowed(NameNotAllowed::Floor))
+        ));
+        assert!(matches!(
+            app.allow_style_name(style.id, StyleSection::Themes, "Pixel Fox"),
+            Err(LearnedStyleError::NameNotAllowed(NameNotAllowed::NotListed))
+        ));
+        // Refused again, the accepted text stays, and is marked when edited.
+        let names = app
+            .refuse_style_name(style.id, StyleSection::Themes, "Night Owl")
+            .unwrap();
+        assert!(names.allowed(StyleSection::Themes).is_empty());
+    }
+
+    #[test]
+    fn discarded_pending_text_leaves_the_section_as_it_was() {
+        let app = start();
+        let style = reviewed(&app);
+        app.discard_pending_text(style.id, StyleField::Section(StyleSection::Script))
+            .unwrap();
+        let left: Vec<StyleField> = app
+            .style_pending_text(style.id)
+            .unwrap()
+            .into_iter()
+            .map(|review| review.pending.field)
+            .collect();
+        assert_eq!(
+            left,
+            [
+                StyleField::RenderLine,
+                StyleField::Section(StyleSection::Themes)
+            ]
+        );
+        assert_eq!(app.own_learned_style(style.id).unwrap().text, style.text);
+    }
+
+    #[test]
+    fn a_linked_copy_shows_no_pending_text_and_reviews_nothing() {
+        let app = start();
+        let (space, sea) = (project(&app, "Space"), project(&app, "Sea"));
+        let style = reviewed_in(&app, Some(space));
+        app.set_item_shareable(LibraryItem::Style(style.id), true)
+            .unwrap();
+        let linked = style_of(
+            app.import_item_into(
+                LibraryItem::Style(style.id),
+                sea,
+                bardo_domain::CopyKind::Linked,
+                None,
+            )
+            .unwrap(),
+        );
+        assert!(app.style_pending_text(linked).unwrap().is_empty());
+        assert!(matches!(
+            app.discard_pending_text(linked, StyleField::RenderLine),
+            Err(LearnedStyleError::Linked)
+        ));
+        assert!(matches!(
+            app.allow_style_name(linked, StyleSection::Themes, "Night Owl"),
+            Err(LearnedStyleError::Linked)
+        ));
     }
 }

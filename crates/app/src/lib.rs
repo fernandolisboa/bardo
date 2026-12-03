@@ -196,7 +196,7 @@ pub use help::{
 pub use i18n::{Catalog, Text};
 pub use item_file::ItemFileError;
 pub use jobs::{JobActionError, JobContext, JobGroups, JobHandler, JobSettings, TestJob};
-pub use learned_styles::{LearnedStyleError, LearnedStyleUse};
+pub use learned_styles::{LearnedStyleError, LearnedStyleUse, PendingReview};
 pub use library::{LibraryUse, SaveBlock, usable_in};
 pub use localization::{
     LocalizationError, MadeVersion, VersionBlock, VersionScenes, VersionSource, VersionTarget,
@@ -282,8 +282,8 @@ pub use stages::{
 };
 pub use style_in_use::{DefaultStyleView, StyleUseError, VideoStyleView};
 pub use style_learning::{
-    LearningError, LearningView, ReferencePlan, ReferenceVideoState, ReferenceVideoView,
-    excerpt_start,
+    LearningError, LearningTarget, LearningView, ReferencePlan, ReferenceVideoState,
+    ReferenceVideoView, excerpt_start,
 };
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
@@ -1133,6 +1133,7 @@ impl Bardo {
             videos: Arc::clone(&reference_videos),
             provider_files: Arc::clone(&provider_files),
             analyst: Arc::clone(&providers.analyst),
+            text: Arc::clone(&providers.text),
             media: Arc::clone(&providers.media),
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
@@ -1903,6 +1904,11 @@ pub(crate) mod testing {
         pub(crate) checks: Mutex<Vec<String>>,
         /// What a claims check fails with, when set.
         pub(crate) check_failure: Mutex<Option<ProviderFailure>>,
+        /// What each writing of a learned style is answered with, in
+        /// order (#385); one that writes a calm explainer once the queue
+        /// is empty. Apart from `answers`, so a test that learns a style
+        /// need not answer its writing.
+        pub(crate) writings: Mutex<Vec<String>>,
         pub(crate) failure: Mutex<Option<ProviderFailure>>,
         /// Reported with every answer.
         pub(crate) usage: Mutex<TokenUsage>,
@@ -1973,6 +1979,27 @@ pub(crate) mod testing {
         /// The requests that were claims checks.
         pub(crate) fn check_requests(&self) -> Vec<TextRequest> {
             self.requests().into_iter().filter(Self::is_check).collect()
+        }
+
+        /// A learned style's writing that describes a calm explainer.
+        pub(crate) fn usual_writing() -> serde_json::Value {
+            serde_json::json!({
+                "render_line": "Flat paper cut-outs under soft daylight, a warm muted palette.",
+                "visual": "Wide shots that settle into close-ups of hands at work.",
+                "pacing": "Scenes of four to six seconds; slower at the end.",
+                "script": "Opens on a question and answers it in three steps.",
+                "music": "Soft piano under the voice, rising at the end.",
+                "narration": "Calm, with a pause before each answer.",
+                "themes": "Everyday science and how small things work.",
+                "suggested_settings": {
+                    "format": "short",
+                    "caption_style": "clean",
+                    "caption_highlight": "yellow",
+                    "transition": "crossfade",
+                    "motion": "varied",
+                    "motion_strength": "subtle",
+                },
+            })
         }
 
         fn is_check(request: &TextRequest) -> bool {
@@ -2075,8 +2102,17 @@ pub(crate) mod testing {
             if check && let Some(failure) = self.check_failure.lock().unwrap().clone() {
                 return Err(failure);
             }
+            let writing =
+                request.instructions == crate::style_learning::writing::WRITING_INSTRUCTIONS;
             let mut answers = self.answers.lock().unwrap();
-            let text = if check {
+            let text = if writing {
+                let mut writings = self.writings.lock().unwrap();
+                if writings.is_empty() {
+                    Self::usual_writing().to_string()
+                } else {
+                    writings.remove(0)
+                }
+            } else if check {
                 let mut checks = self.checks.lock().unwrap();
                 if checks.is_empty() {
                     r#"{"statements":[]}"#.to_owned()

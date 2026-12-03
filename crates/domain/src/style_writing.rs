@@ -1,0 +1,406 @@
+//! Writing a learned style from its analyses (#385,
+//! `docs/spec/learned-styles.md`, ADR-0052 decisions 6, 7 and 15). A text
+//! call reads every analysis of a style and answers in a fixed shape: the
+//! six sections, the render line and the **suggested settings**. What it
+//! writes is **pending text**: it waits for the user, section by section,
+//! and reaches no prompt until accepted.
+//!
+//! The answer is read here: each field is cut at the style's limits,
+//! quoted passages longer than eight words are dropped, and the render
+//! line becomes one paragraph. The checks against the name floor and the
+//! style's names are the style's own ([`crate::StyleNames`]).
+
+use std::str::FromStr;
+use std::time::SystemTime;
+
+use serde_json::{Value, json};
+
+use crate::{
+    CaptionHighlight, CaptionStyle, LearnedStyleText, MotionPattern, MotionStrength, StyleField,
+    StyleSection, TransitionKind, VideoFormat, drop_long_quotes,
+};
+
+/// The concrete choices a style points to, among the ones Bardo already
+/// has. Shown as text in this slice; applied by the user from a channel's
+/// *Default style* or a video's *Style for this video* later (#390).
+/// Each is `None` when the style says nothing about it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SuggestedSettings {
+    pub format: Option<VideoFormat>,
+    pub caption_style: Option<CaptionStyle>,
+    pub caption_highlight: Option<CaptionHighlight>,
+    pub transition: Option<TransitionKind>,
+    pub motion: Option<MotionPattern>,
+    pub motion_strength: Option<MotionStrength>,
+}
+
+/// The word an answer gives for a setting the style says nothing about.
+const NONE: &str = "unsure";
+
+impl SuggestedSettings {
+    /// Whether it suggests nothing.
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// The JSON Schema of the suggested settings in an answer: each one
+    /// of Bardo's own codes, or `unsure`.
+    fn schema() -> Value {
+        let choice = |codes: Vec<&'static str>| {
+            let mut codes = codes;
+            codes.push(NONE);
+            json!({ "type": "string", "enum": codes })
+        };
+        let motions: Vec<&'static str> = MotionPattern::all()
+            .into_iter()
+            .map(MotionPattern::code)
+            .collect();
+        json!({
+            "type": "object",
+            "properties": {
+                "format": choice(VideoFormat::ALL.map(VideoFormat::code).to_vec()),
+                "caption_style": choice(CaptionStyle::ALL.map(CaptionStyle::code).to_vec()),
+                "caption_highlight": choice(
+                    CaptionHighlight::ALL.map(CaptionHighlight::code).to_vec()
+                ),
+                "transition": choice(TransitionKind::ALL.map(TransitionKind::code).to_vec()),
+                "motion": choice(motions),
+                "motion_strength": choice(MotionStrength::ALL.map(MotionStrength::code).to_vec()),
+            },
+            "required": [
+                "format", "caption_style", "caption_highlight", "transition", "motion",
+                "motion_strength",
+            ],
+            "additionalProperties": false,
+        })
+    }
+
+    /// Reads the settings of an answer or of what is stored: a code Bardo
+    /// does not know is no suggestion.
+    fn read(value: &Value) -> Self {
+        fn code<T: FromStr>(value: &Value, field: &str) -> Option<T> {
+            value[field].as_str()?.trim().parse().ok()
+        }
+        Self {
+            format: code(value, "format"),
+            caption_style: code(value, "caption_style"),
+            caption_highlight: code(value, "caption_highlight"),
+            transition: code(value, "transition"),
+            motion: code(value, "motion"),
+            motion_strength: code(value, "motion_strength"),
+        }
+    }
+
+    /// As it is stored; empty for no suggestion at all.
+    pub fn to_json(&self) -> String {
+        if self.is_empty() {
+            return String::new();
+        }
+        let mut stored = serde_json::Map::new();
+        let mut put = |field: &str, code: Option<&'static str>| {
+            if let Some(code) = code {
+                stored.insert(field.to_owned(), Value::from(code));
+            }
+        };
+        put("format", self.format.map(VideoFormat::code));
+        put("caption_style", self.caption_style.map(CaptionStyle::code));
+        put(
+            "caption_highlight",
+            self.caption_highlight.map(CaptionHighlight::code),
+        );
+        put("transition", self.transition.map(TransitionKind::code));
+        put("motion", self.motion.map(MotionPattern::code));
+        put(
+            "motion_strength",
+            self.motion_strength.map(MotionStrength::code),
+        );
+        Value::Object(stored).to_string()
+    }
+
+    /// What was stored; nothing for an empty or unreadable value.
+    pub fn from_json(stored: &str) -> Self {
+        serde_json::from_str::<Value>(stored)
+            .map(|value| Self::read(&value))
+            .unwrap_or_default()
+    }
+}
+
+/// Text the job wrote for one field of a style, or that arrived in an
+/// item file, waiting for the user: accepted (it becomes the field's
+/// text) or discarded. It reaches no prompt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingText {
+    /// The render line or a section; never the name.
+    pub field: StyleField,
+    pub text: String,
+    pub written_at: SystemTime,
+}
+
+impl PendingText {
+    /// The stable code a field's pending text is stored under: a
+    /// section's code, or `render_line`.
+    pub fn field_code(field: StyleField) -> Option<&'static str> {
+        match field {
+            StyleField::Name => None,
+            StyleField::RenderLine => Some("render_line"),
+            StyleField::Section(section) => Some(section.code()),
+        }
+    }
+
+    pub fn field_of(code: &str) -> Option<StyleField> {
+        match code {
+            "render_line" => Some(StyleField::RenderLine),
+            code => StyleSection::from_code(code).map(StyleField::Section),
+        }
+    }
+
+    /// The fields that take pending text, in the order a style shows
+    /// them: the render line, then the sections.
+    pub fn fields() -> [StyleField; 7] {
+        let mut fields = [StyleField::RenderLine; 7];
+        for (ix, section) in StyleSection::ALL.into_iter().enumerate() {
+            fields[ix + 1] = StyleField::Section(section);
+        }
+        fields
+    }
+
+    /// `text` as a field keeps it: trimmed, a render line on one line,
+    /// cut at the field's limit, without long quotes.
+    pub fn kept(field: StyleField, text: &str) -> String {
+        let text = drop_long_quotes(text);
+        let (text, max) = match field {
+            StyleField::RenderLine => (
+                text.split_whitespace().collect::<Vec<_>>().join(" "),
+                LearnedStyleText::MAX_RENDER_LINE_CHARS,
+            ),
+            _ => (text, LearnedStyleText::MAX_SECTION_CHARS),
+        };
+        let text = text.trim();
+        match text.char_indices().nth(max) {
+            Some((end, _)) => text[..end].trim_end().to_owned(),
+            None => text.to_owned(),
+        }
+    }
+}
+
+/// What the writing call answered, read into a style's shape.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct WrittenStyle {
+    /// One English paragraph; empty when nothing was written.
+    pub render_line: String,
+    /// In the order of [`StyleSection::ALL`]; empty when nothing was
+    /// written.
+    pub sections: [String; 6],
+    pub suggested: SuggestedSettings,
+}
+
+impl WrittenStyle {
+    /// The JSON Schema the writing answers in.
+    pub fn schema() -> String {
+        let text = || json!({ "type": "string" });
+        let mut properties = serde_json::Map::new();
+        let mut required = Vec::new();
+        properties.insert("render_line".to_owned(), text());
+        required.push("render_line");
+        for section in StyleSection::ALL {
+            properties.insert(section.code().to_owned(), text());
+            required.push(section.code());
+        }
+        properties.insert("suggested_settings".to_owned(), SuggestedSettings::schema());
+        required.push("suggested_settings");
+        json!({
+            "type": "object",
+            "properties": properties,
+            "required": required,
+            "additionalProperties": false,
+        })
+        .to_string()
+    }
+
+    /// Reads an answer: every field cut at its limit, long quotes
+    /// dropped, the render line made one paragraph. `Err` says why the
+    /// answer is not a style.
+    pub fn read(answer: &str) -> Result<Self, String> {
+        let answer: Value = serde_json::from_str(answer).map_err(|error| error.to_string())?;
+        if !answer.is_object() {
+            return Err("the answer is not an object".to_owned());
+        }
+        let field = |name: &str| answer[name].as_str().unwrap_or_default();
+        let written = Self {
+            render_line: PendingText::kept(StyleField::RenderLine, field("render_line")),
+            sections: StyleSection::ALL.map(|section| {
+                PendingText::kept(StyleField::Section(section), field(section.code()))
+            }),
+            suggested: SuggestedSettings::read(&answer["suggested_settings"]),
+        };
+        if written.render_line.is_empty() && written.sections.iter().all(String::is_empty) {
+            return Err("the answer writes nothing".to_owned());
+        }
+        Ok(written)
+    }
+
+    /// The text it wrote for `field`; empty for the name.
+    pub fn text(&self, field: StyleField) -> &str {
+        match field {
+            StyleField::Name => "",
+            StyleField::RenderLine => &self.render_line,
+            StyleField::Section(section) => {
+                let index = StyleSection::ALL
+                    .iter()
+                    .position(|other| *other == section)
+                    .expect("a listed section");
+                &self.sections[index]
+            }
+        }
+    }
+
+    /// What arrives as pending text: each field it wrote something for.
+    pub fn pending(&self, now: SystemTime) -> Vec<PendingText> {
+        PendingText::fields()
+            .into_iter()
+            .filter(|field| !self.text(*field).is_empty())
+            .map(|field| PendingText {
+                field,
+                text: self.text(field).to_owned(),
+                written_at: now,
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn answer() -> Value {
+        json!({
+            "render_line": "Flat paper cut-outs,\n  soft daylight, a warm muted palette.",
+            "visual": "  Wide establishing shots, then close-ups on hands. ",
+            "pacing": "Cuts every four seconds; slower at the end.",
+            "script": "Opens on a question. The narrator said \"one two three four five six seven eight nine ten\" once.",
+            "music": "",
+            "narration": "Calm, with pauses before each answer.",
+            "themes": "Everyday science.",
+            "suggested_settings": {
+                "format": "short",
+                "caption_style": "punch",
+                "caption_highlight": "yellow",
+                "transition": "crossfade",
+                "motion": "varied",
+                "motion_strength": "unsure",
+            },
+        })
+    }
+
+    #[test]
+    fn an_answer_is_read_into_a_style_and_held_to_its_limits() {
+        let written = WrittenStyle::read(&answer().to_string()).unwrap();
+        assert_eq!(
+            written.render_line,
+            "Flat paper cut-outs, soft daylight, a warm muted palette."
+        );
+        assert_eq!(
+            written.text(StyleField::Section(StyleSection::Visual)),
+            "Wide establishing shots, then close-ups on hands."
+        );
+        // A long quote is a line of the video: it goes.
+        assert_eq!(
+            written.text(StyleField::Section(StyleSection::Script)),
+            "Opens on a question. The narrator said once."
+        );
+        assert_eq!(written.text(StyleField::Section(StyleSection::Music)), "");
+        assert_eq!(
+            written.suggested,
+            SuggestedSettings {
+                format: Some(VideoFormat::Short),
+                caption_style: Some(CaptionStyle::Punch),
+                caption_highlight: Some(CaptionHighlight::Yellow),
+                transition: Some(TransitionKind::Crossfade),
+                motion: Some(MotionPattern::Varied),
+                motion_strength: None,
+            }
+        );
+
+        let mut long = answer();
+        long["pacing"] = Value::from("é".repeat(LearnedStyleText::MAX_SECTION_CHARS + 10));
+        long["render_line"] = Value::from("a ".repeat(LearnedStyleText::MAX_RENDER_LINE_CHARS));
+        let written = WrittenStyle::read(&long.to_string()).unwrap();
+        assert_eq!(
+            written
+                .text(StyleField::Section(StyleSection::Pacing))
+                .chars()
+                .count(),
+            LearnedStyleText::MAX_SECTION_CHARS
+        );
+        assert!(written.render_line.chars().count() <= LearnedStyleText::MAX_RENDER_LINE_CHARS);
+    }
+
+    #[test]
+    fn an_answer_that_writes_nothing_or_is_not_json_is_refused() {
+        assert!(WrittenStyle::read("not json").is_err());
+        assert!(WrittenStyle::read("[]").is_err());
+        let empty = json!({ "render_line": " ", "visual": "", "suggested_settings": {} });
+        assert!(WrittenStyle::read(&empty.to_string()).is_err());
+    }
+
+    #[test]
+    fn what_was_written_arrives_as_pending_text_for_each_field_it_filled() {
+        let now = SystemTime::UNIX_EPOCH;
+        let written = WrittenStyle::read(&answer().to_string()).unwrap();
+        let fields: Vec<StyleField> = written
+            .pending(now)
+            .into_iter()
+            .map(|pending| pending.field)
+            .collect();
+        assert_eq!(
+            fields,
+            [
+                StyleField::RenderLine,
+                StyleField::Section(StyleSection::Visual),
+                StyleField::Section(StyleSection::Pacing),
+                StyleField::Section(StyleSection::Script),
+                StyleField::Section(StyleSection::Narration),
+                StyleField::Section(StyleSection::Themes),
+            ]
+        );
+    }
+
+    #[test]
+    fn fields_have_stable_codes_and_the_name_takes_no_pending_text() {
+        for field in PendingText::fields() {
+            let code = PendingText::field_code(field).unwrap();
+            assert_eq!(PendingText::field_of(code), Some(field));
+        }
+        assert_eq!(PendingText::field_code(StyleField::Name), None);
+        assert_eq!(PendingText::field_of("name"), None);
+    }
+
+    #[test]
+    fn suggested_settings_are_kept_by_their_codes_and_unknown_ones_are_dropped() {
+        let settings = SuggestedSettings {
+            format: Some(VideoFormat::Long),
+            transition: Some(TransitionKind::ZoomIn),
+            motion: Some(MotionPattern::Same(crate::MotionKind::PanLeft)),
+            ..SuggestedSettings::default()
+        };
+        assert_eq!(SuggestedSettings::from_json(&settings.to_json()), settings);
+        assert_eq!(SuggestedSettings::default().to_json(), "");
+        assert!(SuggestedSettings::from_json("").is_empty());
+        assert!(SuggestedSettings::from_json(r#"{"format":"square"}"#).is_empty());
+    }
+
+    #[test]
+    fn the_schema_offers_only_bardos_own_codes() {
+        let schema: Value = serde_json::from_str(&WrittenStyle::schema()).unwrap();
+        let transitions = &schema["properties"]["suggested_settings"]["properties"]["transition"];
+        let codes: Vec<&str> = transitions["enum"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|code| code.as_str().unwrap())
+            .collect();
+        assert!(codes.contains(&"crossfade") && codes.contains(&"unsure"));
+        assert_eq!(codes.len(), TransitionKind::ALL.len() + 1);
+        assert_eq!(schema["required"].as_array().unwrap().len(), 8);
+    }
+}

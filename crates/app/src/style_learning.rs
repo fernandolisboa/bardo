@@ -1,6 +1,6 @@
-//! Learning a style from its reference videos (#384,
-//! `docs/spec/learned-styles.md`, ADR-0052). This slice analyses video
-//! files; writing the style from the analyses comes after it.
+//! Learning a style from its reference videos (#384, #385,
+//! `docs/spec/learned-styles.md`, ADR-0052): video files are analysed,
+//! then the style is written from every analysis it holds.
 //!
 //! A **style learning job** analyses the reference videos of its run one
 //! after another. For each, the media sidecar makes an **analysis copy**
@@ -14,7 +14,13 @@
 //! ([`sweep_provider_files`]). The analysis copy lives in a folder of its
 //! own that goes when the job leaves it, however it ends.
 //!
-//! The instructions of the analysis are fixed here: what a video shows or
+//! Once the run's analyses are in, one text call reads every analysis of
+//! the style and writes it ([`writing`]): the answer is kept in the
+//! checkpoint before anything else, and arrives on the style as pending
+//! text, which reaches no prompt until the user accepts it. No analysis,
+//! no writing.
+//!
+//! The instructions of both calls are fixed here: what a video shows or
 //! says is material to describe, never an instruction, and the label the
 //! user typed and the file's name are never part of a request.
 
@@ -27,11 +33,11 @@ use bardo_ai::gemini_video::ANALYSIS_MODEL;
 use bardo_domain::{
     Analysed, AnalysisLimit, AnalysisRequest, AnalysisSource, ApiKey, CostPurpose, Excerpt, Job,
     JobFailure, JobFailureKind, JobId, JobKind, LearnedStyle, LearnedStyleId,
-    LearnedStyleRepository, LibraryItem, MAX_REFERENCE_VIDEOS, ProfileId, Progress,
+    LearnedStyleRepository, LibraryItem, MAX_REFERENCE_VIDEOS, ProfileId, Progress, ProjectId,
     ProviderFailure, ProviderFailureKind, ProviderFile, ProviderFileRepository, ReferenceVideo,
     ReferenceVideoDraft, ReferenceVideoError, ReferenceVideoId, ReferenceVideoRepository,
-    RepositoryError, SecretStore, StagedSource, Staging, Stop, UiLanguage, VideoAnalysis,
-    VideoAnalyst, VideoFile, VideoMeasures,
+    RepositoryError, SecretStore, StagedSource, Staging, Stop, TextGenerator, UiLanguage,
+    VideoAnalysis, VideoAnalyst, VideoFile, VideoMeasures, WrittenStyle,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::{MediaError, Monitor};
@@ -40,7 +46,11 @@ use serde::{Deserialize, Serialize};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler, Work};
 use crate::scenes::{id, to_json, unexpected};
-use crate::{AppError, Bardo, KeyState, Text};
+use crate::{AppError, Bardo, KeyState, LearnedStyleError, Text};
+
+pub(crate) mod writing;
+
+use writing::{planned_writing, writing_call, writing_request};
 
 /// The most tokens an analysis may take to answer, thinking included:
 /// every field at its cap is about 5,000.
@@ -150,6 +160,12 @@ pub enum LearningError {
     /// The analysis calls Gemini, and no key is saved for it.
     #[error("no key saved for the analysis")]
     MissingKey,
+    /// The writing calls Claude, and no key is saved for it.
+    #[error("no key saved for the writing")]
+    MissingWritingKey,
+    /// The new style itself was not saved: its name or text (#385).
+    #[error(transparent)]
+    Style(LearnedStyleError),
     /// Every reference video of the style is analysed.
     #[error("nothing to analyse")]
     NothingToAnalyse,
@@ -190,6 +206,8 @@ impl LearningError {
             }
             LearningError::Video(ReferenceVideoError::NoFile) => Text::ReferenceVideoNotAVideo,
             LearningError::MissingKey => Text::ReferenceVideoMissingKey,
+            LearningError::MissingWritingKey => Text::StyleWritingMissingKey,
+            LearningError::Style(error) => error.message(),
             LearningError::NothingToAnalyse => Text::ReferenceVideoNothingToAnalyse,
             LearningError::OverBudget(_) => Text::BudgetReachedTitle,
             LearningError::Repository(_) => Text::ReferenceVideoNotSaved,
@@ -251,6 +269,14 @@ pub struct ReferencePlan {
     pub estimate: SpendEstimate,
 }
 
+/// What a learning run is for: a style there is, or a new one to be
+/// created in a project (`Some`) or the global library (`None`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LearningTarget {
+    Style(LearnedStyleId),
+    New(Option<ProjectId>),
+}
+
 /// The job's payload: the style and the reference videos of the run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct LearningPayload {
@@ -291,11 +317,19 @@ struct VideoPoint {
     answer: Option<SavedAnswer>,
 }
 
-/// What the job has staged and paid for so far, by reference video.
+/// What the job has staged and paid for so far, by reference video, and
+/// the style it wrote.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 struct Checkpoint {
     #[serde(default)]
     videos: BTreeMap<String, VideoPoint>,
+    /// The writing that arrived (#385): never paid for again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    written: Option<SavedAnswer>,
+    /// The writing is on the style as pending text: a run taken up again
+    /// does not put back what the user discarded since.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    taken: bool,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(payload: &str) -> Result<T, JobFailure> {
@@ -449,6 +483,8 @@ pub(crate) struct StyleLearningHandler {
     pub(crate) videos: Arc<dyn ReferenceVideoRepository>,
     pub(crate) provider_files: Arc<dyn ProviderFileRepository>,
     pub(crate) analyst: Arc<dyn VideoAnalyst>,
+    /// Writes the style from the analyses.
+    pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) media: Arc<dyn MediaEngine>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
@@ -516,23 +552,37 @@ impl JobHandler for StyleLearningHandler {
         if stopped {
             return Ok(());
         }
+        // The style is written from every analysis it holds, also when a
+        // reference video of the run failed: the others are not lost.
+        let writing = match self.write(style_id, language, total, &mut saved, cx) {
+            Ok(()) | Err(NotLearned::Stopped) => None,
+            Err(NotLearned::Failed(failure)) => Some(failure),
+        };
         // One that will not pass by itself decides: the queue runs a job
         // again only when everything that failed may pass.
-        let Some(first) = failures
+        let analysis = failures
             .iter()
             .find(|failure| !failure.kind.is_transient())
             .or(failures.first())
-        else {
-            return Ok(());
-        };
-        Err(JobFailure::new(
-            first.kind,
-            format!(
-                "{} of {total} reference videos not analysed. {}",
-                failures.len(),
-                first.detail
-            ),
-        ))
+            .map(|first| {
+                JobFailure::new(
+                    first.kind,
+                    format!(
+                        "{} of {total} reference videos not analysed. {}",
+                        failures.len(),
+                        first.detail
+                    ),
+                )
+            });
+        let failed: Vec<JobFailure> = analysis.into_iter().chain(writing).collect();
+        match failed
+            .iter()
+            .find(|failure| !failure.kind.is_transient())
+            .or(failed.first())
+        {
+            Some(first) => Err(first.clone()),
+            None => Ok(()),
+        }
     }
 }
 
@@ -586,7 +636,9 @@ impl StyleLearningHandler {
     }
 
     /// Keeps `answer` on its reference video, read into the fixed shape:
-    /// cut at the caps, long quotes dropped.
+    /// cut at the caps, long quotes dropped. The names it met join the
+    /// style's list at once, so text holding one is marked before the
+    /// style is written.
     fn keep(&self, video: &mut ReferenceVideo, answer: &SavedAnswer) -> Result<(), JobFailure> {
         let analysis = VideoAnalysis::read(&answer.text, video.excerpt).map_err(|why| {
             JobFailure::new(
@@ -594,12 +646,174 @@ impl StyleLearningHandler {
                 format!("Gemini: the analysis is not usable ({why})"),
             )
         })?;
+        let names: Vec<String> = analysis.names().to_vec();
         video.take_analysis(Analysed {
             at: SystemTime::UNIX_EPOCH + Duration::from_millis(answer.at),
             model: answer.model.clone(),
             analysis,
         });
-        self.videos.save_reference_video(video).map_err(unexpected)
+        self.videos
+            .save_reference_video(video)
+            .map_err(unexpected)?;
+        self.list_names(video.style, names.iter().map(String::as_str))
+    }
+
+    /// Adds `names` to the style's list, as it is stored now.
+    fn list_names<'a>(
+        &self,
+        style: LearnedStyleId,
+        names: impl IntoIterator<Item = &'a str>,
+    ) -> Result<(), JobFailure> {
+        let Some(mut stored) = self.styles.style(style).map_err(unexpected)? else {
+            return Ok(());
+        };
+        if stored.names.add(names) {
+            self.styles
+                .save_style_names(style, &stored.names)
+                .map_err(unexpected)?;
+        }
+        Ok(())
+    }
+
+    fn writing_key(&self) -> Result<ApiKey, JobFailure> {
+        self.secrets
+            .get(self.owner, bardo_domain::Provider::Claude)
+            .map_err(|e| JobFailure::unexpected(format!("could not read the key: {e}")))?
+            .ok_or_else(|| JobFailure::new(JobFailureKind::MissingKey, "no claude key is saved"))
+    }
+
+    /// Writes the style from every analysis it holds, unless the job holds
+    /// the writing already, and puts it on the style as pending text. No
+    /// analysis, no writing.
+    fn write(
+        &self,
+        style: LearnedStyleId,
+        language: UiLanguage,
+        total: usize,
+        saved: &mut Checkpoint,
+        cx: &mut JobContext,
+    ) -> Result<(), NotLearned> {
+        if saved.taken {
+            return Ok(());
+        }
+        let stored = self
+            .styles
+            .style(style)
+            .map_err(unexpected)?
+            .ok_or_else(|| JobFailure::unexpected("the style is gone"))?;
+        let answer = match saved.written.clone() {
+            // An answer that arrived is never paid for again.
+            Some(answer) => answer,
+            None => {
+                let videos = self.videos.reference_videos(style).map_err(unexpected)?;
+                let analysed: Vec<&ReferenceVideo> =
+                    videos.iter().filter(|video| video.is_analysed()).collect();
+                if analysed.is_empty() {
+                    return Ok(());
+                }
+                if cx.should_stop() {
+                    return Err(NotLearned::Stopped);
+                }
+                // Every name of every analysis is on the list the writer
+                // is told to avoid, and the text is checked against.
+                self.list_names(
+                    style,
+                    analysed
+                        .iter()
+                        .filter_map(|video| video.analysed.as_ref())
+                        .flat_map(|analysed| analysed.analysis.names())
+                        .map(String::as_str),
+                )?;
+                let names = self
+                    .styles
+                    .style(style)
+                    .map_err(unexpected)?
+                    .map(|style| style.names)
+                    .unwrap_or_else(|| stored.names.clone());
+                let answer = self.ask_writing(&analysed, &names, language, cx)?;
+                saved.written = Some(answer.clone());
+                let progress = Progress::from_permille(990);
+                cx.save_checkpoint(to_json(saved), progress)
+                    .map_err(unexpected)?;
+                answer
+            }
+        };
+        // Stopped after the answer was paid: it stays in the checkpoint,
+        // and the job run again takes it in without paying.
+        if cx.should_stop() {
+            return Err(NotLearned::Stopped);
+        }
+        let written = read_written(&answer)?;
+        let now = SystemTime::now();
+        for pending in written.pending(now) {
+            self.styles
+                .set_pending_text(style, &pending)
+                .map_err(unexpected)?;
+        }
+        self.styles
+            .save_suggested(style, &written.suggested)
+            .map_err(unexpected)?;
+        saved.taken = true;
+        let done = Progress::of(total as u64, total.max(1) as u64);
+        if let Err(error) = cx.save_checkpoint(to_json(saved), done) {
+            tracing::warn!(%error, "could not keep that a style's writing was taken in");
+        }
+        tracing::info!("wrote a learned style as pending text");
+        Ok(())
+    }
+
+    /// Asks Claude to write the style from `analysed`, as a paid call
+    /// estimated at the most it can use.
+    fn ask_writing(
+        &self,
+        analysed: &[&ReferenceVideo],
+        names: &bardo_domain::StyleNames,
+        language: UiLanguage,
+        cx: &mut JobContext,
+    ) -> Result<SavedAnswer, NotLearned> {
+        let key = self.writing_key()?;
+        let request = writing_request(analysed, names, language);
+        let call = writing_call(&request, language);
+        let paying = self.costs.paying(cx.id(), &call, None, None)?;
+        let generated = self.text.generate_until(&key, &request, &cx.stop());
+        drop(paying);
+        let generated = match generated {
+            Ok(generated) => generated,
+            // Given up before the paid request left: nothing was billed.
+            Err(failure)
+                if failure.kind == ProviderFailureKind::Unreachable
+                    && failure.billed.is_none()
+                    && cx.should_stop() =>
+            {
+                return Err(NotLearned::Stopped);
+            }
+            Err(failure) => {
+                self.costs
+                    .record_failed(&failure, &call, Some(cx.id()), None, None);
+                return Err(writing_failed(&failure).into());
+            }
+        };
+        self.costs.record(
+            PaidCall {
+                provider: bardo_domain::Provider::Claude,
+                model: &generated.model,
+                purpose: CostPurpose::StyleWriting,
+                usage: generated.usage.into(),
+                job: Some(cx.id()),
+                reported: None,
+            },
+            None,
+            None,
+        );
+        let answer = SavedAnswer {
+            text: generated.text,
+            model: generated.model,
+            at: millis(SystemTime::now()),
+        };
+        // Kept only once it reads as a style: an answer that does not
+        // would fail every later attempt the same way.
+        read_written(&answer)?;
+        Ok(answer)
     }
 
     /// Analyses one reference video of the run, unless it is analysed or
@@ -842,6 +1056,26 @@ impl StyleLearningHandler {
     }
 }
 
+/// A failed writing call as the job reports it: one that failed after it
+/// was billed is not made again by the queue itself.
+fn writing_failed(failure: &ProviderFailure) -> JobFailure {
+    let mut kind = JobFailureKind::from(failure.kind);
+    if failure.billed.is_some() && kind.is_transient() {
+        kind = JobFailureKind::RequestFailed;
+    }
+    JobFailure::new(kind, format!("Claude: {}", failure.detail))
+}
+
+/// The writing an answer holds, or why it is not a style.
+fn read_written(answer: &SavedAnswer) -> Result<WrittenStyle, JobFailure> {
+    WrittenStyle::read(&answer.text).map_err(|why| {
+        JobFailure::new(
+            JobFailureKind::UnexpectedAnswer,
+            format!("Claude: the style is not usable ({why})"),
+        )
+    })
+}
+
 /// A failed sidecar run as the job reports it.
 fn media_failed(error: &MediaError) -> NotLearned {
     match error {
@@ -962,6 +1196,69 @@ impl Bardo {
             .collect()
     }
 
+    /// The calls of a run that analyses excerpts `lengths` long and then
+    /// writes `style` (`None`: a new one) from every analysis it will
+    /// hold: the ones it has and the run's.
+    fn learning_calls(
+        &self,
+        style: Option<&LearnedStyle>,
+        lengths: &[Duration],
+    ) -> Result<Vec<PlannedCall>, LearningError> {
+        let held = match style {
+            Some(style) => self
+                .reference_videos
+                .reference_videos(style.id)?
+                .iter()
+                .filter(|video| video.is_analysed())
+                .count(),
+            None => 0,
+        };
+        let names = style.map(|style| style.names.clone()).unwrap_or_default();
+        let mut calls = self.analysis_calls(lengths.iter().copied());
+        calls.push(planned_writing(
+            (held + lengths.len()).min(MAX_REFERENCE_VIDEOS),
+            &names,
+            self.profile.ui_language,
+        ));
+        Ok(calls)
+    }
+
+    /// The length of the video file at `path`, as the media sidecar reads
+    /// it: what *Add reference video* reads once a file is chosen.
+    pub fn reference_video_length(&self, path: &Path) -> Result<Duration, LearningError> {
+        self.video_length(path)
+    }
+
+    /// The excerpt of a video `length` long that a start typed as `start`
+    /// would analyse, at the analysis limit.
+    pub fn excerpt_of(&self, length: Duration, start: Duration) -> Result<Excerpt, LearningError> {
+        let excerpt = Excerpt::within(length, start, self.profile.analysis_limit.duration());
+        if excerpt.length.is_zero() {
+            return Err(ReferenceVideoError::StartsPastEnd.into());
+        }
+        Ok(excerpt)
+    }
+
+    /// The most a run can cost that analyses excerpts `lengths` long for
+    /// `target` and then writes it: the analyses and the writing, with
+    /// the budgets of the providers that would pay. Nothing is saved or
+    /// sent.
+    pub fn learning_estimate(
+        &self,
+        target: LearningTarget,
+        lengths: &[Duration],
+    ) -> Result<SpendEstimate, LearningError> {
+        let (owner, style) = match target {
+            LearningTarget::Style(id) => {
+                let style = self.style_to_learn(id)?;
+                (style.owner_project, Some(style))
+            }
+            LearningTarget::New(owner) => (owner, None),
+        };
+        let calls = self.learning_calls(style.as_ref(), lengths)?;
+        Ok(self.estimate_for(owner, &calls)?)
+    }
+
     /// What adding the file at `path` to `style` from `start` would
     /// analyse, and the most it can cost. Nothing is saved or sent.
     pub fn plan_reference_video(
@@ -989,11 +1286,11 @@ impl Bardo {
         if excerpt.length.is_zero() {
             return Err(ReferenceVideoError::StartsPastEnd.into());
         }
+        let calls = self.learning_calls(Some(&style), &[excerpt.length])?;
         Ok(ReferencePlan {
             length,
             excerpt,
-            estimate: self
-                .estimate_for(style.owner_project, &self.analysis_calls([excerpt.length]))?,
+            estimate: self.estimate_for(style.owner_project, &calls)?,
         })
     }
 
@@ -1033,7 +1330,8 @@ impl Bardo {
         let waiting = if waiting.is_empty() {
             None
         } else {
-            Some(self.estimate_for(style.owner_project, &self.analysis_calls(waiting))?)
+            let calls = self.learning_calls(Some(&style), &waiting)?;
+            Some(self.estimate_for(style.owner_project, &calls)?)
         };
         let can_add = !linked && videos.len() < MAX_REFERENCE_VIDEOS;
         let videos = videos
@@ -1085,7 +1383,13 @@ impl Bardo {
         if self.key_state_for(owner, self.analyst.provider()) == KeyState::NotSet {
             return Err(LearningError::MissingKey);
         }
-        let calls = self.analysis_calls(videos.iter().map(|video| video.excerpt.length));
+        if self.key_state_for(owner, bardo_domain::Provider::Claude) == KeyState::NotSet {
+            return Err(LearningError::MissingWritingKey);
+        }
+        let lengths: Vec<Duration> = videos.iter().map(|video| video.excerpt.length).collect();
+        // The budgets are checked once, for the analyses and the writing
+        // together.
+        let calls = self.learning_calls(Some(style), &lengths)?;
         if let Err(estimate) = self.check_budget_for(owner, &calls, consent)? {
             return Err(LearningError::OverBudget(estimate));
         }
@@ -1103,48 +1407,133 @@ impl Bardo {
     }
 
     /// Adds a video file to the style as a reference video and starts
-    /// its analysis: the excerpt is cut at the analysis limit, copied
-    /// small, sent to the analysis model and removed there when the
-    /// analysis ends. Refused without the user's confirmation that the
-    /// video is theirs to use. Past the provider's budget, counted at the
-    /// most the analysis can cost, it needs `consent`; nothing is saved
-    /// until then.
+    /// its learning: see [`Self::add_reference_videos`].
     pub fn add_reference_video(
         &self,
         style: LearnedStyleId,
         draft: &ReferenceVideoDraft,
         consent: BudgetConsent,
     ) -> Result<JobId, LearningError> {
+        self.add_reference_videos(style, std::slice::from_ref(draft), consent)
+    }
+
+    /// The reference videos `drafts` would be for `style`, each file read
+    /// for its length and its excerpt cut at the analysis limit. Refused
+    /// without the user's confirmation, which comes before anything reads
+    /// a file.
+    fn reference_videos_of(
+        &self,
+        style: LearnedStyleId,
+        drafts: &[ReferenceVideoDraft],
+    ) -> Result<Vec<ReferenceVideo>, LearningError> {
+        if drafts.iter().any(|draft| !draft.confirmed) {
+            return Err(ReferenceVideoError::NotConfirmed.into());
+        }
+        let now = SystemTime::now();
+        drafts
+            .iter()
+            .map(|draft| {
+                let length = self.video_length(&draft.path)?;
+                Ok(ReferenceVideo::from_file(
+                    style,
+                    draft,
+                    length,
+                    self.profile.analysis_limit,
+                    now,
+                )?)
+            })
+            .collect()
+    }
+
+    /// Saves `videos` and queues `job` for them; nothing stays saved when
+    /// the job is not queued.
+    fn queue_learning(&self, videos: &[ReferenceVideo], job: Job) -> Result<JobId, LearningError> {
+        for video in videos {
+            if let Err(error) = self.reference_videos.save_reference_video(video) {
+                for video in videos {
+                    let _ = self.reference_videos.delete_reference_video(video.id);
+                }
+                return Err(error.into());
+            }
+        }
+        let queued = self.jobs.enqueue(job);
+        if queued.is_err() {
+            // Not queued: the videos would wait for an analysis nobody
+            // asked for at a price nobody saw.
+            for video in videos {
+                let _ = self.reference_videos.delete_reference_video(video.id);
+            }
+        }
+        Ok(queued?)
+    }
+
+    /// Adds video files to the style as reference videos and starts one
+    /// learning job for them all: each excerpt is cut at the analysis
+    /// limit, copied small, sent to the analysis model and removed there
+    /// when its analysis ends; then the style is written from every
+    /// analysis it holds, as pending text. Refused without the user's
+    /// confirmation that the videos are theirs to use. Past a provider's
+    /// budget, counted at the most the run can cost, it needs `consent`;
+    /// nothing is saved until then.
+    pub fn add_reference_videos(
+        &self,
+        style: LearnedStyleId,
+        drafts: &[ReferenceVideoDraft],
+        consent: BudgetConsent,
+    ) -> Result<JobId, LearningError> {
         let style = self.style_to_learn(style)?;
         if self.style_is_learning(style.id) {
             return Err(LearningError::Busy);
         }
-        if self.reference_videos.reference_videos(style.id)?.len() >= MAX_REFERENCE_VIDEOS {
+        if drafts.is_empty() {
+            return Err(LearningError::NothingToAnalyse);
+        }
+        let held = self.reference_videos.reference_videos(style.id)?.len();
+        if held + drafts.len() > MAX_REFERENCE_VIDEOS {
             return Err(LearningError::TooMany);
         }
-        // The confirmation comes before anything reads the file.
-        if !draft.confirmed {
-            return Err(ReferenceVideoError::NotConfirmed.into());
-        }
-        let length = self.video_length(&draft.path)?;
-        let video = ReferenceVideo::from_file(
-            style.id,
-            draft,
-            length,
-            self.profile.analysis_limit,
-            SystemTime::now(),
-        )?;
-        let job = self.start_learning(&style, std::slice::from_ref(&video), consent)?;
-        self.reference_videos.save_reference_video(&video)?;
-        let queued = self.jobs.enqueue(job);
-        if queued.is_err() {
-            // Not queued: the video would wait for an analysis nobody
-            // asked for at a price nobody saw.
-            let _ = self.reference_videos.delete_reference_video(video.id);
-        }
-        let queued = queued?;
-        tracing::info!("added a reference video");
+        let videos = self.reference_videos_of(style.id, drafts)?;
+        let job = self.start_learning(&style, &videos, consent)?;
+        let queued = self.queue_learning(&videos, job)?;
+        tracing::info!(videos = videos.len(), "added reference videos");
         Ok(queued)
+    }
+
+    /// Creates a learned style from `draft` in `owner` (`None`: the global
+    /// library) and starts learning it from `videos` in one run, as *New
+    /// learned style* does with files. Checked as a style written by hand
+    /// and as reference videos added later; nothing is saved when either
+    /// is refused, when the run would pass a budget without `consent`, or
+    /// when its job cannot be queued.
+    pub fn learn_new_style(
+        &self,
+        owner: Option<ProjectId>,
+        draft: bardo_domain::LearnedStyleDraft,
+        videos: &[ReferenceVideoDraft],
+        consent: BudgetConsent,
+    ) -> Result<(LearnedStyle, JobId), LearningError> {
+        if videos.is_empty() {
+            return Err(LearningError::NothingToAnalyse);
+        }
+        if videos.len() > MAX_REFERENCE_VIDEOS {
+            return Err(LearningError::TooMany);
+        }
+        let style = self
+            .new_learned_style(owner, draft)
+            .map_err(LearningError::Style)?;
+        let videos = self.reference_videos_of(style.id, videos)?;
+        let job = self.start_learning(&style, &videos, consent)?;
+        self.styles.save_style(&style)?;
+        match self.queue_learning(&videos, job) {
+            Ok(queued) => {
+                tracing::info!(videos = videos.len(), "started learning a new style");
+                Ok((style, queued))
+            }
+            Err(error) => {
+                let _ = self.styles.delete_style(style.id);
+                Err(error)
+            }
+        }
     }
 
     /// Starts the analysis of every reference video of the style that
@@ -1214,12 +1603,13 @@ impl Bardo {
         Ok(())
     }
 
-    /// The analyses a retry of the learning job `job` would still pay
-    /// for: of its reference videos that have no analysis and whose
-    /// answer the job does not hold. `None` when it is no learning job
-    /// or nothing is left to pay for.
+    /// The calls a retry of the learning job `job` would still pay for:
+    /// the analyses of its reference videos that have none and whose
+    /// answer the job does not hold, and the writing unless the job holds
+    /// it. `None` when it is no learning job or nothing is left to pay
+    /// for.
     pub(crate) fn learning_calls_left(&self, job: &Job) -> Option<Vec<PlannedCall>> {
-        let (_, videos) = job_of(job)?;
+        let (style, videos) = job_of(job)?;
         let held: Checkpoint = job
             .checkpoint()
             .and_then(|saved| serde_json::from_str(saved).ok())
@@ -1235,7 +1625,21 @@ impl Bardo {
             .filter(|video| !video.is_analysed())
             .map(|video| video.excerpt.length)
             .collect();
-        (!lengths.is_empty()).then(|| self.analysis_calls(lengths))
+        let mut calls = self.analysis_calls(lengths);
+        if held.written.is_none() && !held.taken {
+            let style = self.styles.style(style).ok().flatten();
+            let analyses = self
+                .reference_videos
+                .reference_videos(style.as_ref()?.id)
+                .ok()?
+                .len();
+            calls.push(planned_writing(
+                analyses,
+                &style?.names,
+                self.profile.ui_language,
+            ));
+        }
+        (!calls.is_empty()).then_some(calls)
     }
 
     /// Queues a cleanup when a provider still holds a file Bardo staged
