@@ -51,6 +51,7 @@ mod performed_takes;
 mod persona_looks;
 mod persona_package;
 mod personas;
+mod place_catalog;
 mod placements;
 mod plans;
 mod product_checks;
@@ -216,6 +217,9 @@ pub use persona_looks::{LookError, LookView};
 pub use persona_package::PackageError;
 pub use personas::{
     PersonaError, PersonaExport, VoiceList, VoiceListing, VoiceStatus, persona_package_folder,
+};
+pub use place_catalog::{
+    CatalogPlace, PlaceAnchor, PlaceBlock, PlaceNeed, PlaceState, settings_tab_name,
 };
 pub use placements::{
     AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape, placement_job_shapes,

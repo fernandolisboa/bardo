@@ -555,7 +555,7 @@ fn place(
 #[cfg(test)]
 mod tests {
     use bardo_app::bardo_domain::LayoutId;
-    use bardo_app::{Destination, Tour, WhenMissing};
+    use bardo_app::{CatalogPlace, Destination, Tour, WhenMissing};
 
     use super::*;
 
@@ -764,6 +764,33 @@ mod tests {
                             step.key
                         );
                     }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_anchor_the_place_catalog_lists_is_tagged() {
+        // Its tour anchors are checked above; this covers the pointer-only
+        // ones too (#418).
+        for place in CatalogPlace::all() {
+            for anchor in place.anchors() {
+                if let TourAnchor::Control(control) = anchor.anchor {
+                    let tag = format!("TourAnchor::Control(Control::{control:?})");
+                    assert!(
+                        SCREENS.iter().any(|source| source.contains(&tag)),
+                        "no screen tags {control:?} ({})",
+                        place.code()
+                    );
+                    continue;
+                }
+                for layout in LayoutId::ALL {
+                    assert!(
+                        layout_source(layout).contains(&tag(anchor.anchor)),
+                        "{layout:?} does not tag {:?} ({})",
+                        anchor.anchor,
+                        place.code()
+                    );
                 }
             }
         }
