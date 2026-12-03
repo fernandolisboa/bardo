@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-25
 - Issue: #278
+- Amended by: ADR-0056 (found scenes: scene kinds in any plan whose dossier has approved media or declared imports)
 - Builds on: the storyboard scene plan (#258), product images (#274), ad projects and the ad brief (ADR-0038), the ad script (ADR-0039), paid calls sent once (ADR-0030), the plan sized from its narration (ADR-0031)
 
 ## Context

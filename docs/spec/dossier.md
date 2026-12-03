@@ -1,0 +1,416 @@
+# Topic dossier spec
+
+- Status: Proposed. Defaults chosen on 2026-12-03; each slice may revisit its own details before it starts.
+- Date: 2026-12-03
+- Parent issue: #433 (part of the PRD, #4)
+- Builds on: web research behind a port and reviewed before use (ADR-0037), the claims check of ad scripts (#276), paid calls sent once (ADR-0030), streamed answers (ADR-0031), a stopped job gives up its request (ADR-0034), text jobs at work on the same thing (ADR-0036), visual styles applied by Bardo (ADR-0032), the storyboard plan (ADR-0029), stretched clips (ADR-0033), scene kinds of ads (ADR-0040), AI bridges (ADR-0050), clip edits (ADR-0051), clip models that end on a given frame (#362), imported media, the World (#337, #338), learned styles (ADR-0052), the settings file (ADR-0014), projects and packages (ADR-0047, ADR-0048), YouTube data retention and the privacy policy (ADR-0012), costs and budgets
+- Decision records: ADR-0055 (`docs/adr/0055-a-dossiers-entries-are-marked-sourced-and-reviewed-and-the-script-is-checked-against-them.md`), ADR-0056 (`docs/adr/0056-found-media-come-from-media-banks-with-a-known-licence-and-carry-it-to-every-post.md`)
+
+## Goal
+
+A video about something real is as good as what its script knows. Today the script is written from a theme's title and angle and from what the model remembers; nothing says where a fact came from, and every picture is drawn. A history of a game franchise, a mystery, a biography or a space mission is told better with what is actually known about it, with the legends told as legends, and with real pictures and footage where they exist and may be used.
+
+A **dossier** does that work before the script. For a video's topic, Bardo:
+
+- researches on the web, in as many passes as the user asks for, and writes down **facts** with the pages they came from, **myths** with where they circulate, or, for fiction, a **story bible** it invents;
+- searches **media banks** for pictures and footage under licences that allow the video to use them, and recommends the ones that fit;
+- waits for the user: every entry and every picture is approved, removed, edited or asked for again before anything reaches a script or a scene.
+
+The scene plan then mixes **found scenes** (a picture or a stretch of footage from the pool) with drawn ones, and a per-video **finish** makes both read as one video. A drawn scene's clip can also start from the last frame of the scene before it (a **follow-on clip**), so consecutive shots flow.
+
+## Principles
+
+- **Sourced, marked and reviewed.** Every entry of a dossier is a **fact**, a **myth** or **fiction**, and says so wherever it goes. A fact or a myth a model wrote names a page the research read; fiction names none. No entry a model wrote reaches a script or plan prompt before the user confirms it (ADR-0037, ADR-0055); the questions a planning call writes only steer what later passes search for, and the user sees and edits them.
+- **Facts are stated as facts, myths as myths.** The script is checked against the confirmed entries: a statement no entry backs, or a myth told as true, is shown where the user decides. The check locks nothing, as the claims check of ads.
+- **Only media the video may use.** Found media come only from media banks, under a licence Bardo knows and allows; never from a page the research read, never from a social network, and never under a licence Bardo does not recognise. Bardo never assumes fair use (ADR-0056).
+- **Every licence travels with its media.** A found picture or clip, and every clip a model made from it, carries its licence record into the project, its credit into every post that shows it, and its conditions into the review before publishing.
+- **The user's own material, declared.** What no bank offers (gameplay, a press kit, a publisher's trailer) comes in as an import with the basis the user declares. Bardo keeps the declaration and shows what it asks for; it does not judge it.
+- **AI-assisted, never automatic.** Bardo lists and recommends; the user picks. Research again adds and never overwrites what the user reviewed.
+- **Nothing paid without an estimate, and nothing paid twice.** Each paid step shows its ceiling first and follows ADR-0030. Searching a media bank is free and says so.
+- **Originality.** The narration is always written for the video. Found media illustrate it; when they make up much of the video, Bardo says so before rendering and publishing.
+
+## Vocabulary
+
+Each slice adds its terms to `docs/CONTEXT.md` when it lands. The names avoid words Bardo already uses: *item* (item files of the library), *source* (a guide answer's sources), *library* (the Global library and library items), *archive* (archiving a project or video), *continuation* (a paused research taken up, ADR-0037), *depth* (a take's mode), *credits* (an app's credentials, a plan's credits) and *flag* (what a check says about a sentence).
+
+| Term | Meaning |
+| --- | --- |
+| **Dossier** | What Bardo and the user know about a video's topic before its script: the **marks** the video uses, its **entries**, the pages its research read, its open **questions**, its **media terms**, its **media pool** and its runs. One per video project, optional. Not offered on ad projects, which have their product's research and sheet. |
+| **Mark** | What an entry is: **fact** (true, with a page that says so), **myth** (a legend, rumour or disputed claim that circulates, with a page where it does) or **fiction** (invented for the video). A video uses any combination of the three, at least one, chosen on the Dossier stage: *Real facts*, *Myths and legends*, *Fiction*. A video that uses facts and fiction together is **dramatized**. |
+| **Entry** | One line of a dossier, at most 400 characters: an **event** (with a *when*, free text: a date, a year, an era), a **person**, a **place**, a **work** (a game, a book, a film, a product), a **thing** or a **point** (anything else worth saying), with its mark, its **entry sources** and its state. A person, place, work, event or thing also has a **name** (at most 80 characters; required for a person), which the writing and bible schemas return and the user types. |
+| **Entry state** | *Confirmed*, *suggested* (written by a model; waits for the user) or *rejected* (kept, so a later run does not bring it back as new). Only confirmed entries reach a prompt. |
+| **Entry source** | A page an entry came from: an address, a title and when it was read, always one the research read. An entry the user types may have an address the user pastes, or none. |
+| **Real person** | A person entry marked fact or myth, known by its name. A real person is never saved to the World, never a reference picture's subject, and never named in a prompt for a model that draws or animates. |
+| **Research depth** | How far a research goes, in **passes**: *Quick* (1), *Full* (3) or *Exhaustive* (6). A profile setting (Full unless changed), which a channel may override and a run may change. |
+| **Pass** | One web research within the limits of ADR-0037 (8 searches, 5 pages, 20,000 tokens of any one page), with one focus: the overview, the user's instruction or one question. |
+| **Question** | Something a research left unclear, disputed or worth a closer look, at most 200 characters with any web address taken out, written by the planning call and shown on the dossier. Later passes take questions in order; the user may edit, add, reorder or remove them. |
+| **Story bible** | The fiction entries of a dossier, written by a call with no tools: characters, places, events in order and the rules of the story's world. |
+| **Dossier check** | What the script states about the world, each statement tied to the confirmed entry that backs it and to how the sentence frames it (as true, as a claim, as story), or left unbacked. Like the claims check of ads, it belongs to the text it read and locks nothing. |
+| **Media bank** | A searchable collection of pictures and footage with a licence per result (*acervo* in Portuguese). **Built-in** banks have their own adapter (Wikimedia Commons, Openverse, NASA Image and Video Library, Pexels, Pixabay); **custom** banks are described by a **bank description** file. Each is switched on or off in Settings › Media banks. |
+| **Bank description** | A YAML or JSON file, with one layout, that tells Bardo how to search a bank with one request, where to read each result's fields, how the bank's licence values map to Bardo's licence codes, which hosts its files come from and whether a key goes in a header or in the query. Data, never code (ADR-0056). |
+| **Licence** | One of Bardo's licence codes, each with what it asks for and allows: attribution, changes, commercial use, share-alike, and its **conditions** (text shown before publishing). Some are **offered**, some are known and **refused** (any NonCommercial or NoDerivatives licence), and a value no code matches is **unknown**, which a result never gets past. |
+| **Media pool** | A dossier's **candidates**: pictures and footage found in the banks, each with its bank, its page, its author, its licence, a thumbnail and, once reviewed, a **summary** (what it shows), a **look line**, a **fit** score with its reasons and its **warnings**. A candidate is *waiting*, *approved* or *rejected*. |
+| **Media terms** | What a dossier asks the banks for: short search terms in English, each with what it should show. Written by the planning call, edited and added by the user. |
+| **Media review** | A paid call in which a model with vision reads a batch of thumbnails and writes, for each, its summary, its look line, its fit with the dossier and its warnings. |
+| **Look line** | One English sentence, at most 200 characters, on how a candidate looks (period, medium, colour or black and white, grain, framing), written by the media review, shown on the candidate and editable. Text only: it can steer a drawn neighbour; the picture never goes to a model that draws. |
+| **Warning** | Something to look at before using a candidate: a watermark, text on the picture, a logo or trademark, an identifiable person, a minor, or a restriction the bank states (Wikimedia Commons's personality rights or trademark notices). Warnings are advice from a model or a bank; the user's approval is the gate, and a rule that depends on a warning holds only for a reviewed candidate (an unreviewed one counts as warned). A candidate warned of a watermark is hidden unless the user shows hidden ones. |
+| **Found media** | A media asset whose source is **found**: an approved candidate, downloaded into the project folder, with its **licence record**. A found picture is an asset of the new media kind *picture*. |
+| **Licence record** | What Bardo keeps about a found asset or a declared import, unchanged after it is made: the bank, the result's id, page and the bank's raw licence metadata, title, author and author's page, the licence code (and, for a custom bank, the description's name and version that mapped it and the raw value), the credit line, the conditions, when it was found and downloaded, and the file's size and checksum. |
+| **Declared import** | A file the user brings in for a dossier with a **basis**: *the publisher's content rules* (with their address), *a press kit* (with its address), *permission granted* (by whom, typed), *my own* or *other* (typed). It carries a credit line and a **notice** the user types (such as "Not endorsed by …"). Only *my own* may be changed by a model. A file imported the way it is today is *my own* unless the user declares another basis for it on the Media tab. |
+| **Derived clip** | A clip a video model made from a found frame: an AI bridge (ADR-0050) or a follow-on clip that starts or ends on one. It carries a link to the licence record of each found asset it was made from. |
+| **Found scene** | A scene of a plan whose picture is found media or a declared import instead of a drawing: a still with motion, or a stretch of footage from an **in point**. A **scene kind** (ADR-0040), offered beside *drawn* in any plan whose dossier has approved media. |
+| **Reconstruction** | A scene that shows a real event or a real person, as the planner marks it and the user may change. |
+| **Finish** | How every picture of a cut is graded at render and in the proxies, drawn and found alike: *None* (as today), *Neutral* (conformed only), *Documentary*, *Aged*, *Cinematic* or *Vivid*. A channel default and a per-video override; a clip may be kept as it is. |
+| **Follow-on clip** | A scene's clip made from the last frame the viewer sees of the scene before it, instead of from the scene's own image, and, with a model that ends on a frame, ending on the scene's image. |
+| **Reuse share** | The share of a cut's picture time shown from found media, derived clips and declared imports other than *my own*. Above the **reuse threshold** (40% unless changed; Bardo's own rule of thumb, not a network's number) Bardo shows a notice. |
+| **Attribution** | The **attribution block**: the credit lines for what a render shows that is not the user's own, then the notices (licence conditions, declared imports' notices, the dramatized notice), in the video's language, added to every post's text; and the **attribution card** a render ends on where a network's text cannot carry the whole block. |
+
+## Where it lives
+
+A new stage, **Dossier**, first in a narrated video project and in a loose video, before Script. It is optional. A video with no dossier shows the stage as *Optional*, which counts as done for the stage a video opens on, so it still opens on Script and goes on as today; once a dossier exists the stage takes the usual states (working while a run runs, attention while suggested entries wait, done otherwise; waiting candidates never hold the stage open, since a pool is meant to keep more than it uses). The stage has three tabs:
+
+- **Topic**: the theme's title and angle (read only; edited where the theme is) or a loose video's typed idea, the marks this video uses, the research depth, the open questions, and the runs with what each cost.
+- **Entries**: grouped by mark, then by kind (events in the order of their *when*, then people, places, works, things and points). Each shows its text, its sources (opened in the browser on click, `http` and `https` only), its state and, for a fact or myth holding a digit, *Check the numbers against the source*. Filters: waiting only, by mark, by kind.
+- **Media**: the media terms, the pool as a grid of thumbnails with bank, licence and warnings on each, a preview on click, and the declared imports. Approved candidates are what the scene plan may use.
+
+**Settings › Media banks** lists every bank with its switch, its key when it needs one (in Windows Credential Manager, like every key), the licences it offers, *Test search*, and *Add a bank from a file* for custom ones. **Settings › Dossier** holds the default research depth, the media review model, *Allow ShareAlike licences* (off) and the reuse threshold. A channel's settings hold its research depth override and its default finish.
+
+## The dossier and its research
+
+### Starting
+
+*Start the dossier* asks for the marks (*Real facts* is ticked for a theme from a niche, nothing for a loose video) and shows the research depth and what the run will cost at most. With *Real facts* or *Myths and legends* ticked, the run researches; with only *Fiction*, it writes a story bible and researches nothing.
+
+What a run reads about the video: the theme's title and angle and the channel's niche, language and aesthetic notes; for a loose video, its typed idea and its video settings' language. Never the script, which does not exist yet, and never a file.
+
+### A research run (ADR-0055)
+
+One **dossier research job** per run, with progress, cancel and resume. Its work is the dossier (`Work::Dossier`, ADR-0036), shared with the story bible: no second run of either starts beside it, and entries are not edited while it is queued, running, or cancelled and still stopping (edits waiting in the form are saved first), as for a product sheet (ADR-0037 point 9).
+
+1. **Passes.** Each pass is one web research through the web researcher port (ADR-0037), with its limits, its single pause taken up and its ceiling, unchanged. A pass's prompt holds the topic and its one focus, never an earlier pass's notes or the addresses it read (an address in a prompt is one the provider may fetch, ADR-0037 point 2). Each pass's notes go into the job's checkpoint before the next step.
+2. **Focus, in order.** The first pass takes the user's instruction when the run has one, else the overview. Each later pass takes, in order: the overview if the first pass did not; with *Myths and legends* ticked and room for it, the legends, rumours and disputed claims of the topic; then the dossier's open questions, first to last. A question a pass took is marked done. A Quick run with an instruction researches the instruction only. A run that has no focus left for a pass stops there: it writes from the passes it made, and records what it used, under the same ceiling.
+3. **Planning.** After the first pass, a text call with no tools reads that pass's notes as quoted material (ADR-0037 point 7) and answers in a fixed schema: up to five questions (200 characters each) and up to 12 media terms. Bardo takes any web address out of them and adds the new ones to the dossier; the questions feed the later passes of the same run, and a run with one pass leaves them for the next run. Those questions were written by a model that read pages, so they can only steer what a later pass searches for, and a pass has only the search and fetch tools.
+4. **Writing.** A text call with no tools reads every pass's notes of the run as quoted material and answers in a fixed schema: entries with mark, kind, text, *when* and the addresses they came from. The answer is kept once it parses.
+5. **Taking it in.** Bardo, not the model, decides what an entry's sources are worth:
+   - Every entry from the answer starts *suggested*.
+   - A fact or a myth that names no page the run read is dropped; a fiction entry is stored without the sources it names.
+   - An entry whose text matches one the dossier holds (ignoring case, accents and spaces), or the text a model first wrote for one the user since edited, is not added again, whatever its state; a rejected entry stays rejected. An entry keeps the text it arrived with for this match.
+   - A dossier holds at most 200 entries that are not rejected; a run that finds it full says how many it left out.
+
+**Research again** runs the same job, with an optional instruction ("find what happened to the studio after 2010") as its first focus. It adds; nothing confirmed, edited or rejected changes.
+
+### The story bible
+
+With *Fiction* ticked, *Write the story bible* is one text call with no tools, in the same job kind and work: from what the run reads about the video, the confirmed fact and myth entries when there are any, and the user's instruction, it writes fiction entries (characters as persons, places, events with their order in *when*, and points for the rules of the story's world), at most 60, every one *suggested*. A dramatized video's bible keeps the confirmed facts as they are and invents around them.
+
+A fiction person or place can be **saved to the World** as a character or a place (its text as the appearance or description), which links it; a real person cannot.
+
+### Reviewing
+
+Each entry is confirmed, edited (an edited model entry becomes the user's, confirmed), rejected or deleted. *Confirm all waiting* asks first and skips facts and myths that hold a digit, which stay for one by one. The user adds entries by hand, with any mark, confirmed at once.
+
+### What reaches the script and the plan
+
+The Script and Image prompt (scene plan) templates gain the variable `{{dossier}}`: the confirmed entries, grouped by mark, each group under a fixed English line that says how to use it (*state as fact*, *tell as a legend or claim, never as fact*, *invented for this story*), events in order. When a template does not place it and the dossier has confirmed entries, Bardo adds it after the prompt under a fixed heading, as for a learned style's sections. Suggested and rejected entries never reach a prompt. A video with no dossier sends exactly what it sends today.
+
+### Real people in prompts
+
+From the first slice, before `{{dossier}}` reaches any template:
+
+- The planner is told, with `{{dossier}}`, that real people are shown by role, era and setting, never by name or likeness.
+- Every prompt Bardo sends to a model that draws or animates (scene image prompts, motion prompts, cast portrait prompts, thumbnail background prompts, scene chat instructions for an image or clip edit, and bridge and follow-on clip prompts), as planned and as edited, is checked against the names of the dossier's real people as whole words, ignoring case and accents. A prompt that holds one is marked where it is edited and is not sent until the name is gone.
+- The check covers only the people the dossier names. A real person the dossier does not hold is the user's to notice, as everywhere in Bardo.
+
+### The dossier check
+
+The check uses the claims check's rules (#276) for what it reads and when: the current script and a regenerated script waiting beside it each have their own check (post texts are not checked; they carry the attribution block instead); once its text or the confirmed entries change, a check is out of date and checking again replaces it. A check started by itself when a written script arrives is part of the script job's estimate; *Check the script* by hand shows its own.
+
+A text call with no tools reads the script and the confirmed entries and answers in a fixed schema: each statement about the world with its sentence, what it says, how the sentence frames it (*as true*, *as a claim or legend*, *as story*) and the entry that backs it, or none. Bardo flags:
+
+- a statement no confirmed entry backs: *unbacked*;
+- a statement backed by a myth and framed as true: *myth told as fact*;
+- nothing for a statement backed by fiction when the video uses *Fiction*.
+
+It locks nothing: the Script stage shows the flags beside the sentences, and the Narration stage says how many are open. Cost purpose *Dossier check*.
+
+**Dramatized videos**: every post carries a notice in the video's language, *Contains dramatized scenes and invented details*, as part of the attribution block (see *Originality and disclosure*).
+
+## The media pool
+
+### Media banks (ADR-0056)
+
+A domain port, the **media bank**: search with terms, kinds (picture or footage), a page and an orientation, returning candidates; and download one candidate's file to a path with the job's stop. Every adapter lives behind it, and every request goes through one **fetcher** (below). No other crate knows a bank's protocol. Built-in, with their own adapters:
+
+| Bank | Kinds | Key | Licences it brings |
+| --- | --- | --- | --- |
+| Wikimedia Commons | pictures, footage | none; a User-Agent with Bardo's name, version and the guide site as contact | public domain, CC0, CC BY, CC BY-SA, others refused or unknown; every licence the file states is read, and a file whose licences cannot all be read is unknown; restrictions read from its metadata |
+| Openverse | pictures | none, or a client token for a higher limit | CC0, public domain mark, CC BY, CC BY-SA, others refused |
+| NASA Image and Video Library | pictures, footage | none | US federal government work with NASA's conditions; a result whose credit or creator is not NASA (JPL and Caltech, ESA, a photographer or agency) is unknown |
+| Pexels | pictures, footage | free key | the Pexels licence |
+| Pixabay | pictures, footage | free key | the Pixabay content licence |
+
+Each adapter's slice checks the bank's current documentation and terms, writes them into its acceptance and keeps to them, with recorded fixtures. Known on 2026-12-03 and to be checked again:
+
+- **Wikimedia Commons**: a compliant User-Agent raises the limit from 10 to 200 requests a minute; thumbnails only at its standard widths.
+- **Openverse**: the higher limit takes a client-credentials token (two requests); anonymous limits are low, so a search spends terms carefully and stops on its limit.
+- **Pexels**: 200 requests an hour and 20,000 a month; the app shows a link to Pexels where its results appear and credits its photographers.
+- **Pixabay**: 100 requests a minute; search responses are cached for 24 hours; the app shows where results come from; preview addresses expire after 24 hours; the full-resolution file only with approved full access, otherwise the largest the plain key offers.
+- Every bank: requests a human search makes (no crawling and no mass download), and a download only after the user approved the candidate (never a hotlink kept in the project).
+
+**Custom banks** are added from a bank description (below). The Internet Archive is not built in: its licence is a free field many items leave empty; a description may map its licence addresses, and items without one stay unknown.
+
+### The fetcher
+
+Every request to a bank, for a search, a thumbnail, a preview or a file, goes through one fetcher in the adapter crate:
+
+- `https` only; an IP literal, or a name that resolves to a loopback, private, link-local or otherwise non-public address, is refused, checked on each connection; every redirect is checked again against the bank's hosts; a key is never sent to a host other than the one it is for.
+- Sizes are enforced while streaming: 50 MB for a picture, 2 GB for footage, 1 MB for a search response, 2 MB for a thumbnail.
+- The kind is read from the first bytes, not the name or the header: JPEG, PNG and WebP pictures, and MP4, MOV, WebM and Ogg footage. SVG, PDF, TIFF and anything else is refused.
+- Thumbnails are decoded and encoded again on the computer at a fixed size (512 pixels on the long side, JPEG), which drops their metadata; only that copy is shown, cached and sent to the media review.
+- Downloaded files are named by their checksum. The media sidecar reads them with only the `file` protocol and the demuxers of the kinds above, and refuses pictures larger than 12,000 pixels on a side.
+- Errors and logs never show a query key (redaction, as every key).
+
+### Licences
+
+| Code | Attribution | Changes | Commercial | Share-alike | Offered |
+| --- | --- | --- | --- | --- | --- |
+| `public-domain` (marked public domain, no known copyright) | credited anyway | yes | yes | no | yes |
+| `cc0` | credited anyway | yes | yes | no | yes |
+| `us-gov` (a work of the US federal government; NASA's conditions: no insignia or logotype used as branding, a thumbnail or cover art; no implied endorsement; a current astronaut's name or likeness never used to promote) | credited anyway | yes | yes | no | yes |
+| `cc-by-2.0`, `cc-by-2.5`, `cc-by-3.0`, `cc-by-4.0` | required, with the licence's address and that it was changed | yes | yes | no | yes |
+| `cc-by-sa-2.0` to `cc-by-sa-4.0` | required, as CC BY | yes | yes | yes | only with *Allow ShareAlike licences* |
+| `pexels` (conditions: never resold unaltered; no implied endorsement by the people or brands shown; an identifiable person never shown in a way that offends) | credited anyway | yes | yes | no | yes |
+| `pixabay` (conditions: as Pexels; a picture showing a trademark, logo or brand may not be used commercially) | credited anyway | yes | yes | no | yes, once reviewed; a candidate warned of a logo or trademark is refused, and one not reviewed cannot be approved |
+| any NonCommercial or NoDerivatives CC licence | | | | | refused: a monetized channel is commercial use, and Bardo always crops, scales and grades |
+| anything else | | | | | unknown, never offered |
+
+A result under several licences (Commons's dual licensing) takes the offered one that asks least, and its record keeps all of them. Bardo credits every found asset, required or not. With *Allow ShareAlike licences* on, and again in the review before publishing a video that uses such an asset, Bardo says that the changed picture is shared under the same licence and that the whole video may have to be.
+
+Known uncertainties, written into the conditions shown before publishing rather than decided by Bardo: whether placing a CC picture in a video makes the video an adaptation, and how CC 4.0's rule against technological measures meets the networks' own copy protection.
+
+### Searching
+
+**Search the banks** runs the media terms (all, or the ones the user ticks) on every bank switched on, at most 20 results per term and bank. It is free and says so; it needs no Claude key. Results are deduplicated by page and file address. Left out and counted (*12 left out for their licence*, *3 from social networks*):
+
+- a result whose licence is refused or unknown;
+- a result any of whose addresses (page, file, thumbnail, author's page) is on a social network's host, or whose bank metadata names one as where the file came from (Commons files copied from a network keep that in their source).
+
+Thumbnails are kept in a cache on the computer for seven days and never travel. A bank that fails or hits its limit does not stop the others; it says why.
+
+### The media review
+
+**Review the candidates** sends the waiting candidates' thumbnails, in batches of 12, at most 120 candidates a run, to a model with vision (the quick model, `claude-haiku-5-5`, unless changed in Settings › Dossier), with the media terms and the names of the confirmed entries that have one (at most 60). The estimate shows the run's total over all its batches. It answers in a fixed schema per thumbnail: its summary (at most 200 characters, in the interface language), its look line (English, at most 200 characters), a fit score from 0 to 100 with a reason, the entries it illustrates and its warnings. Each batch's answer is kept before the next batch is sent; a job taken up again never pays for a batch it holds.
+
+Text on a thumbnail that addresses a model is data: the call has no tools and answers only in its schema. It can at worst bend a summary, a look line, a score or a warning, which the user sees on the candidate. Look lines are checked like any text that reaches a drawing prompt: against the visual name floor (ADR-0032, ADR-0052) and against the dossier's real people; one that fails is kept, marked and never added to a prompt until edited. The pool is ranked by fit, approved candidates first. Cost purpose *Media review*.
+
+### Choosing
+
+On each candidate: *Approve*, *Reject*, *Preview* (the bank's preview through the fetcher; footage plays while the user watches, and nothing is kept), *Open the page*. Approving downloads the file in a **media download job** through the fetcher, then the media sidecar reads it like any import and refuses what it cannot play; it becomes found media with its licence record. A rejected candidate stays rejected across searches.
+
+**Declared imports** are added on the same tab: the file, its basis, its credit line and its notice. The confirmation and its time are kept, as for an imported picture. The tab also lists the project's footage imported the usual way, as *my own*, with *Declare another basis*.
+
+### Credit text from banks
+
+Authors, titles and credit fields arrive as text the bank's users wrote (Commons's author is HTML). Bardo strips markup, keeps plain text, cuts each field at 120 characters, and takes out of it what a network would read as markup, a mention or a tag (`<`, `>`, `@`, `#`) before it reaches a credit line or the screen.
+
+### Media from research pages, and from networks
+
+The pages the research reads are sources of text. Nothing on them, picture or video, enters the pool. No bank may name a host of YouTube, TikTok, Instagram or Facebook, X or Kick, or their media hosts; a description that does is refused, and the search drops any result that points at one. Bardo never downloads from a social network, whatever its licence says (ADR-0052). Flickr (through Openverse) and Vimeo (the file host Pexels names for some footage) are not networks Bardo publishes to and are allowed only as the hosts their bank declares.
+
+### Bank description format (version 1)
+
+A description is a YAML file (`.yaml` or `.yml`) or a JSON file (`.json`) with the same layout; YAML is what the guide shows, since it is easier to read and write by hand. Both are read into the same typed description and validated the same way; Bardo writes YAML when it saves or exports one.
+
+```yaml
+format: 1
+name: Example Archive
+version: 1          # raise it when the description changes
+home: https://archive.example.org
+kinds: [picture, footage]
+
+search:
+  url: https://api.archive.example.org/search?q={query}&page={page}&per_page={per_page}&type={kind}
+  kind_values:
+    picture: image
+    footage: video
+  key:              # optional; the key itself is typed in Settings
+    in: header      # or: query
+    name: Authorization
+    prefix: "Key "
+
+results: /items     # where the list of results is in the response
+fields:
+  id: /id
+  title: /title
+  author: /creator/name
+  author_page: /creator/url
+  page: /url
+  thumbnail: /preview/small
+  file: /files/original
+  width: /width
+  height: /height
+  seconds: /duration
+  licence: /license
+
+licences:           # the bank's value: Bardo's code
+  cc0: cc0
+  by-4.0: cc-by-4.0
+  pdm: public-domain
+
+hosts:
+  - api.archive.example.org
+  - files.archive.example.org
+requests_per_minute: 30
+cache_hours: 24
+```
+
+- Unknown keys, duplicate keys and YAML features beyond plain data (anchors, aliases, tags, several documents in one file) are refused, so a file means one thing. A file is at most 64 KB.
+- Paths are JSON Pointers into the bank's response, which must be JSON. `id`, `page`, `thumbnail`, `file` and `licence` are required; the rest may be missing.
+- `key` is optional. Its header name may not be `Host`, `Cookie` or any `Proxy-*` header. The template's own query may not hold a literal value for a parameter whose name says key, token, secret, signature or auth: keys live in Credential Manager, never in the file.
+- `licences` maps the bank's values to Bardo's codes, matched exactly after folding case and trimming spaces. A value it does not map is unknown; a mapping to a code that does not exist, or to a refused one, is refused when the file is added. A licence a custom bank maps is the description's claim: the licence record keeps the raw value and which description and version mapped it, and the publish review shows that.
+- Every address is `https`; the search host and every host a result's addresses use must be in `hosts`; `hosts` may not hold an IP literal, `localhost`, a social network's host or a wildcard.
+- Adding the file validates it, then *Test search* shows the first results with their licences before the bank can be switched on.
+- A description is a profile's setting. The settings file carries it switched off, so an imported one is tried again before use; its key travels only as a ticked key, like every provider key (ADR-0014). A built-in bank cannot be replaced by a description of the same name.
+
+A bank that needs a sign-in (OAuth) or two requests per result is not described this way; it becomes a built-in adapter.
+
+## Found scenes in the plan
+
+ADR-0056 extends the scene kinds of ADR-0040 beyond ads: **found** is offered in any plan whose dossier has approved media or declared imports, beside *drawn*. A plan of a video without them sends what it sends today.
+
+- **The planner's choice.** The job's payload carries the approved pool, numbered, with what each shows, its kind, its length and the entries it illustrates, so a plan taken up again reads the same numbers. The planner may give a scene a candidate number instead of an image prompt. A number the pool does not hold makes a drawn scene, as an unknown kind does (ADR-0040 point 4).
+- **The user's choice.** Any scene turns from drawn to found (picking from the pool) or back; a drawn scene keeps the drawing it had, and a found scene keeps its media while it is drawn (ADR-0040 point 8).
+- **A found scene is never animated, drawn or estimated.** `Scene::can_animate` is false for it, so no production mode sends it to a clip model; it is free in every estimate; it is skipped when scenes are drawn again for a new look; it is never a thumbnail's background, the video's first image for look references, or a place's first image.
+- **A found still** is shown with motion on stills like any still, framed by the cut's framing. **Found footage** plays from its **in point** (the start unless moved, set on the scene with a scrubber) for the scene's length, without its sound. Footage shorter than its scene follows the channel's fit (ADR-0033): under *stretch* it is slowed within the channel's limit, which is recorded on the scene when the footage is placed; under *cover*, or past the limit, the cut holds its last frame and the scene says *Footage shorter than the scene*.
+- **Drawn neighbours.** A drawn scene right before or after a found scene gets *Match the look of the neighbouring footage:* and that candidate's look line added to its image prompt, unless the user turns it off on the scene. It changes the next drawing only. The video's look (ADR-0032) is unchanged, since the style's line is still in the prompt; an image drawn with a neighbour's look line is not a look reference for other scenes, so the neighbour's look does not spread.
+- **Found media never go to a model that draws.** A found picture or a frame of found footage is never a reference shot, a portrait, a place picture, a scene chat image to edit, or the input of a take. It goes to a video model only as the start or end frame of a bridge or a follow-on clip, and only when its licence allows changes, it is not a declared import other than *my own*, and it was reviewed and is not warned of an identifiable person or a minor. A clip edit (ADR-0051) is never offered on a found scene. A bridge over a cut next to a found scene is a derived clip from this slice on.
+- **Reconstructions.** The planner marks a scene that shows a real event or a real person as a reconstruction; the user may change the mark.
+
+## The finish
+
+A finish is a fixed set of media-sidecar filters, applied to every clip of the cut in the proxies and the render: drawn, found, imported and performed. Every finish but *None* also **conforms** each clip: scaled and cropped to the frame by its framing, at the cut's frame rate, deinterlaced when the source is interlaced, square pixels. *Documentary* lifts contrast lightly and adds fine grain; *Aged* lowers saturation, adds grain and a light vignette and softens; *Cinematic* adds contrast and a warm and cool split; *Vivid* adds saturation and contrast. A clip can be set to *Keep as it is* (conformed only). New channels default to *None*; the Dossier stage suggests *Documentary* for a video whose plan has found scenes, and the user applies it. The finish is part of the cut: saved and undoable. Its exact filters are fixed in its slice and shown on a test card in the guide.
+
+## Follow-on clips
+
+*Start from the previous scene* on a drawn scene's clip, off unless the user turns it on.
+
+- The clip starts from the last frame the viewer sees of the previous scene in the cut (a clip's last frame read as ADR-0050 reads it; a still's picture as it is) instead of the scene's image; the motion prompt says where it goes.
+- With a model that ends on a frame (#362), *and end on this scene's image* is offered, so the clip arrives where the scene was drawn.
+- Bardo suggests it (a mark, never turned on by itself) when the planner says a scene continues the one before, in the same place with at least one cast member in common.
+- It is queued after the clip it starts from: a follow-on of a scene whose previous clip is still being made waits for that clip, and a chain of follow-ons is made in order.
+- It is tied to the previous scene's picture (file, in point, place and length); once that changes, the follow-on is stale, as a clip of an image the scene no longer uses, and the follow-ons after it are stale with it.
+- After a found scene, it is offered only under the rule above. A follow-on or a bridge made from a found frame is a derived clip: it is credited as an adapted work of each asset it came from and counts in the reuse share. Using a bridge (ADR-0050 point 6) keeps that link on the asset it becomes.
+- It is sent once and priced as any clip of its model.
+- **More than one frame**: a model that continues a whole video (an extend) could start from the previous clip's last seconds. Its slice checks which models Bardo has offer it and their price; if one does, it is the same option with that model; if none does, a follow-up issue is filed.
+
+## Originality and disclosure
+
+- **Reuse share.** The Edit stage, the render review and the upload review (and the export's review) show the reuse share. Above the threshold a notice says that YouTube's reused content policy and its inauthentic content policy (which looks at whole channels of templated, mass-made videos), and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's material and how much is made for it; that the narration, the editing and the variety between videos are what make it the channel's own; and that 40% is Bardo's rule of thumb. It never blocks.
+- **Synthetic content.** In a video whose dossier uses *Real facts*, the synthetic-content disclosure is turned on in the upload review, with the reason, when the cut shows a reconstruction or any drawn scene in a photographic look (a catalog style that `is_photographic`, a learned look, or a look from the channel's notes), or a derived clip. The user may turn it off and sees why it was on. The Dossier stage, when *Real facts* is ticked and the look is photographic, suggests a style that does not read as a photograph for reconstructions; the user decides.
+- **Attribution.** Every post's text gets the attribution block for what its render shows that is not the user's own: a line per asset in the order they first appear (title, author, the licence's name and address, *changed* for every licence that allows changes since Bardo always changes the picture, *adapted from* for a derived clip, the copyright notice when the bank gives one, the page's address), then the notices: each licence's conditions that apply to a post, each declared import's notice, the dramatized notice and the ShareAlike note. The export metadata file always carries the full block.
+- **The attribution card.** A network's render ends with an attribution card (composed by Bardo from a design, as the end card of ads, after the last word) whenever the block is not empty and that network's text cannot carry it whole: always on Kick, which takes no text, and on TikTok, whose caption the user finishes in the TikTok app; on YouTube, Instagram and X when the block does not fit with the rest of the text. So a dramatized video with no found media still gets a card on Kick and TikTok. The card shows each credit line in a short form (title, author, the licence's short name and short address, such as `creativecommons.org/licenses/by/4.0`, and *changed*) and each notice, at a fixed minimum text size, on as many pages as it needs, each long enough to read (at least 3 seconds, and 1 second per two lines); the text then says *Credits at the end of the video* where there is text. Its seconds count in the network's duration limits before the render is offered. The upload review and the export refuse a render whose attribution block is not empty and that has neither. A per-asset *Credit on screen while it plays* is offered, off by default.
+- **Before publishing**, the upload review (and the export's review) re-checks each found asset's page for free: one that the bank deleted or whose licence changed since the download is listed with what changed. It never blocks.
+
+## Jobs, costs and limits
+
+| Step | Paid | Model | Cost purpose | Limit |
+| --- | --- | --- | --- | --- |
+| Research pass | yes | main model, web search and fetch | *Dossier research* | ADR-0037's per pass; 1, 3 or 6 passes |
+| Planning | yes | main model, no tools | *Dossier research* | one pass's notes; 5 questions, 12 terms |
+| Writing the entries | yes | main model, no tools | *Dossier writing* | a run's notes; a fixed room to write |
+| Story bible | yes | main model, no tools | *Story bible* | 60 entries |
+| Dossier check | yes | main model, no tools | *Dossier check* | the script and the confirmed entries |
+| Media search | no | none | none | 20 results per term and bank |
+| Media review | yes | quick model with vision | *Media review* | 12 thumbnails a call; 120 candidates a run |
+| Download | no | none | none | 50 MB a picture, 2 GB footage |
+
+- **Ceilings.** A run's ceiling is the sum of its passes' ceilings (ADR-0037's, each), plus the planning (the first pass's notes at the most a pass can write) and the writing (every pass's notes at that size) each at their largest, with all their room to write. At November 2026 prices a pass's ceiling is about US$ 2.30, so a Quick run shows about US$ 2.50 at most, Full about US$ 7.50 and Exhaustive about US$ 15; a real pass is expected well under US$ 1, so a Full run usually costs some US$ 2 to 3. As in ADR-0037, the ceiling covers web pages and not a PDF the research fetched against its instructions. First guesses, corrected by the usual cost shown beside the ceiling once runs are recorded, and by a real-key run.
+- A run taken up again from Jobs is checked against Claude's budget for what it still has to pay: the passes, the planning and the writing whose results it does not hold.
+- Every paid step is recorded under the video, checked against the provider's budget first, and follows ADR-0030: a step whose result the job holds is never paid again; a call lost on its way is recorded at its usual size and sent again only when the user retries.
+- Searching and downloading count against nothing but the banks' own limits, which each adapter keeps.
+
+## What travels
+
+| With | Entries, marks, sources, questions, terms | Pool candidates | Found media and licence records | Declared imports | Thumbnails |
+| --- | --- | --- | --- | --- | --- |
+| A version in another language (ADR-0023) | copied | copied | copied | copied | no |
+| A project package | yes | yes (records only) | yes | yes | no |
+| A backup | yes | yes | yes | yes | no |
+| The settings file | the default research depth, the review model, the banks' switches, custom descriptions (switched off), ShareAlike, the reuse threshold, a channel's depth and finish; bank keys only as ticked keys | | | | |
+
+A version's attribution block is in its own language; the entries stay as they are (the version's script is adapted from the source's, ADR-0023). Deleting a video deletes its dossier and its found files; a found asset a cut uses is not removed from the pool while the cut uses it.
+
+## Privacy
+
+The privacy page (both languages) says, and the policy's version rises with it (ADR-0012):
+
+- the topic, the marks, the user's instruction, the questions and the confirmed entries are sent to Anthropic for research, planning, writing and checks, and the provider's web tools fetch the pages and make the searches the research asks for;
+- search terms are sent to every media bank switched on, with Bardo's User-Agent and the bank's key, and the banks and the hosts of their thumbnails and files see the computer's IP address, as any site does;
+- thumbnails of candidates, encoded again by Bardo, are sent to Anthropic for the media review;
+- nothing of a video, a script or the user's files is sent to a media bank.
+
+## With the interface styles and Ask Bardo
+
+The dossier lands while the interface is redrawn (#393), under that spec's rules for work that lands meanwhile: it builds on the kit and the parts as they are on `main` the day a slice starts, writes no size by hand once the ratchet exists (#396), uses no colour outside the tokens and never asks which style is on. Until the layouts retire (#395) every screen change works in both layouts, in all ten themes and down to the narrow shell (640 × 600); afterwards, in every style. Each slice that draws something names in its issue the shared pieces it touches (a video's stage list, Settings, a job kind, a cost purpose) and runs between the redesign's slices, never beside one; the slices marked *draws nothing* may run beside them.
+
+Each new place (the Dossier stage and its tabs, Settings › Media banks, Settings › Dossier) joins the place catalog of Ask Bardo (#418) with its needs, in the slice that adds it, with its guide page and tour.
+
+## Testing
+
+- **Domain**: marks, names and states, taking an answer in (unread sources dropped, fiction without sources, duplicates, rejected kept, the 200 limit), the pass focus order, `{{dossier}}` and the fixed headings, the real-person check on every kind of prompt, the check's framing and marks, the licence table and its refusals, dual licences, the description's validation (pointers, YAML and JSON read the same, refused YAML features, `https`, hosts, IP literals, network hosts, key headers, literal keys, unmapped and refused codes), the network-host filter on results, credit text cleaning, the reuse share, the attribution block and where the card is needed per network, the card's length.
+- **Fetcher**: private, loopback and link-local addresses, IP literals and redirects out of the hosts refused; sizes cut while streaming; kinds read from bytes; SVG and PDF refused; thumbnails encoded again without metadata.
+- **Adapters**: each built-in bank's search and file request against its current documentation, with recorded fixtures (a refused and an unknown licence, a rate limit, a missing field, a result pointing at a network); a description run against a recorded response; no real key in any slice.
+- **Jobs**: a pass's notes, the planning and the writing kept across a close and a stop, and a step whose result is held never paid again; a review batch never paid twice; a download that stops resumes or starts over without a second copy; follow-ons made in order and staled in a chain.
+- **Media**: each finish's filters on a test card in both frame shapes; the conform of interlaced and odd-rate footage; a found clip's in point, stretch and hold; a follow-on's first frame equals the previous scene's last frame; the sidecar refuses a playlist or a remote input in a downloaded file.
+- **Real key** (the regression pass's real-key session): a Full dossier on a game franchise and on a space mission in each language, judged for sources that say what the entry says and for pages read twice across passes; a review batch billed against its ceiling; the attribution on each network.
+- **Windows** (the regression pass's Windows session): a pool of 200 thumbnails scrolling smoothly; a 1 GB footage download with a stop and resume; the render with each finish and an attribution card.
+
+## Not in this feature
+
+- Found audio (sound effects or music from banks). Music stays generated or imported.
+- Media taken from any social network, or from a page the research read.
+- Fair use, NonCommercial, NoDerivatives or unknown licences.
+- A bank that needs a sign-in, or a bank description that runs code.
+- Real people saved to the World, drawn from their photos, or named in a prompt for a model that draws or animates.
+- Found media as a thumbnail's background.
+- Dossiers on ad projects.
+- Translating a dossier's entries for a version.
+- Checking a finished video against the banks or the networks' matching systems.
+- Claude drafting a bank description from a bank's documentation (a later slice can, on the same format).
+
+## Acceptance
+
+- A video without a dossier sends byte for byte what it sends today, and opens and goes on from Script as before.
+- A fact or a myth a model wrote always names a page its run read; an entry with no such page is never stored; fiction is stored without sources.
+- Only confirmed entries reach a prompt; research again adds and never changes a confirmed, edited or rejected entry.
+- No prompt for a model that draws or animates is sent while it names a real person of the dossier, from the first slice that sends `{{dossier}}`.
+- The dossier check marks a statement no entry backs and a myth framed as true, leaves fiction alone when the video uses it, and locks nothing.
+- A step whose result a run holds is never paid again; what a run records never exceeds the ceiling shown, PDFs aside as in ADR-0037.
+- No candidate under a refused or unknown licence, or pointing at a social network, is ever shown; with *Allow ShareAlike licences* off, no ShareAlike candidate is shown; a Pixabay candidate is approved only once reviewed and not warned of a logo.
+- Until #442 (attribution) is on `main`, no found asset or declared import other than *my own* can reach a cut.
+- A file is downloaded only after the user approved its candidate, only through the fetcher, and is kept with its licence record; a private address, an IP literal, a redirect out of the bank's hosts, an oversized file or a refused kind fails it.
+- No found picture or frame reaches an image model; a found frame reaches a video model only for a bridge or a follow-on, under a licence that allows changes, not from a declared import other than *my own*, and only once reviewed and not warned of an identifiable person or a minor.
+- Every post of a video whose attribution block is not empty carries it in its text or on an attribution card, always on a card for Kick and TikTok; every CC BY or BY-SA line, on the card too, names the licence's address and that the picture was changed; the export metadata file carries the whole block; the upload review and the export refuse a render with neither.
+- Credit text from a bank holds no markup, mention or tag.
+- The reuse notice shows above the threshold at Edit, the render review and the upload and export reviews, names both YouTube policies and TikTok's rule, and never blocks.
+- In a *Real facts* video, a reconstruction or any drawn scene in a photographic look, or a derived clip, turns the synthetic-content disclosure on, with the reason.
+- A bank description pointing at a social network's host, an IP literal, an `http` address, a literal key or a licence code that does not exist is refused when added; an imported description arrives switched off.
+- The privacy page describes what a dossier sends and to whom, and the policy's version was raised.
+- Guide pages and tours updated in the same PR as each screen change (coverage test in `crates/app/src/guide.rs`); pt-BR and en-US; new terms in `docs/CONTEXT.md`.
+
+## Slices
+
+In order where they share migrations, the stage list, templates and i18n; one fresh thread each. Each is a sub-issue of #433. Each slice that adds a kind of record also extends delete, backup, the settings file, versions and the project package for it, as *What travels* says.
+
+1. **#435 The Dossier stage, by hand**: the dossier, marks, entries with their names and states, the stage with its Topic and Entries tabs and the *Optional* state, entries typed and reviewed, `{{dossier}}` in the Script and Image prompt templates with the real-person check on every prompt to a drawing or animating model, travel rules for entries.
+2. **#436 Research the dossier** (after #435): research depth (profile, channel, run), the dossier research job in passes with its focus order, planning, questions and media terms (stored), writing, taking in, research again with an instruction, ceilings, budgets and costs, the privacy page.
+3. **#437 The story bible** (after #435; runs after #436): the bible call in the same work, fiction entries, *Save to the World*, the dramatized mark on a video (its notice is shown from #442).
+4. **#438 The dossier check** (after #436): the check call with framing, its flags on the Script stage, the count on Narration, the check inside the script job's estimate.
+5. **#439 Licences, found media and declared imports** (after #435; draws little): the licence catalog, the *picture* media kind, the *found* asset source, licence records, declared imports and *Declare another basis* on the Media tab, derived-clip links, travel rules. Found assets and declared imports other than *my own* stay out of the media bin and the timeline until #442.
+6. **#440 Media banks and the pool** (after #439): the media bank port, the fetcher, the five built-in adapters with their etiquette in their acceptance, Settings › Media banks, media terms, the search and its filters, credit text cleaning, the pool grid, approve and reject, the download job, the privacy page.
+7. **#441 The media review** (after #440): the vision call, summaries, look lines and their checks, fit, warnings, ranking, the Pixabay approval rule, its ceiling and cost.
+8. **#442 Attribution** (after #440; before any found asset reaches a cut): the attribution block and its lines, the dramatized notice, the attribution card per network with its pages and duration, on-screen credits, the refusal in the upload and export reviews, the free re-check before publishing, the ShareAlike note; found assets and declared imports join the media bin.
+9. **#443 Custom banks** (after #440): the description format in YAML and JSON, its validation, *Test search*, the licence-mapping record, the settings file.
+10. **#444 Found scenes** (after #441 and #442): the *found* scene kind beyond ads, the planner's choice from the approved pool, in points, stretch and hold, drawn neighbours' look line, the rules on what found media may reach, bridges next to found scenes as derived clips, reconstructions, the reuse share and its notice, the synthetic-content rule.
+11. **#445 The finish** (independent; draws its picker): the finishes and the conform in proxies and render, the channel default and video override, *Keep as it is*, the test card.
+12. **#446 Follow-on clips** (after #444 for found scenes; the drawn-only part may start after #445): the option, its suggestion, ending on the scene's image, order and stale chains, the licence and warning rules, derived follow-ons, and the check of models that extend a video.
