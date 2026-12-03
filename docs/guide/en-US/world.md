@@ -82,6 +82,11 @@ A person of a video's cast can become a character: on the [Scenes](scenes.md#cas
 
 A place of a video's plan can become a place of the world the same way: under the place of a scene, **Save to World** or **Save to global library**. The plan's place then is that place (it reads **From the world**) and is picked for the video. A plan's place has no picture of its own: its first picture is drawn when a video needs it.
 
+<a id="save-dossier"></a>
+## Saving a dossier's fiction to the world
+
+A confirmed fiction person or place of a video's [dossier](dossier.md#save-to-the-world), such as one its story bible invented, can become a character or a place: on its entry, **Save to World** or **Save to global library**. Its text becomes the appearance or the description, and the video picks it. A real person of a dossier never can.
+
 <a id="backup"></a>
 ## Backups and the settings file
 

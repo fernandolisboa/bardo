@@ -339,7 +339,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 197] = [
+    pub const ALL: [Control; 198] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -363,6 +363,7 @@ impl Control {
         Control::DossierResearch,
         Control::DossierQuestions,
         Control::DossierRuns,
+        Control::DossierBible,
         Control::SettingsResearchDepth,
         Control::SettingsDossierChannels,
         Control::SettingsDossierSent,
@@ -567,6 +568,7 @@ impl Control {
             Control::DossierResearch => "dossier-research",
             Control::DossierQuestions => "dossier-questions",
             Control::DossierRuns => "dossier-runs",
+            Control::DossierBible => "dossier-bible",
             Control::SettingsResearchDepth => "settings-research-depth",
             Control::SettingsDossierChannels => "settings-dossier-channels",
             Control::SettingsDossierSent => "settings-dossier-sent",

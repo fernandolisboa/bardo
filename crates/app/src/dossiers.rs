@@ -46,6 +46,10 @@ pub enum DossierError {
     /// The video uses only *Fiction*: there is nothing to research.
     #[error("nothing to research")]
     NothingToResearch,
+    /// The video does not use *Fiction*: there is no story bible to write
+    /// (#437).
+    #[error("the video does not use fiction")]
+    NoFiction,
     #[error("the instruction is too long")]
     InstructionTooLong,
     /// The run would reach a budget or the video's cap; the stage asks
@@ -84,6 +88,7 @@ impl DossierError {
             DossierError::Busy => Some(Text::DossierBusy),
             DossierError::MissingKey => Some(Text::DossierMissingKey),
             DossierError::NothingToResearch => Some(Text::DossierNothingToResearch),
+            DossierError::NoFiction => Some(Text::DossierBibleNoFiction),
             DossierError::InstructionTooLong => Some(Text::DossierInstructionTooLong),
             DossierError::OverBudget(_) => Some(Text::BudgetReachedTitle),
             DossierError::Repository(_) => Some(Text::DossierNotSaved),
@@ -137,6 +142,13 @@ pub struct DossierView {
     pub suggested_marks: Marks,
     /// `None` until the dossier is started.
     pub dossier: Option<Dossier>,
+    /// The entries saved to the World whose character or place is still
+    /// there (#437).
+    pub in_world: Vec<DossierEntryId>,
+    /// The video belongs to a project, so an entry may be saved to its
+    /// world as well as to the global library's; a loose video's only to
+    /// the global library's.
+    pub has_project_world: bool,
 }
 
 impl Bardo {
@@ -156,6 +168,15 @@ impl Bardo {
     pub fn dossier_view(&self, project: VideoProjectId) -> Result<DossierView, DossierError> {
         let project = self.dossier_video(project)?;
         let angle = self.video_angle(&project)?;
+        let dossier = self.dossiers.dossier(project.id)?;
+        let mut in_world = Vec::new();
+        for entry in dossier.iter().flat_map(|dossier| dossier.entries()) {
+            if let Some(item) = entry.world_item
+                && self.world_book.world.character(item)?.is_some()
+            {
+                in_world.push(entry.id);
+            }
+        }
         Ok(DossierView {
             depth: self.default_research_depth(&project),
             runs: self.dossier_runs(project.id)?,
@@ -171,7 +192,9 @@ impl Bardo {
                     ..Marks::default()
                 }
             },
-            dossier: self.dossiers.dossier(project.id)?,
+            in_world,
+            has_project_world: self.video_owner(&project)?.is_some(),
+            dossier,
             project,
         })
     }
@@ -427,6 +450,8 @@ pub(crate) fn carry_dossier_to_version(
     let entries = dossier
         .entries()
         .iter()
+        // A version is of the same project: an entry saved to the World
+        // stays linked to it.
         .map(|entry| bardo_domain::DossierEntry {
             id: DossierEntryId::new(),
             ..entry.clone()
@@ -507,6 +532,7 @@ mod tests {
                 read_at: Some(SystemTime::now()),
             }],
             added_at: SystemTime::now(),
+            world_item: None,
             changed_at: SystemTime::now(),
         }
     }

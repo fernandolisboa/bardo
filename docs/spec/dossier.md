@@ -116,6 +116,16 @@ With *Fiction* ticked, *Write the story bible* is one text call with no tools, i
 
 A fiction person or place can be **saved to the World** as a character or a place (its text as the appearance or description), which links it; a real person cannot.
 
+Settled in the third slice (#437):
+
+- The bible runs in the dossier research job kind, as a run marked *bible* in its payload: one call, its answer kept in the checkpoint once it reads as entries, then taken in; a retry never pays for an answer it holds. It is listed with the runs (*Story bible*) and costs under *Story bible*. Offered only while the video uses *Fiction*; with *Real facts* or *Myths and legends* too, the Topic tab shows both the research and the bible.
+- The call reads the topic as a research does (every mark the video uses), the confirmed facts and myths, kept as they are, and also the fiction already confirmed, which it builds on and does not write again, so a second bible adds to the first. The person's **wish** for the story holds at most 300 characters, like a research's instruction. Never waiting or rejected entries, nor any entry's sources.
+- Its schema has no mark and no sources: every entry is fiction, of the kinds *person*, *place*, *event* (with a *when* that starts with a number that orders it, such as *Day 3, at dawn*) or *point*; Bardo reads at most 60 and leaves out any other kind, any entry that breaks an entry's limits and any entry while the video does not use *Fiction*; one the dossier holds in any state is not added again, and the 200 limit holds. The call is told that every person is invented, with an invented name.
+- Its ceiling is the one call with the longest wish and all its room to write (12,000 tokens), counted from the dossier as it stands, which does not change while the run is queued.
+- *Save to World* (or *Save to global library*; a loose video offers only the global library) is offered on a **confirmed** fiction person or place with a name, since nothing a model wrote is used before the user confirms it. The World item is a copy: editing the entry later changes nothing in the World. The entry keeps the link (`dossier_entry.world_item_id`, no foreign key, cleared when the item is deleted) and shows *In the World*; re-marking it or changing its kind drops the link. The video then picks the item, while its kind has room, and a plan made before waits for review, as after any change of who appears. A version keeps the link, since it is of the same project.
+- The dramatized state stays a property of the marks (*Real facts* and *Fiction* together), shown on the Topic tab and in the bible's card; its notice is #442's.
+- The privacy policy says what a bible sends (version 6).
+
 ### Reviewing
 
 Each entry is confirmed, edited (an edited model entry becomes the user's, confirmed), rejected or deleted. *Confirm all waiting* asks first and skips facts and myths that hold a digit, which stay for one by one. The user adds entries by hand, with any mark, confirmed at once.
@@ -337,7 +347,7 @@ A finish is a fixed set of media-sidecar filters, applied to every clip of the c
 | Research pass | yes | main model, web search and fetch | *Dossier research* | ADR-0037's per pass; 1, 3 or 6 passes |
 | Planning | yes | main model, no tools | *Dossier research* | one pass's notes; 5 questions, 12 terms |
 | Writing the entries | yes | main model, no tools | *Dossier writing* | a run's notes; a fixed room to write |
-| Story bible | yes | main model, no tools | *Story bible* | 60 entries |
+| Story bible | yes | main model, no tools | *Story bible* | 60 entries; one call, its answer with room for 12,000 tokens |
 | Dossier check | yes | main model, no tools | *Dossier check* | the script and the confirmed entries |
 | Media search | no | none | none | 20 results per term and bank |
 | Media review | yes | quick model with vision | *Media review* | 12 thumbnails a call; 120 candidates a run |

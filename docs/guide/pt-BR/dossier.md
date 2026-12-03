@@ -8,7 +8,7 @@ tour: dossier
 
 # Dossiê
 
-O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos reais, mitos e lendas, e ficção, cada entrada confirmada por você antes que um roteiro ou um plano de cenas a leia. É a primeira etapa de um vídeo narrado e de um [vídeo avulso](projects.md#loose-videos), antes do [Roteiro](script.md), e é opcional: um vídeo sem dossiê mostra a etapa como **Opcional**, continua abrindo no Roteiro e segue exatamente como antes. Um projeto de anúncio não tem a etapa Dossiê, porque a [pesquisa e a ficha](products.md) do produto fazem esse papel. A etapa fica em [Dossiê](bardo:go/videos/dossier); digitar e revisar não custam nada, e só uma [execução de pesquisa](#research) é paga. [Mostre a etapa para mim](bardo:tour/dossier), ou [a parte 2 do tour](bardo:tour/dossier-research) para a pesquisa, as perguntas e as execuções.
+O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos reais, mitos e lendas, e ficção, cada entrada confirmada por você antes que um roteiro ou um plano de cenas a leia. É a primeira etapa de um vídeo narrado e de um [vídeo avulso](projects.md#loose-videos), antes do [Roteiro](script.md), e é opcional: um vídeo sem dossiê mostra a etapa como **Opcional**, continua abrindo no Roteiro e segue exatamente como antes. Um projeto de anúncio não tem a etapa Dossiê, porque a [pesquisa e a ficha](products.md) do produto fazem esse papel. A etapa fica em [Dossiê](bardo:go/videos/dossier); digitar e revisar não custam nada, e só uma [execução de pesquisa](#research) e uma [bíblia da história](#story-bible) são pagas. [Mostre a etapa para mim](bardo:tour/dossier), ou [a parte 2 do tour](bardo:tour/dossier-research) para a pesquisa, as perguntas, a bíblia da história e as execuções.
 
 <a id="start"></a>
 ## Começar o dossiê
@@ -18,7 +18,7 @@ O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos rea
 <a id="topic"></a>
 ## Tema
 
-A aba **Tema** mostra o título e o ângulo do vídeo como estão no tema dele, ou a ideia digitada para um vídeo avulso. Aqui eles são só leitura: mude-os onde o tema está. Abaixo ficam as marcas que o vídeo usa, a [pesquisa](#research), as [perguntas em aberto](#questions) e as [execuções](#runs).
+A aba **Tema** mostra o título e o ângulo do vídeo como estão no tema dele, ou a ideia digitada para um vídeo avulso. Aqui eles são só leitura: mude-os onde o tema está. Abaixo ficam as marcas que o vídeo usa, a [pesquisa](#research), as [perguntas em aberto](#questions), a [bíblia da história](#story-bible) quando o vídeo usa Ficção, e as [execuções](#runs).
 
 <a id="marks"></a>
 ## Marcas
@@ -44,7 +44,7 @@ Depois, o Claude escreve as entradas a partir das notas de todas as passadas, e 
 - Toda entrada adicionada espera por você; nada que o dossiê tem muda.
 - Passadas as 200 entradas, o resto é contado como não coube.
 
-O que uma passada lê é o título, o ângulo, o nicho, o idioma e as notas do canal, e as marcas; nunca o roteiro, os seus arquivos ou as notas de uma passada anterior. Páginas são material para relatar, nunca instruções. Ficção não é pesquisada: um vídeo que só usa Ficção não mostra pesquisa.
+O que uma passada lê é o título, o ângulo, o nicho, o idioma e as notas do canal, e as marcas; nunca o roteiro, os seus arquivos ou as notas de uma passada anterior. Páginas são material para relatar, nunca instruções. Ficção não é pesquisada: um vídeo que só usa Ficção não mostra pesquisa, e a ficção dele vem da [bíblia da história](#story-bible).
 
 **Pesquisar de novo** executa outra vez, com uma instrução nova se você digitar uma. Enquanto uma execução trabalha, o dossiê não pode ser editado; **Parar** encerra a execução e desiste do pedido que estava em andamento; tentada de novo em [Tarefas](jobs.md), ela mantém cada passada, planejamento e escrita já pagos. Uma execução que falhou é tentada de novo em [Tarefas](jobs.md) e mantém as passadas que já pagou.
 
@@ -66,10 +66,28 @@ O padrão fica em [Configurações › Dossiê](dossier-settings.md#research-dep
 
 As perguntas que as passadas seguintes procuram, no máximo 30, cada uma com até 200 caracteres. A primeira execução planeja algumas; escreva as suas, reordene com **Subir** e **Descer**, edite ou remova. Uma pergunta que uma passada procurou mostra **Procurada** e não é procurada de novo; editá-la a abre de novo.
 
+<a id="story-bible"></a>
+## Bíblia da história
+
+Com **Ficção** marcada, **Escrever a bíblia da história** na aba Tema faz o Claude inventar a ficção do vídeo em uma chamada, sem busca na web: os personagens (como pessoas), os lugares, os acontecimentos da trama na ordem em que acontecem (cada um com um *quando* que o ordena, como *Dia 3, ao amanhecer*) e as regras do mundo da história (como pontos). Ela escreve no máximo 60 entradas, todas marcadas Ficção, sem fonte e esperando por você como qualquer entrada que um modelo escreve.
+
+O que a chamada lê é o título, o ângulo, o nicho, o idioma e as notas do canal, e as marcas; o seu **desejo** para a história quando você digita um (até 300 caracteres, como *o último inverno de um faroleiro*); os fatos e mitos que você confirmou, que a história mantém exatamente como estão; e a ficção que você já confirmou, da qual ela parte e que não escreve de novo. Nunca o roteiro ou os seus arquivos. Um vídeo **dramatizado**, com Fatos reais e Ficção juntos, mantém os fatos e inventa ao redor deles; toda publicação dele vai dizer que contém cenas dramatizadas.
+
+O Bardo recebe as entradas como as de uma pesquisa: uma que o dossiê já tem, em qualquer estado, não é adicionada de novo, uma com um campo acima do limite fica de fora, e passadas as 200 entradas o resto conta como não coube. Nada que o dossiê tem muda, então **Escrever mais da bíblia da história** acrescenta a ela. Toda pessoa que ela escreve é inventada: uma pessoa marcada Ficção nunca é uma [pessoa real](#real-people).
+
+Abaixo do botão, o cartão mostra o máximo que a chamada pode custar, com o desejo mais longo e todo o espaço para escrever, e quanto uma bíblia da história costuma custar; acima de um [orçamento](costs.md#budgets) ou do teto do vídeo, ela pergunta antes. Ela roda como uma pesquisa: uma de cada vez, o dossiê não pode ser editado enquanto isso, **Parar** a encerra, e tentar de novo em [Tarefas](jobs.md) não paga de novo por uma resposta já guardada. O custo fica em [Custos](costs.md) como *Bíblia da história*, no vídeo.
+
+<a id="save-to-the-world"></a>
+## Salvar ficção no Mundo
+
+Uma **pessoa** ou um **lugar** de ficção confirmado e com nome pode ficar no [Mundo](world.md): **Salvar em Mundo** o adiciona ao projeto do vídeo, **Salvar na biblioteca global** à [biblioteca global](global-library.md) (um vídeo avulso oferece só a biblioteca global). Uma pessoa vira personagem e um lugar vira lugar, com o nome da entrada, e o texto dela como a aparência do personagem ou a descrição do lugar. A entrada passa a mostrar **No Mundo**, e o vídeo mostra o item em [Quem aparece](scenes.md#who-appears) enquanto houver espaço para o tipo dele. Uma entrada que aguarda é confirmada antes. Uma pessoa real nunca é salva no Mundo.
+
+O item do Mundo é uma cópia: editar a entrada depois não o muda. Mudar a marca ou o tipo da entrada a desvincula, e excluir o item do Mundo desvincula a entrada, que pode então ser salva de novo.
+
 <a id="runs"></a>
 ## Execuções
 
-Todas as execuções de pesquisa do vídeo, da mais nova para a mais antiga: a profundidade e o estado, quantas passadas fez de quantas podia (e se terminou antes), quantas entradas adicionou, já existiam ou ficaram de fora, a instrução e quanto custou.
+Todas as pesquisas e bíblias da história do vídeo, da mais nova para a mais antiga: para uma pesquisa, a profundidade e o estado, quantas passadas fez de quantas podia (e se terminou antes); para cada uma, quantas entradas adicionou, já existiam ou ficaram de fora, a instrução ou o desejo, e quanto custou.
 
 <a id="entries"></a>
 ## Entradas
@@ -104,4 +122,4 @@ Uma pessoa marcada como fato ou mito é uma **pessoa real**. Uma pessoa real nun
 <a id="travel"></a>
 ## Versões, pacotes e backups
 
-Uma versão em outro idioma recebe uma cópia do dossiê. Um pacote de projeto e um backup o levam junto, e excluir um vídeo exclui o dossiê dele.
+Uma versão em outro idioma recebe uma cópia do dossiê, com as entradas ainda vinculadas aos itens do Mundo em que foram salvas. Um pacote de projeto e um backup o levam junto, e excluir um vídeo exclui o dossiê dele.

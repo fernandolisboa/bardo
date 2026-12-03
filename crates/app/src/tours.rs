@@ -112,6 +112,8 @@ pub enum Control {
     DossierQuestions,
     /// Dossier: the research runs and what each cost (#436).
     DossierRuns,
+    /// Dossier: writing the story bible, the video's fiction (#437).
+    DossierBible,
     /// Settings › Dossier: the default research depth (#436).
     SettingsResearchDepth,
     /// Settings › Dossier: the channels with a depth of their own.
@@ -1836,15 +1838,15 @@ pub const STORAGE: Tour = {
     }
 };
 
-/// Dossier, part 2: researching the topic, its open questions and its
-/// runs, all on the Topic tab of a started dossier.
+/// Dossier, part 2: researching the topic, its open questions, the story
+/// bible and the runs, all on the Topic tab of a started dossier.
 pub const DOSSIER_RESEARCH: Tour = {
     const AT: Stage = Stage::Dossier;
     const PAGE: &str = "dossier";
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierResearch,
-        version: 1,
+        version: 2,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "research", control(Control::DossierResearch))
@@ -1853,6 +1855,9 @@ pub const DOSSIER_RESEARCH: Tour = {
             at_stage(AT, "questions", control(Control::DossierQuestions))
                 .missing(PAGE_PART)
                 .learn(PAGE, "questions"),
+            at_stage(AT, "bible", control(Control::DossierBible))
+                .missing(PAGE_PART)
+                .learn(PAGE, "story-bible"),
             at_stage(AT, "runs", control(Control::DossierRuns))
                 .missing(PAGE_PART)
                 .learn(PAGE, "runs"),

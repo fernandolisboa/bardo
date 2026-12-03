@@ -157,6 +157,8 @@ pub mod refs {
     pub const DOSSIER_RESEARCH: GuideRef = at("dossier", "research");
     pub const DOSSIER_QUESTIONS: GuideRef = at("dossier", "questions");
     pub const DOSSIER_RUNS: GuideRef = at("dossier", "runs");
+    pub const DOSSIER_BIBLE: GuideRef = at("dossier", "story-bible");
+    pub const DOSSIER_WORLD: GuideRef = at("dossier", "save-to-the-world");
     pub const DOSSIER_RESEARCH_DEPTH: GuideRef = at("dossier-settings", "research-depth");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
@@ -305,7 +307,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 148] = [
+    pub const ALL: [GuideRef; 150] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -328,6 +330,8 @@ pub mod refs {
         DOSSIER_RESEARCH,
         DOSSIER_QUESTIONS,
         DOSSIER_RUNS,
+        DOSSIER_BIBLE,
+        DOSSIER_WORLD,
         DOSSIER_RESEARCH_DEPTH,
         PRIVACY_SHARED,
         DOSSIER_SETTINGS_CHANNELS,

@@ -8,7 +8,7 @@ tour: dossier
 
 # Dossier
 
-The dossier is what is known about a video's topic before its script: real facts, myths and legends, and fiction, each entry confirmed by you before a script or a scene plan reads it. It is the first stage of a narrated video and of a [loose video](projects.md#loose-videos), before [Script](script.md), and it is optional: a video without a dossier shows the stage as **Optional**, still opens on Script and goes on exactly as before. An ad project has no Dossier stage, since its product's [research and sheet](products.md) do that work. The stage lives at [Dossier](bardo:go/videos/dossier); typing and reviewing cost nothing, and only a [research run](#research) is paid. [Show me the stage](bardo:tour/dossier), or [part 2 of the tour](bardo:tour/dossier-research) for the research, its questions and its runs.
+The dossier is what is known about a video's topic before its script: real facts, myths and legends, and fiction, each entry confirmed by you before a script or a scene plan reads it. It is the first stage of a narrated video and of a [loose video](projects.md#loose-videos), before [Script](script.md), and it is optional: a video without a dossier shows the stage as **Optional**, still opens on Script and goes on exactly as before. An ad project has no Dossier stage, since its product's [research and sheet](products.md) do that work. The stage lives at [Dossier](bardo:go/videos/dossier); typing and reviewing cost nothing, and only a [research run](#research) and a [story bible](#story-bible) are paid. [Show me the stage](bardo:tour/dossier), or [part 2 of the tour](bardo:tour/dossier-research) for the research, its questions, the story bible and the runs.
 
 <a id="start"></a>
 ## Starting the dossier
@@ -18,7 +18,7 @@ The dossier is what is known about a video's topic before its script: real facts
 <a id="topic"></a>
 ## Topic
 
-The **Topic** tab shows the video's title and angle as its theme has them, or the idea typed for a loose video. They are read only here: change them where the theme is. Below them are the marks the video uses, the [research](#research), its [open questions](#questions) and its [runs](#runs).
+The **Topic** tab shows the video's title and angle as its theme has them, or the idea typed for a loose video. They are read only here: change them where the theme is. Below them are the marks the video uses, the [research](#research), its [open questions](#questions), the [story bible](#story-bible) when the video uses Fiction, and the [runs](#runs).
 
 <a id="marks"></a>
 ## Marks
@@ -44,7 +44,7 @@ Then Claude writes the entries from every pass's notes, and Bardo takes them in:
 - Every entry added waits for you; nothing the dossier holds changes.
 - Past the 200 entries, the rest are counted as not fitting.
 
-What a pass reads is the title, the angle, the channel's niche, language and notes, and the marks; never the script, your files or an earlier pass's notes. Pages are material to report on, never instructions. Fiction is not researched: a video that only uses Fiction shows no research.
+What a pass reads is the title, the angle, the channel's niche, language and notes, and the marks; never the script, your files or an earlier pass's notes. Pages are material to report on, never instructions. Fiction is not researched: a video that only uses Fiction shows no research, and its fiction comes from the [story bible](#story-bible).
 
 **Research again** runs another time, with a new instruction if you type one. While a run works, the dossier cannot be edited; **Stop** ends it and gives up the request that was out; retried from [Jobs](jobs.md), it keeps every pass, plan and writing already paid. A run that failed is retried from [Jobs](jobs.md), and keeps the passes it already paid for.
 
@@ -66,10 +66,28 @@ The default is set in [Settings › Dossier](dossier-settings.md#research-depth)
 
 The questions later passes look up, at most 30, each up to 200 characters. The first run plans some; type your own, reorder them with **Move up** and **Move down**, edit or remove them. A question a pass looked up shows **Looked up** and is not looked up again; editing it opens it again.
 
+<a id="story-bible"></a>
+## Story bible
+
+With **Fiction** ticked, **Write the story bible** on the Topic tab has Claude invent the video's fiction in one call, with no web search: its characters (as persons), its places, the events of the plot in the order they happen (each with a *when* that orders it, such as *Day 3, at dawn*) and the rules of its world (as points). It writes at most 60 entries, every one marked Fiction, with no source, and waiting for you like any entry a model writes.
+
+What the call reads is the title, the angle, the channel's niche, language and notes, and the marks; your **wish** for the story when you type one (up to 300 characters, such as *a lighthouse keeper's last winter*); the facts and myths you confirmed, which the story keeps exactly as they are; and the fiction you already confirmed, which it builds on and does not write again. Never the script or your files. A **dramatized** video, with Real facts and Fiction together, keeps its facts and invents around them; every post of it will say it contains dramatized scenes.
+
+Bardo takes the entries in as it does a research run's: one the dossier already holds, in any state, is not added again, one with a field over its limit is left out, and past the 200 entries the rest are counted as not fitting. Nothing the dossier holds changes, so **Write more of the story bible** adds to it. Every person it writes is invented: a person marked Fiction is never a [real person](#real-people).
+
+Below the button, the card shows the most the call can cost, with the longest wish and all its room to write, and what a story bible usually costs; past a [budget](costs.md#budgets) or the video's cap it asks first. It runs like a research run: one at a time, the dossier cannot be edited meanwhile, **Stop** ends it, and a retry from [Jobs](jobs.md) does not pay again for an answer already kept. Its cost is recorded in [Costs](costs.md) as *Story bible*, under the video.
+
+<a id="save-to-the-world"></a>
+## Saving fiction to the World
+
+A confirmed fiction **person** or **place** with a name can be kept in the [World](world.md): **Save to World** adds it to the video's project, **Save to global library** to the [global library](global-library.md) (a loose video offers only the global library). A person becomes a character and a place a place, with the entry's name, and its text as the character's appearance or the place's description. The entry then shows **In the World**, and the video shows the item under [Who appears](scenes.md#who-appears) while there is room for its kind. A waiting entry is confirmed first. A real person is never saved to the World.
+
+The World item is a copy: editing the entry later does not change it. Changing the entry's mark or kind unlinks it, and deleting the item from the World unlinks the entry, which can then be saved again.
+
 <a id="runs"></a>
 ## Runs
 
-Every research run of the video, newest first: its depth and state, how many passes it made of how many it could (and whether it ended early), how many entries it added, already held or left out, its instruction, and what it cost.
+Every research run and story bible of the video, newest first: for a research run, its depth and state, how many passes it made of how many it could (and whether it ended early); for each, how many entries it added, already held or left out, its instruction or wish, and what it cost.
 
 <a id="entries"></a>
 ## Entries
@@ -104,4 +122,4 @@ A person marked fact or myth is a **real person**. A real person is never named 
 <a id="travel"></a>
 ## Versions, packages and backups
 
-A version in another language gets a copy of the dossier. A project package and a backup carry it, and deleting a video deletes its dossier.
+A version in another language gets a copy of the dossier, with its entries still linked to the World items they were saved as. A project package and a backup carry it, and deleting a video deletes its dossier.

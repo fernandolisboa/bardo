@@ -10,9 +10,12 @@ use std::fmt;
 use std::str::FromStr;
 use std::time::SystemTime;
 
-use crate::{RepositoryError, VideoProjectId};
+use crate::{RepositoryError, VideoProjectId, WorldItemId, WorldKind};
 
+mod bible;
 mod research;
+
+pub use bible::{BIBLE_ENTRIES_MAX, BibleEntry};
 
 pub use research::{
     DossierQuestion, FOCUS_INSTRUCTION_MAX, Focus, MAX_DOSSIER_QUESTIONS, MAX_MEDIA_TERMS,
@@ -490,6 +493,9 @@ pub struct DossierEntry {
     /// The pages a research read for it, then the address the user
     /// pasted.
     pub sources: Vec<EntrySource>,
+    /// The World character or place a fiction person or place was saved
+    /// as (#437); `None` until it is.
+    pub world_item: Option<WorldItemId>,
     pub added_at: SystemTime,
     pub changed_at: SystemTime,
 }
@@ -508,8 +514,26 @@ impl DossierEntry {
             origin: EntryOrigin::Typed,
             state: EntryState::Confirmed,
             sources: fields.address.map(EntrySource::typed).into_iter().collect(),
+            world_item: None,
             added_at: now,
             changed_at: now,
+        }
+    }
+
+    /// What it may be saved to the World as (#437): a confirmed fiction
+    /// person, as a character, or a confirmed fiction place, as a place,
+    /// with a name. A real person never is; an entry still waiting is
+    /// confirmed first, as nothing a model wrote is used before the user
+    /// confirms it.
+    pub fn world_kind(&self) -> Option<WorldKind> {
+        if self.mark != Mark::Fiction || self.state != EntryState::Confirmed {
+            return None;
+        }
+        self.name.as_ref()?;
+        match self.kind {
+            EntryKind::Person => Some(WorldKind::Character),
+            EntryKind::Place => Some(WorldKind::Place),
+            _ => None,
         }
     }
 
@@ -815,6 +839,11 @@ impl Dossier {
         self.room_for(id)?;
         self.marks = self.marks.with(fields.mark, true);
         let entry = self.entry_mut(id)?;
+        // The link says the entry is that World item: an entry that is no
+        // longer a fiction person or place of the same kind is not.
+        if fields.mark != Mark::Fiction || fields.kind != entry.kind {
+            entry.world_item = None;
+        }
         entry.mark = fields.mark;
         entry.kind = fields.kind;
         entry.name = fields.name;
@@ -849,6 +878,16 @@ impl Dossier {
             let mark = entry.mark;
             self.marks = self.marks.with(mark, true);
         }
+        Ok(())
+    }
+
+    /// Links an entry to the World item it was saved as (#437).
+    pub fn link_world_item(
+        &mut self,
+        id: DossierEntryId,
+        item: Option<WorldItemId>,
+    ) -> Result<(), DossierError> {
+        self.entry_mut(id)?.world_item = item;
         Ok(())
     }
 
@@ -892,23 +931,27 @@ impl Dossier {
         )
     }
 
+    /// The confirmed entries of `mark`, in order, under the fixed line
+    /// that says how to use them; `None` when there are none.
+    fn confirmed_group(&self, mark: Mark) -> Option<String> {
+        let lines: Vec<String> = self
+            .ordered()
+            .into_iter()
+            .filter(|entry| entry.mark == mark && entry.state == EntryState::Confirmed)
+            .map(DossierEntry::prompt_line)
+            .collect();
+        (!lines.is_empty()).then(|| format!("{}:\n{}", mark.prompt_heading(), lines.join("\n")))
+    }
+
     /// What `{{dossier}}` holds for `used`: the confirmed entries grouped
     /// by mark, each group under the fixed line that says how to use it;
     /// for the scene plan, the rule on real people first when the dossier
     /// holds one. `None` when there is nothing to say.
     pub fn prompt_text(&self, used: DossierUse) -> Option<String> {
-        let mut parts: Vec<String> = Vec::new();
-        let ordered = self.ordered();
-        for mark in Mark::ALL {
-            let lines: Vec<String> = ordered
-                .iter()
-                .filter(|entry| entry.mark == mark && entry.state == EntryState::Confirmed)
-                .map(|entry| entry.prompt_line())
-                .collect();
-            if !lines.is_empty() {
-                parts.push(format!("{}:\n{}", mark.prompt_heading(), lines.join("\n")));
-            }
-        }
+        let mut parts: Vec<String> = Mark::ALL
+            .into_iter()
+            .filter_map(|mark| self.confirmed_group(mark))
+            .collect();
         // Nothing confirmed: nothing at all, so a video sends what it
         // sent without a dossier.
         if parts.is_empty() {
@@ -1062,6 +1105,7 @@ mod tests {
                 title: "History".to_owned(),
                 read_at: Some(at(1)),
             }],
+            world_item: None,
             added_at: at(1),
             changed_at: at(1),
         }

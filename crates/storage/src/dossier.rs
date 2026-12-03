@@ -3,7 +3,7 @@
 
 use bardo_domain::{
     Dossier, DossierEntry, DossierEntryId, DossierQuestion, DossierRepository, EntrySource, Marks,
-    MediaTerm, RepositoryError, VideoProjectId,
+    MediaTerm, RepositoryError, VideoProjectId, WorldItemId,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -22,6 +22,7 @@ type EntryRow = (
     String,
     i64,
     i64,
+    Option<String>,
 );
 
 impl DossierRepository for Database {
@@ -41,7 +42,7 @@ impl DossierRepository for Database {
         let rows: Vec<EntryRow> = conn
             .prepare(
                 "SELECT id, mark, kind, name, when_text, text, arrived, origin, state,
-                        added_at, changed_at
+                        added_at, changed_at, world_item_id
                  FROM dossier_entry WHERE video_project_id = ?1
                  ORDER BY position",
             )
@@ -60,6 +61,7 @@ impl DossierRepository for Database {
                             row.get(8)?,
                             row.get(9)?,
                             row.get(10)?,
+                            row.get(11)?,
                         ))
                     })?
                     .collect::<rusqlite::Result<_>>()
@@ -72,7 +74,9 @@ impl DossierRepository for Database {
             )
             .map_err(boxed)?;
         let mut entries = Vec::with_capacity(rows.len());
-        for (id, mark, kind, name, when, text, arrived, origin, state, added, changed) in rows {
+        for (id, mark, kind, name, when, text, arrived, origin, state, added, changed, world) in
+            rows
+        {
             let entry_sources = sources
                 .query_map([&id], |row| {
                     Ok(EntrySource {
@@ -94,6 +98,10 @@ impl DossierRepository for Database {
                 origin: origin.parse().map_err(boxed)?,
                 state: state.parse().map_err(boxed)?,
                 sources: entry_sources,
+                world_item: world
+                    .map(|item| Uuid::parse_str(&item).map(WorldItemId::from))
+                    .transpose()
+                    .map_err(boxed)?,
                 added_at: from_unix_millis(added),
                 changed_at: from_unix_millis(changed),
             });
@@ -165,8 +173,9 @@ impl DossierRepository for Database {
             let mut entry_row = tx
                 .prepare(
                     "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name,
-                         when_text, text, arrived, origin, state, added_at, changed_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                         when_text, text, arrived, origin, state, added_at, changed_at,
+                         world_item_id)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                 )
                 .map_err(boxed)?;
             let mut source_row = tx
@@ -193,6 +202,7 @@ impl DossierRepository for Database {
                         entry.state.code(),
                         to_unix_millis(entry.added_at),
                         to_unix_millis(entry.changed_at),
+                        entry.world_item.map(|item| item.to_string()),
                     ])
                     .map_err(boxed)?;
                 for (place, source) in entry.sources.iter().enumerate() {
@@ -325,6 +335,7 @@ mod tests {
                         read_at: Some(time(1_800_000_009)),
                     },
                 ],
+                world_item: None,
                 added_at: time(1_800_000_012),
                 changed_at: time(1_800_000_012),
             })
@@ -363,6 +374,40 @@ mod tests {
             })
             .unwrap();
         assert_eq!(orphans, 2);
+    }
+
+    #[test]
+    fn an_entry_keeps_its_world_link_until_the_world_item_is_deleted() {
+        use bardo_domain::{
+            WorldItem, WorldItemDetails, WorldItemDraft, WorldKind, WorldRepository,
+        };
+        let (db, project) = setup();
+        let owner = db.project(project.id).unwrap().unwrap().owner;
+        let item = WorldItem::new(
+            owner,
+            None,
+            WorldKind::Character,
+            WorldItemDetails::validate(WorldItemDraft {
+                name: "Mara".into(),
+                appearance: "A lighthouse keeper.".into(),
+                ..WorldItemDraft::default()
+            })
+            .unwrap(),
+            time(1_800_000_020),
+        );
+        db.save_character(&item).unwrap();
+        let mut saved = dossier(&project);
+        let entry = saved.entries()[0].id;
+        saved.link_world_item(entry, Some(item.id)).unwrap();
+        db.save_dossier(&saved).unwrap();
+        let read = db.dossier(project.id).unwrap().unwrap();
+        assert_eq!(read.entry(entry).unwrap().world_item, Some(item.id));
+        assert_eq!(read, saved);
+
+        db.delete_character(item.id).unwrap();
+        let read = db.dossier(project.id).unwrap().unwrap();
+        assert_eq!(read.entry(entry).unwrap().world_item, None);
+        assert_eq!(read.entries().len(), 2);
     }
 
     #[test]
