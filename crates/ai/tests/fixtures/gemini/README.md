@@ -52,6 +52,11 @@ real-key session finds a difference):
 - The analysis: `analyse-video.http` (the answer as JSON text, usage with
   thinking tokens), `analyse-max-tokens.http` (cut at its limit),
   `analyse-blocked.http` (`promptFeedback.blockReason`).
+- A YouTube link (#386), written from the documented shapes on 2026-12-03:
+  `analyse-youtube.http` (the answer to an analysis of a ten-minute
+  excerpt read from its address) and `analyse-youtube-private.http` (the
+  API's own `INVALID_ARGUMENT` for a video Gemini cannot read; the message
+  is a guess at the wording, which the real-key session checks).
 
 The error answers (`generate-rate-limited`, `generate-internal`,
 `generate-bad-gateway`, `generate-rejected`) are the image tests' own.

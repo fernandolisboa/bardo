@@ -8,7 +8,7 @@ use std::time::Duration;
 use bardo_domain::{
     Analysed, Excerpt, LearnedStyleId, ProfileId, ProjectId, Provider, ProviderFile,
     ProviderFileRepository, ReferenceVideo, ReferenceVideoId, ReferenceVideoRepository,
-    RepositoryError, StagedSource, VideoAnalysis, VideoMeasures,
+    RepositoryError, StagedSource, VideoAnalysis, VideoMeasures, YouTubeVideo,
 };
 use rusqlite::{Row, params};
 use uuid::Uuid;
@@ -17,7 +17,8 @@ use crate::{Database, boxed, from_unix_millis, to_unix_millis};
 
 const SELECT_VIDEO: &str = "SELECT id, style_id, file_name, length_ms, label, excerpt_start_ms, \
      excerpt_ms, confirmed_at, source, analysis, analysed_at, analysis_model, measured_ms, shots, \
-     average_shot_ms, median_shot_ms, loudness_tenths, failure, added_at FROM reference_video";
+     average_shot_ms, median_shot_ms, loudness_tenths, failure, added_at, youtube_id, failure_reason \
+     FROM reference_video";
 
 fn millis(duration: Duration) -> i64 {
     i64::try_from(duration.as_millis()).unwrap_or(i64::MAX)
@@ -48,6 +49,8 @@ struct VideoRow {
     loudness_tenths: Option<i64>,
     failure: Option<String>,
     added_at: i64,
+    youtube_id: Option<String>,
+    failure_reason: Option<String>,
 }
 
 impl VideoRow {
@@ -72,6 +75,8 @@ impl VideoRow {
             loudness_tenths: row.get(16)?,
             failure: row.get(17)?,
             added_at: row.get(18)?,
+            youtube_id: row.get(19)?,
+            failure_reason: row.get(20)?,
         })
     }
 
@@ -107,6 +112,12 @@ impl VideoRow {
             }),
             _ => None,
         };
+        // A link is its video's id alone. An id that no longer reads (a
+        // row changed by hand, another computer's package) is never sent:
+        // the video reads as one with nothing to analyse, which fails when
+        // learnt and can be removed, rather than hiding the style.
+        let link = self.youtube_id.as_deref().and_then(YouTubeVideo::from_id);
+        let unreadable_link = self.youtube_id.is_some() && link.is_none();
         let mut video = ReferenceVideo::blank();
         video.id = ReferenceVideoId::from(Uuid::parse_str(&self.id).map_err(boxed)?);
         video.style = LearnedStyleId::from(Uuid::parse_str(&self.style).map_err(boxed)?);
@@ -116,11 +127,15 @@ impl VideoRow {
             start: duration(self.excerpt_start_ms),
             length: duration(self.excerpt_ms),
         };
-        video.confirmed_at = from_unix_millis(self.confirmed_at);
+        // A link asks for no confirmation.
+        video.confirmed_at =
+            (link.is_none() && !unreadable_link).then(|| from_unix_millis(self.confirmed_at));
+        video.link = link;
         video.source = self.source.map(PathBuf::from);
         video.analysed = analysed;
         video.measures = measures;
         video.failure = self.failure;
+        video.failure_reason = self.failure_reason;
         video.added_at = from_unix_millis(self.added_at);
         Ok(video.with_label(&self.label))
     }
@@ -135,9 +150,9 @@ impl ReferenceVideoRepository for Database {
                 "INSERT INTO reference_video (id, style_id, file_name, length_ms, label,
                      excerpt_start_ms, excerpt_ms, confirmed_at, source, analysis, analysed_at,
                      analysis_model, measured_ms, shots, average_shot_ms, median_shot_ms,
-                     loudness_tenths, failure, added_at)
+                     loudness_tenths, failure, added_at, youtube_id, failure_reason)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18, ?19)
+                         ?17, ?18, ?19, ?20, ?21)
                  ON CONFLICT (id) DO UPDATE SET
                      label = excluded.label,
                      source = excluded.source,
@@ -149,7 +164,8 @@ impl ReferenceVideoRepository for Database {
                      average_shot_ms = excluded.average_shot_ms,
                      median_shot_ms = excluded.median_shot_ms,
                      loudness_tenths = excluded.loudness_tenths,
-                     failure = excluded.failure",
+                     failure = excluded.failure,
+                     failure_reason = excluded.failure_reason",
                 params![
                     video.id.to_string(),
                     video.style.to_string(),
@@ -158,7 +174,8 @@ impl ReferenceVideoRepository for Database {
                     video.label(),
                     millis(video.excerpt.start),
                     millis(video.excerpt.length),
-                    to_unix_millis(video.confirmed_at),
+                    // 0 for a link, which asks for no confirmation.
+                    video.confirmed_at.map_or(0, to_unix_millis),
                     video
                         .source
                         .as_ref()
@@ -173,6 +190,8 @@ impl ReferenceVideoRepository for Database {
                     measures.and_then(|measures| measures.loudness_tenths),
                     video.failure,
                     to_unix_millis(video.added_at),
+                    video.link.as_ref().map(|link| link.id().to_owned()),
+                    video.failure_reason,
                 ],
             )
             .map_err(boxed)?;
@@ -297,7 +316,8 @@ mod tests {
 
     use bardo_domain::{
         AnalysisLimit, LearnedStyle, LearnedStyleDraft, LearnedStyleRepository, LearnedStyleText,
-        ProfileRepository, ReferenceVideoDraft, StyleSection, UiLanguage, UserProfile,
+        ProfileRepository, ReferenceInput, ReferenceVideoDraft, StyleSection, UiLanguage,
+        UserProfile,
     };
 
     use super::*;
@@ -328,7 +348,7 @@ mod tests {
         ReferenceVideo::from_file(
             style,
             &ReferenceVideoDraft {
-                path: PathBuf::from("/videos").join(name),
+                input: ReferenceInput::File(PathBuf::from("/videos").join(name)),
                 label: "Fast cuts".into(),
                 start: Duration::from_secs(30),
                 confirmed: true,
@@ -388,6 +408,52 @@ mod tests {
                 .observation(StyleSection::Pacing),
             "A cut every three seconds."
         );
+    }
+
+    #[test]
+    fn a_link_is_kept_as_its_video_id_with_no_file_and_no_confirmation() {
+        let (db, _, style) = store();
+        let link = YouTubeVideo::parse("https://www.youtube.com/shorts/dQw4w9WgXcQ").unwrap();
+        let mut video = ReferenceVideo::from_link(
+            style,
+            &ReferenceVideoDraft {
+                input: ReferenceInput::Link(link.clone()),
+                label: String::new(),
+                start: Duration::from_secs(12),
+                confirmed: false,
+            },
+            AnalysisLimit::DEFAULT,
+            at(10),
+        )
+        .unwrap();
+        video.failure = Some("request_failed".into());
+        video.failure_reason = Some("The video is private.".into());
+        db.save_reference_video(&video).unwrap();
+        let read = db.reference_video(video.id).unwrap().unwrap();
+        assert_eq!(read, video);
+        assert_eq!(read.link, Some(link));
+        assert_eq!(read.confirmed_at, None);
+        let stored: (String, i64, i64, String) = db
+            .conn()
+            .query_row(
+                "SELECT file_name, length_ms, confirmed_at, youtube_id FROM reference_video",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(stored, (String::new(), 0, 0, "dQw4w9WgXcQ".to_owned()));
+
+        // An id changed by hand into something else is not read as a link,
+        // and the video still reads, with nothing to send.
+        db.conn()
+            .execute("UPDATE reference_video SET youtube_id = 'x/../y'", [])
+            .unwrap();
+        let read = db.reference_video(video.id).unwrap().unwrap();
+        assert_eq!(
+            (read.link, read.source, read.confirmed_at),
+            (None, None, None)
+        );
+        assert_eq!(db.reference_videos(video.style).unwrap().len(), 1);
     }
 
     #[test]

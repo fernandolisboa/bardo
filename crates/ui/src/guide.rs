@@ -216,6 +216,7 @@ pub mod refs {
     pub const STYLES_SUGGESTED: GuideRef = at("styles", "suggested");
     pub const STYLES_REFERENCE: GuideRef = at("styles", "reference-videos");
     pub const STYLES_REFERENCE_ANALYSIS: GuideRef = at("styles", "analysis");
+    pub const STYLES_REFERENCE_LINKS: GuideRef = at("styles", "youtube-links");
     pub const ANALYSIS_LIMIT: GuideRef = at("api-keys", "analysis-limit");
     pub const NARRATION_DELIVERY: GuideRef = at("narration", "delivery-notes");
     pub const WORLD_CHARACTERS: GuideRef = at("world", "characters");

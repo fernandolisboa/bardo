@@ -1,0 +1,33 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+server: scaffolding on HTTPServer2
+
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"structure\":\"A cold open on the result, then the steps that led to it.\",\"music_share\":65}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 58840,
+    "candidatesTokenCount": 1310,
+    "totalTokenCount": 60662,
+    "promptTokensDetails": [
+      { "modality": "TEXT", "tokenCount": 640 },
+      { "modality": "VIDEO", "tokenCount": 39000 },
+      { "modality": "AUDIO", "tokenCount": 19200 }
+    ],
+    "thoughtsTokenCount": 512
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "v2"
+}

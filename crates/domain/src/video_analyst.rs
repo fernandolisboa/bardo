@@ -15,6 +15,7 @@ use std::time::{Duration, SystemTime};
 
 use crate::{
     ApiKey, Metered, ProfileId, ProjectId, Provider, ProviderFailure, RepositoryError, Stop,
+    YouTubeVideo,
 };
 
 /// A file at the provider, by the name the provider gave it.
@@ -36,9 +37,10 @@ pub struct VideoFile {
 /// What an analysis reads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AnalysisSource {
-    /// A video the provider itself reads from its address. Bardo never
-    /// requests it.
-    Address(String),
+    /// A public YouTube video the provider itself reads from its address
+    /// (#386), from the excerpt's start to its end or the video's,
+    /// whichever comes first. Bardo never requests it.
+    Address(YouTubeVideo),
     /// A file staged with [`VideoAnalyst::stage_until`].
     Staged(StagedSource),
 }

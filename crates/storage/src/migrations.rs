@@ -101,7 +101,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0097_reference_videos.sql"),
     include_str!("../migrations/0098_style_writing.sql"),
     include_str!("../migrations/0099_dossier.sql"),
-    include_str!("../migrations/0100_dossier_research.sql"),
+    include_str!("../migrations/0100_reference_video_links.sql"),
+    include_str!("../migrations/0101_dossier_research.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
