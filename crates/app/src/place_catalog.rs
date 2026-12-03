@@ -171,6 +171,7 @@ impl CatalogPlace {
                 | Destination::Research
                 | Destination::Themes
                 | Destination::World
+                | Destination::Styles
                 | Destination::Narrators
                 | Destination::Products
                 | Destination::Templates
@@ -216,8 +217,8 @@ impl CatalogPlace {
     }
 
     /// The place that holds the same kind of item with no project open:
-    /// the global library's tab for a project's World, Narrators, Products
-    /// or Templates.
+    /// the global library's tab for a project's World, Styles, Narrators,
+    /// Products or Templates.
     pub fn instead(self) -> Option<CatalogPlace> {
         match self {
             CatalogPlace::At(GuidePlace::Screen(screen)) => {
@@ -294,7 +295,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 178] = [
+    pub const ALL: [Control; 182] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -371,6 +372,10 @@ impl Control {
         Control::ProductAngles,
         Control::ProductAngleReview,
         Control::ProductAngleActions,
+        Control::StylesParts,
+        Control::StyleSections,
+        Control::StyleRenderLine,
+        Control::StyleActions,
         Control::LibrarySharing,
         Control::TemplateKinds,
         Control::TemplateSource,
@@ -556,6 +561,10 @@ impl Control {
             Control::ProductAngles => "product-angles",
             Control::ProductAngleReview => "product-angle-review",
             Control::ProductAngleActions => "product-angle-actions",
+            Control::StylesParts => "styles-parts",
+            Control::StyleSections => "style-sections",
+            Control::StyleRenderLine => "style-render-line",
+            Control::StyleActions => "style-actions",
             Control::LibrarySharing => "library-sharing",
             Control::TemplateKinds => "template-kinds",
             Control::TemplateSource => "template-source",
@@ -821,6 +830,7 @@ mod tests {
             ("themes", Project),
             ("videos", Nothing),
             ("world", Project),
+            ("styles", Project),
             ("narrators", Project),
             ("products", Project),
             ("templates", Project),
@@ -850,6 +860,7 @@ mod tests {
             ("settings/backup", Nothing),
             ("settings/about", Nothing),
             ("library/world", Nothing),
+            ("library/styles", Nothing),
             ("library/narrators", Nothing),
             ("library/products", Nothing),
             ("library/templates", Nothing),
