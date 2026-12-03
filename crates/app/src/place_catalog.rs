@@ -127,7 +127,10 @@ impl CatalogPlace {
         if code == Self::EVERY_SCREEN {
             return Some(CatalogPlace::EveryScreen);
         }
-        GuidePlace::parse(code).map(CatalogPlace::At)
+        // Only a listed place: the Guide screen opens no pointer.
+        GuidePlace::parse(code)
+            .filter(|place| GuidePlace::all().contains(place))
+            .map(CatalogPlace::At)
     }
 
     /// The parts of its name, as the navigation shows them: the screen,
@@ -182,7 +185,9 @@ impl CatalogPlace {
                 | Destination::Guide
                 | Destination::Settings => PlaceNeed::Nothing,
             },
-            // A loose video has stages too.
+            // A loose video has stages too. Brief (an ad's) and Capture (a
+            // captured narration's) show for some videos only; the window
+            // checks that when a pointer opens them, as a tour step does.
             GuidePlace::Stage(_) => PlaceNeed::Video,
             GuidePlace::Settings(tab) => match tab {
                 SettingsTab::Project => PlaceNeed::Project,
@@ -807,6 +812,83 @@ mod tests {
     }
 
     #[test]
+    fn every_places_need_is_the_written_one() {
+        use PlaceNeed::{Nothing, Project, Video};
+        let expected = [
+            ("app", Nothing),
+            ("overview", Project),
+            ("research", Project),
+            ("themes", Project),
+            ("videos", Nothing),
+            ("world", Project),
+            ("narrators", Project),
+            ("products", Project),
+            ("templates", Project),
+            ("channels", Project),
+            ("accounts", Project),
+            ("performance", Project),
+            ("library", Nothing),
+            ("jobs", Nothing),
+            ("costs", Nothing),
+            ("settings", Nothing),
+            ("videos/brief", Video),
+            ("videos/script", Video),
+            ("videos/narration", Video),
+            ("videos/capture", Video),
+            ("videos/scenes", Video),
+            ("videos/clips", Video),
+            ("videos/edit", Video),
+            ("videos/render", Video),
+            ("videos/publish", Video),
+            ("settings/keys", Nothing),
+            ("settings/networks", Nothing),
+            ("settings/publishing", Nothing),
+            ("settings/appearance", Nothing),
+            ("settings/metrics", Nothing),
+            ("settings/storage", Nothing),
+            ("settings/project", Project),
+            ("settings/backup", Nothing),
+            ("settings/about", Nothing),
+            ("library/world", Nothing),
+            ("library/narrators", Nothing),
+            ("library/products", Nothing),
+            ("library/templates", Nothing),
+        ];
+        let all: Vec<String> = CatalogPlace::all()
+            .into_iter()
+            .map(CatalogPlace::code)
+            .collect();
+        let listed: Vec<String> = expected
+            .iter()
+            .map(|(code, _)| (*code).to_owned())
+            .collect();
+        assert_eq!(all, listed, "every place, in order");
+        for (code, need) in expected {
+            assert_eq!(place(code).needs(), need, "{code}");
+        }
+        // The Guide screen is no place a pointer opens.
+        assert_eq!(CatalogPlace::parse("guide"), None);
+    }
+
+    #[test]
+    fn anchor_codes_stay_as_written() {
+        for (anchor, code) in [
+            (TourAnchor::NavPlace(Destination::Costs), "nav-costs"),
+            (TourAnchor::NavPlace(Destination::Videos), "nav-videos"),
+            (
+                TourAnchor::NavGroup(NavSection::Project),
+                "nav-section-project",
+            ),
+            (TourAnchor::Toolbar, "toolbar"),
+            (TourAnchor::Inspector, "inspector"),
+            (TourAnchor::Control(Control::NewProduct), "new-product"),
+            (TourAnchor::Control(Control::ProductBrief), "product-brief"),
+        ] {
+            assert_eq!(anchor.code(), code);
+        }
+    }
+
+    #[test]
     fn every_place_says_whether_it_can_be_used_and_why_not() {
         let open = PlaceState {
             project_open: true,
@@ -891,7 +973,12 @@ mod tests {
             .lines()
             .skip(1)
             .map(str::trim)
-            .filter(|line| !line.starts_with("///") && line.ends_with(','))
+            .filter(|line| {
+                line.strip_suffix(',').is_some_and(|name| {
+                    name.starts_with(|c: char| c.is_ascii_uppercase())
+                        && name.chars().all(|c| c.is_ascii_alphanumeric())
+                })
+            })
             .count();
         assert_eq!(Control::ALL.len(), variants);
         let unique: std::collections::HashSet<_> = Control::ALL.iter().collect();
