@@ -623,7 +623,15 @@ impl StyleUsePanel {
                                 this.switch(section, *checked, window, cx)
                             })),
                     )
-                    .children(state),
+                    .children(state)
+                    .when(visual, |row| {
+                        row.child(guide::info(
+                            bardo,
+                            "style-use-visual-info",
+                            tr(bardo, Text::StyleUseSectionWhere(section)),
+                            guide::refs::STYLES_LEARNED_LOOK,
+                        ))
+                    }),
             )
             .child(below)
             .into_any_element()
