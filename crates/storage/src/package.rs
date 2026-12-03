@@ -502,6 +502,8 @@ fn tidy(conn: &Connection, tables: &[Table]) -> rusqlite::Result<()> {
          UPDATE persona SET linked_from = NULL, follows_name = NULL, follows_project = NULL;
          UPDATE product SET linked_from = NULL, follows_name = NULL, follows_project = NULL;
          UPDATE character SET linked_from = NULL, follows_name = NULL, follows_project = NULL;
+         UPDATE learned_style SET linked_from = NULL, follows_name = NULL,
+                                  follows_project = NULL;
          UPDATE product_image SET copied_from = NULL;
          UPDATE product_claim SET copied_from = NULL;
          UPDATE product_concept SET copied_from = NULL;

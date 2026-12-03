@@ -64,12 +64,12 @@ Uma linha de renderização não pode começar com as palavras de abertura de um
 <a id="names"></a>
 ## Os nomes ficam de fora
 
-Um estilo descreve técnica e não cita ninguém. A cada salvamento o Bardo confere a linha de renderização e cada seção em busca de nomes de estúdios, franquias, marcas e artistas. O campo que tiver um nome fica marcado com o nome a tirar, e nada é salvo até todos os campos marcados estarem limpos. A conferência procura palavras inteiras, com maiúsculas ou minúsculas, então uma palavra comum que apenas contém um nome passa.
+Um estilo descreve técnica e não cita ninguém. A cada salvamento o Bardo confere a linha de renderização e cada seção em busca de nomes de estúdios, franquias, marcas e artistas. O campo que tiver um nome fica marcado com o nome a tirar, e nada é salvo até todos os campos marcados estarem limpos. A conferência procura palavras inteiras, com maiúsculas ou minúsculas e com ou sem acento, então uma palavra comum que apenas contém um nome passa. Um nome que também é uma palavra comum em inglês (*marvel*) é recusado do mesmo jeito: use outra palavra.
 
 <a id="delete"></a>
 ## Onde é usado, e excluir
 
-Abaixo do formulário, **Onde é usado** lista os projetos que têm uma cópia vinculada seguindo o estilo. **Excluir** mostra a mesma lista antes de remover qualquer coisa: cada uma dessas cópias fica com o texto que tem e se torna independente, e avisa uma vez. Não dá para desfazer a exclusão.
+Junto das ações, **Onde é usado** lista os projetos que têm uma cópia vinculada seguindo o estilo. **Excluir** mostra a mesma lista antes de remover qualquer coisa: cada uma dessas cópias fica com o texto que tem e se torna independente, e avisa uma vez. Não dá para desfazer a exclusão.
 
 <a id="sharing"></a>
 ## Compartilhar com outros projetos

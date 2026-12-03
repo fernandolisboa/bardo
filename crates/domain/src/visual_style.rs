@@ -263,7 +263,7 @@ impl VisualStyle {
 
     /// How its line starts in a prompt, whatever the rest of its text was
     /// when the image was drawn.
-    fn mark(self) -> String {
+    pub(crate) fn mark(self) -> String {
         format!("{STYLE_LINE} {}:", self.opening())
     }
 }

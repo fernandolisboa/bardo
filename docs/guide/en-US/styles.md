@@ -64,12 +64,12 @@ A render line may not begin with the opening words of a style of the catalog: th
 <a id="names"></a>
 ## Names stay out
 
-A style describes technique and names no one. On every save Bardo checks the render line and each section for names of studios, franchises, brands and artists. A field that holds one is marked with the name to take out, and nothing is saved until every marked field is clean. The check looks for whole words, in any case, so an ordinary word that merely contains a name is left alone.
+A style describes technique and names no one. On every save Bardo checks the render line and each section for names of studios, franchises, brands and artists. A field that holds one is marked with the name to take out, and nothing is saved until every marked field is clean. The check looks for whole words, in any case and with or without accents, so an ordinary word that merely contains a name is left alone. A name that is also an ordinary word (*marvel*) is refused all the same: use another word.
 
 <a id="delete"></a>
 ## Where it is used, and deleting
 
-Under the form, **Where it is used** lists the projects that hold a linked copy following the style. **Delete** shows the same list before anything is removed: each of those copies keeps the text it has and becomes independent, and says so once. Deleting cannot be undone.
+Beside the actions, **Where it is used** lists the projects that hold a linked copy following the style. **Delete** shows the same list before anything is removed: each of those copies keeps the text it has and becomes independent, and says so once. Deleting cannot be undone.
 
 <a id="sharing"></a>
 ## Sharing with other projects

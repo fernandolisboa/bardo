@@ -192,7 +192,10 @@ impl StylesScreen {
                 self.edit(id, window, cx)
             }
             (Some(_), None) => self.start_new(window, cx),
-            _ => self.read_uses(cx),
+            _ => {
+                self.show_sharing(cx);
+                self.read_uses(cx);
+            }
         }
         cx.notify();
     }
@@ -320,18 +323,25 @@ impl StylesScreen {
         let Some(style) = self.style(id).cloned() else {
             return;
         };
-        // A global style on a project's list is shared by the global
-        // library's tab, not from here.
-        let shown = (style.owner_project == self.owner)
-            .then(|| (LibraryItem::Style(id), style.name().to_owned()));
-        self.sharing
-            .update(cx, |sharing, cx| sharing.show(shown, cx));
         self.editing = Some(id);
+        self.show_sharing(cx);
         self.reset_feedback();
         self.fill(&LearnedStyleDraft::from(&style.text), window, cx);
         self.filled = Some(style.text);
         self.read_uses(cx);
         cx.notify();
+    }
+
+    /// The sharing panel shows the edited style when the list's owner
+    /// holds it: a global style on a project's list is shared from the
+    /// global library's tab, not from here.
+    fn show_sharing(&mut self, cx: &mut Context<Self>) {
+        let shown = self
+            .edited_style()
+            .filter(|style| style.owner_project == self.owner)
+            .map(|style| (LibraryItem::Style(style.id), style.name().to_owned()));
+        self.sharing
+            .update(cx, |sharing, cx| sharing.show(shown, cx));
     }
 
     fn show_error(&mut self, error: LearnedStyleError) {
@@ -635,6 +645,8 @@ impl StylesScreen {
             .edited_style()
             .map(|style| style.name().to_owned())
             .unwrap_or_default();
+        let global_here = self.scope == LibraryScope::Project
+            && self.edited_style().is_some_and(LearnedStyle::is_global);
         kit::card(cx)
             .p_4()
             .gap_2()
@@ -643,6 +655,13 @@ impl StylesScreen {
                 bardo.text_with(Text::LearnedStyleDeleteTitle, &[("name", &name)]),
             )))
             .child(Self::muted(tr(bardo, Text::LearnedStyleDeleteHint), cx))
+            .when(global_here, |card| {
+                card.child(
+                    div()
+                        .text_sm()
+                        .child(tr(bardo, Text::LearnedStyleDeleteGlobal)),
+                )
+            })
             .when(!uses.is_empty(), |card| {
                 card.child(
                     div()
@@ -826,55 +845,57 @@ impl StylesScreen {
                     )
                     .child(self.import.clone())
                     .children(bring)
-                    .child(
-                        kit::card(cx)
-                            .p_4()
+                    .child(kit::anchor_in(
+                        TourAnchor::Control(Control::StyleSections),
+                        v_flex()
                             .gap_4()
-                            .child(kit::field(
-                                tr(bardo, Text::LearnedStyleName),
-                                Some(guide::info(
-                                    bardo,
-                                    "style-name-info",
-                                    tr(bardo, Text::LearnedStyleNameHint),
-                                    guide::refs::STYLES_SECTIONS,
-                                )),
-                                Input::new(&self.name).into_any_element(),
-                                name_error,
-                            ))
-                            .child(kit::anchor_in(
-                                TourAnchor::Control(Control::StyleRenderLine),
-                                kit::field(
-                                    tr(bardo, Text::LearnedStyleRenderLine),
-                                    Some(guide::info(
-                                        bardo,
-                                        "style-render-line-info",
-                                        tr(bardo, Text::LearnedStyleRenderLineHint),
-                                        guide::refs::STYLES_RENDER_LINE,
+                            .child(
+                                kit::card(cx)
+                                    .p_4()
+                                    .gap_4()
+                                    .child(kit::field(
+                                        tr(bardo, Text::LearnedStyleName),
+                                        Some(guide::info(
+                                            bardo,
+                                            "style-name-info",
+                                            tr(bardo, Text::LearnedStyleNameHint),
+                                            guide::refs::STYLES_SECTIONS,
+                                        )),
+                                        Input::new(&self.name).into_any_element(),
+                                        name_error,
+                                    ))
+                                    .child(kit::anchor_in(
+                                        TourAnchor::Control(Control::StyleRenderLine),
+                                        kit::field(
+                                            tr(bardo, Text::LearnedStyleRenderLine),
+                                            Some(guide::info(
+                                                bardo,
+                                                "style-render-line-info",
+                                                tr(bardo, Text::LearnedStyleRenderLineHint),
+                                                guide::refs::STYLES_RENDER_LINE,
+                                            )),
+                                            Textarea::new(&self.render_line).into_any_element(),
+                                            line_error,
+                                        ),
+                                        scroll,
                                     )),
-                                    Textarea::new(&self.render_line).into_any_element(),
-                                    line_error,
-                                ),
-                                scroll,
-                            )),
-                    )
-                    .child(
-                        kit::card(cx).p_4().gap_4().child(kit::anchor_in(
-                            TourAnchor::Control(Control::StyleSections),
-                            v_flex()
-                                .gap_4()
-                                .child(kit::section_heading(tr(
-                                    bardo,
-                                    Text::LearnedStyleSectionsTitle,
-                                )))
-                                .children(sections)
-                                .children(uses),
-                            scroll,
-                        )),
-                    )
+                            )
+                            .child(
+                                kit::card(cx)
+                                    .p_4()
+                                    .gap_4()
+                                    .child(kit::section_heading(tr(
+                                        bardo,
+                                        Text::LearnedStyleSectionsTitle,
+                                    )))
+                                    .children(sections),
+                            ),
+                        scroll,
+                    ))
                     .children(delete)
                     .child(kit::anchor_in(
                         TourAnchor::Control(Control::StyleActions),
-                        actions,
+                        v_flex().gap_3().child(actions).children(uses),
                         scroll,
                     ))
                     .when(has_sharing, |form| {

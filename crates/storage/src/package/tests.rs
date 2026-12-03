@@ -1047,6 +1047,42 @@ fn style(db: &Database, owner: ProfileId, name: &str, project: Option<ProjectId>
 }
 
 #[test]
+fn a_linked_learned_style_travels_as_the_projects_own() {
+    let source = source();
+    let original = style(
+        &source.db,
+        source.owner,
+        "Garage's",
+        Some(source.other.project),
+    );
+    let copy = style(
+        &source.db,
+        source.owner,
+        "Atlas",
+        Some(source.seeded.project),
+    );
+    source
+        .db
+        .conn()
+        .execute(
+            "UPDATE learned_style SET linked_from = ?1, follows_name = 'Garage''s',
+                                      follows_project = 'Garage' WHERE id = ?2",
+            [original, copy],
+        )
+        .unwrap();
+    let (package, _) = source.export();
+    let records = records_of(&package, &source.folder("records.db"));
+    assert_eq!(
+        one(
+            &records,
+            "SELECT COUNT(*) FROM learned_style WHERE linked_from IS NULL
+                 AND follows_name IS NULL AND follows_project IS NULL"
+        ),
+        1
+    );
+}
+
+#[test]
 fn a_projects_learned_styles_travel_as_they_are_and_no_one_elses() {
     let source = source();
     let own = style(

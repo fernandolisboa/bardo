@@ -38,9 +38,44 @@ pub const NAME_FLOOR: [&str; 14] = [
     "blade runner",
 ];
 
-/// The words of `text`, in lower case: runs of letters and digits, so
-/// punctuation, line breaks and hyphens never hide or make a name.
+/// `c` as the name floor reads it: `None` for a character that takes no
+/// room (a zero-width space, a soft hyphen, a combining accent), so it
+/// cannot split a name; an accented or full-width Latin letter as its
+/// plain letter, so it cannot disguise one.
+fn plain(c: char) -> Option<char> {
+    Some(match c {
+        '\u{00AD}'
+        | '\u{034F}'
+        | '\u{061C}'
+        | '\u{180E}'
+        | '\u{200B}'..='\u{200F}'
+        | '\u{202A}'..='\u{202E}'
+        | '\u{2060}'..='\u{2064}'
+        | '\u{FEFF}'
+        | '\u{0300}'..='\u{036F}' => return None,
+        'à'..='å' | 'À'..='Å' | 'ā' | 'Ā' | 'ă' | 'Ă' | 'ą' | 'Ą' => 'a',
+        'ç' | 'Ç' | 'ć' | 'Ć' | 'č' | 'Č' => 'c',
+        'è'..='ë' | 'È'..='Ë' | 'ē' | 'Ē' | 'ė' | 'Ė' | 'ę' | 'Ę' | 'ě' | 'Ě' => 'e',
+        'ì'..='ï' | 'Ì'..='Ï' | 'ī' | 'Ī' | 'į' | 'Į' | 'ı' | 'İ' => 'i',
+        'ñ' | 'Ñ' | 'ń' | 'Ń' | 'ň' | 'Ň' => 'n',
+        'ò'..='ö' | 'Ò'..='Ö' | 'ø' | 'Ø' | 'ō' | 'Ō' | 'ő' | 'Ő' => 'o',
+        'ù'..='ü' | 'Ù'..='Ü' | 'ū' | 'Ū' | 'ů' | 'Ů' | 'ű' | 'Ű' => 'u',
+        'ý' | 'ÿ' | 'Ý' | 'Ÿ' => 'y',
+        'š' | 'Š' | 'ś' | 'Ś' => 's',
+        'ž' | 'Ž' | 'ź' | 'Ź' | 'ż' | 'Ż' => 'z',
+        // Full-width letters and digits sit at a fixed distance from ASCII.
+        '\u{FF10}'..='\u{FF19}' | '\u{FF21}'..='\u{FF3A}' | '\u{FF41}'..='\u{FF5A}' => {
+            char::from_u32(u32::from(c) - 0xFEE0).unwrap_or(c)
+        }
+        other => other,
+    })
+}
+
+/// The words of `text`, in lower case and plain letters: runs of letters
+/// and digits, so punctuation, line breaks, hyphens, accents and
+/// characters that take no room never hide or make a name.
 fn words(text: &str) -> Vec<String> {
+    let text: String = text.chars().filter_map(plain).collect();
     text.split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty())
         .map(str::to_lowercase)
@@ -260,14 +295,16 @@ fn too_long(text: &str, max_chars: usize) -> bool {
     text.chars().count() > max_chars
 }
 
-/// The catalog style whose opening words `line` begins with, in any case.
-/// An image's catalog style is read back from those words in its prompt,
-/// so a learned look's line never starts with them.
+/// The catalog style whose opening words `line` begins with, in any case,
+/// or whose whole mark (the words Bardo puts before a style's text in a
+/// prompt) it holds anywhere. An image's catalog style is read back from
+/// those words in its prompt, so a learned look's line never reads as one.
 fn catalog_opening(line: &str) -> Option<VisualStyle> {
     let line = words(line);
     VisualStyle::ALL.into_iter().find(|style| {
         let opening = words(style.opening());
-        line.len() >= opening.len() && line[..opening.len()] == opening[..]
+        let mark = words(&style.mark());
+        line.starts_with(&opening) || line.windows(mark.len()).any(|run| run == mark)
     })
 }
 
@@ -311,7 +348,8 @@ impl LearnedStyle {
 
 /// Where learned styles are kept.
 pub trait LearnedStyleRepository: Send + Sync {
-    /// Adds the style, or saves its text and owner.
+    /// Adds the style, or saves its text. Its owner changes only through
+    /// sharing (*Make global*).
     fn save_style(&self, style: &LearnedStyle) -> Result<(), RepositoryError>;
 
     fn style(&self, id: LearnedStyleId) -> Result<Option<LearnedStyle>, RepositoryError>;
@@ -480,6 +518,39 @@ mod tests {
             assert_eq!(floor_name_in(free), None, "{free}");
         }
         assert_eq!(floor_name_in("Lego bricks by Nintendo"), Some("lego"));
+    }
+
+    #[test]
+    fn accents_wide_letters_and_characters_that_take_no_room_hide_no_name() {
+        for held in [
+            "pix\u{200B}ar",
+            "pix\u{00AD}ar",
+            "Pixár",
+            "Pixa\u{0301}r",
+            "Ghíbli",
+            "ｐｉｘａｒ",
+            "van\u{FEFF} gogh",
+        ] {
+            assert!(floor_name_in(held).is_some(), "{held:?}");
+        }
+        // Accents fold in ordinary words too, and make no name.
+        assert_eq!(floor_name_in("ação e emoção, pôr do sol"), None);
+    }
+
+    #[test]
+    fn a_render_line_cannot_hold_a_catalog_styles_mark_anywhere() {
+        let mut marked = draft();
+        marked.render_line = format!(
+            "Loose brushwork on rough paper. {} and more.",
+            VisualStyle::Watercolor.line()
+        );
+        assert_eq!(
+            problems(marked),
+            [StyleFieldError {
+                field: StyleField::RenderLine,
+                problem: StyleProblem::CatalogOpening(VisualStyle::Watercolor)
+            }]
+        );
     }
 
     #[test]

@@ -1962,7 +1962,7 @@ mod tests {
         let db = Database::open_in_memory().unwrap();
         let conn = db.conn();
         let sql = mirror_triggers(&conn).unwrap();
-        for item in [&PERSONA, &PRODUCT, &CHARACTER] {
+        for item in ITEMS {
             for column in columns(&conn, item.table).unwrap() {
                 let kept = OWN.contains(&column.as_str()) || item.own.contains(&column.as_str());
                 let followed = sql.contains(&format!("{column} = NEW.{column}"));

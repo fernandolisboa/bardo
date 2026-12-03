@@ -151,7 +151,10 @@ impl Bardo {
             return Err(LearnedStyleError::Linked);
         }
         let text = LearnedStyleText::validate(draft).map_err(LearnedStyleError::Invalid)?;
-        self.style_name_free(style.owner_project, text.name(), Some(id))?;
+        // A name that stays is never asked about again.
+        if !style.text.same_name(text.name()) {
+            self.style_name_free(style.owner_project, text.name(), Some(id))?;
+        }
         if text == style.text {
             return Ok(style);
         }
