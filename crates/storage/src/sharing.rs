@@ -475,7 +475,7 @@ pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
         "DROP TABLE dossier_entry_source; DROP TABLE dossier_entry; DROP TABLE dossier;
-         DROP TABLE provider_file; DROP TABLE reference_video;
+         DROP TABLE style_pending; DROP TABLE provider_file; DROP TABLE reference_video;
          ALTER TABLE user_profile DROP COLUMN analysis_limit;
          DROP TABLE help_question;
          ALTER TABLE user_profile DROP COLUMN help_model;

@@ -29,10 +29,11 @@ use std::path::Path;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    LearnedStyleDraft, LearnedStyleText, LibraryItem, LibraryKind, Look, PictureOrigin,
-    PictureProvenance, ProductDraft, ProductImage, ProductImageKind, ProductKind, ProductLogo,
-    ProductOwnership, ProductPicture, ProjectId, Provider, ReferencePicture, ReferencePictureId,
-    StyleSection, TemplateBody, TemplateKind, WorldItemDraft, WorldKind,
+    LearnedStyleDraft, LearnedStyleText, LibraryItem, LibraryKind, Look, PendingText,
+    PictureOrigin, PictureProvenance, ProductDraft, ProductImage, ProductImageKind, ProductKind,
+    ProductLogo, ProductOwnership, ProductPicture, ProjectId, Provider, ReferencePicture,
+    ReferencePictureId, StyleField, StyleNames, StyleSection, SuggestedSettings, TemplateBody,
+    TemplateKind, WorldItemDraft, WorldKind,
 };
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
@@ -132,8 +133,9 @@ struct Envelope {
     style: Option<StyleV2>,
 }
 
-/// A learned style's text. Sections are named by their codes; one a file
-/// leaves out is empty.
+/// A learned style's text and its list of names. Sections are named by
+/// their codes; one a file leaves out is empty. The text arrives as
+/// pending text; the names, with where each is allowed, as they are.
 #[derive(Serialize, Deserialize)]
 struct StyleV2 {
     name: String,
@@ -141,6 +143,13 @@ struct StyleV2 {
     render_line: String,
     #[serde(default)]
     sections: StyleSectionsV2,
+    /// The style's names as it stores them (#385); none for a style
+    /// whose analyses met none, or a file written before the list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    names: Option<serde_json::Value>,
+    /// The settings its writing suggested, as it stores them (#385).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    suggested: Option<serde_json::Value>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -340,6 +349,8 @@ pub(crate) fn write(app: &Bardo, item: LibraryItem) -> Result<String, SharingErr
                         narration: section(StyleSection::Narration),
                         themes: section(StyleSection::Themes),
                     },
+                    names: serde_json::from_str(&found.names.to_json()).ok(),
+                    suggested: serde_json::from_str(&found.suggested.to_json()).ok(),
                 }),
                 ..envelope("style")
             }
@@ -450,14 +461,21 @@ pub(crate) fn open(
 }
 
 /// A style from a file is held to what a typed one is: a name of the name
-/// floor in any section, or a render line that begins as a catalog style
-/// does, makes the file invalid.
+/// floor in any section, a name of the file's own list where it is not
+/// allowed, or a render line that begins as a catalog style does, makes
+/// the file invalid. What passes arrives as pending text (#385): the new
+/// style has its name and its list, and no text until the user accepts
+/// some.
 fn open_style(
     app: &Bardo,
     style: StyleV2,
     into: Option<ProjectId>,
 ) -> Result<LibraryItem, SharingError> {
     let sections = style.sections;
+    let names = style
+        .names
+        .map(|names| StyleNames::from_json(&names.to_string()))
+        .unwrap_or_default();
     let mut draft = LearnedStyleDraft {
         name: style.name,
         render_line: style.render_line,
@@ -473,11 +491,12 @@ fn open_style(
     ] {
         *draft.section_mut(section) = text;
     }
-    let text = LearnedStyleText::validate(draft.clone()).map_err(|_| ItemFileError::Invalid)?;
+    let text =
+        LearnedStyleText::validate_with(draft, &names).map_err(|_| ItemFileError::Invalid)?;
     let taken = app
         .learned_styles(into)
         .map_err(|_| SharingError::NotFound)?;
-    draft.name = free_name(
+    let name = free_name(
         app,
         text.name(),
         LearnedStyleText::MAX_NAME_CHARS,
@@ -488,12 +507,56 @@ fn open_style(
         },
     );
     let created = app
-        .create_learned_style(into, draft)
+        .create_learned_style(
+            into,
+            LearnedStyleDraft {
+                name,
+                ..LearnedStyleDraft::default()
+            },
+        )
         .map_err(|error| match error {
             crate::LearnedStyleError::Repository(error) => SharingError::Repository(error),
             crate::LearnedStyleError::ProjectNotFound => SharingError::ProjectNotFound,
             _ => ItemFileError::Invalid.into(),
         })?;
+    let suggested = style
+        .suggested
+        .map(|suggested| SuggestedSettings::from_json(&suggested.to_string()))
+        .unwrap_or_default();
+    let arrived = (|| -> Result<(), bardo_domain::RepositoryError> {
+        if !names.is_empty() {
+            app.styles.save_style_names(created.id, &names)?;
+        }
+        if !suggested.is_empty() {
+            app.styles.save_suggested(created.id, &suggested)?;
+        }
+        let now = SystemTime::now();
+        for field in PendingText::fields() {
+            let held = match field {
+                StyleField::RenderLine => text.render_line(),
+                StyleField::Section(section) => text.section(section),
+                StyleField::Name => continue,
+            };
+            if !held.trim().is_empty() {
+                app.styles.set_pending_text(
+                    created.id,
+                    &PendingText {
+                        field,
+                        text: held.to_owned(),
+                        written_at: now,
+                    },
+                )?;
+            }
+        }
+        Ok(())
+    })();
+    // A style whose text could not arrive is not left behind empty.
+    if let Err(error) = arrived {
+        if let Err(cleanup) = app.styles.delete_style(created.id) {
+            tracing::warn!(%cleanup, "could not remove a style whose file did not open");
+        }
+        return Err(error.into());
+    }
     Ok(LibraryItem::Style(created.id))
 }
 

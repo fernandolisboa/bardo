@@ -11,9 +11,11 @@
 
 use std::time::SystemTime;
 
+use serde_json::{Value, json};
+
 use crate::{
-    ChannelId, ProfileId, ProjectId, RepositoryError, StyleInUse, VideoProjectId, VideoStyle,
-    VisualStyle,
+    ChannelId, PendingText, ProfileId, ProjectId, RepositoryError, StyleInUse, SuggestedSettings,
+    VideoProjectId, VideoStyle, VisualStyle,
 };
 
 uuid_id!(
@@ -153,19 +155,22 @@ pub enum StyleField {
 }
 
 /// What is wrong with a field.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum StyleProblem {
     /// The name is empty.
     Required,
     TooLong,
     /// The text holds this name of the name floor.
     HoldsName(&'static str),
+    /// The text holds this name of the style's own list (#385), as the
+    /// list writes it; not allowed in the field.
+    HoldsListedName(String),
     /// The render line begins as this catalog style's text does.
     CatalogOpening(VisualStyle),
 }
 
 /// One problem of a draft.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct StyleFieldError {
     pub field: StyleField,
     pub problem: StyleProblem,
@@ -209,8 +214,18 @@ impl LearnedStyleText {
     /// known by the line's exact text, which line breaks and doubled
     /// spaces must not change. Every problem is returned, one per field.
     pub fn validate(draft: LearnedStyleDraft) -> Result<Self, Vec<StyleFieldError>> {
+        Self::validate_with(draft, &StyleNames::default())
+    }
+
+    /// [`Self::validate`] for a style with its own list of names: a
+    /// field that holds one, unless allowed in that section, is refused
+    /// too.
+    pub fn validate_with(
+        draft: LearnedStyleDraft,
+        names: &StyleNames,
+    ) -> Result<Self, Vec<StyleFieldError>> {
         let text = Self::normalized(draft);
-        let problems = text.problems();
+        let problems = text.problems_with(names);
         if problems.is_empty() {
             Ok(text)
         } else {
@@ -237,6 +252,11 @@ impl LearnedStyleText {
 
     /// What a save refuses, the first problem of each field.
     pub fn problems(&self) -> Vec<StyleFieldError> {
+        self.problems_with(&StyleNames::default())
+    }
+
+    /// [`Self::problems`] with the style's own list of names.
+    pub fn problems_with(&self, names: &StyleNames) -> Vec<StyleFieldError> {
         let mut problems = Vec::new();
         let mut add = |field, problem| problems.push(StyleFieldError { field, problem });
         if self.name.is_empty() {
@@ -244,19 +264,13 @@ impl LearnedStyleText {
         } else if too_long(&self.name, Self::MAX_NAME_CHARS) {
             add(StyleField::Name, StyleProblem::TooLong);
         }
-        if too_long(&self.render_line, Self::MAX_RENDER_LINE_CHARS) {
-            add(StyleField::RenderLine, StyleProblem::TooLong);
-        } else if let Some(name) = floor_name_in(&self.render_line) {
-            add(StyleField::RenderLine, StyleProblem::HoldsName(name));
-        } else if let Some(style) = catalog_opening(&self.render_line) {
-            add(StyleField::RenderLine, StyleProblem::CatalogOpening(style));
+        if let Some(problem) = field_problem(StyleField::RenderLine, &self.render_line, names) {
+            add(StyleField::RenderLine, problem);
         }
         for section in StyleSection::ALL {
-            let text = self.section(section);
-            if too_long(text, Self::MAX_SECTION_CHARS) {
-                add(StyleField::Section(section), StyleProblem::TooLong);
-            } else if let Some(name) = floor_name_in(text) {
-                add(StyleField::Section(section), StyleProblem::HoldsName(name));
+            let field = StyleField::Section(section);
+            if let Some(problem) = field_problem(field, self.section(section), names) {
+                add(field, problem);
             }
         }
         problems
@@ -298,6 +312,188 @@ fn too_long(text: &str, max_chars: usize) -> bool {
     text.chars().count() > max_chars
 }
 
+/// What a save refuses in `text` as the render line or a section of a
+/// style whose list is `names`: too long, a name of the floor, a name of
+/// the list not allowed in that section, or (a render line) a catalog
+/// style's opening. The name is not checked here. Pending text is held
+/// to the same.
+pub fn field_problem(field: StyleField, text: &str, names: &StyleNames) -> Option<StyleProblem> {
+    let max = match field {
+        StyleField::Name => LearnedStyleText::MAX_NAME_CHARS,
+        StyleField::RenderLine => LearnedStyleText::MAX_RENDER_LINE_CHARS,
+        StyleField::Section(_) => LearnedStyleText::MAX_SECTION_CHARS,
+    };
+    if too_long(text, max) {
+        return Some(StyleProblem::TooLong);
+    }
+    if field == StyleField::Name {
+        return None;
+    }
+    if let Some(name) = floor_name_in(text) {
+        return Some(StyleProblem::HoldsName(name));
+    }
+    if let Some(name) = names.held_in(field, text) {
+        return Some(StyleProblem::HoldsListedName(name.to_owned()));
+    }
+    if field == StyleField::RenderLine
+        && let Some(style) = catalog_opening(text)
+    {
+        return Some(StyleProblem::CatalogOpening(style));
+    }
+    None
+}
+
+/// A style's list of the names its analyses met (#385): creators,
+/// channels, shows, studios, brands, franchises, characters, artists,
+/// titles of works and songs. Kept only to keep them out of the style's
+/// text, and kept when a reference video goes. The user can allow one in
+/// a section where it is an ordinary word or a subject the section needs;
+/// it stays refused in the others and in the render line. A name of the
+/// floor is refused whatever is allowed.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct StyleNames {
+    names: Vec<String>,
+    /// The names allowed in each section, in the order of
+    /// [`StyleSection::ALL`].
+    allowed: [Vec<String>; 6],
+}
+
+/// Why a name cannot be allowed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum NameNotAllowed {
+    /// It is not on the style's list.
+    #[error("not a name of the style's list")]
+    NotListed,
+    /// It is a name of the floor: never allowed.
+    #[error("a name of the name floor")]
+    Floor,
+}
+
+impl StyleNames {
+    /// The most names a style keeps: room for its reference videos'
+    /// analyses many times over, as a name stays listed when its video is
+    /// removed and another is added.
+    pub const MAX_NAMES: usize = 2_000;
+    /// The longest name kept, in characters.
+    pub const MAX_NAME_CHARS: usize = 80;
+
+    /// The names, in the order they were met.
+    pub fn names(&self) -> &[String] {
+        &self.names
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.names.is_empty()
+    }
+
+    /// The names allowed in `section`.
+    pub fn allowed(&self, section: StyleSection) -> &[String] {
+        &self.allowed[section.index()]
+    }
+
+    /// Adds the names it does not hold yet, as words compare them. A name
+    /// with no letter or digit holds no word and is left out. Returns
+    /// whether the list changed.
+    pub fn add<'a>(&mut self, names: impl IntoIterator<Item = &'a str>) -> bool {
+        let mut changed = false;
+        for name in names {
+            let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+            let name: String = name.chars().take(Self::MAX_NAME_CHARS).collect();
+            let name = name.trim();
+            if words(name).is_empty() || self.names.len() >= Self::MAX_NAMES {
+                continue;
+            }
+            if self.names.iter().all(|known| words(known) != words(name)) {
+                self.names.push(name.to_owned());
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    /// Allows `name` of the list in `section`.
+    pub fn allow(&mut self, section: StyleSection, name: &str) -> Result<(), NameNotAllowed> {
+        let listed = self
+            .names
+            .iter()
+            .find(|known| words(known) == words(name))
+            .ok_or(NameNotAllowed::NotListed)?
+            .clone();
+        if floor_name_in(&listed).is_some() {
+            return Err(NameNotAllowed::Floor);
+        }
+        let allowed = &mut self.allowed[section.index()];
+        if allowed.iter().all(|known| words(known) != words(&listed)) {
+            allowed.push(listed);
+        }
+        Ok(())
+    }
+
+    /// Refuses `name` in `section` again.
+    pub fn refuse(&mut self, section: StyleSection, name: &str) {
+        self.allowed[section.index()].retain(|known| words(known) != words(name));
+    }
+
+    /// The first name of the list that `text` holds as whole words and
+    /// that is not allowed in `field`: in the render line, none is.
+    pub fn held_in(&self, field: StyleField, text: &str) -> Option<&str> {
+        let text = words(text);
+        let allowed: &[String] = match field {
+            StyleField::Section(section) => self.allowed(section),
+            StyleField::RenderLine | StyleField::Name => &[],
+        };
+        self.names
+            .iter()
+            .filter(|name| allowed.iter().all(|known| words(known) != words(name)))
+            .find(|name| {
+                let name = words(name);
+                !name.is_empty() && text.windows(name.len()).any(|run| run == name.as_slice())
+            })
+            .map(String::as_str)
+    }
+
+    /// The list as it is stored; empty for no name.
+    pub fn to_json(&self) -> String {
+        if self.names.is_empty() {
+            return String::new();
+        }
+        let mut allowed = serde_json::Map::new();
+        for section in StyleSection::ALL {
+            let names = self.allowed(section);
+            if !names.is_empty() {
+                allowed.insert(section.code().to_owned(), json!(names));
+            }
+        }
+        json!({ "names": self.names, "allowed": allowed }).to_string()
+    }
+
+    /// What was stored, held to the list's limits again: a project
+    /// package may bring another computer's list. Nothing for an empty or
+    /// unreadable value; an allowed name off the list is dropped.
+    pub fn from_json(stored: &str) -> Self {
+        let Ok(stored) = serde_json::from_str::<Value>(stored) else {
+            return Self::default();
+        };
+        let strings = |value: &Value| -> Vec<String> {
+            value
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|name| name.as_str().map(str::to_owned))
+                .collect()
+        };
+        let mut names = Self::default();
+        let listed = strings(&stored["names"]);
+        names.add(listed.iter().map(String::as_str));
+        for section in StyleSection::ALL {
+            for name in strings(&stored["allowed"][section.code()]) {
+                let _ = names.allow(section, &name);
+            }
+        }
+        names
+    }
+}
+
 /// The catalog style whose opening words `line` begins with, in any case,
 /// or whose whole mark (the words Bardo puts before a style's text in a
 /// prompt) it holds anywhere. An image's catalog style is read back from
@@ -319,6 +515,12 @@ pub struct LearnedStyle {
     /// The project that owns it, or `None` for the global library.
     pub owner_project: Option<ProjectId>,
     pub text: LearnedStyleText,
+    /// The names its analyses met (#385), kept out of its text. Saved
+    /// apart from the text ([`LearnedStyleRepository::save_style_names`]).
+    pub names: StyleNames,
+    /// What its writing suggested (#385), shown as text until #390.
+    /// Saved apart from the text ([`LearnedStyleRepository::save_suggested`]).
+    pub suggested: SuggestedSettings,
     pub created_at: SystemTime,
     pub updated_at: SystemTime,
 }
@@ -335,6 +537,8 @@ impl LearnedStyle {
             owner,
             owner_project,
             text,
+            names: StyleNames::default(),
+            suggested: SuggestedSettings::default(),
             created_at: now,
             updated_at: now,
         }
@@ -352,8 +556,42 @@ impl LearnedStyle {
 /// Where learned styles are kept.
 pub trait LearnedStyleRepository: Send + Sync {
     /// Adds the style, or saves its text. Its owner changes only through
-    /// sharing (*Make global*).
+    /// sharing (*Make global*). Its names and suggested settings are
+    /// saved by their own calls, so a text saved from a form never puts
+    /// back an older list.
     fn save_style(&self, style: &LearnedStyle) -> Result<(), RepositoryError>;
+
+    /// Saves the style's list of names and where each is allowed.
+    fn save_style_names(
+        &self,
+        style: LearnedStyleId,
+        names: &StyleNames,
+    ) -> Result<(), RepositoryError>;
+
+    /// Saves what the style's last writing suggested.
+    fn save_suggested(
+        &self,
+        style: LearnedStyleId,
+        suggested: &SuggestedSettings,
+    ) -> Result<(), RepositoryError>;
+
+    /// The style's pending text, in the order of [`PendingText::fields`].
+    fn pending_text(&self, style: LearnedStyleId) -> Result<Vec<PendingText>, RepositoryError>;
+
+    /// Keeps `pending` as its field's pending text, in place of any
+    /// older one. The field's own text is untouched.
+    fn set_pending_text(
+        &self,
+        style: LearnedStyleId,
+        pending: &PendingText,
+    ) -> Result<(), RepositoryError>;
+
+    /// Forgets the field's pending text, if any.
+    fn discard_pending_text(
+        &self,
+        style: LearnedStyleId,
+        field: StyleField,
+    ) -> Result<(), RepositoryError>;
 
     fn style(&self, id: LearnedStyleId) -> Result<Option<LearnedStyle>, RepositoryError>;
 
@@ -651,6 +889,109 @@ mod tests {
                 problem: StyleProblem::HoldsName("hokusai")
             }]
         );
+    }
+
+    fn listed(names: &[&str]) -> StyleNames {
+        let mut list = StyleNames::default();
+        list.add(names.iter().copied());
+        list
+    }
+
+    #[test]
+    fn a_styles_list_keeps_each_name_once_as_words_compare_them() {
+        let mut list = listed(&[
+            "Night Owl Science",
+            "  night-owl   SCIENCE ",
+            "",
+            "--",
+            "Zed",
+        ]);
+        assert_eq!(list.names(), ["Night Owl Science", "Zed"]);
+        assert!(!list.add(["ZED"]));
+        assert!(list.add(["Ada Lab"]));
+        assert_eq!(list.names().len(), 3);
+        let long = "x".repeat(StyleNames::MAX_NAME_CHARS + 5);
+        list.add([long.as_str()]);
+        assert_eq!(list.names()[3].chars().count(), StyleNames::MAX_NAME_CHARS);
+    }
+
+    #[test]
+    fn a_listed_name_is_refused_in_every_field_until_allowed_in_one_section() {
+        let mut list = listed(&["Night Owl", "Orion"]);
+        let script = StyleField::Section(StyleSection::Script);
+        let themes = StyleField::Section(StyleSection::Themes);
+        let text = "Stories about orion and the night sky.";
+        assert_eq!(list.held_in(themes, text), Some("Orion"));
+        assert_eq!(
+            field_problem(themes, text, &list),
+            Some(StyleProblem::HoldsListedName("Orion".into()))
+        );
+        // Whole words only.
+        assert_eq!(list.held_in(themes, "orionids and night owls"), None);
+        assert_eq!(
+            list.held_in(themes, "a night-owl channel"),
+            Some("Night Owl")
+        );
+
+        list.allow(StyleSection::Themes, "ORION").unwrap();
+        assert_eq!(field_problem(themes, text, &list), None);
+        assert_eq!(list.held_in(script, text), Some("Orion"));
+        // The render line allows none.
+        assert_eq!(list.held_in(StyleField::RenderLine, text), Some("Orion"));
+        list.refuse(StyleSection::Themes, "orion");
+        assert_eq!(list.held_in(themes, text), Some("Orion"));
+    }
+
+    #[test]
+    fn only_a_name_of_the_list_and_never_one_of_the_floor_can_be_allowed() {
+        let mut list = listed(&["Disney", "Orion"]);
+        assert_eq!(
+            list.allow(StyleSection::Script, "Vega"),
+            Err(NameNotAllowed::NotListed)
+        );
+        assert_eq!(
+            list.allow(StyleSection::Script, "disney"),
+            Err(NameNotAllowed::Floor)
+        );
+        assert!(list.allowed(StyleSection::Script).is_empty());
+        // The floor refuses it first anyway.
+        assert_eq!(
+            field_problem(
+                StyleField::Section(StyleSection::Script),
+                "like Disney",
+                &list
+            ),
+            Some(StyleProblem::HoldsName("disney"))
+        );
+    }
+
+    #[test]
+    fn a_draft_with_a_listed_name_is_not_valid_for_that_style() {
+        let list = listed(&["Night Owl"]);
+        let mut named = draft();
+        *named.section_mut(StyleSection::Music) = "Synths as on Night Owl.".into();
+        assert!(LearnedStyleText::validate(named.clone()).is_ok());
+        assert_eq!(
+            LearnedStyleText::validate_with(named, &list).unwrap_err(),
+            [StyleFieldError {
+                field: StyleField::Section(StyleSection::Music),
+                problem: StyleProblem::HoldsListedName("Night Owl".into())
+            }]
+        );
+    }
+
+    #[test]
+    fn a_list_round_trips_and_drops_what_it_would_not_hold() {
+        let mut list = listed(&["Orion", "Night Owl"]);
+        list.allow(StyleSection::Themes, "Orion").unwrap();
+        assert_eq!(StyleNames::from_json(&list.to_json()), list);
+        assert_eq!(StyleNames::default().to_json(), "");
+        assert!(StyleNames::from_json("").is_empty());
+        let edited = r#"{"names":["Orion","Pixar"],"allowed":{"themes":["Orion","Vega"],"script":["Pixar"]}}"#;
+        let read = StyleNames::from_json(edited);
+        assert_eq!(read.names(), ["Orion", "Pixar"]);
+        assert_eq!(read.allowed(StyleSection::Themes), ["Orion"]);
+        assert!(read.allowed(StyleSection::Script).is_empty());
     }
 
     #[test]

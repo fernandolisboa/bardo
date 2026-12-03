@@ -1291,6 +1291,7 @@ fn styles(
         ],
     )?;
     reference_videos(db, &documentary, now)?;
+    written(db, &documentary, now)?;
     LearnedStyleRepository::set_channel_style(
         db,
         channel.id,
@@ -1312,6 +1313,54 @@ fn styles(
             "Quick and bright, no pauses.",
             "",
         ],
+    )?;
+    Ok(())
+}
+
+/// What the documentary style's learning wrote (#385): its names, pending
+/// text for the render line and two sections (one marked for a listed
+/// name), and its suggested settings, so the review shows every state.
+fn written(db: &Database, style: &LearnedStyle, now: SystemTime) -> anyhow::Result<()> {
+    let mut names = StyleNames::default();
+    names.add(["Voyager", "Deep Field Weekly"]);
+    names.allow(StyleSection::Themes, "Voyager").valid()?;
+    LearnedStyleRepository::save_style_names(db, style.id, &names)?;
+    for (field, text) in [
+        (
+            StyleField::RenderLine,
+            "Painterly digital illustration, soft volumetric light, deep navy and amber, \
+             fine grain, small bright subjects against wide dark fields",
+        ),
+        (
+            StyleField::Section(StyleSection::Music),
+            "Ambient pads with a sparse piano, about 70 beats a minute, falling away under \
+             the voice and rising for the last line.",
+        ),
+        (
+            StyleField::Section(StyleSection::Script),
+            "Opens like Deep Field Weekly: a question with a number in it, then three short \
+             parts, each ending on what is still unknown.",
+        ),
+    ] {
+        LearnedStyleRepository::set_pending_text(
+            db,
+            style.id,
+            &PendingText {
+                field,
+                text: text.into(),
+                written_at: now,
+            },
+        )?;
+    }
+    LearnedStyleRepository::save_suggested(
+        db,
+        style.id,
+        &SuggestedSettings {
+            format: Some(VideoFormat::Long),
+            transition: Some(TransitionKind::Crossfade),
+            motion: Some(MotionPattern::Varied),
+            ..SuggestedSettings::default()
+        },
     )?;
     Ok(())
 }

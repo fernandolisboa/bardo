@@ -96,6 +96,10 @@ The words Bardo uses, in plain terms.
 
 **Render line**: the part of a learned style a drawing model reads: one paragraph in English on medium, line, light, texture and palette ([The render line](styles.md#render-line)).
 
+**Pending text**: text Bardo wrote for a field of a learned style from its reference videos, or that arrived in an item file, waiting below the field for you to accept or discard it. It reaches no prompt ([Pending text](styles.md#pending)).
+
+**Names kept out**: a learned style's list of the names its reference videos met. Text that holds one is refused, except in a section where you allowed it ([Names stay out](styles.md#names)).
+
 **Scene**: a stretch of the narration with one image, and optionally a clip.
 
 **Clip**: a short video a video model makes from a scene's image. Optional.

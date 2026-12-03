@@ -27,6 +27,8 @@ A call that gave you nothing can still cost money, and it is counted. An answer 
 
 The analysis of a [reference video](styles.md#reference-videos) is paid to Gemini by its tokens, and a video costs about 100 tokens a second of excerpt. It is recorded under the style's project and no video; a global style's has no project. Bardo checks it against Gemini's budget before the learning starts, and the price it shows there is the most the call is ever recorded at.
 
+The **style writing** that follows is paid to Claude by its tokens: one call per learning, recorded the same way. Its price is shown with the analyses' before the run, and the run checks both budgets once.
+
 <a id="ask-bardo"></a>
 ## Ask Bardo
 

@@ -27,6 +27,8 @@ Uma chamada que não entregou nada ainda pode custar dinheiro, e ela é contada.
 
 A análise de um [vídeo de referência](styles.md#reference-videos) é paga ao Gemini por tokens, e um vídeo custa cerca de 100 tokens por segundo de trecho. Ela fica registrada no projeto do estilo e sem vídeo; a de um estilo global não tem projeto. O Bardo a confere com o orçamento do Gemini antes de o aprendizado começar, e o preço que ele mostra ali é o máximo em que a chamada chega a ser registrada.
 
+A **escrita de estilo** que vem depois é paga ao Claude por tokens: uma chamada por aprendizado, registrada do mesmo jeito. O preço dela aparece junto com o das análises antes da execução, e a execução confere os dois orçamentos uma vez só.
+
 <a id="ask-bardo"></a>
 ## Pergunte ao Bardo
 

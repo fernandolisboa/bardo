@@ -5919,6 +5919,7 @@ name_required = "Dê um nome ao estilo."
 too_long = "Este texto está longo demais."
 holds_name = "Tire “{name}”: um estilo descreve técnica e não cita estúdio, franquia, marca nem artista."
 catalog_opening = "Não comece com “{opening}”: são as palavras de abertura de um estilo do catálogo. Descreva o visual com as suas palavras."
+holds_listed_name = "Tire “{name}”: os vídeos de referência citaram esse nome, e um estilo não nomeia ninguém. Numa seção onde ele for uma palavra comum, você pode permiti-lo; na linha de renderização, nunca."
 
 [styles.reference]
 title = "Vídeos de referência"
@@ -5926,8 +5927,8 @@ hint = "Os vídeos com que este estilo é aprendido. O Bardo analisa um trecho d
 empty = "Nenhum vídeo de referência ainda. Adicione um arquivo de vídeo seu para ser analisado."
 linked = "Uma cópia vinculada não guarda vídeos de referência nem aprende mais nada. Desvincule para torná-la deste projeto."
 full = "Um estilo guarda no máximo 8 vídeos de referência. Remova um para adicionar outro."
-add = "Adicionar vídeo de referência"
-add_hint = "Um arquivo de vídeo neste computador que é seu ou que você pode usar desta forma. O Bardo faz uma cópia pequena do trecho, manda analisar e guarda só o que foi escrito sobre ele."
+add = "Adicionar vídeos de referência"
+add_hint = "Arquivos de vídeo neste computador que são seus ou que você pode usar desta forma. O Bardo faz uma cópia pequena de cada trecho, manda analisar e guarda só o que foi escrito sobre ele; depois escreve o estilo a partir de todas as análises, como texto para você revisar."
 choose_file = "Escolher arquivo de vídeo"
 no_file = "Nenhum arquivo escolhido"
 label = "Rótulo"
@@ -5937,7 +5938,7 @@ start_hint = "Minutos e segundos, como 1:30. O Bardo analisa a partir dali por n
 plan = "O Bardo vai analisar de {from} a {to} de um vídeo de {length}."
 confirm = "Este vídeo é meu, ou eu posso usá-lo desta forma."
 sent = "O trecho é enviado à API Gemini do Google para ser analisado. O Bardo pede a remoção assim que a análise termina, e o Google o remove em até 48 horas de qualquer forma."
-start_add = "Adicionar e analisar"
+start_add = "Adicionar e aprender"
 cancel_add = "Cancelar"
 numbered = "Vídeo de referência {n}"
 excerpt = "{file} · trecho de {from} a {to} de {length}"
@@ -5961,15 +5962,22 @@ analyse_waiting = "Analisar os que estão sem análise"
 save_label = "Salvar rótulo"
 remove = "Remover"
 remove_hint = "Remove o vídeo de referência com a análise e as medidas. O texto do estilo não muda."
-added = "Vídeo de referência adicionado. A análise roda em Tarefas."
-started = "A análise roda em Tarefas."
+added = "Adicionado. O Bardo analisa os vídeos e escreve o estilo em Tarefas; depois o texto espera acima pela sua revisão."
+started = "A análise e a escrita rodam em Tarefas."
 label_saved = "Rótulo salvo."
 removed = "Vídeo de referência removido."
 busy_note = "Um aprendizado deste estilo está rodando: dá para adicionar, remover ou rotular vídeos de referência quando ele terminar. Cancele em Tarefas."
 create_first = "Crie o estilo para adicionar os vídeos de referência."
-cost = "A análise custa no máximo {amount}."
-waiting_cost = "Analisá-los custa no máximo {amount}."
+cost = "A análise e a escrita do estilo custam no máximo {amount}."
+waiting_cost = "Analisá-los e escrever o estilo custa no máximo {amount}."
 moment = "{at} · {shows}"
+choose_files = "Escolher arquivos de vídeo"
+leave_out = "Deixar de fora"
+confirm_many = "Estes vídeos são meus, ou eu posso usá-los desta forma."
+run_cost = "Analisá-los e escrever o estilo custa no máximo {amount}."
+new_hint = "Aprenda este estilo com arquivos de vídeo: escolha um ou mais, dê um nome ao estilo acima e clique em Criar e aprender. Ou escreva-o à mão e clique em Criar estilo."
+create_and_learn = "Criar e aprender"
+learning_started = "Estilo criado. O Bardo analisa os vídeos e o escreve em Tarefas; depois o texto espera aqui pela sua revisão."
 
 [styles.reference.state]
 analysing = "Em análise"
@@ -5989,6 +5997,7 @@ start_invalid = "Digite o início em minutos e segundos, como 1:30."
 missing_key = "A análise usa a API Gemini do Google. Salve antes uma chave do Gemini em Configurações."
 nothing_to_analyse = "Todos os vídeos de referência deste estilo já foram analisados."
 not_saved = "Não foi possível salvar o vídeo de referência."
+missing_writing_key = "O Bardo escreve o estilo com o Claude. Salve uma chave do Claude em Configurações primeiro."
 
 [styles.section]
 visual = "Visual"
@@ -6069,15 +6078,15 @@ body = "Os estilos do projeto aberto, as cópias vinculadas dele e os globais, q
 
 [tour.styles.sections]
 title = "Nome, seções e linha de renderização"
-body = "Seis seções de texto sobre técnica: Visual, Ritmo, Roteiro, Música, Narração e Temas. Qualquer uma pode ficar vazia. A linha de renderização é um parágrafo em inglês que um modelo de desenho lê, separada das notas de enquadramento da seção Visual. O nome é seu e nunca entra em um prompt."
+body = "Seis seções de texto sobre técnica: Visual, Ritmo, Roteiro, Música, Narração e Temas. Qualquer uma pode ficar vazia. A linha de renderização é um parágrafo em inglês que um modelo de desenho lê, separada das notas de enquadramento da seção Visual. O nome é seu e nunca entra em um prompt. O texto que o Bardo escreveu espera abaixo do campo como texto pendente, para editar, aceitar ou descartar; até você aceitar, ele não entra em nenhum prompt."
 
 [tour.styles.actions]
 title = "Salvar, e os nomes ficam de fora"
-body = "Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, marcas e artistas; o texto que tiver um fica marcado e não é salvo. Antes de excluir, ele mostra onde o estilo é usado."
+body = "Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, marcas e artistas, e os nomes que os vídeos de referência citaram; o texto que tiver um fica marcado e não é salvo. Antes de excluir, ele mostra onde o estilo é usado."
 
 [tour.styles.reference]
 title = "Vídeos de referência"
-body = "Um estilo aprendido pode ser aprendido com vídeos. Adicione um arquivo de vídeo seu, diga onde o trecho começa e confirme que pode usá-lo desta forma: o Bardo manda analisar o trecho e guarda o que foi escrito sobre ele, nunca o vídeo. O preço mostrado antes de começar é o máximo que pode custar."
+body = "Um estilo aprendido pode ser aprendido com vídeos. Escolha um ou mais arquivos de vídeo seus, diga onde cada trecho começa e confirme que pode usá-los desta forma: o Bardo manda analisar os trechos, guarda o que foi escrito sobre eles, nunca os vídeos, e escreve o estilo a partir deles como texto pendente. O preço mostrado antes de começar é o máximo que pode custar."
 
 [tour.styles.sharing]
 title = "Compartilhar com outros projetos"
@@ -6086,6 +6095,36 @@ body = "Marque um estilo como Compartilhável e outros projetos podem importá-l
 [tour.styles.use]
 title = "Pôr um estilo em uso"
 body = "Um estilo só age onde você liga. Em Canais, Estilo padrão dá ao canal um estilo aprendido e as seções em uso; nas configurações de um vídeo, Estilo deste vídeo segue o canal, escolhe outro estilo ou outras seções, ou nenhum."
+
+[styles.pending]
+gone = "Este texto pendente não existe mais."
+note = "O Bardo escreveu partes deste estilo a partir dos vídeos de referência. Cada uma espera abaixo do seu campo: edite se quiser e depois aceite ou descarte. Até você aceitar, ela não entra em nenhum prompt."
+title = "Escrito pelo Bardo, esperando por você"
+written_at = "Escrito em {date}"
+accept = "Aceitar"
+discard = "Descartar"
+accepted = "Aceito: agora é o texto deste campo, e você ainda pode editá-lo."
+discarded = "Texto pendente descartado. O texto do campo não mudou."
+unsaved = "Salve ou desfaça antes as suas mudanças neste campo: aceitar substitui o texto dele."
+
+[styles.names]
+floor = "Este nome nunca pode ser permitido: ele está na lista de nomes do próprio Bardo."
+not_listed = "Este nome não está na lista do estilo."
+allow = "Permitir “{name}” nesta seção"
+title = "Nomes mantidos de fora"
+hint = "Os nomes que os vídeos de referência citaram: criadores, canais, programas, marcas, obras. Um texto que contenha um deles fica marcado e não pode ser aceito nem salvo. Quando um for uma palavra comum, permita-o naquela seção; ele continua recusado no resto."
+allowed_in = "“{name}” está permitido em {section}"
+refuse = "Recusar de novo"
+
+[styles.suggested]
+title = "Ajustes sugeridos"
+hint = "O que os vídeos de referência indicam entre os ajustes do próprio Bardo. Mostrado aqui como texto: nada é aplicado a um canal ou vídeo."
+format = "Formato"
+captions = "Estilo de legenda"
+highlight = "Palavra falada"
+transition = "Transição"
+motion = "Movimento nas imagens"
+strength = "Intensidade do movimento"
 
 [ask]
 row = "Pergunte ao Bardo"
