@@ -4,8 +4,8 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     CopyKind, CostPurpose, CostRepository, JobFailureKind, JobState, LearnedStyle,
-    LearnedStyleDraft, LibraryItem, Metered, ProjectColor, ProjectDraft, ProjectId, Provider,
-    ProviderFile, StagedSource, StyleSection,
+    LearnedStyleDraft, LibraryItem, Metered, Money, ProjectColor, ProjectDraft, ProjectId,
+    Provider, ProviderFile, StagedSource, StyleSection,
 };
 use bardo_media::ffmpeg::{AudioStream, MediaInfo, VideoStream};
 
@@ -416,7 +416,9 @@ fn the_estimate_shown_is_never_less_than_what_the_call_is_recorded_at() {
             "{case}"
         );
         if case == "everything" {
-            assert_eq!(record.cost.amount(), plan.estimate.total());
+            // The plan also holds the writing; the analysis is its share.
+            let analysis = app.estimate(&app.analysis_calls([secs(40)])).unwrap();
+            assert_eq!(record.cost.amount(), analysis.total());
         }
         // What the style shows for the ones still waiting is the same.
         if case == "lost" {
@@ -460,10 +462,12 @@ fn an_analysis_whose_answer_arrived_is_never_paid_for_again() {
     video.analysed = None;
     video.source = Some(path.clone());
     app.reference_videos.save_reference_video(&video).unwrap();
-    assert!(
-        app.learning_calls_left(&arriving::ended(&app, job))
-            .is_none()
-    );
+    // Stopped before it wrote, so the writing is all that is left to pay.
+    let left = app
+        .learning_calls_left(&arriving::ended(&app, job))
+        .unwrap();
+    let purposes: Vec<_> = left.iter().map(|call| call.purpose).collect();
+    assert_eq!(purposes, [CostPurpose::StyleWriting]);
     let again = arriving::retried(&app, job);
     assert_eq!(again.state(), JobState::Done, "{:?}", again.failure());
 
@@ -997,9 +1001,20 @@ fn reference_videos_travel_with_an_independent_copy_and_not_with_a_linked_one_or
         .keys()
         .map(String::as_str)
         .collect();
-    assert_eq!(keys, ["name", "render_line", "sections"]);
+    // The names its analysis met travel with the text.
+    assert_eq!(
+        keys,
+        ["name", "render_line", "sections", "names", "suggested"]
+    );
+    assert_eq!(json["style"]["names"]["names"][0], "Gem Office Supplies");
     let opened = style_of(app.open_item_text(&file, None, false).unwrap());
     assert!(videos(&app, opened).is_empty());
+    let opened = app.own_learned_style(opened).unwrap();
+    assert_eq!(opened.names.names(), ["Gem Office Supplies"]);
+    assert_eq!(
+        opened.suggested.format,
+        Some(bardo_domain::VideoFormat::Short)
+    );
 }
 
 #[test]
@@ -1038,9 +1053,11 @@ fn the_analysis_is_a_work_of_its_style_and_is_estimated_per_video() {
     let job = add(&app, style.id, &files.file(&h, "a.mp4", 60));
     let failed = wait_done(&app, job);
     assert_eq!(Work::of(&failed), Some(Work::Style(style.id.to_string())));
-    // One call is left to pay for, at the ceiling of its excerpt.
+    // The analysis is left to pay for, at the ceiling of its excerpt,
+    // and the writing after it.
     let left = app.learning_calls_left(&failed).unwrap();
-    assert_eq!(left.len(), 1);
+    assert_eq!(left.len(), 2);
+    assert_eq!(left[1].purpose, CostPurpose::StyleWriting);
     assert_eq!(left[0].purpose, CostPurpose::StyleAnalysis);
     assert_eq!(
         left[0].ceiling,
@@ -1082,4 +1099,369 @@ fn a_start_typed_anew_is_planned_from_the_length_read_once() {
         app.plan_excerpt(style.id, first.length, secs(900)),
         Err(LearningError::Video(ReferenceVideoError::StartsPastEnd))
     ));
+}
+
+/// The style's pending text by field code, as its screen lists it.
+fn pending(app: &Bardo, style: LearnedStyleId) -> Vec<(String, String)> {
+    app.style_pending_text(style)
+        .unwrap()
+        .into_iter()
+        .map(|review| {
+            (
+                bardo_domain::PendingText::field_code(review.pending.field)
+                    .unwrap()
+                    .to_owned(),
+                review.pending.text,
+            )
+        })
+        .collect()
+}
+
+/// The writings in Costs: the fake writer reports no tokens, so they are
+/// priced at nothing.
+fn writing_costs(h: &Harness, app: &Bardo) -> Vec<bardo_domain::CostRecord> {
+    h.db.recent_costs(app.profile().id, CostPurpose::StyleWriting, 10)
+        .unwrap()
+}
+
+/// The writing requests Claude was asked.
+fn writings(h: &Harness) -> Vec<bardo_domain::TextRequest> {
+    h.text
+        .requests()
+        .into_iter()
+        .filter(|request| request.instructions == writing::WRITING_INSTRUCTIONS)
+        .collect()
+}
+
+#[test]
+fn several_files_are_analysed_in_one_run_and_written_as_pending_text() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let space = project(&app, "Space");
+    let style = app
+        .create_learned_style(Some(space), style_draft("Quiet explainer"))
+        .unwrap();
+    let drafts = [
+        ReferenceVideoDraft {
+            label: "The one about clips".into(),
+            ..draft(&files.file(&h, "holiday-in-lisbon.mp4", 95))
+        },
+        draft(&files.file(&h, "b.mp4", 60)),
+    ];
+    let estimate = app
+        .learning_estimate(LearningTarget::Style(style.id), &[secs(95), secs(60)])
+        .unwrap();
+
+    let job = app
+        .add_reference_videos(style.id, &drafts, BudgetConsent::Ask)
+        .unwrap();
+    done(&app, job);
+
+    let states: Vec<_> = videos(&app, style.id)
+        .iter()
+        .map(|video| video.state)
+        .collect();
+    assert_eq!(states, [ReferenceVideoState::Analysed; 2]);
+    assert_eq!(h.analyst.requests().len(), 2);
+    // One writing, from both analyses, under fixed instructions: the
+    // labels and the files' names are never part of it.
+    let [request] = &writings(&h)[..] else {
+        panic!("one writing");
+    };
+    assert!(request.prompt.contains("<reference_video number=\"2\">"));
+    assert!(request.prompt.contains("How the paper clip got its shape."));
+    assert!(request.prompt.contains("- Gem Office Supplies\n"));
+    assert!(request.prompt.contains("American English"));
+    for kept_out in ["clips\"", "The one about", "lisbon", "b.mp4"] {
+        assert!(!request.prompt.contains(kept_out), "{kept_out}");
+    }
+    assert!(request.images.is_empty());
+
+    // Every field the answer wrote waits as pending text; the style's own
+    // text is untouched, so none of it reaches a prompt yet.
+    let usual = crate::testing::FakeTextGenerator::usual_writing();
+    let waiting = pending(&app, style.id);
+    let codes: Vec<&str> = waiting.iter().map(|(code, _)| code.as_str()).collect();
+    assert_eq!(
+        codes,
+        [
+            "render_line",
+            "visual",
+            "pacing",
+            "script",
+            "music",
+            "narration",
+            "themes"
+        ]
+    );
+    assert_eq!(waiting[0].1, usual["render_line"].as_str().unwrap());
+    assert_eq!(waiting[2].1, usual["pacing"].as_str().unwrap());
+    let kept = app.own_learned_style(style.id).unwrap();
+    assert_eq!(kept.text, style.text);
+    assert_eq!(kept.names.names(), ["Gem Office Supplies"]);
+    // The suggested settings are kept, to show as text.
+    assert_eq!(
+        kept.suggested.format,
+        Some(bardo_domain::VideoFormat::Short)
+    );
+
+    // Paid once each, under their own purposes, within what was shown.
+    assert_eq!(
+        h.db.recent_costs(app.profile().id, CostPurpose::StyleAnalysis, 10)
+            .unwrap()
+            .len(),
+        2
+    );
+    let [written] = &writing_costs(&h, &app)[..] else {
+        panic!("one writing in Costs");
+    };
+    let written = written.clone();
+    assert_eq!(written.provider, Provider::Claude);
+    assert_eq!(written.origin.project, Some(space));
+    assert_eq!(written.job, Some(job));
+    let spent: Money =
+        h.db.recent_costs(app.profile().id, CostPurpose::StyleAnalysis, 10)
+            .unwrap()
+            .iter()
+            .chain([&written])
+            .map(|record| record.cost.amount())
+            .sum();
+    assert!(spent <= estimate.total(), "{spent} > {}", estimate.total());
+}
+
+#[test]
+fn a_style_is_created_and_learned_from_files_in_one_step() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let drafts = [
+        draft(&files.file(&h, "a.mp4", 60)),
+        draft(&files.file(&h, "b.mp4", 60)),
+    ];
+    let (style, job) = app
+        .learn_new_style(
+            None,
+            LearnedStyleDraft {
+                name: "Calm science".into(),
+                ..LearnedStyleDraft::default()
+            },
+            &drafts,
+            BudgetConsent::Ask,
+        )
+        .unwrap();
+    done(&app, job);
+    assert_eq!(style.name(), "Calm science");
+    assert_eq!(videos(&app, style.id).len(), 2);
+    assert_eq!(pending(&app, style.id).len(), 7);
+
+    // A name taken, or a file not confirmed, saves nothing.
+    let taken = app.learn_new_style(
+        None,
+        LearnedStyleDraft {
+            name: "Calm science".into(),
+            ..LearnedStyleDraft::default()
+        },
+        &drafts,
+        BudgetConsent::Ask,
+    );
+    assert!(taken.is_err());
+    let unconfirmed = app.learn_new_style(
+        None,
+        LearnedStyleDraft {
+            name: "Other".into(),
+            ..LearnedStyleDraft::default()
+        },
+        &[ReferenceVideoDraft {
+            confirmed: false,
+            ..draft(&files.file(&h, "c.mp4", 60))
+        }],
+        BudgetConsent::Ask,
+    );
+    assert!(unconfirmed.is_err());
+    assert_eq!(app.learned_styles(None).unwrap().len(), 1);
+    // Nine files are more than a style holds.
+    let nine: Vec<_> = (0..9)
+        .map(|n| draft(&files.file(&h, &format!("{n}.mp4"), 30)))
+        .collect();
+    assert!(matches!(
+        app.add_reference_videos(style.id, &nine, BudgetConsent::Ask),
+        Err(LearningError::TooMany)
+    ));
+}
+
+#[test]
+fn a_written_answer_that_arrived_is_never_paid_for_again() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    let path = files.file(&h, "a.mp4", 60);
+
+    // Cancelled while the writing is out; its answer arrives whole.
+    let job = arriving::cancelled(&app, &h.text, || add(&app, style.id, &path));
+    arriving::lands(&app, &h.text, job);
+    // Paid for, so kept: in Costs once, and on the style as pending
+    // text although the job was stopped.
+    assert_eq!(writing_costs(&h, &app).len(), 1);
+    assert_eq!(pending(&app, style.id).len(), 7);
+    assert!(
+        app.learning_calls_left(&arriving::ended(&app, job))
+            .is_none()
+    );
+
+    // Run again, nothing is asked or put back: what the user discarded
+    // meanwhile stays discarded.
+    app.discard_pending_text(
+        style.id,
+        bardo_domain::StyleField::Section(StyleSection::Music),
+    )
+    .unwrap();
+    let again = arriving::retried(&app, job);
+    assert_eq!(again.state(), JobState::Done, "{:?}", again.failure());
+    assert_eq!(pending(&app, style.id).len(), 6);
+    assert_eq!(writings(&h).len(), 1, "written once");
+    assert_eq!(h.analyst.requests().len(), 1, "analysed once");
+    assert_eq!(writing_costs(&h, &app).len(), 1);
+    only_cost(&*h.db, app.profile().id, CostPurpose::StyleAnalysis);
+}
+
+#[test]
+fn a_writing_that_fails_keeps_the_analyses_and_is_tried_again_alone() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    let path = files.file(&h, "a.mp4", 60);
+
+    // An answer in no shape fails the job; the analysis is kept.
+    h.text
+        .writings
+        .lock()
+        .unwrap()
+        .push("Here is your style!".into());
+    let job = add(&app, style.id, &path);
+    let failed = wait_done(&app, job);
+    assert!(failed.failure().is_some());
+    assert_eq!(
+        videos(&app, style.id)[0].state,
+        ReferenceVideoState::Analysed
+    );
+    assert!(pending(&app, style.id).is_empty());
+    // What is left to pay is the writing alone.
+    let left = app.learning_calls_left(&failed).unwrap();
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].purpose, CostPurpose::StyleWriting);
+
+    let again = arriving::retried(&app, job);
+    assert_eq!(again.state(), JobState::Done, "{:?}", again.failure());
+    assert_eq!(h.analyst.requests().len(), 1, "never analysed again");
+    assert_eq!(writings(&h).len(), 2);
+    assert_eq!(pending(&app, style.id).len(), 7);
+}
+
+#[test]
+fn nothing_is_written_when_no_reference_video_was_analysed() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    *h.analyst.failure.lock().unwrap() = Some(ProviderFailure::new(
+        ProviderFailureKind::Declined,
+        "blocked (SAFETY)",
+    ));
+    let failed = wait_done(&app, add(&app, style.id, &files.file(&h, "a.mp4", 60)));
+    assert_eq!(failed.failure().unwrap().kind, JobFailureKind::Declined);
+    assert!(writings(&h).is_empty());
+    assert!(writing_costs(&h, &app).is_empty());
+}
+
+#[test]
+fn learning_needs_a_claude_key_for_the_writing() {
+    let h = Harness::new();
+    let mut app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    app.remove_provider_key(Provider::Claude).unwrap();
+    let error = app
+        .add_reference_video(
+            style.id,
+            &draft(&files.file(&h, "a.mp4", 60)),
+            BudgetConsent::Confirmed,
+        )
+        .unwrap_err();
+    assert!(matches!(error, LearningError::MissingWritingKey));
+    assert_eq!(error.message(), Text::StyleWritingMissingKey);
+    assert!(videos(&app, style.id).is_empty());
+    assert!(h.analyst.requests().is_empty());
+}
+
+#[test]
+fn the_estimate_before_the_run_holds_the_writing() {
+    let h = Harness::new();
+    let app = h.start();
+    let style = style(&app);
+    let analyses_only = app
+        .estimate(&app.analysis_calls(vec![secs(60)]))
+        .unwrap()
+        .total();
+    let estimate = app
+        .learning_estimate(LearningTarget::Style(style.id), &[secs(60)])
+        .unwrap();
+    assert!(estimate.total() > analyses_only);
+    let purposes: Vec<CostPurpose> = app
+        .learning_calls(Some(&style), &[secs(60)])
+        .unwrap()
+        .iter()
+        .map(|call| call.purpose)
+        .collect();
+    assert_eq!(
+        purposes,
+        [CostPurpose::StyleAnalysis, CostPurpose::StyleWriting]
+    );
+}
+
+#[test]
+fn a_run_writes_only_when_one_of_its_videos_is_analysed_and_again_when_more_are() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    done(&app, add(&app, style.id, &files.file(&h, "a.mp4", 60)));
+    assert_eq!(writings(&h).len(), 1);
+
+    // A later video whose analysis fails: nothing new to write from, so
+    // nothing is written or paid for.
+    let declined = || ProviderFailure::new(ProviderFailureKind::Declined, "blocked (SAFETY)");
+    *h.analyst.failure.lock().unwrap() = Some(declined());
+    wait_done(&app, add(&app, style.id, &files.file(&h, "b.mp4", 60)));
+    assert_eq!(writings(&h).len(), 1);
+    assert_eq!(writing_costs(&h, &app).len(), 1);
+
+    // Two at once, one fails: the style is written from what it holds.
+    *h.analyst.failure.lock().unwrap() = None;
+    *h.analyst.failure_once.lock().unwrap() = Some(declined());
+    let drafts = [
+        draft(&files.file(&h, "c.mp4", 60)),
+        draft(&files.file(&h, "d.mp4", 60)),
+    ];
+    let job = app
+        .add_reference_videos(style.id, &drafts, BudgetConsent::Ask)
+        .unwrap();
+    let ended = wait_done(&app, job);
+    assert!(ended.failure().is_some());
+    assert_eq!(writings(&h).len(), 2);
+    // Run again, the one left is analysed and the style written again
+    // from every analysis; the estimate asked for says so.
+    let left = app.learning_calls_left(&ended).unwrap();
+    let purposes: Vec<_> = left.iter().map(|call| call.purpose).collect();
+    assert_eq!(
+        purposes,
+        [CostPurpose::StyleAnalysis, CostPurpose::StyleWriting]
+    );
+    let again = arriving::retried(&app, job);
+    assert_eq!(again.state(), JobState::Done, "{:?}", again.failure());
+    let all = writings(&h);
+    assert_eq!(all.len(), 3);
+    assert!(all[2].prompt.contains("<reference_video number=\"3\">"));
 }

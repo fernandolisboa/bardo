@@ -431,6 +431,10 @@ fn first_guess(purpose: CostPurpose, provider: Provider) -> Metered {
         // A ten minute excerpt at about 100 tokens a second, and the
         // analysis as JSON out. The first real analysis replaces this.
         CostPurpose::StyleAnalysis => tokens(60_000, 4_000),
+        // The analyses of a style in, its six sections, render line and
+        // suggested settings as JSON out (#385). The first real writing
+        // replaces this.
+        CostPurpose::StyleWriting => tokens(8_000, 3_000),
         // The sheet's claims, the channel and the frameworks in, five
         // angles as JSON out.
         CostPurpose::AdAngles => tokens(2_000, 2_000),

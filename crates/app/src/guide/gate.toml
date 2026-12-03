@@ -311,7 +311,7 @@ own_words = true
 
 [[question]]
 language = "en-US"
-text = "type my own idea instead of the suggested ones"
+text = "type my own idea instead of the recommended ones"
 answer = "themes-ranking#own-idea"
 own_words = true
 

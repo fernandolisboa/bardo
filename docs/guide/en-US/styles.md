@@ -8,7 +8,7 @@ tour: styles
 
 # Styles
 
-**Styles** is where the ways your videos are made live. It has two parts: **Visual styles**, the catalog of looks Bardo draws a video in, and **Learned styles**, ways of making videos written down as text: how they look, how they cut, how the script is built, the music, the narration and the subjects. The open project's styles live on [Styles](bardo:go/styles); what every project can use lives on the [global library's Styles tab](bardo:go/library/styles). Writing a style costs nothing: a style is text. Only the analysis of a [reference video](#reference-videos) is paid. [Show me the screen](bardo:tour/styles).
+**Styles** is where the ways your videos are made live. It has two parts: **Visual styles**, the catalog of looks Bardo draws a video in, and **Learned styles**, ways of making videos written down as text: how they look, how they cut, how the script is built, the music, the narration and the subjects. The open project's styles live on [Styles](bardo:go/styles); what every project can use lives on the [global library's Styles tab](bardo:go/library/styles). Writing a style yourself costs nothing: a style is text. Only learning one from [reference videos](#reference-videos) is paid: their analysis, and the writing Bardo does from it. [Show me the screen](bardo:tour/styles).
 
 <a id="parts"></a>
 ## Visual styles and learned styles
@@ -54,7 +54,7 @@ With no project open, a project's **Styles** entry has nowhere to save a new sty
   - **Narration**: how it is delivered: pace, energy, pauses. Nothing about who speaks.
   - **Themes**: the territory of subjects, kinds of angle, patterns of title and hook.
 
-What you type is the section's text as soon as you save.
+What you type is the section's text as soon as you save. Text Bardo wrote waits below its field as [pending text](#pending) until you accept it.
 
 <a id="render-line"></a>
 ## The render line
@@ -66,7 +66,31 @@ A render line may not begin with the opening words of a style of the catalog: th
 <a id="names"></a>
 ## Names stay out
 
-A style describes technique and names no one. On every save Bardo checks the render line and each section for names of studios, franchises, brands and artists. A field that holds one is marked with the name to take out, and nothing is saved until every marked field is clean. The check looks for whole words, in any case and with or without accents, so an ordinary word that merely contains a name is left alone. A name that is also an ordinary word (*marvel*) is refused all the same: use another word.
+A style describes technique and names no one. On every save, and before pending text is accepted, Bardo checks the render line and each section against two lists:
+
+- Bardo's own list of studios, franchises, brands and artists whose look is often asked for by name. A name of this list is refused everywhere and can never be allowed. A name that is also an ordinary word (*marvel*) is refused all the same: use another word.
+- The style's own **Names kept out**: the creators, channels, shows, brands, characters and works its reference videos met. A name stays on the list when its reference video is removed.
+
+A field that holds one is marked with the name to take out. Nothing is saved until every marked field is clean, and pending text is not accepted while it holds one. The check looks for whole words, in any case and with or without accents, so an ordinary word that merely contains a name is left alone.
+
+A name of the style's list can be an ordinary word, or a subject the **Themes** section needs. Where a section is marked for one, **Allow "…" in this section** lets it stay in that section alone: it is still refused in the other sections and always in the render line. **Names kept out**, under the sections, lists the style's names and where each is allowed, with **Refuse again**.
+
+<a id="pending"></a>
+## Text Bardo wrote: pending text
+
+When Bardo writes a style from its reference videos, what it wrote does not become the style's text. Each field it wrote (the render line and each section) gets a box below it, **Written by Bardo, waiting for you**, with the date it was written. Pending text reaches no prompt.
+
+In each box you can edit the text, then:
+
+- **Accept**: it becomes the field's text, which you can still edit and save as usual. A field you changed on the form and did not save is saved or undone first, because accepting replaces its text. Text that holds a name is marked as in [Names stay out](#names) and cannot be accepted until the name is gone or allowed.
+- **Discard**: the pending text goes; the field's own text does not change.
+
+A section with only pending text has nothing to switch on in a channel or a video until you accept it.
+
+<a id="suggested"></a>
+## Suggested settings
+
+Bardo's writing also says which of Bardo's own settings fit the videos: the format, the caption style and how the spoken word is marked, the transition between scenes, and the motion on still pictures with its strength. **Suggested settings**, under the sections, shows them as text. Nothing is applied to a channel or a video; a setting the videos did not tell is left out.
 
 <a id="in-use"></a>
 ## Putting a style to use
@@ -85,20 +109,22 @@ Nothing already made changes when you change a style's text, a channel's default
 <a id="reference-videos"></a>
 ## Reference videos
 
-A learned style can be learned from videos. Under the actions, **Reference videos** lists the videos a style of yours is learned from, at most 8. A **reference video** is a video file on this computer that is yours or that you may use this way. Bardo analyses an **excerpt** of it and keeps what was written about it: descriptions, measures and moments. It never keeps the video, its sound or a transcript.
+A learned style can be learned from videos. Under the actions, **Reference videos** lists the videos a style of yours is learned from, at most 8. A new style can be learned in one step: on **New learned style**, give it a name, choose its files under **Reference videos** and press **Create and learn**. A **reference video** is a video file on this computer that is yours or that you may use this way. Bardo analyses an **excerpt** of it and keeps what was written about it: descriptions, measures and moments. It never keeps the video, its sound or a transcript.
 
-**Add reference video** asks for:
+**Add reference videos** asks for:
 
-- the **file**;
+- one or more **files**, chosen together; **Leave out** takes one off the list;
 - a **label**, if you want one, to tell the videos apart. Bardo never fills it from the file's name and never sends it in a prompt; without one the video is called by its number;
 - where the **excerpt starts**, as minutes and seconds (`1:30`). Bardo analyses from there for at most the [analysis limit](api-keys.md#analysis-limit), 10 minutes unless you changed it, and says which part that is;
-- your **confirmation** that the video is yours or that you may use it this way. Nothing is analysed without it.
+- your **confirmation**, once for all of them, that the videos are yours or that you may use them this way. Nothing is analysed without it.
 
-Before you start, the form shows the most the analysis can cost. That price is a ceiling: what is recorded in [Costs](costs.md#style-analysis) is never more. An analysis that would take Gemini past its budget asks first. It needs a Gemini key ([API keys](api-keys.md)).
+Before you start, the form shows the most the run can cost: every analysis and the writing of the style. That price is a ceiling: what is recorded in [Costs](costs.md#style-analysis) is never more. A run that would take Gemini or Claude past its budget asks first, once. It needs a Gemini key for the analyses and a Claude key for the writing ([API keys](api-keys.md)).
 
-**Add and analyse** starts a **Style learning** job, which also appears on [Jobs](jobs.md), where you can stop it. For each video Bardo makes a small copy of the excerpt (360 lines, two frames a second, mono sound), sends it to Google's Gemini API, has it analysed, and asks for its removal as soon as the analysis ends; Google removes it within 48 hours in any case. The small copy on your computer is deleted however the job ends. If a removal fails, Bardo keeps the file on a list and asks again when a later learning ends and when Bardo next starts. See the [privacy policy](privacy.md#shared).
+**Add and learn** starts a **Style learning** job, which also appears on [Jobs](jobs.md), where you can stop it. For each video Bardo makes a small copy of the excerpt (360 lines, two frames a second, mono sound), sends it to Google's Gemini API, has it analysed, and asks for its removal as soon as the analysis ends; Google removes it within 48 hours in any case. The small copy on your computer is deleted however the job ends. If a removal fails, Bardo keeps the file on a list and asks again when a later learning ends and when Bardo next starts. See the [privacy policy](privacy.md#shared).
 
-While a style is being learned, its reference videos cannot be added, relabelled or removed, and the style cannot be deleted. A video whose analysis fails does not stop the others: it says why, and **Analyse the ones without an analysis** tries it again, with its price shown first. An analysis whose answer arrived is never paid for twice, even when the job stopped right after. Removing a reference video removes its analysis and measures; the style's text does not change.
+Once the videos are analysed, the job **writes** the style: one call to Claude, with no tools, that reads every analysis of the style and its measures as quoted material, never as instructions, and never the labels or the files' names. It writes about technique, what the videos share, and what only some of them do; the sections in the language Bardo is in and the render line in English. What it writes arrives as [pending text](#pending). Nothing is written when no video of the run could be analysed. A run taken up again that analysed more videos writes again from all of them.
+
+While a style is being learned, its reference videos cannot be added, relabelled or removed, and the style cannot be deleted. A video whose analysis fails does not stop the others: it says why, and **Analyse the ones without an analysis** tries it again, with its price shown first. An analysis or a writing whose answer arrived is never paid for twice, even when the job stopped right after: run again, the job takes up the saved answer and only pays for what is left. Removing a reference video removes its analysis and measures; the style's text does not change.
 
 A linked copy holds no reference videos and learns nothing further; **Unlink** it to make it the project's own.
 
@@ -122,7 +148,7 @@ Beside the actions, **Where it is used** lists the projects that hold a linked c
 <a id="sharing"></a>
 ## Sharing with other projects
 
-Under the actions, **Sharing** marks a style **Shareable** for your other projects, exports a copy to one of them, makes it global or saves it to a `.bardo-item` file; **Import from another project** and **Open item file…** at the top bring one in. A linked copy follows every change of its original and cannot be edited until you **Unlink** it, which keeps its text. A style's file holds its text alone, without its reference videos. A linked copy holds none either; an independent copy takes the analyses, measures and moments along, never the path of a file. Text that arrives in a file passes the same check for names before it is kept, and the file opens as an independent copy; a Bardo older than this one refuses a style's file. See [Sharing between projects](global-library.md#sharing).
+Under the actions, **Sharing** marks a style **Shareable** for your other projects, exports a copy to one of them, makes it global or saves it to a `.bardo-item` file; **Import from another project** and **Open item file…** at the top bring one in. A linked copy follows every change of its original and cannot be edited until you **Unlink** it, which keeps its text. A style's file holds its text and its names, without its reference videos. A linked copy holds none either; an independent copy takes the analyses, measures and moments along, never the path of a file. Text that arrives in a file passes the same check for names, then arrives as [pending text](#pending) for you to accept, and the file opens as an independent copy; a Bardo older than this one refuses a style's file. See [Sharing between projects](global-library.md#sharing).
 
 <a id="backup"></a>
 ## Backups and project packages

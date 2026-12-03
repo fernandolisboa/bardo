@@ -599,6 +599,9 @@ pub enum CostPurpose {
     /// The analysis model reading a reference video of a learned style
     /// (#384), under the style's project and no video.
     StyleAnalysis,
+    /// Claude writing a learned style from its analyses (#385), under the
+    /// style's project and no video.
+    StyleWriting,
     /// Claude answering a question about using Bardo (Ask Bardo, #421),
     /// with the app's key and for no project, channel or video.
     Help,
@@ -652,7 +655,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 38] = [
+    pub const ALL: [CostPurpose; 39] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -690,6 +693,7 @@ impl CostPurpose {
         CostPurpose::SceneChat,
         CostPurpose::ClipEdit,
         CostPurpose::StyleAnalysis,
+        CostPurpose::StyleWriting,
         CostPurpose::Help,
     ];
 
@@ -733,6 +737,7 @@ impl CostPurpose {
             CostPurpose::SceneChat => "scene_chat",
             CostPurpose::ClipEdit => "clip_edit",
             CostPurpose::StyleAnalysis => "style_analysis",
+            CostPurpose::StyleWriting => "style_writing",
             CostPurpose::Help => "help",
         }
     }

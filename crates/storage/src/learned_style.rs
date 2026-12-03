@@ -4,8 +4,9 @@
 
 use bardo_domain::{
     ChannelId, LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleRepository,
-    LearnedStyleText, ProfileId, ProjectId, RepositoryError, StyleInUse, StyleSection,
-    StyleSwitches, StyleUsers, VideoProjectId, VideoStyle,
+    LearnedStyleText, PendingText, ProfileId, ProjectId, RepositoryError, StyleField, StyleInUse,
+    StyleNames, StyleSection, StyleSwitches, StyleUsers, SuggestedSettings, VideoProjectId,
+    VideoStyle,
 };
 use rusqlite::{OptionalExtension, Row, params};
 use uuid::Uuid;
@@ -13,7 +14,8 @@ use uuid::Uuid;
 use crate::{Database, boxed, from_unix_millis, to_unix_millis};
 
 const SELECT_STYLE: &str = "SELECT id, profile_id, owner_project_id, name, render_line, visual, \
-     pacing, script, music, narration, themes, created_at, updated_at FROM learned_style";
+     pacing, script, music, narration, themes, created_at, updated_at, names, suggested_settings \
+     FROM learned_style";
 
 /// A style's row as stored.
 struct StyleRow {
@@ -23,6 +25,8 @@ struct StyleRow {
     draft: LearnedStyleDraft,
     created_at: i64,
     updated_at: i64,
+    names: String,
+    suggested: String,
 }
 
 impl StyleRow {
@@ -46,6 +50,8 @@ impl StyleRow {
             },
             created_at: row.get(11)?,
             updated_at: row.get(12)?,
+            names: row.get(13)?,
+            suggested: row.get(14)?,
         })
     }
 
@@ -61,6 +67,8 @@ impl StyleRow {
                 .transpose()
                 .map_err(boxed)?,
             text: LearnedStyleText::restore(self.draft),
+            names: StyleNames::from_json(&self.names),
+            suggested: SuggestedSettings::from_json(&self.suggested),
             created_at: from_unix_millis(self.created_at),
             updated_at: from_unix_millis(self.updated_at),
         })
@@ -100,6 +108,108 @@ impl LearnedStyleRepository for Database {
                     to_unix_millis(style.created_at),
                     to_unix_millis(style.updated_at),
                 ],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn save_style_names(
+        &self,
+        style: LearnedStyleId,
+        names: &StyleNames,
+    ) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE learned_style SET names = ?2 WHERE id = ?1",
+                params![style.to_string(), names.to_json()],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn save_suggested(
+        &self,
+        style: LearnedStyleId,
+        suggested: &SuggestedSettings,
+    ) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE learned_style SET suggested_settings = ?2 WHERE id = ?1",
+                params![style.to_string(), suggested.to_json()],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn pending_text(&self, style: LearnedStyleId) -> Result<Vec<PendingText>, RepositoryError> {
+        let conn = self.conn();
+        let mut statement = conn
+            .prepare("SELECT field, text, written_at FROM style_pending WHERE style_id = ?1")
+            .map_err(boxed)?;
+        let rows = statement
+            .query_map([style.to_string()], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            })
+            .map_err(boxed)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(boxed)?;
+        let mut pending: Vec<PendingText> = rows
+            .into_iter()
+            // A field this Bardo does not know is left where it is.
+            .filter_map(|(field, text, at)| {
+                Some(PendingText {
+                    field: PendingText::field_of(&field)?,
+                    text,
+                    written_at: from_unix_millis(at),
+                })
+            })
+            .collect();
+        let order = PendingText::fields();
+        pending.sort_by_key(|pending| order.iter().position(|field| *field == pending.field));
+        Ok(pending)
+    }
+
+    fn set_pending_text(
+        &self,
+        style: LearnedStyleId,
+        pending: &PendingText,
+    ) -> Result<(), RepositoryError> {
+        let Some(field) = PendingText::field_code(pending.field) else {
+            return Ok(());
+        };
+        self.conn()
+            .execute(
+                "INSERT INTO style_pending (style_id, field, text, written_at)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT (style_id, field) DO UPDATE SET
+                     text = excluded.text, written_at = excluded.written_at",
+                params![
+                    style.to_string(),
+                    field,
+                    pending.text,
+                    to_unix_millis(pending.written_at)
+                ],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn discard_pending_text(
+        &self,
+        style: LearnedStyleId,
+        field: StyleField,
+    ) -> Result<(), RepositoryError> {
+        let Some(field) = PendingText::field_code(field) else {
+            return Ok(());
+        };
+        self.conn()
+            .execute(
+                "DELETE FROM style_pending WHERE style_id = ?1 AND field = ?2",
+                params![style.to_string(), field],
             )
             .map_err(boxed)?;
         Ok(())
@@ -684,5 +794,112 @@ mod tests {
                 VideoStyle::Own(of(original.id))
             );
         }
+    }
+
+    fn names(listed: &[&str]) -> StyleNames {
+        let mut names = StyleNames::default();
+        names.add(listed.iter().copied());
+        names
+    }
+
+    fn pending(field: StyleField, text: &str) -> PendingText {
+        PendingText {
+            field,
+            text: text.into(),
+            written_at: SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_100),
+        }
+    }
+
+    #[test]
+    fn names_suggestions_and_pending_text_are_kept_apart_from_the_text() {
+        let s = store();
+        let style = add(&s, Some(s.space), "Atlas");
+        let mut list = names(&["Orion", "Night Owl"]);
+        list.allow(StyleSection::Themes, "Orion").unwrap();
+        s.db.save_style_names(style.id, &list).unwrap();
+        let suggested = SuggestedSettings {
+            format: Some(bardo_domain::VideoFormat::Long),
+            ..SuggestedSettings::default()
+        };
+        s.db.save_suggested(style.id, &suggested).unwrap();
+        let themes = StyleField::Section(StyleSection::Themes);
+        s.db.set_pending_text(style.id, &pending(themes, "Small inventions, told slowly."))
+            .unwrap();
+        s.db.set_pending_text(
+            style.id,
+            &pending(StyleField::RenderLine, "Paper cut-outs."),
+        )
+        .unwrap();
+        // A newer pending text replaces the older one of its field.
+        s.db.set_pending_text(style.id, &pending(themes, "Everyday science."))
+            .unwrap();
+
+        let read = s.db.style(style.id).unwrap().unwrap();
+        assert_eq!((read.names, read.suggested), (list.clone(), suggested));
+        assert_eq!(read.text, style.text, "the text is untouched");
+        assert_eq!(
+            s.db.pending_text(style.id).unwrap(),
+            [
+                pending(StyleField::RenderLine, "Paper cut-outs."),
+                pending(themes, "Everyday science."),
+            ]
+        );
+
+        // Saving the text from a form never puts back an older list.
+        let mut edited = style.clone();
+        edited.text = text("Atlas", "Jump cuts.");
+        s.db.save_style(&edited).unwrap();
+        assert_eq!(s.db.style(style.id).unwrap().unwrap().names, list);
+
+        s.db.discard_pending_text(style.id, themes).unwrap();
+        s.db.discard_pending_text(style.id, StyleField::Name)
+            .unwrap();
+        assert_eq!(s.db.pending_text(style.id).unwrap().len(), 1);
+        s.db.delete_style(style.id).unwrap();
+        assert!(s.db.pending_text(style.id).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_linked_copy_follows_the_names_but_never_the_pending_text() {
+        let s = store();
+        let original = add(&s, Some(s.space), "Atlas");
+        s.db.save_style_names(original.id, &names(&["Orion"]))
+            .unwrap();
+        s.db.set_pending_text(
+            original.id,
+            &pending(StyleField::Section(StyleSection::Music), "Low drones."),
+        )
+        .unwrap();
+        s.db.set_shareable(item(&original), true).unwrap();
+        let now = SystemTime::now();
+        let linked = copy_id(
+            s.db.copy_item(item(&original), Some(s.sea), "Atlas", CopyKind::Linked, now)
+                .unwrap(),
+        );
+        let independent = copy_id(
+            s.db.copy_item(
+                item(&original),
+                Some(s.sea),
+                "Atlas 2",
+                CopyKind::Independent,
+                now,
+            )
+            .unwrap(),
+        );
+        for copy in [linked, independent] {
+            assert_eq!(s.db.style(copy).unwrap().unwrap().names, names(&["Orion"]));
+            assert!(s.db.pending_text(copy).unwrap().is_empty());
+        }
+        let longer = names(&["Orion", "Vega"]);
+        s.db.save_style_names(original.id, &longer).unwrap();
+        assert_eq!(s.db.style(linked).unwrap().unwrap().names, longer);
+        assert_eq!(
+            s.db.style(independent).unwrap().unwrap().names,
+            names(&["Orion"])
+        );
+
+        // A move keeps the pending text with its style.
+        s.db.make_global(item(&original), "Atlas", now).unwrap();
+        assert_eq!(s.db.pending_text(original.id).unwrap().len(), 1);
     }
 }

@@ -5883,6 +5883,7 @@ name_required = "Give the style a name."
 too_long = "This text is too long."
 holds_name = "Take out “{name}”: a style describes technique and names no studio, franchise, brand or artist."
 catalog_opening = "Do not begin with “{opening}”: those are the opening words of a catalog style. Describe the look in your own words."
+holds_listed_name = "Take out “{name}”: the reference videos met this name, and a style names no one. In a section where it is an ordinary word, you can allow it; never in the render line."
 
 [styles.reference]
 title = "Reference videos"
@@ -5890,8 +5891,8 @@ hint = "The videos this style is learned from. Bardo analyses an excerpt of each
 empty = "No reference videos yet. Add a video file of yours to have it analysed."
 linked = "A linked copy holds no reference videos and learns nothing further. Unlink it to make it this project's own."
 full = "A style holds at most 8 reference videos. Remove one to add another."
-add = "Add reference video"
-add_hint = "A video file on this computer that is yours or that you may use this way. Bardo copies the excerpt small, has it analysed and keeps only what was written about it."
+add = "Add reference videos"
+add_hint = "Video files on this computer that are yours or that you may use this way. Bardo copies each excerpt small, has it analysed and keeps only what was written about it, then writes the style from every analysis as text for you to review."
 choose_file = "Choose video file"
 no_file = "No file chosen"
 label = "Label"
@@ -5901,7 +5902,7 @@ start_hint = "Minutes and seconds, like 1:30. Bardo analyses from there for at m
 plan = "Bardo will analyse {from} to {to} of a video {length} long."
 confirm = "This video is mine, or I may use it this way."
 sent = "The excerpt is sent to Google's Gemini API to be analysed. Bardo asks for its removal as soon as the analysis ends, and Google removes it within 48 hours in any case."
-start_add = "Add and analyse"
+start_add = "Add and learn"
 cancel_add = "Cancel"
 numbered = "Reference video {n}"
 excerpt = "{file} · excerpt {from} to {to} of {length}"
@@ -5925,15 +5926,22 @@ analyse_waiting = "Analyse the ones without an analysis"
 save_label = "Save label"
 remove = "Remove"
 remove_hint = "Removes the reference video with its analysis and measures. The style's text does not change."
-added = "Reference video added. Its analysis runs in Jobs."
-started = "The analysis runs in Jobs."
+added = "Added. Bardo analyses the videos and writes the style in Jobs; the text then waits above for your review."
+started = "The analysis and the writing run in Jobs."
 label_saved = "Label saved."
 removed = "Reference video removed."
 busy_note = "A learning of this style is running: reference videos can be added, removed or relabelled when it ends. Cancel it in Jobs."
 create_first = "Create the style to add its reference videos."
-cost = "Its analysis costs at most {amount}."
-waiting_cost = "Analysing them costs at most {amount}."
+cost = "Its analysis and the writing of the style cost at most {amount}."
+waiting_cost = "Analysing them and writing the style cost at most {amount}."
 moment = "{at} · {shows}"
+choose_files = "Choose video files"
+leave_out = "Leave out"
+confirm_many = "These videos are mine, or I may use them this way."
+run_cost = "Analysing them and writing the style cost at most {amount}."
+new_hint = "Learn this style from video files: choose one or more, give the style a name above, then press Create and learn. Or write it by hand and press Create style."
+create_and_learn = "Create and learn"
+learning_started = "Style created. Bardo analyses its videos and writes it in Jobs; the text then waits here for your review."
 
 [styles.reference.state]
 analysing = "Being analysed"
@@ -5953,6 +5961,7 @@ start_invalid = "Type the start as minutes and seconds, like 1:30."
 missing_key = "The analysis uses Google's Gemini API. Save a Gemini key under Settings first."
 nothing_to_analyse = "Every reference video of this style is analysed."
 not_saved = "Could not save the reference video."
+missing_writing_key = "Bardo writes the style with Claude. Save a Claude key under Settings first."
 
 [styles.section]
 visual = "Visual"
@@ -6033,15 +6042,15 @@ body = "The open project's own styles, its linked copies and the global ones eve
 
 [tour.styles.sections]
 title = "Name, sections and render line"
-body = "Six sections of text about technique: Visual, Pacing, Script, Music, Narration and Themes. Any of them may stay empty. The render line is one paragraph in English that a drawing model reads, kept apart from the Visual section's framing notes. The name is yours and never goes into a prompt."
+body = "Six sections of text about technique: Visual, Pacing, Script, Music, Narration and Themes. Any of them may stay empty. The render line is one paragraph in English that a drawing model reads, kept apart from the Visual section's framing notes. The name is yours and never goes into a prompt. Text Bardo wrote waits below its field as pending text, to edit, accept or discard; until you accept it, it reaches no prompt."
 
 [tour.styles.actions]
 title = "Save, and names stay out"
-body = "Saving checks every field for names of studios, franchises, brands and artists; text that holds one is marked and not saved. Deleting shows where the style is used first."
+body = "Saving checks every field for names of studios, franchises, brands and artists, and for the names its reference videos met; text that holds one is marked and not saved. Deleting shows where the style is used first."
 
 [tour.styles.reference]
 title = "Reference videos"
-body = "A learned style can be learned from videos. Add a video file of yours, say where its excerpt starts and confirm you may use it this way: Bardo has the excerpt analysed and keeps what was written about it, never the video. The price shown before you start is the most it can cost."
+body = "A learned style can be learned from videos. Choose one or more video files of yours, say where each excerpt starts and confirm you may use them this way: Bardo has the excerpts analysed, keeps what was written about them, never the videos, and writes the style from them as pending text. The price shown before you start is the most it can cost."
 
 [tour.styles.sharing]
 title = "Share with other projects"
@@ -6050,6 +6059,36 @@ body = "Mark a style Shareable and other projects can import it, as a linked cop
 [tour.styles.use]
 title = "Put a style to use"
 body = "A style acts only where you switch it on. Under Channels, Default style gives a channel a learned style and the sections in use; in a video's settings, Style for this video follows the channel, picks another style or other sections, or none."
+
+[styles.pending]
+gone = "This pending text is no longer there."
+note = "Bardo wrote parts of this style from its reference videos. Each one waits below its field: edit it if you like, then accept or discard it. Until you accept it, it reaches no prompt."
+title = "Written by Bardo, waiting for you"
+written_at = "Written on {date}"
+accept = "Accept"
+discard = "Discard"
+accepted = "Accepted: it is now this field's text, and you can still edit it."
+discarded = "Pending text discarded. The field's own text did not change."
+unsaved = "Save or undo your changes to this field first: accepting replaces its text."
+
+[styles.names]
+floor = "This name can never be allowed: it is on Bardo's own list of names."
+not_listed = "This name is not on the style's list."
+allow = "Allow “{name}” in this section"
+title = "Names kept out"
+hint = "The names its reference videos met: creators, channels, shows, brands, works. Text that holds one is marked and cannot be accepted or saved. Where one is an ordinary word, allow it in that section; it stays refused everywhere else."
+allowed_in = "“{name}” is allowed in {section}"
+refuse = "Refuse again"
+
+[styles.suggested]
+title = "Suggested settings"
+hint = "What the reference videos point to among Bardo's own settings. Shown here as text: nothing is applied to a channel or a video."
+format = "Format"
+captions = "Caption style"
+highlight = "Spoken word"
+transition = "Transition"
+motion = "Motion on stills"
+strength = "Motion strength"
 
 [ask]
 row = "Ask Bardo"
