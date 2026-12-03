@@ -1,6 +1,6 @@
 # Interface styles spec
 
-- Status: Proposed. Defaults chosen on 2026-12-02; each slice may revisit its own details before it starts. One decision is still open: what happens to the Workspace and Studio layouts (see *Workspace and Studio*).
+- Status: Proposed. Defaults chosen on 2026-12-02, and the retirement of the Workspace and Studio layouts decided on 2026-12-03; each slice may revisit its own details before it starts.
 - Date: 2026-12-02
 - Parent issue: #393 (a sub-issue of the PRD, #4)
 - Builds on: interface themes (#59), screen parts (#60), layouts (#61), the title bar drawn by Bardo, the project switcher and project colors (ADR-0047), the compact video header (#366), guided tours and the Guide, the settings file (#162), chat placement (#371)
@@ -216,7 +216,7 @@ Profile settings:
 
 | Setting | Values | Default | Takes the place of | Slice |
 | --- | --- | --- | --- | --- |
-| Style | `bancada`, `palco`, `caderno` | `bancada` | The column `ui_layout`, renamed `ui_style` (if the layouts retire, `workspace` and `studio` read as `bancada`) | #395; `palco` #405; `caderno` #406 |
+| Style | `bancada`, `palco`, `caderno` | `bancada` | The column `ui_layout`, renamed `ui_style` (`workspace` and `studio` read as `bancada`) | #395; `palco` #405; `caderno` #406 |
 | Scenes view | `style`, `table`, `gallery`, `reading` | `style` | A profile on Studio starts on `table` | #395; `reading` #406 |
 | Theme preference | `system:<light>:<dark>`, `light:<light>:<dark>`, `dark:<light>:<dark>` | `system:paper:graphite` | `fixed:<theme>` reads as that theme's mode, the other slot at its default | #404 |
 | Accent | `auto`, `project`, a project color's code | `auto` | | #404 |
@@ -231,9 +231,7 @@ The settings file keeps its key `theme` and gains one key per setting above. An 
 
 ## Workspace and Studio
 
-**Proposed, not yet confirmed:** both layouts retire in the first slice. A profile on either moves to Bancada, which starts as Workspace's arrangement and keeps Studio's scenes table as the table view (a profile that was on Studio starts on it). Studio is not rebuilt: its top tabs no longer fit fourteen places (problem 8), and keeping it means one more arrangement to draw, test and document in every slice below.
-
-If Workspace is kept, it becomes a fourth style on the foundation and every slice carries four arrangements; if both are kept, five. The first slice (#395) does not start before this is settled; the spike (#394) does not depend on it.
+Both layouts retire in the first slice (decided on 2026-12-03). A profile on either moves to Bancada, which starts as Workspace's arrangement and keeps Studio's scenes table as the table view (a profile that was on Studio starts on it). Studio is not rebuilt: its top tabs no longer fit fourteen places (problem 8). Kept as styles, each layout would have been one more arrangement to draw, test and document in every slice below.
 
 ### What changes for someone used to today
 
@@ -296,7 +294,7 @@ Where things go:
 One at a time: all touch the kit, the parts and the texts.
 
 0. **#394 Spike: stock controls at each style's sizes.** A button, an input and a select at Bancada's and Palco's heights and text roles; px or rem for the spacing scale; tabular figures in the five families.
-1. **#395 Interface styles take the layouts' place.** `UiStyle` with Bancada, which starts as Workspace's arrangement; Studio retires and its scenes table stays as the table view, beside the gallery; stored layouts and the settings file migrate. Waits on the open decision.
+1. **#395 Interface styles take the layouts' place.** `UiStyle` with Bancada, which starts as Workspace's arrangement; Studio retires and its scenes table stays as the table view, beside the gallery; stored layouts and the settings file migrate.
 2. **#396 Design tokens: the type roles, heights and paddings by density, the four levels, read by the kit.** The pure function; the ratchet; Geist and Geist Mono embedded; base themes become colors only, with levels that differ.
 3. **#397 Kit families: button ranks, chip and fact, the segmented control, focus apart from selection, and one primary action per screen.** Actions and facts as data.
 4. **#398 Bancada's shell: the compact navigation with counters, and the title bar with the jobs line.**
