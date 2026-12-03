@@ -138,6 +138,9 @@ pub enum Control {
     ScriptEstimate,
     /// Script: an ad's claims check, and the button that checks again.
     ScriptClaims,
+    /// Script: a video's dossier check, and the button that checks again
+    /// (#438).
+    ScriptDossierCheck,
     /// Script: the current script's details and prompt.
     ScriptDetails,
     /// Script: the music prompt.
@@ -877,15 +880,16 @@ pub const BRIEF: Tour = {
 };
 
 /// Script: writing or generating it and saving edits, a new version to
-/// review, what a generation costs, an ad's claims check, where the
-/// script came from, the music, and versions in other languages.
+/// review, what a generation costs, an ad's claims check, a video's
+/// dossier check, where the script came from, the music, and versions in
+/// other languages.
 pub const SCRIPT: Tour = {
     const AT: Stage = Stage::Script;
     const PAGE: &str = "script";
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Script,
-        version: 4,
+        version: 5,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "write", control(Control::ScriptBody))
@@ -902,6 +906,11 @@ pub const SCRIPT: Tour = {
             at_stage(AT, "claims", control(Control::ScriptClaims))
                 .missing(WhenMissing::Skip)
                 .learn(PAGE, "claims"),
+            // Only a video whose dossier was started is checked against
+            // it (#438).
+            at_stage(AT, "dossier-check", control(Control::ScriptDossierCheck))
+                .missing(WhenMissing::Skip)
+                .learn(PAGE, "dossier-check"),
             at_stage(AT, "details", control(Control::ScriptDetails))
                 .missing(WhenMissing::Skip)
                 .learn(PAGE, "details"),

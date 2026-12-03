@@ -1,0 +1,288 @@
+//! The dossier check of a video's script (#438), on the Script stage:
+//! the sentences that state what no confirmed entry backs, or a myth as
+//! fact, and the button that checks the script again after an edit.
+
+use bardo_app::bardo_domain::{DossierFlag, JobKind};
+use bardo_app::{Bardo, BudgetConsent, DossierCheckView, ScriptError, Text};
+use gpui_kit::component::button::Button;
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
+
+use super::{ProjectsScreen, muted};
+use crate::guide;
+use crate::kit::{self, Tone};
+use crate::shell::tr;
+use crate::spend::{budget_question, estimate_note};
+
+/// Where a check stands: out of date, or how much it flags.
+fn check_status(bardo: &Bardo, check: &DossierCheckView, cx: &App) -> Div {
+    if check.outdated {
+        return kit::status(Tone::Warning, tr(bardo, Text::ScriptDossierOutdated), cx);
+    }
+    if check.statements == 0 {
+        // Nothing stated is nothing to back: neither good nor bad news.
+        return kit::status(
+            Tone::Neutral,
+            tr(bardo, Text::ScriptDossierNothingStated),
+            cx,
+        );
+    }
+    match check.flags.len() {
+        0 => kit::status(Tone::Success, tr(bardo, Text::ScriptDossierClean), cx),
+        1 => kit::status(Tone::Warning, tr(bardo, Text::ScriptDossierOpenOne), cx),
+        n => kit::status(
+            Tone::Warning,
+            SharedString::from(bardo.text_with(Text::ScriptDossierOpen, &[("n", &n.to_string())])),
+            cx,
+        ),
+    }
+}
+
+/// The line that says a check is being made.
+fn check_running(bardo: &Bardo) -> Div {
+    h_flex()
+        .gap_2()
+        .items_center()
+        .child(Spinner::new().small())
+        .child(div().text_sm().child(tr(bardo, Text::ScriptDossierRunning)))
+}
+
+/// What a check flags: each sentence, what the flag says about it and
+/// what it states. `outdated_hint` says what to do about a check that is
+/// out of date.
+fn check_findings(bardo: &Bardo, check: &DossierCheckView, outdated_hint: Text, cx: &App) -> Div {
+    let theme = cx.theme();
+    let flags = check.flags.iter().map(|flagged| {
+        let says = (!flagged.says.trim().is_empty()).then(|| {
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .child(SharedString::from(flagged.says.clone()))
+        });
+        let flag = match flagged.flag {
+            DossierFlag::Unbacked => Text::ScriptDossierUnbacked,
+            DossierFlag::MythAsFact => Text::ScriptDossierMythAsFact,
+        };
+        kit::well(cx)
+            .py_2()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .child(match &flagged.sentence {
+                Some(sentence) => {
+                    kit::notice(Tone::Warning, SharedString::from(sentence.clone()), cx)
+                }
+                None => kit::notice(Tone::Warning, tr(bardo, Text::ScriptDossierNoSentence), cx),
+            })
+            .child(div().text_xs().font_medium().child(tr(bardo, flag)))
+            .children(says)
+    });
+    v_flex()
+        .gap_2()
+        .when(check.outdated, |findings| {
+            findings.child(kit::notice(Tone::Warning, tr(bardo, outdated_hint), cx).text_xs())
+        })
+        .when(!check.flags.is_empty(), |findings| {
+            findings
+                .child(
+                    div()
+                        .text_sm()
+                        .font_medium()
+                        .child(tr(bardo, Text::ScriptDossierFlagsTitle)),
+                )
+                .children(flags)
+        })
+        .child(
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .child(SharedString::from(format!(
+                    "{} · {}",
+                    bardo.text_with(
+                        Text::ScriptDossierCheckedAt,
+                        &[("when", &bardo.time_ago(check.checked_at))],
+                    ),
+                    check.model
+                ))),
+        )
+}
+
+impl ProjectsScreen {
+    /// Starts a dossier check of the current script as it is saved.
+    fn check_dossier(
+        &mut self,
+        consent: BudgetConsent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.dossier_check_ask = None;
+        let Some(id) = self.project else {
+            return;
+        };
+        self.error = match self.bardo.read(cx).check_script_dossier(id, consent) {
+            Ok(_) => None,
+            Err(ScriptError::OverBudget(estimate)) => {
+                self.dossier_check_ask = Some(estimate);
+                None
+            }
+            Err(error) => Some(error.message()),
+        };
+        self.notice = None;
+        self.load(window, cx);
+        cx.notify();
+    }
+
+    /// The current script's dossier check; nothing for an ad, a video
+    /// with no dossier, and before its script is written.
+    pub(super) fn render_dossier_check(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let view = self.view.as_ref()?;
+        let dossier = view.dossier_check.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        let check = dossier.current.as_ref();
+        let title = h_flex()
+            .gap_2()
+            .items_center()
+            .flex_wrap()
+            .child(
+                div()
+                    .font_medium()
+                    .child(tr(bardo, Text::ScriptDossierTitle)),
+            )
+            .children(check.map(|check| check_status(bardo, check, cx)))
+            .child(guide::info(
+                bardo,
+                "dossier-check-info",
+                tr(bardo, Text::ScriptDossierInfo),
+                guide::refs::SCRIPT_DOSSIER_CHECK,
+            ));
+        let findings = match check {
+            Some(check) => {
+                check_findings(bardo, check, Text::ScriptDossierOutdatedHint, cx).into_any_element()
+            }
+            None if dossier.entries == 0 => muted(cx, tr(bardo, Text::ScriptDossierNoEntries)),
+            None => muted(cx, tr(bardo, Text::ScriptDossierNotChecked)),
+        };
+        // A check on request, or the check that follows the script this
+        // job just wrote.
+        let checking = self.running()
+            && (self.job_wrote(false)
+                || view
+                    .job
+                    .as_ref()
+                    .is_some_and(|job| job.kind() == JobKind::DossierCheck));
+        let running = checking.then(|| check_running(bardo));
+        // The check reads the script as saved, so edits come first.
+        let unsaved = self
+            .loaded
+            .as_deref()
+            .is_some_and(|saved| self.editor.read(cx).value().trim() != saved.trim());
+        let again = dossier
+            .estimate
+            .as_ref()
+            .filter(|_| !self.running())
+            .map(|estimate| {
+                let button = Button::new("check-dossier")
+                    .small()
+                    .outline()
+                    .disabled(unsaved)
+                    .label(tr(
+                        bardo,
+                        if check.is_some() {
+                            Text::CheckScriptDossierAgain
+                        } else {
+                            Text::CheckScriptDossier
+                        },
+                    ))
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.check_dossier(BudgetConsent::Ask, window, cx)
+                    }));
+                let note = if unsaved {
+                    Some(
+                        kit::notice(Tone::Info, tr(bardo, Text::ScriptDossierSaveFirst), cx)
+                            .text_xs()
+                            .into_any_element(),
+                    )
+                } else {
+                    estimate_note(bardo, estimate, Text::EstimateCost, cx)
+                        .map(IntoElement::into_any_element)
+                };
+                v_flex()
+                    .gap_1()
+                    .child(h_flex().child(button))
+                    .children(note)
+            });
+        let ask = self.dossier_check_ask.as_ref().map(|estimate| {
+            budget_question(
+                "dossier-check-budget",
+                bardo,
+                estimate,
+                cx,
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.check_dossier(BudgetConsent::Confirmed, window, cx)
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.dossier_check_ask = None;
+                    cx.notify();
+                }),
+            )
+        });
+        Some(
+            kit::card(cx)
+                .p_3()
+                .gap_2()
+                .child(title)
+                .child(findings)
+                .children(running)
+                .children(again)
+                .children(ask)
+                .into_any_element(),
+        )
+    }
+
+    /// The dossier check of the new script waiting for review, inside its
+    /// card; nothing for a video whose dossier has nothing confirmed.
+    pub(super) fn render_pending_dossier_check(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let dossier = self.view.as_ref()?.dossier_check.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        let Some(check) = dossier.pending.as_ref() else {
+            if dossier.entries == 0 {
+                return None;
+            }
+            if !self.running() {
+                return Some(muted(cx, tr(bardo, Text::ScriptDossierPendingMissing)));
+            }
+            // The job that wrote the script is still checking it.
+            return self
+                .job_wrote(true)
+                .then(|| check_running(bardo).into_any_element());
+        };
+        Some(
+            v_flex()
+                .gap_2()
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .items_center()
+                        .flex_wrap()
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_medium()
+                                .child(tr(bardo, Text::ScriptDossierTitle)),
+                        )
+                        .child(check_status(bardo, check, cx)),
+                )
+                .child(check_findings(
+                    bardo,
+                    check,
+                    Text::ScriptDossierPendingOutdatedHint,
+                    cx,
+                ))
+                .into_any_element(),
+        )
+    }
+}

@@ -23,10 +23,10 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersView, Control, Destination, ExportSummary, ExportView,
-    MusicPromptView, MusicTrackPlayer, MusicTracksView, NarrationClaims, NarrationError,
-    NarrationPlayer, NarrationView, PicturesConsent, ProductionView, Recording, Removable,
-    RenderReview, RenderSummary, ScenesView, ScriptError, ScriptView, SpendEstimate, Stage,
-    StageState, StageStatus, Text, ThumbnailView, TourAnchor, UploadChoices, UploadReview,
+    MusicPromptView, MusicTrackPlayer, MusicTracksView, NarrationClaims, NarrationDossier,
+    NarrationError, NarrationPlayer, NarrationView, PicturesConsent, ProductionView, Recording,
+    Removable, RenderReview, RenderSummary, ScenesView, ScriptError, ScriptView, SpendEstimate,
+    Stage, StageState, StageStatus, Text, ThumbnailView, TourAnchor, UploadChoices, UploadReview,
     opening_stage, project_stages,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -61,6 +61,7 @@ mod ad_review;
 mod brief;
 mod capture;
 mod claims;
+mod dossier_check;
 mod end_card;
 mod export;
 mod loose;
@@ -225,6 +226,8 @@ pub struct ProjectsScreen {
     script_ask: Option<SpendEstimate>,
     /// A claims check that waits for the user's word on its cost.
     claims_ask: Option<SpendEstimate>,
+    /// The budget question of a dossier check asked for by hand (#438).
+    dossier_check_ask: Option<SpendEstimate>,
     /// Versions in other languages, at the Script stage.
     versions: Option<bardo_app::VersionsView>,
     versions_error: Option<Text>,
@@ -713,6 +716,7 @@ impl ProjectsScreen {
             scenes_ask: None,
             script_ask: None,
             claims_ask: None,
+            dossier_check_ask: None,
             versions: None,
             versions_error: None,
             version_ask: None,
@@ -1032,6 +1036,7 @@ impl ProjectsScreen {
         self.scenes_ask = None;
         self.script_ask = None;
         self.claims_ask = None;
+        self.dossier_check_ask = None;
         self.ad_acknowledged.clear();
         self.posts_check_ask = None;
         self.placements.reset();
@@ -1127,6 +1132,7 @@ impl ProjectsScreen {
                 // A question about a cost belongs to the stage it was asked on.
                 self.script_ask = None;
                 self.claims_ask = None;
+                self.dossier_check_ask = None;
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.stage = stage;
@@ -2996,6 +3002,9 @@ impl ProjectsScreen {
         let claims = self
             .render_claims(cx)
             .map(|claims| tagged(TourAnchor::Control(Control::ScriptClaims), claims));
+        let dossier_check = self
+            .render_dossier_check(cx)
+            .map(|check| tagged(TourAnchor::Control(Control::ScriptDossierCheck), check));
         let version_of = self.render_version_of(cx);
         let versions = self.render_versions(cx);
         let bardo = self.bardo.read(cx);
@@ -3178,6 +3187,7 @@ impl ProjectsScreen {
             .chain(pending)
             .chain(Some(body))
             .chain(claims)
+            .chain(dossier_check)
             .chain(provenance)
             .chain(music)
             .chain(versions)
@@ -3196,10 +3206,10 @@ impl ProjectsScreen {
                     .child(Spinner::new().small())
                     .child(div().text_sm().child(tr(
                         bardo,
-                        if job.kind() == JobKind::ClaimsCheck {
-                            Text::ScriptClaimsRunning
-                        } else {
-                            Text::ScriptRunning
+                        match job.kind() {
+                            JobKind::ClaimsCheck => Text::ScriptClaimsRunning,
+                            JobKind::DossierCheck => Text::ScriptDossierRunning,
+                            _ => Text::ScriptRunning,
                         },
                     )))
                     .into_any_element(),
@@ -3215,9 +3225,18 @@ impl ProjectsScreen {
                                 bardo,
                                 if job.kind() == JobKind::ClaimsCheck {
                                     Text::ScriptClaimsStopped
+                                } else if job.kind() == JobKind::DossierCheck {
+                                    Text::ScriptDossierStopped
                                 } else if self.job_wrote(false) || self.job_wrote(true) {
-                                    // The script is saved; only its check failed.
-                                    Text::ScriptWrittenCheckStopped
+                                    // The script is saved; only its check
+                                    // failed: an ad's claims check, or
+                                    // another video's dossier check.
+                                    if self.view.as_ref().is_some_and(|view| view.claims.is_some())
+                                    {
+                                        Text::ScriptWrittenCheckStopped
+                                    } else {
+                                        Text::ScriptWrittenDossierStopped
+                                    }
                                 } else {
                                     Text::ScriptStopped
                                 },
@@ -3280,6 +3299,7 @@ impl ProjectsScreen {
             )
             // What the new script states is read before choosing.
             .children(self.render_pending_claims(cx))
+            .children(self.render_pending_dossier_check(cx))
             .child(
                 h_flex()
                     .gap_2()
@@ -3613,6 +3633,29 @@ impl ProjectsScreen {
                                         NarrationClaims::NotChecked => {
                                             (Tone::Info, tr(bardo, Text::NarrationClaimsNotChecked))
                                         }
+                                    };
+                                    kit::notice(tone, text, cx).text_xs()
+                                }))
+                                // A video's script may state what its
+                                // dossier does not back as told (#438):
+                                // said here too, it locks nothing.
+                                .children(view.dossier.map(|dossier| {
+                                    let (tone, text) = match dossier {
+                                        NarrationDossier::Open(1) => (
+                                            Tone::Warning,
+                                            tr(bardo, Text::NarrationDossierOpenOne),
+                                        ),
+                                        NarrationDossier::Open(n) => (
+                                            Tone::Warning,
+                                            SharedString::from(bardo.text_with(
+                                                Text::NarrationDossierOpen,
+                                                &[("n", &n.to_string())],
+                                            )),
+                                        ),
+                                        NarrationDossier::NotChecked => (
+                                            Tone::Info,
+                                            tr(bardo, Text::NarrationDossierNotChecked),
+                                        ),
                                     };
                                     kit::notice(tone, text, cx).text_xs()
                                 }))

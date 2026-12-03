@@ -162,6 +162,15 @@ A text call with no tools reads the script and the confirmed entries and answers
 
 It locks nothing: the Script stage shows the flags beside the sentences, and the Narration stage says how many are open. Cost purpose *Dossier check*.
 
+Settled in the fourth slice (#438):
+
+- A check needs a confirmed entry. A video with no dossier shows no check; one whose dossier confirms nothing shows the card on the Script stage with *confirm or add entries first* and no button, adds nothing to the script job's estimate, and says nothing on the Narration stage. An ad has no dossier and keeps its claims check.
+- The call reads the confirmed entries in the dossier's order, each as one numbered line with its mark (`[fact]`, `[myth]`, `[fiction]`), kind, name, *when* and text, and the script as numbered sentences; never waiting or rejected entries, nor any entry's sources. The script job reads the entries as they were when it was queued, as its prompt does; a check by hand, as they are when it is asked for.
+- A check keeps those numbered lines. It is out of date once the script it read changes or the lines would read otherwise: an entry confirmed, edited, re-marked, rejected, deleted or added confirmed. A waiting entry changes nothing.
+- The answer names, per statement, a sentence, what it states (at most 300 characters), its framing and an entry's number (0 for none). A number the dossier does not confirm backs nothing; a framing the answer does not name reads as *as true*, so a myth is never let off by a slip; a sentence the script does not have keeps the flag without its sentence. A statement a fact or a fiction entry backs is never flagged, whatever its framing (a confirmed fiction entry means the video uses *Fiction*); a statement nothing backs is *unbacked* whatever its framing, a story's included.
+- A check by hand is a job of its own (*Dossier check* in Jobs), on the script's work like the claims check: it waits for a script job and the other way round. The check after a written script runs in the script job; if it fails, the script stays and running the job again pays for the check only. A version in another language is checked by hand; its adaptation job checks nothing.
+- The narration's line: *the dossier check flags n statements*, or *not checked as it reads now*; it holds nothing back. The privacy policy says what a check sends (version 7).
+
 **Dramatized videos**: every post carries a notice in the video's language, *Contains dramatized scenes and invented details*, as part of the attribution block (see *Originality and disclosure*).
 
 ## The media pool

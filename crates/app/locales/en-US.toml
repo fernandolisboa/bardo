@@ -398,6 +398,7 @@ scene_chat = "Scene chat reply"
 style_learning = "Style learning"
 help_question = "Ask Bardo answer"
 dossier_research = "Dossier research or story bible"
+dossier_check = "Dossier check"
 
 [job.state]
 queued = "Queued"
@@ -4995,6 +4996,36 @@ written_stopped = "The script was written, but its claims check stopped:"
 pending_outdated_hint = "The brief changed after this check. Accept the script and check again to see where it stands now."
 nothing_stated = "States nothing about the product"
 
+[script.dossier]
+running = "Checking the script against the dossier…"
+stopped = "The dossier check stopped:"
+title = "Dossier check"
+info = "Claude lists what the script states about the world and ties each statement to a confirmed entry of the dossier, saying whether the sentence tells it as true, as a claim or legend, or as story. A statement no confirmed entry backs, and a myth told as fact, are listed here. It locks nothing: you decide whether the sentence stays, changes or goes. The check reads the script as saved."
+not_checked = "This script was not checked against the dossier yet."
+no_entries = "The dossier has no confirmed entry to check the script against. Confirm or add entries on the Dossier stage first."
+clean = "Everything it states is backed"
+open = "{n} statements to look at"
+open_one = "1 statement to look at"
+outdated = "Out of date"
+outdated_hint = "The script or the dossier's confirmed entries changed after this check. Check again to see where the script stands now."
+flags_title = "What the dossier does not back as told"
+unbacked = "No confirmed entry backs this."
+myth_as_fact = "A myth told as fact: tell it as a legend or a claim."
+no_sentence = "The check did not say which sentence states it."
+check = "Check against the dossier"
+check_again = "Check again"
+checked_at = "Checked {when}"
+pending_missing = "This new script was not checked against the dossier. Accept it and check it, or generate again."
+save_first = "Save your edits first: the check reads the saved script."
+written_stopped = "The script was written, but its dossier check stopped:"
+pending_outdated_hint = "The dossier's confirmed entries changed after this check. Accept the script and check again to see where it stands now."
+nothing_stated = "States nothing about the world"
+
+[narration.dossier]
+open = "The dossier check flags {n} statements of the script. They are listed on the Script stage; nothing is held back."
+open_one = "The dossier check flags 1 statement of the script. It is listed on the Script stage; nothing is held back."
+not_checked = "The script was not checked against the dossier as it reads now. Check it on the Script stage first if you want to know."
+
 [narration.claims]
 unbacked = "The script states {n} things that no claim of the brief backs. They are listed in the claims check on the Script stage."
 unbacked_one = "The script states 1 thing that no claim of the brief backs. It is listed in the claims check on the Script stage."
@@ -5003,6 +5034,10 @@ not_checked = "The script was not checked against the brief's claims as it reads
 [tour.script.claims]
 title = "The claims check"
 body = "For an ad, Claude lists what the script states about the product. A statement that no claim of the brief backs is marked here, and you decide what to do with the sentence. After an edit, save it and check again."
+
+[tour.script.dossier-check]
+title = "The dossier check"
+body = "When the video has a dossier, Claude ties what the script states to its confirmed entries. A statement none backs, and a myth told as fact, are marked here, and you decide what to do with the sentence. After an edit, save it and check again."
 
 [scenes.kind]
 label = "Scene kind"

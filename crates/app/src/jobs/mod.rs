@@ -145,7 +145,8 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::ThemeRanking, themes);
     let scripts = Arc::new(scripts);
     handlers.insert(JobKind::ScriptGeneration, Arc::clone(&scripts) as _);
-    handlers.insert(JobKind::ClaimsCheck, scripts);
+    handlers.insert(JobKind::ClaimsCheck, Arc::clone(&scripts) as _);
+    handlers.insert(JobKind::DossierCheck, scripts);
     handlers.insert(JobKind::Localization, Arc::new(localizations));
     handlers.insert(JobKind::Narration, Arc::new(narrations));
     handlers.insert(JobKind::NarrationImport, Arc::new(imports));

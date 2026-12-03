@@ -558,6 +558,42 @@ fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Res
     );
     dossier.mark_question_done("Why did the probe go silent three days before orbit?");
     db.save_dossier(&dossier)?;
+    // The script checked against the confirmed entries (#438): one
+    // statement backed, one no entry backs, so the Script stage shows the
+    // dossier check with a flag.
+    if let Some(script) = db.script(project.id)? {
+        let entries = dossier.check_entries();
+        let sentences = script.text().sentences().len();
+        db.save_dossier_check(&DossierCheck {
+            project: project.id,
+            of: CheckedScript::Current,
+            text: script.text().as_str().to_owned(),
+            entries: checked_entries_text(&entries),
+            statements: vec![
+                DossierStatement {
+                    sentence: Some(0),
+                    says: "The probe was launched to study a far planet".into(),
+                    framed: StatementFrame::AsTrue,
+                    backed_by: None,
+                },
+                DossierStatement {
+                    sentence: Some(sentences.saturating_sub(1)),
+                    says: "The antennas heard the probe again decades later".into(),
+                    framed: StatementFrame::AsTrue,
+                    backed_by: None,
+                },
+                DossierStatement {
+                    sentence: Some(2.min(sentences.saturating_sub(1))),
+                    says: "The signal grew faint".into(),
+                    framed: StatementFrame::AsTrue,
+                    backed_by: entries.first().map(|entry| (entry.id, entry.mark)),
+                },
+            ],
+            checked_at: at,
+            model: "claude-fixture".into(),
+            job: None,
+        })?;
+    }
     Ok(())
 }
 

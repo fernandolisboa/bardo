@@ -247,6 +247,10 @@ impl Bardo {
             if project.is_ad() {
                 calls.push(crate::claims_check::check_call_ahead());
             }
+            // So is a script whose dossier has a confirmed entry (#438).
+            if let Some(dossier) = self.dossier_check_brief(project)? {
+                calls.push(dossier.call_ahead());
+            }
         }
         let length = match (&narration, &script) {
             (Some(narration), _) => narration.duration,

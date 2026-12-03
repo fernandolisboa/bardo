@@ -247,14 +247,16 @@ pub use decision::{
     Question, Questions, ScoreAnswer, UnknownDecisionEngine, YesNoAnswer,
 };
 pub use dossier::{
-    BIBLE_ENTRIES_MAX, BibleEntry, ConfirmedAll, Dossier, DossierEntry, DossierEntryId,
-    DossierError, DossierQuestion, DossierRepository, DossierUse, ENTRY_ADDRESS_MAX,
+    BIBLE_ENTRIES_MAX, BibleEntry, CheckedEntry, ConfirmedAll, Dossier, DossierCheck,
+    DossierCheckAnswerError, DossierEntry, DossierEntryId, DossierError, DossierFlag,
+    DossierQuestion, DossierRepository, DossierStatement, DossierUse, ENTRY_ADDRESS_MAX,
     ENTRY_NAME_MAX, ENTRY_TEXT_MAX, ENTRY_WHEN_MAX, EntryDraft, EntryFieldError, EntryFields,
     EntryKind, EntryOrigin, EntrySource, EntryState, FOCUS_INSTRUCTION_MAX, Focus,
     MAX_DOSSIER_ENTRIES, MAX_DOSSIER_QUESTIONS, MAX_MEDIA_TERMS, MEDIA_TERM_MAX,
     MEDIA_TERM_SHOWS_MAX, Mark, Marks, MediaTerm, PLANNED_QUESTIONS, PLANNED_TERMS, QUESTION_MAX,
-    REAL_PEOPLE_RULE, RealPeople, ResearchDepth, TakenIn, UnknownDossierCode, WrittenEntry,
-    entry_key, is_web_address, next_focus, take_out_web_addresses,
+    REAL_PEOPLE_RULE, RealPeople, ResearchDepth, StatementFrame, TakenIn, UnknownDossierCode,
+    WrittenEntry, checked_entries_text, dossier_check_schema, dossier_statements, entry_key,
+    is_web_address, next_focus, take_out_web_addresses,
 };
 pub use due::{DUE_GRACE, DueStep, PREPARE_AHEAD, UNPUBLISHED_LIFETIME, due_step, prepare_at};
 pub use edit::{Edge, Edit, EditError, HISTORY_DEPTH, History, Item, ItemRef, Shift, Track};

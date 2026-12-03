@@ -470,12 +470,13 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// The video summary's profile column (#366) goes too, and so does the
 /// chat placement's (#371), and so do the saved help questions and the
 /// help model (#421), and the dossier's tables and research depths
-/// (#435, #436, #437).
+/// (#435, #436, #437) and its checks (#438).
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE dossier_entry DROP COLUMN world_item_id;
+        "DROP TABLE dossier_check_statement; DROP TABLE dossier_check;
+         ALTER TABLE dossier_entry DROP COLUMN world_item_id;
          DROP TABLE dossier_media_term; DROP TABLE dossier_question;
          ALTER TABLE channel DROP COLUMN research_depth;
          ALTER TABLE user_profile DROP COLUMN research_depth;

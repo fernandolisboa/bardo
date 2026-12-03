@@ -167,6 +167,7 @@ pub mod refs {
     pub const SCRIPT_WRITE: GuideRef = at("script", "write");
     pub const SCRIPT_REVIEW: GuideRef = at("script", "review");
     pub const SCRIPT_CLAIMS: GuideRef = at("script", "claims");
+    pub const SCRIPT_DOSSIER_CHECK: GuideRef = at("script", "dossier-check");
     pub const SCRIPT_MUSIC: GuideRef = at("script", "music");
     pub const SCRIPT_MUSIC_TRACK: GuideRef = at("script", "generated-music");
     pub const SCRIPT_VERSIONS: GuideRef = at("script", "versions");
@@ -342,6 +343,7 @@ pub mod refs {
         SCRIPT_WRITE,
         SCRIPT_REVIEW,
         SCRIPT_CLAIMS,
+        SCRIPT_DOSSIER_CHECK,
         SCRIPT_MUSIC,
         SCRIPT_MUSIC_TRACK,
         SCRIPT_VERSIONS,

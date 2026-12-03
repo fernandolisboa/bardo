@@ -37,7 +37,7 @@ Até você decidir, a etapa Roteiro mostra **Nova versão para revisar**.
 <a id="cost"></a>
 ## Quanto custa
 
-Antes de gerar, a estimativa sob os botões diz quanto a chamada vai custar pelas tarifas do provedor. Num anúncio, ela inclui a checagem de afirmações que vem depois do roteiro. Se a chamada passaria de um dos seus orçamentos, o Bardo pergunta antes de começar. Quanto o projeto já gastou fica sob o nome dele ([Projetos e etapas](projects.md#cost)).
+Antes de gerar, a estimativa sob os botões diz quanto a chamada vai custar pelas tarifas do provedor. Num anúncio, ela inclui a checagem de afirmações que vem depois do roteiro; num vídeo cujo [dossiê](dossier.md) tem uma entrada confirmada, a checagem do dossiê que vem depois dele. Se a chamada passaria de um dos seus orçamentos, o Bardo pergunta antes de começar. Quanto o projeto já gastou fica sob o nome dele ([Projetos e etapas](projects.md#cost)).
 
 <a id="claims"></a>
 ## A checagem de afirmações
@@ -56,6 +56,24 @@ Um roteiro novo à espera de revisão mostra a própria checagem dentro do cart�
 Enquanto uma checagem roda, o cartão avisa. Se a tarefa escreveu o roteiro e depois falhou na checagem, a etapa diz **O roteiro foi escrito, mas a checagem de afirmações parou**; rodar a tarefa de novo em [Tarefas](jobs.md) paga só a checagem, e pergunta antes se isso passaria de um orçamento.
 
 A checagem não é um modelo editável: as instruções dela são fixas, então nenhuma edição faz com que ela faça vista grossa. Um ponto que a resposta liga a uma afirmação que o briefing não tem conta como sem base.
+
+<a id="dossier-check"></a>
+## A checagem do dossiê
+
+Só um vídeo com [dossiê](dossier.md) tem, e só depois que o dossiê tem uma entrada confirmada. A cada roteiro que o Claude escreve para um vídeo assim, a mesma tarefa faz uma segunda chamada, sem busca na web, que lê o roteiro e as entradas confirmadas do dossiê e lista o que o roteiro diz sobre o mundo: quem fez o quê, quando e onde, o que aconteceu, qualquer nome, data, número, causa ou recorde. Cada ponto fica ligado à entrada confirmada que o sustenta, ou a nenhuma, e a checagem diz como a frase conta aquilo: **como verdade**, **como alegação ou lenda** ("diz a lenda", "há quem diga") ou **como história**. O cartão **Checagem do dossiê**, sob o roteiro, mostra o que precisa de um olhar:
+
+- **Nenhuma entrada confirmada sustenta isto**: um ponto que nenhuma entrada confirmada diz, ou que diz mais do que a entrada dele (outra data ou número, uma palavra mais forte, um detalhe que a entrada não tem).
+- **Um mito contado como fato**: um ponto que um [mito](dossier.md#marks) sustenta, contado como verdade. Conte como lenda ou alegação, ou tire.
+
+Um ponto que um fato sustenta está certo do jeito que a frase contar, e um que a [ficção](dossier.md#story-bible) sustenta é a história que se conta. O selo diz **Tudo o que o roteiro diz tem base**, quantos pontos olhar, ou **Não diz nada sobre o mundo**. Cada ponto apontado aparece com a frase que o diz e, abaixo, o que ele afirma.
+
+Um apontamento não trava nada: você decide se a frase fica, muda ou sai. A etapa Narração diz, acima da estimativa, quantos pontos foram apontados, ou que o roteiro não foi conferido como está agora ([Narração](narration.md#generate)).
+
+Uma checagem pertence ao roteiro e às entradas confirmadas que ela leu. Salve uma edição, ou confirme, edite, rejeite ou adicione uma entrada, e o cartão diz **Desatualizada**; **Conferir de novo** confere o roteiro salvo e substitui a checagem anterior. É uma chamada paga, com a estimativa sob o botão, e fica registrada em Custos como **Checagem do dossiê**. Enquanto o editor tem edições não salvas, o botão espera. Um dossiê sem entrada confirmada não tem com o que conferir, e o cartão diz isso.
+
+Um roteiro novo esperando revisão mostra a própria checagem dentro do cartão dele, e aceitar o roteiro leva essa checagem junto. Se a tarefa escreveu o roteiro e depois falhou na checagem, a etapa diz **O roteiro foi escrito, mas a checagem do dossiê parou**; rodar a tarefa de novo em [Tarefas](jobs.md) paga só a checagem.
+
+A checagem não é um modelo: as instruções dela são fixas, então nenhuma edição a faz olhar para o outro lado. Entradas que aguardam ou foram rejeitadas, e as páginas de onde as entradas vieram, nunca são enviadas.
 
 <a id="details"></a>
 ## De onde ele veio

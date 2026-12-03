@@ -339,7 +339,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 198] = [
+    pub const ALL: [Control; 199] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -376,6 +376,7 @@ impl Control {
         Control::ScriptActions,
         Control::ScriptEstimate,
         Control::ScriptClaims,
+        Control::ScriptDossierCheck,
         Control::ScriptDetails,
         Control::MusicPrompt,
         Control::ScriptVersions,
@@ -581,6 +582,7 @@ impl Control {
             Control::ScriptActions => "script-actions",
             Control::ScriptEstimate => "script-estimate",
             Control::ScriptClaims => "script-claims",
+            Control::ScriptDossierCheck => "script-dossier-check",
             Control::ScriptDetails => "script-details",
             Control::MusicPrompt => "music-prompt",
             Control::ScriptVersions => "script-versions",

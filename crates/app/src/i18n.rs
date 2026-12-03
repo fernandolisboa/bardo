@@ -3695,6 +3695,40 @@ pub enum Text {
     ScriptClaimsPendingOutdatedHint,
     /// The chip of a check that found no statement at all.
     ScriptClaimsNothingStated,
+    ScriptDossierRunning,
+    ScriptDossierStopped,
+    /// The dossier check of a video's script (#438).
+    ScriptDossierTitle,
+    ScriptDossierInfo,
+    ScriptDossierNotChecked,
+    /// No confirmed entry to check a script against.
+    ScriptDossierNoEntries,
+    ScriptDossierClean,
+    /// Placeholder: `{n}`.
+    ScriptDossierOpen,
+    ScriptDossierOpenOne,
+    ScriptDossierOutdated,
+    ScriptDossierOutdatedHint,
+    ScriptDossierFlagsTitle,
+    /// What a flag says: no confirmed entry backs the statement.
+    ScriptDossierUnbacked,
+    /// What a flag says: a myth backs it, stated as true.
+    ScriptDossierMythAsFact,
+    ScriptDossierNoSentence,
+    CheckScriptDossier,
+    CheckScriptDossierAgain,
+    /// Placeholder: `{when}`, as `time_ago` says it.
+    ScriptDossierCheckedAt,
+    ScriptDossierPendingMissing,
+    ScriptDossierSaveFirst,
+    /// A script job that saved its script and failed in the dossier check.
+    ScriptWrittenDossierStopped,
+    ScriptDossierPendingOutdatedHint,
+    ScriptDossierNothingStated,
+    /// Beside a narration's estimate, for a video with a dossier. Placeholder: `{n}`.
+    NarrationDossierOpen,
+    NarrationDossierOpenOne,
+    NarrationDossierNotChecked,
     /// A scene cannot be of the kind asked for (#278).
     SceneKindNotAllowed,
     SceneKindLabel,
@@ -8488,6 +8522,32 @@ impl Text {
             Text::ScriptWrittenCheckStopped => "script.claims.written_stopped",
             Text::ScriptClaimsPendingOutdatedHint => "script.claims.pending_outdated_hint",
             Text::ScriptClaimsNothingStated => "script.claims.nothing_stated",
+            Text::ScriptDossierRunning => "script.dossier.running",
+            Text::ScriptDossierStopped => "script.dossier.stopped",
+            Text::ScriptDossierTitle => "script.dossier.title",
+            Text::ScriptDossierInfo => "script.dossier.info",
+            Text::ScriptDossierNotChecked => "script.dossier.not_checked",
+            Text::ScriptDossierNoEntries => "script.dossier.no_entries",
+            Text::ScriptDossierClean => "script.dossier.clean",
+            Text::ScriptDossierOpen => "script.dossier.open",
+            Text::ScriptDossierOpenOne => "script.dossier.open_one",
+            Text::ScriptDossierOutdated => "script.dossier.outdated",
+            Text::ScriptDossierOutdatedHint => "script.dossier.outdated_hint",
+            Text::ScriptDossierFlagsTitle => "script.dossier.flags_title",
+            Text::ScriptDossierUnbacked => "script.dossier.unbacked",
+            Text::ScriptDossierMythAsFact => "script.dossier.myth_as_fact",
+            Text::ScriptDossierNoSentence => "script.dossier.no_sentence",
+            Text::CheckScriptDossier => "script.dossier.check",
+            Text::CheckScriptDossierAgain => "script.dossier.check_again",
+            Text::ScriptDossierCheckedAt => "script.dossier.checked_at",
+            Text::ScriptDossierPendingMissing => "script.dossier.pending_missing",
+            Text::ScriptDossierSaveFirst => "script.dossier.save_first",
+            Text::ScriptWrittenDossierStopped => "script.dossier.written_stopped",
+            Text::ScriptDossierPendingOutdatedHint => "script.dossier.pending_outdated_hint",
+            Text::ScriptDossierNothingStated => "script.dossier.nothing_stated",
+            Text::NarrationDossierOpen => "narration.dossier.open",
+            Text::NarrationDossierOpenOne => "narration.dossier.open_one",
+            Text::NarrationDossierNotChecked => "narration.dossier.not_checked",
             Text::SceneKindNotAllowed => "scenes.error.kind_not_allowed",
             Text::SceneKindLabel => "scenes.kind.label",
             Text::SceneKindHint => "scenes.kind.hint",
@@ -11508,6 +11568,32 @@ mod tests {
         texts.push(Text::ScriptWrittenCheckStopped);
         texts.push(Text::ScriptClaimsPendingOutdatedHint);
         texts.push(Text::ScriptClaimsNothingStated);
+        texts.push(Text::ScriptDossierRunning);
+        texts.push(Text::ScriptDossierStopped);
+        texts.push(Text::ScriptDossierTitle);
+        texts.push(Text::ScriptDossierInfo);
+        texts.push(Text::ScriptDossierNotChecked);
+        texts.push(Text::ScriptDossierNoEntries);
+        texts.push(Text::ScriptDossierClean);
+        texts.push(Text::ScriptDossierOpen);
+        texts.push(Text::ScriptDossierOpenOne);
+        texts.push(Text::ScriptDossierOutdated);
+        texts.push(Text::ScriptDossierOutdatedHint);
+        texts.push(Text::ScriptDossierFlagsTitle);
+        texts.push(Text::ScriptDossierUnbacked);
+        texts.push(Text::ScriptDossierMythAsFact);
+        texts.push(Text::ScriptDossierNoSentence);
+        texts.push(Text::CheckScriptDossier);
+        texts.push(Text::CheckScriptDossierAgain);
+        texts.push(Text::ScriptDossierCheckedAt);
+        texts.push(Text::ScriptDossierPendingMissing);
+        texts.push(Text::ScriptDossierSaveFirst);
+        texts.push(Text::ScriptWrittenDossierStopped);
+        texts.push(Text::ScriptDossierPendingOutdatedHint);
+        texts.push(Text::ScriptDossierNothingStated);
+        texts.push(Text::NarrationDossierOpen);
+        texts.push(Text::NarrationDossierOpenOne);
+        texts.push(Text::NarrationDossierNotChecked);
         texts.push(Text::SceneKindNotAllowed);
         texts.push(Text::SceneKindLabel);
         texts.push(Text::SceneKindHint);
