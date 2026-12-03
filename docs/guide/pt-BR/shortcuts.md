@@ -13,7 +13,7 @@ As teclas têm o nome que aparece impresso no teclado. O menu do Guia também li
 
 | Teclas | Faz |
 | --- | --- |
-| F1 | Abre o guia na página da tela em que você está |
+| F1 | Abre o guia na página da tela em que você está; digite algumas palavras ou uma pergunta inteira para buscar |
 | Shift+F1 | Começa o tour da etapa do projeto em que você está, ou senão da tela, quando ela tem um |
 | ↑ ↓ | Percorre o sumário ou os resultados da busca enquanto você digita |
 | Enter | Abre a página destacada |

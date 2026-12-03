@@ -3955,7 +3955,7 @@ go_to = "Go to {place}"
 more = "More in the guide"
 
 [guide.search]
-placeholder = "Search the guide"
+placeholder = "Search the guide or type a question"
 keys = "↑ and ↓ move through the list, Enter opens, Esc clears the search."
 empty = "Nothing in the guide matches “{query}”."
 

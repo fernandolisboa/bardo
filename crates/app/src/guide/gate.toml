@@ -1,0 +1,805 @@
+# Questions for the guide's ranking (issue #417, docs/spec/ask-bardo.md,
+# "Retrieval"). Each names the section that answers it (`page#section`, or
+# `page` for its introduction). `own_words` marks a question holding a word
+# the guide never uses (a test checks it); a question with no `answer` is
+# one the guide does not answer. `place` is where it is asked from.
+#
+# The motivating question, "why can't I create a product?", is phrased as
+# the guide never phrases it, but every one of its words is in the guide,
+# so it is not marked.
+
+
+# en-US
+
+[[question]]
+language = "en-US"
+text = "where do I get a Claude API key?"
+answer = "get-api-keys#claude"
+
+[[question]]
+language = "en-US"
+text = "how do I test a key"
+answer = "api-keys#testing"
+
+[[question]]
+language = "en-US"
+text = "where are my keys stored"
+answer = "api-keys#where-kept"
+
+[[question]]
+language = "en-US"
+text = "how do I connect my YouTube channel"
+answer = "connect-youtube#connect"
+
+[[question]]
+language = "en-US"
+text = "how do I create the OAuth client for YouTube"
+answer = "connect-youtube#client"
+
+[[question]]
+language = "en-US"
+text = "YouTube quota"
+answer = "connect-youtube#quota"
+
+[[question]]
+language = "en-US"
+text = "why did my video upload as private on youtube"
+answer = "connect-youtube#private"
+
+[[question]]
+language = "en-US"
+text = "how do I schedule a Reel"
+answer = "connect-instagram#schedule"
+
+[[question]]
+language = "en-US"
+text = "buy credits for X"
+answer = "connect-x#credits"
+
+[[question]]
+language = "en-US"
+text = "TikTok sandbox account"
+answer = "connect-tiktok#sandbox"
+
+[[question]]
+language = "en-US"
+text = "how do I set a monthly budget"
+answer = "costs#budgets"
+
+[[question]]
+language = "en-US"
+text = "a budget is reached, what now"
+answer = "troubleshooting#budget"
+
+[[question]]
+language = "en-US"
+text = "how do I back up my data"
+answer = "backup#back-up"
+
+[[question]]
+language = "en-US"
+text = "restore a backup"
+answer = "backup#restore"
+
+[[question]]
+language = "en-US"
+text = "move Bardo to another computer"
+answer = "backup#moving"
+
+[[question]]
+language = "en-US"
+text = "how do I change the theme"
+answer = "settings#theme"
+
+[[question]]
+language = "en-US"
+text = "change the interface language"
+answer = "settings#language"
+
+[[question]]
+language = "en-US"
+text = "how do I cancel a job"
+answer = "jobs#cancel"
+
+[[question]]
+language = "en-US"
+text = "what happens if I close Bardo while a job runs"
+answer = "jobs#restart"
+
+[[question]]
+language = "en-US"
+text = "how do I make the narration again"
+answer = "narration#replace"
+
+[[question]]
+language = "en-US"
+text = "import my own voice recording"
+answer = "narration#import"
+
+[[question]]
+language = "en-US"
+text = "ducking"
+answer = "editor#ducking"
+
+[[question]]
+language = "en-US"
+text = "how do I undo in the editor"
+answer = "editor#undo"
+
+[[question]]
+language = "en-US"
+text = "switch between 16:9 and 9:16"
+answer = "editor#framing"
+
+[[question]]
+language = "en-US"
+text = "how are niche scores computed"
+answer = "niche-research#scores"
+
+[[question]]
+language = "en-US"
+text = "approve or discard a theme idea"
+answer = "themes-ranking#review"
+
+[[question]]
+language = "en-US"
+text = "write my own video idea"
+answer = "themes-ranking#own-idea"
+
+[[question]]
+language = "en-US"
+text = "what is the decision engine"
+answer = "api-keys#decision-engine"
+
+[[question]]
+language = "en-US"
+text = "delete a project"
+answer = "your-projects#delete"
+
+[[question]]
+language = "en-US"
+text = "import a project package"
+answer = "your-projects#import"
+
+[[question]]
+language = "en-US"
+text = "what is a loose video"
+answer = "projects#loose-videos"
+
+[[question]]
+language = "en-US"
+text = "add a thumbnail to the upload"
+answer = "uploading#thumbnail"
+
+[[question]]
+language = "en-US"
+text = "synthetic content disclosure"
+answer = "uploading#disclosure"
+
+[[question]]
+language = "en-US"
+text = "a post was missed, post it now"
+answer = "missed-posts#send"
+
+[[question]]
+language = "en-US"
+text = "turn on the background agent"
+answer = "background-agent#turn-on"
+
+[[question]]
+language = "en-US"
+text = "how much does a clip cost"
+answer = "clips#cost"
+
+[[question]]
+language = "en-US"
+text = "share a narrator with other projects"
+answer = "personas#share"
+
+[[question]]
+language = "en-US"
+text = "where are the logs"
+answer = "data-and-keys#logs"
+
+[[question]]
+language = "en-US"
+text = "Windows protected your PC when installing"
+answer = "install#smartscreen"
+
+[[question]]
+language = "en-US"
+text = "what blocks a render"
+answer = "render#gates"
+
+[[question]]
+language = "en-US"
+text = "why can't I create a product?"
+answer = "products#library"
+
+[[question]]
+language = "en-US"
+text = "the create product button is greyed out"
+answer = "products#library"
+
+[[question]]
+language = "en-US"
+text = "make the app dark"
+answer = "settings#theme"
+
+[[question]]
+language = "en-US"
+text = "stop a running task"
+answer = "jobs#cancel"
+
+[[question]]
+language = "en-US"
+text = "which keyboard keys work in the timeline"
+answer = "shortcuts#editor"
+
+[[question]]
+language = "en-US"
+text = "how much did I spend this month"
+answer = "costs#spent"
+
+[[question]]
+language = "en-US"
+text = "keep the same person looking the same in every shot"
+answer = "scenes#cast"
+
+
+# en-US, with a word the guide never uses
+
+[[question]]
+language = "en-US"
+text = "erase a whole project for good"
+answer = "your-projects#delete"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "can it post while my PC app is shut"
+answer = "background-agent"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "vertical or horizontal video for shorts"
+answer = "editor#framing"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "redo the voiceover"
+answer = "narration#replace"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "app crashed, where can I find what went wrong"
+answer = "troubleshooting#logs"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "kill a stuck process"
+answer = "jobs#cancel"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "turn on subtitles"
+answer = "editor#captions"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "translate my script"
+answer = "script#versions"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "add photos of the thing I sell"
+answer = "products#pictures"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "lower the music when the voice talks"
+answer = "editor#ducking"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "type my own idea instead of the suggested ones"
+answer = "themes-ranking#own-idea"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "abort a render that is running"
+answer = "jobs#cancel"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "my laptop died, how do I move to a new machine"
+answer = "backup#moving"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "the app froze, where is the log"
+answer = "troubleshooting#logs"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "hotkeys for the editor"
+answer = "shortcuts#editor"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "the voiceover is outdated after I changed the script"
+answer = "narration#stale"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "migrate my data to a new PC"
+answer = "backup#moving"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "found a bug, where do I report it"
+answer = "troubleshooting#logs"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "make the music quieter under the narration"
+answer = "editor#ducking"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "the actor who comes back in every scene"
+answer = "scenes#cast"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "crash log location"
+answer = "data-and-keys#logs"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "hotkeys to cut a clip"
+answer = "shortcuts#editor"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "abort an upload"
+answer = "jobs#cancel"
+own_words = true
+
+[[question]]
+language = "en-US"
+text = "change how the subtitles look"
+answer = "editor#captions"
+own_words = true
+
+# en-US, not in the guide
+
+[[question]]
+language = "en-US"
+text = "what is the weather in Lisbon tomorrow"
+
+[[question]]
+language = "en-US"
+text = "write me a poem about cats"
+
+[[question]]
+language = "en-US"
+text = "how do I file my taxes"
+
+[[question]]
+language = "en-US"
+text = "does Bardo run on macOS"
+
+
+# pt-BR
+
+[[question]]
+language = "pt-BR"
+text = "o botão criar produto está desativado"
+answer = "products#library"
+
+[[question]]
+language = "pt-BR"
+text = "onde consigo uma chave da API do Claude?"
+answer = "get-api-keys#claude"
+
+[[question]]
+language = "pt-BR"
+text = "como testar uma chave"
+answer = "api-keys#testing"
+
+[[question]]
+language = "pt-BR"
+text = "onde as chaves ficam guardadas"
+answer = "api-keys#where-kept"
+
+[[question]]
+language = "pt-BR"
+text = "como conectar o canal do YouTube"
+answer = "connect-youtube#connect"
+
+[[question]]
+language = "pt-BR"
+text = "criar o cliente OAuth do YouTube"
+answer = "connect-youtube#client"
+
+[[question]]
+language = "pt-BR"
+text = "cota do YouTube"
+answer = "connect-youtube#quota"
+
+[[question]]
+language = "pt-BR"
+text = "por que o YouTube deixou meu vídeo privado"
+answer = "connect-youtube#private"
+
+[[question]]
+language = "pt-BR"
+text = "como agendar um Reel"
+answer = "connect-instagram#schedule"
+
+[[question]]
+language = "pt-BR"
+text = "comprar créditos no X"
+answer = "connect-x#credits"
+
+[[question]]
+language = "pt-BR"
+text = "sandbox do TikTok"
+answer = "connect-tiktok#sandbox"
+
+[[question]]
+language = "pt-BR"
+text = "como definir um orçamento mensal"
+answer = "costs#budgets"
+
+[[question]]
+language = "pt-BR"
+text = "um orçamento foi atingido, e agora"
+answer = "troubleshooting#budget"
+
+[[question]]
+language = "pt-BR"
+text = "como fazer backup dos meus dados"
+answer = "backup#back-up"
+
+[[question]]
+language = "pt-BR"
+text = "restaurar um backup"
+answer = "backup#restore"
+
+[[question]]
+language = "pt-BR"
+text = "trocar de computador"
+answer = "backup#moving"
+
+[[question]]
+language = "pt-BR"
+text = "como mudar o tema"
+answer = "settings#theme"
+
+[[question]]
+language = "pt-BR"
+text = "mudar o idioma da interface"
+answer = "settings#language"
+
+[[question]]
+language = "pt-BR"
+text = "como cancelar uma tarefa"
+answer = "jobs#cancel"
+
+[[question]]
+language = "pt-BR"
+text = "o que acontece se eu fechar o Bardo no meio de uma tarefa"
+answer = "jobs#restart"
+
+[[question]]
+language = "pt-BR"
+text = "fazer a narração de novo"
+answer = "narration#replace"
+
+[[question]]
+language = "pt-BR"
+text = "importar uma gravação minha"
+answer = "narration#import"
+
+[[question]]
+language = "pt-BR"
+text = "atenuação da música"
+answer = "editor#ducking"
+
+[[question]]
+language = "pt-BR"
+text = "desfazer no editor"
+answer = "editor#undo"
+
+[[question]]
+language = "pt-BR"
+text = "enquadramento 16:9 ou 9:16"
+answer = "editor#framing"
+
+[[question]]
+language = "pt-BR"
+text = "como as notas do nicho são calculadas"
+answer = "niche-research#scores"
+
+[[question]]
+language = "pt-BR"
+text = "aprovar ou descartar uma ideia"
+answer = "themes-ranking#review"
+
+[[question]]
+language = "pt-BR"
+text = "escrever minha própria ideia de vídeo"
+answer = "themes-ranking#own-idea"
+
+[[question]]
+language = "pt-BR"
+text = "o que é o motor de decisão"
+answer = "api-keys#decision-engine"
+
+[[question]]
+language = "pt-BR"
+text = "excluir um projeto"
+answer = "your-projects#delete"
+
+[[question]]
+language = "pt-BR"
+text = "importar um pacote de projeto"
+answer = "your-projects#import"
+
+[[question]]
+language = "pt-BR"
+text = "o que é um vídeo avulso"
+answer = "projects#loose-videos"
+
+[[question]]
+language = "pt-BR"
+text = "colocar uma miniatura no envio"
+answer = "uploading#thumbnail"
+
+[[question]]
+language = "pt-BR"
+text = "conteúdo sintético"
+answer = "uploading#disclosure"
+
+[[question]]
+language = "pt-BR"
+text = "um post foi perdido, postar agora"
+answer = "missed-posts#send"
+
+[[question]]
+language = "pt-BR"
+text = "ligar o agente em segundo plano"
+answer = "background-agent#turn-on"
+
+[[question]]
+language = "pt-BR"
+text = "quanto custa um clipe"
+answer = "clips#cost"
+
+[[question]]
+language = "pt-BR"
+text = "compartilhar um narrador com outros projetos"
+answer = "personas#share"
+
+[[question]]
+language = "pt-BR"
+text = "onde ficam os logs"
+answer = "data-and-keys#logs"
+
+[[question]]
+language = "pt-BR"
+text = "o Windows protegeu o computador ao instalar"
+answer = "install#smartscreen"
+
+[[question]]
+language = "pt-BR"
+text = "o que bloqueia um render"
+answer = "render#gates"
+
+[[question]]
+language = "pt-BR"
+text = "por que não consigo criar um produto?"
+answer = "products#library"
+
+[[question]]
+language = "pt-BR"
+text = "deixar o app escuro"
+answer = "settings#theme"
+
+[[question]]
+language = "pt-BR"
+text = "quais teclas funcionam na linha do tempo"
+answer = "shortcuts#editor"
+
+[[question]]
+language = "pt-BR"
+text = "manter a mesma pessoa com a mesma cara em todas as cenas"
+answer = "scenes#cast"
+
+
+# pt-BR, with a word the guide never uses
+
+[[question]]
+language = "pt-BR"
+text = "deletar um projeto inteiro"
+answer = "your-projects#delete"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "refazer a locução"
+answer = "narration#replace"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "o app deu pau, onde vejo o que aconteceu"
+answer = "troubleshooting#logs"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "estourei o limite de gasto e nada roda"
+answer = "troubleshooting#budget"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "paguei e não veio resposta"
+answer = "troubleshooting#answer-lost"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "interromper um processo que está rodando"
+answer = "jobs#cancel"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "notebook novo, levar tudo comigo"
+answer = "backup#moving"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "fotos do que eu vendo"
+answer = "products#pictures"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "onde fica salva a senha das IAs"
+answer = "api-keys#where-kept"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "o app travou, onde fica o log"
+answer = "troubleshooting#logs"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "o app congelou"
+answer = "troubleshooting#logs"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "migrar meus dados para outra máquina"
+answer = "backup#moving"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "quanto eu gastei este mês"
+answer = "costs#spent"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "deixar a música mais baixa debaixo da locução"
+answer = "editor#ducking"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "dá pra postar com o PC desligado"
+answer = "background-agent"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "como interromper um render"
+answer = "jobs#cancel"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "achei um bug, onde reporto"
+answer = "troubleshooting#logs"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "a locução ficou desatualizada depois que mudei o roteiro"
+answer = "narration#stale"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "o ator que aparece em todas as cenas"
+answer = "scenes#cast"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "a máquina desligou no meio de uma tarefa"
+answer = "jobs#restart"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "migrar o Bardo para um notebook novo"
+answer = "backup#moving"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "bug na hora de renderizar, onde fica o log"
+answer = "troubleshooting#logs"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "interromper uma tarefa que travou"
+answer = "jobs#cancel"
+own_words = true
+
+[[question]]
+language = "pt-BR"
+text = "deletar um vídeo"
+answer = "projects#archive"
+own_words = true
+
+# pt-BR, not in the guide
+
+[[question]]
+language = "pt-BR"
+text = "como vai estar o tempo em Lisboa amanhã"
+
+[[question]]
+language = "pt-BR"
+text = "escreva um poema sobre gatos"
+
+[[question]]
+language = "pt-BR"
+text = "como declarar o imposto de renda"
+
+[[question]]
+language = "pt-BR"
+text = "o Bardo roda no macOS"

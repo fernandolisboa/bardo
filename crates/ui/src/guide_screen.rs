@@ -56,10 +56,11 @@ pub enum GuideScreenEvent {
     Go(GuidePlace),
 }
 
-/// A search's results, for the query and language they answer.
+/// A search's results, for the query, language and place they answer.
 struct Found {
     query: String,
     language: UiLanguage,
+    place: Option<GuidePlace>,
     hits: Rc<Vec<GuideHit>>,
 }
 
@@ -95,6 +96,9 @@ pub struct GuideScreen {
     language: Option<UiLanguage>,
     /// The last search's results, for its query and language.
     found: RefCell<Option<Found>>,
+    /// The place the Guide was opened from while it is open: the
+    /// ranking lifts that place's page.
+    asked_from: Option<GuidePlace>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -131,6 +135,7 @@ impl GuideScreen {
             reveal: None,
             language: None,
             found: RefCell::default(),
+            asked_from: None,
             _subscriptions: subscriptions,
         }
     }
@@ -156,6 +161,15 @@ impl GuideScreen {
         cx.notify();
     }
 
+    /// Remembers where the Guide was opened from: the screen, project
+    /// stage, Settings tab or global library tab the user was on.
+    pub fn set_asked_from(&mut self, place: Option<GuidePlace>, cx: &mut Context<Self>) {
+        if self.asked_from != place {
+            self.asked_from = place;
+            cx.notify();
+        }
+    }
+
     /// F1: the page for `place` (else its screen's, else the first), with
     /// the keyboard in the search box.
     pub fn open_at(
@@ -174,7 +188,8 @@ impl GuideScreen {
             .update(cx, |search, cx| search.focus(window, cx));
     }
 
-    /// The search's results, run once per query and language.
+    /// The search's results, ranked for the whole question and the place
+    /// the Guide was opened from; run once per query, language and place.
     fn hits(&self, cx: &App) -> Rc<Vec<GuideHit>> {
         if self.query.trim().is_empty() {
             return Rc::default();
@@ -184,13 +199,15 @@ impl GuideScreen {
         if let Some(found) = &*found
             && found.query == self.query
             && found.language == guide.language()
+            && found.place == self.asked_from
         {
             return found.hits.clone();
         }
-        let hits = Rc::new(guide.search(&self.query));
+        let hits = Rc::new(guide.ranked(&self.query, self.asked_from));
         *found = Some(Found {
             query: self.query.clone(),
             language: guide.language(),
+            place: self.asked_from,
             hits: hits.clone(),
         });
         hits
