@@ -66,7 +66,7 @@ impl PointerTarget {
 /// What a blocked pointer's card offers instead.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PointerOffer {
-    /// The button's label: *Show the project switcher*, *Show Videos*,
+    /// The button's label: *Show the project switcher*, *Show where to open a video*,
     /// *Show it in Global library › …*.
     pub kind: OfferKind,
     pub target: PointerTarget,

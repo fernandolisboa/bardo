@@ -3982,12 +3982,12 @@ needs_video = "No video is open. Open one on Videos first."
 new_product = "New product"
 
 [pointer_body]
-new_product = "Opens an empty brief for a new product: in the open project on its Products entry, or in the global library on its Products tab."
+new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
 
 [pointer_card]
 got_it = "Got it"
 offer_switcher = "Show the project switcher"
-offer_videos = "Show the videos"
+offer_videos = "Show where to open a video"
 offer_instead = "Show it on {place}"
 
 [tours_setting]
@@ -4015,7 +4015,7 @@ guide_pick = "Open the highlighted page"
 guide_clear = "Clear the search"
 tour_next = "Next step"
 tour_back = "Previous step"
-tour_close = "Close the tour (resume it from the Guide) or a Show me card"
+tour_close = "Close the tour (resume it from the Guide) or a show me card"
 tour_buttons = "Move between the card's buttons"
 list_move = "Select the previous or next item"
 list_accept = "Accept what the selected item waits on"

@@ -428,6 +428,15 @@ impl Element for Spotlight {
         let origin = place(self.cover(bounds), around, natural.size, side);
         if self.block {
             window.insert_hitbox(self.cover(bounds), HitboxBehavior::BlockMouse);
+        } else {
+            // The card alone takes presses, scrolls and hover: what lies
+            // under it never sees them. Inserted before the card's own, so
+            // its buttons stay on top.
+            let card = Bounds {
+                origin,
+                size: natural.size,
+            };
+            window.insert_hitbox(card, HitboxBehavior::BlockMouse);
         }
         let offset = origin - natural.origin;
         window.with_element_offset(point(offset.x.round(), offset.y.round()), |window| {

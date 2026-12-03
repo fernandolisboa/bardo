@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{BudgetLevel, LibraryItem, ProjectId, TourId, VideoProjectId};
 use bardo_app::{
-    Bardo, Destination, GuidePlace, GuideRef, PointerMove, PointerTarget, ScreenTour, SettingsTab,
-    SetupTarget, SpendSummary, Stage, Text, TourMove, TourPlace,
+    Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, PointerMove, PointerTarget, ScreenTour,
+    SettingsTab, SetupTarget, SpendSummary, Stage, Text, TourMove, TourPlace,
 };
 use bardo_app::{LibraryTab, NavEntry};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -216,7 +216,14 @@ impl Shell {
                     .update(cx, |projects, cx| projects.reload(window, cx));
                 cx.notify();
             }),
-            cx.observe(&missed, |_, _, cx| cx.notify()),
+            cx.observe(&missed, |this, missed, cx| {
+                // The list comes first: a pointer on screen goes, rather
+                // than wait unseen behind it and come back.
+                if missed.read(cx).is_open() {
+                    this.bardo.update(cx, |bardo, _| bardo.close_pointer());
+                }
+                cx.notify()
+            }),
             cx.subscribe_in(&guide, window, |this, _, event: &GuideEvent, window, cx| {
                 this.guide_event(*event, window, cx);
             }),
@@ -796,6 +803,8 @@ impl Shell {
     }
 
     fn open_guide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // F1 leaves the place a pointer named.
+        self.bardo.update(cx, |bardo, _| bardo.close_pointer());
         self.close_update_notes(cx);
         self.remember_guide_origin(cx);
         if self.editor.is_some() {
@@ -1002,8 +1011,16 @@ impl Shell {
             return;
         };
         self.guide.update(cx, |guide, cx| guide.close_cards(cx));
-        if let PointerMove::Open(place) = moved {
-            self.go(place, window, cx);
+        match moved {
+            PointerMove::Open(place) => self.go(place, window, cx),
+            // The title bar's switcher and the navigation are not drawn over
+            // the editor: it closes, as a link to another place closes it.
+            PointerMove::Stay
+                if target.place == CatalogPlace::EveryScreen && self.editor.is_some() =>
+            {
+                self.close_editor(window, cx)
+            }
+            PointerMove::Stay => {}
         }
         cx.notify();
     }

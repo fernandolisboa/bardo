@@ -3987,8 +3987,8 @@ new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, n
 [pointer_card]
 got_it = "Entendi"
 offer_switcher = "Mostrar o seletor de projetos"
-offer_videos = "Mostrar os vídeos"
-offer_instead = "Mostrar em {place}"
+offer_videos = "Mostrar onde abrir um vídeo"
+offer_instead = "Mostrar em: {place}"
 
 [tours_setting]
 title = "Tours guiados"
@@ -4015,7 +4015,7 @@ guide_pick = "Abrir a página destacada"
 guide_clear = "Limpar a busca"
 tour_next = "Próximo passo"
 tour_back = "Passo anterior"
-tour_close = "Fechar o tour (dá para retomar pelo Guia) ou um cartão de Mostrar"
+tour_close = "Fechar o tour (dá para retomar pelo Guia) ou um cartão de mostrar"
 tour_buttons = "Passar pelos botões do cartão"
 list_move = "Selecionar o item anterior ou o próximo"
 list_accept = "Aceitar o que o item selecionado espera"
