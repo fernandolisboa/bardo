@@ -248,6 +248,10 @@ pub struct Spotlight {
     on_skip: Option<Callback>,
     /// A click outside the card.
     on_outside: Option<Callback>,
+    /// A mouse press anywhere in the window but the card, the title bar
+    /// included, before whatever was pressed handles it (a pointer, #419):
+    /// the layer goes first and the press goes on.
+    on_any_press: Option<Callback>,
     /// A strip at the layer's top (the title bar) left undimmed and
     /// working: its window controls and drag stay usable, and an anchor
     /// there is still ringed.
@@ -266,6 +270,7 @@ impl Spotlight {
             motion,
             on_skip: None,
             on_outside: None,
+            on_any_press: None,
             spare_top: px(0.),
         }
     }
@@ -311,6 +316,14 @@ impl Spotlight {
 
     pub fn on_outside(mut self, callback: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.on_outside = Some(Rc::new(callback));
+        self
+    }
+
+    /// Runs `callback` on a press anywhere in the window but the card,
+    /// without taking the press: with no [`Spotlight::block`], the control
+    /// under it still does what it does.
+    pub fn on_any_press(mut self, callback: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_any_press = Some(Rc::new(callback));
         self
     }
 }
@@ -457,6 +470,16 @@ impl Element for Spotlight {
             );
         }
         self.card.paint(window, cx);
+        if let Some(on_any_press) = self.on_any_press.clone() {
+            let card = placed.card;
+            // The capture phase runs before any element's own handler, so
+            // the layer is gone before what the press opens shows.
+            window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
+                if phase == DispatchPhase::Capture && !card.contains(&event.position) {
+                    on_any_press(window, cx);
+                }
+            });
+        }
         if let Some(on_outside) = self.on_outside.clone() {
             let card = placed.card;
             window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {

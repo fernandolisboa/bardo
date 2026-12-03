@@ -27,7 +27,7 @@ Um ranqueamento é feito com dados do YouTube, então vai embora junto com eles 
 <a id="own-idea"></a>
 ## Escrever minha ideia
 
-**Escrever minha ideia** acrescenta uma ideia que você digita, um título e um ângulo opcional, às ideias do nicho. Quando o projeto tem mais de um canal, pede para qual canal é a ideia. A ideia entra sem ranking: **Ranquear de novo** ranqueia como qualquer outra, e você aprova, edita ou descarta do mesmo jeito ([Aprovar, editar ou descartar](#review)). Para um teste rápido sem canal nenhum, comece um [vídeo avulso](projects.md#loose-videos).
+**Escrever minha ideia** ([mostrar](bardo:show/themes#own-idea)) acrescenta uma ideia que você digita, um título e um ângulo opcional, às ideias do nicho. Quando o projeto tem mais de um canal, pede para qual canal é a ideia. A ideia entra sem ranking: **Ranquear de novo** ranqueia como qualquer outra, e você aprova, edita ou descarta do mesmo jeito ([Aprovar, editar ou descartar](#review)). Para um teste rápido sem canal nenhum, comece um [vídeo avulso](projects.md#loose-videos).
 
 <a id="ranking"></a>
 ## Prioridade e confiança

@@ -2101,13 +2101,9 @@ impl Render for ProductsScreen {
         if self.pictures_pending {
             self.load_pictures(cx);
         }
-        // A tour's step about a part of the form shows the tab it is on.
-        let toured = match self
-            .bardo
-            .read(cx)
-            .tour_step(false)
-            .and_then(|step| step.anchor)
-        {
+        // A tour's step, or a pointer, about a part of the form shows the
+        // tab it is on.
+        let toured = match self.bardo.read(cx).lit_anchor() {
             Some(TourAnchor::Control(Control::ProductResearch | Control::ProductClaims)) => {
                 Some(Tab::Sheet)
             }

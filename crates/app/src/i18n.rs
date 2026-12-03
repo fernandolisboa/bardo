@@ -3214,6 +3214,14 @@ pub enum Text {
     PlaceNeedsVideo,
     /// A pointer-only anchor's name: a control no tour step lights.
     PointerAnchorName(crate::Control),
+    /// What a pointer-only anchor does, on a pointer's card (#419).
+    PointerAnchorBody(crate::Control),
+    /// A pointer's card (#419): *Got it*, and what a blocked one offers.
+    PointerGotIt,
+    PointerOfferSwitcher,
+    PointerOfferVideos,
+    /// `{place}`: where the item lives with no project open.
+    PointerOfferInstead,
     /// A tour by name, in the Guide menu.
     TourName(TourId),
     /// A tour step's title, by tour and step key.
@@ -4356,6 +4364,13 @@ impl Text {
             Text::PointerAnchorName(control) => {
                 return format!("pointer.{}", control.code().replace('-', "_")).into();
             }
+            Text::PointerAnchorBody(control) => {
+                return format!("pointer_body.{}", control.code().replace('-', "_")).into();
+            }
+            Text::PointerGotIt => "pointer_card.got_it",
+            Text::PointerOfferSwitcher => "pointer_card.offer_switcher",
+            Text::PointerOfferVideos => "pointer_card.offer_videos",
+            Text::PointerOfferInstead => "pointer_card.offer_instead",
             Text::PlaceEveryScreen => "catalog_place.every_screen",
             Text::PlaceNeedsProject => "catalog_place.needs_project",
             Text::PlaceNeedsVideo => "catalog_place.needs_video",
@@ -11809,7 +11824,12 @@ mod tests {
             Text::PlaceEveryScreen,
             Text::PlaceNeedsProject,
             Text::PlaceNeedsVideo,
+            Text::PointerGotIt,
+            Text::PointerOfferSwitcher,
+            Text::PointerOfferVideos,
+            Text::PointerOfferInstead,
         ]);
+        texts.extend(crate::place_catalog::pointer_only_controls().map(Text::PointerAnchorBody));
         for place in crate::CatalogPlace::all() {
             texts.extend(place.anchors().into_iter().map(|anchor| anchor.name));
         }

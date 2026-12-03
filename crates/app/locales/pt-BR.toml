@@ -3981,6 +3981,15 @@ needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
 [pointer]
 new_product = "Novo produto"
 
+[pointer_body]
+new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
+
+[pointer_card]
+got_it = "Entendi"
+offer_switcher = "Mostrar o seletor de projetos"
+offer_videos = "Mostrar os vídeos"
+offer_instead = "Mostrar em {place}"
+
 [tours_setting]
 title = "Tours guiados"
 offer = "Oferecer tours em telas novas"
@@ -4006,7 +4015,7 @@ guide_pick = "Abrir a página destacada"
 guide_clear = "Limpar a busca"
 tour_next = "Próximo passo"
 tour_back = "Passo anterior"
-tour_close = "Fechar o tour; dá para retomar pelo Guia"
+tour_close = "Fechar o tour (dá para retomar pelo Guia) ou um cartão de Mostrar"
 tour_buttons = "Passar pelos botões do cartão"
 list_move = "Selecionar o item anterior ou o próximo"
 list_accept = "Aceitar o que o item selecionado espera"

@@ -20,7 +20,7 @@ Ele usa os mesmos dados, contas e chaves do Bardo: nada é copiado, e suas chave
 <a id="turn-on"></a>
 ## Ligar e desligar
 
-**Publicar com o Bardo fechado** pede ao Windows para iniciar o agente sempre que você se conectar, como você mesmo, sem direitos de administrador, e já inicia o agente na hora. Desligar para o agente e o remove do Windows. Se o Windows recusar alguma dessas mudanças, o Bardo avisa: um agente que não pôde ser configurado continua desligado, e um que o Windows não deixou remover para sozinho e é removido na próxima vez que o Bardo abrir.
+**Publicar com o Bardo fechado** ([mostrar](bardo:show/settings/publishing#agent-switch)) pede ao Windows para iniciar o agente sempre que você se conectar, como você mesmo, sem direitos de administrador, e já inicia o agente na hora. Desligar para o agente e o remove do Windows. Se o Windows recusar alguma dessas mudanças, o Bardo avisa: um agente que não pôde ser configurado continua desligado, e um que o Windows não deixou remover para sozinho e é removido na próxima vez que o Bardo abrir.
 
 <a id="status"></a>
 ## Está rodando?

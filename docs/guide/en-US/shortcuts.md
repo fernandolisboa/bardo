@@ -26,7 +26,7 @@ Keys are named as they are printed on the keyboard. The Guide menu lists them to
 | --- | --- |
 | → or Enter | Next step |
 | ← | Previous step |
-| Esc | Closes the tour; Resume tour in the Guide brings you back |
+| Esc | Closes the tour; Resume tour in the Guide brings you back. Closes a *show me* card too |
 | Tab, Shift+Tab | Moves between the card's buttons |
 
 <a id="lists"></a>

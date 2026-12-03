@@ -13,7 +13,7 @@ tour: backup
 <a id="back-up"></a>
 ## Fazer backup
 
-**Fazer backup…** pergunta onde salvar um arquivo `.zip` (em Documentos, se você não escolher outra pasta) e o cria como uma tarefa, com o andamento na aba e em [Tarefas](jobs.md). O Bardo continua aberto e trabalhando enquanto isso: o banco de dados é copiado num único momento consistente, mesmo que o [agente em segundo plano](background-agent.md) esteja enviando um post.
+**Fazer backup…** ([mostrar](bardo:show/settings/backup#backup-create)) pergunta onde salvar um arquivo `.zip` (em Documentos, se você não escolher outra pasta) e o cria como uma tarefa, com o andamento na aba e em [Tarefas](jobs.md). O Bardo continua aberto e trabalhando enquanto isso: o banco de dados é copiado num único momento consistente, mesmo que o [agente em segundo plano](background-agent.md) esteja enviando um post.
 
 O backup tem o [banco de dados](data-and-keys.md#database): seus canais, personas, produtos com as imagens e o logo, modelos, projetos, roteiros, pesquisas, posts e agendamentos, custos e configurações. Marque **Incluir mídias** para levar também as [pastas dos projetos](data-and-keys.md#projects), cada uma com o lugar de onde veio: narração, imagens, clipes, música, arquivos importados e renders. A aba mostra o tamanho delas. Um projeto cuja pasta não é encontrada fica de fora: a mídia dele continua onde está. As prévias do editor ficam de fora, porque o editor as gera de novo quando um projeto abre, assim como o cache de amostras de voz, os logs e as [exportações](data-and-keys.md#exports), que já são arquivos seus.
 

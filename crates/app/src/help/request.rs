@@ -399,6 +399,10 @@ pub(crate) fn places_of_unit(guide: &Guide, unit: &GuideExcerpt) -> Vec<CatalogP
     for url in links_in(&unit.markdown) {
         let place = match GuideLink::parse(&url, &unit.page) {
             Some(GuideLink::Go(place)) => Some(place),
+            Some(GuideLink::Show(target)) => match target.place {
+                CatalogPlace::At(place) => Some(place),
+                CatalogPlace::EveryScreen => None,
+            },
             Some(GuideLink::Tour(tour)) => Tour::get(tour).place.and_then(GuidePlace::of_tour),
             Some(GuideLink::Page { page, .. }) => guide.page(&page).and_then(|page| page.place),
             Some(GuideLink::External(_)) | None => None,

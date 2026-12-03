@@ -17,7 +17,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, Control, Destination, LearnedStyleError, LearnedStyleUse, SaveBlock, SharingError, Text,
-    TourAnchor,
+    Tour, TourAnchor,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
@@ -986,13 +986,15 @@ impl StylesScreen {
 
 impl Render for StylesScreen {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // The tour's steps past the first are about the learned styles.
-        let toured = self
-            .bardo
-            .read(cx)
-            .tour_step(false)
-            .filter(|step| step.tour == TourId::Styles)
-            .is_some_and(|step| step.anchor != Some(TourAnchor::Control(Control::StylesParts)));
+        // The tour's steps past the first are about the learned styles, and
+        // so is a pointer to one of their controls.
+        let toured = self.bardo.read(cx).lit_anchor().is_some_and(|anchor| {
+            anchor != TourAnchor::Control(Control::StylesParts)
+                && Tour::get(TourId::Styles)
+                    .steps
+                    .iter()
+                    .any(|step| step.anchor == Some(anchor))
+        });
         if toured {
             self.part = Part::Learned;
         }

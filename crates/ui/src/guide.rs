@@ -11,8 +11,9 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{ThemeFamily, TourId};
 use bardo_app::{
-    Bardo, Destination, GuidePlace, GuideRef, LibraryTab, SHORTCUTS, ScreenTour, SetupTarget, Spot,
-    Stage, Text, TourAnchor, TourPlace, TourStepView,
+    Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, LibraryTab, OfferKind, PointerTarget,
+    PointerView, SHORTCUTS, ScreenTour, SetupTarget, Spot, Stage, Text, TourAnchor, TourPlace,
+    TourStepView,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::popover::Popover;
@@ -61,6 +62,10 @@ pub enum GuideEvent {
     /// A tour card's "Learn more": the tour closes (Resume tour goes back
     /// to it) and the guide opens at the step's section.
     LearnMore(GuideRef),
+    /// A pointer's *Got it* or Esc (#419).
+    PointerDone,
+    /// A blocked pointer's offer: a pointer to where it is fixed.
+    PointerFollow(PointerTarget),
 }
 
 /// What a screen's own controls ask of the Guide: start the screen's tour
@@ -655,6 +660,9 @@ enum Kind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Layer {
     Tour(TourStepView),
+    /// A pointer (#419): it holds nothing, so the tour comes first and
+    /// the cards under it wait.
+    Pointer(PointerView),
     Shortcuts,
     Menu(usize),
     Offer,
@@ -763,7 +771,11 @@ impl Guide {
 
     fn layer(&self, cx: &App) -> Option<Layer> {
         if self.over_editor {
-            return self.bardo.read(cx).tour_step(false).map(Layer::Tour);
+            let bardo = self.bardo.read(cx);
+            return bardo
+                .tour_step(false)
+                .map(Layer::Tour)
+                .or_else(|| bardo.pointer().map(Layer::Pointer));
         }
         let missed_open = self.missed.read(cx).is_open();
         if missed_open {
@@ -774,6 +786,9 @@ impl Guide {
         let bardo = self.bardo.read(cx);
         if let Some(step) = bardo.tour_step(false) {
             return Some(Layer::Tour(step));
+        }
+        if let Some(pointer) = bardo.pointer() {
+            return Some(Layer::Pointer(pointer));
         }
         if self.shortcuts {
             return Some(Layer::Shortcuts);
@@ -865,6 +880,33 @@ impl Guide {
                 ],
                 2,
             ),
+            Layer::Pointer(pointer) => {
+                let mut buttons: Vec<(Text, Kind, Act)> = pointer
+                    .offers
+                    .into_iter()
+                    .flatten()
+                    .map(|offer| {
+                        let label = match offer.kind {
+                            OfferKind::Switcher => Text::PointerOfferSwitcher,
+                            OfferKind::Videos => Text::PointerOfferVideos,
+                            OfferKind::Instead => Text::PointerOfferInstead,
+                        };
+                        (
+                            label,
+                            Kind::Outline,
+                            Act::Send(GuideEvent::PointerFollow(offer.target)),
+                        )
+                    })
+                    .collect();
+                buttons.push((
+                    Text::PointerGotIt,
+                    Kind::Primary,
+                    Act::Send(GuideEvent::PointerDone),
+                ));
+                // Enter takes the first offer of a blocked pointer: what
+                // the card says to do.
+                (buttons, 0)
+            }
             Layer::Shortcuts => (
                 vec![(Text::ShortcutsClose, Kind::Primary, Act::CloseShortcuts)],
                 0,
@@ -907,6 +949,7 @@ impl Guide {
             (Layer::Tour(_), "right") => cx.emit(GuideEvent::Next),
             (Layer::Tour(step), "left") if !step.is_first() => cx.emit(GuideEvent::Back),
             (Layer::Tour(_), "escape") => cx.emit(GuideEvent::Close),
+            (Layer::Pointer(_), "escape") => cx.emit(GuideEvent::PointerDone),
             (Layer::Offer, "escape") => cx.emit(GuideEvent::Decline { never: false }),
             (Layer::Shortcuts, "escape") => self.shortcuts = false,
             (_, "enter" | "space") => self.act(buttons[focused].2, cx),
@@ -932,9 +975,17 @@ impl Guide {
         let mut lead = Vec::new();
         let mut trail = Vec::new();
         for (ix, (text, kind, act)) in buttons.into_iter().enumerate() {
+            let label = match (text, act) {
+                (Text::PointerOfferInstead, Act::Send(GuideEvent::PointerFollow(target))) => {
+                    SharedString::from(
+                        bardo.text_with(text, &[("place", &bardo.place_name(target.place))]),
+                    )
+                }
+                _ => tr(bardo, text),
+            };
             let mut button = Button::new(ElementId::Name(format!("guide-button-{ix}").into()))
                 .small()
-                .label(tr(bardo, text));
+                .label(label);
             button = match kind {
                 Kind::Primary => button.primary(),
                 Kind::Outline => button.outline(),
@@ -960,6 +1011,15 @@ impl Guide {
             } else {
                 trail.push(framed.into_any_element());
             }
+        }
+        // A blocked pointer's offers are long ("Show it on Global library ›
+        // Products"): one under the other, on the right, then Got it.
+        if matches!(layer, Layer::Pointer(_)) {
+            return v_flex()
+                .gap_1()
+                .items_end()
+                .children(trail)
+                .into_any_element();
         }
         // Long labels (Portuguese in a monospace theme) wrap the trailing
         // buttons to a line of their own, still on the right, rather than
@@ -1017,6 +1077,45 @@ impl Guide {
             .text_color(t.text2)
             .child(tr(bardo, step.body));
         let buttons = self.button_row(Layer::Tour(step), cx);
+        self.frame(CARD_WIDTH, cx)
+            .child(header)
+            .child(title)
+            .child(body)
+            .child(div().pt_1().child(buttons))
+            .into_any_element()
+    }
+
+    /// A pointer's card: where it is, what the control is and does, or
+    /// why the place cannot be used now and what to do instead.
+    fn pointer_card(&self, pointer: PointerView, cx: &mut Context<Self>) -> AnyElement {
+        let t = look(cx).tokens;
+        let bardo = self.bardo.read(cx);
+        let header = h_flex()
+            .justify_between()
+            .gap_2()
+            .text_xs()
+            .text_color(t.text2)
+            // Where it is; the title bar and the navigation need no name.
+            .child(match pointer.target.place {
+                CatalogPlace::EveryScreen => SharedString::default(),
+                place => SharedString::from(bardo.place_name(place)),
+            })
+            .child(tr(bardo, Text::TourEscHint));
+        let title = div()
+            .text_lg()
+            .font_semibold()
+            .child(tr(bardo, pointer.title));
+        let body = match pointer.blocked {
+            Some(_) => {
+                kit::notice(kit::Tone::Warning, tr(bardo, pointer.body), cx).into_any_element()
+            }
+            None => div()
+                .text_sm()
+                .text_color(t.text2)
+                .child(tr(bardo, pointer.body))
+                .into_any_element(),
+        };
+        let buttons = self.button_row(Layer::Pointer(pointer), cx);
         self.frame(CARD_WIDTH, cx)
             .child(header)
             .child(title)
@@ -1239,6 +1338,31 @@ impl Guide {
                     })
                     .into_any_element()
             }
+            Layer::Pointer(pointer) => {
+                let bardo = self.bardo.clone();
+                let resolve: crate::tour::Resolve = Rc::new(move |drawn, cx| {
+                    bardo.read(cx).pointer_spot(drawn).unwrap_or(Spot::Center)
+                });
+                let bardo = self.bardo.clone();
+                // Not blocking: the first press anywhere closes the card,
+                // and a press on the lit control does what it does.
+                Spotlight::new(
+                    resolve,
+                    self.pointer_card(pointer, cx),
+                    Rc::clone(&self.motion),
+                )
+                .side(pointer.side)
+                .dim(scrim)
+                .ring(Self::ring(cx))
+                .spare_top(crate::title_bar::HEIGHT)
+                .on_any_press(move |_, cx| {
+                    bardo.update(cx, |bardo, cx| {
+                        bardo.close_pointer();
+                        cx.notify();
+                    });
+                })
+                .into_any_element()
+            }
             Layer::Shortcuts => {
                 let center: crate::tour::Resolve = Rc::new(|_, _| Spot::Center);
                 Spotlight::new(center, self.shortcuts_card(cx), Rc::default())
@@ -1288,7 +1412,8 @@ impl Render for Guide {
         let layer = self.layer(cx);
         let kind = |layer: Option<Layer>| layer.map(|layer| std::mem::discriminant(&layer));
         let changed = kind(layer) != kind(self.shown)
-            || matches!((layer, self.shown), (Some(Layer::Tour(a)), Some(Layer::Tour(b))) if a.tour != b.tour);
+            || matches!((layer, self.shown), (Some(Layer::Tour(a)), Some(Layer::Tour(b))) if a.tour != b.tour)
+            || matches!((layer, self.shown), (Some(Layer::Pointer(a)), Some(Layer::Pointer(b))) if a.target != b.target);
         if changed {
             match layer {
                 // A card took over: the keyboard goes to it, and comes back
@@ -1314,7 +1439,7 @@ impl Render for Guide {
                     }
                 }
             }
-            if !matches!(layer, Some(Layer::Tour(_))) {
+            if !matches!(layer, Some(Layer::Tour(_) | Layer::Pointer(_))) {
                 *self.motion.borrow_mut() = Motion::default();
             }
         }

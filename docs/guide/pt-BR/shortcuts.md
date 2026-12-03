@@ -26,7 +26,7 @@ As teclas têm o nome que aparece impresso no teclado. O menu do Guia também li
 | --- | --- |
 | → ou Enter | Próximo passo |
 | ← | Passo anterior |
-| Esc | Fecha o tour; Retomar tour, no Guia, traz você de volta |
+| Esc | Fecha o tour; Retomar tour, no Guia, traz você de volta. Fecha também um cartão de *mostrar* |
 | Tab, Shift+Tab | Passa pelos botões do cartão |
 
 <a id="lists"></a>

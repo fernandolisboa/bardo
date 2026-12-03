@@ -11,7 +11,8 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{TourId, UiLanguage};
 use bardo_app::{
-    Bardo, CatalogPlace, Destination, GuideHit, GuideLink, GuidePage, GuidePlace, Step, Text,
+    Bardo, CatalogPlace, Destination, GuideHit, GuideLink, GuidePage, GuidePlace, PointerTarget,
+    Step, Text,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState, MoveDown, MoveUp};
@@ -54,6 +55,8 @@ pub enum GuideScreenEvent {
     Tour(TourId),
     /// "Go to …", or a place link: open the place.
     Go(GuidePlace),
+    /// A `bardo:show/` link: open the place and light the control (#419).
+    Show(PointerTarget),
 }
 
 /// A search's results, for the query, language and place they answer.
@@ -290,6 +293,7 @@ impl GuideScreen {
             Some(GuideLink::Page { page, section }) => self.open(&page, section.as_deref(), cx),
             Some(GuideLink::Tour(tour)) => cx.emit(GuideScreenEvent::Tour(tour)),
             Some(GuideLink::Go(place)) => cx.emit(GuideScreenEvent::Go(place)),
+            Some(GuideLink::Show(target)) => cx.emit(GuideScreenEvent::Show(target)),
             Some(GuideLink::External(url)) => cx.open_url(&url),
             None => tracing::warn!(url, page = self.page, "a guide link leads nowhere"),
         }

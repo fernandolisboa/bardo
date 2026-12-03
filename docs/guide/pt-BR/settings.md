@@ -53,7 +53,7 @@ Dez temas de interface, cada um conferido quanto ao contraste do texto (o cartã
 | Alto contraste | Alto contraste claro, Alto contraste escuro |
 | Terminal | Ouro Negro, Latão, Fósforo (escuro), Fósforo Claro |
 
-Os temas de terminal desenham tudo numa fonte monoespaçada, com cantos retos. **Sempre o mesmo tema** fica com o que você clicar.
+Os temas de terminal desenham tudo numa fonte monoespaçada, com cantos retos. **Sempre o mesmo tema** ([mostrar](bardo:show/settings/appearance#appearance-theme)) fica com o que você clicar.
 
 <a id="language"></a>
 ## Idioma da interface

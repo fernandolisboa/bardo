@@ -8,8 +8,9 @@
 //! links, which mdBook turns into links between the HTML pages; Bardo's
 //! own links become something a browser can follow: `bardo:guide/` a
 //! link to the page, `bardo:go/` a link to the page that explains the
-//! place, and `bardo:tour/` its text with an "in the app" note, since a
-//! tour only runs in Bardo. A link that leads nowhere fails the build.
+//! place, `bardo:show/` (a pointer, #419) the same as a link to its place,
+//! and `bardo:tour/` its text with an "in the app" note, since a tour only
+//! runs in Bardo. A link that leads nowhere fails the build.
 //!
 //! Layout of the files, under the output folder:
 //!
@@ -258,6 +259,15 @@ fn web_link(guide: &Guide, page: &GuidePage, label: &str, url: &str) -> Option<S
             None => in_app(),
         },
         GuideLink::Tour(_) => in_app(),
+        // A pointer reads as a link to its place does: the page that
+        // explains it, or an "in the app" note for every screen.
+        GuideLink::Show(target) => match target.place {
+            crate::CatalogPlace::At(place) => match explaining(guide, place) {
+                Some(target) => to_page(&target.id, None),
+                None => in_app(),
+            },
+            crate::CatalogPlace::EveryScreen => in_app(),
+        },
     })
 }
 
@@ -475,15 +485,23 @@ mod tests {
                 Some(GuidePlace::Screen(Destination::Costs)),
                 "[Costs](bardo:go/costs), [Jobs](bardo:go/jobs), [Show me](bardo:tour/costs), \
                  [up](#one), [here](costs.md#one), [other](bardo:guide/jobs#one), \
-                 [page](jobs.md), [web](https://example.com/a)",
+                 [page](jobs.md), [web](https://example.com/a), \
+                 [New product](bardo:show/products#new-product), \
+                 [switcher](bardo:show/app#open-project)",
             ),
             sample("jobs", Some(GuidePlace::Screen(Destination::Jobs)), ""),
+            sample(
+                "products",
+                Some(GuidePlace::Screen(Destination::Products)),
+                "",
+            ),
         ];
         let [en, pt] = pair(pages);
         let markdown = page_markdown(&en, &en.pages()[0], &[]);
         assert!(markdown.contains(
             "Costs, [Jobs](jobs.md), Show me *(in the app)*, [up](#one), [here](#one), \
-             [other](jobs.md#one), [page](jobs.md), [web](https://example.com/a)"
+             [other](jobs.md#one), [page](jobs.md), [web](https://example.com/a), \
+             [New product](products.md), switcher *(in the app)*"
         ));
         let markdown = page_markdown(&pt, &pt.pages()[0], &[]);
         assert!(markdown.contains("Show me *(no app)*"));

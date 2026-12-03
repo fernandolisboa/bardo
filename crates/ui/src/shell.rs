@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{BudgetLevel, LibraryItem, ProjectId, TourId, VideoProjectId};
 use bardo_app::{
-    Bardo, Destination, GuidePlace, GuideRef, ScreenTour, SettingsTab, SetupTarget, SpendSummary,
-    Stage, Text, TourMove, TourPlace,
+    Bardo, Destination, GuidePlace, GuideRef, PointerMove, PointerTarget, ScreenTour, SettingsTab,
+    SetupTarget, SpendSummary, Stage, Text, TourMove, TourPlace,
 };
 use bardo_app::{LibraryTab, NavEntry};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -230,6 +230,7 @@ impl Shell {
                         this.guide_event(GuideEvent::Start(tour), window, cx);
                     }
                     GuideScreenEvent::Go(place) => this.go(place, window, cx),
+                    GuideScreenEvent::Show(target) => this.show_pointer(target, window, cx),
                 },
             ),
             // Budgets change on the costs screen.
@@ -634,6 +635,12 @@ impl Shell {
                 None
             }
             GuideEvent::Reset | GuideEvent::OpenGuide => None,
+            GuideEvent::PointerDone => {
+                bardo.close_pointer();
+                None
+            }
+            // Shown below, once the tour's moves are done.
+            GuideEvent::PointerFollow(_) => None,
             // The tour closes as Esc closes it, so Resume tour goes back.
             GuideEvent::LearnMore(_) => Some(bardo.tour_close()),
         });
@@ -659,6 +666,7 @@ impl Shell {
         self.guide.update(cx, |guide, cx| guide.moved(cx));
         match event {
             GuideEvent::OpenGuide => self.open_guide(window, cx),
+            GuideEvent::PointerFollow(target) => self.show_pointer(target, window, cx),
             GuideEvent::LearnMore(guide) => {
                 // From the missed posts' own tour: the list is put off, as
                 // "Decide later" does, so the guide shows.
@@ -974,6 +982,30 @@ impl Shell {
         self.settings.update(cx, |settings, cx| {
             settings.import_settings(file, window, cx)
         });
+    }
+
+    /// A `bardo:show/` link or a pointer's offer (#419): checks the place
+    /// against what is open now, opens it as a link to it does, and lights
+    /// the control. A place that cannot be used now stays closed and the
+    /// card says why. Never over a tour, nor while the missed posts list
+    /// holds the window.
+    fn show_pointer(&mut self, target: PointerTarget, window: &mut Window, cx: &mut Context<Self>) {
+        let missed_open = self.editor.is_none() && self.missed.read(cx).is_open();
+        let video_open = self.projects.read(cx).current_stage().is_some();
+        let moved = self.bardo.update(cx, |bardo, cx| {
+            let state = bardo.place_state(video_open).ok()?;
+            let moved = bardo.show_pointer(target, state, missed_open);
+            cx.notify();
+            moved.ok()
+        });
+        let Some(moved) = moved else {
+            return;
+        };
+        self.guide.update(cx, |guide, cx| guide.close_cards(cx));
+        if let PointerMove::Open(place) = moved {
+            self.go(place, window, cx);
+        }
+        cx.notify();
     }
 
     fn go(&mut self, place: GuidePlace, window: &mut Window, cx: &mut Context<Self>) {

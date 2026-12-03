@@ -20,7 +20,7 @@ It uses the same data, accounts and keys as Bardo: nothing is copied, and your k
 <a id="turn-on"></a>
 ## Turning it on and off
 
-**Publish while Bardo is closed** asks Windows to start the agent each time you sign in, as you, without administrator rights, and starts it right away. Turning it off stops the agent and removes it from Windows. If Windows refuses either change, Bardo says so: an agent that could not be set up stays off, and one Windows did not let Bardo remove stops by itself and is removed the next time Bardo opens.
+**Publish while Bardo is closed** ([show me](bardo:show/settings/publishing#agent-switch)) asks Windows to start the agent each time you sign in, as you, without administrator rights, and starts it right away. Turning it off stops the agent and removes it from Windows. If Windows refuses either change, Bardo says so: an agent that could not be set up stays off, and one Windows did not let Bardo remove stops by itself and is removed the next time Bardo opens.
 
 <a id="status"></a>
 ## Is it running?

@@ -53,7 +53,7 @@ Ten interface themes, each checked for text contrast (the card says which WCAG l
 | High contrast | High contrast light, High contrast dark |
 | Terminal | Black Gold, Brass, Phosphor (dark), Phosphor Light |
 
-The terminal themes draw everything in a monospace font with square corners. **Always the same theme** keeps the one you click.
+The terminal themes draw everything in a monospace font with square corners. **Always the same theme** ([show me](bardo:show/settings/appearance#appearance-theme)) keeps the one you click.
 
 <a id="language"></a>
 ## Interface language

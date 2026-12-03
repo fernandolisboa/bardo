@@ -42,7 +42,7 @@ Enquanto cenas, imagens ou clipes estão sendo feitos para o projeto, uma nova n
 <a id="import"></a>
 ## Importar uma gravação
 
-Gravou o roteiro você mesmo? **Importar gravação** aceita um arquivo MP3 ou WAV sem compressão de até 500 MB. O Bardo mostra o nome, a duração e quanto custa marcar o tempo das palavras, e **Usar esta gravação** faz a ElevenLabs marcar o tempo de cada palavra conforme o roteiro atual, cobrado por hora de áudio. Ela substitui a narração atual quando o tempo das palavras fica pronto. Leia o roteiro como está escrito, para que o tempo bata.
+Gravou o roteiro você mesmo? **Importar gravação** ([mostrar](bardo:show/videos/narration#narration-import)) aceita um arquivo MP3 ou WAV sem compressão de até 500 MB. O Bardo mostra o nome, a duração e quanto custa marcar o tempo das palavras, e **Usar esta gravação** faz a ElevenLabs marcar o tempo de cada palavra conforme o roteiro atual, cobrado por hora de áudio. Ela substitui a narração atual quando o tempo das palavras fica pronto. Leia o roteiro como está escrito, para que o tempo bata.
 
 <a id="capture"></a>
 ## Importar uma captura
