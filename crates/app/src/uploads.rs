@@ -3152,7 +3152,7 @@ pub(crate) mod tests {
         connect_to(s, "Space Archives");
     }
 
-    fn connect_to(s: &Setup, channel: &str) {
+    pub(crate) fn connect_to(s: &Setup, channel: &str) {
         let account = youtube(s);
         let now = SystemTime::now();
         let tokens = TokenSet::granted(

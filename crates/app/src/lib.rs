@@ -29,6 +29,7 @@ mod folders;
 mod formats;
 mod guide;
 mod guide_site;
+pub mod help;
 pub mod i18n;
 mod item_file;
 mod jobs;
@@ -181,10 +182,15 @@ pub use export::{
 };
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
 pub use guide::{
-    Guide, GuideGroup, GuideHit, GuideLink, GuidePage, GuidePageError, GuidePlace, GuideSection,
-    SetupSteps, SetupTarget,
+    Guide, GuideExcerpt, GuideGroup, GuideHit, GuideLink, GuidePage, GuidePageError, GuidePlace,
+    GuideSection, SetupSteps, SetupTarget,
 };
 pub use guide_site::{SiteFile, SiteOptions, guide_site};
+pub use help::{
+    AnswerKind, EarlierTurn, HelpAnswer, HelpAnswerError, HelpCall, HelpEstimate, HelpPointer,
+    HelpReply, HelpSent, HelpStep, LibraryFacts, NetworkFact, ProjectFacts, SentPlace, Situation,
+    SwitcherState, VideoFacts, check_answer,
+};
 pub use i18n::{Catalog, Text};
 pub use item_file::ItemFileError;
 pub use jobs::{JobActionError, JobContext, JobGroups, JobHandler, JobSettings, TestJob};
