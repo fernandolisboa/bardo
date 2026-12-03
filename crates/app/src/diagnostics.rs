@@ -378,6 +378,7 @@ impl Bardo {
         line("Renderer", &display.renderer);
         line("Layout", profile.ui_layout.code());
         line("Scene chat", profile.chat_placement.code());
+        line("Help model", profile.help_model.code());
         line(
             "Analysis limit",
             &format!("{} min", profile.analysis_limit.minutes()),

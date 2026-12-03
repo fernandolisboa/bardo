@@ -468,13 +468,16 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// too; its table rebuild (optional channel and theme) stays, as an older
 /// database's rows all fit it. So does migration 87 (project keys).
 /// The video summary's profile column (#366) goes too, and so does the
-/// chat placement's (#371).
+/// chat placement's (#371), and so do the saved help questions and the
+/// help model (#421).
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
         "DROP TABLE provider_file; DROP TABLE reference_video;
          ALTER TABLE user_profile DROP COLUMN analysis_limit;
+         DROP TABLE help_question;
+         ALTER TABLE user_profile DROP COLUMN help_model;
          DROP TABLE video_style; DROP TABLE channel_style;
          DROP TABLE learned_style;
          ALTER TABLE user_profile DROP COLUMN chat_placement;

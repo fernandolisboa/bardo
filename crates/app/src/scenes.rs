@@ -1232,6 +1232,7 @@ impl SceneHandler {
         let job = cx.id();
         let size = plan_size(narration, payload.ad.is_some());
         let request = TextRequest {
+            model: bardo_domain::TextModel::Main,
             effort: TextEffort::Careful,
             answer_tokens: Some(size.answer_tokens_at_most()),
             instructions: payload.instructions.clone(),

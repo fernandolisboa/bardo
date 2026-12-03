@@ -74,7 +74,7 @@ Once saved, a key never shows again: its card says **Key saved, ending in** its 
 <a id="testing"></a>
 ## Testing a key
 
-**Test key** makes the cheapest call the provider offers that needs a valid key, and says what it found: the key works, the provider rejected it, it lacks a permission or an enabled API, or a quota or credit balance is blocking it right now. A YouTube Data API test uses 1 unit of your daily quota.
+**Test key** ([show me](bardo:show/settings/keys#key-test)) makes the cheapest call the provider offers that needs a valid key, and says what it found: the key works, the provider rejected it, it lacks a permission or an enabled API, or a quota or credit balance is blocking it right now. A YouTube Data API test uses 1 unit of your daily quota.
 
 <a id="budgets"></a>
 ## Costs and budgets

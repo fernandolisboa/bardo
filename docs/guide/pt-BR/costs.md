@@ -30,7 +30,7 @@ A análise de um [vídeo de referência](styles.md#reference-videos) é paga ao 
 <a id="budgets"></a>
 ## Orçamentos
 
-**Orçamentos** lista cada provedor pago: quanto foi usado, quanto foi gasto e o orçamento dele. **Definir orçamento** dá ao provedor um limite mensal em dólares; **Alterar** e **Remover** mudam esse limite.
+**Orçamentos** ([mostrar](bardo:show/costs#costs-budgets)) lista cada provedor pago: quanto foi usado, quanto foi gasto e o orçamento dele. **Definir orçamento** dá ao provedor um limite mensal em dólares; **Alterar** e **Remover** mudam esse limite.
 
 - **A partir de 80%**: antes de uma geração que levaria o provedor a 80% do orçamento ou mais, a estimativa avisa, e o provedor aparece como **Perto do orçamento**.
 - **Em 100%**: uma geração que atingiria o orçamento, ou qualquer uma depois que ele foi atingido, pergunta **Gerar mesmo assim?** antes de começar. Nada começa além de um orçamento sem a sua confirmação, e nada em andamento é interrompido no meio.
@@ -64,7 +64,7 @@ Uma geração que chamaria um modelo sem preço pergunta antes de começar e diz
 <a id="projects"></a>
 ## Gasto por projeto
 
-**Por projeto** mostra quanto cada [projeto](your-projects.md) gastou no mês, com a cor dele; chamadas feitas para nenhum projeto, como a amostra de voz de uma persona, contam como **Fora de projetos**. O filtro **Projeto** embaixo escolhe de quem são os canais e vídeos que **Por canal** e **Vídeos mais caros** mostram. Ele começa no projeto aberto; os números do topo e os orçamentos continuam sendo do perfil inteiro, porque os provedores cobram o perfil. Um custo guarda os nomes do projeto, do canal e do vídeo para que foi, como eram quando foi pago.
+**Por projeto** mostra quanto cada [projeto](your-projects.md) gastou no mês, com a cor dele; chamadas feitas para nenhum projeto, como a amostra de voz de uma persona ou uma resposta do Pergunte ao Bardo (sempre paga com a chave do Claude do app, seja qual for o projeto aberto), contam como **Fora de projetos**. O filtro **Projeto** embaixo escolhe de quem são os canais e vídeos que **Por canal** e **Vídeos mais caros** mostram. Ele começa no projeto aberto; os números do topo e os orçamentos continuam sendo do perfil inteiro, porque os provedores cobram o perfil. Um custo guarda os nomes do projeto, do canal e do vídeo para que foi, como eram quando foi pago.
 
 <a id="deleted"></a>
 ## Projetos e vídeos excluídos

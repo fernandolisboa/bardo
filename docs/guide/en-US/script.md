@@ -84,7 +84,7 @@ Each track keeps the prompt, the length asked for, the model and the job that ma
 <a id="versions"></a>
 ## Versions in other languages
 
-At the end of the Script stage, **Versions in other languages** makes the same video again for another channel of yours whose language or country differs, such as an English channel for the United States and a Portuguese one for Brazil. The video needs its narration and its scenes planned on that narration first. Each channel it can go to is listed with its language, country and narrator (the channel's default persona) and what the adaptation costs; **Make version** starts the job.
+At the end of the Script stage, **Versions in other languages** ([show me](bardo:show/videos/script#script-versions)) makes the same video again for another channel of yours whose language or country differs, such as an English channel for the United States and a Portuguese one for Brazil. The video needs its narration and its scenes planned on that narration first. Each channel it can go to is listed with its language, country and narrator (the channel's default persona) and what the adaptation costs; **Make version** starts the job.
 
 Claude adapts rather than translates, from the **localization template** ([Templates](templates.md#kinds)): idioms, units, currencies, dates and references for the new country, the facts kept, each sentence about as long to say. It answers with a title and one adapted sentence for each sentence of the narration, so every scene can follow its sentence; any other answer fails the job and nothing is made. Only then does the version start as a project of that channel, with:
 

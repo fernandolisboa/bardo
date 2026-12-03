@@ -18,7 +18,7 @@ Long work runs as a **job**: research, a script, a narration, images, clips, a r
 <a id="filter"></a>
 ## Jobs by project
 
-Jobs run for the whole profile, whatever [project](your-projects.md) is open. The **Project** filter at the top of the panel shows one project's jobs, those for no project (a backup, an update, a persona's voice), or all of them; it starts on the open project. Each card says the project, channel and video the job is for, with the names they had when it was queued. The count beside **Jobs** in the navigation stays the whole profile's.
+Jobs run for the whole profile, whatever [project](your-projects.md) is open. The **Project** filter at the top of the panel shows one project's jobs, those for no project (a backup, an update, a persona's voice, an Ask Bardo answer), or all of them; it starts on the open project. Each card says the project, channel and video the job is for, with the names they had when it was queued. The count beside **Jobs** in the navigation stays the whole profile's.
 
 <a id="progress"></a>
 ## Progress
@@ -28,7 +28,7 @@ A running job shows a bar and its percent. Screens show their own jobs too: a st
 <a id="cancel"></a>
 ## Cancelling
 
-**Cancel** stops a running or queued job. What it already made is kept for a retry, and a call a provider already answered is paid and counted in [Costs](costs.md#spent). A cancelled render or export keeps the networks it finished, and a retry does the ones left.
+**Cancel** ([show me](bardo:show/jobs#job-cancel)) stops a running or queued job. What it already made is kept for a retry, and a call a provider already answered is paid and counted in [Costs](costs.md#spent). A cancelled render or export keeps the networks it finished, and a retry does the ones left.
 
 A text Claude is still writing (a script, a scene plan, a title) is given up when its job is cancelled: Bardo stops reading and closes the connection instead of waiting for the end. Claude may charge for what it wrote until then, so [Costs](costs.md#spent) counts an estimate of the whole text, which may be more than a text cancelled early cost. A scene plan whose answer arrives just as you cancel is not applied to the project; it is paid, and **Retry** on that job, or **Plan scenes** on the Scenes stage, makes the plan from it without asking Claude again. A version for another channel or a take prompt whose answer arrives just then is not applied either: **Retry** on that job uses it, and so does asking for the same version or prompt again from its stage. Any other text that arrives just then (a script, chapters, a title) is saved as usual.
 

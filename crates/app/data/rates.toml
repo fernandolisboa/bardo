@@ -23,6 +23,15 @@ cache_write_tokens = "5.00"
 cache_read_tokens = "0.20"
 searches = "10.00"
 
+# The quick model Ask Bardo answers with (#421), checked on 2026-12-03:
+# these prices hold for prompts up to 100,000 tokens (US$ 0.50 and 2.50
+# beyond), and no help question is ever that large.
+[claude."claude-haiku-5-5"]
+input_tokens = "0.10"
+output_tokens = "0.50"
+cache_write_tokens = "0.125"
+cache_read_tokens = "0.01"
+
 # ElevenLabs bills credits from the plan; this is the pay-as-you-go API
 # price of Multilingual v2 and v3.
 [elevenlabs."eleven_multilingual_v2"]

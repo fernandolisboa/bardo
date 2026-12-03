@@ -18,7 +18,7 @@ Trabalho longo roda como **tarefa**: pesquisa, roteiro, narração, imagens, cli
 <a id="filter"></a>
 ## Tarefas por projeto
 
-As tarefas rodam para o perfil inteiro, seja qual for o [projeto](your-projects.md) aberto. O filtro **Projeto** no alto do painel mostra as tarefas de um projeto, as que não são de nenhum projeto (um backup, uma atualização, a voz de uma persona) ou todas; ele começa no projeto aberto. Cada cartão diz o projeto, o canal e o vídeo da tarefa, com os nomes que tinham quando ela entrou na fila. A contagem ao lado de **Tarefas** na navegação continua sendo do perfil inteiro.
+As tarefas rodam para o perfil inteiro, seja qual for o [projeto](your-projects.md) aberto. O filtro **Projeto** no alto do painel mostra as tarefas de um projeto, as que não são de nenhum projeto (um backup, uma atualização, a voz de uma persona, uma resposta do Pergunte ao Bardo) ou todas; ele começa no projeto aberto. Cada cartão diz o projeto, o canal e o vídeo da tarefa, com os nomes que tinham quando ela entrou na fila. A contagem ao lado de **Tarefas** na navegação continua sendo do perfil inteiro.
 
 <a id="progress"></a>
 ## Progresso
@@ -28,7 +28,7 @@ Uma tarefa em execução mostra uma barra e o percentual. As telas também mostr
 <a id="cancel"></a>
 ## Cancelar
 
-**Cancelar** para uma tarefa em execução ou na fila. O que ela já fez fica guardado para uma nova tentativa, e uma chamada que o provedor já respondeu está paga e conta em [Custos](costs.md#spent). Um render ou uma exportação cancelada guarda as redes que já terminou, e uma nova tentativa faz as que faltam.
+**Cancelar** ([mostrar](bardo:show/jobs#job-cancel)) para uma tarefa em execução ou na fila. O que ela já fez fica guardado para uma nova tentativa, e uma chamada que o provedor já respondeu está paga e conta em [Custos](costs.md#spent). Um render ou uma exportação cancelada guarda as redes que já terminou, e uma nova tentativa faz as que faltam.
 
 Um texto que o Claude ainda está escrevendo (um roteiro, um plano de cenas, um título) é abandonado quando a tarefa é cancelada: o Bardo para de ler e fecha a conexão em vez de esperar o fim. O Claude pode cobrar pelo que escreveu até ali, então [Custos](costs.md#spent) conta uma estimativa do texto inteiro, que pode ser mais do que custou um texto cancelado cedo. Um plano de cenas cuja resposta chega bem na hora em que você cancela não é aplicado ao projeto; ele está pago, e **Tentar de novo** nessa tarefa, ou **Planejar cenas** na etapa Cenas, faz o plano a partir dessa resposta sem pedir de novo ao Claude. Uma versão para outro canal ou um prompt de tomada cuja resposta chega nessa hora também não é aplicado: **Tentar de novo** nessa tarefa usa essa resposta, e pedir a mesma versão ou o mesmo prompt de novo na etapa também. Qualquer outro texto que chega nessa hora (um roteiro, capítulos, um título) é salvo normalmente.
 

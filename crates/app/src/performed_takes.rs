@@ -824,6 +824,7 @@ impl TakePromptHandler {
             return Ok(None);
         }
         let request = TextRequest {
+            model: bardo_domain::TextModel::Main,
             effort: TextEffort::Everyday,
             answer_tokens: None,
             instructions: payload.instructions.clone(),

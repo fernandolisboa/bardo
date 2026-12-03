@@ -323,6 +323,7 @@ impl ScriptHandler {
     ) -> Result<ScriptText, JobFailure> {
         let key = self.key()?;
         let request = TextRequest {
+            model: bardo_domain::TextModel::Main,
             effort: TextEffort::Careful,
             answer_tokens: None,
             instructions: payload.instructions.clone(),

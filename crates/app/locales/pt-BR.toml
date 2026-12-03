@@ -381,6 +381,7 @@ shot_backdrop = "Fundo de foto do produto"
 product_concept = "Imagem de conceito"
 scene_chat = "Resposta do chat da cena"
 style_learning = "Aprendizado de estilo"
+help_question = "Resposta do Pergunte ao Bardo"
 
 [job.state]
 queued = "Na fila"
@@ -3988,6 +3989,17 @@ new_product = "Novo produto"
 style_render_line = "Linha de renderização"
 analysis_limit = "Limite de análise"
 
+[pointer_body]
+new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
+style_render_line = "O que um estilo aprendido define para a renderização dos vídeos que o usam. Fica vazio até o estilo ser aprendido com os vídeos de referência."
+analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
+
+[pointer_card]
+got_it = "Entendi"
+offer_switcher = "Mostrar o seletor de projetos"
+offer_videos = "Mostrar onde abrir um vídeo"
+offer_instead = "Mostrar em: {place}"
+
 [tours_setting]
 title = "Tours guiados"
 offer = "Oferecer tours em telas novas"
@@ -4013,7 +4025,7 @@ guide_pick = "Abrir a página destacada"
 guide_clear = "Limpar a busca"
 tour_next = "Próximo passo"
 tour_back = "Passo anterior"
-tour_close = "Fechar o tour; dá para retomar pelo Guia"
+tour_close = "Fechar o tour (dá para retomar pelo Guia) ou um cartão de mostrar"
 tour_buttons = "Passar pelos botões do cartão"
 list_move = "Selecionar o item anterior ou o próximo"
 list_accept = "Aceitar o que o item selecionado espera"

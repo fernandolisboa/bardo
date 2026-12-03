@@ -5,7 +5,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::{
-    AnalysisLimit, ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, LayoutId,
+    AnalysisLimit, ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, HelpModel, LayoutId,
     MetricsSyncOnStart, PrivacyConsent, RepositoryError, Score, UiThemePreference,
 };
 
@@ -119,6 +119,9 @@ pub struct UserProfile {
     /// The most minutes of one reference video Bardo analyses when it
     /// learns a style (#384): 10 until the user changes it.
     pub analysis_limit: AnalysisLimit,
+    /// Which model answers Ask Bardo (#421): the quick one until the user
+    /// picks the main one.
+    pub help_model: HelpModel,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -141,6 +144,7 @@ impl UserProfile {
             video_summary: true,
             chat_placement: ChatPlacement::default(),
             analysis_limit: AnalysisLimit::default(),
+            help_model: HelpModel::default(),
             privacy: None,
         }
     }

@@ -29,6 +29,14 @@ misbehaves with a real key). An answer is a stream of server-sent events
 - `messages-themes-not-streamed.http`: the same answer as one JSON
   message, as a server that does not stream hands it over.
 
+The quick model (`claude-haiku-5-5`, Ask Bardo, #421), written on
+2026-12-03 from the documented stream shape (no real key):
+
+- `messages-quick-help.http`: a help answer as structured output, after an
+  omitted thinking block, naming the quick model.
+- `messages-quick-refusal.http`: a refusal by the quick model. It has no
+  server-side fallback, so the refusal is the quick model's own.
+
 Error statuses answer with a JSON body, streamed request or not:
 
 - `messages-overloaded.http`, `messages-rate-limited.http`,

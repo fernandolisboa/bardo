@@ -2078,6 +2078,8 @@ pub(crate) struct TourBook {
     repository: Box<dyn TourProgressRepository>,
     progress: HashMap<TourId, TourProgress>,
     run: Option<TourRun>,
+    /// The pointer on screen (#419), kept beside the tour run.
+    pub(crate) pointer: Option<crate::pointers::PointerRun>,
     /// The first-run offer was answered (or a tour started) this session.
     offer_answered: bool,
 }
@@ -2102,8 +2104,14 @@ impl TourBook {
             repository,
             progress,
             run: None,
+            pointer: None,
             offer_answered: false,
         }
+    }
+
+    /// A tour holds the screen.
+    pub(crate) fn running(&self) -> bool {
+        self.run.is_some()
     }
 
     /// Remembers `state` at `step` of `tour`. Progress is a convenience:
@@ -2238,6 +2246,8 @@ impl Bardo {
         self.close_update_notes();
         self.close_video_settings();
         let book = &mut self.tours;
+        // A tour takes over from a pointer.
+        book.pointer = None;
         book.record_run();
         book.offer_answered = true;
         let run = TourRun::new(tour, step, from);
@@ -2408,6 +2418,7 @@ impl Bardo {
         book.repository.reset_tour_progress(book.owner)?;
         book.progress.clear();
         book.run = None;
+        book.pointer = None;
         book.offer_answered = false;
         Ok(())
     }

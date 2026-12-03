@@ -30,7 +30,7 @@ The analysis of a [reference video](styles.md#reference-videos) is paid to Gemin
 <a id="budgets"></a>
 ## Budgets
 
-**Budgets** lists each paid provider: what was used, what was spent, and its budget. **Set budget** gives a provider a monthly limit in US dollars; **Change** and **Remove** edit it.
+**Budgets** ([show me](bardo:show/costs#costs-budgets)) lists each paid provider: what was used, what was spent, and its budget. **Set budget** gives a provider a monthly limit in US dollars; **Change** and **Remove** edit it.
 
 - **From 80%**: before a generation that would take a provider to 80% of its budget or more, the estimate warns you, and the provider shows **Near budget**.
 - **At 100%**: a generation that would reach the budget, or any one after it was reached, asks **Generate anyway?** before it starts. Nothing starts past a budget without your confirmation, and nothing running is ever cut off midway.
@@ -64,7 +64,7 @@ A generation that would call a model without a price asks before it starts and n
 <a id="projects"></a>
 ## Spend by project
 
-**By project** shows what each [project](your-projects.md) spent this month, with its color; calls made for no project, like a persona's voice sample, count as **Not for a project**. The **Project** filter under it picks whose channels and videos **By channel** and **Most expensive videos** show. It starts on the open project; the figures at the top and the budgets stay the whole profile's, since providers bill the profile. A cost keeps the names of the project, channel and video it was for, as they were when it was paid.
+**By project** shows what each [project](your-projects.md) spent this month, with its color; calls made for no project, like a persona's voice sample or an answer from Ask Bardo (always paid with the app's Claude key, whatever project is open), count as **Not for a project**. The **Project** filter under it picks whose channels and videos **By channel** and **Most expensive videos** show. It starts on the open project; the figures at the top and the budgets stay the whole profile's, since providers bill the profile. A cost keeps the names of the project, channel and video it was for, as they were when it was paid.
 
 <a id="deleted"></a>
 ## Deleted projects and videos

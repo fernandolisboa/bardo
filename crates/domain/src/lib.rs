@@ -70,6 +70,7 @@ mod folders;
 mod format;
 mod framing;
 mod generation;
+mod help_question;
 mod image;
 mod job;
 mod learned_style;
@@ -263,6 +264,10 @@ pub use framing::{
     crop_window,
 };
 pub use generation::{Generation, GenerationId, TemplateUsed};
+pub use help_question::{
+    HelpConversationId, HelpConversationSummary, HelpModel, HelpQuestionId, HelpRepository,
+    KEPT_HELP_CONVERSATIONS, SavedHelpQuestion, UnknownHelpModel,
+};
 pub use image::{
     GeneratedImage, ImageFormat, ImageGenerator, ImageRequest, ImageShape, ReferenceImage,
     image_declares_transparency, image_dimensions, shape_of,
@@ -489,7 +494,8 @@ pub use template::{
     TemplateVersion, TemplateVersionId, UnknownTemplateKind, template_in_use,
 };
 pub use text::{
-    GeneratedText, Stop, TextEffort, TextFormat, TextGenerator, TextImage, TextRequest, TokenUsage,
+    GeneratedText, Stop, TextEffort, TextFormat, TextGenerator, TextImage, TextModel, TextRequest,
+    TokenUsage,
 };
 pub use theme::{
     DEFAULT_LONG_CAP, DEFAULT_SHORT_CAP, Reason, SpendCap, Theme, ThemeFieldError, ThemeId,

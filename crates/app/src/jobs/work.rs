@@ -61,6 +61,9 @@ pub(crate) enum Work {
     /// The learning of a learned style: the analyses of its reference
     /// videos (#384).
     Style(String),
+    /// Claude's answer to a help question (#421): one at a time for the
+    /// whole profile, whatever it is about.
+    Help,
 }
 
 /// The fields the payloads of these jobs name what they work on with.
@@ -115,6 +118,7 @@ impl Work {
                 | JobKind::ProductConcept
                 | JobKind::SceneChat
                 | JobKind::StyleLearning
+                | JobKind::HelpQuestion
         ) {
             return None;
         }
@@ -152,6 +156,7 @@ impl Work {
                 scene: on.scene?,
             },
             JobKind::StyleLearning => Self::Style(on.style?),
+            JobKind::HelpQuestion => Self::Help,
             _ => return None,
         })
     }
@@ -287,6 +292,14 @@ mod tests {
                 project: "p".into(),
                 scene: 2,
             })
+        );
+        // One help answer at a time for the whole profile.
+        assert_eq!(
+            work(
+                JobKind::HelpQuestion,
+                serde_json::json!({"conversation": "c", "question": "q"})
+            ),
+            Some(Work::Help)
         );
     }
 

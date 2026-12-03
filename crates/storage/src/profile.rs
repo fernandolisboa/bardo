@@ -1,7 +1,7 @@
 use bardo_domain::{
-    AnalysisLimit, ChatPlacement, DecisionEngineId, LayoutId, MetricsSyncOnStart, PrivacyConsent,
-    ProfileId, ProfileRepository, RepositoryError, Score, UiLanguage, UiThemePreference,
-    UserProfile,
+    AnalysisLimit, ChatPlacement, DecisionEngineId, HelpModel, LayoutId, MetricsSyncOnStart,
+    PrivacyConsent, ProfileId, ProfileRepository, RepositoryError, Score, UiLanguage,
+    UiThemePreference, UserProfile,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -16,7 +16,7 @@ impl ProfileRepository for Database {
                 "SELECT id, ui_language, ui_theme, ui_layout, metrics_sync, cut_suggestion_floor,
                         offer_screen_tours, background_agent, auto_backup, update_check,
                         privacy_version, privacy_accepted_at, decision_engine,
-                        video_summary, chat_placement, analysis_limit
+                        video_summary, chat_placement, help_model, analysis_limit
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -37,7 +37,8 @@ impl ProfileRepository for Database {
                         row.get::<_, String>(12)?,
                         row.get::<_, bool>(13)?,
                         row.get::<_, String>(14)?,
-                        row.get::<_, i64>(15)?,
+                        row.get::<_, String>(15)?,
+                        row.get::<_, i64>(16)?,
                     ))
                 },
             )
@@ -60,6 +61,7 @@ impl ProfileRepository for Database {
             decision_engine,
             video_summary,
             chat_placement,
+            help_model,
             analysis_limit,
         )) = row
         else {
@@ -80,6 +82,7 @@ impl ProfileRepository for Database {
             video_summary,
             chat_placement: ChatPlacement::from_code_or_default(&chat_placement),
             analysis_limit: AnalysisLimit::nearest(analysis_limit),
+            help_model: HelpModel::from_code_or_default(&help_model),
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -98,9 +101,9 @@ impl ProfileRepository for Database {
                                            background_agent, auto_backup, update_check,
                                            privacy_version, privacy_accepted_at,
                                            decision_engine, video_summary, chat_placement,
-                                           analysis_limit)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                         ?16)
+                                           help_model, analysis_limit)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
+                         ?17)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -116,6 +119,7 @@ impl ProfileRepository for Database {
                      decision_engine = excluded.decision_engine,
                      video_summary = excluded.video_summary,
                      chat_placement = excluded.chat_placement,
+                     help_model = excluded.help_model,
                      analysis_limit = excluded.analysis_limit",
                 params![
                     profile.id.to_string(),
@@ -135,6 +139,7 @@ impl ProfileRepository for Database {
                     profile.decision_engine.code(),
                     profile.video_summary,
                     profile.chat_placement.code(),
+                    profile.help_model.code(),
                     profile.analysis_limit.minutes(),
                 ],
             )

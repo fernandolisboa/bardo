@@ -48,6 +48,22 @@ pub enum TextEffort {
     /// scene plan, #258), where a weak answer is paid for again in every
     /// image and clip.
     Careful,
+    /// The least thought the model offers, with little room: for reading
+    /// and pointing, as a help answer does (#421). Thought is billed as
+    /// output, so the room it leaves keeps the most a call costs small.
+    Lowest,
+}
+
+/// Which of the provider's models writes the text. Every task Bardo writes
+/// with is the main model's; Ask Bardo answers with the quick one unless
+/// the user chose the main one (#421, docs/spec/ask-bardo.md).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum TextModel {
+    /// The model every text task uses.
+    #[default]
+    Main,
+    /// A quick, cheap model, for short answers that read and point.
+    Quick,
 }
 
 /// What to write.
@@ -60,6 +76,8 @@ pub struct TextRequest {
     /// Pictures that go with the task, before it.
     pub images: Vec<TextImage>,
     pub format: TextFormat,
+    /// The model that writes it.
+    pub model: TextModel,
     pub effort: TextEffort,
     /// About how large the answer gets, in tokens as the provider counts
     /// them, when the task can tell (a scene plan grows with its

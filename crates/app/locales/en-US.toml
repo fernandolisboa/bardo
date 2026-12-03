@@ -381,6 +381,7 @@ shot_backdrop = "Product shot backdrop"
 product_concept = "Concept image"
 scene_chat = "Scene chat reply"
 style_learning = "Style learning"
+help_question = "Ask Bardo answer"
 
 [job.state]
 queued = "Queued"
@@ -3988,6 +3989,17 @@ new_product = "New product"
 style_render_line = "Render line"
 analysis_limit = "Analysis limit"
 
+[pointer_body]
+new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
+style_render_line = "What a learned style sets for the render of the videos that use it. It stays empty until the style has been learned from its reference videos."
+analysis_limit = "The most minutes of one reference video Bardo analyses when it learns a style. A longer video is analysed as an excerpt of this length."
+
+[pointer_card]
+got_it = "Got it"
+offer_switcher = "Show the project switcher"
+offer_videos = "Show where to open a video"
+offer_instead = "Show it on {place}"
+
 [tours_setting]
 title = "Guided tours"
 offer = "Offer tours on new screens"
@@ -4013,7 +4025,7 @@ guide_pick = "Open the highlighted page"
 guide_clear = "Clear the search"
 tour_next = "Next step"
 tour_back = "Previous step"
-tour_close = "Close the tour; resume it from the Guide"
+tour_close = "Close the tour (resume it from the Guide) or a show me card"
 tour_buttons = "Move between the card's buttons"
 list_move = "Select the previous or next item"
 list_accept = "Accept what the selected item waits on"
