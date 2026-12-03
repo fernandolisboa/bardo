@@ -263,7 +263,7 @@ impl VisualStyle {
 
     /// How its line starts in a prompt, whatever the rest of its text was
     /// when the image was drawn.
-    fn mark(self) -> String {
+    pub(crate) fn mark(self) -> String {
         format!("{STYLE_LINE} {}:", self.opening())
     }
 }
@@ -500,29 +500,14 @@ mod tests {
         assert!(!StyleChoice::Catalog(VisualStyle::Watercolor).drew(earlier));
     }
 
+    /// Styles are techniques: no catalog text holds a name of the floor
+    /// every learned style is held to (`learned_style::NAME_FLOOR`).
     #[test]
     fn no_style_names_a_studio_a_brand_or_an_artist() {
-        // Styles are techniques. This list is not complete; it catches the
-        // names such prompts most often lean on.
-        let names = [
-            "pixar",
-            "disney",
-            "ghibli",
-            "dreamworks",
-            "marvel",
-            "dc comics",
-            "lego",
-            "nintendo",
-            "simpsons",
-            "van gogh",
-            "hokusai",
-            "miyazaki",
-            "aardman",
-            "blade runner",
-        ];
         for style in VisualStyle::ALL {
             let text = style.prompt().to_lowercase();
-            for name in names {
+            assert_eq!(crate::floor_name_in(&text), None, "{style}");
+            for name in crate::NAME_FLOOR {
                 assert!(!text.contains(name), "{style} names {name}");
             }
         }

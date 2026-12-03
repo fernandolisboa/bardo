@@ -1,0 +1,82 @@
+---
+id: styles
+title: Styles
+group: production
+place: styles
+tour: styles
+---
+
+# Styles
+
+**Styles** is where the ways your videos are made live. It has two parts: **Visual styles**, the catalog of looks Bardo draws a video in, and **Learned styles**, ways of making videos written down as text: how they look, how they cut, how the script is built, the music, the narration and the subjects. The open project's styles live on [Styles](bardo:go/styles); what every project can use lives on the [global library's Styles tab](bardo:go/library/styles). Everything here costs nothing: a style is text. [Show me the screen](bardo:tour/styles).
+
+<a id="parts"></a>
+## Visual styles and learned styles
+
+The switch at the top of the screen chooses the part:
+
+- **Visual styles** lists the 26 looks of the catalog (photorealistic, anime, manga, watercolor, clay and so on). They are Bardo's own and are not edited here.
+- **Learned styles** lists the styles you wrote, and is where you write a new one.
+
+<a id="catalog"></a>
+## The catalog of visual styles
+
+Pick a style of the catalog to read **What Bardo adds to every image**: the words, in English because that is what drawing models read, that go into every scene image, cast portrait and thumbnail background of a video in that style. A style whose pictures read as photographs or film says so.
+
+The catalog is here to browse. A style is chosen in a channel's settings ([Visual style](channels.md#style)) or on one video ([Visual style](projects.md#style)).
+
+<a id="learned"></a>
+## Your learned styles
+
+A learned style is a description of technique, never a copy of a video. The list shows:
+
+- the open project's own styles;
+- its **linked copies**, tagged **Linked**, which follow a style of another project;
+- the **global** styles, tagged **Global**, that every project can use.
+
+With no project open, on the global library's tab, the list holds the global styles alone and a new style is created there.
+
+**New learned style** opens an empty form; picking a style opens it for editing. A name is unique among the styles of the same owner, ignoring case: a project and the global library may each have an *Atlas*. A global style is used by reference: editing it changes it for every project. **Bring into the project** makes a copy of the project's own instead.
+
+For now a style is kept, edited and shared. Using one on a channel or a video comes in a later version.
+
+<a id="sections"></a>
+## Name and sections
+
+- **Name** (required): at most 80 characters. It is yours, to find the style again, and never goes into a prompt.
+- Six **sections**, each at most 4,000 characters, any of which may stay empty:
+  - **Visual**: framing notes, such as kinds of shot, composition and how the camera sits.
+  - **Pacing**: how long scenes run, how the opening cuts, how shots vary.
+  - **Script**: how it opens, how it is divided, how it ends, sentence length, the kind of hook.
+  - **Music**: family of genre, mood, tempo, instruments, how it behaves under the voice. Never an artist or a track.
+  - **Narration**: how it is delivered: pace, energy, pauses. Nothing about who speaks.
+  - **Themes**: the territory of subjects, kinds of angle, patterns of title and hook.
+
+What you type is the section's text as soon as you save.
+
+<a id="render-line"></a>
+## The render line
+
+The **render line** is the part of a style a drawing model reads: one paragraph in English, at most 1,000 characters, on medium, line, light, texture and palette. It is kept apart from the **Visual** section, whose framing notes are for whoever plans the scenes. Line breaks become spaces, so it is always one paragraph. It may stay empty.
+
+A render line may not begin with the opening words of a style of the catalog: that would be the catalog style under another name. Describe the look in your own words.
+
+<a id="names"></a>
+## Names stay out
+
+A style describes technique and names no one. On every save Bardo checks the render line and each section for names of studios, franchises, brands and artists. A field that holds one is marked with the name to take out, and nothing is saved until every marked field is clean. The check looks for whole words, in any case and with or without accents, so an ordinary word that merely contains a name is left alone. A name that is also an ordinary word (*marvel*) is refused all the same: use another word.
+
+<a id="delete"></a>
+## Where it is used, and deleting
+
+Beside the actions, **Where it is used** lists the projects that hold a linked copy following the style. **Delete** shows the same list before anything is removed: each of those copies keeps the text it has and becomes independent, and says so once. Deleting cannot be undone.
+
+<a id="sharing"></a>
+## Sharing with other projects
+
+Under the actions, **Sharing** marks a style **Shareable** for your other projects, exports a copy to one of them, makes it global or saves it to a `.bardo-item` file; **Import from another project** and **Open item file…** at the top bring one in. A linked copy follows every change of its original and cannot be edited until you **Unlink** it, which keeps its text. A style's file holds its text alone. Text that arrives in a file passes the same check for names before it is kept, and the file opens as an independent copy; a Bardo older than this one refuses a style's file. See [Sharing between projects](global-library.md#sharing).
+
+<a id="backup"></a>
+## Backups and project packages
+
+[Backups](backup.md) carry your styles, and a [project package](your-projects.md#export) carries the project's own. The [settings file](settings.md) does not: it carries preferences, not your work. Deleting a project deletes its styles; the global ones stay.

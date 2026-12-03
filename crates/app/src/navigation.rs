@@ -29,6 +29,9 @@ pub enum Destination {
     /// The project's world: the characters its videos pick, with their
     /// reference pictures.
     World,
+    /// The visual styles Bardo draws in and the learned styles: ways of
+    /// making videos, as written text (#382).
+    Styles,
     /// The narrators (personas) that speak the videos.
     Narrators,
     /// The products to advertise, with their briefs and pictures.
@@ -55,6 +58,7 @@ pub enum NavEntry {
     Ideas,
     Videos,
     World,
+    Styles,
     Narrators,
     Products,
     Templates,
@@ -72,6 +76,7 @@ impl NavEntry {
             NavEntry::Ideas => &[Destination::Research, Destination::Themes],
             NavEntry::Videos => &[Destination::Videos],
             NavEntry::World => &[Destination::World],
+            NavEntry::Styles => &[Destination::Styles],
             NavEntry::Narrators => &[Destination::Narrators],
             NavEntry::Products => &[Destination::Products],
             NavEntry::Templates => &[Destination::Templates],
@@ -92,14 +97,17 @@ impl NavEntry {
 pub enum LibraryTab {
     /// The global library's characters.
     World,
+    /// The global learned styles, beside the visual catalog.
+    Styles,
     Narrators,
     Products,
     Templates,
 }
 
 impl LibraryTab {
-    pub const ALL: [LibraryTab; 4] = [
+    pub const ALL: [LibraryTab; 5] = [
         LibraryTab::World,
+        LibraryTab::Styles,
         LibraryTab::Narrators,
         LibraryTab::Products,
         LibraryTab::Templates,
@@ -109,6 +117,7 @@ impl LibraryTab {
     pub fn code(self) -> &'static str {
         match self {
             LibraryTab::World => "world",
+            LibraryTab::Styles => "styles",
             LibraryTab::Narrators => "narrators",
             LibraryTab::Products => "products",
             LibraryTab::Templates => "templates",
@@ -124,6 +133,7 @@ impl LibraryTab {
     pub fn place(self) -> Destination {
         match self {
             LibraryTab::World => Destination::World,
+            LibraryTab::Styles => Destination::Styles,
             LibraryTab::Narrators => Destination::Narrators,
             LibraryTab::Products => Destination::Products,
             LibraryTab::Templates => Destination::Templates,
@@ -137,12 +147,13 @@ impl LibraryTab {
 }
 
 impl Destination {
-    pub const ALL: [Destination; 16] = [
+    pub const ALL: [Destination; 17] = [
         Destination::Overview,
         Destination::Research,
         Destination::Themes,
         Destination::Videos,
         Destination::World,
+        Destination::Styles,
         Destination::Narrators,
         Destination::Products,
         Destination::Templates,
@@ -165,6 +176,7 @@ impl Destination {
                 NavEntry::Ideas,
                 NavEntry::Videos,
                 NavEntry::World,
+                NavEntry::Styles,
                 NavEntry::Narrators,
                 NavEntry::Products,
                 NavEntry::Templates,
@@ -211,6 +223,7 @@ impl Destination {
             Destination::Themes => "themes",
             Destination::Videos => "videos",
             Destination::World => "world",
+            Destination::Styles => "styles",
             Destination::Narrators => "narrators",
             Destination::Products => "products",
             Destination::Templates => "templates",

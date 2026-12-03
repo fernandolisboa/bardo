@@ -37,6 +37,7 @@ use crate::project_switcher::{ProjectSwitched, ProjectSwitcher};
 use crate::projects::{OpenEditor, ProjectsScreen};
 use crate::research::ResearchScreen;
 use crate::settings::SettingsScreen;
+use crate::styles::StylesScreen;
 use crate::templates::TemplatesScreen;
 use crate::themes::ThemesScreen;
 use crate::title_bar::{self, TitleBar};
@@ -73,6 +74,10 @@ pub struct Shell {
     world: Entity<WorldScreen>,
     /// The global library's world, on its World tab.
     global_world: Entity<WorldScreen>,
+    /// The open project's styles, on Styles.
+    styles: Entity<StylesScreen>,
+    /// The global library's styles, on its Styles tab.
+    global_styles: Entity<StylesScreen>,
     research: Entity<ResearchScreen>,
     themes: Entity<ThemesScreen>,
     performance: Entity<PerformanceScreen>,
@@ -137,6 +142,10 @@ impl Shell {
         let world = cx.new(|cx| WorldScreen::new(bardo.clone(), WorldScope::Project, window, cx));
         let global_world =
             cx.new(|cx| WorldScreen::new(bardo.clone(), WorldScope::Global, window, cx));
+        let styles =
+            cx.new(|cx| StylesScreen::new(bardo.clone(), LibraryScope::Project, window, cx));
+        let global_styles =
+            cx.new(|cx| StylesScreen::new(bardo.clone(), LibraryScope::Global, window, cx));
         let research = cx.new(|cx| ResearchScreen::new(bardo.clone(), window, cx));
         let themes = cx.new(|cx| ThemesScreen::new(bardo.clone(), window, cx));
         let performance = cx.new(|cx| PerformanceScreen::new(bardo.clone(), window, cx));
@@ -341,6 +350,8 @@ impl Shell {
             global_templates,
             world,
             global_world,
+            styles,
+            global_styles,
             research,
             themes,
             performance,
@@ -406,6 +417,8 @@ impl Shell {
         // The global world's looks are the open project's channels'.
         self.global_world
             .update(cx, |world, cx| world.reload(window, cx));
+        self.styles
+            .update(cx, |styles, cx| styles.reload(window, cx));
         self.costs
             .update(cx, |costs, cx| costs.project_switched(window, cx));
         self.jobs
@@ -474,6 +487,9 @@ impl Shell {
                     .products
                     .update(cx, |products, cx| products.reload(window, cx)),
                 Destination::World => self.world.update(cx, |world, cx| world.reload(window, cx)),
+                Destination::Styles => self
+                    .styles
+                    .update(cx, |styles, cx| styles.reload(window, cx)),
                 Destination::Research => self
                     .research
                     .update(cx, |research, cx| research.reload_channels(window, cx)),
@@ -541,6 +557,9 @@ impl Shell {
             LibraryTab::World => self
                 .global_world
                 .update(cx, |world, cx| world.reload(window, cx)),
+            LibraryTab::Styles => self
+                .global_styles
+                .update(cx, |styles, cx| styles.reload(window, cx)),
             LibraryTab::Narrators => self
                 .global_personas
                 .update(cx, |personas, cx| personas.reload(window, cx)),
@@ -807,10 +826,12 @@ impl Shell {
             Destination::Narrators => self.personas.read(cx).has_content(),
             Destination::Products => self.products.read(cx).has_content(),
             Destination::World => self.world.read(cx).has_content(),
+            Destination::Styles => self.styles.read(cx).has_content(),
             Destination::Templates => self.templates.read(cx).has_content(),
             Destination::Overview => self.overview.read(cx).has_content(),
             Destination::Library => match self.library_tab {
                 LibraryTab::World => self.global_world.read(cx).has_content(),
+                LibraryTab::Styles => self.global_styles.read(cx).has_content(),
                 LibraryTab::Narrators => self.global_personas.read(cx).has_content(),
                 LibraryTab::Products => self.global_products.read(cx).has_content(),
                 LibraryTab::Templates => self.global_templates.read(cx).has_content(),
@@ -1210,6 +1231,7 @@ impl Shell {
             Destination::Overview => self.overview.clone().into_any_element(),
             Destination::Library => match self.library_tab {
                 LibraryTab::World => self.global_world.clone().into_any_element(),
+                LibraryTab::Styles => self.global_styles.clone().into_any_element(),
                 LibraryTab::Narrators => self.global_personas.clone().into_any_element(),
                 LibraryTab::Products => self.global_products.clone().into_any_element(),
                 LibraryTab::Templates => self.global_templates.clone().into_any_element(),
@@ -1219,6 +1241,7 @@ impl Shell {
             Destination::Narrators => self.personas.clone().into_any_element(),
             Destination::Products => self.products.clone().into_any_element(),
             Destination::World => self.world.clone().into_any_element(),
+            Destination::Styles => self.styles.clone().into_any_element(),
             Destination::Research => self.research.clone().into_any_element(),
             Destination::Themes => self.themes.clone().into_any_element(),
             Destination::Performance => self.performance.clone().into_any_element(),

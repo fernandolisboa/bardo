@@ -167,6 +167,7 @@ pub(crate) fn max_name_chars(kind: LibraryKind) -> usize {
         LibraryKind::Narrator => bardo_domain::PersonaDetails::MAX_NAME_CHARS,
         LibraryKind::Product => bardo_domain::ProductBrief::MAX_NAME_CHARS,
         LibraryKind::World(_) => bardo_domain::WorldItemDetails::MAX_NAME_CHARS,
+        LibraryKind::Style => bardo_domain::LearnedStyleText::MAX_NAME_CHARS,
         LibraryKind::Template => usize::MAX,
     }
 }
@@ -206,6 +207,16 @@ impl Bardo {
                     owner: found.owner_project,
                     name: found.details.name().to_owned(),
                     kind: LibraryKind::World(found.kind),
+                }
+            }
+            LibraryItem::Style(id) => {
+                let found = self
+                    .own_learned_style(id)
+                    .map_err(|_| SharingError::NotFound)?;
+                ItemFacts {
+                    owner: found.owner_project,
+                    name: found.name().to_owned(),
+                    kind: LibraryKind::Style,
                 }
             }
             LibraryItem::Template { project, kind } => {
@@ -255,6 +266,11 @@ impl Bardo {
                 .characters(self.profile.id, owner)?
                 .iter()
                 .any(|other| other.kind == kind && same(other.details.name())),
+            LibraryKind::Style => self
+                .styles
+                .styles(self.profile.id)?
+                .iter()
+                .any(|other| other.owner_project == owner && same(other.name())),
             LibraryKind::Template => false,
         })
     }
@@ -305,6 +321,11 @@ impl Bardo {
                 .map(|details| details.name().to_owned())
                 .ok()
             }
+            // Only the name is new: the text was checked when saved.
+            LibraryItem::Style(_) => Some(name.trim().to_owned()).filter(|name| {
+                !name.is_empty()
+                    && name.chars().count() <= bardo_domain::LearnedStyleText::MAX_NAME_CHARS
+            }),
             LibraryItem::Template { .. } => Some(String::new()),
         };
         let name = valid.ok_or(SharingError::InvalidName)?;
@@ -483,7 +504,7 @@ impl Bardo {
         self.copy_into(item, &facts, Some(to), CopyKind::Independent, name)
     }
 
-    fn copy_into(
+    pub(crate) fn copy_into(
         &self,
         item: LibraryItem,
         facts: &ItemFacts,

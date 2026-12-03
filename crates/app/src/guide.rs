@@ -53,6 +53,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("capture"),
     page!("scenes"),
     page!("world"),
+    page!("styles"),
     page!("clips"),
     page!("personas"),
     page!("templates"),

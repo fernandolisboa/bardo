@@ -9,8 +9,8 @@
 use std::time::SystemTime;
 
 use crate::{
-    PersonaId, ProductId, ProfileId, ProjectId, RepositoryError, TemplateKind, WorldItemId,
-    WorldKind,
+    LearnedStyleId, PersonaId, ProductId, ProfileId, ProjectId, RepositoryError, TemplateKind,
+    WorldItemId, WorldKind,
 };
 
 /// One library item, whatever its kind.
@@ -20,6 +20,8 @@ pub enum LibraryItem {
     Product(ProductId),
     /// A character, place or object of a world.
     World(WorldItemId),
+    /// A learned style (#382).
+    Style(LearnedStyleId),
     /// The template of `kind` that `project` owns, or the global one for
     /// `None`: a template's versions are one item.
     Template {
@@ -34,6 +36,7 @@ pub enum LibraryKind {
     Narrator,
     Product,
     World(WorldKind),
+    Style,
     Template,
 }
 

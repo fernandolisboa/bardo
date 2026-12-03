@@ -42,6 +42,9 @@ pub enum TourId {
     /// The World screen's tour: the characters, their appearance and
     /// notes, their reference pictures and keeping the world tidy.
     World,
+    /// The Styles screen's tour: the visual catalog and a learned style's
+    /// sections, render line and sharing (#382).
+    Styles,
     /// The Products screen's tour: the brief, the pictures and the logo.
     Products,
     /// The Products screen's second tour: a product's sheet, filling it
@@ -93,7 +96,7 @@ pub enum TourId {
 }
 
 impl TourId {
-    pub const ALL: [TourId; 37] = [
+    pub const ALL: [TourId; 38] = [
         TourId::Welcome,
         TourId::Overview,
         TourId::Library,
@@ -109,6 +112,7 @@ impl TourId {
         TourId::Clips,
         TourId::Personas,
         TourId::World,
+        TourId::Styles,
         TourId::Products,
         TourId::ProductSheet,
         TourId::ProductAngles,
@@ -150,6 +154,7 @@ impl TourId {
             TourId::Clips => "clips",
             TourId::Personas => "personas",
             TourId::World => "world",
+            TourId::Styles => "styles",
             TourId::Products => "products",
             TourId::ProductSheet => "products-sheet",
             TourId::ProductAngles => "products-angles",

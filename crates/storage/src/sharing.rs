@@ -10,8 +10,9 @@
 use std::time::SystemTime;
 
 use bardo_domain::{
-    CopyKind, Following, LibraryItem, LibraryKind, PersonaId, ProductId, ProfileId, ProjectId,
-    RepositoryError, ShareableItem, Sharing, SharingRepository, TemplateKind, WorldItemId,
+    CopyKind, Following, LearnedStyleId, LibraryItem, LibraryKind, PersonaId, ProductId, ProfileId,
+    ProjectId, RepositoryError, ShareableItem, Sharing, SharingRepository, TemplateKind,
+    WorldItemId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -54,6 +55,16 @@ const CHARACTER: ItemTable = ItemTable {
     table: "character",
     own: &["archived_at", "belongs_to", "kind"],
 };
+
+/// A learned style (#382) is one row: its text follows; its times are the
+/// copy's own.
+const LEARNED_STYLE: ItemTable = ItemTable {
+    table: "learned_style",
+    own: &["updated_at"],
+};
+
+/// Every table whose rows are library items.
+const ITEMS: [&ItemTable; 4] = [&PERSONA, &PRODUCT, &CHARACTER, &LEARNED_STYLE];
 
 /// How a row of an item's table is matched to the copy's row.
 enum Key {
@@ -387,7 +398,7 @@ const TEMPLATE_TRIGGER: &str = "CREATE TRIGGER bardo_mirror_template_version_ins
 /// Every trigger that keeps linked copies equal to their originals.
 pub(crate) fn mirror_triggers(conn: &Connection) -> rusqlite::Result<String> {
     let mut sql = String::new();
-    for item in [&PERSONA, &PRODUCT, &CHARACTER] {
+    for item in ITEMS {
         sql.push_str(&item.triggers(conn)?);
     }
     for part in parts() {
@@ -462,7 +473,8 @@ fn fingerprint_trigger(sql: &str) -> String {
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE user_profile DROP COLUMN chat_placement;
+        "DROP TABLE learned_style;
+         ALTER TABLE user_profile DROP COLUMN chat_placement;
          DROP TABLE bridge;
          ALTER TABLE user_profile DROP COLUMN video_summary;
          DROP TABLE render_setting;
@@ -503,6 +515,7 @@ fn item_table(item: LibraryItem) -> Option<(&'static ItemTable, String)> {
         LibraryItem::Narrator(id) => Some((&PERSONA, id.to_string())),
         LibraryItem::Product(id) => Some((&PRODUCT, id.to_string())),
         LibraryItem::World(id) => Some((&CHARACTER, id.to_string())),
+        LibraryItem::Style(id) => Some((&LEARNED_STYLE, id.to_string())),
         LibraryItem::Template { .. } => None,
     }
 }
@@ -512,6 +525,7 @@ fn item_of(table: &ItemTable, id: &str) -> Result<LibraryItem, RepositoryError> 
     Ok(match table.table {
         "persona" => LibraryItem::Narrator(PersonaId::from(id)),
         "product" => LibraryItem::Product(ProductId::from(id)),
+        "learned_style" => LibraryItem::Style(LearnedStyleId::from(id)),
         _ => LibraryItem::World(WorldItemId::from(id)),
     })
 }
@@ -608,7 +622,9 @@ fn copy_rows(
             }
             "archived" => "0".to_owned(),
             "archived_at" => "NULL".to_owned(),
-            "created_at" if table.table == "character" => "?5".to_owned(),
+            "created_at" | "updated_at" if table.table != "persona" && table.table != "product" => {
+                "?5".to_owned()
+            }
             "created_at" | "updated_at" => "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')".to_owned(),
             "belongs_to" => ItemTable::belongs_to("?2", "o"),
             other => format!("o.{other}"),
@@ -795,6 +811,7 @@ impl SharingRepository for Database {
             LibraryKind::Narrator => (&PERSONA, None),
             LibraryKind::Product => (&PRODUCT, None),
             LibraryKind::World(kind) => (&CHARACTER, Some(kind.code())),
+            LibraryKind::Style => (&LEARNED_STYLE, None),
         };
         let ids: Vec<String> = conn
             .prepare(&format!(
@@ -942,6 +959,7 @@ impl SharingRepository for Database {
             LibraryKind::Narrator => (&PERSONA, None),
             LibraryKind::Product => (&PRODUCT, None),
             LibraryKind::World(kind) => (&CHARACTER, Some(kind.code())),
+            LibraryKind::Style => (&LEARNED_STYLE, None),
         };
         let rows: Vec<(String, String, String, String, String)> = conn
             .prepare(&format!(
@@ -1303,6 +1321,9 @@ fn repoint_uses(
              WHERE claim_id IN (SELECT id FROM product_claim WHERE product_id = ?1
                                 AND copied_from IS NOT NULL)",
         ],
+        // Nothing points at a learned style yet: a channel's default and a
+        // video's style in use come with #383.
+        "learned_style" => &[],
         _ => &[
             "UPDATE video_cast_pick SET character_id = ?2 WHERE character_id = ?1",
             "UPDATE scene_cast SET character_id = ?2 WHERE character_id = ?1",
@@ -1941,7 +1962,7 @@ mod tests {
         let db = Database::open_in_memory().unwrap();
         let conn = db.conn();
         let sql = mirror_triggers(&conn).unwrap();
-        for item in [&PERSONA, &PRODUCT, &CHARACTER] {
+        for item in ITEMS {
             for column in columns(&conn, item.table).unwrap() {
                 let kept = OWN.contains(&column.as_str()) || item.own.contains(&column.as_str());
                 let followed = sql.contains(&format!("{column} = NEW.{column}"));

@@ -187,6 +187,11 @@ pub mod refs {
     pub const CLIPS_REVIEW: GuideRef = at("clips", "review");
     pub const CLIPS_STRETCH: GuideRef = at("clips", "stretch");
     pub const CLIPS_CHAT: GuideRef = at("clips", "chat");
+    pub const STYLES_PARTS: GuideRef = at("styles", "parts");
+    pub const STYLES_CATALOG: GuideRef = at("styles", "catalog");
+    pub const STYLES_SECTIONS: GuideRef = at("styles", "sections");
+    pub const STYLES_RENDER_LINE: GuideRef = at("styles", "render-line");
+    pub const STYLES_NAMES: GuideRef = at("styles", "names");
     pub const WORLD_CHARACTERS: GuideRef = at("world", "characters");
     pub const WORLD_APPEARANCE: GuideRef = at("world", "appearance");
     pub const WORLD_PICTURES: GuideRef = at("world", "pictures");

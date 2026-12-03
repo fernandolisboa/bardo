@@ -46,6 +46,7 @@ mod shell;
 mod showcase;
 mod spend;
 mod storage;
+mod styles;
 mod templates;
 mod themes;
 mod title_bar;

@@ -2192,6 +2192,7 @@ channels_and_accounts = "Canais e contas"
 
 [nav.place]
 world = "Mundo"
+styles = "Estilos"
 guide = "Guia"
 performance = "Desempenho"
 research = "Pesquisa"
@@ -5792,3 +5793,92 @@ budget_label = "Orçamento mensal desta chave"
 budget_amount = "{budget} por mês"
 budget_none = "Sem orçamento: o que esta chave paga não tem limite."
 budget_hint = "O que a chave própria deste projeto paga conta neste orçamento, nunca no do app. O Bardo pergunta antes de uma etapa que chegaria a ele."
+
+[styles]
+hint = "Estilos visuais são os visuais em que o Bardo desenha um vídeo. Um estilo aprendido é um jeito de fazer vídeos escrito em texto: como eles são, como cortam, como o roteiro é montado, a música, a narração e os assuntos."
+part_visual = "Estilos visuais"
+part_learned = "Estilos aprendidos"
+catalog_hint = "Os visuais em que o Bardo pode desenhar um vídeo. Aqui você consulta; a escolha é feita nas configurações de um canal ou em um vídeo."
+catalog_words = "O que o Bardo acrescenta a cada imagem"
+catalog_words_hint = "Em inglês, porque é o que os modelos de desenho leem. O Bardo acrescenta este texto a cada imagem de cena, retrato do elenco e fundo de miniatura de um vídeo neste estilo."
+catalog_photographic = "As imagens dele parecem fotografia ou filme."
+empty = "Nenhum estilo aprendido ainda. Clique em Novo estilo aprendido e escreva um à mão."
+not_loaded = "Não foi possível carregar os estilos."
+new = "Novo estilo aprendido"
+new_title = "Novo estilo aprendido"
+edit_title = "Estilo aprendido"
+form_hint = "Texto sobre técnica, escrito à mão. Qualquer seção pode ficar vazia. Por enquanto um estilo é guardado, editado e compartilhado; usar um estilo em um canal ou em um vídeo chega em uma próxima versão."
+name = "Nome"
+name_hint = "É seu, para achar o estilo depois. Nunca entra em um prompt."
+render_line = "Linha de renderização"
+render_line_hint = "O que um modelo de desenho lê: um parágrafo em inglês sobre meio, traço, luz, textura e paleta. Sem nome de estúdio, marca ou artista, e sem começar com as palavras de abertura de um estilo do catálogo."
+sections_title = "Seções"
+create = "Criar estilo"
+save = "Salvar estilo"
+delete = "Excluir"
+saved = "Estilo salvo."
+deleted = "{name} foi excluído."
+brought = "Copiado para {project} como {name}."
+delete_title = "Excluir {name}?"
+delete_hint = "O texto do estilo é removido. Não dá para desfazer."
+delete_followed = "Estes projetos têm uma cópia vinculada que segue este estilo. Cada uma fica com o texto que tem e se torna independente:"
+delete_global = "Este estilo é global: ele é excluído para todos os projetos, não só para este."
+confirm_delete = "Excluir estilo"
+uses = "Onde é usado"
+uses_none = "Nenhum outro projeto segue este estilo com uma cópia vinculada."
+use_linked = "{project}: uma cópia vinculada segue este estilo"
+names_hint = "A cada salvamento o Bardo confere a linha de renderização e cada seção em busca de nomes de estúdios, franquias, marcas e artistas. O texto que tiver um nome fica marcado, e nada é salvo até o nome sair."
+
+[styles.error]
+not_found = "Este estilo não existe mais."
+invalid = "Nada foi salvo: veja os campos marcados."
+name_taken = "Outro estilo já tem este nome aqui."
+in_use = "Outros projetos seguem este estilo."
+not_saved = "Não foi possível salvar o estilo."
+name_required = "Dê um nome ao estilo."
+too_long = "Este texto está longo demais."
+holds_name = "Tire “{name}”: um estilo descreve técnica e não cita estúdio, franquia, marca nem artista."
+catalog_opening = "Não comece com “{opening}”: são as palavras de abertura de um estilo do catálogo. Descreva o visual com as suas palavras."
+
+[styles.section]
+visual = "Visual"
+pacing = "Ritmo"
+script = "Roteiro"
+music = "Música"
+narration = "Narração"
+themes = "Temas"
+
+[styles.section_hint]
+visual = "Notas de enquadramento: tipos de plano, composição, como a câmera fica. O que serve de base para desenhar as imagens vai na linha de renderização."
+pacing = "Quanto duram as cenas, como a abertura corta, como os planos variam."
+script = "Como abre, como se divide, como termina, o tamanho das frases, o tipo de gancho."
+music = "Família de gênero, clima, andamento, instrumentos, como se comporta sob a voz. Nunca um artista nem uma faixa."
+narration = "Como é falada: ritmo, energia, pausas. Nada sobre quem fala."
+themes = "O território de assuntos, tipos de ângulo, padrões de título e de gancho."
+
+[tour.styles]
+name = "Tour de Estilos"
+
+[tour.styles.parts]
+title = "Dois tipos de estilo"
+body = "Estilos visuais são o catálogo de visuais em que o Bardo desenha, aqui para consulta. Estilos aprendidos são jeitos de fazer vídeos escritos em texto."
+
+[tour.styles.list]
+title = "Seus estilos"
+body = "Os estilos do projeto aberto, as cópias vinculadas dele e os globais, que todo projeto pode usar. Escolha um para abrir, ou clique em Novo estilo aprendido."
+
+[tour.styles.sections]
+title = "Nome e seções"
+body = "Seis seções de texto sobre técnica: Visual, Ritmo, Roteiro, Música, Narração e Temas. Qualquer uma pode ficar vazia. O nome é seu e nunca entra em um prompt."
+
+[tour.styles.render]
+title = "A linha de renderização"
+body = "Um parágrafo em inglês que um modelo de desenho lê: meio, traço, luz, textura e paleta. Fica separada das notas de enquadramento da seção Visual."
+
+[tour.styles.actions]
+title = "Salvar, e os nomes ficam de fora"
+body = "Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, marcas e artistas; o texto que tiver um fica marcado e não é salvo. Antes de excluir, ele mostra onde o estilo é usado."
+
+[tour.styles.sharing]
+title = "Compartilhar com outros projetos"
+body = "Marque um estilo como Compartilhável e outros projetos podem importá-lo, como cópia vinculada que segue cada mudança ou como cópia independente. Exportar copia para outro projeto, Tornar global move para a biblioteca global e Salvar em arquivo gera um arquivo para outro computador."

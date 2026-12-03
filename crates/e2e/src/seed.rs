@@ -169,6 +169,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
         }
     }
     world(&db, profile, &space, &probe, &ffmpeg, now)?;
+    styles(&db, profile, &space, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
         .start_loose_video(bardo_app::LooseVideoDraft {
@@ -1152,6 +1153,60 @@ fn jobs(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Result<()
     )?;
     JobRepository::save(db, &failed)?;
     Ok(())
+}
+
+/// Two learned styles written by hand: the space channel's project's own
+/// and a global one, so the project's Styles and the global library's
+/// Styles tab each list something of their own.
+fn styles(
+    db: &Database,
+    profile: ProfileId,
+    channel: &Channel,
+    now: SystemTime,
+) -> anyhow::Result<()> {
+    let style = |owner, name: &str, render_line: &str, sections: [&str; 6]| -> anyhow::Result<()> {
+        let text = LearnedStyleText::validate(LearnedStyleDraft {
+            name: name.into(),
+            render_line: render_line.into(),
+            sections: sections.map(str::to_owned),
+        })
+        .map_err(|errors| anyhow!("the learned style {name}: {errors:?}"))?;
+        LearnedStyleRepository::save_style(db, &LearnedStyle::new(profile, owner, text, now))?;
+        Ok(())
+    };
+    style(
+        Some(channel.project),
+        "Deep-space documentary",
+        "Painterly digital illustration with soft volumetric light, fine film grain, deep \
+         navy and amber palette, crisp silhouettes against wide star fields",
+        [
+            "Wide establishing shots first, then slow push-ins on one detail. The horizon \
+             sits low; the subject stays off-centre.",
+            "Scenes of five to eight seconds. The opening cuts three times in the first ten \
+             seconds, then settles.",
+            "Opens on a question with a number in it. Three parts, each closing on what is \
+             still unknown. Short sentences.",
+            "Slow ambient pads and a sparse piano, around 70 beats a minute, dropping under \
+             the voice.",
+            "Calm and unhurried, with a pause before each figure.",
+            "Missions that went quiet, instruments that outlived their plans, measurements \
+             nobody expected.",
+        ],
+    )?;
+    style(
+        None,
+        "Fast explainer",
+        "Bold-outlined shapes in flat colour, bright saturated palette, simple \
+         geometric forms, clean white background",
+        [
+            "Centred subjects, one idea per frame, labels drawn into the picture.",
+            "Scenes of two to three seconds, a cut on every sentence.",
+            "",
+            "",
+            "Quick and bright, no pauses.",
+            "",
+        ],
+    )
 }
 
 /// The space channel's project world: a captain the probe video picked,

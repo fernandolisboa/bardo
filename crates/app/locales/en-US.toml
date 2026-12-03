@@ -2192,6 +2192,7 @@ channels_and_accounts = "Channels and accounts"
 
 [nav.place]
 world = "World"
+styles = "Styles"
 guide = "Guide"
 performance = "Performance"
 research = "Research"
@@ -5792,3 +5793,92 @@ budget_label = "Monthly budget for this key"
 budget_amount = "{budget} a month"
 budget_none = "No budget: what this key pays is not limited."
 budget_hint = "What this project's own key pays counts against this budget, never the app's. Bardo asks before a step that would reach it."
+
+[styles]
+hint = "Visual styles are the looks Bardo draws a video in. A learned style is a way of making videos written down as text: how they look, how they cut, how the script is built, the music, the narration and the subjects."
+part_visual = "Visual styles"
+part_learned = "Learned styles"
+catalog_hint = "The looks Bardo can draw a video in. Browse them here; choose one in a channel's settings or on a video."
+catalog_words = "What Bardo adds to every image"
+catalog_words_hint = "In English, because that is what drawing models read. Bardo adds it to every scene image, cast portrait and thumbnail background of a video in this style."
+catalog_photographic = "Its pictures read as photographs or film."
+empty = "No learned styles yet. Press New learned style and write one by hand."
+not_loaded = "Could not load the styles."
+new = "New learned style"
+new_title = "New learned style"
+edit_title = "Learned style"
+form_hint = "Text about technique, written by hand. Any section may stay empty. For now a style is kept, edited and shared; using one on a channel or a video comes in a later version."
+name = "Name"
+name_hint = "Yours, to find the style again. It never goes into a prompt."
+render_line = "Render line"
+render_line_hint = "What a drawing model reads: one paragraph in English on medium, line, light, texture and palette. No name of a studio, brand or artist, and not the opening words of a catalog style."
+sections_title = "Sections"
+create = "Create style"
+save = "Save style"
+delete = "Delete"
+saved = "Style saved."
+deleted = "Deleted {name}."
+brought = "Copied into {project} as {name}."
+delete_title = "Delete {name}?"
+delete_hint = "The style's text is removed. This cannot be undone."
+delete_followed = "These projects hold a linked copy that follows it. Each keeps the text it has and becomes independent:"
+delete_global = "This style is global: it is deleted for every project, not only this one."
+confirm_delete = "Delete style"
+uses = "Where it is used"
+uses_none = "No other project follows it with a linked copy."
+use_linked = "{project}: a linked copy follows it"
+names_hint = "On every save Bardo checks the render line and each section for names of studios, franchises, brands and artists. Text that holds one is marked, and nothing is saved until the name is gone."
+
+[styles.error]
+not_found = "This style no longer exists."
+invalid = "Nothing was saved: see the marked fields."
+name_taken = "Another style has this name here."
+in_use = "Other projects follow this style."
+not_saved = "Could not save the style."
+name_required = "Give the style a name."
+too_long = "This text is too long."
+holds_name = "Take out “{name}”: a style describes technique and names no studio, franchise, brand or artist."
+catalog_opening = "Do not begin with “{opening}”: those are the opening words of a catalog style. Describe the look in your own words."
+
+[styles.section]
+visual = "Visual"
+pacing = "Pacing"
+script = "Script"
+music = "Music"
+narration = "Narration"
+themes = "Themes"
+
+[styles.section_hint]
+visual = "Framing notes: kinds of shot, composition, how the camera sits. What the pictures are drawn from goes in the render line."
+pacing = "How long scenes run, how the opening cuts, how shots vary."
+script = "How it opens, how it is divided, how it ends, sentence length, the kind of hook."
+music = "Family of genre, mood, tempo, instruments, how it behaves under the voice. Never an artist or a track."
+narration = "How it is delivered: pace, energy, pauses. Nothing about who speaks."
+themes = "The territory of subjects, kinds of angle, patterns of title and hook."
+
+[tour.styles]
+name = "Styles tour"
+
+[tour.styles.parts]
+title = "Two kinds of style"
+body = "Visual styles are the catalog of looks Bardo draws in, here to browse. Learned styles are ways of making videos written down as text."
+
+[tour.styles.list]
+title = "Your styles"
+body = "The open project's own styles, its linked copies and the global ones every project can use. Pick one to open it, or press New learned style."
+
+[tour.styles.sections]
+title = "Name and sections"
+body = "Six sections of text about technique: Visual, Pacing, Script, Music, Narration and Themes. Any of them may stay empty. The name is yours and never goes into a prompt."
+
+[tour.styles.render]
+title = "The render line"
+body = "One paragraph in English that a drawing model reads: medium, line, light, texture and palette. It is kept apart from the Visual section's framing notes."
+
+[tour.styles.actions]
+title = "Save, and names stay out"
+body = "Saving checks every field for names of studios, franchises, brands and artists; text that holds one is marked and not saved. Deleting shows where the style is used first."
+
+[tour.styles.sharing]
+title = "Share with other projects"
+body = "Mark a style Shareable and other projects can import it, as a linked copy that follows every change or as an independent one. Export copies it to another project, Make global moves it to the global library, and Save to file makes a file for another computer."

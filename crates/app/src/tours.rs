@@ -224,7 +224,15 @@ pub enum Control {
     ProductAngleReview,
     /// Products: approving, editing or discarding an ad angle.
     ProductAngleActions,
-    /// World, Narrators, Products and Templates: the edited item's
+    /// Styles: the Visual styles and Learned styles switch (#382).
+    StylesParts,
+    /// Styles: a learned style's name and its six sections.
+    StyleSections,
+    /// Styles: the render line a drawing model reads.
+    StyleRenderLine,
+    /// Styles: Save and Delete, and where the style is used.
+    StyleActions,
+    /// World, Styles, Narrators, Products and Templates: the edited item's
     /// sharing: Shareable, what a linked copy follows, Export to another
     /// project, Make global and Save to file (#340).
     LibrarySharing,
@@ -1040,6 +1048,36 @@ pub const WORLD: Tour = {
     }
 };
 
+/// Styles: the two parts, the list, a learned style's sections and render
+/// line, saving and deleting it, and sharing it, in the order the form
+/// shows them.
+pub const STYLES: Tour = {
+    const AT: Destination = Destination::Styles;
+    const PAGE: &str = "styles";
+    const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
+    Tour {
+        id: TourId::Styles,
+        version: 1,
+        place: Some(TourPlace::Screen(AT)),
+        steps: &[
+            on(AT, "parts", control(Control::StylesParts)).learn(PAGE, "parts"),
+            on(AT, "list", TourAnchor::Collection).learn(PAGE, "learned"),
+            on(AT, "sections", control(Control::StyleSections))
+                .missing(FORM)
+                .learn(PAGE, "sections"),
+            on(AT, "render", control(Control::StyleRenderLine))
+                .missing(FORM)
+                .learn(PAGE, "render-line"),
+            on(AT, "actions", control(Control::StyleActions))
+                .missing(FORM)
+                .learn(PAGE, "names"),
+            on(AT, "sharing", control(Control::LibrarySharing))
+                .missing(FORM)
+                .learn(PAGE, "sharing"),
+        ],
+    }
+};
+
 /// Products: the library, a product's brief and facts, whose it is,
 /// keeping the library tidy, and its pictures and logo, in the order the
 /// form shows them.
@@ -1752,7 +1790,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 37] = [
+    pub const ALL: [&'static Tour; 38] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -1768,6 +1806,7 @@ impl Tour {
         &CLIPS,
         &PERSONAS,
         &WORLD,
+        &STYLES,
         &PRODUCTS,
         &PRODUCT_SHEET,
         &PRODUCT_ANGLES,
@@ -1809,6 +1848,7 @@ impl Tour {
             TourId::Clips => &CLIPS,
             TourId::Personas => &PERSONAS,
             TourId::World => &WORLD,
+            TourId::Styles => &STYLES,
             TourId::Products => &PRODUCTS,
             TourId::ProductSheet => &PRODUCT_SHEET,
             TourId::ProductAngles => &PRODUCT_ANGLES,
@@ -2863,6 +2903,7 @@ mod tests {
             (Destination::Narrators, TourId::Personas),
             (Destination::Products, TourId::Products),
             (Destination::World, TourId::World),
+            (Destination::Styles, TourId::Styles),
             (Destination::Templates, TourId::Templates),
             (Destination::Channels, TourId::Channels),
             (Destination::Accounts, TourId::Accounts),

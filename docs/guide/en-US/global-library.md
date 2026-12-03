@@ -8,14 +8,15 @@ tour: library
 
 # Global library
 
-The **Global library** holds what every project can use: characters, places, objects, narrators, products and templates. [Show me](bardo:tour/library).
+The **Global library** holds what every project can use: characters, places, objects, learned styles, narrators, products and templates. [Show me](bardo:tour/library).
 
 <a id="tabs"></a>
 ## Its tabs
 
-The library has four tabs:
+The library has five tabs:
 
 - **World**: characters, places and objects any project's videos can pick ([World](world.md)).
+- **Styles**: the catalog of visual styles and the learned styles any project can use ([Styles](styles.md)).
 - **Narrators**: the voices and faces that speak your videos ([Narrators](personas.md)).
 - **Products**: the products your ads show, with their briefs and pictures ([Products](products.md)).
 - **Templates**: the instructions Claude writes from ([Templates](templates.md)).
@@ -35,16 +36,16 @@ A project's entries need an open project to save something new. With none open, 
 <a id="sharing"></a>
 ## Sharing between projects
 
-A project's characters, places, objects, narrators, products and templates are its own, but your other projects can use them too. Under an item's form, **Sharing** shows how:
+A project's characters, places, objects, learned styles, narrators, products and templates are its own, but your other projects can use them too. Under an item's form, **Sharing** shows how:
 
 - **Shareable** lets your other projects import it. Untick it and every linked copy of it becomes independent.
 - **Export to another project** puts an independent copy, with its pictures, into the project you pick.
 - **Make global** moves it here, to the global library. The project keeps using it, and every linked copy of it in other projects becomes the global item itself: what pointed at the copy now points at the global one. For a template, its text becomes the next version of the global template, after Bardo lists the projects that use the global one, and the project goes back to the global template.
 - **Save to file…** writes a `.bardo-item` file, to open on another computer.
 
-At the top of a project's **World**, **Narrators**, **Products** and **Templates**, **Import from another project** lists what your other projects marked **Shareable**, archived projects included. Pick **Linked copy** or **Independent copy**:
+At the top of a project's **World**, **Styles**, **Narrators**, **Products** and **Templates**, **Import from another project** lists what your other projects marked **Shareable**, archived projects included. Pick **Linked copy** or **Independent copy**:
 
 - A **linked copy** follows every change of the original, in the same save: it is read-only, tagged **Linked**, and says what it follows. A linked template takes each new version of the original. A world item's pictures arrive just after; while they are being copied it reads **Updating**, and **Waiting for its folder** while a folder is on a drive that is not connected. **Unlink** makes it the project's own, with all it holds. When the original is deleted, stops being shared or its project is deleted, the copy becomes independent with all it held, and says so once.
 - An **independent copy** is the project's own from the start. A template copies only its latest version.
 
-When the project already has one of the name, Bardo suggests the name followed by the other project's. **Open item file…** opens a `.bardo-item` (or a narrator's `.bardo-persona`) as an independent copy. A file never holds a photo of a real person: a narrator's photo look is left out. A product's file holds its pictures, so opening one asks you to confirm you may use them and the brand. A file made by a newer Bardo is refused: update Bardo to open it. On this library's tabs, **Open item file…** opens one here, as a global item; a template opened here becomes the next version of the global template, after Bardo lists the projects that use it.
+When the project already has one of the name, Bardo suggests the name followed by the other project's. **Open item file…** opens a `.bardo-item` (or a narrator's `.bardo-persona`) as an independent copy. A file never holds a photo of a real person: a narrator's photo look is left out. A product's file holds its pictures, so opening one asks you to confirm you may use them and the brand. A learned style's file holds its text alone, and that text passes the [check for names](styles.md#names) before it is kept. A file made by a newer Bardo is refused: update Bardo to open it. On this library's tabs, **Open item file…** opens one here, as a global item; a template opened here becomes the next version of the global template, after Bardo lists the projects that use it.
