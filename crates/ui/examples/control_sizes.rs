@@ -33,8 +33,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     AbsoluteLength, AnyElement, App, AsyncWindowContext, Bounds, BoxShadow, Context, Div, Element,
     ElementId, Entity, FontFeatures, FontWeight, GlobalElementId, Hsla, InspectorElementId,
-    LayoutId, Pixels, SharedString, TextRun, Window, WindowBounds, WindowOptions, canvas, div,
-    font, hsla, point, px, relative, rems, rgb, size,
+    LayoutId, Pixels, SharedString, TextRun, TitlebarOptions, Window, WindowBounds, WindowOptions,
+    canvas, div, font, hsla, point, px, relative, rems, rgb, size,
 };
 
 const SETTLE: Duration = Duration::from_millis(900);
@@ -317,7 +317,9 @@ enum Page {
     /// One control whose menu the script opens with a click.
     Menu(MenuCase),
     Figures,
-    Shadows { dark: bool },
+    Shadows {
+        dark: bool,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -450,15 +452,16 @@ impl Probe {
             .collect();
         let pickers = (0..8)
             .map(|row| {
-                let choices: Vec<Choice> = ["Portuguese (Brazil)", "English (United States)", "Spanish"]
-                    .into_iter()
-                    .map(|title| Choice {
-                        title: title.into(),
-                        probe: Some((sheet.clone(), format!("row{row}.select.label"))),
-                        row_text: None,
-                        row_probe: None,
-                    })
-                    .collect();
+                let choices: Vec<Choice> =
+                    ["Portuguese (Brazil)", "English (United States)", "Spanish"]
+                        .into_iter()
+                        .map(|title| Choice {
+                            title: title.into(),
+                            probe: Some((sheet.clone(), format!("row{row}.select.label"))),
+                            row_text: None,
+                            row_probe: None,
+                        })
+                        .collect();
                 cx.new(|cx| {
                     SelectState::new(
                         SearchableVec::new(choices),
@@ -470,15 +473,16 @@ impl Probe {
             })
             .collect();
         let menu_pickers = [None, Some(px(BANCADA.body))].map(|row_text| {
-            let choices: Vec<Choice> = ["Portuguese (Brazil)", "English (United States)", "Spanish"]
-                .into_iter()
-                .map(|title| Choice {
-                    title: title.into(),
-                    probe: Some((sheet.clone(), "menu.target.label".into())),
-                    row_text,
-                    row_probe: Some((sheet.clone(), "menu.row".into())),
-                })
-                .collect();
+            let choices: Vec<Choice> =
+                ["Portuguese (Brazil)", "English (United States)", "Spanish"]
+                    .into_iter()
+                    .map(|title| Choice {
+                        title: title.into(),
+                        probe: Some((sheet.clone(), "menu.target.label".into())),
+                        row_text,
+                        row_probe: Some((sheet.clone(), "menu.row".into())),
+                    })
+                    .collect();
             cx.new(|cx| {
                 SelectState::new(
                     SearchableVec::new(choices),
@@ -571,9 +575,7 @@ impl Probe {
 
     fn input(&self, row: usize, key: &str, given: Option<Given>, class: Size) -> Div {
         let probe = text_probe(&self.sheet, format!("{key}.label"));
-        let mut input = Input::new(&self.inputs[row])
-            .with_size(class)
-            .prefix(probe);
+        let mut input = Input::new(&self.inputs[row]).with_size(class).prefix(probe);
         if let Some(given) = given {
             // `Input::h` is its own method, for a text area's height: on
             // a one-line input it does nothing, so the height goes through
@@ -696,7 +698,11 @@ impl Probe {
                                 .label("Draw the scenes")
                                 .child(text_probe(&self.sheet, format!("{key}.label"))),
                         ))
-                        .child(Checkbox::new("check").label("A stock checkbox").checked(true)),
+                        .child(
+                            Checkbox::new("check")
+                                .label("A stock checkbox")
+                                .checked(true),
+                        ),
                 );
             }
         }
@@ -756,9 +762,7 @@ impl Probe {
     /// rem and inside a scope that holds the rem at 16: what a part that
     /// keeps its own zoom (the editor) would do under an interface size.
     fn scope(&self) -> Div {
-        let block = |key: &str| {
-            measured(&self.sheet, key, div().w_4().h_4().bg(rgb(0x94a3b8)))
-        };
+        let block = |key: &str| measured(&self.sheet, key, div().w_4().h_4().bg(rgb(0x94a3b8)));
         v_flex()
             .gap(px(14.))
             .child(
@@ -886,13 +890,34 @@ impl Probe {
                 &format!("figures.{key}"),
                 &[
                     ("ones", width(window, family, &plain, regular, "1111111111")),
-                    ("zeros", width(window, family, &plain, regular, "0000000000")),
-                    ("ones_tnum", width(window, family, &tabular, regular, "1111111111")),
-                    ("zeros_tnum", width(window, family, &tabular, regular, "0000000000")),
-                    ("ones_tnum_600", width(window, family, &tabular, semibold, "1111111111")),
-                    ("zeros_tnum_600", width(window, family, &tabular, semibold, "0000000000")),
-                    ("word_400", width(window, family, &plain, regular, "Hamburgefonstiv")),
-                    ("word_600", width(window, family, &plain, semibold, "Hamburgefonstiv")),
+                    (
+                        "zeros",
+                        width(window, family, &plain, regular, "0000000000"),
+                    ),
+                    (
+                        "ones_tnum",
+                        width(window, family, &tabular, regular, "1111111111"),
+                    ),
+                    (
+                        "zeros_tnum",
+                        width(window, family, &tabular, regular, "0000000000"),
+                    ),
+                    (
+                        "ones_tnum_600",
+                        width(window, family, &tabular, semibold, "1111111111"),
+                    ),
+                    (
+                        "zeros_tnum_600",
+                        width(window, family, &tabular, semibold, "0000000000"),
+                    ),
+                    (
+                        "word_400",
+                        width(window, family, &plain, regular, "Hamburgefonstiv"),
+                    ),
+                    (
+                        "word_600",
+                        width(window, family, &plain, semibold, "Hamburgefonstiv"),
+                    ),
                 ],
             );
             let column = |features: Option<FontFeatures>, title: &str| {
@@ -971,13 +996,41 @@ impl Probe {
             inset: false,
         };
         let cases: Vec<(&str, &str, Vec<BoxShadow>)> = vec![
-            ("hard-down", "red, 0 8, blur 0", vec![shadow(red, 0., 8., 0., 0.)]),
-            ("hard-diagonal", "red, 8 8, blur 0", vec![shadow(red, 8., 8., 0., 0.)]),
-            ("spread", "blue, 0 0, spread 4", vec![shadow(blue, 0., 0., 0., 4.)]),
-            ("soft-red", "red, 0 8, blur 16", vec![shadow(red, 0., 8., 16., 0.)]),
-            ("hairline", "black 18%, 0 1, blur 3", vec![shadow(black(0.18), 0., 1., 3., 0.)]),
-            ("overlay", "black 24%, 0 8, blur 24", vec![shadow(black(0.24), 0., 8., 24., 0.)]),
-            ("accent", "amber 45%, 0 6, blur 16", vec![shadow(amber(0.45), 0., 6., 16., 0.)]),
+            (
+                "hard-down",
+                "red, 0 8, blur 0",
+                vec![shadow(red, 0., 8., 0., 0.)],
+            ),
+            (
+                "hard-diagonal",
+                "red, 8 8, blur 0",
+                vec![shadow(red, 8., 8., 0., 0.)],
+            ),
+            (
+                "spread",
+                "blue, 0 0, spread 4",
+                vec![shadow(blue, 0., 0., 0., 4.)],
+            ),
+            (
+                "soft-red",
+                "red, 0 8, blur 16",
+                vec![shadow(red, 0., 8., 16., 0.)],
+            ),
+            (
+                "hairline",
+                "black 18%, 0 1, blur 3",
+                vec![shadow(black(0.18), 0., 1., 3., 0.)],
+            ),
+            (
+                "overlay",
+                "black 24%, 0 8, blur 24",
+                vec![shadow(black(0.24), 0., 8., 24., 0.)],
+            ),
+            (
+                "accent",
+                "amber 45%, 0 6, blur 16",
+                vec![shadow(amber(0.45), 0., 6., 16., 0.)],
+            ),
             (
                 "layered",
                 "black 10% 0 1 2 + 16% 0 12 32 -4",
@@ -1024,16 +1077,8 @@ impl Render for Probe {
                 rgb(0xf6f7f9).into(),
                 rgb(0x111827).into(),
             ),
-            Page::Scope => (
-                self.scope(),
-                rgb(0xf6f7f9).into(),
-                rgb(0x111827).into(),
-            ),
-            Page::Menu(case) => (
-                self.menu(case),
-                rgb(0xf6f7f9).into(),
-                rgb(0x111827).into(),
-            ),
+            Page::Scope => (self.scope(), rgb(0xf6f7f9).into(), rgb(0x111827).into()),
+            Page::Menu(case) => (self.menu(case), rgb(0xf6f7f9).into(), rgb(0x111827).into()),
             Page::Figures => (
                 self.figures(window),
                 rgb(0xf6f7f9).into(),
@@ -1073,15 +1118,18 @@ impl Render for Probe {
     }
 }
 
-async fn walk(folder: &Path, probe: &Entity<Probe>, cx: &mut AsyncWindowContext) -> Result<(), String> {
-    let count = probe
-        .read_with(cx, |probe, _| probe.steps.len());
+async fn walk(
+    folder: &Path,
+    probe: &Entity<Probe>,
+    cx: &mut AsyncWindowContext,
+) -> Result<(), String> {
+    let count = probe.read_with(cx, |probe, _| probe.steps.len());
     for at in 0..count {
-        probe
-            .update(cx, |probe, cx| probe.show(at, cx));
+        probe.update(cx, |probe, cx| probe.show(at, cx));
         cx.background_executor().timer(SETTLE).await;
-        let (name, sheet) = probe
-            .read_with(cx, |probe, _| (probe.step().name.clone(), probe.sheet.json()));
+        let (name, sheet) = probe.read_with(cx, |probe, _| {
+            (probe.step().name.clone(), probe.sheet.json())
+        });
         let body = format!("{{\n  \"name\": \"{name}\",\n  \"measures\": {sheet}\n}}\n");
         std::fs::write(folder.join(format!("{name}.json")), body)
             .map_err(|error| error.to_string())?;
@@ -1131,6 +1179,11 @@ fn main() -> anyhow::Result<()> {
                     size(px(1000.), px(700.)),
                     cx,
                 ))),
+                // A script finds the window by its title.
+                titlebar: Some(TitlebarOptions {
+                    title: Some("Control sizes probe".into()),
+                    ..Default::default()
+                }),
                 ..Default::default()
             };
             gpui_kit::open_window(options, cx, |window, cx| {
