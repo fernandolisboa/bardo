@@ -3,7 +3,8 @@ name: Control sizes spike
 # Issue #394: runs control-sizes-probe on the Windows runner, which has no
 # graphics card, so it draws as the showcase walk does there. What it
 # measured and photographed is the artifact. Runs when the spike changes,
-# or by hand.
+# or by hand. The Linux walk (walk.sh, the only one with the menu steps)
+# is run by hand: docs/spikes/control-sizes.md says how.
 
 on:
   workflow_dispatch:
@@ -11,6 +12,9 @@ on:
     paths:
       - spikes/control-sizes-probe/**
       - .github/workflows/control-sizes-spike.yml
+      # What walk.ps1 and tools/fonts.py read from the app.
+      - e2e/windows/Window.psm1
+      - crates/ui/fonts/JetBrainsMono-*.ttf
 
 concurrency:
   group: control-sizes-spike-${{ github.ref }}
@@ -29,10 +33,11 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      # The toolchain the Windows end to end workflow pins.
+      # The compiler the app's Windows workflows build with.
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99"
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: spikes/control-sizes-probe
@@ -43,6 +48,11 @@ jobs:
         run: |
           pip install -r spikes/control-sizes-probe/tools/requirements.txt
           python spikes/control-sizes-probe/tools/fonts.py probe-fonts
+      - name: Format and lint
+        working-directory: spikes/control-sizes-probe
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
       - name: Build the probe
         working-directory: spikes/control-sizes-probe
         run: cargo build --locked

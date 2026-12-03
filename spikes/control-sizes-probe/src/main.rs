@@ -59,6 +59,10 @@ impl Sheet {
         self.0.borrow_mut().clear();
     }
 
+    fn has(&self, key: &str) -> bool {
+        self.0.borrow().contains_key(key)
+    }
+
     fn json(&self) -> String {
         let sheet = self.0.borrow();
         let rows: Vec<String> = sheet
@@ -66,7 +70,10 @@ impl Sheet {
             .map(|(key, values)| {
                 let fields: Vec<String> = values
                     .iter()
-                    .map(|(name, value)| format!("\"{name}\": {value:.3}"))
+                    .map(|(name, value)| match value.is_finite() {
+                        true => format!("\"{name}\": {value:.3}"),
+                        false => format!("\"{name}\": null"),
+                    })
                     .collect();
                 format!("    \"{key}\": {{{}}}", fields.join(", "))
             })
@@ -304,8 +311,8 @@ enum Candidate {
     RemForHeight,
     /// The style's rem for text, and wrappers for the heights.
     Both,
-    /// Rem 16 × the interface size; wrappers set the style's sizes × the
-    /// same factor.
+    /// Rem 16 × the interface size; wrappers set height, side padding
+    /// and text in rem units, so the rem is what multiplies them.
     Size(f32),
 }
 
@@ -444,14 +451,14 @@ struct Probe {
 impl Probe {
     fn new(menus: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let sheet = Sheet::default();
-        let inputs = (0..8)
+        let inputs = (0..6)
             .map(|_| {
                 cx.new(|cx| {
                     InputState::new(window, cx).default_value("The probe that never came back")
                 })
             })
             .collect();
-        let pickers = (0..8)
+        let pickers = (0..6)
             .map(|row| {
                 let choices: Vec<Choice> =
                     ["Portuguese (Brazil)", "English (United States)", "Spanish"]
@@ -514,21 +521,22 @@ impl Probe {
         self.sheet.clear();
         let page = self.step().page;
         let rem = page.rem();
-        let (family, radius, dark) = match page {
-            Page::Controls(style, Candidate::Stock) => (style.family, 6., false),
-            Page::Controls(style, _) => (style.family, style.radius, false),
-            Page::Scope => ("Geist", 6., false),
-            Page::Menu(_) => (BANCADA.family, BANCADA.radius, false),
-            Page::Figures => ("Geist", 6., false),
-            Page::Shadows { dark } => ("Geist", 6., dark),
+        // The library's sizes do not depend on the family, so the stock
+        // page is drawn in the first style's.
+        let (family, radius) = match page {
+            Page::Controls(style, Candidate::Stock) => (style.family, 6.),
+            Page::Controls(style, _) => (style.family, style.radius),
+            Page::Menu(_) => (BANCADA.family, BANCADA.radius),
+            Page::Scope | Page::Figures | Page::Shadows { .. } => ("Geist", 6.),
         };
         Theme::update(cx, |theme| {
             theme.font_size = px(rem);
             theme.font_family = family.into();
             theme.radius = px(radius);
+            // The controls' own shadows off: the shadows page draws its
+            // own, and a control's bounds are its frame.
             theme.shadow = false;
         });
-        let _ = dark;
         cx.notify();
     }
 
@@ -626,13 +634,13 @@ impl Probe {
         // Heights, paddings and text as the wrappers hand them over. In
         // px for the candidates that keep to one size; in rem units
         // (px at 100 % ÷ 16) for an interface size, so the window's rem
-        // is the one place the size is multiplied in. Text is never
-        // under 11 px.
+        // is the one place the size is multiplied in. (The spec's floor
+        // of 11 px for text is not drawn: no body size here reaches it.)
         let wrapped = |factor: f32, in_rems: bool| {
             move |density: usize| {
                 let height = style.heights[density];
                 let pad = if style.round_buttons { 16. } else { 10. };
-                let text = style.body.max(11. / factor);
+                let text = style.body;
                 let length = |value: f32| -> AbsoluteLength {
                     if in_rems {
                         rems(value / 16.).into()
@@ -769,15 +777,15 @@ impl Probe {
             .child(
                 h_flex()
                     .gap(px(12.))
-                    .child(self.row(4, "window rem 20".into(), None, Size::Medium))
-                    .child(block("scope.out.rem-block")),
+                    .child(block("scope.out.rem-block"))
+                    .child(self.row(4, "window rem 20".into(), None, Size::Medium)),
             )
             .child(rem_scope(
                 16.,
                 h_flex()
                     .gap(px(12.))
-                    .child(self.row(5, "in a scope of 16".into(), None, Size::Medium))
-                    .child(block("scope.in.rem-block")),
+                    .child(block("scope.in.rem-block"))
+                    .child(self.row(5, "in a scope of 16".into(), None, Size::Medium)),
             ))
     }
 
@@ -885,6 +893,19 @@ impl Probe {
                 .width
                 .as_f32()
         };
+        let found = |window: &mut Window, family: &str, weight: FontWeight| {
+            let mut face = font(SharedString::from(family.to_owned()));
+            face.weight = weight;
+            // A family the text system does not have resolves to the
+            // fallback, as a family nobody has does.
+            let mut nobody = font("No Such Family 394");
+            nobody.weight = weight;
+            let system = window.text_system();
+            match system.resolve_font(&face) == system.resolve_font(&nobody) {
+                true => 0.,
+                false => 1.,
+            }
+        };
         let mut page = h_flex().gap(px(28.)).items_start().flex_wrap();
         for family in families {
             let key = family.replace(' ', "-").to_lowercase();
@@ -922,6 +943,10 @@ impl Probe {
                         "word_600",
                         width(window, family, &plain, semibold, "Hamburgefonstiv"),
                     ),
+                    // 0 when the text system has no such family, and the
+                    // widths above are a fallback's.
+                    ("found", found(window, family, regular)),
+                    ("found_600", found(window, family, semibold)),
                 ],
             );
             let column = |features: Option<FontFeatures>, title: &str| {
@@ -1122,21 +1147,39 @@ impl Render for Probe {
     }
 }
 
+/// Writes `body` to `path` whole: a script that sees the file reads all
+/// of it.
+fn write_whole(path: &Path, body: &str) -> Result<(), String> {
+    let partial = path.with_extension("partial");
+    std::fs::write(&partial, body).map_err(|error| error.to_string())?;
+    std::fs::rename(&partial, path).map_err(|error| error.to_string())
+}
+
 async fn walk(
     folder: &Path,
     probe: &Entity<Probe>,
     cx: &mut AsyncWindowContext,
 ) -> Result<(), String> {
-    let count = probe.read_with(cx, |probe, _| probe.steps.len());
-    for at in 0..count {
+    let names: Vec<String> = probe.read_with(cx, |probe, _| {
+        probe.steps.iter().map(|step| step.name.clone()).collect()
+    });
+    // An earlier run's pictures would pass for this one's.
+    for name in &names {
+        for ending in ["json", "after.json", "png"] {
+            let _ = std::fs::remove_file(folder.join(format!("{name}.{ending}")));
+        }
+    }
+    for (at, name) in names.iter().enumerate() {
         probe.update(cx, |probe, cx| probe.show(at, cx));
         cx.background_executor().timer(SETTLE).await;
-        let (name, sheet) = probe.read_with(cx, |probe, _| {
-            (probe.step().name.clone(), probe.sheet.json())
+        let (drawn, sheet) = probe.read_with(cx, |probe, _| {
+            (probe.sheet.has("window"), probe.sheet.json())
         });
+        if !drawn {
+            return Err(format!("{name} was not drawn"));
+        }
         let body = format!("{{\n  \"name\": \"{name}\",\n  \"measures\": {sheet}\n}}\n");
-        std::fs::write(folder.join(format!("{name}.json")), body)
-            .map_err(|error| error.to_string())?;
+        write_whole(&folder.join(format!("{name}.json")), &body)?;
         let png = folder.join(format!("{name}.png"));
         let started = Instant::now();
         while !png.exists() {
@@ -1149,10 +1192,20 @@ async fn walk(
         // What an opened menu's rows measured, after the script's click.
         let sheet = probe.read_with(cx, |probe, _| probe.sheet.json());
         let body = format!("{{\n  \"name\": \"{name}\",\n  \"measures\": {sheet}\n}}\n");
-        std::fs::write(folder.join(format!("{name}.after.json")), body)
-            .map_err(|error| error.to_string())?;
+        write_whole(&folder.join(format!("{name}.after.json")), &body)?;
     }
     Ok(())
+}
+
+/// `text` as the inside of a JSON string.
+fn escaped(text: &str) -> String {
+    text.chars()
+        .flat_map(|letter| match letter {
+            '"' | '\\' => vec!['\\', letter],
+            letter if letter.is_control() => vec![' '],
+            letter => vec![letter],
+        })
+        .collect()
 }
 
 fn main() -> anyhow::Result<()> {
@@ -1161,8 +1214,16 @@ fn main() -> anyhow::Result<()> {
         || anyhow::anyhow!("usage: control-sizes-probe <out-folder> <fonts-folder> [menus]");
     let folder = PathBuf::from(args.next().ok_or_else(usage)?);
     let fonts = PathBuf::from(args.next().ok_or_else(usage)?);
-    let menus = args.next().is_some_and(|arg| arg == "menus");
+    let menus = match args.next().as_deref() {
+        None => false,
+        Some("menus") => true,
+        Some(_) => return Err(usage()),
+    };
     std::fs::create_dir_all(&folder)?;
+    for file in ["finished.json", "stopped.json"] {
+        let _ = std::fs::remove_file(folder.join(file));
+    }
+    let ended = folder.join("finished.json");
     let mut faces = Vec::new();
     for entry in std::fs::read_dir(&fonts)? {
         let path = entry?.path();
@@ -1197,11 +1258,28 @@ fn main() -> anyhow::Result<()> {
                 window
                     .spawn(cx, async move |cx| {
                         let outcome = walk(&folder, &walked, cx).await;
+                        // The families the text system lists, of those
+                        // the probe asks for.
+                        let listed = cx
+                            .update(|_, cx| cx.text_system().all_font_names())
+                            .unwrap_or_default()
+                            .into_iter()
+                            .filter(|name| {
+                                ["Barlow", "Geist", "Instrument", "JetBrains"]
+                                    .iter()
+                                    .any(|start| name.starts_with(start))
+                            })
+                            .map(|name| format!("\"{}\"", escaped(&name)))
+                            .collect::<Vec<_>>()
+                            .join(", ");
                         let (file, body) = match outcome {
-                            Ok(()) => ("finished.json", "{}".to_owned()),
-                            Err(error) => ("stopped.json", format!("{{\"error\": \"{error}\"}}")),
+                            Ok(()) => ("finished.json", format!("{{\"families\": [{listed}]}}\n")),
+                            Err(error) => (
+                                "stopped.json",
+                                format!("{{\"error\": \"{}\"}}\n", escaped(&error)),
+                            ),
                         };
-                        let _ = std::fs::write(folder.join(file), body);
+                        let _ = write_whole(&folder.join(file), &body);
                         let _ = cx.update(|_, cx| cx.quit());
                     })
                     .detach();
@@ -1210,5 +1288,6 @@ fn main() -> anyhow::Result<()> {
             .expect("the probe's window opens");
             cx.activate(true);
         });
+    anyhow::ensure!(ended.exists(), "the probe stopped before its last step");
     Ok(())
 }

@@ -11,6 +11,8 @@ questions about how a text system finds a face:
 - "Barlow Titling W5": the same, with the width class set to normal too.
 - "Geist Static": Regular and SemiBold cut from the variable Geist, to see
   whether a static file's weight is found where a variable file's is not.
+  (The cut keeps the variable file's style table, which a foundry's
+  static file would not have.)
 """
 
 import hashlib
@@ -56,14 +58,18 @@ FILES = {
 APP_FONTS = Path(__file__).resolve().parents[3] / "crates" / "ui" / "fonts"
 
 
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def fetch(folder):
     for name, (path, sha256) in FILES.items():
         target = folder / name
-        if not target.exists():
-            with urllib.request.urlopen(f"{SOURCE}/{path}") as response:
+        if not target.exists() or digest(target) != sha256:
+            with urllib.request.urlopen(f"{SOURCE}/{path}", timeout=60) as response:
                 target.write_bytes(response.read())
-        found = hashlib.sha256(target.read_bytes()).hexdigest()
-        if found != sha256:
+        if digest(target) != sha256:
+            found = digest(target)
             target.unlink()
             sys.exit(f"{name} has SHA-256 {found}, not {sha256}")
     for style in ("Regular", "SemiBold"):
@@ -109,8 +115,11 @@ def variants(folder):
         font.save(folder / f"GeistStatic-{style}.ttf")
 
 
-folder = Path(sys.argv[1])
-folder.mkdir(parents=True, exist_ok=True)
-fetch(folder)
-variants(folder)
-print("\n".join(sorted(path.name for path in folder.glob("*.ttf"))))
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    folder = Path(sys.argv[1])
+    folder.mkdir(parents=True, exist_ok=True)
+    fetch(folder)
+    variants(folder)
+    print("\n".join(sorted(path.name for path in folder.glob("*.ttf"))))

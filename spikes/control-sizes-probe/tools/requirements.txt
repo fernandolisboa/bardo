@@ -1,1 +1,3 @@
+# fonts.py (the workflow installs these) and shadows.py.
 fonttools==4.55.3
+pillow==11.0.0
