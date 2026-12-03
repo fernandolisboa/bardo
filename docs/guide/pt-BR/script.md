@@ -42,7 +42,7 @@ Antes de gerar, a estimativa sob os botões diz quanto a chamada vai custar pela
 <a id="claims"></a>
 ## A checagem de afirmações
 
-Só um anúncio tem. A cada roteiro de anúncio que o Claude escreve, a mesma tarefa faz uma segunda chamada, pequena, que lê o roteiro e lista o que ele diz sobre o produto: o que é, o que faz, quanto custa, qualquer número, comparação, resultado ou promessa. Cada ponto fica ligado a uma afirmação do [briefing](brief.md#claims), ou a nenhuma. O cartão **Checagem de afirmações**, sob o roteiro, mostra o resultado:
+Só um anúncio tem; um vídeo é checado contra o dossiê ([A checagem do dossiê](#dossier-check)). A cada roteiro de anúncio que o Claude escreve, a mesma tarefa faz uma segunda chamada, pequena, que lê o roteiro e lista o que ele diz sobre o produto: o que é, o que faz, quanto custa, qualquer número, comparação, resultado ou promessa. Cada ponto fica ligado a uma afirmação do [briefing](brief.md#claims), ou a nenhuma. O cartão **Checagem de afirmações**, sob o roteiro, mostra o resultado:
 
 - **Tudo o que o roteiro diz tem base**, ou quantos pontos estão sem base. Cada um deles aparece com a frase que o diz e, embaixo, o que ela diz. Um roteiro que não diz nada sobre o produto mostra **Não diz nada sobre o produto**.
 - **Afirmações que este roteiro usa**, e, separadas, as **Afirmações sensíveis que este roteiro usa**: as marcadas como [sensíveis](products.md#claims) no produto, que pedem cuidado.

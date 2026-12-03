@@ -5034,8 +5034,8 @@ unbacked_one = "O roteiro tem 1 ponto que nenhuma afirmação do briefing susten
 not_checked = "O roteiro, como está agora, ainda não foi conferido com as afirmações do briefing. Se quiser, confira antes na etapa Roteiro."
 
 [tour.script.claims]
-title = "A checagem de afirmações"
-body = "Em um anúncio, o Claude lista o que o roteiro diz sobre o produto. O que nenhuma afirmação do briefing sustenta fica marcado aqui, e você decide o que fazer com a frase. Depois de editar, salve e confira de novo."
+title = "As checagens do roteiro"
+body = "O Claude lista o que o roteiro diz e marca o que nada sustenta. Em um anúncio, contra as afirmações do briefing; em um vídeo com dossiê, contra as entradas confirmadas, e aí um mito contado como fato também fica marcado. Você decide o que fazer com cada frase. Depois de editar, salve e confira de novo."
 
 [scenes.kind]
 label = "Tipo de cena"

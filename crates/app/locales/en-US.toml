@@ -5034,8 +5034,8 @@ unbacked_one = "The script states 1 thing that no claim of the brief backs. It i
 not_checked = "The script was not checked against the brief's claims as it reads now. Check its claims on the Script stage first if you want to know."
 
 [tour.script.claims]
-title = "The claims check"
-body = "For an ad, Claude lists what the script states about the product. A statement that no claim of the brief backs is marked here, and you decide what to do with the sentence. After an edit, save it and check again."
+title = "The script checks"
+body = "Claude lists what the script states and marks what nothing backs. For an ad, against the claims of its brief; for a video with a dossier, against its confirmed entries, where a myth told as fact is marked too. You decide what to do with each sentence. After an edit, save it and check again."
 
 [scenes.kind]
 label = "Scene kind"

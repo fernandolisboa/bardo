@@ -116,8 +116,9 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceHelpModel,
     ),
-    // The Script tour holds its seven steps; the dossier check is shown
-    // by its ⓘ and by pointers (#438).
+    // The Script tour's checks step lights the dossier check only in
+    // place of an ad's claims check, so pointers name it on their own
+    // (#438).
     (
         GuidePlace::Stage(Stage::Script),
         Control::ScriptDossierCheck,
