@@ -378,6 +378,9 @@ struct PreferencesEntry {
     decision_engine: Option<String>,
     #[serde(default)]
     chat_placement: Option<String>,
+    /// The analysis limit, in minutes (#384).
+    #[serde(default)]
+    analysis_limit: Option<u32>,
     #[serde(default)]
     help_model: Option<String>,
 }
@@ -975,6 +978,7 @@ impl Bardo {
                 video_summary: Some(profile.video_summary),
                 decision_engine: Some(profile.decision_engine.code().to_owned()),
                 chat_placement: Some(profile.chat_placement.code().to_owned()),
+                analysis_limit: Some(profile.analysis_limit.minutes()),
                 help_model: Some(profile.help_model.code().to_owned()),
             });
         }
@@ -1417,6 +1421,10 @@ impl Bardo {
         {
             self.set_chat_placement(placement).map_err(failed)?;
         }
+        if let Some(minutes) = entry.analysis_limit {
+            self.set_analysis_limit(i64::from(minutes))
+                .map_err(failed)?;
+        }
         // A help model this copy does not know keeps the current one.
         if let Some(model) = entry
             .help_model
@@ -1737,6 +1745,7 @@ mod tests {
         app.set_auto_backup(false).unwrap();
         app.set_video_summary_shown(false).unwrap();
         app.set_chat_placement(ChatPlacement::Floating).unwrap();
+        app.set_analysis_limit(25).unwrap();
         app.set_help_model(bardo_domain::HelpModel::Main).unwrap();
         app.set_budget(Provider::Claude, "25").unwrap();
         let persona = app
@@ -2092,6 +2101,7 @@ mod tests {
         assert!(!other.profile().auto_backup);
         assert!(!other.video_summary_shown());
         assert_eq!(other.chat_placement(), ChatPlacement::Floating);
+        assert_eq!(other.analysis_limit().minutes(), 25);
         assert_eq!(other.help_model(), bardo_domain::HelpModel::Main);
         let budgets = other.cost_book.costs.budgets(owner).unwrap();
         assert_eq!(budgets.len(), 1);

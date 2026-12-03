@@ -98,6 +98,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0094_learned_styles.sql"),
     include_str!("../migrations/0095_style_in_use.sql"),
     include_str!("../migrations/0096_help_questions.sql"),
+    include_str!("../migrations/0097_reference_videos.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's

@@ -380,6 +380,10 @@ impl Bardo {
         line("Scene chat", profile.chat_placement.code());
         line("Help model", profile.help_model.code());
         line(
+            "Analysis limit",
+            &format!("{} min", profile.analysis_limit.minutes()),
+        );
+        line(
             "Theme",
             &format!("{} (setting: {})", display.theme, profile.ui_theme.code()),
         );

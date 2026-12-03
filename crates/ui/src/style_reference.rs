@@ -1,0 +1,969 @@
+//! The reference videos of a learned style (#384), below its sections on
+//! the Styles screen: *Add reference video* (a file, a label, where the
+//! excerpt starts, the confirmation and what the analysis can cost at
+//! most), each video's state, and its analysis, measures and moments. The
+//! rules, the estimate and the learning job live in `bardo_app`; this file
+//! maps the form to a `ReferenceVideoDraft` and a `LearningView` to the
+//! screen.
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use bardo_app::bardo_domain::{
+    JobId, JobState, LearnedStyleId, ReferenceVideoDraft, ReferenceVideoId, StyleSection,
+};
+use bardo_app::{
+    Bardo, BudgetConsent, Control, LearningError, LearningView, ReferencePlan, ReferenceVideoState,
+    ReferenceVideoView, SpendEstimate, Text, TourAnchor, excerpt_start,
+};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString,
+    Subscription, Task, Window, div,
+};
+
+use crate::guide;
+use crate::kit::{self, Tone};
+use crate::shell::tr;
+use crate::spend::{budget_question, estimate_note};
+
+/// How often a learning in progress is checked.
+const POLL_EVERY: Duration = Duration::from_millis(250);
+
+/// What the section says after the last action.
+enum Notice {
+    Done(Text),
+    Error(Text),
+}
+
+/// A start past the budget, waiting for the user's answer.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Run {
+    /// Add the file of the form and analyse it.
+    Add,
+    /// Analyse the videos that have no analysis.
+    Waiting,
+}
+
+/// *Add reference video*, open.
+struct AddForm {
+    path: Option<PathBuf>,
+    label: Entity<InputState>,
+    start: Entity<InputState>,
+    confirmed: bool,
+    /// What the chosen file and start would analyse, or why not.
+    plan: Option<Result<ReferencePlan, Text>>,
+    /// The chosen file's length, once read: a start typed anew is planned
+    /// from it, without reading the file at every key.
+    length: Option<Duration>,
+    _subscriptions: Vec<Subscription>,
+}
+
+/// A learning as the section compares it from one look to the next.
+type Seen = Option<(JobId, JobState, u16, bool)>;
+
+pub struct ReferenceSection {
+    bardo: Entity<Bardo>,
+    scroll: ScrollHandle,
+    style: Option<LearnedStyleId>,
+    view: Option<LearningView>,
+    load_failed: bool,
+    add: Option<AddForm>,
+    /// The reference video whose analysis shows, with its label to edit.
+    open: Option<ReferenceVideoId>,
+    label: Entity<InputState>,
+    ask: Option<(Run, SpendEstimate)>,
+    notice: Option<Notice>,
+    seen: Seen,
+    revision: u64,
+    pick: Option<Task<()>>,
+    _poll: Task<()>,
+}
+
+impl ReferenceSection {
+    pub fn new(
+        bardo: Entity<Bardo>,
+        scroll: ScrollHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let label = cx.new(|cx| InputState::new(window, cx));
+        let poll = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(POLL_EVERY).await;
+                if this.update(cx, |this, cx| this.poll(cx)).is_err() {
+                    break;
+                }
+            }
+        });
+        let revision = bardo.read(cx).jobs_revision();
+        Self {
+            bardo,
+            scroll,
+            style: None,
+            view: None,
+            load_failed: false,
+            add: None,
+            open: None,
+            label,
+            ask: None,
+            notice: None,
+            seen: None,
+            revision,
+            pick: None,
+            _poll: poll,
+        }
+    }
+
+    /// Shows the reference videos of `style` as they are stored; `None`
+    /// while a new style is being written.
+    pub fn show(&mut self, style: Option<LearnedStyleId>, cx: &mut Context<Self>) {
+        if self.style != style {
+            self.style = style;
+            self.add = None;
+            self.open = None;
+            self.ask = None;
+            self.notice = None;
+            self.pick = None;
+        }
+        self.load(cx);
+        cx.notify();
+    }
+
+    fn load(&mut self, cx: &App) {
+        let bardo = self.bardo.read(cx);
+        match self.style.map(|style| bardo.style_learning(style)) {
+            Some(Ok(view)) => {
+                self.seen = Self::look(&view);
+                self.view = Some(view);
+                self.load_failed = false;
+            }
+            Some(Err(_)) => {
+                self.view = None;
+                self.seen = None;
+                self.load_failed = true;
+            }
+            None => {
+                self.view = None;
+                self.seen = None;
+                self.load_failed = false;
+            }
+        }
+        if let Some(open) = self.open
+            && !self
+                .view
+                .as_ref()
+                .is_some_and(|view| view.videos.iter().any(|shown| shown.video.id == open))
+        {
+            self.open = None;
+        }
+    }
+
+    fn look(view: &LearningView) -> Seen {
+        view.job
+            .as_ref()
+            .map(|job| (job.id(), job.state(), job.progress().permille(), view.busy))
+    }
+
+    /// Reloads when the style's learning moved.
+    fn poll(&mut self, cx: &mut Context<Self>) {
+        let Some(style) = self.style else {
+            return;
+        };
+        let bardo = self.bardo.read(cx);
+        let revision = bardo.jobs_revision();
+        let busy = self.view.as_ref().is_some_and(|view| view.busy);
+        if revision == self.revision && !busy {
+            return;
+        }
+        self.revision = revision;
+        let seen = bardo
+            .style_learning(style)
+            .ok()
+            .and_then(|view| Self::look(&view));
+        if seen != self.seen {
+            // What the last action said is over once the learning moves.
+            if matches!(self.notice, Some(Notice::Done(_))) {
+                self.notice = None;
+            }
+            self.load(cx);
+            cx.notify();
+        }
+    }
+
+    fn fail(&mut self, error: LearningError) {
+        self.notice = Some(Notice::Error(error.message()));
+    }
+
+    fn open_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let label = cx.new(|cx| InputState::new(window, cx));
+        let start = cx.new(|cx| InputState::new(window, cx).placeholder("0:00"));
+        let subscriptions = vec![cx.subscribe(&start, |this, _, event, cx| {
+            if matches!(event, InputEvent::Change) {
+                this.plan(cx);
+            }
+        })];
+        self.add = Some(AddForm {
+            path: None,
+            label,
+            start,
+            confirmed: false,
+            plan: None,
+            length: None,
+            _subscriptions: subscriptions,
+        });
+        self.ask = None;
+        self.notice = None;
+        cx.notify();
+    }
+
+    /// Reads what the chosen file and the typed start would analyse.
+    fn plan(&mut self, cx: &mut Context<Self>) {
+        let (Some(style), Some(form)) = (self.style, &mut self.add) else {
+            return;
+        };
+        self.ask = None;
+        let known = form.length;
+        let plan = form.path.as_ref().map(|path| {
+            let start = excerpt_start(&form.start.read(cx).value())
+                .ok_or(Text::ReferenceVideoStartInvalid)?;
+            let bardo = self.bardo.read(cx);
+            match known {
+                Some(length) => bardo.plan_excerpt(style, length, start),
+                None => bardo.plan_reference_video(style, path, start),
+            }
+            .map_err(|error| error.message())
+        });
+        if let Some(Ok(plan)) = &plan {
+            form.length = Some(plan.length);
+        }
+        form.plan = plan;
+        cx.notify();
+    }
+
+    fn choose_file(&mut self, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        let chosen = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(tr(bardo, Text::ReferenceVideoChooseFile)),
+        });
+        self.pick = Some(cx.spawn(async move |this, cx| {
+            let picked = chosen.await;
+            let _ = this.update(cx, |this, cx| {
+                this.pick = None;
+                match picked {
+                    Ok(Ok(Some(paths))) => {
+                        if let (Some(form), Some(path)) = (&mut this.add, paths.into_iter().next())
+                        {
+                            form.path = Some(path);
+                            form.length = None;
+                            this.notice = None;
+                            this.plan(cx);
+                        }
+                    }
+                    Ok(Err(_)) => this.notice = Some(Notice::Error(Text::FileDialogFailed)),
+                    Ok(Ok(None)) | Err(_) => {}
+                }
+                cx.notify();
+            });
+        }));
+    }
+
+    /// Adds the form's file and starts its analysis; past the budget,
+    /// asks first unless `consent` says the user already agreed.
+    fn add(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let (Some(style), Some(form)) = (self.style, &self.add) else {
+            return;
+        };
+        self.ask = None;
+        self.notice = None;
+        let Some(path) = form.path.clone() else {
+            self.notice = Some(Notice::Error(Text::ReferenceVideoNoFile));
+            cx.notify();
+            return;
+        };
+        let Some(start) = excerpt_start(&form.start.read(cx).value()) else {
+            self.notice = Some(Notice::Error(Text::ReferenceVideoStartInvalid));
+            cx.notify();
+            return;
+        };
+        let draft = ReferenceVideoDraft {
+            path,
+            label: form.label.read(cx).value().to_string(),
+            start,
+            confirmed: form.confirmed,
+        };
+        let added = self
+            .bardo
+            .read(cx)
+            .add_reference_video(style, &draft, consent);
+        match added {
+            Ok(_) => {
+                self.add = None;
+                self.load(cx);
+                self.notice = Some(Notice::Done(Text::ReferenceVideoAdded));
+            }
+            Err(LearningError::OverBudget(estimate)) => self.ask = Some((Run::Add, estimate)),
+            Err(error) => self.fail(error),
+        }
+        cx.notify();
+    }
+
+    /// Analyses the videos that have no analysis yet.
+    fn analyse(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let Some(style) = self.style else {
+            return;
+        };
+        self.ask = None;
+        self.notice = None;
+        match self.bardo.read(cx).analyse_reference_videos(style, consent) {
+            Ok(_) => {
+                self.load(cx);
+                self.notice = Some(Notice::Done(Text::ReferenceVideoStarted));
+            }
+            Err(LearningError::OverBudget(estimate)) => self.ask = Some((Run::Waiting, estimate)),
+            Err(error) => self.fail(error),
+        }
+        cx.notify();
+    }
+
+    fn toggle(&mut self, id: ReferenceVideoId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.open == Some(id) {
+            self.open = None;
+        } else {
+            let label = self
+                .view
+                .iter()
+                .flat_map(|view| &view.videos)
+                .find(|shown| shown.video.id == id)
+                .map(|shown| shown.video.label().to_owned())
+                .unwrap_or_default();
+            self.label
+                .update(cx, |input, cx| input.set_value(label, window, cx));
+            self.open = Some(id);
+        }
+        self.notice = None;
+        cx.notify();
+    }
+
+    fn save_label(&mut self, id: ReferenceVideoId, cx: &mut Context<Self>) {
+        let label = self.label.read(cx).value().to_string();
+        match self.bardo.read(cx).label_reference_video(id, &label) {
+            Ok(_) => {
+                self.load(cx);
+                self.notice = Some(Notice::Done(Text::ReferenceVideoLabelSaved));
+            }
+            Err(error) => self.fail(error),
+        }
+        cx.notify();
+    }
+
+    fn remove(&mut self, id: ReferenceVideoId, cx: &mut Context<Self>) {
+        match self.bardo.read(cx).remove_reference_video(id) {
+            Ok(()) => {
+                self.load(cx);
+                self.notice = Some(Notice::Done(Text::ReferenceVideoRemoved));
+            }
+            Err(error) => self.fail(error),
+        }
+        cx.notify();
+    }
+
+    fn muted(text: impl Into<SharedString>, cx: &App) -> AnyElement {
+        div()
+            .text_sm()
+            .text_color(cx.theme().muted_foreground)
+            .child(text.into())
+            .into_any_element()
+    }
+
+    fn small(text: impl Into<SharedString>, cx: &App) -> AnyElement {
+        div()
+            .text_xs()
+            .text_color(cx.theme().muted_foreground)
+            .child(text.into())
+            .into_any_element()
+    }
+
+    fn clock(bardo: &Bardo, at: Duration) -> String {
+        bardo.clock(at.as_secs())
+    }
+
+    /// A number of tenths as the user reads decimals, e.g. `12,5`.
+    fn tenths(bardo: &Bardo, tenths: i64) -> String {
+        let sign = if tenths < 0 { "-" } else { "" };
+        let tenths = tenths.unsigned_abs();
+        bardo.localized_decimal(&format!("{sign}{}.{}", tenths / 10, tenths % 10))
+    }
+
+    fn state_chip(bardo: &Bardo, state: ReferenceVideoState, cx: &App) -> AnyElement {
+        let (tone, text) = match state {
+            ReferenceVideoState::Analysing => (Tone::Info, Text::ReferenceVideoAnalysing),
+            ReferenceVideoState::Analysed => (Tone::Success, Text::ReferenceVideoAnalysed),
+            ReferenceVideoState::Failed(_) => (Tone::Danger, Text::ReferenceVideoFailed),
+            ReferenceVideoState::NotAnalysed => (Tone::Neutral, Text::ReferenceVideoNotAnalysed),
+        };
+        kit::status(tone, tr(bardo, text), cx).into_any_element()
+    }
+
+    /// What an analysed video taught: measures, the six observations, its
+    /// subject, the moments and the names it met.
+    fn render_analysis(&self, shown: &ReferenceVideoView, cx: &App) -> Vec<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let video = &shown.video;
+        let mut parts: Vec<AnyElement> = Vec::new();
+        if let Some(measures) = &video.measures {
+            let mut lines = vec![Self::muted(
+                bardo.text_with(
+                    Text::ReferenceVideoShots,
+                    &[
+                        (
+                            "rate",
+                            &Self::tenths(bardo, measures.shots_per_minute_tenths().into()),
+                        ),
+                        (
+                            "average",
+                            &Self::tenths(bardo, (measures.average_shot.as_millis() / 100) as i64),
+                        ),
+                        (
+                            "median",
+                            &Self::tenths(bardo, (measures.median_shot.as_millis() / 100) as i64),
+                        ),
+                    ],
+                ),
+                cx,
+            )];
+            lines.push(Self::muted(
+                match measures.loudness_tenths {
+                    Some(tenths) => bardo.text_with(
+                        Text::ReferenceVideoLoudness,
+                        &[("lufs", &Self::tenths(bardo, tenths.into()))],
+                    ),
+                    None => bardo.text(Text::ReferenceVideoNoSound).into_owned(),
+                },
+                cx,
+            ));
+            if let Some(share) = video
+                .analysed
+                .as_ref()
+                .and_then(|analysed| analysed.analysis.music_share())
+            {
+                lines.push(Self::muted(
+                    bardo.text_with(
+                        Text::ReferenceVideoMusicShare,
+                        &[("percent", &share.to_string())],
+                    ),
+                    cx,
+                ));
+            }
+            parts.push(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .items_center()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .font_medium()
+                                    .child(tr(bardo, Text::ReferenceVideoMeasuresTitle)),
+                            )
+                            .child(guide::info(
+                                bardo,
+                                "reference-measures-info",
+                                tr(bardo, Text::ReferenceVideoMeasuresHint),
+                                guide::refs::STYLES_REFERENCE_ANALYSIS,
+                            )),
+                    )
+                    .children(lines)
+                    .into_any_element(),
+            );
+        }
+        let Some(analysed) = &video.analysed else {
+            return parts;
+        };
+        let analysis = &analysed.analysis;
+        let said = |title: SharedString, text: &str| {
+            v_flex()
+                .gap_0p5()
+                .child(div().text_sm().font_medium().child(title))
+                .child(if text.is_empty() {
+                    Self::muted(tr(bardo, Text::ReferenceVideoNothingObserved), cx)
+                } else {
+                    div()
+                        .text_sm()
+                        .child(SharedString::from(text.to_owned()))
+                        .into_any_element()
+                })
+        };
+        let mut body = v_flex()
+            .gap_3()
+            .child(
+                div()
+                    .text_sm()
+                    .font_medium()
+                    .child(tr(bardo, Text::ReferenceVideoAnalysisTitle)),
+            )
+            .child(Self::small(
+                bardo.text_with(
+                    Text::ReferenceVideoAnalysedAt,
+                    &[
+                        ("date", &bardo.analysis_time_text(analysed.at)),
+                        ("model", &analysed.model),
+                    ],
+                ),
+                cx,
+            ));
+        if !analysis.subject().is_empty() {
+            body = body.child(said(
+                tr(bardo, Text::ReferenceVideoSubject),
+                analysis.subject(),
+            ));
+        }
+        body = body.children(StyleSection::ALL.into_iter().map(|section| {
+            said(
+                tr(bardo, Text::StyleSectionName(section)),
+                analysis.observation(section),
+            )
+        }));
+        let moments: Vec<AnyElement> = analysis
+            .moments()
+            .iter()
+            .map(|moment| {
+                div()
+                    .text_sm()
+                    .child(SharedString::from(bardo.text_with(
+                        Text::ReferenceVideoMoment,
+                        &[
+                            ("at", &Self::clock(bardo, moment.at)),
+                            ("shows", &moment.shows),
+                        ],
+                    )))
+                    .into_any_element()
+            })
+            .collect();
+        body = body.child(
+            v_flex()
+                .gap_0p5()
+                .child(
+                    div()
+                        .text_sm()
+                        .font_medium()
+                        .child(tr(bardo, Text::ReferenceVideoMomentsTitle)),
+                )
+                .children(if moments.is_empty() {
+                    vec![Self::muted(tr(bardo, Text::ReferenceVideoMomentsNone), cx)]
+                } else {
+                    moments
+                }),
+        );
+        if !analysis.names().is_empty() {
+            body = body.child(
+                v_flex()
+                    .gap_0p5()
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_medium()
+                            .child(tr(bardo, Text::ReferenceVideoNames)),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .child(SharedString::from(analysis.names().join(", "))),
+                    )
+                    .child(Self::small(tr(bardo, Text::ReferenceVideoNamesHint), cx)),
+            );
+        }
+        parts.push(body.into_any_element());
+        parts
+    }
+
+    fn render_video(
+        &self,
+        ix: usize,
+        shown: &ReferenceVideoView,
+        busy: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let id = shown.video.id;
+        let open = self.open == Some(id);
+        let details = open.then(|| self.render_analysis(shown, cx));
+        let bardo = self.bardo.read(cx);
+        let video = &shown.video;
+        let name: SharedString = if video.label().is_empty() {
+            bardo
+                .text_with(
+                    Text::ReferenceVideoNumbered,
+                    &[("n", &shown.number.to_string())],
+                )
+                .into()
+        } else {
+            SharedString::from(video.label().to_owned())
+        };
+        let excerpt = bardo.text_with(
+            Text::ReferenceVideoExcerpt,
+            &[
+                ("file", &video.file_name),
+                ("from", &Self::clock(bardo, video.excerpt.start)),
+                (
+                    "to",
+                    &Self::clock(bardo, video.excerpt.start + video.excerpt.length),
+                ),
+                ("length", &Self::clock(bardo, video.length)),
+            ],
+        );
+        let failure = match shown.state {
+            ReferenceVideoState::Failed(kind) => Some(
+                kit::notice(Tone::Danger, tr(bardo, Text::JobFailureKindName(kind)), cx).text_xs(),
+            ),
+            _ => None,
+        };
+        let edit = open.then(|| {
+            v_flex()
+                .gap_2()
+                .child(kit::field(
+                    tr(bardo, Text::ReferenceVideoLabel),
+                    Some(guide::info(
+                        bardo,
+                        ("reference-label-info", ix),
+                        tr(bardo, Text::ReferenceVideoLabelHint),
+                        guide::refs::STYLES_REFERENCE,
+                    )),
+                    Input::new(&self.label).into_any_element(),
+                    None,
+                ))
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .child(
+                            Button::new(("reference-save-label", ix))
+                                .small()
+                                .outline()
+                                .label(tr(bardo, Text::ReferenceVideoSaveLabel))
+                                .disabled(busy)
+                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                    this.save_label(id, cx)
+                                })),
+                        )
+                        .child(
+                            Button::new(("reference-remove", ix))
+                                .small()
+                                .ghost()
+                                .label(tr(bardo, Text::ReferenceVideoRemove))
+                                .disabled(busy)
+                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                    this.remove(id, cx)
+                                })),
+                        ),
+                )
+                .child(Self::small(tr(bardo, Text::ReferenceVideoRemoveHint), cx))
+        });
+        kit::well(cx)
+            .p_3()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap_0p5()
+                            .child(div().text_sm().font_medium().child(name))
+                            .child(Self::small(excerpt, cx)),
+                    )
+                    .child(Self::state_chip(bardo, shown.state, cx))
+                    .child(
+                        Button::new(("reference-toggle", ix))
+                            .xsmall()
+                            .ghost()
+                            .label(tr(
+                                bardo,
+                                if open {
+                                    Text::ReferenceVideoHide
+                                } else {
+                                    Text::ReferenceVideoShow
+                                },
+                            ))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.toggle(id, window, cx)
+                            })),
+                    ),
+            )
+            .children(failure)
+            .children(edit)
+            .children(details.into_iter().flatten())
+            .into_any_element()
+    }
+
+    fn render_add(&self, form: &AddForm, limit: u32, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let file: SharedString = match &form.path {
+            Some(path) => path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default()
+                .into(),
+            None => tr(bardo, Text::ReferenceVideoNoFile),
+        };
+        let plan = form.plan.as_ref().map(|plan| match plan {
+            Ok(plan) => v_flex()
+                .gap_1()
+                .child(div().text_sm().child(SharedString::from(bardo.text_with(
+                    Text::ReferenceVideoPlan,
+                    &[
+                        ("from", &Self::clock(bardo, plan.excerpt.start)),
+                        (
+                            "to",
+                            &Self::clock(bardo, plan.excerpt.start + plan.excerpt.length),
+                        ),
+                        ("length", &Self::clock(bardo, plan.length)),
+                    ],
+                ))))
+                .children(estimate_note(
+                    bardo,
+                    &plan.estimate,
+                    Text::ReferenceVideoCost,
+                    cx,
+                ))
+                .into_any_element(),
+            Err(error) => kit::notice(Tone::Danger, tr(bardo, *error), cx).into_any_element(),
+        });
+        let ready = form.confirmed && matches!(form.plan, Some(Ok(_))) && self.ask.is_none();
+        kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(kit::section_heading(tr(bardo, Text::ReferenceVideoAdd)))
+                    .child(Self::muted(tr(bardo, Text::ReferenceVideoAddHint), cx)),
+            )
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        Button::new("reference-choose-file")
+                            .small()
+                            .outline()
+                            .label(tr(bardo, Text::ReferenceVideoChooseFile))
+                            .disabled(self.pick.is_some())
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.choose_file(cx)),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .text_sm()
+                            .text_color(theme.muted_foreground)
+                            .child(file),
+                    ),
+            )
+            .child(kit::field(
+                tr(bardo, Text::ReferenceVideoLabel),
+                None,
+                Input::new(&form.label).into_any_element(),
+                Some(Self::small(tr(bardo, Text::ReferenceVideoLabelHint), cx)),
+            ))
+            .child(kit::field(
+                tr(bardo, Text::ReferenceVideoStart),
+                None,
+                Input::new(&form.start).into_any_element(),
+                Some(Self::small(
+                    bardo.text_with(
+                        Text::ReferenceVideoStartHint,
+                        &[("minutes", &limit.to_string())],
+                    ),
+                    cx,
+                )),
+            ))
+            .children(plan)
+            .child(kit::notice(
+                Tone::Info,
+                tr(bardo, Text::ReferenceVideoSent),
+                cx,
+            ))
+            .child(
+                Checkbox::new("reference-confirm")
+                    .label(tr(bardo, Text::ReferenceVideoConfirm))
+                    .checked(form.confirmed)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        if let Some(form) = &mut this.add {
+                            form.confirmed = *checked;
+                        }
+                        cx.notify();
+                    })),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        Button::new("reference-start-add")
+                            .small()
+                            .primary()
+                            .label(tr(bardo, Text::ReferenceVideoStartAdd))
+                            .disabled(!ready)
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.add(BudgetConsent::Ask, cx)
+                            })),
+                    )
+                    .child(
+                        Button::new("reference-cancel-add")
+                            .small()
+                            .ghost()
+                            .label(tr(bardo, Text::ReferenceVideoCancelAdd))
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.add = None;
+                                this.ask = None;
+                                this.pick = None;
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .into_any_element()
+    }
+}
+
+impl Render for ReferenceSection {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let scroll = self.scroll.clone();
+        let view = self.view.clone();
+        let busy = view.as_ref().is_some_and(|view| view.busy);
+        let videos: Vec<AnyElement> = view
+            .iter()
+            .flat_map(|view| view.videos.iter().enumerate())
+            .map(|(ix, shown)| self.render_video(ix, shown, busy, cx))
+            .collect();
+        let add_form = match (&self.add, &view) {
+            (Some(form), Some(view)) => Some(self.render_add(form, view.limit.minutes(), cx)),
+            _ => None,
+        };
+        let ask = self.ask.as_ref().map(|(run, estimate)| {
+            let run = *run;
+            budget_question(
+                "reference-budget",
+                self.bardo.read(cx),
+                estimate,
+                cx,
+                cx.listener(move |this, _: &ClickEvent, _, cx| match run {
+                    Run::Add => this.add(BudgetConsent::Confirmed, cx),
+                    Run::Waiting => this.analyse(BudgetConsent::Confirmed, cx),
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.ask = None;
+                    cx.notify();
+                }),
+            )
+        });
+        let bardo = self.bardo.read(cx);
+        let notice = self.notice.as_ref().map(|notice| match notice {
+            Notice::Done(text) => kit::notice(Tone::Success, tr(bardo, *text), cx),
+            Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, *text), cx),
+        });
+        let heading = h_flex()
+            .gap_1()
+            .items_center()
+            .child(kit::section_heading(tr(bardo, Text::ReferenceVideosTitle)))
+            .child(guide::info(
+                bardo,
+                "reference-videos-info",
+                tr(bardo, Text::ReferenceVideosHint),
+                guide::refs::STYLES_REFERENCE,
+            ));
+        let mut card = kit::card(cx).p_4().gap_3().child(heading);
+        card = match &view {
+            None if self.load_failed => card.child(kit::notice(
+                Tone::Danger,
+                tr(bardo, Text::StylesNotLoaded),
+                cx,
+            )),
+            None => card.child(Self::muted(tr(bardo, Text::ReferenceVideoCreateFirst), cx)),
+            Some(view) if view.linked => {
+                card.child(Self::muted(tr(bardo, Text::ReferenceVideosLinked), cx))
+            }
+            Some(view) => {
+                let waiting = view.waiting.as_ref().filter(|_| !busy).map(|estimate| {
+                    v_flex()
+                        .gap_1()
+                        .child(
+                            h_flex().child(
+                                Button::new("reference-analyse-waiting")
+                                    .small()
+                                    .outline()
+                                    .label(tr(bardo, Text::ReferenceVideoAnalyseWaiting))
+                                    .disabled(self.ask.is_some())
+                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                        this.analyse(BudgetConsent::Ask, cx)
+                                    })),
+                            ),
+                        )
+                        .children(estimate_note(
+                            bardo,
+                            estimate,
+                            Text::ReferenceVideoWaitingCost,
+                            cx,
+                        ))
+                });
+                let add = self.add.is_none().then(|| {
+                    v_flex()
+                        .gap_1()
+                        .child(
+                            h_flex().child(
+                                Button::new("add-reference-video")
+                                    .small()
+                                    .primary()
+                                    .label(tr(bardo, Text::ReferenceVideoAdd))
+                                    .disabled(!view.can_add || busy)
+                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                        this.open_add(window, cx)
+                                    })),
+                            ),
+                        )
+                        .children(
+                            (!view.can_add)
+                                .then(|| Self::small(tr(bardo, Text::ReferenceVideosFull), cx)),
+                        )
+                });
+                card.children(
+                    view.videos
+                        .is_empty()
+                        .then(|| Self::muted(tr(bardo, Text::ReferenceVideosEmpty), cx)),
+                )
+                .children(videos)
+                .children(
+                    busy.then(|| {
+                        kit::notice(Tone::Info, tr(bardo, Text::ReferenceVideoBusyNote), cx)
+                    }),
+                )
+                .children(waiting)
+                .children(add)
+                .children(add_form)
+                .children(ask)
+            }
+        };
+        kit::anchor_in(
+            TourAnchor::Control(Control::StyleReferenceVideos),
+            card.children(notice),
+            Some(&scroll),
+        )
+    }
+}

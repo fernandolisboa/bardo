@@ -448,6 +448,8 @@ mod tests {
                 world: Arc::clone(&self.db) as _,
                 sharing: Arc::clone(&self.db) as _,
                 styles: Arc::clone(&self.db) as _,
+                reference_videos: Arc::clone(&self.db) as _,
+                provider_files: Arc::clone(&self.db) as _,
                 help: Arc::clone(&self.db) as _,
                 packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&self.db))),
                 world_files: Arc::new(bardo_storage::MemoryWorldFiles::default()),

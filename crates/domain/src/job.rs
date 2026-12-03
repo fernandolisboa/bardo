@@ -179,6 +179,12 @@ pub enum JobKind {
     /// question or a proposal (#368, ADR-0049); nothing else is paid until
     /// the user applies an option.
     SceneChat,
+    /// Learns a style from its reference videos (#384, ADR-0052): for
+    /// each one, the media sidecar makes a small analysis copy of its
+    /// excerpt and measures it, the copy is staged at the analysis
+    /// provider, analysed and removed there. Each answer is kept before
+    /// the next call, so a resumed job pays for no analysis twice.
+    StyleLearning,
     /// Writes a video project's export package: one folder per chosen
     /// network with its rendered file and metadata. Networks already
     /// written are not written again on resume.
@@ -241,7 +247,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 50] = [
+    pub const ALL: [JobKind; 51] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -291,6 +297,7 @@ impl JobKind {
         JobKind::ProjectExport,
         JobKind::ProjectImport,
         JobKind::SceneChat,
+        JobKind::StyleLearning,
         JobKind::HelpQuestion,
     ];
 
@@ -346,6 +353,7 @@ impl JobKind {
             JobKind::ProjectExport => "project_export",
             JobKind::ProjectImport => "project_import",
             JobKind::SceneChat => "scene_chat",
+            JobKind::StyleLearning => "style_learning",
             JobKind::HelpQuestion => "help_question",
         }
     }

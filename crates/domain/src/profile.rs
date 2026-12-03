@@ -5,8 +5,8 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::{
-    ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, HelpModel, LayoutId, MetricsSyncOnStart,
-    PrivacyConsent, RepositoryError, Score, UiThemePreference,
+    AnalysisLimit, ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, HelpModel, LayoutId,
+    MetricsSyncOnStart, PrivacyConsent, RepositoryError, Score, UiThemePreference,
 };
 
 /// Identifies a user profile. Every entity carries the owning profile so more
@@ -116,6 +116,9 @@ pub struct UserProfile {
     /// Where the scene chat opens (#371): beside the scene until the user
     /// picks the bottom dock or the floating box.
     pub chat_placement: ChatPlacement,
+    /// The most minutes of one reference video Bardo analyses when it
+    /// learns a style (#384): 10 until the user changes it.
+    pub analysis_limit: AnalysisLimit,
     /// Which model answers Ask Bardo (#421): the quick one until the user
     /// picks the main one.
     pub help_model: HelpModel,
@@ -140,6 +143,7 @@ impl UserProfile {
             update_check: true,
             video_summary: true,
             chat_placement: ChatPlacement::default(),
+            analysis_limit: AnalysisLimit::default(),
             help_model: HelpModel::default(),
             privacy: None,
         }

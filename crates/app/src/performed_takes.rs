@@ -636,6 +636,10 @@ pub(crate) struct StagingCleanupHandler {
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) projects: Arc<dyn ThemeRepository>,
     pub(crate) channels: Arc<dyn ChannelRepository>,
+    /// The files staged for analyses and not yet seen removed (#384).
+    pub(crate) provider_files: Arc<dyn bardo_domain::ProviderFileRepository>,
+    pub(crate) analyst: Arc<dyn bardo_domain::VideoAnalyst>,
+    pub(crate) staged_in_use: crate::style_learning::StagedInUse,
 }
 
 /// The project a video belongs to, through its channel; `None` for a
@@ -655,14 +659,24 @@ pub(crate) fn video_owner(
 
 impl JobHandler for StagingCleanupHandler {
     fn run(&self, _payload: &str, _cx: &mut JobContext) -> Result<(), JobFailure> {
-        sweep_staged(
+        let staged = sweep_staged(
             self.owner,
             self.staging.as_ref(),
             &self.generators,
             self.secrets.as_ref(),
             &|video| video_owner(&*self.projects, &*self.channels, video),
             SystemTime::now(),
-        )
+        );
+        // The analysis copies a learning left at its provider, too.
+        let listed = crate::style_learning::sweep_provider_files(
+            self.owner,
+            &*self.provider_files,
+            &*self.analyst,
+            &*self.secrets,
+            &self.staged_in_use,
+            SystemTime::now(),
+        );
+        staged.and(listed)
     }
 }
 
@@ -1846,8 +1860,9 @@ fn next_step(
 }
 
 impl Bardo {
-    /// Queues a cleanup of the staged files that are due, unless one is
-    /// queued or none is due.
+    /// Queues a cleanup of the staged files that are due and of the
+    /// provider files still listed for removal, unless one is queued or
+    /// there is nothing to remove.
     pub(crate) fn queue_staging_cleanup(&self) {
         let due = self
             .staging
@@ -1860,7 +1875,7 @@ impl Bardo {
             .jobs()
             .iter()
             .any(|job| job.kind() == JobKind::StagingCleanup && job.state().is_active());
-        if due.is_empty() || queued {
+        if (due.is_empty() && !self.provider_files_wait()) || queued {
             return;
         }
         let job = Job::new(self.profile.id, JobKind::StagingCleanup, "{}".to_owned());

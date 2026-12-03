@@ -58,6 +58,9 @@ pub(crate) enum Work {
         project: String,
         scene: usize,
     },
+    /// The learning of a learned style: the analyses of its reference
+    /// videos (#384).
+    Style(String),
     /// Claude's answer to a help question (#421): one at a time for the
     /// whole profile, whatever it is about.
     Help,
@@ -84,6 +87,9 @@ struct WorksOn {
     /// The scene a scene chat reply is about.
     #[serde(default)]
     scene: Option<usize>,
+    /// The learned style a learning job is of.
+    #[serde(default)]
+    style: Option<String>,
 }
 
 impl Work {
@@ -111,6 +117,7 @@ impl Work {
                 | JobKind::ShotBackdrop
                 | JobKind::ProductConcept
                 | JobKind::SceneChat
+                | JobKind::StyleLearning
                 | JobKind::HelpQuestion
         ) {
             return None;
@@ -148,6 +155,7 @@ impl Work {
                 project: on.project?,
                 scene: on.scene?,
             },
+            JobKind::StyleLearning => Self::Style(on.style?),
             JobKind::HelpQuestion => Self::Help,
             _ => return None,
         })

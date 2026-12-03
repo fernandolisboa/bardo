@@ -60,7 +60,7 @@ const CHUNK: usize = 1024 * 1024;
 /// Tables that never travel: the profile's own, secrets' companions,
 /// caches and the queue's bookkeeping. `job` travels apart (done ones
 /// only), `user_profile` as the one row the records hang from.
-const LEFT_OUT: [&str; 16] = [
+const LEFT_OUT: [&str; 17] = [
     "user_profile",
     "job",
     "network_connection",
@@ -80,6 +80,8 @@ const LEFT_OUT: [&str; 16] = [
     "help_question",
     "runner_hold",
     "job_runner",
+    // Files staged at a provider are this computer's to remove (#384).
+    "provider_file",
 ];
 
 /// The library's items: owned by a project or global, carried when the
@@ -510,6 +512,7 @@ fn tidy(conn: &Connection, tables: &[Table]) -> rusqlite::Result<()> {
          UPDATE product_claim SET copied_from = NULL;
          UPDATE product_concept SET copied_from = NULL;
          UPDATE reference_picture SET copied_from = NULL;
+         UPDATE reference_video SET source = NULL;
          UPDATE template_share SET linked_from = NULL, follows_project = NULL;
          UPDATE video_project SET loose_folder = NULL;
          DELETE FROM publication

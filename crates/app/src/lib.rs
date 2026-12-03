@@ -84,6 +84,7 @@ mod shot_looks;
 mod showcase;
 mod stages;
 mod style_in_use;
+mod style_learning;
 mod styles;
 mod take_analysis;
 mod templates;
@@ -280,6 +281,10 @@ pub use stages::{
     scene_states,
 };
 pub use style_in_use::{DefaultStyleView, StyleUseError, VideoStyleView};
+pub use style_learning::{
+    LearningError, LearningView, ReferencePlan, ReferenceVideoState, ReferenceVideoView,
+    excerpt_start,
+};
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
 pub use themes::{SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
@@ -429,6 +434,10 @@ pub struct Repositories {
     pub sharing: Arc<dyn bardo_domain::SharingRepository>,
     /// The learned styles (#382).
     pub styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
+    /// The reference videos learned styles were learned from (#384).
+    pub reference_videos: Arc<dyn bardo_domain::ReferenceVideoRepository>,
+    /// The files staged at a provider and not yet seen removed (#384).
+    pub provider_files: Arc<dyn bardo_domain::ProviderFileRepository>,
     /// Ask Bardo's saved questions (#421). Shared with the job queue.
     pub help: Arc<dyn bardo_domain::HelpRepository>,
     /// The world's picture files. Shared with the job queue.
@@ -565,6 +574,8 @@ impl Repositories {
             world: Arc::clone(&db) as _,
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
+            reference_videos: Arc::clone(&db) as _,
+            provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&db))),
             world_files: Arc::new(bardo_storage::MemoryWorldFiles::default()),
@@ -609,6 +620,8 @@ pub struct Providers {
     /// Research on the web (Claude, with the provider's own search and
     /// fetch tools).
     pub researcher: Arc<dyn bardo_domain::WebResearcher>,
+    /// Reads a reference video's pictures and sound (Gemini).
+    pub analyst: Arc<dyn bardo_domain::VideoAnalyst>,
     /// Typed decisions, one adapter per engine the user can pick in
     /// Settings (JEV for now). Never empty.
     pub decisions: Vec<Arc<dyn DecisionEngine>>,
@@ -677,6 +690,7 @@ impl Providers {
             video_stats: Arc::new(bardo_ai::YouTubeStats::new()),
             text: Arc::new(bardo_ai::ClaudeTextGenerator::new()),
             researcher: Arc::new(bardo_ai::ClaudeWebResearcher::new()),
+            analyst: Arc::new(bardo_ai::GeminiVideoAnalyst::new()),
             decisions: vec![Arc::new(bardo_ai::JevDecisionEngine::new())],
             voices: Arc::new(bardo_ai::ElevenLabsVoices::new()),
             speech: Arc::new(bardo_ai::ElevenLabsSpeech::new()),
@@ -757,6 +771,8 @@ pub struct Bardo {
     personas: Arc<dyn PersonaRepository>,
     /// The learned styles (#382).
     styles: Arc<dyn bardo_domain::LearnedStyleRepository>,
+    reference_videos: Arc<dyn bardo_domain::ReferenceVideoRepository>,
+    provider_files: Arc<dyn bardo_domain::ProviderFileRepository>,
     /// Ask Bardo's saved questions (#421).
     help: Arc<dyn bardo_domain::HelpRepository>,
     products: Arc<dyn ProductRepository>,
@@ -792,6 +808,7 @@ pub struct Bardo {
     samples_in_flight: Arc<voice_samples::SamplesInFlight>,
     media: Arc<dyn MediaEngine>,
     researcher: Arc<dyn bardo_domain::WebResearcher>,
+    analyst: Arc<dyn bardo_domain::VideoAnalyst>,
     market_data: Arc<dyn MarketData>,
     voices: Arc<dyn VoiceLibrary>,
     clips: Vec<Arc<dyn ClipGenerator>>,
@@ -893,6 +910,8 @@ impl Bardo {
             scripts,
             personas,
             styles,
+            reference_videos,
+            provider_files,
             help,
             products,
             ads,
@@ -1096,6 +1115,7 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             costs: cost_book.clone(),
         };
+        let staged_in_use = crate::style_learning::StagedInUse::default();
         let staging_handler = crate::performed_takes::StagingCleanupHandler {
             owner: profile.id,
             staging: Arc::clone(&staging),
@@ -1103,6 +1123,20 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             projects: Arc::clone(&themes),
             channels: Arc::clone(&channels),
+            provider_files: Arc::clone(&provider_files),
+            analyst: Arc::clone(&providers.analyst),
+            staged_in_use: Arc::clone(&staged_in_use),
+        };
+        let learning_handler = crate::style_learning::StyleLearningHandler {
+            owner: profile.id,
+            styles: Arc::clone(&styles),
+            videos: Arc::clone(&reference_videos),
+            provider_files: Arc::clone(&provider_files),
+            analyst: Arc::clone(&providers.analyst),
+            media: Arc::clone(&providers.media),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+            in_use: staged_in_use,
         };
         let framing_handler = crate::look_framing::LookFramingHandler {
             personas: Arc::clone(&personas),
@@ -1394,6 +1428,7 @@ impl Bardo {
                     thumbnails: thumbnail_handler,
                     looks: look_handler,
                     sheets: sheet_handler,
+                    learnings: learning_handler,
                     concepts: concept_handler,
                     scene_chats: scene_chat_handler,
                     help: help_handler,
@@ -1434,6 +1469,8 @@ impl Bardo {
             scripts,
             personas,
             styles,
+            reference_videos,
+            provider_files,
             help: Arc::clone(&help),
             products,
             ads,
@@ -1468,6 +1505,7 @@ impl Bardo {
             samples_in_flight: Arc::default(),
             media: providers.media,
             researcher: providers.researcher,
+            analyst: providers.analyst,
             market_data: providers.market_data,
             voices: providers.voices,
             clips: providers.clips,
@@ -1512,6 +1550,7 @@ impl Bardo {
             bardo.mark_restored_connections();
             bardo.prune_installers();
             if bardo.role == RunnerRole::App {
+                crate::style_learning::remove_left_copies(std::time::SystemTime::now());
                 bardo.queue_staging_cleanup();
             }
         })
@@ -2095,6 +2134,38 @@ pub(crate) mod testing {
                 .expect("the job is there")
         }
 
+        /// A fake provider whose paid answer a test can hold on its way.
+        pub(crate) trait Answering {
+            /// Holds answers back from now on, and answers whole whatever
+            /// a stop says meanwhile.
+            fn hold_deaf(&self);
+            /// How many requests it was asked so far.
+            fn asked(&self) -> usize;
+            /// Lets the held answer arrive.
+            fn let_go(&self);
+            /// Listens to stops again.
+            fn hear_again(&self);
+        }
+
+        impl Answering for FakeTextGenerator {
+            fn hold_deaf(&self) {
+                *self.deaf.lock().unwrap() = true;
+                self.hold();
+            }
+
+            fn asked(&self) -> usize {
+                self.requests().len()
+            }
+
+            fn let_go(&self) {
+                FakeTextGenerator::let_go(self);
+            }
+
+            fn hear_again(&self) {
+                *self.deaf.lock().unwrap() = false;
+            }
+        }
+
         /// Starts a job with `start` and cancels it once its request to
         /// Claude left. The answer queued for it is on its way whole, and
         /// arrives when the test lets it ([`lands`]), whatever the cancel
@@ -2105,11 +2176,19 @@ pub(crate) mod testing {
             text: &FakeTextGenerator,
             start: impl FnOnce() -> JobId,
         ) -> JobId {
-            *text.deaf.lock().unwrap() = true;
-            text.hold();
-            let asked = text.requests().len();
+            cancelled_at(app, text, start)
+        }
+
+        /// [`cancelled`] for a request to another provider.
+        pub(crate) fn cancelled_at(
+            app: &Bardo,
+            provider: &dyn Answering,
+            start: impl FnOnce() -> JobId,
+        ) -> JobId {
+            provider.hold_deaf();
+            let asked = provider.asked();
             let id = start();
-            wait_until("the request left", || text.requests().len() > asked);
+            wait_until("the request left", || provider.asked() > asked);
             app.cancel_job(id).unwrap();
             assert_eq!(job(app, id).state(), JobState::Cancelled);
             assert!(app.job_runs_here(id), "the handler has not returned yet");
@@ -2119,9 +2198,14 @@ pub(crate) mod testing {
         /// Lets the answer of a job [`cancelled`] arrive, and waits until
         /// its handler returned. From here on Claude answers at once.
         pub(crate) fn lands(app: &Bardo, text: &FakeTextGenerator, id: JobId) {
-            text.let_go();
+            lands_at(app, text, id);
+        }
+
+        /// [`lands`] for a request to another provider.
+        pub(crate) fn lands_at(app: &Bardo, provider: &dyn Answering, id: JobId) {
+            provider.let_go();
             wait_until("the handler returned", || !app.job_runs_here(id));
-            *text.deaf.lock().unwrap() = false;
+            provider.hear_again();
             assert_eq!(job(app, id).state(), JobState::Cancelled);
         }
 
@@ -3845,6 +3929,7 @@ pub(crate) mod testing {
             video_stats: Arc::new(FakeVideoStats::default()),
             text: Arc::new(FakeTextGenerator::default()),
             researcher: Arc::new(crate::product_sheets::testing::FakeResearcher::default()),
+            analyst: Arc::new(crate::style_learning::testing::FakeAnalyst::default()),
             decisions: vec![Arc::new(FakeDecisionEngine::default())],
             voices: Arc::new(FakeVoiceLibrary::default()),
             speech: Arc::new(FakeSpeech::default()),
@@ -4048,6 +4133,8 @@ mod tests {
             world: Arc::clone(&db) as _,
             sharing: Arc::clone(&db) as _,
             styles: Arc::clone(&db) as _,
+            reference_videos: Arc::clone(&db) as _,
+            provider_files: Arc::clone(&db) as _,
             help: Arc::clone(&db) as _,
             packages: Arc::new(bardo_storage::LocalPackages::new(Arc::clone(&db))),
             world_files: Arc::new(bardo_storage::MemoryWorldFiles::default()),

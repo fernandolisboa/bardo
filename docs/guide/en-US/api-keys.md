@@ -45,6 +45,11 @@ The **Decision engine** at the top of the tab picks the engine that ranks video 
 
 For now there is one engine, **JEV (TypeSafe)**, so it uses your TypeSafe key. A new choice applies to the next ranking or scoring; a job already queued finishes with the engine it started with. The choice travels in a [settings file](backup.md#settings-file) with your other preferences.
 
+<a id="analysis-limit"></a>
+## Analysis limit
+
+The **Analysis limit**, under the decision engine, is the most minutes of one [reference video](styles.md#reference-videos) Bardo analyses when a style is learned: 10 by default, from 1 to 60. Type a number and press Enter; a number outside the range goes to the nearest it can be. A longer video is cut there before anything is sent, and an analysis costs more the longer its excerpt is. Reference videos already added keep the excerpts they have. The limit also shows where a reference video is added, and it travels in a [settings file](backup.md#settings-file).
+
 <a id="step-by-step"></a>
 ## Step by step for each key
 

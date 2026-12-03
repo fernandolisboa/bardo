@@ -346,7 +346,7 @@ pub(crate) fn chat_call() -> PlannedCall {
 }
 
 /// The language a reply is written in.
-fn language_name(language: UiLanguage) -> &'static str {
+pub(crate) fn language_name(language: UiLanguage) -> &'static str {
     match language {
         UiLanguage::PtBr => "Brazilian Portuguese",
         UiLanguage::EnUs => "American English",

@@ -1,0 +1,10 @@
+HTTP/2 404
+content-type: application/json; charset=UTF-8
+
+{
+  "error": {
+    "code": 404,
+    "message": "File q7x2m4k9wz1a not found.",
+    "status": "NOT_FOUND"
+  }
+}

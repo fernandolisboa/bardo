@@ -1,0 +1,14 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "promptFeedback": {
+    "blockReason": "PROHIBITED_CONTENT"
+  },
+  "usageMetadata": {
+    "promptTokenCount": 6712,
+    "totalTokenCount": 6712
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "v3"
+}

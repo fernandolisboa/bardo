@@ -198,6 +198,9 @@ pub mod refs {
     pub const STYLES_SECTIONS: GuideRef = at("styles", "sections");
     pub const STYLES_RENDER_LINE: GuideRef = at("styles", "render-line");
     pub const STYLES_NAMES: GuideRef = at("styles", "names");
+    pub const STYLES_REFERENCE: GuideRef = at("styles", "reference-videos");
+    pub const STYLES_REFERENCE_ANALYSIS: GuideRef = at("styles", "analysis");
+    pub const ANALYSIS_LIMIT: GuideRef = at("api-keys", "analysis-limit");
     pub const NARRATION_DELIVERY: GuideRef = at("narration", "delivery-notes");
     pub const WORLD_CHARACTERS: GuideRef = at("world", "characters");
     pub const WORLD_APPEARANCE: GuideRef = at("world", "appearance");

@@ -1,0 +1,19 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+x-goog-upload-status: final
+
+{
+  "file": {
+    "name": "files/q7x2m4k9wz1a",
+    "displayName": "bardo-analysis",
+    "mimeType": "video/mp4",
+    "sizeBytes": "10",
+    "createTime": "2026-12-03T14:02:11.482913Z",
+    "updateTime": "2026-12-03T14:02:11.482913Z",
+    "expirationTime": "2026-12-05T14:02:10.911372Z",
+    "sha256Hash": "ZGM1YjE2MjZhYzE4ZmQ0YzM4ZTc0ZTI0YzQ2NTc0MzRhNDYwNmY4ZjFhMzk5ODM2YmYyOWRjZTFmZmM0NzhlNQ==",
+    "uri": "https://generativelanguage.googleapis.com/v1beta/files/q7x2m4k9wz1a",
+    "state": "PROCESSING",
+    "source": "UPLOADED"
+  }
+}

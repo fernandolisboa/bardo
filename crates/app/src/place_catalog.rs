@@ -100,6 +100,18 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Library(LibraryTab::Products),
         Control::NewProduct,
     ),
+    (
+        GuidePlace::Screen(Destination::Styles),
+        Control::StyleRenderLine,
+    ),
+    (
+        GuidePlace::Library(LibraryTab::Styles),
+        Control::StyleRenderLine,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
+        Control::AnalysisLimit,
+    ),
 ];
 
 /// The pointer-only controls, each once: their names and what they do
@@ -321,7 +333,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 182] = [
+    pub const ALL: [Control; 184] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -402,6 +414,7 @@ impl Control {
         Control::StyleSections,
         Control::StyleRenderLine,
         Control::StyleActions,
+        Control::StyleReferenceVideos,
         Control::LibrarySharing,
         Control::TemplateKinds,
         Control::TemplateSource,
@@ -473,6 +486,7 @@ impl Control {
         Control::JobCancel,
         Control::JobRetry,
         Control::DecisionEngine,
+        Control::AnalysisLimit,
         Control::KeysKept,
         Control::KeyCard,
         Control::KeySetup,
@@ -591,6 +605,7 @@ impl Control {
             Control::StyleSections => "style-sections",
             Control::StyleRenderLine => "style-render-line",
             Control::StyleActions => "style-actions",
+            Control::StyleReferenceVideos => "style-reference-videos",
             Control::LibrarySharing => "library-sharing",
             Control::TemplateKinds => "template-kinds",
             Control::TemplateSource => "template-source",
@@ -662,6 +677,7 @@ impl Control {
             Control::JobCancel => "job-cancel",
             Control::JobRetry => "job-retry",
             Control::DecisionEngine => "decision-engine",
+            Control::AnalysisLimit => "analysis-limit",
             Control::KeysKept => "keys-kept",
             Control::KeyCard => "key-card",
             Control::KeySetup => "key-setup",

@@ -67,6 +67,16 @@ input_tokens = "0.50"
 output_tokens = "3.00"
 image_tokens = "60.00"
 
+# Gemini 3.8 Flash reads the reference videos of a learned style: pictures
+# and sound go in at one rate (about 100 tokens per second of video at the
+# default resolution), and thinking is billed as output. Checked on
+# 2026-12-03: $0.75 and $3.75 per million until 2026-12-31, then the prices
+# below, which are used from the start so an estimate is never under the
+# bill.
+[gemini."gemini-3.8-flash"]
+input_tokens = "1.50"
+output_tokens = "7.50"
+
 # Gemini Omni 1.2 Flash bills its clips as output tokens at $12.00 per
 # million (checked on 2026-11-25): 5,792 tokens per second of 720p video,
 # and 8,688 per second at 1080p, which is the 720p render upscaled. The

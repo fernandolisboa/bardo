@@ -1896,3 +1896,112 @@ fn a_control_video_whose_voice_will_not_read_says_why() {
     );
     assert!(!destination.exists());
 }
+
+/// The short of [`short_plan`]: two shots, the second from 1.5 s.
+fn two_shots(ffmpeg: &Ffmpeg, dir: &Path) -> PathBuf {
+    let short = dir.join("short.mp4");
+    ffmpeg
+        .render(
+            &short_plan(),
+            &vertical(VideoEncoder::OpenH264),
+            None,
+            &short,
+            &Recorder::default(),
+        )
+        .unwrap();
+    short
+}
+
+#[test]
+fn an_analysis_copy_is_small_and_says_where_the_shot_changes() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("analysis-copy");
+    let short = two_shots(&ffmpeg, &dir);
+    let copy = dir.join("copy.mp4");
+    let recorder = Recorder::default();
+
+    // The excerpt starts half a second in and runs to the end.
+    let changes = ffmpeg
+        .analysis_copy(&short, secs(0.5), secs(3.0), &copy, &recorder)
+        .unwrap();
+
+    assert_eq!(changes.len(), 1, "{changes:?}");
+    assert!(close(changes[0], 1.0, 0.1), "{changes:?}");
+    let info = ffmpeg.probe(&copy).unwrap();
+    assert!(close(info.duration, 3.0, 0.6), "{:?}", info.duration);
+    let video = info.video.unwrap();
+    assert_eq!((video.codec.as_str(), video.height), ("h264", 360));
+    assert_eq!(video.frame_rate, (2, 1));
+    assert_eq!(info.audio.unwrap().channels, 1);
+    // Nothing but the two videos is left: no partial file, no notes.
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+    assert!(!recorder.progress.borrow().is_empty());
+}
+
+#[test]
+fn a_cancelled_analysis_copy_leaves_no_file() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("analysis-cancel");
+    let recorder = Recorder::default();
+    recorder.stop.set(true);
+    let error = ffmpeg
+        .analysis_copy(
+            &fixture("clip-a.mp4"),
+            Duration::ZERO,
+            secs(2.0),
+            &dir.join("copy.mp4"),
+            &recorder,
+        )
+        .unwrap_err();
+    assert!(matches!(error, MediaError::Cancelled), "{error}");
+    assert!(std::fs::read_dir(&dir).unwrap().next().is_none());
+}
+
+#[test]
+fn a_file_with_no_picture_has_no_analysis_copy() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("analysis-sound");
+    let error = ffmpeg
+        .analysis_copy(
+            &fixture("voice-3s.mp3"),
+            Duration::ZERO,
+            secs(2.0),
+            &dir.join("copy.mp4"),
+            &Recorder::default(),
+        )
+        .unwrap_err();
+    assert!(matches!(error, MediaError::Failed { .. }), "{error}");
+    assert!(std::fs::read_dir(&dir).unwrap().next().is_none());
+}
+
+#[test]
+fn measures_the_loudness_of_an_excerpt_only() {
+    let ffmpeg = ffmpeg();
+    let recorder = Recorder::default();
+    let whole = ffmpeg
+        .excerpt_loudness(
+            &fixture("voice-3s.mp3"),
+            Duration::ZERO,
+            secs(3.0),
+            &recorder,
+        )
+        .unwrap()
+        .unwrap();
+    assert!(whole.integrated.is_finite() && whole.integrated < 0.0);
+    let measured = ffmpeg
+        .measure_loudness(&fixture("voice-3s.mp3"), &recorder)
+        .unwrap();
+    assert!((whole.integrated - measured.integrated).abs() < 0.5);
+    // A picture has no sound to measure.
+    assert_eq!(
+        ffmpeg
+            .excerpt_loudness(
+                &fixture("still-640x360.png"),
+                Duration::ZERO,
+                secs(1.0),
+                &recorder
+            )
+            .unwrap(),
+        None
+    );
+}
