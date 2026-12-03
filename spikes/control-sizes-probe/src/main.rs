@@ -1,18 +1,19 @@
-//! Control size probe for issue #394: draws the component library's
-//! button, input and select at two interface styles' sizes by each
-//! candidate (wrappers that set height and text through `Styled`, a rem
-//! per style, both, and a rem per interface size), then tabular figures in
-//! the styles' families and box shadows, and writes what it measured.
+//! control-sizes-probe: draws the component library's button, input and
+//! select at two interface styles' sizes by each candidate (wrappers that
+//! set height and text through `Styled`, a rem per style, both, and a rem
+//! per interface size), then tabular figures in the styles' families and
+//! box shadows, and writes what it measured (issue #394).
 //!
-//!     cargo run -p bardo-ui --example control_sizes -- <out-folder> <fonts-folder> [menus]
+//!     python tools/fonts.py fonts
+//!     cargo run -- <out-folder> fonts [menus]
 //!
 //! For each step it writes `<step>.json` (the bounds and the text style
 //! every control resolved to) and waits for `<step>.png` beside it, as the
-//! showcase walk does; a script photographs the window. After the last it
-//! writes `finished.json` and quits. With `menus`, five more steps show one
-//! control each, whose menu the script opens with a click on the bounds of
-//! `menu.target` before it photographs; `<step>.after.json` then holds what
-//! the menu's rows measured.
+//! showcase walk does; `walk.ps1` and `walk.sh` photograph the window.
+//! After the last it writes `finished.json` and quits. With `menus`, five
+//! more steps show one control each, whose menu the script opens with a
+//! click on the bounds of `menu.target` before it photographs;
+//! `<step>.after.json` then holds what the menu's rows measured.
 //!
 //! A measurement probe, not interface code.
 
@@ -1156,7 +1157,8 @@ async fn walk(
 
 fn main() -> anyhow::Result<()> {
     let mut args = std::env::args().skip(1);
-    let usage = || anyhow::anyhow!("usage: control_sizes <out-folder> <fonts-folder> [menus]");
+    let usage =
+        || anyhow::anyhow!("usage: control-sizes-probe <out-folder> <fonts-folder> [menus]");
     let folder = PathBuf::from(args.next().ok_or_else(usage)?);
     let fonts = PathBuf::from(args.next().ok_or_else(usage)?);
     let menus = args.next().is_some_and(|arg| arg == "menus");

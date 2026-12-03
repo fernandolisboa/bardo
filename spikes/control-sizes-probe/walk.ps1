@@ -1,5 +1,5 @@
-# Issue #394 (throwaway): runs the control size probe and photographs each
-# of its steps, as the look job photographs the showcase walk.
+# Runs the probe on Windows and photographs each of its steps, as the look
+# job photographs the showcase walk. The menu steps are Linux only (walk.sh).
 param(
     [Parameter(Mandatory)][string]$Probe,
     [Parameter(Mandatory)][string]$Fonts,

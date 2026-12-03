@@ -1,15 +1,15 @@
 name: Control sizes spike
 
-# Issue #394 (throwaway, removed before the branch merges): runs the
-# control size probe on the Windows runner, which has no graphics card, so
-# it draws as the showcase walk does. What it measured and photographed is
-# the artifact.
+# Issue #394: runs control-sizes-probe on the Windows runner, which has no
+# graphics card, so it draws as the showcase walk does there. What it
+# measured and photographed is the artifact. Runs when the spike changes,
+# or by hand.
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
-      - crates/ui/examples/control_sizes.rs
-      - spikes/control-sizes/**
+      - spikes/control-sizes-probe/**
       - .github/workflows/control-sizes-spike.yml
 
 concurrency:
@@ -21,8 +21,6 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # google/fonts at a fixed commit.
-  FONTS: https://raw.githubusercontent.com/google/fonts/659809eda7ec80537c26fcc286990c183a71dab0/ofl
 
 jobs:
   probe:
@@ -31,49 +29,31 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # The toolchain the Windows end to end workflow pins.
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99"
       - uses: Swatinem/rust-cache@v2
         with:
-          key: control-sizes
-      - name: Fetch the styles' families
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force probe-fonts | Out-Null
-          $files = [ordered]@{
-            'Geist-Variable.ttf'            = @('geist/Geist%5Bwght%5D.ttf', '73894e0448cae90a92b6c2f8732b7bb9acb7b94c418bff559dad4a18e1de9659')
-            'GeistMono-Variable.ttf'        = @('geistmono/GeistMono%5Bwght%5D.ttf', 'd00e590b8eb3a59acc329b2d044fd143ae935090b7da33199ebee27cc7de8196')
-            'Barlow-Regular.ttf'            = @('barlow/Barlow-Regular.ttf', '95aa02c7c43096e0dd44d787ba6216864a67157e402adab59b35572e0c1577ea')
-            'Barlow-SemiBold.ttf'           = @('barlow/Barlow-SemiBold.ttf', '86577cb32f8abe3673db53ca0f4221e6856751a4f6730c867e00f720f8bb1fc5')
-            'BarlowCondensed-Regular.ttf'   = @('barlowcondensed/BarlowCondensed-Regular.ttf', '583cec5da3b84bc4dc7c9c72e2a565c94d34e431518b19d7e250b7830ad5f996')
-            'BarlowCondensed-SemiBold.ttf'  = @('barlowcondensed/BarlowCondensed-SemiBold.ttf', '7b619d14bc2327509a9ef32b0890f709626f7ecc9ff61191c2a4314c5499d2d9')
-            'InstrumentSans-Variable.ttf'   = @('instrumentsans/InstrumentSans%5Bwdth%2Cwght%5D.ttf', 'b24f1812584816958afcf22e22d08e44318c5e51651e25d2438efdde389b33b1')
-          }
-          foreach ($name in $files.Keys) {
-            $path = Join-Path probe-fonts $name
-            Invoke-WebRequest "$env:FONTS/$($files[$name][0])" -OutFile $path
-            $hash = (Get-FileHash $path -Algorithm SHA256).Hash.ToLower()
-            if ($hash -ne $files[$name][1]) { throw "$name has hash $hash" }
-          }
-          Copy-Item crates/ui/fonts/JetBrainsMono-Regular.ttf, crates/ui/fonts/JetBrainsMono-SemiBold.ttf probe-fonts
+          workspaces: spikes/control-sizes-probe
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Variants of the families (renamed, static)
-        shell: pwsh
+          python-version: "3.13"
+      - name: Fetch the styles' families and make their variants
         run: |
-          pip install fonttools==4.55.3
-          python spikes/control-sizes/make_fonts.py probe-fonts
+          pip install -r spikes/control-sizes-probe/tools/requirements.txt
+          python spikes/control-sizes-probe/tools/fonts.py probe-fonts
       - name: Build the probe
-        run: cargo build -p bardo-ui --example control_sizes --locked
+        working-directory: spikes/control-sizes-probe
+        run: cargo build --locked
       - name: Walk
         shell: pwsh
         timeout-minutes: 12
-        run: |
-          # onnxruntime's libraries sit beside bardo.exe, one folder up.
-          $env:PATH = "$(Resolve-Path target/debug);$env:PATH"
-          ./spikes/control-sizes/walk.ps1 -Probe (Resolve-Path target/debug/examples/control_sizes.exe).Path -Fonts probe-fonts -Out probe-out
+        run: >
+          ./spikes/control-sizes-probe/walk.ps1
+          -Probe (Resolve-Path spikes/control-sizes-probe/target/debug/control-sizes-probe.exe).Path
+          -Fonts probe-fonts
+          -Out probe-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
