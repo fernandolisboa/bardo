@@ -28,7 +28,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, PathPromptOptions, ScrollHandle,
-    SharedString, Subscription, Task, Window, div,
+    SharedString, Subscription, Task, Window, div, px,
 };
 
 use crate::guide;
@@ -979,9 +979,11 @@ impl ReferenceSection {
                     .gap_2()
                     .items_center()
                     .child(
+                        // Wide enough to read before the state wraps below
+                        // it, as it does in a narrow window.
                         v_flex()
                             .flex_1()
-                            .min_w_0()
+                            .min_w(px(180.))
                             .gap_0p5()
                             .child(div().text_sm().font_medium().child(name))
                             .child(Self::small(excerpt, cx)),
