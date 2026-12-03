@@ -375,6 +375,12 @@ impl StylesScreen {
             .editing
             .and_then(|id| self.bardo.read(cx).learned_style_uses(id).ok())
             .unwrap_or_default();
+    }
+
+    /// Reads what is drawn in the edited style's learned look, for the
+    /// delete card only: it looks at every video, so it is not read on
+    /// each visit (#387).
+    fn read_look_use(&mut self, cx: &App) {
         self.look_use = self
             .editing
             .and_then(|id| self.bardo.read(cx).learned_look_use(id).ok())
@@ -431,6 +437,18 @@ impl StylesScreen {
             .editing
             .and_then(|id| self.bardo.read(cx).style_pending_text(id).ok())
             .unwrap_or_default();
+        // A card asking to accept pending text goes once that text is gone
+        // or a newer writing replaced it.
+        if let Some((LineChange::Accept(field), _)) = self.confirm_line {
+            let same = |list: &[PendingReview]| {
+                list.iter()
+                    .find(|review| review.pending.field == field)
+                    .map(|review| review.pending.text.clone())
+            };
+            if same(&self.pending).is_none() || same(&self.pending) != same(&before) {
+                self.confirm_line = None;
+            }
+        }
         self.pending_problems = Default::default();
         for review in self.pending.clone() {
             let field = review.pending.field;
@@ -563,6 +581,11 @@ impl StylesScreen {
         };
         match self.bardo.read(cx).discard_pending_text(id, field) {
             Ok(()) => {
+                // A card asking to accept it has nothing left to accept.
+                if matches!(self.confirm_line, Some((LineChange::Accept(asked), _)) if asked == field)
+                {
+                    self.confirm_line = None;
+                }
                 self.load_pending(window, cx);
                 self.notice = Some(Notice::Done(Text::PendingTextDiscarded));
             }
@@ -1577,6 +1600,7 @@ impl StylesScreen {
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             // The card lists where it is used first.
                             this.read_uses(cx);
+                            this.read_look_use(cx);
                             this.confirm_delete = Some(this.uses.clone());
                             this.notice = None;
                             cx.notify();

@@ -348,8 +348,11 @@ impl Bardo {
         if confirmed || bardo_domain::LearnedLook::new(line).as_ref() == Some(&look) {
             return Ok(());
         }
-        let used = self.look_use(&look)?;
-        if used.is_empty() {
+        let used = self.look_use(style.id, &look)?;
+        // Pictures kept for the line matter only to a style something
+        // uses: another style with the same line keeps them.
+        let pictures_matter = used.pictures > 0 && !self.learned_style_uses(style.id)?.is_empty();
+        if used.videos == 0 && !pictures_matter {
             return Ok(());
         }
         Err(LearnedStyleError::LookInUse(used))

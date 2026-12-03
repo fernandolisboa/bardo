@@ -154,7 +154,7 @@ impl WorldBook {
 
     /// How `video`'s pictures are drawn now: its learned look, else its
     /// own style, else its channel's (see [`crate::styles::look_of_video`]).
-    fn style_of(&self, video: &VideoProject) -> VideoLook {
+    fn style_of(&self, video: &VideoProject) -> Result<VideoLook, RepositoryError> {
         crate::styles::look_of_video(
             &*self.themes,
             &*self.channels,
@@ -162,7 +162,6 @@ impl WorldBook {
             self.owner,
             video,
         )
-        .unwrap_or_else(|_| VideoLook::from_notes().clone())
     }
 
     /// [`WorldBook::lend_portrait`] for every member of the video's saved
@@ -179,7 +178,7 @@ impl WorldBook {
         let Some(mut plan) = plans.scene_plan(video)? else {
             return Ok(());
         };
-        let style = &self.style_of(&found);
+        let style = &self.style_of(&found)?;
         let look = self.look_of(&found, style);
         for member in 0..plan.cast().len() {
             match self.lend_portrait(files, &mut plan, member, &look, None) {

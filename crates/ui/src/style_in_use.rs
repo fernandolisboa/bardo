@@ -129,8 +129,9 @@ pub struct StyleUsePanel {
     select: Option<PickSelect>,
     notice: Option<Notice>,
     /// While the draft changes the learned look the target is drawn in
-    /// (#387): what is drawn in the look it leaves or takes.
-    look_change: Option<LookUse>,
+    /// (#387): the style whose look it leaves, or else takes, and what is
+    /// drawn in that look.
+    look_change: Option<(LearnedStyleId, LookUse)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -373,8 +374,10 @@ impl StyleUsePanel {
             .map(|look| (style.id, look.line().to_owned()))
     }
 
-    /// Reads what is drawn in the learned look the draft leaves or takes,
-    /// when it changes the look; `None` when it does not.
+    /// Reads what is drawn in the learned look the draft leaves, or else
+    /// the one it takes, when it changes the look; `None` when it does
+    /// not. The images in the look it leaves are the ones that become
+    /// another look.
     fn measure_look_change(&mut self, cx: &mut Context<Self>) {
         let saved = self.learned_look_of(self.saved);
         let draft = self.learned_look_of(self.draft);
@@ -382,9 +385,10 @@ impl StyleUsePanel {
             if saved.as_ref().map(|(_, line)| line) == draft.as_ref().map(|(_, line)| line) {
                 None
             } else {
-                draft
-                    .or(saved)
-                    .and_then(|(style, _)| self.bardo.read(cx).learned_look_use(style).ok())
+                saved.or(draft).and_then(|(style, _)| {
+                    let used = self.bardo.read(cx).learned_look_use(style).ok()?;
+                    Some((style, used))
+                })
             };
     }
 
@@ -669,12 +673,17 @@ impl StyleUsePanel {
                 .when(self.version, |sections| {
                     sections.child(small(Text::StyleUseVersionHint))
                 })
-                .children(self.look_change.map(|used| {
+                .children(self.look_change.map(|(style, used)| {
+                    let name = self
+                        .style(style)
+                        .map(|style| style.text.name().to_owned())
+                        .unwrap_or_default();
                     kit::notice(
                         Tone::Warning,
                         SharedString::from(bardo.text_with(
                             Text::StyleUseVisualSwitch,
                             &[
+                                ("style", &name),
                                 ("videos", &used.videos.to_string()),
                                 ("pictures", &used.pictures.to_string()),
                             ],

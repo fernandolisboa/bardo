@@ -6,12 +6,16 @@
 //! look, as when a video changes its catalog style: nothing is drawn
 //! again by itself.
 //!
-//! The identity is the text and not the style: every video of the
-//! profile is looked at, in every project, archived ones and the ones of
-//! linked copies included, so a style made global, copied or opened from
-//! a file finds the images of its line wherever they are.
+//! The videos counted are the ones that use the style, its own or
+//! followed from their channel, or one of its linked copies, in every
+//! project, archived ones included: an independent copy or another style
+//! with the same line keeps the old line, so its videos are not touched.
+//! The World's pictures are keyed by the line's text alone, so every
+//! picture kept for the look is counted.
 
-use bardo_domain::{LearnedLook, LearnedStyleId, Look, RepositoryError, VideoLook, VideoProject};
+use bardo_domain::{
+    LearnedLook, LearnedStyleId, LibraryItem, Look, RepositoryError, VideoLook, VideoProject,
+};
 
 use crate::{Bardo, LearnedStyleError};
 
@@ -39,18 +43,46 @@ impl Bardo {
     pub fn learned_look_use(&self, style: LearnedStyleId) -> Result<LookUse, LearnedStyleError> {
         let style = self.own_learned_style(style)?;
         Ok(match LearnedLook::new(style.text.render_line()) {
-            Some(look) => self.look_use(&look)?,
+            Some(look) => self.look_use(style.id, &look)?,
             None => LookUse::default(),
         })
     }
 
-    /// What is drawn in `look` across every video and world item of the
-    /// profile.
-    pub(crate) fn look_use(&self, look: &LearnedLook) -> Result<LookUse, RepositoryError> {
+    /// What is drawn in `look`, the line of `style`: in the videos that
+    /// use the style or a linked copy of it, and in the World.
+    pub(crate) fn look_use(
+        &self,
+        style: LearnedStyleId,
+        look: &LearnedLook,
+    ) -> Result<LookUse, RepositoryError> {
+        let mut styles = vec![style];
+        styles.extend(
+            self.world_book
+                .sharing
+                .linked_copies(LibraryItem::Style(style))?
+                .into_iter()
+                .filter_map(|copy| match copy {
+                    LibraryItem::Style(copy) => Some(copy),
+                    _ => None,
+                }),
+        );
         let drawn = VideoLook::Learned(look.clone());
         let mut videos = 0;
         for video in self.every_video()? {
-            if self.drawn_in(&video, &drawn)? {
+            // Ads take no learned style.
+            if video.is_ad() {
+                continue;
+            }
+            let default = match video.channel {
+                Some(channel) => self.styles.channel_style(channel)?,
+                None => None,
+            };
+            let uses = self
+                .styles
+                .video_style(video.id)?
+                .in_use(default)
+                .is_some_and(|used| styles.contains(&used.style));
+            if uses && self.drawn_in(&video, &drawn)? {
                 videos += 1;
             }
         }
@@ -343,12 +375,17 @@ mod tests {
             .accept_pending_text(opened, StyleField::RenderLine, GOUACHE, false)
             .unwrap();
         assert_eq!(accepted.text.render_line(), GOUACHE);
-        assert_eq!(
-            app.learned_look_use(opened).unwrap(),
-            app.learned_look_use(gouache.id).unwrap()
-        );
+        // No video uses the copy yet: changing its line touches none.
+        assert_eq!(app.learned_look_use(opened).unwrap().videos, 0);
+        assert_eq!(app.learned_look_use(gouache.id).unwrap().videos, 1);
         app.set_style_for_video(project.id, visual(&accepted))
             .unwrap();
+        assert_eq!(app.learned_look_use(opened).unwrap().videos, 1);
+        assert_eq!(
+            app.learned_look_use(gouache.id).unwrap().videos,
+            0,
+            "the video left it"
+        );
         let view = app.scenes(project.id).unwrap();
         assert!(view.restyled.is_empty(), "the copy draws in the same look");
 
@@ -377,5 +414,35 @@ mod tests {
         app.accept_pending_text(opened, StyleField::RenderLine, INK, true)
             .unwrap();
         assert_eq!(app.scenes(project.id).unwrap().restyled, [0, 1, 2]);
+    }
+    /// Another style with the same line is a style of its own: changing
+    /// its line touches no video that uses the first, so Bardo saves it
+    /// without asking.
+    #[test]
+    fn a_style_no_video_uses_changes_its_line_without_asking() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = cast_project(&h, &app);
+        let gouache = style(&app, GOUACHE);
+        app.set_style_for_video(project.id, visual(&gouache))
+            .unwrap();
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let mut draft = with_line(&app, &gouache, GOUACHE);
+        draft.name = "Gouache, again".into();
+        let twin = app
+            .create_learned_style(app.open_project().unwrap().map(|open| open.id), draft)
+            .unwrap();
+        assert_eq!(app.learned_look_use(twin.id).unwrap().videos, 0);
+        app.edit_learned_style(twin.id, with_line(&app, &twin, INK), false)
+            .unwrap();
+        assert!(app.scenes(project.id).unwrap().restyled.is_empty());
+        assert!(matches!(
+            app.edit_learned_style(gouache.id, with_line(&app, &gouache, INK), false),
+            Err(LearnedStyleError::LookInUse(LookUse { videos: 1, .. }))
+        ));
     }
 }
