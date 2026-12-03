@@ -6,7 +6,49 @@
 
 use bardo_domain::{ChannelId, ProjectId, RepositoryError, VideoProject};
 
-use crate::Bardo;
+use crate::{Bardo, Text};
+
+/// Why a library screen's form can't be saved as it stands: the save
+/// button is disabled and this says why beside it (#411).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SaveBlock {
+    /// A project entry with no project open, on a new item: there is no
+    /// project to create it in.
+    NoProject,
+    /// The item shown is a linked copy, changed only in its original.
+    Linked,
+}
+
+impl SaveBlock {
+    /// What blocks the form, if anything. `editing` says an item already
+    /// saved is shown (it keeps its owner, so no project is needed);
+    /// `confirming` that the uses of a global item are on show, which
+    /// carry their own buttons and need no reason.
+    pub fn of(no_project: bool, editing: bool, linked: bool, confirming: bool) -> Option<Self> {
+        if confirming {
+            None
+        } else if linked {
+            Some(SaveBlock::Linked)
+        } else if no_project && !editing {
+            Some(SaveBlock::NoProject)
+        } else {
+            None
+        }
+    }
+
+    /// The reason shown beside the disabled button.
+    pub fn reason(self) -> Text {
+        match self {
+            SaveBlock::NoProject => Text::LibrarySaveNeedsProject,
+            SaveBlock::Linked => Text::SharingLinkedReadOnly,
+        }
+    }
+
+    /// Whether the form may instead be saved in the global library.
+    pub fn offers_global(self) -> bool {
+        self == SaveBlock::NoProject
+    }
+}
 
 /// One place a library item is used: a channel's default (no video), or
 /// one video.
@@ -84,6 +126,37 @@ mod tests {
         MoveBlock, PersonaError, ProductError, ProjectError, Removable, Repositories,
         TemplateError, testing,
     };
+
+    #[test]
+    fn a_new_item_with_no_project_open_cannot_be_saved_and_says_why() {
+        let block = SaveBlock::of(true, false, false, false);
+        assert_eq!(block, Some(SaveBlock::NoProject));
+        assert_eq!(block.unwrap().reason(), Text::LibrarySaveNeedsProject);
+        assert!(block.unwrap().offers_global());
+    }
+
+    #[test]
+    fn an_item_already_saved_needs_no_open_project() {
+        assert_eq!(SaveBlock::of(true, true, false, false), None);
+    }
+
+    #[test]
+    fn a_linked_copy_says_it_is_changed_in_its_original() {
+        let block = SaveBlock::of(false, true, true, false);
+        assert_eq!(block, Some(SaveBlock::Linked));
+        assert_eq!(block.unwrap().reason(), Text::SharingLinkedReadOnly);
+        assert!(!block.unwrap().offers_global());
+    }
+
+    #[test]
+    fn uses_on_show_carry_their_own_buttons() {
+        assert_eq!(SaveBlock::of(true, false, true, true), None);
+    }
+
+    #[test]
+    fn a_project_open_and_nothing_linked_saves() {
+        assert_eq!(SaveBlock::of(false, false, false, false), None);
+    }
 
     fn start() -> Bardo {
         let db = Arc::new(Database::open_in_memory().unwrap());

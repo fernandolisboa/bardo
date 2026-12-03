@@ -6,8 +6,8 @@
 //! into the open project under a name the user may change. Rules live in
 //! `bardo_app`; this file holds the pieces the screens draw alike.
 
-use bardo_app::bardo_domain::ProjectId;
-use bardo_app::{Bardo, LibraryUse, Text};
+use bardo_app::bardo_domain::{LibraryItem, ProjectId};
+use bardo_app::{Bardo, LibraryUse, SaveBlock, Text};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::{IconName, StyledExt as _, h_flex};
@@ -43,6 +43,15 @@ impl LibraryScope {
             }
         }
     }
+}
+
+/// Asks the shell to show an item on the Global library's tab: one just
+/// created there from a project entry with no project open (#411).
+pub struct ShowGlobal(pub LibraryItem);
+
+/// Why the form's save button is disabled, shown beside it (#411).
+pub fn save_block_note(bardo: &Bardo, block: SaveBlock, cx: &App) -> AnyElement {
+    kit::notice(Tone::Info, tr(bardo, block.reason()), cx).into_any_element()
 }
 
 /// The open project's id and name, when one is open: where *Bring into

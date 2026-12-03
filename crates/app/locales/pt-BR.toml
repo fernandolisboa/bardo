@@ -3392,7 +3392,7 @@ body = "Estabilidade, similaridade, exagero de estilo e velocidade definem como 
 
 [tour.personas.share]
 title = "Salve e compartilhe"
-body = "Salve, duplique ou exporte a persona para um arquivo, para usar em outro computador; Importar de arquivo, no topo, traz uma de volta. O pacote guarda uma referência à voz, nunca áudio ou chaves. Compartilhamento, logo acima, deixa outros projetos importá-la, exporta uma cópia para um deles ou a torna global."
+body = "Salve, duplique ou exporte a persona para um arquivo, para usar em outro computador; Importar de arquivo, no topo, traz uma de volta. Sem projeto aberto, Criar na biblioteca global salva lá. O pacote guarda uma referência à voz, nunca áudio ou chaves. Compartilhamento, logo acima, deixa outros projetos importá-la, exporta uma cópia para um deles ou a torna global."
 
 [tour.personas.realistic]
 title = "Voz realista"
@@ -3431,7 +3431,7 @@ body = "Um logo PNG opcional para o cartão final do anúncio. Como as imagens, 
 
 [tour.products.actions]
 title = "Salvar e organizar"
-body = "Salve o briefing, duplique para uma variação, arquive um produto que você não anuncia mais, ou exclua um que nenhum projeto usa. Compartilhamento, abaixo, deixa outros projetos importá-lo, exporta uma cópia para um deles ou o torna global."
+body = "Salve o briefing, duplique para uma variação, arquive um produto que você não anuncia mais, ou exclua um que nenhum projeto usa. Sem projeto aberto, Criar na biblioteca global salva lá. Compartilhamento, abaixo, deixa outros projetos importá-lo, exporta uma cópia para um deles ou o torna global."
 
 [tour.products-sheet]
 name = "Tour de Produtos, parte 2: a ficha"
@@ -5279,6 +5279,8 @@ bring_name = "Nome neste projeto"
 bring_confirm = "Trazer"
 brought = "{name} agora está em {project}."
 no_project = "Abra um projeto para ver os itens dele. A biblioteca global fica em Biblioteca global."
+save_needs_project = "Nenhum projeto aberto: abra um projeto no seletor ao lado do logo para salvar aqui, ou crie na biblioteca global, que vale para todos os projetos."
+create_global = "Criar na biblioteca global"
 
 [sharing]
 not_found = "Este item não está mais aqui."
