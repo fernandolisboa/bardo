@@ -2,8 +2,8 @@
 //! added, and the pages each came from.
 
 use bardo_domain::{
-    Dossier, DossierEntry, DossierEntryId, DossierRepository, EntrySource, Marks, RepositoryError,
-    VideoProjectId,
+    Dossier, DossierEntry, DossierEntryId, DossierQuestion, DossierRepository, EntrySource, Marks,
+    MediaTerm, RepositoryError, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -98,12 +98,47 @@ impl DossierRepository for Database {
                 changed_at: from_unix_millis(changed),
             });
         }
-        Ok(Some(Dossier::restore(
-            project,
-            Marks::from_codes(&marks),
-            entries,
-            from_unix_millis(created_at),
-        )))
+        let questions = conn
+            .prepare(
+                "SELECT text, done FROM dossier_question WHERE video_project_id = ?1
+                 ORDER BY position",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map([project.to_string()], |row| {
+                        Ok(DossierQuestion {
+                            text: row.get(0)?,
+                            done: row.get(1)?,
+                        })
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
+        let terms = conn
+            .prepare(
+                "SELECT term, shows FROM dossier_media_term WHERE video_project_id = ?1
+                 ORDER BY position",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map([project.to_string()], |row| {
+                        Ok(MediaTerm {
+                            term: row.get(0)?,
+                            shows: row.get(1)?,
+                        })
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
+        Ok(Some(
+            Dossier::restore(
+                project,
+                Marks::from_codes(&marks),
+                entries,
+                from_unix_millis(created_at),
+            )
+            .with_research(questions, terms),
+        ))
     }
 
     fn save_dossier(&self, dossier: &Dossier) -> Result<(), RepositoryError> {
@@ -172,6 +207,32 @@ impl DossierRepository for Database {
                         .map_err(boxed)?;
                 }
             }
+        }
+        tx.execute(
+            "DELETE FROM dossier_question WHERE video_project_id = ?1",
+            [&project],
+        )
+        .map_err(boxed)?;
+        for (position, question) in dossier.questions().iter().enumerate() {
+            tx.execute(
+                "INSERT INTO dossier_question (video_project_id, position, text, done)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![project, position as i64, question.text, question.done],
+            )
+            .map_err(boxed)?;
+        }
+        tx.execute(
+            "DELETE FROM dossier_media_term WHERE video_project_id = ?1",
+            [&project],
+        )
+        .map_err(boxed)?;
+        for (position, term) in dossier.media_terms().iter().enumerate() {
+            tx.execute(
+                "INSERT INTO dossier_media_term (video_project_id, position, term, shows)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![project, position as i64, term.term, term.shows],
+            )
+            .map_err(boxed)?;
         }
         tx.commit().map_err(boxed)
     }
@@ -268,6 +329,12 @@ mod tests {
                 changed_at: time(1_800_000_012),
             })
             .unwrap();
+        dossier.add_question("Who drew the cover?").unwrap();
+        dossier.take_planned(
+            &["Why was it delayed?".to_owned()],
+            &[("arcade cabinet".to_owned(), "the first cabinet".to_owned())],
+        );
+        dossier.mark_question_done("Who drew the cover?");
         dossier
     }
 
@@ -286,6 +353,9 @@ mod tests {
         let read = db.dossier(project.id).unwrap().unwrap();
         assert_eq!(read, saved);
         assert_eq!(read.entries()[0].sources.len(), 2);
+        assert_eq!(read.questions().len(), 2);
+        assert!(read.questions()[0].done);
+        assert_eq!(read.media_terms()[0].shows, "the first cabinet");
         let orphans: i64 = db
             .conn()
             .query_row("SELECT COUNT(*) FROM dossier_entry_source", [], |row| {
@@ -305,7 +375,13 @@ mod tests {
                 [project.id.to_string()],
             )
             .unwrap();
-        for table in ["dossier", "dossier_entry", "dossier_entry_source"] {
+        for table in [
+            "dossier",
+            "dossier_entry",
+            "dossier_entry_source",
+            "dossier_question",
+            "dossier_media_term",
+        ] {
             let left: i64 = db
                 .conn()
                 .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {

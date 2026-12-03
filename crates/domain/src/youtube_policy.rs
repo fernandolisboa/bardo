@@ -24,7 +24,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// to Google's Gemini API and when it is removed (#384).
 /// Version 3: the policy says what a question to Ask Bardo sends to
 /// Anthropic, what Bardo never adds, and that questions are kept (#422).
-pub const PRIVACY_POLICY_VERSION: u32 = 3;
+/// Version 4: the policy says what a dossier's research sends to Anthropic
+/// and what its web tools fetch and search for (#436).
+pub const PRIVACY_POLICY_VERSION: u32 = 4;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

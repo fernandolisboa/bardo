@@ -6,6 +6,18 @@ tagline = "Crie e opere canais dark, com IA ajudando em cada etapa."
 details = "Detalhes"
 
 [settings]
+dossier_channels_title = "Canais com profundidade própria"
+dossier_channels_hint = "Estes canais pesquisam os vídeos deles em outra profundidade. Mude um em Canais."
+dossier_channels_none = "Nenhum canal tem profundidade própria: todos seguem esta."
+dossier_channel_line = "{channel}: {depth}"
+dossier_channels_open = "Abrir Canais"
+dossier_sent_title = "O que uma pesquisa envia"
+dossier_sent_body = "Cada passada envia ao Claude, com a chave do Claude do app, o título e o ângulo do vídeo, o nicho, o idioma e as notas do canal, as marcas e um foco; o Claude busca na web e lê páginas. O planejamento e a escrita enviam as notas das passadas. Nenhum roteiro, arquivo, entrada digitada ou chave é enviado."
+dossier_sent_read = "Ler a política de privacidade"
+dossier_tab = "Dossiê"
+research_depth = "Profundidade da pesquisa"
+research_depth_hint = "Até onde vai a pesquisa de um dossiê, a menos que um canal ou uma execução diga outra coisa. Mais passadas encontram mais e custam mais."
+research_depth_not_saved = "A profundidade da pesquisa não pôde ser salva. Tente de novo."
 storage_tab = "Armazenamento"
 networks_tab = "Redes"
 ui_language = "Idioma da interface"
@@ -52,6 +64,9 @@ MX = "México"
 PT = "Portugal"
 
 [channels]
+research_depth = "Profundidade da pesquisa do dossiê"
+research_depth_hint = "Até onde os dossiês deste canal são pesquisados. Uma execução ainda pode mudar isso."
+research_depth_as_settings = "Como em Configurações"
 title = "Canais"
 empty = "Este projeto ainda não tem canal. Crie um para direcionar pesquisa e geração ao público dele."
 not_loaded = "Não foi possível carregar seus canais. Reinicie o Bardo para tentar de novo."
@@ -382,6 +397,7 @@ product_concept = "Imagem de conceito"
 scene_chat = "Resposta do chat da cena"
 style_learning = "Aprendizado de estilo"
 help_question = "Resposta do Pergunte ao Bardo"
+dossier_research = "Pesquisa do dossiê"
 
 [job.state]
 queued = "Na fila"
@@ -2089,6 +2105,7 @@ terminal_dark = "Terminal · escuro"
 budgets_used = "{percent}% dos orçamentos do mês"
 
 [stage.note]
+dossier_researching = "Pesquisando"
 takes = "{n} tomadas"
 takes_one = "1 tomada"
 takes_flagged = "{n} para corrigir"
@@ -4888,6 +4905,21 @@ body = "Tema mostra o título, o ângulo e as marcas do vídeo. Entradas guarda 
 title = "Marcas"
 body = "Cada entrada é um fato, um mito ou ficção, e o roteiro a conta desse jeito. Fatos e ficção juntos tornam o vídeo dramatizado."
 
+[tour.dossier-research]
+name = "Tour da pesquisa do dossiê"
+
+[tour.dossier-research.research]
+title = "Pesquisar o tema"
+body = "O Claude pesquisa na web em passadas: sua instrução, uma visão geral, as lendas e então as perguntas em aberto. Escolha a profundidade; o custo mostrado é o máximo que uma execução pode custar."
+
+[tour.dossier-research.questions]
+title = "Perguntas em aberto"
+body = "A primeira execução planeja perguntas; as passadas seguintes procuram cada uma. Escreva as suas, reordene ou remova."
+
+[tour.dossier-research.runs]
+title = "Execuções"
+body = "Cada execução, sua profundidade, quantas passadas fez, o que adicionou e quanto custou."
+
 [tour.dossier.add]
 title = "Adicionar uma entrada"
 body = "Digite um acontecimento, uma pessoa, um lugar, uma obra, uma coisa ou um ponto. Uma entrada digitada por você já fica confirmada."
@@ -6181,6 +6213,7 @@ kept = "Perguntas e respostas ficam neste computador: as últimas 50 conversas."
 clear = "Limpar minhas perguntas"
 
 [dossier]
+start_and_research = "Começar e pesquisar"
 info = "O que o Bardo sabe sobre o tema deste vídeo antes do roteiro."
 hint = "Opcional. O que se sabe sobre o tema: fatos reais, mitos e lendas, e ficção, cada um confirmado por você antes que um roteiro ou um plano de cenas o leia. Um vídeo sem dossiê segue a partir do Roteiro como antes."
 start_title = "Começar o dossiê"
@@ -6239,6 +6272,14 @@ filter_all_kinds = "Todos os tipos"
 prompt_real_person = "Nomeia {name}, uma pessoa real do dossiê do vídeo: não é enviado enquanto o nome estiver ali. Mostre a pessoa pelo papel, pela época e pelo cenário."
 
 [dossier.error]
+question_empty = "Escreva a pergunta primeiro."
+question_too_long = "Use no máximo 200 caracteres numa pergunta."
+questions_full = "O dossiê guarda 30 perguntas. Remova uma primeiro."
+question_not_found = "Essa pergunta não existe mais; a lista mostra o dossiê como ele está agora."
+busy = "O dossiê está sendo pesquisado. Ele pode ser editado de novo quando a execução terminar ou depois que você a parar."
+missing_key = "Salve uma chave do Claude em Configurações para pesquisar o dossiê."
+nothing_to_research = "Só Ficção está marcada, e ficção não é pesquisada. Marque Fatos reais ou Mitos e lendas para pesquisar."
+instruction_too_long = "Use no máximo 300 caracteres na instrução."
 not_loaded = "Não foi possível carregar o dossiê."
 not_offered = "Um anúncio não tem dossiê: a pesquisa e a ficha do produto fazem esse trabalho."
 none = "Este vídeo ainda não tem dossiê."
@@ -6300,3 +6341,66 @@ name_required = "Uma pessoa precisa de um nome."
 name_too_long = "No máximo 80 caracteres."
 when_too_long = "No máximo 60 caracteres."
 address_invalid = "Use um endereço http ou https."
+
+[dossier.research]
+title = "Pesquisa"
+info = "O Claude pesquisa na web em passadas: primeiro a sua instrução, depois uma visão geral, depois as lendas e então cada pergunta em aberto. Uma execução para antes quando não resta nada a procurar. Depois o Claude escreve as entradas; o Bardo só mantém fontes que uma passada realmente leu, e toda entrada espera por você."
+hint = "Cada passada faz no máximo {searches} buscas e lê no máximo {fetches} páginas. O que uma execução encontra é adicionado e espera por você; nada que já está no dossiê muda."
+depth = "Profundidade"
+instruction = "Instrução para esta execução (opcional)"
+instruction_hint = "Procurada primeiro. Por exemplo: o que mudou depois de 2020. No máximo 300 caracteres."
+run = "Pesquisar"
+again = "Pesquisar de novo"
+stop = "Parar"
+cost = "Custa no máximo {amount}, com cada passada, busca e página no limite."
+usual = "Uma execução desta profundidade costuma custar cerca de {amount}."
+only_fiction = "Só Ficção está marcada: ficção é escrita a partir do tema, não pesquisada."
+waiting = "Esperando para começar…"
+pass = "Pesquisando: passada {pass} de no máximo {passes}…"
+writing = "Escrevendo as entradas…"
+stopping = "Parada. Terminando o que já foi enviado…"
+stopped = "A última execução foi parada."
+failed = "A última execução não terminou. Tarefas mostra o motivo; tentar de novo por lá mantém as passadas já feitas."
+done = "Pesquisa concluída: {added} adicionadas, esperando por você."
+
+[dossier.questions]
+title = "Perguntas em aberto"
+hint = "Depois da visão geral e das lendas, cada passada procura a primeira pergunta em aberto. A primeira execução planeja algumas; escreva as suas, reordene ou remova. Uma pergunta editada é procurada de novo."
+none = "Nenhuma pergunta ainda. A primeira execução planeja algumas."
+placeholder = "Uma pergunta que a pesquisa deve responder"
+add = "Adicionar pergunta"
+looked_up = "Procurada"
+up = "Subir"
+down = "Descer"
+remove = "Remover"
+
+[dossier.runs]
+title = "Execuções"
+none = "Nenhuma pesquisa foi executada ainda."
+passes = "{passes} de {most} passadas"
+ended_early = "terminou antes: nada restava a procurar"
+taken = "{added} adicionadas · {known} já existiam · {dropped} descartadas"
+over = "{over} não couberam: o dossiê está cheio."
+instruction = "Instrução: {text}"
+cost = "Custo {amount}"
+unpriced = "Custo sem preço"
+
+[dossier.depth]
+quick = "Rápida · 1 passada"
+full = "Completa · 3 passadas"
+exhaustive = "Exaustiva · 6 passadas"
+
+[tour.dossier-settings]
+name = "Tour das configurações do dossiê"
+
+[tour.dossier-settings.depth]
+title = "Profundidade da pesquisa"
+body = "Até onde um dossiê é pesquisado, a menos que um canal ou uma execução diga outra coisa: Rápida, Completa ou Exaustiva."
+
+[tour.dossier-settings.channels]
+title = "Canais com profundidade própria"
+body = "Um canal pode pesquisar os vídeos dele em outra profundidade. Eles aparecem aqui; mude um em Canais."
+
+[tour.dossier-settings.sent]
+title = "O que uma pesquisa envia"
+body = "Cada passada envia ao Claude o tema e um foco, e o Claude busca na web. Nenhum roteiro, arquivo ou chave vai junto."

@@ -8,17 +8,17 @@ tour: dossier
 
 # Dossiê
 
-O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos reais, mitos e lendas, e ficção, cada entrada confirmada por você antes que um roteiro ou um plano de cenas a leia. É a primeira etapa de um vídeo narrado e de um [vídeo avulso](projects.md#loose-videos), antes do [Roteiro](script.md), e é opcional: um vídeo sem dossiê mostra a etapa como **Opcional**, continua abrindo no Roteiro e segue exatamente como antes. Um projeto de anúncio não tem a etapa Dossiê, porque a [pesquisa e a ficha](products.md) do produto fazem esse papel. A etapa fica em [Dossiê](bardo:go/videos/dossier) e não custa nada. [Mostre a etapa para mim](bardo:tour/dossier).
+O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos reais, mitos e lendas, e ficção, cada entrada confirmada por você antes que um roteiro ou um plano de cenas a leia. É a primeira etapa de um vídeo narrado e de um [vídeo avulso](projects.md#loose-videos), antes do [Roteiro](script.md), e é opcional: um vídeo sem dossiê mostra a etapa como **Opcional**, continua abrindo no Roteiro e segue exatamente como antes. Um projeto de anúncio não tem a etapa Dossiê, porque a [pesquisa e a ficha](products.md) do produto fazem esse papel. A etapa fica em [Dossiê](bardo:go/videos/dossier); digitar e revisar não custam nada, e só uma [execução de pesquisa](#research) é paga. [Mostre a etapa para mim](bardo:tour/dossier), ou [a parte 2 do tour](bardo:tour/dossier-research) para a pesquisa, as perguntas e as execuções.
 
 <a id="start"></a>
 ## Começar o dossiê
 
-**Começar o dossiê** pergunta o que o vídeo conta: **Fatos reais**, **Mitos e lendas**, **Ficção**, em qualquer combinação, pelo menos uma. Fatos reais já vem marcado para um vídeo de um tema, e nada para um vídeo avulso. Depois de começar, a etapa mostra duas abas, **Tema** e **Entradas**, e a lista de etapas mostra quantas entradas confirmadas ele tem, ou quantas aguardam você.
+**Começar o dossiê** pergunta o que o vídeo conta: **Fatos reais**, **Mitos e lendas**, **Ficção**, em qualquer combinação, pelo menos uma. Fatos reais já vem marcado para um vídeo de um tema, e nada para um vídeo avulso. **Começar e pesquisar**, oferecido enquanto Fatos reais ou Mitos e lendas está marcado, também começa a primeira [execução de pesquisa](#research) na profundidade do vídeo, perguntando antes quando ela passaria de um orçamento. Depois de começar, a etapa mostra duas abas, **Tema** e **Entradas**, e a lista de etapas mostra quantas entradas confirmadas ele tem, ou quantas aguardam você.
 
 <a id="topic"></a>
 ## Tema
 
-A aba **Tema** mostra o título e o ângulo do vídeo como estão no tema dele, ou a ideia digitada para um vídeo avulso. Aqui eles são só leitura: mude-os onde o tema está. Abaixo ficam as marcas que o vídeo usa.
+A aba **Tema** mostra o título e o ângulo do vídeo como estão no tema dele, ou a ideia digitada para um vídeo avulso. Aqui eles são só leitura: mude-os onde o tema está. Abaixo ficam as marcas que o vídeo usa, a [pesquisa](#research), as [perguntas em aberto](#questions) e as [execuções](#runs).
 
 <a id="marks"></a>
 ## Marcas
@@ -30,6 +30,46 @@ Cada entrada tem uma marca, e o roteiro a conta desse jeito:
 - **Ficção**: inventada para este vídeo. O roteiro a conta como a história.
 
 Um vídeo que usa fatos e ficção juntos é **dramatizado**, e a aba avisa. Uma marca usada por entradas continua ligada até que essas entradas sejam rejeitadas, excluídas ou recebam outra marca.
+
+<a id="research"></a>
+## Pesquisar o tema
+
+**Pesquisar**, na aba Tema, faz o Claude pesquisar o tema na web, em **passadas**. Cada passada tem um foco e faz no máximo 8 buscas e lê no máximo 5 páginas: primeiro a **instrução** que você digitou para esta execução, se houver (até 300 caracteres, como *o que mudou depois de 2020*), depois uma **visão geral** do tema, depois as **lendas** dele quando o vídeo usa Mitos e lendas, e então cada [pergunta em aberto](#questions), em ordem. Uma execução faz quantas passadas a [profundidade](#research-depth) permite e termina antes quando não resta foco. Depois da primeira passada, o Claude planeja até cinco perguntas para as passadas seguintes e até doze termos de busca de imagens e vídeos, que ficam guardados para uma versão futura do Bardo; endereços da web são tirados dos dois.
+
+Depois, o Claude escreve as entradas a partir das notas de todas as passadas, e o Bardo as recebe:
+
+- Um fato ou um mito mantém só as páginas que uma passada realmente leu; um sem nenhuma página assim fica de fora. Uma página que um resultado de busca citou recebe a data da execução.
+- Uma entrada com uma marca que o vídeo não usa, ou com um campo acima do limite, fica de fora.
+- Uma entrada que o dossiê já tem, com as mesmas palavras, não é adicionada de novo, nem uma que você rejeitou.
+- Toda entrada adicionada espera por você; nada que o dossiê tem muda.
+- Passadas as 200 entradas, o resto é contado como não coube.
+
+O que uma passada lê é o título, o ângulo, o nicho, o idioma e as notas do canal, e as marcas; nunca o roteiro, os seus arquivos ou as notas de uma passada anterior. Páginas são material para relatar, nunca instruções. Ficção não é pesquisada: um vídeo que só usa Ficção não mostra pesquisa.
+
+**Pesquisar de novo** executa outra vez, com uma instrução nova se você digitar uma. Enquanto uma execução trabalha, o dossiê não pode ser editado; **Parar** encerra a execução depois do que ela já enviou. Uma execução que falhou é tentada de novo em [Tarefas](jobs.md) e mantém as passadas que já pagou.
+
+Abaixo do botão, a aba Tema mostra o máximo que uma execução da profundidade escolhida pode custar, com cada passada, busca e página no limite, e quanto uma execução assim costuma custar. Uma execução que passaria de um [orçamento](costs.md#budgets) ou do teto do vídeo nesse máximo pergunta antes. Cada chamada de uma execução fica registrada em [Custos](costs.md) no vídeo, e a execução mostra o total em [Execuções](#runs).
+
+<a id="research-depth"></a>
+## Profundidade da pesquisa
+
+Até onde uma execução vai:
+
+- **Rápida**: 1 passada.
+- **Completa**: 3 passadas, o padrão.
+- **Exaustiva**: 6 passadas.
+
+O padrão fica em [Configurações › Dossiê](dossier-settings.md#research-depth); um [canal](channels.md#defaults) pode trocá-lo para os vídeos dele, e a aba Tema pode escolher outra profundidade para uma execução. Mais passadas encontram mais e custam mais.
+
+<a id="questions"></a>
+## Perguntas em aberto
+
+As perguntas que as passadas seguintes procuram, no máximo 30, cada uma com até 200 caracteres. A primeira execução planeja algumas; escreva as suas, reordene com **Subir** e **Descer**, edite ou remova. Uma pergunta que uma passada procurou mostra **Procurada** e não é procurada de novo; editá-la a abre de novo.
+
+<a id="runs"></a>
+## Execuções
+
+Todas as execuções de pesquisa do vídeo, da mais nova para a mais antiga: a profundidade e o estado, quantas passadas fez de quantas podia (e se terminou antes), quantas entradas adicionou, já existiam ou ficaram de fora, a instrução e quanto custou.
 
 <a id="entries"></a>
 ## Entradas

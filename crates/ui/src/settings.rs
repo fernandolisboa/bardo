@@ -18,7 +18,8 @@ use std::path::PathBuf;
 use bardo_app::bardo_domain::{
     AppCredentialsFieldError, BYTEPLUS_DEFAULT_REGION, BytePlusField, BytePlusFieldError,
     ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId, MetricsSyncOnStart,
-    Network, Provider, ThemeFamily, ThemeMode, UiLanguage, UiTheme, UiThemePreference,
+    Network, Provider, ResearchDepth, ThemeFamily, ThemeMode, UiLanguage, UiTheme,
+    UiThemePreference,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
@@ -253,6 +254,8 @@ pub struct SettingsScreen {
     metrics_sync: SyncSelect,
     /// Why the last metrics setting was not saved.
     metrics_error: Option<Text>,
+    /// Why the default research depth was not saved (#436).
+    depth_error: Option<Text>,
     /// Which engine ranks themes and scores cut points.
     decision_engine: EngineSelect,
     /// Why the last decision engine choice was not saved.
@@ -487,6 +490,7 @@ impl SettingsScreen {
             dark_theme,
             metrics_sync,
             metrics_error: None,
+            depth_error: None,
             decision_engine,
             engine_error: None,
             analysis_limit,
@@ -1866,6 +1870,7 @@ impl SettingsScreen {
             SettingsTab::Publishing => self.render_publishing(cx),
             SettingsTab::Appearance => self.render_appearance(cx),
             SettingsTab::Metrics => self.render_metrics(cx),
+            SettingsTab::Dossier => self.render_dossier(cx),
             SettingsTab::Storage => self.storage.clone().into_any_element(),
             SettingsTab::Project => self.project_keys.clone().into_any_element(),
             SettingsTab::Backup => self.backup.clone().into_any_element(),
@@ -2647,6 +2652,147 @@ impl SettingsScreen {
             .into_any_element()
     }
 
+    /// Settings › Dossier: the default research depth (#436).
+    fn render_dossier(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let current = bardo.research_depth();
+        // Channels of every project that research at a depth of their own.
+        let overrides: Vec<(String, ResearchDepth)> = bardo
+            .all_channels()
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|channel| {
+                let depth = channel.details.research_depth()?;
+                Some((channel.details.name().to_owned(), depth))
+            })
+            .collect();
+        // Each depth is a button of its own, so the row wraps on a narrow
+        // window.
+        let depths = h_flex()
+            .flex_wrap()
+            .gap_1()
+            .children(ResearchDepth::ALL.into_iter().map(|depth| {
+                Button::new(("settings-research-depth", depth as usize))
+                    .small()
+                    .outline()
+                    .label(tr(bardo, Text::DossierDepthName(depth)))
+                    .selected(depth == current)
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        let saved = this
+                            .bardo
+                            .update(cx, |bardo, _| bardo.set_research_depth(depth));
+                        this.depth_error = saved.err().map(|_| Text::SettingsResearchDepthNotSaved);
+                        cx.notify();
+                    }))
+            }));
+        v_flex()
+            .gap_3()
+            .children(
+                self.depth_error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+            )
+            .child(kit::anchor_in(
+                TourAnchor::Control(Control::SettingsResearchDepth),
+                kit::field(
+                    tr(bardo, Text::SettingsResearchDepth),
+                    Some(guide::info(
+                        bardo,
+                        "settings-research-depth-info",
+                        tr(bardo, Text::SettingsResearchDepthHint),
+                        guide::refs::DOSSIER_RESEARCH_DEPTH,
+                    )),
+                    depths.into_any_element(),
+                    Some(
+                        div()
+                            .text_xs()
+                            .text_color(look(cx).tokens.text2)
+                            .child(tr(bardo, Text::SettingsResearchDepthHint))
+                            .into_any_element(),
+                    ),
+                ),
+                Some(&self.scroll),
+            ))
+            .child(kit::anchor_in(
+                TourAnchor::Control(Control::SettingsDossierChannels),
+                kit::card(cx)
+                    .p_4()
+                    .gap_2()
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .items_center()
+                            .child(kit::section_heading(tr(
+                                bardo,
+                                Text::SettingsDossierChannelsTitle,
+                            )))
+                            .child(guide::info(
+                                bardo,
+                                "settings-dossier-channels-info",
+                                tr(bardo, Text::SettingsDossierChannelsHint),
+                                guide::refs::DOSSIER_SETTINGS_CHANNELS,
+                            )),
+                    )
+                    .child(div().text_xs().text_color(look(cx).tokens.text2).child(tr(
+                        bardo,
+                        if overrides.is_empty() {
+                            Text::SettingsDossierChannelsNone
+                        } else {
+                            Text::SettingsDossierChannelsHint
+                        },
+                    )))
+                    .children(overrides.into_iter().map(|(name, depth)| {
+                        div().text_sm().child(bardo.text_with(
+                            Text::SettingsDossierChannelLine,
+                            &[
+                                ("channel", &name),
+                                ("depth", &bardo.text(Text::DossierDepthName(depth))),
+                            ],
+                        ))
+                    }))
+                    .child(
+                        h_flex().child(
+                            Button::new("settings-dossier-channels-open")
+                                .small()
+                                .outline()
+                                .label(tr(bardo, Text::SettingsDossierChannelsOpen))
+                                .on_click(|_, window, cx| {
+                                    guide::go(GuidePlace::Screen(Destination::Channels), window, cx)
+                                }),
+                        ),
+                    ),
+                Some(&self.scroll),
+            ))
+            .child(kit::anchor_in(
+                TourAnchor::Control(Control::SettingsDossierSent),
+                kit::card(cx)
+                    .p_4()
+                    .gap_2()
+                    .child(kit::section_heading(tr(
+                        bardo,
+                        Text::SettingsDossierSentTitle,
+                    )))
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(look(cx).tokens.text2)
+                            .child(tr(bardo, Text::SettingsDossierSentBody)),
+                    )
+                    .child(
+                        h_flex().child(
+                            Button::new("settings-dossier-sent-read")
+                                .small()
+                                .ghost()
+                                .label(tr(bardo, Text::SettingsDossierSentRead))
+                                .on_click(|_, window, cx| {
+                                    guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
+                                }),
+                        ),
+                    ),
+                Some(&self.scroll),
+            ))
+            .into_any_element()
+    }
+
     fn render_metrics(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         v_flex()
@@ -2982,6 +3128,7 @@ impl Render for SettingsScreen {
             .child(Tab::new().label(tr(bardo, Text::SettingsPublishingTab)))
             .child(Tab::new().label(tr(bardo, Text::SettingsAppearanceTab)))
             .child(Tab::new().label(tr(bardo, Text::MetricsSettingsTab)))
+            .child(Tab::new().label(tr(bardo, Text::SettingsDossierTab)))
             .child(Tab::new().label(tr(bardo, Text::SettingsStorageTab)))
             .child(Tab::new().label(tr(bardo, Text::SettingsProjectTab)))
             .child(Tab::new().label(tr(bardo, Text::SettingsBackupTab)))

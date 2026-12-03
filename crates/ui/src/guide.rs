@@ -154,6 +154,10 @@ pub mod refs {
     pub const DOSSIER_ENTRIES: GuideRef = at("dossier", "entries");
     pub const DOSSIER_REVIEW: GuideRef = at("dossier", "review");
     pub const DOSSIER_REAL_PEOPLE: GuideRef = at("dossier", "real-people");
+    pub const DOSSIER_RESEARCH: GuideRef = at("dossier", "research");
+    pub const DOSSIER_QUESTIONS: GuideRef = at("dossier", "questions");
+    pub const DOSSIER_RUNS: GuideRef = at("dossier", "runs");
+    pub const DOSSIER_RESEARCH_DEPTH: GuideRef = at("dossier-settings", "research-depth");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
     pub const BRIEF_WORDS: GuideRef = at("brief", "words");
@@ -293,12 +297,14 @@ pub mod refs {
     pub const SHORTCUTS_LISTS: GuideRef = at("shortcuts", "lists");
     pub const SHORTCUTS_GUIDE: GuideRef = at("shortcuts", "guide");
     pub const PRIVACY_POLICY: GuideRef = at("privacy", "youtube");
+    pub const PRIVACY_SHARED: GuideRef = at("privacy", "shared");
+    pub const DOSSIER_SETTINGS_CHANNELS: GuideRef = at("dossier-settings", "channels");
     pub const PROJECT_KEYS: GuideRef = at("project-keys", "own-keys");
     pub const PROJECT_BUDGETS: GuideRef = at("project-keys", "budgets");
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 142] = [
+    pub const ALL: [GuideRef; 148] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -318,6 +324,12 @@ pub mod refs {
         DOSSIER_ENTRIES,
         DOSSIER_REVIEW,
         DOSSIER_REAL_PEOPLE,
+        DOSSIER_RESEARCH,
+        DOSSIER_QUESTIONS,
+        DOSSIER_RUNS,
+        DOSSIER_RESEARCH_DEPTH,
+        PRIVACY_SHARED,
+        DOSSIER_SETTINGS_CHANNELS,
         BRIEF_ANGLE,
         BRIEF_CLAIMS,
         BRIEF_WORDS,

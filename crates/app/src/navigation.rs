@@ -258,6 +258,8 @@ pub enum SettingsTab {
     Publishing,
     Appearance,
     Metrics,
+    /// How a dossier is researched: the default research depth (#436).
+    Dossier,
     /// Where media lives: the base folder new projects' folders go in.
     Storage,
     /// The open project's own API keys and budgets (#343).
@@ -269,12 +271,13 @@ pub enum SettingsTab {
 }
 
 impl SettingsTab {
-    pub const ALL: [SettingsTab; 9] = [
+    pub const ALL: [SettingsTab; 10] = [
         SettingsTab::Keys,
         SettingsTab::Networks,
         SettingsTab::Publishing,
         SettingsTab::Appearance,
         SettingsTab::Metrics,
+        SettingsTab::Dossier,
         SettingsTab::Storage,
         SettingsTab::Project,
         SettingsTab::Backup,
@@ -289,6 +292,7 @@ impl SettingsTab {
             SettingsTab::Publishing => "publishing",
             SettingsTab::Appearance => "appearance",
             SettingsTab::Metrics => "metrics",
+            SettingsTab::Dossier => "dossier",
             SettingsTab::Storage => "storage",
             SettingsTab::Project => "project",
             SettingsTab::Backup => "backup",
