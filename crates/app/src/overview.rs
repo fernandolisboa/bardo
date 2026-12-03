@@ -463,7 +463,10 @@ impl Bardo {
 
     /// A video's stages and what generating its next steps would cost;
     /// `None` when a view does not load.
-    fn stages_of(&self, video: VideoProjectId) -> Option<(Vec<StageStatus>, StepEstimates)> {
+    pub(crate) fn stages_of(
+        &self,
+        video: VideoProjectId,
+    ) -> Option<(Vec<StageStatus>, StepEstimates)> {
         let script = self.script(video).ok()?;
         let narration = self.narration(video).ok()?;
         let scenes = self.scenes(video).ok()?;
