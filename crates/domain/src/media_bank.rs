@@ -24,8 +24,8 @@ use std::time::{Duration, SystemTime};
 use zeroize::Zeroize;
 
 use crate::{
-    LicenceCode, LicenceReading, MediaAssetId, ProfileId, RepositoryError, Stop, VideoProjectId,
-    pick_licence,
+    CandidateReview, LicenceCode, LicenceReading, MediaAssetId, ProfileId, RepositoryError, Stop,
+    VideoProjectId, Warning, pick_licence,
 };
 
 uuid_id!(
@@ -829,6 +829,8 @@ pub struct MediaCandidate {
     pub found_at: SystemTime,
     /// The found asset its download made.
     pub asset: Option<MediaAssetId>,
+    /// What the media review wrote about it (#441); `None` until read.
+    pub review: Option<CandidateReview>,
 }
 
 impl MediaCandidate {
@@ -855,12 +857,70 @@ impl MediaCandidate {
         if !self.licence.offered(allow_share_alike) {
             return Err(PoolError::NotOffered);
         }
-        // Approved only once the media review read it (#441), and not
-        // warned of a logo: until then, never.
-        if self.licence.needs_review_to_approve() {
+        self.review_allows()
+    }
+
+    /// Whether the media review lets its licence be used: a Pixabay
+    /// picture only once reviewed and not warned of a logo or trademark,
+    /// which its licence forbids using commercially.
+    fn review_allows(&self) -> Result<(), PoolError> {
+        if !self.licence.needs_review_to_approve() {
+            return Ok(());
+        }
+        if self.review.is_none() {
             return Err(PoolError::NeedsReview);
         }
+        if self.warned(Warning::Logo) {
+            return Err(PoolError::WarnedOfLogo);
+        }
         Ok(())
+    }
+
+    /// Whether it is warned of `warning`. An unreviewed candidate counts
+    /// as warned of everything the review gives, so a rule that depends on
+    /// a warning holds only once it is read; a restriction is its bank's
+    /// word, reviewed or not.
+    pub fn warned(&self, warning: Warning) -> bool {
+        if warning == Warning::Restriction {
+            return !self.restrictions.is_empty();
+        }
+        self.review
+            .as_ref()
+            .is_none_or(|review| review.warnings.contains(&warning))
+    }
+
+    /// The warnings it carries, in [`Warning::ALL`]'s order: the review's,
+    /// then its bank's restriction. An unreviewed candidate shows only
+    /// its bank's.
+    pub fn warnings(&self) -> Vec<Warning> {
+        Warning::ALL
+            .into_iter()
+            .filter(|warning| match warning {
+                Warning::Restriction => !self.restrictions.is_empty(),
+                _ => self
+                    .review
+                    .as_ref()
+                    .is_some_and(|review| review.warnings.contains(warning)),
+            })
+            .collect()
+    }
+
+    /// Whether the pool hides it unless the user shows hidden ones: still
+    /// waiting, and reviewed and warned of a watermark.
+    pub fn hidden_for_watermark(&self) -> bool {
+        self.state == CandidateState::Waiting
+            && self
+                .review
+                .as_ref()
+                .is_some_and(|review| review.warnings.contains(&Warning::Watermark))
+    }
+
+    /// Whether the media review is still to read it: waiting, unread, and
+    /// shown under the user's ShareAlike choice.
+    pub fn reviewable(&self, allow_share_alike: bool) -> bool {
+        self.state == CandidateState::Waiting
+            && self.review.is_none()
+            && self.shown(allow_share_alike)
     }
 
     /// Approves it: its file is to be downloaded.
@@ -883,10 +943,7 @@ impl MediaCandidate {
         if !self.licence.offered(allow_share_alike) {
             return Err(PoolError::NotOffered);
         }
-        if self.licence.needs_review_to_approve() {
-            return Err(PoolError::NeedsReview);
-        }
-        Ok(())
+        self.review_allows()
     }
 
     /// The same candidate with its title, author and restrictions cleaned
@@ -944,6 +1001,9 @@ pub enum PoolError {
     /// A Pixabay picture waits for the media review.
     #[error("it waits for the media review")]
     NeedsReview,
+    /// A Pixabay picture the review warned of a logo or trademark.
+    #[error("it shows a logo or trademark")]
+    WarnedOfLogo,
     /// Its file is in the project already.
     #[error("its file is in the project")]
     Downloaded,
@@ -1092,6 +1152,7 @@ pub fn candidate_of(
         state: CandidateState::Waiting,
         found_at: now,
         asset: None,
+        review: None,
     }
 }
 
@@ -1214,6 +1275,10 @@ pub trait PoolThumbnails: Send + Sync {
     /// Where `candidate`'s thumbnail is, while the cache still keeps it.
     fn thumbnail(&self, candidate: CandidateId) -> Option<std::path::PathBuf>;
 
+    /// `candidate`'s thumbnail as a JPEG, while the cache still keeps it:
+    /// what the media review sends (#441).
+    fn bytes(&self, candidate: CandidateId) -> Option<Vec<u8>>;
+
     /// Removes the thumbnails kept longer than the cache keeps them.
     fn sweep(&self);
 }
@@ -1228,6 +1293,23 @@ pub trait MediaPoolRepository: Send + Sync {
 
     /// Saves a candidate's state and asset.
     fn update_candidate(&self, candidate: &MediaCandidate) -> Result<(), RepositoryError>;
+
+    /// Keeps the media review of `candidate`, unless it holds one already
+    /// (a review is written once). Returns whether it was kept.
+    fn save_review(
+        &self,
+        project: VideoProjectId,
+        candidate: CandidateId,
+        review: &CandidateReview,
+    ) -> Result<bool, RepositoryError>;
+
+    /// Changes a reviewed candidate's look line.
+    fn set_look_line(
+        &self,
+        project: VideoProjectId,
+        candidate: CandidateId,
+        look: &str,
+    ) -> Result<(), RepositoryError>;
 
     /// The last search's tally of `project`.
     fn search_tally(&self, project: VideoProjectId) -> Result<SearchTally, RepositoryError>;
@@ -1562,6 +1644,82 @@ mod tests {
         assert_eq!(candidate.downloadable(false), Err(PoolError::NotOffered));
         candidate.title = "<b>Moon</b> @someone #tag".into();
         assert!(!candidate.cleaned().title.contains(['<', '@', '#']));
+    }
+
+    fn reviewed(warnings: &[Warning], fit: u8) -> CandidateReview {
+        CandidateReview {
+            summary: "A rocket".into(),
+            look: "1960s colour photo".into(),
+            fit,
+            reason: "Shows the launch".into(),
+            illustrates: Vec::new(),
+            warnings: warnings.to_vec(),
+            reviewed_at: SystemTime::UNIX_EPOCH,
+            model: "claude-haiku-5-5".into(),
+        }
+    }
+
+    #[test]
+    fn a_pixabay_picture_is_approved_only_once_reviewed_and_not_warned_of_a_logo() {
+        let project = VideoProjectId::new();
+        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[]);
+        let mut candidate = candidate_of(project, "t", &sifted.kept[0], SystemTime::UNIX_EPOCH);
+        candidate.licence = LicenceCode::Pixabay;
+        assert_eq!(candidate.approvable(false), Err(PoolError::NeedsReview));
+        candidate.review = Some(reviewed(&[Warning::Logo], 90));
+        assert_eq!(candidate.approvable(false), Err(PoolError::WarnedOfLogo));
+        candidate.review = Some(reviewed(&[Warning::Text, Warning::Person], 90));
+        assert_eq!(candidate.approve(false), Ok(()));
+        assert_eq!(candidate.downloadable(false), Ok(()));
+        // A stored row approved and warned of a logo is never downloaded.
+        candidate.review = Some(reviewed(&[Warning::Logo], 90));
+        assert_eq!(candidate.downloadable(false), Err(PoolError::WarnedOfLogo));
+        // Other licences need no review.
+        candidate.licence = LicenceCode::Pexels;
+        assert_eq!(candidate.downloadable(false), Ok(()));
+    }
+
+    #[test]
+    fn an_unreviewed_candidate_counts_as_warned_and_shows_only_its_banks_restriction() {
+        let project = VideoProjectId::new();
+        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[]);
+        let mut candidate = candidate_of(project, "t", &sifted.kept[0], SystemTime::UNIX_EPOCH);
+        for warning in Warning::OF_THE_REVIEW {
+            assert!(candidate.warned(warning), "{warning}");
+        }
+        assert!(!candidate.warned(Warning::Restriction));
+        assert!(candidate.warnings().is_empty());
+        assert!(!candidate.hidden_for_watermark());
+        candidate.restrictions = vec!["Personality rights".into()];
+        assert!(candidate.warned(Warning::Restriction));
+        assert_eq!(candidate.warnings(), vec![Warning::Restriction]);
+        candidate.review = Some(reviewed(&[Warning::Minor, Warning::Watermark], 40));
+        assert!(candidate.warned(Warning::Minor));
+        assert!(!candidate.warned(Warning::Person));
+        assert_eq!(
+            candidate.warnings(),
+            vec![Warning::Watermark, Warning::Minor, Warning::Restriction]
+        );
+    }
+
+    #[test]
+    fn only_a_waiting_candidate_reviewed_with_a_watermark_is_hidden() {
+        let project = VideoProjectId::new();
+        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[]);
+        let mut candidate = candidate_of(project, "t", &sifted.kept[0], SystemTime::UNIX_EPOCH);
+        assert!(candidate.reviewable(false));
+        candidate.review = Some(reviewed(&[Warning::Watermark], 70));
+        assert!(!candidate.reviewable(false), "read once");
+        assert!(candidate.hidden_for_watermark());
+        candidate.state = CandidateState::Approved;
+        assert!(!candidate.hidden_for_watermark(), "the user chose it");
+        candidate.state = CandidateState::Rejected;
+        candidate.review = None;
+        assert!(!candidate.reviewable(false));
+        candidate.state = CandidateState::Waiting;
+        candidate.licence = LicenceCode::CcBySa(CcVersion::V4_0);
+        assert!(!candidate.reviewable(false), "not shown, not paid for");
+        assert!(candidate.reviewable(true));
     }
 
     #[test]

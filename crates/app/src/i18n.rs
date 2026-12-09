@@ -4100,6 +4100,37 @@ pub enum Text {
     PoolApprovedState,
     PoolRejectedState,
     PoolWaitsReview,
+    /// The media review (#441).
+    PoolWarnedOfLogo,
+    PoolWarnedLogoState,
+    PoolShowWatermarked,
+    PoolShowWatermarkedOne,
+    PoolHideWatermarked,
+    ReviewTitle,
+    ReviewHint,
+    ReviewRun,
+    ReviewRunOne,
+    ReviewCost,
+    ReviewLeft,
+    ReviewLeftOne,
+    ReviewRunningNow,
+    ReviewAllDone,
+    ReviewNothing,
+    ReviewRunning,
+    ReviewMissingKey,
+    ReviewNotYet,
+    ReviewLookTooLong,
+    ReviewFit,
+    ReviewIllustrates,
+    ReviewLook,
+    ReviewLookEdit,
+    ReviewLookSaved,
+    ReviewLookFloor,
+    ReviewLookPerson,
+    ReviewLookPlaceholder,
+    ReviewModelTitle,
+    ReviewModelHint,
+    ReviewModelNotSaved,
     PoolApprove,
     PoolDownloadAgain,
     PoolReject,
@@ -4285,6 +4316,11 @@ pub enum Text {
     LicenceName(bardo_domain::LicenceCode),
     /// Why a media bank did not answer, with `{bank}` (#440).
     PoolBankFailed(bardo_domain::BankFailure),
+    /// A warning's name on a candidate (#441).
+    WarningName(bardo_domain::Warning),
+    /// The media review's model in Settings › Dossier (#441).
+    ReviewModelName(bardo_domain::ReviewModel),
+    ReviewModelDescription(bardo_domain::ReviewModel),
     /// What a media bank offers, under which licenses and how Bardo
     /// keeps to its etiquette (#440).
     BankAbout(bardo_domain::BankCode),
@@ -4658,6 +4694,36 @@ impl Text {
             Text::PoolApprovedState => "pool.approved_state",
             Text::PoolRejectedState => "pool.rejected_state",
             Text::PoolWaitsReview => "pool.waits_review",
+            Text::PoolWarnedOfLogo => "pool.error.warned_of_logo",
+            Text::PoolWarnedLogoState => "pool.warned_logo",
+            Text::PoolShowWatermarked => "pool.show_watermarked",
+            Text::PoolShowWatermarkedOne => "pool.show_watermarked_one",
+            Text::PoolHideWatermarked => "pool.hide_watermarked",
+            Text::ReviewTitle => "review.title",
+            Text::ReviewHint => "review.hint",
+            Text::ReviewRun => "review.run",
+            Text::ReviewRunOne => "review.run_one",
+            Text::ReviewCost => "review.cost",
+            Text::ReviewLeft => "review.left",
+            Text::ReviewLeftOne => "review.left_one",
+            Text::ReviewRunningNow => "review.running_now",
+            Text::ReviewAllDone => "review.all_done",
+            Text::ReviewNothing => "review.error.nothing",
+            Text::ReviewRunning => "review.error.running",
+            Text::ReviewMissingKey => "review.error.missing_key",
+            Text::ReviewNotYet => "review.error.not_yet",
+            Text::ReviewLookTooLong => "review.error.look_too_long",
+            Text::ReviewFit => "review.fit",
+            Text::ReviewIllustrates => "review.illustrates",
+            Text::ReviewLook => "review.look",
+            Text::ReviewLookEdit => "review.look_edit",
+            Text::ReviewLookSaved => "review.look_saved",
+            Text::ReviewLookFloor => "review.look_floor",
+            Text::ReviewLookPerson => "review.look_person",
+            Text::ReviewLookPlaceholder => "review.look_placeholder",
+            Text::ReviewModelTitle => "review_model.title",
+            Text::ReviewModelHint => "review_model.hint",
+            Text::ReviewModelNotSaved => "review_model.not_saved",
             Text::PoolApprove => "pool.approve",
             Text::PoolDownloadAgain => "pool.download_again",
             Text::PoolReject => "pool.reject",
@@ -4926,6 +4992,15 @@ impl Text {
             }
             Text::PoolBankFailed(value) => {
                 return format!("pool.failure.{}", value.code()).into();
+            }
+            Text::WarningName(value) => {
+                return format!("review.warning.{}", value.code()).into();
+            }
+            Text::ReviewModelName(value) => {
+                return format!("review_model.name.{}", value.code()).into();
+            }
+            Text::ReviewModelDescription(value) => {
+                return format!("review_model.description.{}", value.code()).into();
             }
             Text::BankAbout(value) => {
                 return format!("banks.about.{}", value.code()).into();
@@ -13196,6 +13271,36 @@ mod tests {
             Text::PoolApprovedState,
             Text::PoolRejectedState,
             Text::PoolWaitsReview,
+            Text::PoolWarnedOfLogo,
+            Text::PoolWarnedLogoState,
+            Text::PoolShowWatermarked,
+            Text::PoolShowWatermarkedOne,
+            Text::PoolHideWatermarked,
+            Text::ReviewTitle,
+            Text::ReviewHint,
+            Text::ReviewRun,
+            Text::ReviewRunOne,
+            Text::ReviewCost,
+            Text::ReviewLeft,
+            Text::ReviewLeftOne,
+            Text::ReviewRunningNow,
+            Text::ReviewAllDone,
+            Text::ReviewNothing,
+            Text::ReviewRunning,
+            Text::ReviewMissingKey,
+            Text::ReviewNotYet,
+            Text::ReviewLookTooLong,
+            Text::ReviewFit,
+            Text::ReviewIllustrates,
+            Text::ReviewLook,
+            Text::ReviewLookEdit,
+            Text::ReviewLookSaved,
+            Text::ReviewLookFloor,
+            Text::ReviewLookPerson,
+            Text::ReviewLookPlaceholder,
+            Text::ReviewModelTitle,
+            Text::ReviewModelHint,
+            Text::ReviewModelNotSaved,
             Text::PoolApprove,
             Text::PoolDownloadAgain,
             Text::PoolReject,
@@ -13451,6 +13556,9 @@ mod tests {
         texts.extend(bardo_domain::BasisKind::ALL.map(Text::DeclaredBasisHint));
         texts.extend(bardo_domain::LicenceCode::ALL.map(Text::LicenceName));
         texts.extend(bardo_domain::BankFailure::ALL.map(Text::PoolBankFailed));
+        texts.extend(bardo_domain::Warning::ALL.map(Text::WarningName));
+        texts.extend(bardo_domain::ReviewModel::ALL.map(Text::ReviewModelName));
+        texts.extend(bardo_domain::ReviewModel::ALL.map(Text::ReviewModelDescription));
         texts.extend(bardo_domain::BankCode::ALL.map(Text::BankAbout));
         texts.extend(bardo_domain::LicenceCondition::ALL.map(Text::LicenceConditionText));
         texts.extend(bardo_domain::Mark::ALL.map(Text::DossierMarkHint));

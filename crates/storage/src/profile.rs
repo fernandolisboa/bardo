@@ -1,7 +1,7 @@
 use bardo_domain::{
     AnalysisLimit, ChatPlacement, DecisionEngineId, HelpModel, LayoutId, MetricsSyncOnStart,
-    PrivacyConsent, ProfileId, ProfileRepository, RepositoryError, ResearchDepth, Score,
-    UiLanguage, UiThemePreference, UserProfile,
+    PrivacyConsent, ProfileId, ProfileRepository, RepositoryError, ResearchDepth, ReviewModel,
+    Score, UiLanguage, UiThemePreference, UserProfile,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -17,7 +17,7 @@ impl ProfileRepository for Database {
                         offer_screen_tours, background_agent, auto_backup, update_check,
                         privacy_version, privacy_accepted_at, decision_engine,
                         video_summary, chat_placement, help_model, analysis_limit,
-                        research_depth, allow_share_alike
+                        research_depth, allow_share_alike, media_review_model
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -42,6 +42,7 @@ impl ProfileRepository for Database {
                         row.get::<_, i64>(16)?,
                         row.get::<_, String>(17)?,
                         row.get::<_, bool>(18)?,
+                        row.get::<_, String>(19)?,
                     ))
                 },
             )
@@ -68,6 +69,7 @@ impl ProfileRepository for Database {
             analysis_limit,
             research_depth,
             allow_share_alike,
+            media_review_model,
         )) = row
         else {
             return Ok(None);
@@ -90,6 +92,7 @@ impl ProfileRepository for Database {
             help_model: HelpModel::from_code_or_default(&help_model),
             research_depth: ResearchDepth::from_code_or_default(&research_depth),
             allow_share_alike,
+            media_review_model: ReviewModel::from_code_or_default(&media_review_model),
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -109,9 +112,9 @@ impl ProfileRepository for Database {
                                            privacy_version, privacy_accepted_at,
                                            decision_engine, video_summary, chat_placement,
                                            help_model, analysis_limit, research_depth,
-                                           allow_share_alike)
+                                           allow_share_alike, media_review_model)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18, ?19)
+                         ?17, ?18, ?19, ?20)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -130,7 +133,8 @@ impl ProfileRepository for Database {
                      help_model = excluded.help_model,
                      analysis_limit = excluded.analysis_limit,
                      research_depth = excluded.research_depth,
-                     allow_share_alike = excluded.allow_share_alike",
+                     allow_share_alike = excluded.allow_share_alike,
+                     media_review_model = excluded.media_review_model",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -153,6 +157,7 @@ impl ProfileRepository for Database {
                     profile.analysis_limit.minutes(),
                     profile.research_depth.code(),
                     profile.allow_share_alike,
+                    profile.media_review_model.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -204,6 +209,20 @@ mod tests {
         assert!(!db.load_default().unwrap().unwrap().background_agent);
 
         profile.background_agent = true;
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap(), Some(profile));
+    }
+
+    #[test]
+    fn the_media_review_uses_the_quick_model_until_changed() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        assert_eq!(
+            db.load_default().unwrap().unwrap().media_review_model,
+            ReviewModel::Quick
+        );
+        profile.media_review_model = ReviewModel::Main;
         db.save(&profile).unwrap();
         assert_eq!(db.load_default().unwrap(), Some(profile));
     }

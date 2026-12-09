@@ -81,6 +81,7 @@ mod loose;
 mod market;
 mod media;
 mod media_bank;
+mod media_review;
 mod media_rights;
 mod metadata;
 mod mix;
@@ -326,6 +327,11 @@ pub use media_bank::{
     SearchQuery, SearchTally, Sifted, THUMBNAIL_CACHE_DAYS, THUMBNAIL_SIDE, UnknownBank,
     addresses_in, candidate_of, clean_credit, copied_pool, fetch_limits, found_credit_line,
     host_of, is_https, is_ip_literal, is_network_host, on_a_network, sift,
+};
+pub use media_review::{
+    CandidateReview, LookLineError, LookProblem, MediaReviewAnswerError, REVIEW_BATCH,
+    REVIEW_NAMES_MAX, REVIEW_RUN_MAX, REVIEW_TEXT_MAX, ReviewModel, UnknownReviewModel, Warning,
+    checked_look_line, look_problem, media_review_answer, media_review_schema,
 };
 pub use media_rights::{
     BASIS_DETAIL_MAX, Basis, BasisDetail, BasisKind, CREDIT_LINE_MAX, Declaration,

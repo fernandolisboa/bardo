@@ -2,9 +2,9 @@
 //! switches (#440, migration 0105).
 
 use bardo_domain::{
-    BankCode, BankFailure, CandidateId, CandidateState, FoundKind, LeftOutCount, LicenceCode,
-    MediaAssetId, MediaCandidate, MediaPoolRepository, ProfileId, RepositoryError, SearchTally,
-    VideoProjectId,
+    BankCode, BankFailure, CandidateId, CandidateReview, CandidateState, DossierEntryId, FoundKind,
+    LeftOutCount, LicenceCode, MediaAssetId, MediaCandidate, MediaPoolRepository, ProfileId,
+    RepositoryError, SearchTally, VideoProjectId, Warning,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use uuid::Uuid;
@@ -30,17 +30,20 @@ fn licence(code: &str) -> Result<LicenceCode, RepositoryError> {
 
 const COLUMNS: &str = "id, project_id, bank, result_id, kind, page, file, thumbnail, preview,
     title, author, author_page, width, height, seconds, licence, stated, raw_licence,
-    restrictions, term, state, found_at, asset_id";
+    restrictions, term, state, found_at, asset_id, reviewed_at, review_model, summary,
+    look_line, fit, fit_reason, illustrates, warnings";
 
 pub(crate) fn insert_candidate(
     conn: &Connection,
     candidate: &MediaCandidate,
 ) -> Result<(), RepositoryError> {
     let stated: Vec<String> = candidate.stated.iter().map(|code| code.code()).collect();
+    let review = candidate.review.as_ref();
     conn.execute(
         &format!(
             "INSERT INTO media_candidate ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
-             ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)"
+             ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25,
+             ?26, ?27, ?28, ?29, ?30, ?31)"
         ),
         params![
             candidate.id.to_string(),
@@ -66,10 +69,85 @@ pub(crate) fn insert_candidate(
             candidate.state.code(),
             to_unix_millis(candidate.found_at),
             candidate.asset.map(|asset| asset.to_string()),
+            review.map(|review| to_unix_millis(review.reviewed_at)),
+            review.map(|review| review.model.as_str()),
+            review.map(|review| review.summary.as_str()),
+            review.map(|review| review.look.as_str()),
+            review.map(|review| review.fit),
+            review.map(|review| review.reason.as_str()),
+            review.map(|review| entries_text(&review.illustrates)),
+            review.map(|review| warnings_text(&review.warnings)),
         ],
     )
     .map_err(boxed)?;
     Ok(())
+}
+
+fn entries_text(entries: &[DossierEntryId]) -> String {
+    entries
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn warnings_text(warnings: &[Warning]) -> String {
+    warnings
+        .iter()
+        .map(|warning| warning.code())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// The review kept in a row's review columns (from `at`), if any, with its
+/// texts cleaned as the review keeps them (a package may carry any row).
+/// An entry id this build cannot read is left out; warnings it cannot read,
+/// or none stored, count as every warning the review gives, so a rule that
+/// permits something on a review's word holds back.
+fn review_at(row: &Row<'_>, at: usize) -> Result<Option<CandidateReview>, RepositoryError> {
+    let Some(reviewed_at) = row.get::<_, Option<i64>>(at).map_err(boxed)? else {
+        return Ok(None);
+    };
+    let text = |index: usize| -> Result<String, RepositoryError> {
+        Ok(row
+            .get::<_, Option<String>>(at + index)
+            .map_err(boxed)?
+            .unwrap_or_default())
+    };
+    let fit: Option<i64> = row.get(at + 4).map_err(boxed)?;
+    Ok(Some(
+        CandidateReview {
+            model: text(1)?,
+            summary: text(2)?,
+            look: text(3)?,
+            fit: u8::try_from(fit.unwrap_or(0).clamp(0, 100)).unwrap_or(0),
+            reason: text(5)?,
+            illustrates: text(6)?
+                .split(',')
+                .filter_map(|id| Uuid::parse_str(id).ok().map(DossierEntryId::from))
+                .collect(),
+            warnings: warnings_of(row.get::<_, Option<String>>(at + 7).map_err(boxed)?),
+            reviewed_at: from_unix_millis(reviewed_at),
+        }
+        .kept(),
+    ))
+}
+
+/// The warnings a stored review holds; every one the review gives when the
+/// column is empty of meaning (NULL) or holds a code this build cannot
+/// read.
+fn warnings_of(stored: Option<String>) -> Vec<Warning> {
+    let Some(stored) = stored else {
+        return Warning::OF_THE_REVIEW.to_vec();
+    };
+    let mut warnings = Vec::new();
+    for code in stored.split(',').filter(|code| !code.is_empty()) {
+        match Warning::from_code(code) {
+            Some(warning) if Warning::OF_THE_REVIEW.contains(&warning) => warnings.push(warning),
+            _ => return Warning::OF_THE_REVIEW.to_vec(),
+        }
+    }
+    warnings
 }
 
 fn candidate(row: &Row<'_>) -> Result<MediaCandidate, RepositoryError> {
@@ -118,6 +196,7 @@ fn candidate(row: &Row<'_>) -> Result<MediaCandidate, RepositoryError> {
         asset: maybe(22)?
             .map(|asset| uuid(&asset).map(MediaAssetId::from))
             .transpose()?,
+        review: review_at(row, 23)?,
     })
 }
 
@@ -171,6 +250,55 @@ impl MediaPoolRepository for Database {
             .map_err(boxed)?;
         if changed == 0 {
             return Err(unknown("candidate"));
+        }
+        Ok(())
+    }
+
+    fn save_review(
+        &self,
+        project: VideoProjectId,
+        candidate: CandidateId,
+        review: &CandidateReview,
+    ) -> Result<bool, RepositoryError> {
+        let changed = self
+            .conn()
+            .execute(
+                "UPDATE media_candidate SET reviewed_at = ?3, review_model = ?4, summary = ?5,
+                     look_line = ?6, fit = ?7, fit_reason = ?8, illustrates = ?9, warnings = ?10
+                 WHERE id = ?1 AND project_id = ?2 AND reviewed_at IS NULL",
+                params![
+                    candidate.to_string(),
+                    project.to_string(),
+                    to_unix_millis(review.reviewed_at),
+                    review.model,
+                    review.summary,
+                    review.look,
+                    review.fit,
+                    review.reason,
+                    entries_text(&review.illustrates),
+                    warnings_text(&review.warnings),
+                ],
+            )
+            .map_err(boxed)?;
+        Ok(changed > 0)
+    }
+
+    fn set_look_line(
+        &self,
+        project: VideoProjectId,
+        candidate: CandidateId,
+        look: &str,
+    ) -> Result<(), RepositoryError> {
+        let changed = self
+            .conn()
+            .execute(
+                "UPDATE media_candidate SET look_line = ?3
+                 WHERE id = ?1 AND project_id = ?2 AND reviewed_at IS NOT NULL",
+                params![candidate.to_string(), project.to_string(), look],
+            )
+            .map_err(boxed)?;
+        if changed == 0 {
+            return Err(unknown("reviewed candidate"));
         }
         Ok(())
     }
@@ -342,6 +470,102 @@ mod tests {
             state: CandidateState::Waiting,
             found_at: time(1_000 + u64::from(n)),
             asset: None,
+            review: None,
+        }
+    }
+
+    #[test]
+    fn a_review_is_kept_once_and_its_look_line_edited() {
+        let db = Database::open_in_memory().unwrap();
+        let project = project(&db);
+        let first = candidate(project.id, 1);
+        db.add_candidates(std::slice::from_ref(&first)).unwrap();
+        let entry = DossierEntryId::new();
+        let review = CandidateReview {
+            summary: "Um foguete na plataforma".into(),
+            look: "1960s colour photo, grainy".into(),
+            fit: 84,
+            reason: "Shows the launch".into(),
+            illustrates: vec![entry],
+            warnings: vec![Warning::Text, Warning::Person],
+            reviewed_at: time(7_000),
+            model: "claude-haiku-5-5".into(),
+        };
+        assert!(
+            db.set_look_line(project.id, first.id, "x").is_err(),
+            "nothing to edit before a review"
+        );
+        assert!(db.save_review(project.id, first.id, &review).unwrap());
+        let again = CandidateReview {
+            fit: 1,
+            ..review.clone()
+        };
+        assert!(
+            !db.save_review(project.id, first.id, &again).unwrap(),
+            "a review is written once"
+        );
+        let held = &db.candidates(project.id).unwrap()[0];
+        assert_eq!(held.review.as_ref(), Some(&review));
+        db.set_look_line(project.id, first.id, "black and white")
+            .unwrap();
+        assert_eq!(
+            db.candidates(project.id).unwrap()[0]
+                .review
+                .as_ref()
+                .unwrap()
+                .look,
+            "black and white"
+        );
+        // A row added with its review (a version, a package) keeps it.
+        let mut copied = candidate(project.id, 2);
+        copied.review = Some(review.clone());
+        db.add_candidates(std::slice::from_ref(&copied)).unwrap();
+        assert_eq!(db.candidates(project.id).unwrap()[1].review, Some(review));
+        // The state change of an update leaves the review alone.
+        let mut changed = db.candidates(project.id).unwrap()[0].clone();
+        changed.state = CandidateState::Rejected;
+        db.update_candidate(&changed).unwrap();
+        assert!(db.candidates(project.id).unwrap()[0].review.is_some());
+    }
+
+    #[test]
+    fn a_crafted_stored_review_holds_back_and_is_cleaned() {
+        let db = Database::open_in_memory().unwrap();
+        let project = project(&db);
+        let first = candidate(project.id, 1);
+        db.add_candidates(std::slice::from_ref(&first)).unwrap();
+        let review = CandidateReview {
+            summary: "s".into(),
+            look: "l".into(),
+            fit: 50,
+            reason: "r".into(),
+            illustrates: Vec::new(),
+            warnings: Vec::new(),
+            reviewed_at: time(7_000),
+            model: "m".into(),
+        };
+        assert!(db.save_review(project.id, first.id, &review).unwrap());
+        let held = |db: &Database| {
+            db.candidates(project.id).unwrap()[0]
+                .review
+                .clone()
+                .unwrap()
+        };
+        assert!(held(&db).warnings.is_empty(), "none stored as none");
+        for (stored, look) in [
+            (Some("Logo"), "two\nlines https://example.com/a"),
+            (Some("logo;text"), "fine"),
+            (None, "fine"),
+        ] {
+            db.conn()
+                .execute(
+                    "UPDATE media_candidate SET warnings = ?1, look_line = ?2 WHERE id = ?3",
+                    rusqlite::params![stored, look, first.id.to_string()],
+                )
+                .unwrap();
+            let read = held(&db);
+            assert_eq!(read.warnings, Warning::OF_THE_REVIEW.to_vec(), "{stored:?}");
+            assert!(!read.look.contains('\n') && !read.look.contains("https"));
         }
     }
 

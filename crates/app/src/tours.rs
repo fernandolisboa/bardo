@@ -130,6 +130,9 @@ pub enum Control {
     /// Dossier › Media: the candidates, approved, waiting or rejected
     /// (#440).
     DossierPool,
+    /// Dossier › Media: *Review the candidates*, what it costs and how far
+    /// it got (#441).
+    DossierMediaReview,
     /// Settings › Dossier: the default research depth (#436).
     SettingsResearchDepth,
     /// Settings › Dossier: the channels with a depth of their own.
@@ -139,6 +142,9 @@ pub enum Control {
     /// Settings › Dossier: the licences of found media and *Allow
     /// ShareAlike licences* (#439).
     SettingsLicences,
+    /// Settings › Dossier: the model the media review reads thumbnails
+    /// with (#441).
+    SettingsReviewModel,
     /// Settings › Media banks: each bank, its switch and *Test search*
     /// (#440).
     SettingsMediaBanks,
@@ -1903,14 +1909,15 @@ pub const DOSSIER_RESEARCH: Tour = {
 };
 
 /// Settings › Dossier: the default research depth, the channels with a
-/// depth of their own, and what a research sends.
+/// depth of their own, what a research sends, the licences of found media
+/// (#439) and the media review model (#441).
 pub const DOSSIER_SETTINGS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Dossier);
     const PAGE: &str = "dossier-settings";
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierSettings,
-        version: 2,
+        version: 3,
         place: Some(AT),
         steps: &[
             TourStep::at("depth", control(Control::SettingsResearchDepth))
@@ -1929,19 +1936,24 @@ pub const DOSSIER_SETTINGS: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "licences"),
+            TourStep::at("review-model", control(Control::SettingsReviewModel))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "media-review"),
         ],
     }
 };
 
-/// Dossier, part 3: the Media tab's declared imports and the footage
-/// imported in the editor (#439).
+/// Dossier, part 3: the Media tab's media terms, bank search and media
+/// review (#440, #441), the candidates, the declared imports and the
+/// footage imported in the editor (#439).
 pub const DOSSIER_MEDIA: Tour = {
     const AT: Stage = Stage::Dossier;
     const PAGE: &str = "dossier";
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierMedia,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "terms", control(Control::DossierMediaTerms))
@@ -1950,6 +1962,9 @@ pub const DOSSIER_MEDIA: Tour = {
             at_stage(AT, "search", control(Control::DossierBankSearch))
                 .missing(PAGE_PART)
                 .learn(PAGE, "media-pool"),
+            at_stage(AT, "review", control(Control::DossierMediaReview))
+                .missing(PAGE_PART)
+                .learn(PAGE, "media-review"),
             at_stage(AT, "pool", control(Control::DossierPool))
                 .missing(PAGE_PART)
                 .learn(PAGE, "choosing"),

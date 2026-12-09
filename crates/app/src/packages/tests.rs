@@ -550,6 +550,17 @@ fn found_media_their_records_declarations_and_derived_links_come_along() {
             state,
             found_at: SystemTime::now(),
             asset,
+            // The media review travels with its candidate (#441).
+            review: Some(bardo_domain::CandidateReview {
+                summary: "A loaf".into(),
+                look: "warm colour photo".into(),
+                fit: 77,
+                reason: "Shows bread".into(),
+                illustrates: Vec::new(),
+                warnings: vec![bardo_domain::Warning::Text],
+                reviewed_at: SystemTime::UNIX_EPOCH,
+                model: "claude-haiku-5-5".into(),
+            }),
         }
     };
     from.media_pool
@@ -596,4 +607,5 @@ fn found_media_their_records_declarations_and_derived_links_come_along() {
     assert_eq!(pool[0].state, bardo_domain::CandidateState::Approved);
     assert_eq!(pool[0].asset, Some(new_found.id));
     assert_eq!(pool[1].state, bardo_domain::CandidateState::Rejected);
+    assert_eq!(pool[0].review.as_ref().map(|review| review.fit), Some(77));
 }

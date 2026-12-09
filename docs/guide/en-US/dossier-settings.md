@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Dossier settings
 
-[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched and which licenses its found media may have. [Show me the tab](bardo:tour/dossier-settings).
+[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched, which licenses its found media may have and which model reviews its candidates. [Show me the tab](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Research depth
@@ -42,3 +42,13 @@ Never offered: any NonCommercial or NoDerivatives license (a monetized channel i
 ## Allow ShareAlike licenses
 
 Off unless you turn it on. With it on, CC BY-SA pictures and footage are offered too: a changed picture is then shared under the same license, and the whole video may have to be. The setting travels in the [settings file](backup.md#settings-file).
+
+<a id="media-review"></a>
+## Media review
+
+Which model reads the candidates' thumbnails when you select [Review the candidates](dossier.md#media-review) on a dossier's Media tab:
+
+- **Quick model** (the default): Claude Haiku 5.5, less than a cent for a call of twelve thumbnails.
+- **Main model**: the model Bardo writes everything else with. It reads more closely, for about forty times the price.
+
+Each review shows its price before it starts, and the choice applies from the next review on. It travels in the [settings file](backup.md#settings-file).

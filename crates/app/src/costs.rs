@@ -220,6 +220,9 @@ pub(crate) struct PlannedCall {
     /// a video of known length): what a lost answer is recorded as is
     /// then held to the ceiling too.
     pub(crate) limited: bool,
+    /// Input tokens of the pictures it sends, on top of its prompt's
+    /// characters (the media review's thumbnails, #441).
+    pub(crate) picture_tokens: u64,
 }
 
 impl PlannedCall {
@@ -248,6 +251,7 @@ impl PlannedCall {
             output_tokens: None,
             ceiling: None,
             limited: false,
+            picture_tokens: 0,
         }
     }
 
@@ -305,6 +309,12 @@ impl PlannedCall {
         self
     }
 
+    /// Adds `tokens` of pictures to what the call sends.
+    pub(crate) fn with_picture_tokens(mut self, tokens: u64) -> Self {
+        self.picture_tokens = tokens;
+        self
+    }
+
     pub(crate) fn with_characters(mut self, characters: usize) -> Self {
         self.characters = Some(characters);
         self
@@ -314,7 +324,7 @@ impl PlannedCall {
     /// of what was guessed.
     fn known(&self, mut usage: Metered) -> Metered {
         if let Some(chars) = self.prompt_chars {
-            usage.input_tokens = (chars as u64).div_ceil(CHARS_PER_TOKEN);
+            usage.input_tokens = (chars as u64).div_ceil(CHARS_PER_TOKEN) + self.picture_tokens;
         }
         if let Some(characters) = self.characters {
             usage.characters = characters as u64;
@@ -447,6 +457,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider) -> Metered {
         // The confirmed entries and a script in, a statement per sentence
         // as JSON out (#438).
         CostPurpose::DossierCheck => tokens(6_000, 2_000),
+        // Twelve thumbnails (about 270 tokens each at 512 × 384) with the
+        // terms and names in, a review per thumbnail as JSON out (#441).
+        CostPurpose::MediaReview => tokens(5_000, 2_500),
         // The brief and the notes in, the sheet as JSON out.
         CostPurpose::ProductSheet => tokens(9_000, 4_000),
         // A ten minute excerpt at about 100 tokens a second, and the

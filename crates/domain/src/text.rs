@@ -24,15 +24,19 @@ pub enum TextFormat {
 pub struct TextImage {
     pub bytes: Vec<u8>,
     pub format: ImageFormat,
+    /// A line said just before the picture, when the task numbers its
+    /// pictures (the media review's *Thumbnail 3*); `None` for none.
+    pub label: Option<String>,
 }
 
 impl std::fmt::Debug for TextImage {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "TextImage({} bytes of {:?})",
+            "TextImage({} bytes of {:?}, {:?})",
             self.bytes.len(),
-            self.format
+            self.format,
+            self.label
         )
     }
 }

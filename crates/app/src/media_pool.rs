@@ -18,11 +18,11 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     AssetSource, BankCode, BankError, BankFailure, BankKey, BankKeys, CandidateFiles, CandidateId,
     CandidateState, FileFormat, FoundKind, Job, JobFailure, JobFailureKind, JobId, JobKind,
-    KeyNeed, LeftOutCount, LicenceRecord, LicenceRecordId, MediaAsset, MediaAssetId,
+    KeyNeed, LeftOutCount, LicenceRecord, LicenceRecordId, LookProblem, MediaAsset, MediaAssetId,
     MediaAssetRepository, MediaBank, MediaCandidate, MediaKind, MediaPoolRepository,
     MediaRightsRepository, PictureSize, PoolError, PoolThumbnails, ProfileId, Progress,
     ProjectFiles, RepositoryError, SearchQuery, SearchTally, Stop, ThemeRepository, VideoProjectId,
-    candidate_of, found_credit_line, frame_time, sift,
+    candidate_of, found_credit_line, frame_time, look_problem, sift,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -58,6 +58,12 @@ pub enum MediaPoolError {
     /// The candidate's file is being downloaded already.
     #[error("the file is being downloaded")]
     Downloading,
+    /// Only a reviewed candidate has a look line to edit.
+    #[error("the candidate is not reviewed")]
+    NotReviewed,
+    /// A look line is at most 200 characters.
+    #[error("the look line is too long")]
+    LookTooLong,
     #[error(transparent)]
     Repository(#[from] RepositoryError),
 }
@@ -73,6 +79,9 @@ impl MediaPoolError {
             MediaPoolError::Pool(PoolError::AlreadyApproved) => Text::PoolAlreadyApproved,
             MediaPoolError::Pool(PoolError::NotOffered) => Text::PoolNotOffered,
             MediaPoolError::Pool(PoolError::NeedsReview) => Text::PoolNeedsReview,
+            MediaPoolError::Pool(PoolError::WarnedOfLogo) => Text::PoolWarnedOfLogo,
+            MediaPoolError::NotReviewed => Text::ReviewNotYet,
+            MediaPoolError::LookTooLong => Text::ReviewLookTooLong,
             MediaPoolError::Pool(PoolError::Downloaded) => Text::PoolDownloaded,
             MediaPoolError::Pool(PoolError::NotApproved) => Text::PoolNotApproved,
             MediaPoolError::NoTerms => Text::PoolNoTerms,
@@ -103,6 +112,11 @@ pub enum Download {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PoolItem {
     pub candidate: MediaCandidate,
+    /// Why its look line may not reach a prompt, once reviewed (#441).
+    pub look_problem: Option<LookProblem>,
+    /// The names of the confirmed entries its review says it illustrates,
+    /// as the dossier holds them now.
+    pub illustrates: Vec<String>,
     /// Its thumbnail on this computer, while the cache keeps it.
     pub thumbnail: Option<PathBuf>,
     pub download: Download,
@@ -113,8 +127,14 @@ pub struct PoolItem {
 /// A video's media pool as the Media tab shows it.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MediaPool {
-    /// Approved first, then waiting, oldest first within each.
+    /// Ranked: approved first, then waiting; within each, reviewed ones by
+    /// fit, best first, then the ones not reviewed yet, oldest first.
     pub shown: Vec<PoolItem>,
+    /// Waiting candidates the review warned of a watermark, ranked as
+    /// `shown`: hidden unless the user shows hidden ones (#441).
+    pub watermarked: Vec<PoolItem>,
+    /// A review of this pool is queued or running, with its progress.
+    pub reviewing: Option<Progress>,
     /// Rejected candidates, oldest first: they stay rejected.
     pub rejected: Vec<PoolItem>,
     /// Candidates under a licence not offered now (ShareAlike, with *Allow
@@ -126,16 +146,40 @@ pub struct MediaPool {
     pub searching: Option<Progress>,
     /// The banks switched on.
     pub banks_on: Vec<BankCode>,
-    /// Shown candidates without a kept thumbnail.
+    /// Shown and hidden watermarked candidates without a kept thumbnail.
     pub missing_thumbnails: usize,
 }
 
 impl MediaPool {
     /// Whether a bank of the pool's candidates asks to be named and
     /// linked where its results appear (Pexels, Pixabay).
+    /// A hidden watermarked candidate counts: the user may show it.
     pub fn shows(&self, bank: BankCode) -> bool {
-        self.shown.iter().any(|item| item.candidate.bank == bank)
+        self.shown
+            .iter()
+            .chain(&self.watermarked)
+            .any(|item| item.candidate.bank == bank)
     }
+
+    /// The candidate `id`, wherever the pool lists it.
+    pub fn item(&self, id: CandidateId) -> Option<&PoolItem> {
+        self.shown
+            .iter()
+            .chain(&self.watermarked)
+            .chain(&self.rejected)
+            .find(|item| item.candidate.id == id)
+    }
+}
+
+/// Where `item` ranks in the pool: approved first; then reviewed ones by
+/// fit, best first; then the ones not reviewed yet.
+fn rank(item: &PoolItem) -> (bool, bool, std::cmp::Reverse<u8>) {
+    let candidate = &item.candidate;
+    (
+        candidate.state != CandidateState::Approved,
+        candidate.review.is_none(),
+        std::cmp::Reverse(candidate.review.as_ref().map_or(0, |review| review.fit)),
+    )
 }
 
 /// A media bank as Settings › Media banks shows it.
@@ -747,7 +791,10 @@ impl BankTest {
 }
 
 impl Bardo {
-    fn pool_video(&self, video: VideoProjectId) -> Result<VideoProjectId, MediaPoolError> {
+    pub(crate) fn pool_video(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<VideoProjectId, MediaPoolError> {
         self.themes
             .project(video)?
             .filter(|project| project.owner == self.profile.id)
@@ -755,7 +802,7 @@ impl Bardo {
             .ok_or(MediaPoolError::ProjectNotFound)
     }
 
-    fn pool_candidate(
+    pub(crate) fn pool_candidate(
         &self,
         video: VideoProjectId,
         candidate: CandidateId,
@@ -839,27 +886,60 @@ impl Bardo {
                 .collect(),
             ..MediaPool::default()
         };
+        let dossier = self.dossiers.dossier(video)?;
+        let people = dossier
+            .as_ref()
+            .map(|dossier| dossier.real_people())
+            .unwrap_or_default();
+        let names = |ids: &[bardo_domain::DossierEntryId]| -> Vec<String> {
+            let Some(dossier) = dossier.as_ref() else {
+                return Vec::new();
+            };
+            ids.iter()
+                .filter_map(|id| dossier.entries().iter().find(|entry| entry.id == *id))
+                .filter(|entry| entry.state == bardo_domain::EntryState::Confirmed)
+                .filter_map(|entry| entry.name.clone())
+                .collect()
+        };
         for candidate in self.media_pool.candidates(video)? {
             if !candidate.shown(share_alike) {
                 pool.hidden += 1;
                 continue;
             }
+            let (look_problem, illustrates) = match &candidate.review {
+                Some(review) => (
+                    look_problem(&review.look, &people),
+                    names(&review.illustrates),
+                ),
+                None => (None, Vec::new()),
+            };
             let item = PoolItem {
                 thumbnail: self.pool_thumbnails.thumbnail(candidate.id),
                 download: download_of(&candidate),
                 not_approvable: candidate.approvable(share_alike).err(),
+                look_problem,
+                illustrates,
                 candidate,
             };
             if item.candidate.state == CandidateState::Rejected {
                 pool.rejected.push(item);
+            } else if item.candidate.hidden_for_watermark() {
+                pool.missing_thumbnails += usize::from(item.thumbnail.is_none());
+                pool.watermarked.push(item);
             } else {
                 pool.missing_thumbnails += usize::from(item.thumbnail.is_none());
                 pool.shown.push(item);
             }
         }
-        // Approved first; the store gives them oldest first.
-        pool.shown
-            .sort_by_key(|item| item.candidate.state != CandidateState::Approved);
+        // The store gives them oldest first; the sort keeps that order
+        // among equals.
+        pool.shown.sort_by_key(rank);
+        pool.watermarked.sort_by_key(rank);
+        pool.reviewing = self
+            .review_jobs(video)
+            .into_iter()
+            .find(|job| job.state().is_active())
+            .map(|job| job.progress());
         Ok(pool)
     }
 
@@ -981,7 +1061,8 @@ impl Bardo {
     }
 
     /// What fetches the thumbnails `video`'s shown candidates are missing,
-    /// to run off the UI thread; `None` when none is.
+    /// the hidden watermarked ones included, to run off the UI thread;
+    /// `None` when none is.
     pub fn thumbnail_fetch(
         &self,
         video: VideoProjectId,
@@ -990,6 +1071,7 @@ impl Bardo {
         let wanted: Vec<_> = pool
             .shown
             .iter()
+            .chain(&pool.watermarked)
             .filter(|item| item.thumbnail.is_none())
             .map(|item| {
                 (

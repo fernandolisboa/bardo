@@ -60,6 +60,10 @@ impl PoolThumbnails for LocalPoolThumbnails {
         fresh(modified, SystemTime::now()).then_some(file)
     }
 
+    fn bytes(&self, candidate: CandidateId) -> Option<Vec<u8>> {
+        std::fs::read(self.thumbnail(candidate)?).ok()
+    }
+
     fn sweep(&self) {
         let Ok(entries) = std::fs::read_dir(&self.dir) else {
             return;
@@ -111,6 +115,12 @@ impl PoolThumbnails for MemoryPoolThumbnails {
         let (_, at) = kept.get(&candidate)?;
         fresh(*at, SystemTime::now())
             .then(|| PathBuf::from(format!("/memory/thumbnails/{candidate}.jpg")))
+    }
+
+    fn bytes(&self, candidate: CandidateId) -> Option<Vec<u8>> {
+        let kept = self.kept.lock().unwrap_or_else(|e| e.into_inner());
+        let (jpeg, at) = kept.get(&candidate)?;
+        fresh(*at, SystemTime::now()).then(|| jpeg.clone())
     }
 
     fn sweep(&self) {

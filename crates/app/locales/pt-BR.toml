@@ -355,6 +355,7 @@ waits_until = "Aguarda até {when}"
 [job.kind]
 media_search = "Busca nos acervos de mídia"
 media_download = "Download de mídia encontrada"
+media_review = "Revisão de mídia"
 world_picture = "Imagem de referência"
 move_media = "Mudança de mídia"
 pack_media = "Compactação de mídia"
@@ -6503,6 +6504,10 @@ body = "Cada passada envia ao Claude o tema e um foco, e o Claude busca na web. 
 title = "Licenças da mídia encontrada"
 body = "Imagens e filmagens dos acervos entram só sob estas licenças, todas com crédito. Licenças CompartilhaIgual só são oferecidas se você permitir."
 
+[tour.dossier-settings.review-model]
+title = "Modelo da revisão de mídia"
+body = "Qual modelo lê as miniaturas dos candidatos: o modelo rápido, barato, ou o principal, mais atento e mais caro. Cada revisão mostra o preço antes."
+
 [tour.dossier-media]
 name = "Tour da mídia do dossiê"
 
@@ -6618,13 +6623,14 @@ not_approved = "Aprove primeiro: só o arquivo de um candidato aprovado é baixa
 not_found = "Esse candidato não está mais na lista."
 already_approved = "Esse candidato já foi aprovado."
 not_offered = "A licença dele não é oferecida: as licenças CompartilhaIgual estão desligadas em Configurações › Dossiê."
-needs_review = "Imagens do Pixabay só podem ser aprovadas depois que a revisão de mídia as ler, o que chega numa próxima versão do Bardo."
+needs_review = "Imagens do Pixabay só podem ser aprovadas depois que a revisão de mídia as ler. Revise os candidatos primeiro."
 downloaded = "O arquivo dele já está no projeto."
 no_terms = "Adicione um termo de mídia primeiro: a busca nos acervos usa esses termos."
 no_banks = "Nenhum acervo de mídia está ligado. Ligue um em Configurações › Acervos de mídia."
 searching = "Já há uma busca nos acervos em andamento para este vídeo."
 downloading = "O arquivo dele já está sendo baixado."
 not_saved = "Não foi possível salvar a mudança. Tente de novo."
+warned_of_logo = "A revisão de mídia viu um logotipo ou marca registrada nele: a licença do Pixabay não permite isso num vídeo monetizado."
 
 [banks.error]
 takes_no_key = "Este acervo não usa chave."
@@ -6687,6 +6693,10 @@ preview_close = "Fechar"
 preview_still = "O quadro que o acervo mostra desta filmagem. Aprove para reproduzir o arquivo no editor."
 show_rejected = "Mostrar {count} rejeitados"
 hide_rejected = "Ocultar os rejeitados"
+warned_logo = "Mostra um logotipo: não pode ser aprovado"
+show_watermarked = "Mostrar {count} ocultos por marca d'água"
+show_watermarked_one = "Mostrar 1 oculto por marca d'água"
+hide_watermarked = "Ocultar os que têm marca d'água"
 
 [banks]
 test_found_one = "Respondeu: 1 resultado para “{term}”."
@@ -6718,6 +6728,53 @@ nasa = "Imagens e filmagens da NASA, obras do governo federal dos EUA. Sem chave
 pexels = "Fotos e filmagens sob a licença do Pexels. Precisa de uma chave gratuita; 200 requisições por hora. Os resultados mostram o crédito do Pexels com um link."
 pixabay = "Imagens e filmagens sob a licença de conteúdo do Pixabay. Precisa de uma chave gratuita; no máximo 100 requisições por minuto, respostas guardadas por um dia. As imagens dele aguardam a revisão de mídia antes de poderem ser aprovadas."
 
+[review]
+title = "Revisar os candidatos"
+hint = "Um modelo com visão olha as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, como ele é, o quanto combina com o dossiê e o que conferir antes de usá-lo. É um conselho: você ainda aprova cada um."
+run = "Revisar {count} candidatos"
+run_one = "Revisar 1 candidato"
+cost = "Custa no máximo {amount}, com cada miniatura no maior tamanho e todo o espaço para responder."
+left = "Mais {count} aguardam uma próxima revisão: cada uma lê no máximo 120."
+left_one = "Mais 1 aguarda uma próxima revisão: cada uma lê no máximo 120."
+running_now = "Revisando… {percent}%"
+all_done = "Todos os candidatos que aguardam já foram revisados."
+fit = "Adequação {fit}"
+illustrates = "Mostra: {names}"
+look = "Aparência: {look}"
+look_edit = "Editar aparência"
+look_saved = "Aparência salva."
+look_floor = "Cita “{name}”, que o Bardo mantém fora dos prompts de desenho: esta aparência fica fora deles até você editar."
+look_person = "Cita {person}, uma pessoa real do dossiê: fica fora dos prompts de desenho até você editar."
+look_placeholder = "Como ele é, em inglês"
+
+[review.error]
+nothing = "Não há candidato aguardando revisão."
+running = "Os candidatos deste vídeo já estão sendo revisados."
+missing_key = "Salve uma chave do Claude em Configurações para revisar os candidatos."
+not_yet = "Esse candidato ainda não foi revisado."
+look_too_long = "A aparência tem no máximo 200 caracteres."
+
+[review.warning]
+watermark = "Marca d'água"
+text = "Texto na imagem"
+logo = "Logotipo ou marca"
+person = "Pessoa identificável"
+minor = "Mostra menor de idade"
+restriction = "Restrição do acervo"
+
+[review_model]
+title = "Revisão de mídia"
+hint = "Qual modelo lê as miniaturas dos candidatos quando você os revisa. Cada revisão mostra o preço antes de começar."
+not_saved = "Não foi possível salvar o ajuste. Tente de novo."
+
+[review_model.name]
+quick = "Modelo rápido"
+main = "Modelo principal"
+
+[review_model.description]
+quick = "Claude Haiku 5.5: doze miniaturas por chamada, por menos de um centavo de dólar."
+main = "O modelo com que o Bardo escreve todo o resto: lê com mais atenção, por cerca de quarenta vezes o preço."
+
 [pool.failure]
 "no-key" = "A busca não foi feita em {bank}: a chave dele não está salva."
 "key-refused" = "{bank} recusou a chave. Confira em Configurações › Acervos de mídia."
@@ -6732,6 +6789,10 @@ body = "As palavras usadas na busca nos acervos. A pesquisa escreve algumas; adi
 [tour.dossier-media.search]
 title = "Buscar nos acervos"
 body = "Busca em cada acervo ligado, de graça, e diz o que encontrou e o que deixou de fora."
+
+[tour.dossier-media.review]
+title = "Revisar os candidatos"
+body = "Um modelo com visão lê as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, a aparência, a adequação e os avisos. Mostra o preço antes; você ainda aprova cada um."
 
 [tour.dossier-media.pool]
 title = "Candidatos"

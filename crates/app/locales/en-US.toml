@@ -355,6 +355,7 @@ waits_until = "Waits until {when}"
 [job.kind]
 media_search = "Media bank search"
 media_download = "Found media download"
+media_review = "Media review"
 world_picture = "Reference picture"
 move_media = "Media move"
 pack_media = "Media compression"
@@ -6503,6 +6504,10 @@ body = "Each pass sends Claude the topic and one focus, and Claude searches the 
 title = "Licenses of found media"
 body = "Pictures and footage from media banks come in only under these licenses, each credited. ShareAlike licenses are offered only when you allow them."
 
+[tour.dossier-settings.review-model]
+title = "Media review model"
+body = "Which model reads the candidates' thumbnails: the quick model, which costs little, or the main model, which reads more closely and costs more. Each review shows its price first."
+
 [tour.dossier-media]
 name = "Dossier media tour"
 
@@ -6618,13 +6623,14 @@ not_approved = "Approve it first: only an approved candidate's file is downloade
 not_found = "That candidate is no longer in the pool."
 already_approved = "That candidate is approved already."
 not_offered = "Its license is not offered: ShareAlike licenses are off in Settings › Dossier."
-needs_review = "Pixabay pictures are approved only once the media review has read them, which comes in a later version of Bardo."
+needs_review = "Pixabay pictures are approved only once the media review has read them. Review the candidates first."
 downloaded = "Its file is in the project already."
 no_terms = "Add a media term first: the banks are searched with them."
 no_banks = "No media bank is switched on. Switch one on in Settings › Media banks."
 searching = "The banks are being searched for this video already."
 downloading = "Its file is being downloaded already."
 not_saved = "The change could not be saved. Try again."
+warned_of_logo = "The media review saw a logo or trademark on it: Pixabay's license does not allow one in a video that earns money."
 
 [banks.error]
 takes_no_key = "This bank takes no key."
@@ -6687,6 +6693,10 @@ preview_close = "Close"
 preview_still = "The bank's still of this footage. Approve it to play the file in the editor."
 show_rejected = "Show {count} rejected"
 hide_rejected = "Hide the rejected"
+warned_logo = "Shows a logo: cannot be approved"
+show_watermarked = "Show {count} hidden for a watermark"
+show_watermarked_one = "Show 1 hidden for a watermark"
+hide_watermarked = "Hide watermarked ones"
 
 [banks]
 test_found_one = "It answered: 1 result for “{term}”."
@@ -6718,6 +6728,53 @@ nasa = "Pictures and footage from NASA, US federal government works. No key. NAS
 pexels = "Photos and footage under the Pexels license. Needs a free key; 200 requests an hour. Results show Pexels's credit with a link."
 pixabay = "Pictures and footage under the Pixabay content license. Needs a free key; at most 100 requests a minute, answers kept for a day. Its pictures wait for the media review before they can be approved."
 
+[review]
+title = "Review the candidates"
+hint = "A model with vision looks at the waiting candidates' thumbnails and writes what each shows, how it looks, how well it fits the dossier and what to check before using it. It is advice: you still approve each one."
+run = "Review {count} candidates"
+run_one = "Review 1 candidate"
+cost = "Costs at most {amount}, with every thumbnail at its largest and all the room to answer."
+left = "{count} more wait for a later run: a run reads at most 120."
+left_one = "1 more waits for a later run: a run reads at most 120."
+running_now = "Reviewing… {percent}%"
+all_done = "Every waiting candidate has been reviewed."
+fit = "Fit {fit}"
+illustrates = "Shows: {names}"
+look = "Look: {look}"
+look_edit = "Edit look"
+look_saved = "Look line saved."
+look_floor = "Names “{name}”, which Bardo keeps out of drawing prompts: this look stays out of them until you edit it."
+look_person = "Names {person}, a real person of the dossier: kept out of drawing prompts until you edit it."
+look_placeholder = "How it looks, in English"
+
+[review.error]
+nothing = "No waiting candidate is left to review."
+running = "The candidates of this video are being reviewed already."
+missing_key = "Save a Claude key under Settings to review the candidates."
+not_yet = "That candidate has not been reviewed yet."
+look_too_long = "A look line holds at most 200 characters."
+
+[review.warning]
+watermark = "Watermark"
+text = "Text on it"
+logo = "Logo or trademark"
+person = "Identifiable person"
+minor = "Shows a minor"
+restriction = "Bank restriction"
+
+[review_model]
+title = "Media review"
+hint = "Which model reads the candidates' thumbnails when you review them. Each run shows its price before it starts."
+not_saved = "Couldn't save the setting. Try again."
+
+[review_model.name]
+quick = "Quick model"
+main = "Main model"
+
+[review_model.description]
+quick = "Claude Haiku 5.5: twelve thumbnails a call, for less than a cent."
+main = "The model Bardo writes everything else with: reads more closely, for about forty times the price."
+
 [pool.failure]
 "no-key" = "{bank} was not searched: its key is not saved."
 "key-refused" = "{bank} refused its key. Check it in Settings › Media banks."
@@ -6732,6 +6789,10 @@ body = "The words the media banks are searched with. Research writes some; add y
 [tour.dossier-media.search]
 title = "Search the banks"
 body = "Searches every bank switched on, for free, and says what it found and what it left out."
+
+[tour.dossier-media.review]
+title = "Review the candidates"
+body = "A model with vision reads the waiting candidates' thumbnails and writes what each shows, its look, its fit and its warnings. It shows its price first; you still approve each one."
 
 [tour.dossier-media.pool]
 title = "Candidates"
