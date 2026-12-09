@@ -10,7 +10,7 @@ use bardo_app::bardo_domain::{BankCode, BankFailure, KeyNeed};
 use bardo_app::{BankSetting, Bardo, Control, TEST_TERM, Text, TourAnchor};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -37,6 +37,8 @@ pub struct MediaBanksPanel {
     tests: BTreeMap<BankCode, Test>,
     /// Why the last change to a bank was not saved.
     errors: BTreeMap<BankCode, Text>,
+    /// The banks as last read; `Err` when they could not be.
+    settings: Option<Result<Vec<BankSetting>, ()>>,
 }
 
 impl MediaBanksPanel {
@@ -46,7 +48,13 @@ impl MediaBanksPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        cx.observe(&bardo, |_, _, cx| cx.notify()).detach();
+        // Read again when Bardo changes (a settings file brought keys in),
+        // not on every frame: a read asks Credential Manager.
+        cx.observe(&bardo, |this, _, cx| {
+            this.settings = None;
+            cx.notify();
+        })
+        .detach();
         let hint = tr(bardo.read(cx), Text::BanksKeyPlaceholder);
         let keys = BankCode::ALL
             .into_iter()
@@ -54,6 +62,13 @@ impl MediaBanksPanel {
             .map(|bank| {
                 let hint = hint.clone();
                 let input = cx.new(|cx| InputState::new(window, cx).masked(true).placeholder(hint));
+                // *Save key* follows what is typed.
+                cx.subscribe(&input, |_, _, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        cx.notify();
+                    }
+                })
+                .detach();
                 (bank, input)
             })
             .collect();
@@ -63,6 +78,7 @@ impl MediaBanksPanel {
             keys,
             tests: BTreeMap::new(),
             errors: BTreeMap::new(),
+            settings: None,
         }
     }
 
@@ -71,6 +87,7 @@ impl MediaBanksPanel {
             Ok(()) => self.errors.remove(&bank),
             Err(error) => self.errors.insert(bank, error.message()),
         };
+        self.settings = None;
         cx.notify();
     }
 
@@ -89,6 +106,7 @@ impl MediaBanksPanel {
                 self.errors.insert(bank, error.message());
             }
         }
+        self.settings = None;
         cx.notify();
     }
 
@@ -102,6 +120,7 @@ impl MediaBanksPanel {
                 self.errors.insert(bank, error.message());
             }
         }
+        self.settings = None;
         cx.notify();
     }
 
@@ -175,6 +194,7 @@ impl MediaBanksPanel {
                             .small()
                             .primary()
                             .label(tr(bardo, Text::BanksKeySave))
+                            .disabled(input.read(cx).value().trim().is_empty())
                             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                                 this.save_key(bank, window, cx)
                             })),
@@ -231,10 +251,14 @@ impl MediaBanksPanel {
                 .into_any_element(),
             Test::Found(count) => kit::status(
                 Tone::Success,
-                bardo.text_with(
-                    Text::BanksTestFound,
-                    &[("count", &count.to_string()), ("term", TEST_TERM)],
-                ),
+                if *count == 1 {
+                    bardo.text_with(Text::BanksTestFoundOne, &[("term", TEST_TERM)])
+                } else {
+                    bardo.text_with(
+                        Text::BanksTestFound,
+                        &[("count", &count.to_string()), ("term", TEST_TERM)],
+                    )
+                },
                 cx,
             )
             .into_any_element(),
@@ -312,7 +336,10 @@ impl MediaBanksPanel {
 
 impl Render for MediaBanksPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let settings = self.bardo.read(cx).media_banks();
+        let settings = self
+            .settings
+            .get_or_insert_with(|| self.bardo.read(cx).media_banks().map_err(|_| ()))
+            .clone();
         let banks: Vec<AnyElement> = match &settings {
             Ok(settings) => settings
                 .iter()

@@ -292,9 +292,13 @@ impl MediaBank for Nasa {
                 )
             }
             FoundKind::Footage => {
-                // The first rendition within the size limit: a refusal for
-                // size comes before anything is written.
+                // The first rendition within the size limit. The next one is
+                // tried only when the refusal came before anything was
+                // written (a stated length too large): a body cut off while
+                // streaming has filled `to`, which another body must not
+                // follow.
                 let mut last = BankError::Gone;
+                let mut counted = Counted { to, written: 0 };
                 for file in self.footage_files(&files.file)? {
                     self.pace.wait()?;
                     match self.fetcher.download(
@@ -302,11 +306,11 @@ impl MediaBank for Nasa {
                         &file,
                         None,
                         files.kind,
-                        to,
+                        &mut counted,
                         stop,
                         progress,
                     ) {
-                        Err(BankError::Refused(FetchRefusal::TooLarge)) => {
+                        Err(BankError::Refused(FetchRefusal::TooLarge)) if counted.written == 0 => {
                             last = BankError::Refused(FetchRefusal::TooLarge);
                         }
                         other => return other,
@@ -315,6 +319,24 @@ impl MediaBank for Nasa {
                 Err(last)
             }
         }
+    }
+}
+
+/// A writer that counts what went through it.
+struct Counted<'a> {
+    to: &'a mut dyn std::io::Write,
+    written: u64,
+}
+
+impl std::io::Write for Counted<'_> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        let n = self.to.write(buf)?;
+        self.written += n as u64;
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.to.flush()
     }
 }
 

@@ -1944,15 +1944,6 @@ pub const DOSSIER_MEDIA: Tour = {
         version: 2,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
-            at_stage(AT, "declare", control(Control::DossierDeclare))
-                .missing(PAGE_PART)
-                .learn(PAGE, "declared-imports"),
-            at_stage(AT, "declared", control(Control::DossierDeclared))
-                .missing(PAGE_PART)
-                .learn(PAGE, "basis"),
-            at_stage(AT, "own-footage", control(Control::DossierOwnFootage))
-                .missing(PAGE_PART)
-                .learn(PAGE, "own-footage"),
             at_stage(AT, "terms", control(Control::DossierMediaTerms))
                 .missing(PAGE_PART)
                 .learn(PAGE, "media-terms"),
@@ -1962,6 +1953,15 @@ pub const DOSSIER_MEDIA: Tour = {
             at_stage(AT, "pool", control(Control::DossierPool))
                 .missing(PAGE_PART)
                 .learn(PAGE, "choosing"),
+            at_stage(AT, "declare", control(Control::DossierDeclare))
+                .missing(PAGE_PART)
+                .learn(PAGE, "declared-imports"),
+            at_stage(AT, "declared", control(Control::DossierDeclared))
+                .missing(PAGE_PART)
+                .learn(PAGE, "basis"),
+            at_stage(AT, "own-footage", control(Control::DossierOwnFootage))
+                .missing(PAGE_PART)
+                .learn(PAGE, "own-footage"),
         ],
     }
 };

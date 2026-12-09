@@ -139,22 +139,24 @@ pub fn redacted(url: &str) -> String {
 /// What an error status means for a bank. A key that was sent and
 /// refused reads as such; a key-less refusal is the bank's answer.
 fn status_error(status: u16, retry_after: Option<&str>, keyed: bool) -> BankError {
+    // A wait the bank asks for, held to an hour: an absurd one would lock
+    // the bank out for the session, or overflow a clock.
+    let wait = || {
+        retry_after
+            .and_then(|value| value.trim().parse::<u64>().ok())
+            .map(|seconds| Duration::from_secs(seconds.min(MAX_WAIT_SECONDS)))
+    };
     match status {
         401 | 403 if keyed => BankError::KeyRefused,
         404 | 410 => BankError::Gone,
-        429 => BankError::Limit {
-            wait: retry_after
-                .and_then(|value| value.trim().parse::<u64>().ok())
-                .map(Duration::from_secs),
-        },
-        503 if retry_after.is_some() => BankError::Limit {
-            wait: retry_after
-                .and_then(|value| value.trim().parse::<u64>().ok())
-                .map(Duration::from_secs),
-        },
+        429 => BankError::Limit { wait: wait() },
+        503 if retry_after.is_some() => BankError::Limit { wait: wait() },
         _ => BankError::Answer(format!("status {status}")),
     }
 }
+
+/// The longest wait a bank's answer may ask for.
+const MAX_WAIT_SECONDS: u64 = 60 * 60;
 
 /// The fetcher. Cheap to clone.
 #[derive(Clone)]
@@ -378,7 +380,8 @@ fn absolute(base: &str, location: &str) -> Option<String> {
 }
 
 /// Decodes a JPEG, PNG or WebP picture (format read from its bytes, sides
-/// at most 12,000 pixels) and encodes it again as a JPEG of at most `side`
+/// at most 8,192 pixels, at most 256 MiB decoded: thumbnails and previews
+/// come at the bank's display sizes) and encodes it again as a JPEG of at most `side`
 /// pixels on its long side, without its metadata.
 pub fn reencode(bytes: &[u8], side: u32) -> Result<Vec<u8>, BankError> {
     let format = match FileFormat::sniff(bytes) {
@@ -389,9 +392,9 @@ pub fn reencode(bytes: &[u8], side: u32) -> Result<Vec<u8>, BankError> {
     };
     let mut reader = image::ImageReader::with_format(std::io::Cursor::new(bytes), format);
     let mut limits = image::Limits::default();
-    limits.max_image_width = Some(12_000);
-    limits.max_image_height = Some(12_000);
-    limits.max_alloc = Some(512 * 1024 * 1024);
+    limits.max_image_width = Some(8_192);
+    limits.max_image_height = Some(8_192);
+    limits.max_alloc = Some(256 * 1024 * 1024);
     reader.limits(limits);
     let picture = reader
         .decode()
@@ -619,6 +622,34 @@ mod tests {
         let mut out = std::io::Cursor::new(Vec::new());
         picture.write_to(&mut out, image::ImageFormat::Png).unwrap();
         out.into_inner()
+    }
+
+    #[test]
+    fn a_wait_a_bank_asks_for_is_held_to_an_hour() {
+        let wait = |value: &str| match status_error(429, Some(value), false) {
+            BankError::Limit { wait } => wait,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(wait("30"), Some(Duration::from_secs(30)));
+        assert_eq!(
+            wait("18446744073709551615"),
+            Some(Duration::from_secs(3600))
+        );
+        assert_eq!(wait("soon"), None);
+        let pace = crate::pace::Pace::per_minute(60);
+        pace.note::<()>(&Err(BankError::Limit {
+            wait: Some(Duration::MAX),
+        }));
+        assert!(matches!(pace.wait(), Err(BankError::Limit { .. })));
+    }
+
+    #[test]
+    fn a_picture_too_large_to_decode_is_refused() {
+        assert!(matches!(
+            reencode(&png(8_193, 1), 512),
+            Err(BankError::Refused(FetchRefusal::Format))
+        ));
+        assert!(reencode(&png(8_192, 1), 512).is_ok());
     }
 
     #[test]

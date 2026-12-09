@@ -870,6 +870,39 @@ impl MediaCandidate {
         Ok(())
     }
 
+    /// Whether its file may be downloaded now: approved, not downloaded,
+    /// and still approvable. A candidate that came in a package is checked
+    /// here again, as any stored row.
+    pub fn downloadable(&self, allow_share_alike: bool) -> Result<(), PoolError> {
+        if self.asset.is_some() {
+            return Err(PoolError::Downloaded);
+        }
+        if self.state != CandidateState::Approved {
+            return Err(PoolError::NotApproved);
+        }
+        if !self.licence.offered(allow_share_alike) {
+            return Err(PoolError::NotOffered);
+        }
+        if self.licence.needs_review_to_approve() {
+            return Err(PoolError::NeedsReview);
+        }
+        Ok(())
+    }
+
+    /// The same candidate with its title, author and restrictions cleaned
+    /// as a bank's credit text is: a stored row may hold anything.
+    pub fn cleaned(mut self) -> Self {
+        self.title = clean_credit(&self.title);
+        self.author = clean_credit(&self.author);
+        self.restrictions = self
+            .restrictions
+            .iter()
+            .map(|restriction| clean_credit(restriction))
+            .filter(|restriction| !restriction.is_empty())
+            .collect();
+        self
+    }
+
     /// Rejects it. One whose file is in the project is refused.
     pub fn reject(&mut self) -> Result<(), PoolError> {
         if self.asset.is_some() {
@@ -914,6 +947,9 @@ pub enum PoolError {
     /// Its file is in the project already.
     #[error("its file is in the project")]
     Downloaded,
+    /// Its file is downloaded only once it is approved.
+    #[error("it is not approved")]
+    NotApproved,
 }
 
 /// What sifting a search's results left out, counted.
@@ -1515,7 +1551,17 @@ mod tests {
         assert_eq!(candidate.reject(), Err(PoolError::Downloaded));
         candidate.asset = None;
         assert_eq!(candidate.reject(), Ok(()));
+        assert_eq!(candidate.downloadable(false), Err(PoolError::NotApproved));
         assert_eq!(candidate.approve(false), Ok(()));
+        assert_eq!(candidate.downloadable(false), Ok(()));
+        // A stored row approved under a licence that is not offered, or
+        // one that waits for the review, is never downloaded.
+        candidate.licence = LicenceCode::Pixabay;
+        assert_eq!(candidate.downloadable(true), Err(PoolError::NeedsReview));
+        candidate.licence = LicenceCode::CcBySa(CcVersion::V4_0);
+        assert_eq!(candidate.downloadable(false), Err(PoolError::NotOffered));
+        candidate.title = "<b>Moon</b> @someone #tag".into();
+        assert!(!candidate.cleaned().title.contains(['<', '@', '#']));
     }
 
     #[test]

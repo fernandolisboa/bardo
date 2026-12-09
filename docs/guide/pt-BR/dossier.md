@@ -112,29 +112,29 @@ As entradas que um modelo escreve chegam **Aguardando** e não vão a nenhum pro
 <a id="media"></a>
 ## Mídia
 
-A aba **Mídia** guarda as imagens e filmagens que o vídeo pode usar além do que é desenhado para ele, cada uma com a sua origem: os [termos de mídia](#media-terms) com que os acervos de mídia são buscados, os [candidatos](#media-pool) que uma busca encontrou, as [importações declaradas](#declared-imports) e as [filmagens importadas no editor](#own-footage). A mídia encontrada só vem sob as [licenças](dossier-settings.md#licences) listadas em Configurações › Dossiê, dos acervos ligados em [Configurações › Acervos de mídia](media-banks.md).
+A aba **Mídia** guarda as imagens e filmagens que o vídeo pode usar além do que é desenhado para ele, cada uma com a sua origem: os [termos de mídia](#media-terms) usados na busca nos acervos de mídia, os [candidatos](#media-pool) que uma busca encontrou, as [importações declaradas](#declared-imports) e as [filmagens importadas no editor](#own-footage). A mídia encontrada só vem sob as [licenças](dossier-settings.md#licences) listadas em Configurações › Dossiê, dos acervos ligados em [Configurações › Acervos de mídia](media-banks.md).
 
 Até os créditos chegarem a todos os posts, a mídia encontrada e toda importação declarada que não seja **Própria** ficam fora da [aba Mídia do editor](editor.md) e da linha do tempo, e toda imagem também, inclusive as suas: as imagens chegam à linha do tempo numa próxima versão. O editor recusa uma edição que traria uma delas para o corte, inclusive ao desfazer.
 
 <a id="media-terms"></a>
 ## Termos de mídia
 
-As palavras com que os acervos são buscados, cada uma com o que deve mostrar, como *lançamento da Apollo 11* mostrando *o foguete deixando a plataforma*. Uma [pesquisa](#research) escreve algumas; adicione as suas com **Adicionar termo**, mude uma com **Editar** ou use **Remover**. Um dossiê tem até 60 termos de no máximo 80 caracteres, com no máximo 200 para o que mostram; endereços da web são retirados, e um termo que o dossiê já tem é recusado. Os termos esperam enquanto uma pesquisa escreve no dossiê.
+As palavras usadas na busca nos acervos, cada uma com o que deve mostrar, como *lançamento da Apollo 11* mostrando *o foguete deixando a plataforma*. Uma [pesquisa](#research) escreve algumas; adicione as suas com **Adicionar termo**, mude uma com **Editar** ou use **Remover**. Um dossiê tem até 60 termos de no máximo 80 caracteres, com no máximo 200 para o que mostram; endereços da web são retirados, e um termo que o dossiê já tem é recusado. Os termos esperam enquanto uma pesquisa escreve no dossiê.
 
 <a id="media-pool"></a>
 ## Buscar nos acervos de mídia
 
-**Buscar nos acervos** busca em cada acervo ligado com todos os termos de mídia, ou só com os marcados, e guarda o que encontra como **candidatos**. É grátis: roda em [Tarefas](jobs.md) como *Busca nos acervos de mídia*, pode ser parada e continua de onde parou ao ser retomada. Cada acervo dá até 20 resultados por termo. No fim, a aba diz quantos candidatos foram adicionados e quantos resultados ficaram de fora: os que estão sob uma licença que o Bardo não oferece, os que apontam para uma rede social, os que têm o arquivo fora dos servidores do próprio acervo e os que já estavam entre os candidatos. Um acervo que falha (sem chave, chave recusada, buscas demais, sem conexão, uma resposta que o Bardo não consegue usar) fica fora do resto da busca, e a aba diz qual e por quê.
+**Buscar nos acervos** busca em cada acervo ligado com todos os termos de mídia, ou só com os marcados, e guarda o que encontra como **candidatos**. É grátis: roda em [Tarefas](jobs.md) como *Busca nos acervos de mídia*, pode ser parada e continua de onde parou ao ser retomada. Cada acervo dá até 20 imagens e 20 filmagens por termo (o Openverse, 20 imagens). No fim, a aba diz quantos candidatos foram adicionados e quantos resultados ficaram de fora: os que estão sob uma licença que o Bardo não oferece, os que apontam para uma rede social, os que têm o arquivo fora dos servidores do próprio acervo e os que já estavam entre os candidatos. Um acervo que falha (sem chave, chave recusada, buscas demais, sem conexão, uma resposta que o Bardo não consegue usar) fica fora do resto da busca, e a aba diz qual e por quê.
 
 Cada candidato mostra uma miniatura, o título e o autor, o acervo, a licença e se é imagem ou filmagem (com a duração), e as restrições que o acervo informa. As miniaturas ficam neste computador por sete dias e são buscadas de novo quando a aba abre depois disso. Onde aparecem resultados do Pexels ou do Pixabay, a aba os cita com um link, como eles pedem.
 
 <a id="choosing"></a>
 ## Aprovar e rejeitar candidatos
 
-- **Prévia** busca uma imagem maior no acervo e a mostra abaixo da grade, sem guardá-la. Numa filmagem é o quadro que o acervo mostra; aprove para reproduzir o arquivo no editor.
+- **Prévia** busca uma imagem maior no acervo e a mostra acima dos candidatos, sem guardá-la. Numa filmagem é o quadro que o acervo mostra; aprove para reproduzir o arquivo no editor.
 - **Abrir a página** abre o resultado no site do acervo.
-- **Aprovar** baixa o arquivo para a pasta do vídeo em segundo plano (*Download de mídia encontrada* em [Tarefas](jobs.md)), lê o arquivo e o guarda como mídia encontrada, com o registro de licença e a linha de crédito. Uma imagem é um JPEG, PNG ou WebP de no máximo 12.000 pixels por lado; uma filmagem é um arquivo que o Bardo consiga tocar. Um arquivo que não é o que o acervo disse é removido, o download mostra **O download falhou**, e **Baixar de novo** tenta outra vez. Um arquivo que o projeto já tem é guardado uma vez só.
-- **Rejeitar** deixa o candidato de lado: uma próxima busca não o traz de volta, e **Mostrar _n_ rejeitados** o lista de novo. Rejeitar um candidato enquanto ele baixa para o download. Um candidato cujo arquivo está no projeto não é rejeitado.
+- **Aprovar** baixa o arquivo para a pasta do vídeo em segundo plano (*Download de mídia encontrada* em [Tarefas](jobs.md)), lê o arquivo e o guarda como mídia encontrada, com o registro de licença e a linha de crédito. Uma imagem é um JPEG, PNG ou WebP de no máximo 12.000 pixels por lado; uma filmagem é um arquivo que o Bardo consiga reproduzir. Um arquivo que não é o que o acervo disse é removido e o candidato volta a aguardar: **Aprovar** baixa de novo. Um download que falha por outro motivo mostra **O download falhou**, e **Baixar de novo** tenta outra vez. Um arquivo que o projeto já tem é guardado uma vez só.
+- **Rejeitar** deixa o candidato de lado: uma próxima busca não o traz de volta, e **Mostrar _n_ rejeitados** o lista de novo. Rejeitar um candidato durante o download interrompe o download. Um candidato cujo arquivo está no projeto não é rejeitado.
 
 Os candidatos CompartilhaIgual ficam ocultos a menos que **Permitir licenças CompartilhaIgual** esteja ligado em [Configurações › Dossiê](dossier-settings.md#share-alike). As imagens do Pixabay aguardam a revisão de mídia, que chega numa próxima versão do Bardo, antes de poderem ser aprovadas.
 

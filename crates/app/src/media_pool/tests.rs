@@ -125,7 +125,7 @@ fn a_search_keeps_offered_results_counts_the_rest_and_keeps_thumbnails() {
 }
 
 #[test]
-fn a_search_needs_terms_and_a_bank_and_runs_one_at_a_time() {
+fn a_search_needs_terms_and_a_bank() {
     let (h, _banks) = with_banks(&[BankCode::Commons]);
     let app = h.start();
     let video = project(&app);
@@ -506,7 +506,7 @@ fn missing_thumbnails_are_fetched_again_and_previews_are_not_kept() {
 }
 
 #[test]
-fn rejecting_while_it_downloads_keeps_nothing() {
+fn rejecting_before_its_download_runs_keeps_nothing() {
     let (h, banks) = with_banks(&[BankCode::Nasa]);
     let app = h.start();
     let video = with_terms(&app, &["moon"]);
@@ -525,4 +525,31 @@ fn rejecting_while_it_downloads_keeps_nothing() {
     assert!(h.db.media_assets(video.id).unwrap().is_empty());
     let pool = app.media_pool(video.id).unwrap();
     assert_eq!(pool.rejected.len(), 1);
+}
+
+#[test]
+fn a_stored_row_that_may_not_be_approved_is_never_downloaded() {
+    let (h, banks) = with_banks(&[BankCode::Pixabay]);
+    let app = h.start();
+    app.save_bank_key(BankCode::Pixabay, "pixabay-key-123")
+        .unwrap();
+    let video = with_terms(&app, &["moon"]);
+    let found = result(BankCode::Pixabay, 1, "pixabay");
+    banks[0].answer("moon", vec![found.clone()]);
+    file_of(&h, &banks[0], &found, picture(800, 600));
+    let candidate = searched(&app, video.id).shown[0].candidate.id;
+    // A package may carry a Pixabay picture marked approved: it still waits
+    // for the media review.
+    let mut held = app.pool_candidate(video.id, candidate).unwrap();
+    held.state = CandidateState::Approved;
+    held.title = "<b>Moon</b> @someone".into();
+    app.media_pool.update_candidate(&held).unwrap();
+    assert!(matches!(
+        app.download_candidate(video.id, candidate),
+        Err(MediaPoolError::Pool(PoolError::NeedsReview))
+    ));
+    let job = app.enqueue_download(video.id, candidate).unwrap();
+    done(&app, job);
+    assert_eq!(banks[0].downloads.load(Ordering::SeqCst), 0);
+    assert!(h.db.media_assets(video.id).unwrap().is_empty());
 }

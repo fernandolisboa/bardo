@@ -62,7 +62,10 @@ impl Pace {
                 .state
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            state.limited_until = Some(Instant::now() + wait.unwrap_or(Duration::from_secs(60)));
+            let wait = wait.unwrap_or(Duration::from_secs(60));
+            state.limited_until = Instant::now()
+                .checked_add(wait)
+                .or_else(|| Instant::now().checked_add(Duration::from_secs(60 * 60)));
         }
     }
 }

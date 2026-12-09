@@ -10,8 +10,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    BankCode, CandidateId, CandidateState, FoundKind, MediaTerm, PoolError, VideoProjectId,
-    is_https,
+    BankCode, BankFailure, CandidateId, CandidateState, FoundKind, MAX_MEDIA_TERMS, MediaTerm,
+    PoolError, VideoProjectId, is_https, on_a_network,
 };
 use bardo_app::{
     Bardo, Control, Download, GuidePlace, MediaPool, PoolItem, SettingsTab, Text, TourAnchor,
@@ -48,7 +48,7 @@ enum Said {
 enum Preview {
     Loading,
     Shown(Arc<Image>),
-    Failed(bardo_app::bardo_domain::BankFailure),
+    Failed(BankFailure),
 }
 
 pub struct MediaPoolPanel {
@@ -454,12 +454,14 @@ impl MediaPoolPanel {
                                 .child(act("pool-term-save", Text::DossierSave).on_click(
                                     cx.listener(|this, _: &ClickEvent, _, cx| this.save_term(cx)),
                                 ))
-                                .child(act("pool-term-cancel", Text::DossierCancel).on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| {
-                                        this.editing = None;
-                                        cx.notify();
-                                    }),
-                                )),
+                                .child(
+                                    act("pool-term-cancel", Text::DossierCancel)
+                                        .disabled(false)
+                                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                            this.editing = None;
+                                            cx.notify();
+                                        })),
+                                ),
                         )
                         .into_any_element()
                 } else {
@@ -518,7 +520,7 @@ impl MediaPoolPanel {
                         .small()
                         .outline()
                         .label(tr(bardo, Text::PoolTermAdd))
-                        .disabled(busy)
+                        .disabled(busy || terms.len() >= MAX_MEDIA_TERMS)
                         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.add_term(window, cx)
                         })),
@@ -548,6 +550,8 @@ impl MediaPoolPanel {
         let has_terms = self.terms.as_ref().is_some_and(|terms| !terms.is_empty());
         let label = if self.ticked.is_empty() {
             bardo.text(Text::PoolSearch).into_owned()
+        } else if self.ticked.len() == 1 {
+            bardo.text(Text::PoolSearchTickedOne).into_owned()
         } else {
             bardo.text_with(
                 Text::PoolSearchTicked,
@@ -558,9 +562,11 @@ impl MediaPoolPanel {
         let tally = &pool.tally;
         let mut lines: Vec<String> = Vec::new();
         if tally.finished_at.is_some() {
-            lines.push(
-                bardo.text_with(Text::PoolTallyAdded, &[("count", &tally.added.to_string())]),
-            );
+            lines.push(if tally.added == 1 {
+                bardo.text(Text::PoolTallyAddedOne).into_owned()
+            } else {
+                bardo.text_with(Text::PoolTallyAdded, &[("count", &tally.added.to_string())])
+            });
             for (count, text) in [
                 (tally.left_out.licence, Text::PoolLeftLicence),
                 (tally.left_out.networks, Text::PoolLeftNetworks),
@@ -775,7 +781,7 @@ impl MediaPoolPanel {
                         })),
                 )
                 // A page only opens over https: a package may carry any text.
-                .when(is_https(&page), |row| {
+                .when(is_https(&page) && !on_a_network(&page), |row| {
                     row.child(
                         Button::new(("pool-page", ix))
                             .xsmall()
@@ -827,7 +833,7 @@ impl MediaPoolPanel {
             .into_any_element()
     }
 
-    /// The open preview, under the grid.
+    /// The open preview, above the candidates.
     fn render_preview(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (open, preview) = self.preview.as_ref()?;
         let bardo = self.bardo.read(cx);
@@ -864,10 +870,18 @@ impl MediaPoolPanel {
                 .into_any_element(),
             Preview::Failed(why) => kit::notice(
                 Tone::Warning,
-                bardo.text_with(
-                    Text::PoolBankFailed(*why),
-                    &[("bank", item.candidate.bank.name())],
-                ),
+                match why {
+                    // The key and the limit read the same as for a search.
+                    BankFailure::NoKey | BankFailure::KeyRefused | BankFailure::Limit => bardo
+                        .text_with(
+                            Text::PoolBankFailed(*why),
+                            &[("bank", item.candidate.bank.name())],
+                        ),
+                    BankFailure::Unreachable | BankFailure::Answer => bardo.text_with(
+                        Text::PoolPreviewFailed,
+                        &[("bank", item.candidate.bank.name())],
+                    ),
+                },
                 cx,
             )
             .into_any_element(),
@@ -881,8 +895,12 @@ impl MediaPoolPanel {
                         .gap_2()
                         .items_center()
                         .justify_between()
-                        .child(kit::section_heading(SharedString::from(
-                            item.candidate.title.clone(),
+                        .child(div().flex_1().min_w_0().child(kit::section_heading(
+                            if item.candidate.title.is_empty() {
+                                tr(bardo, Text::PoolUntitled)
+                            } else {
+                                SharedString::from(item.candidate.title.clone())
+                            },
                         )))
                         .child(
                             Button::new("pool-preview-close")
@@ -966,13 +984,14 @@ impl MediaPoolPanel {
                 card.child(small(bardo.text(Text::PoolNone).into_owned()))
             })
             .when(pool.hidden > 0, |card| {
-                card.child(small(bardo.text_with(
-                    Text::PoolHidden,
-                    &[("count", &pool.hidden.to_string())],
-                )))
+                card.child(small(if pool.hidden == 1 {
+                    bardo.text(Text::PoolHiddenOne).into_owned()
+                } else {
+                    bardo.text_with(Text::PoolHidden, &[("count", &pool.hidden.to_string())])
+                }))
             })
             .children(preview)
-            .child(h_flex().flex_wrap().gap_3().children(shown))
+            .child(h_flex().flex_wrap().items_start().gap_3().children(shown))
             .when(rejected_count > 0, |card| {
                 card.child(
                     h_flex().child(
@@ -994,7 +1013,13 @@ impl MediaPoolPanel {
                     ),
                 )
             })
-            .child(h_flex().flex_wrap().gap_3().children(rejected))
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .items_start()
+                    .gap_3()
+                    .children(rejected),
+            )
             .into_any_element()
     }
 }

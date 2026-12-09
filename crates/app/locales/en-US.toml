@@ -6614,6 +6614,7 @@ pixabay = "Pixabay content license"
 "technological-measures" = "The license forbids technological measures that restrict what it allows; how that meets the networks' own copy protection is not settled."
 
 [pool.error]
+not_approved = "Approve it first: only an approved candidate's file is downloaded."
 not_found = "That candidate is no longer in the pool."
 already_approved = "That candidate is approved already."
 not_offered = "Its license is not offered: ShareAlike licenses are off in Settings › Dossier."
@@ -6626,11 +6627,16 @@ downloading = "Its file is being downloaded already."
 not_saved = "The change could not be saved. Try again."
 
 [banks.error]
+takes_no_key = "This bank takes no key."
 needs_key = "This bank needs its free key before it can be switched on."
 key_invalid = "That does not look like a key: 8 to 200 characters, no spaces."
 not_saved = "The setting could not be saved. Try again."
 
 [pool]
+search_ticked_one = "Search the banks for 1 ticked term"
+tally_added_one = "The last search added 1 candidate."
+hidden_one = "1 ShareAlike candidate is hidden: allow ShareAlike licenses in Settings › Dossier to see it."
+preview_failed = "{bank} did not send the preview. Open its page to see it."
 terms_title = "Media terms"
 terms_hint = "The words the media banks are searched with, each with what it should show. Research writes some; add, edit or remove them here. Tick terms to search only those."
 terms_no_dossier = "Start the dossier first: media terms are kept in it."
@@ -6652,7 +6658,7 @@ tally_added = "The last search added {count} candidates."
 left_licence = "{count} left out for their license."
 left_networks = "{count} left out because they point at a social network."
 left_hosts = "{count} left out because their file is not on the bank's own hosts."
-left_known = "{count} already among the candidates."
+left_known = "Already among the candidates: {count}."
 candidates_title = "Candidates"
 none = "No candidate yet. Search the banks to find some."
 hidden = "{count} ShareAlike candidates are hidden: allow ShareAlike licenses in Settings › Dossier to see them."
@@ -6683,6 +6689,7 @@ show_rejected = "Show {count} rejected"
 hide_rejected = "Hide the rejected"
 
 [banks]
+test_found_one = "It answered: 1 result for “{term}”."
 title = "Media banks"
 hint = "Where a dossier's media is searched. Each bank switched on is searched when you select Search the banks on a video's dossier Media tab. Searching is free."
 not_read = "The media bank settings could not be read."
@@ -6707,7 +6714,7 @@ sent_body = "Each bank switched on gets the media terms you search with, Bardo's
 [banks.about]
 "wikimedia-commons" = "Pictures and footage under public domain, CC0, CC BY and CC BY-SA. No key. Bardo names itself to it and keeps to at most two requests a second."
 openverse = "Pictures from open collections such as Flickr and Commons, under public domain, CC0, CC BY and CC BY-SA. No key; without one it answers a limited number of searches a day."
-nasa = "Pictures and footage from NASA, US federal government works. No key. NASA's logos and insignia are not offered for use, and people shown may not be used to endorse."
+nasa = "Pictures and footage from NASA, US federal government works. No key. NASA's logos and insignia are never used as branding, and nothing may suggest NASA's endorsement."
 pexels = "Photos and footage under the Pexels license. Needs a free key; 200 requests an hour. Results show Pexels's credit with a link."
 pixabay = "Pictures and footage under the Pixabay content license. Needs a free key; at most 100 requests a minute, answers kept for a day. Its pictures wait for the media review before they can be approved."
 

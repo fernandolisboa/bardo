@@ -74,6 +74,7 @@ impl MediaPoolError {
             MediaPoolError::Pool(PoolError::NotOffered) => Text::PoolNotOffered,
             MediaPoolError::Pool(PoolError::NeedsReview) => Text::PoolNeedsReview,
             MediaPoolError::Pool(PoolError::Downloaded) => Text::PoolDownloaded,
+            MediaPoolError::Pool(PoolError::NotApproved) => Text::PoolNotApproved,
             MediaPoolError::NoTerms => Text::PoolNoTerms,
             MediaPoolError::NoBanks => Text::PoolNoBanks,
             MediaPoolError::Searching => Text::PoolSearching,
@@ -166,7 +167,8 @@ pub enum BankSettingError {
 impl BankSettingError {
     pub fn message(&self) -> Text {
         match self {
-            BankSettingError::NeedsKey | BankSettingError::TakesNoKey => Text::BanksNeedsKey,
+            BankSettingError::NeedsKey => Text::BanksNeedsKey,
+            BankSettingError::TakesNoKey => Text::BanksTakesNoKey,
             BankSettingError::Key(_) => Text::BanksKeyInvalid,
             BankSettingError::Secret(_) | BankSettingError::Repository(_) => Text::BanksNotSaved,
         }
@@ -358,6 +360,9 @@ impl JobHandler for MediaSearchHandler {
 struct DownloadPayload {
     project: String,
     candidate: String,
+    /// *Allow ShareAlike licences* when it was approved.
+    #[serde(default)]
+    share_alike: bool,
 }
 
 /// What a job says when a bank does not give a file.
@@ -502,13 +507,15 @@ impl JobHandler for MediaDownloadHandler {
         let payload: DownloadPayload = parse(payload)?;
         let project: VideoProjectId = id(&payload.project)?;
         let wanted: CandidateId = id(&payload.candidate)?;
-        let Some(mut candidate) = self.candidate(project, wanted)? else {
+        let Some(candidate) = self.candidate(project, wanted)? else {
             return Ok(());
         };
-        // Rejected meanwhile, or downloaded by an earlier run.
-        if candidate.state != CandidateState::Approved || candidate.asset.is_some() {
+        // Rejected meanwhile, downloaded by an earlier run, or a stored row
+        // that may not be downloaded (a package carries any row).
+        if candidate.downloadable(payload.share_alike).is_err() {
             return Ok(());
         }
+        let mut candidate = candidate.cleaned();
         let bank = self
             .banks
             .iter()
@@ -519,11 +526,12 @@ impl JobHandler for MediaDownloadHandler {
         if cx.should_stop() {
             return Ok(());
         }
-        // Written outside the project first: a stopped download starts over
-        // in the same file, and the project only ever sees a whole one.
+        // Written outside the project first, under this job's own name: a
+        // stopped download starts over, another job never shares the file,
+        // and the project only ever sees a whole one.
         std::fs::create_dir_all(&self.downloads)
             .map_err(|error| JobFailure::new(JobFailureKind::Files, error.to_string()))?;
-        let part = self.downloads.join(format!("{}.part", candidate.id));
+        let part = self.downloads.join(format!("{}.part", cx.id()));
         let written = std::fs::File::create(&part)
             .map_err(|error| JobFailure::new(JobFailureKind::Files, error.to_string()))
             .and_then(|file| {
@@ -552,18 +560,18 @@ impl JobHandler for MediaDownloadHandler {
                 return Err(failure);
             }
         };
+        // Rejected, or its video deleted, while it downloaded: nothing is
+        // kept, and the video's folder is not made again.
+        if !self.still_wanted(project, wanted)? {
+            let _ = std::fs::remove_file(&part);
+            return Ok(());
+        }
         // Named by its checksum: the same file is never kept twice.
         let file = format!("{}.{}", downloaded.checksum, downloaded.format.extension());
-        let held = self
-            .assets
-            .media_assets(project)
-            .map_err(unexpected)?
-            .into_iter()
-            .find(|asset| asset.file == file && asset.source == AssetSource::Found);
-        if let Some(asset) = held {
+        if let Some(asset) = self.found_asset(project, &file)? {
             let _ = std::fs::remove_file(&part);
-            candidate.asset = Some(asset.id);
-            return self.pool.update_candidate(&candidate).map_err(unexpected);
+            candidate.asset = Some(asset);
+            return self.keep_if_wanted(project, &candidate);
         }
         let copied = self.files.copy_in(project, &file, &part);
         let _ = std::fs::remove_file(&part);
@@ -571,29 +579,85 @@ impl JobHandler for MediaDownloadHandler {
         let asset = match self.read(&candidate, &file, downloaded.format) {
             Ok(asset) => asset,
             Err(failure) => {
-                let _ = self.files.remove(project, &file);
-                // Back in the pool, waiting: approving it again downloads
-                // it again.
-                candidate.state = CandidateState::Waiting;
-                self.pool.update_candidate(&candidate).map_err(unexpected)?;
+                self.remove_unless_held(project, &file)?;
+                // Back in the pool, waiting, unless rejected meanwhile:
+                // approving it again downloads it again.
+                if self.still_wanted(project, wanted)? {
+                    candidate.state = CandidateState::Waiting;
+                    self.pool.update_candidate(&candidate).map_err(unexpected)?;
+                }
                 return Err(failure);
             }
         };
-        // Read again: rejected while it downloaded, it is not kept.
-        match self.candidate(project, wanted)? {
-            Some(now) if now.state == CandidateState::Approved && now.asset.is_none() => {}
-            _ => {
-                let _ = self.files.remove(project, &file);
-                return Ok(());
-            }
+        // Read again: rejected while it was read, it is not kept.
+        if !self.still_wanted(project, wanted)? {
+            self.remove_unless_held(project, &file)?;
+            return Ok(());
         }
         let record = record_of(&candidate, &asset, downloaded.size, &downloaded.checksum);
-        record.check(&asset).map_err(unexpected)?;
-        self.rights
-            .save_found_asset(&asset, &record)
-            .map_err(unexpected)?;
+        let saved = record.check(&asset).map_err(unexpected).and_then(|()| {
+            self.rights
+                .save_found_asset(&asset, &record)
+                .map_err(unexpected)
+        });
+        if let Err(failure) = saved {
+            self.remove_unless_held(project, &file)?;
+            return Err(failure);
+        }
         candidate.asset = Some(asset.id);
-        self.pool.update_candidate(&candidate).map_err(unexpected)
+        self.keep_if_wanted(project, &candidate)
+    }
+}
+
+impl MediaDownloadHandler {
+    /// Whether `wanted` is still approved with no file: not rejected, nor
+    /// its video deleted, nor downloaded by another job.
+    fn still_wanted(
+        &self,
+        project: VideoProjectId,
+        wanted: CandidateId,
+    ) -> Result<bool, JobFailure> {
+        Ok(self
+            .candidate(project, wanted)?
+            .is_some_and(|now| now.state == CandidateState::Approved && now.asset.is_none()))
+    }
+
+    /// The found asset of `project` whose file is `file`.
+    fn found_asset(
+        &self,
+        project: VideoProjectId,
+        file: &str,
+    ) -> Result<Option<MediaAssetId>, JobFailure> {
+        Ok(self
+            .assets
+            .media_assets(project)
+            .map_err(unexpected)?
+            .into_iter()
+            .find(|asset| asset.file == file && asset.source == AssetSource::Found)
+            .map(|asset| asset.id))
+    }
+
+    /// Removes `file` from the project unless a found asset holds it (the
+    /// same file, kept by another candidate's download).
+    fn remove_unless_held(&self, project: VideoProjectId, file: &str) -> Result<(), JobFailure> {
+        if self.found_asset(project, file)?.is_none() {
+            let _ = self.files.remove(project, file);
+        }
+        Ok(())
+    }
+
+    /// Saves `candidate` with its asset, unless it was rejected meanwhile;
+    /// the asset then stays in the project with its record, as a found
+    /// asset any download kept.
+    fn keep_if_wanted(
+        &self,
+        project: VideoProjectId,
+        candidate: &MediaCandidate,
+    ) -> Result<(), JobFailure> {
+        if self.still_wanted(project, candidate.id)? {
+            self.pool.update_candidate(candidate).map_err(unexpected)?;
+        }
+        Ok(())
     }
 }
 
@@ -872,12 +936,7 @@ impl Bardo {
     ) -> Result<JobId, MediaPoolError> {
         let video = self.pool_video(video)?;
         let held = self.pool_candidate(video, candidate)?;
-        if held.asset.is_some() {
-            return Err(PoolError::Downloaded.into());
-        }
-        if held.state != CandidateState::Approved {
-            return Err(MediaPoolError::NotFound);
-        }
+        held.downloadable(self.profile.allow_share_alike)?;
         self.enqueue_download(video, candidate)
     }
 
@@ -896,6 +955,7 @@ impl Bardo {
         let payload = DownloadPayload {
             project: video.to_string(),
             candidate: candidate.to_string(),
+            share_alike: self.profile.allow_share_alike,
         };
         let job = Job::new(self.profile.id, JobKind::MediaDownload, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
