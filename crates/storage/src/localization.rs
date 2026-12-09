@@ -474,6 +474,9 @@ impl LocalizationRepository for Database {
             insert_backdrop(&tx, backdrop)?;
         }
         crate::media_rights::insert_rights(&tx, &version.rights)?;
+        for candidate in &version.pool {
+            crate::media_pool::insert_candidate(&tx, candidate)?;
+        }
         insert_localization(&tx, &version.localization)?;
         tx.commit().map_err(boxed)
     }
@@ -760,6 +763,7 @@ mod tests {
                 kept: true,
             }],
             rights: bardo_domain::MediaRights::default(),
+            pool: Vec::new(),
             localization,
         }
     }

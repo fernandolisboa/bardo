@@ -28,6 +28,7 @@ mod job;
 mod learned_style;
 mod localization;
 mod media;
+mod media_pool;
 mod media_rights;
 mod migrations;
 mod narration;
@@ -91,8 +92,8 @@ pub use project_folders::{LocalProjectFolders, MemoryProjectFolders, folder_plac
 #[cfg(windows)]
 pub use secrets::CredentialManager;
 pub use secrets::{
-    MemorySecretStore, app_credentials_target, credential_target, plan_target,
-    platform_connection_secrets, platform_secret_store, project_credential_target, tokens_target,
+    MemorySecretStore, app_credentials_target, bank_target, credential_target, plan_target,
+    platform_bank_keys, platform_connection_secrets, platform_secret_store, project_credential_target, tokens_target,
 };
 pub use setup_choices::{
     SETUP_CHOICES_FILE, SetupChoices, SetupChoicesError, default_setup_choices_path,

@@ -1,0 +1,24 @@
+# Recorded bank answers
+
+Answers the built-in media bank adapters are tested against (#440). No key
+was used and nothing was paid.
+
+- `commons-pictures.json`, `commons-footage.json`: Wikimedia Commons's
+  `action=query` search with `imageinfo` and `extmetadata`, recorded
+  2026-12-09. Edited after recording: the result with `index` 4 had its
+  `Credit` changed to a YouTube link (a result copied from a network) and the
+  one with `index` 5 was given Commons's `personality|trademarked`
+  restrictions.
+- `openverse-images.json`: Openverse's `/v1/images/` anonymous search,
+  recorded 2026-12-09 and cut to six results. Edited: the fifth result's
+  licence was changed to `by-nc 2.0` (refused) and the sixth to `sampling+`
+  (unknown).
+- `nasa-search.json`, `nasa-video.json`, `nasa-asset-video.json`: the NASA
+  Image and Video Library's `/search` and `/asset/{nasa_id}`, recorded
+  2026-12-09 as they came. `PIA09879` is credited to JPL and the Space
+  Science Institute, so its licence is unknown.
+- `pexels-photos.json`, `pexels-videos.json`, `pixabay-images.json`,
+  `pixabay-videos.json`: written from each bank's API documentation
+  (checked 2026-12-09), since recording them needs a key. The second Pexels
+  photo's photographer links to Instagram, and the second Pixabay picture's
+  tags hold markup, a mention and a tag.

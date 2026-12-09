@@ -643,6 +643,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "bardo-banks"
+version = "0.5.1"
+dependencies = [
+ "bardo-domain",
+ "form_urlencoded",
+ "image",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "tracing",
+ "ureq",
+]
+
+[[package]]
 name = "bardo-domain"
 version = "0.5.1"
 dependencies = [

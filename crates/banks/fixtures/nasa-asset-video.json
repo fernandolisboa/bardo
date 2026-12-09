@@ -1,0 +1,98 @@
+{
+ "collection": {
+  "version": "1.1",
+  "href": "http://images-api.nasa.gov/asset/ksc_021706_lighthouse",
+  "items": [
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~orig.mp4"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse.vtt"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~mobile.mp4"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~preview.mp4"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~small.mp4"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/metadata.json"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~small_1.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~small_2.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~small_3.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~small.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~small_4.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~small_5.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~thumb_1.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~thumb_2.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~thumb_3.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~thumb.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~thumb_4.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~thumb_5.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~medium_1.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~medium_2.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~medium_3.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~medium.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~medium_4.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~medium_5.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~large_1.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~large_2.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~large_3.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~large.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~large_4.jpg"
+   },
+   {
+    "href": "http://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~large_5.jpg"
+   }
+  ]
+ }
+}
