@@ -333,7 +333,7 @@ impl Declaration {
             }
             _ => {}
         }
-        if detail.chars().count() > BASIS_DETAIL_MAX {
+        if draft.basis.detail().is_some() && detail.chars().count() > BASIS_DETAIL_MAX {
             return Err(DeclarationError::DetailTooLong);
         }
         if credit_line.is_empty() && draft.basis != BasisKind::MyOwn {
@@ -722,6 +722,9 @@ mod tests {
             declare(&draft(BasisKind::Other, &long, "c")),
             Err(DeclarationError::DetailTooLong)
         );
+        // A detail left from another basis is not shown, so never refused.
+        let own = declare(&draft(BasisKind::MyOwn, &long, "")).unwrap();
+        assert_eq!(own.basis, Basis::MyOwn);
         let credit = "é".repeat(CREDIT_LINE_MAX + 1);
         assert_eq!(
             declare(&draft(BasisKind::Other, "fan art", &credit)),

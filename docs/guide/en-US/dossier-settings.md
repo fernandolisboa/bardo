@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Dossier settings
 
-[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched and which licences its found media may have. [Show me the tab](bardo:tour/dossier-settings).
+[Settings › Dossier](bardo:go/settings/dossier) holds how a video's [dossier](dossier.md) is researched and which licenses its found media may have. [Show me the tab](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Research depth
@@ -26,19 +26,19 @@ The channels whose [Dossier research depth](channels.md#defaults) is not **As in
 What each run sends to Anthropic's Claude, with the Claude key (the project's own, when it has one), and what it never sends, as the [privacy policy](privacy.md#shared) says.
 
 <a id="licences"></a>
-## Licences of found media
+## Licenses of found media
 
-Pictures and footage from media banks come into a dossier only under a licence Bardo knows and offers, and Bardo credits every one, whether its licence asks for it or not. It never assumes fair use. The tab lists each licence with what it asks and its conditions, shown again before publishing:
+Pictures and footage from media banks come into a dossier only under a license Bardo knows and offers, and Bardo credits every one, whether its license asks for it or not. It never assumes fair use. The tab lists each license with what it asks and its conditions, shown again before publishing:
 
 - **Public domain** and **CC0 1.0**: no credit required.
 - **US government work (NASA)**: no credit required; NASA's insignia is never used as branding, a thumbnail or cover art, nothing implies NASA's endorsement, and a current astronaut's name or likeness is never used to promote. A NASA result credited to anyone else is not offered.
-- **CC BY 2.0 to 4.0**: credit required, with the licence's address and that the picture was changed.
-- **CC BY-SA 2.0 to 4.0**: as CC BY, and only with **Allow ShareAlike licences** on.
-- **Pexels licence** and **Pixabay content licence**: no credit required; never resold unaltered, no endorsement implied, no identifiable person shown in a way that offends; with Pixabay, no picture showing a trademark, logo or brand used commercially.
+- **CC BY 2.0 to 4.0**: credit required, with the license's address and that the picture was changed.
+- **CC BY-SA 2.0 to 4.0**: as CC BY, and only with **Allow ShareAlike licenses** on.
+- **Pexels license** and **Pixabay content license**: no credit required; never resold unaltered, no endorsement implied, no identifiable person shown in a way that offends; with Pixabay, no picture showing a trademark, logo or brand used commercially, so a Pixabay picture is offered only once the media review has looked at it and found none.
 
-Never offered: any NonCommercial or NoDerivatives licence (a monetized channel is commercial use, and Bardo always crops, scales and grades), and any licence Bardo does not know. With several licences, a result takes the offered one that asks least. Two questions are shown rather than decided: whether placing a Creative Commons picture in a video makes the video an adaptation, and how the licences' rule against technological measures meets the networks' own copy protection.
+Never offered: any NonCommercial or NoDerivatives license (a monetized channel is commercial use, and Bardo always crops, scales and grades), and any license Bardo does not know. With several licenses, a result takes the offered one that asks least. Two questions are shown rather than decided: whether placing a Creative Commons picture in a video makes the video an adaptation, and how the licenses' rule against technological measures meets the networks' own copy protection.
 
 <a id="share-alike"></a>
-## Allow ShareAlike licences
+## Allow ShareAlike licenses
 
-Off unless you turn it on. With it on, CC BY-SA pictures and footage are offered too: a changed picture is then shared under the same licence, and the whole video may have to be. The setting travels in the [settings file](backup.md#settings-file).
+Off unless you turn it on. With it on, CC BY-SA pictures and footage are offered too: a changed picture is then shared under the same license, and the whole video may have to be. The setting travels in the [settings file](backup.md#settings-file).

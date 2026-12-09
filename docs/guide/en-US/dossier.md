@@ -112,16 +112,16 @@ Entries a model writes arrive **Waiting** and reach no prompt until you confirm 
 <a id="media"></a>
 ## Media
 
-The **Media** tab holds the pictures and footage the video may use beyond what is drawn for it, each with where it came from. Today that is the [declared imports](#declared-imports) and the [footage imported in the editor](#own-footage); searching media banks for pictures under an open licence comes in a later version of Bardo, under the [licences](dossier-settings.md#licences) listed in Settings › Dossier.
+The **Media** tab holds the pictures and footage the video may use beyond what is drawn for it, each with where it came from. Today that is the [declared imports](#declared-imports) and the [footage imported in the editor](#own-footage); searching media banks for pictures under an open license comes in a later version of Bardo, under the [licenses](dossier-settings.md#licences) listed in Settings › Dossier.
 
-Until credits reach every post, a declared import other than **My own** stays out of the [media bin](editor.md) and the timeline, and so does every picture, your own included: pictures reach the timeline in a later version. The editor refuses an edit that would bring one onto the cut, an undo included.
+Until credits reach every post, a declared import other than **My own** stays out of the [editor's Media tab](editor.md) and the timeline, and so does every picture, your own included: pictures reach the timeline in a later version. The editor refuses an edit that would bring one onto the cut, an undo included.
 
 <a id="declared-imports"></a>
 ## Declared imports
 
 What no media bank offers, such as gameplay, a press kit or a publisher's trailer, comes in as a **declared import**: **Add a declared import** asks for the file, then for its [basis](#basis), a **credit line** (up to 200 characters, required unless the basis is My own) and a **notice** (optional, up to 300 characters, such as *Not endorsed by Studio Name*). Tick **I declare I may use this file on this basis** and **Declare**: Bardo copies the file into the video's folder, keeps your declaration and when you made it, and shows what it asks for. It does not judge it.
 
-A declared import is a JPEG, PNG or WebP picture of at most 12,000 pixels on a side, or footage Bardo can play; audio is not declared. Each one is listed with its kind, its basis and what you typed beside it, its credit and its notice, and whether it is in the media bin. **Change the basis** opens the form again, to confirm again; a basis other than My own is refused while the file is on the cut. **Remove** asks first, then removes the file and its declaration; one on the cut is taken off in the editor first.
+A declared import is a JPEG, PNG or WebP picture of at most 12,000 pixels on a side, or footage Bardo can play; audio is not declared. Each one is listed with its kind, its basis and what you typed beside it, its credit and its notice, and whether it is in the editor's Media tab. **Change the basis** opens the form again, to confirm again; a basis other than My own is refused while the file is on the cut. **Remove** asks first, then removes the file and its declaration; one on the cut is taken off in the editor first.
 
 <a id="basis"></a>
 ## Bases
@@ -137,7 +137,7 @@ Bardo never assumes fair use: the basis is your declaration, and the credit line
 <a id="own-footage"></a>
 ## Footage imported in the editor
 
-Footage you import in the [editor](editor.md) is your own. The Media tab lists the video's footage that has no declaration with **Declare another basis**, for any that is not your own: declared, it moves to the declared imports and leaves the media bin. Footage on the cut is taken off in the editor first.
+Footage you import in the [editor](editor.md) is your own. The Media tab lists the video's footage that has no declaration with **Declare another basis**, for any that is not your own: declared, it moves to the declared imports, and with a basis other than My own it leaves the editor's Media tab. Footage on the cut is taken off in the editor first.
 
 <a id="prompts"></a>
 ## What reaches the script and the scene plan
@@ -154,4 +154,4 @@ A person marked fact or myth is a **real person**. A real person is never named 
 <a id="travel"></a>
 ## Versions, packages and backups
 
-A version in another language gets a copy of the dossier, with its entries still linked to the World items they were saved as. A project package and a backup carry it, and deleting a video deletes its dossier. Declared imports and their declarations, found media with their licence records, and the links of clips made from found pictures travel the same way: a version copies them under its own ids, and a package and a backup carry them.
+A version in another language gets a copy of the dossier, with its entries still linked to the World items they were saved as. A project package and a backup carry it, and deleting a video deletes its dossier. Declared imports and their declarations, found media with their license records, and the links of clips made from found pictures travel the same way: a version copies them under its own ids, and a package and a backup carry them.

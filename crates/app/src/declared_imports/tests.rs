@@ -263,7 +263,7 @@ fn footage_imported_before_is_the_users_own_until_another_basis_is_declared() {
     assert!(own.basis.is_my_own());
     assert!(matches!(
         app.remove_declared_import(project.id, gameplay.id),
-        Err(DeclaredImportError::OnTheCut)
+        Err(DeclaredImportError::StillOnTheCut)
     ));
 
     // Taken off the cut, another basis takes it out of the bin, and
@@ -361,6 +361,47 @@ fn removing_a_declared_import_removes_its_file_and_declaration() {
             .unwrap()
             .declarations
             .is_empty()
+    );
+}
+
+#[test]
+fn undoing_after_a_removal_never_puts_the_removed_footage_back() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let dir = tempfile::tempdir().unwrap();
+    let path = file(&h, &dir, "mine.mp4", Some(footage(6)));
+    let mine = app
+        .declared_import(project.id)
+        .unwrap()
+        .run(&path, &draft(BasisKind::MyOwn, ""))
+        .unwrap();
+    let mut editor = app.open_editor(project.id).unwrap();
+    settle(&app, &mut editor);
+    assert!(in_bin(&editor, mine.id));
+    app.edit(
+        &mut editor,
+        EditAction::Place {
+            asset: mine.id,
+            track: Track::Video,
+        },
+    )
+    .unwrap();
+    app.edit(&mut editor, EditAction::Undo).unwrap();
+    app.remove_declared_import(project.id, mine.id).unwrap();
+
+    // The editor still holds the history that placed it.
+    assert!(matches!(
+        app.edit(&mut editor, EditAction::Redo),
+        Err(EditorError::HeldBack)
+    ));
+    let saved = h.db.saved_timeline(project.id).unwrap().unwrap();
+    assert!(
+        saved
+            .video
+            .iter()
+            .all(|item| item.picture != bardo_domain::Picture::Footage(mine.file.clone())),
+        "the cut never names a file it no longer has"
     );
 }
 

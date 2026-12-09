@@ -137,6 +137,8 @@ pub struct DossierPanel {
     tab: DossierTab,
     /// The Media tab: declared imports and own footage.
     media: Entity<DossierMediaPanel>,
+    /// The anchor the guide lit when last drawn.
+    guided: Option<TourAnchor>,
     /// The marks *Start the dossier* starts with.
     start_marks: Marks,
     filter: Filter,
@@ -224,6 +226,7 @@ impl DossierPanel {
             unavailable: None,
             tab: DossierTab::Topic,
             media,
+            guided: None,
             start_marks: Marks::default(),
             filter: Filter::default(),
             form: None,
@@ -567,6 +570,26 @@ impl DossierPanel {
         self.show(self.video, window, cx);
         cx.emit(DossierChanged);
         out
+    }
+
+    /// A tour step or a pointer that lights a control of the Media tab
+    /// opens that tab, once per anchor, so the light finds its control.
+    fn follow_the_guide(&mut self, cx: &App) {
+        let bardo = self.bardo.read(cx);
+        let anchor = bardo
+            .tour_step(false)
+            .and_then(|step| step.anchor)
+            .or_else(|| bardo.pointer().and_then(|pointer| pointer.anchor));
+        if anchor == self.guided {
+            return;
+        }
+        self.guided = anchor;
+        if let Some(TourAnchor::Control(
+            Control::DossierDeclare | Control::DossierDeclared | Control::DossierOwnFootage,
+        )) = anchor
+        {
+            self.tab = DossierTab::Media;
+        }
     }
 
     /// Starts the dossier; `research`: and its first research at once.
@@ -2170,6 +2193,7 @@ fn muted(cx: &App, text: SharedString) -> gpui_kit::Div {
 
 impl Render for DossierPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.follow_the_guide(cx);
         let bardo = self.bardo.read(cx);
         let title = v_flex()
             .gap_1()

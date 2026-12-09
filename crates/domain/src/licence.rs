@@ -324,7 +324,9 @@ impl LicenceCode {
         }
     }
 
-    /// The page that states it, for a credit line.
+    /// The page that states it, for a credit line. `us-gov` points at
+    /// NASA's media guidelines: NASA is the only US government bank Bardo
+    /// knows; another would need its own page.
     pub fn address(self) -> String {
         match self {
             LicenceCode::PublicDomain => {

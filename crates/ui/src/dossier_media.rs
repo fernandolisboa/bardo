@@ -483,10 +483,8 @@ impl DossierMediaPanel {
                             .ghost()
                             .label(tr(bardo, Text::DeclaredRemove))
                             .disabled(item.on_cut)
-                            .tooltip(if item.on_cut {
-                                tr(bardo, Text::DeclaredOnTheCut)
-                            } else {
-                                SharedString::default()
+                            .when(item.on_cut, |button| {
+                                button.tooltip(tr(bardo, Text::DeclaredRemoveOnCut))
                             })
                             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                                 this.asking_remove = Some(asset);

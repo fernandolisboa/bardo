@@ -2826,7 +2826,9 @@ impl SettingsScreen {
             } else {
                 Text::LicenceCreditedAnyway
             };
-            let offered = if code.offered(allowed) {
+            let offered = if code.offered(allowed) && code.needs_review_to_approve() {
+                Text::LicenceOfferedReviewed
+            } else if code.offered(allowed) {
                 Text::LicenceOffered
             } else {
                 Text::LicenceShareAlikeOff

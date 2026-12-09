@@ -34,7 +34,7 @@ Imagens e filmagens dos acervos entram num dossiê só sob uma licença que o Ba
 - **Obra do governo dos EUA (NASA)**: crédito não exigido; a insígnia da NASA nunca é usada como marca, miniatura ou capa, nada sugere endosso da NASA, e o nome ou a imagem de um astronauta da ativa nunca é usado para promover. Um resultado da NASA com crédito de outra pessoa não é oferecido.
 - **CC BY 2.0 a 4.0**: crédito exigido, com o endereço da licença e que a imagem foi alterada.
 - **CC BY-SA 2.0 a 4.0**: como CC BY, e só com **Permitir licenças CompartilhaIgual** ligado.
-- **Licença Pexels** e **Licença de conteúdo Pixabay**: crédito não exigido; nunca revendida sem alteração, nenhum endosso sugerido, nenhuma pessoa identificável mostrada de forma ofensiva; na Pixabay, nenhuma imagem com marca registrada, logotipo ou marca usada comercialmente.
+- **Licença Pexels** e **Licença de conteúdo Pixabay**: crédito não exigido; nunca revendida sem alteração, nenhum endosso sugerido, nenhuma pessoa identificável mostrada de forma ofensiva; na Pixabay, nenhuma imagem com marca registrada, logotipo ou marca usada comercialmente, por isso uma imagem da Pixabay só é oferecida depois que a revisão de mídia a examinar e não achar nenhum.
 
 Nunca oferecidas: qualquer licença NãoComercial ou SemDerivações (um canal monetizado é uso comercial, e o Bardo sempre recorta, redimensiona e ajusta as cores), e qualquer licença que o Bardo não conheça. Com várias licenças, um resultado fica com a oferecida que pede menos. Duas questões são mostradas em vez de decididas: se colocar uma imagem Creative Commons num vídeo torna o vídeo uma adaptação, e como a regra das licenças contra medidas tecnológicas se aplica à proteção contra cópia das próprias redes.
 

@@ -1984,7 +1984,7 @@ no_sound = "Sem dispositivo de som: a pré-visualização toca sem áudio."
 nothing_to_cut = "Nada para cortar aí: coloque o cursor dentro de um clipe ou selecione um."
 cannot_edit = "Essa edição não cabe aí."
 edit_not_saved = "Não foi possível salvar a edição, então o corte continua como estava."
-held_back = "Este arquivo espera os créditos chegarem a todos os posts, então ainda não pode entrar no corte."
+held_back = "Este arquivo não está na aba Mídia do editor (espera os créditos chegarem a todos os posts, ou foi removido), então não pode entrar no corte."
 caption_text = "A legenda precisa de texto, com até 200 caracteres."
 performed_not_heard = "O corte deixa de fora o trecho da narração desta tomada, então o clipe não tem onde entrar. Volte com essa narração para a A1 primeiro."
 
@@ -6504,7 +6504,7 @@ body = "Uma imagem ou filmagem que nenhum acervo oferece, como gameplay ou um ki
 
 [tour.dossier-media.declared]
 title = "Importações declaradas"
-body = "Cada uma mostra a base, o crédito e o aviso. Até os créditos chegarem a todos os posts, as que não são suas ficam fora da mídia do editor e da linha do tempo."
+body = "Cada uma mostra a base, o crédito e o aviso. Até os créditos chegarem a todos os posts, as que não são suas ficam fora da aba Mídia do editor e da linha do tempo."
 
 [tour.dossier-media.own-footage]
 title = "Filmagens importadas no editor"
@@ -6513,7 +6513,7 @@ body = "As filmagens que você importa no editor são suas. Declare outra base p
 [dossier.media]
 declared_title = "Importações declaradas"
 declared_hint = "Imagens e filmagens que nenhum acervo oferece, como gameplay, um kit de imprensa ou o trailer de uma editora, entram com a base que você declarar. O Bardo guarda a sua declaração e quando você a fez, e mostra o que ela pede; ele não a julga."
-held_note = "Até os créditos chegarem a todos os posts, uma importação declarada que não seja Meu próprio fica fora da mídia do editor e da linha do tempo, e as imagens também."
+held_note = "Até os créditos chegarem a todos os posts, uma importação declarada que não seja Própria fica fora da aba Mídia do editor e da linha do tempo, e as imagens também."
 add = "Adicionar importação declarada"
 choose_file = "Escolha uma imagem ou filmagem para declarar"
 form_new = "Declarar {name}"
@@ -6535,9 +6535,9 @@ kind_picture = "Imagem"
 kind_footage = "Filmagem"
 credit_shown = "Crédito: {credit}"
 notice_shown = "Aviso: {notice}"
-waiting = "Esperando os créditos: ainda fora da mídia do editor."
+waiting = "Esperando os créditos: ainda fora da aba Mídia do editor."
 picture_waits = "As imagens chegam à linha do tempo numa próxima versão do Bardo."
-in_bin = "Na mídia do editor."
+in_bin = "Na aba Mídia do editor."
 change = "Mudar a base"
 remove = "Remover"
 remove_ask = "Remover {name} deste vídeo? O arquivo e a declaração dele vão embora."
@@ -6553,6 +6553,7 @@ declare_another = "Declarar outra base"
 
 [dossier.media.error]
 not_declarable = "Só imagens e filmagens que você trouxe podem ter uma base declarada."
+remove_on_cut = "Este arquivo está no corte. Tire do corte no editor antes de removê-lo."
 on_the_cut = "Este arquivo está no corte. Tire do corte no editor primeiro: até os créditos chegarem a todos os posts, só material seu entra no corte."
 unsupported = "Não é uma imagem ou filmagem que o Bardo consiga usar. Imagens precisam ser JPEG, PNG ou WebP."
 too_large = "A imagem tem mais de 12.000 pixels num dos lados."
@@ -6567,7 +6568,7 @@ needs_credit = "Digite uma linha de crédito: toda importação declarada que n�
 "publisher-rules" = "Regras de conteúdo da editora"
 "press-kit" = "Kit de imprensa"
 permission = "Permissão concedida"
-"my-own" = "Meu próprio"
+"my-own" = "Própria"
 other = "Outra"
 
 [dossier.basis_hint]
@@ -6581,6 +6582,7 @@ other = "Qualquer outra base. Digite qual é."
 credit_required = "Crédito exigido, com o endereço da licença e que houve alteração"
 credited_anyway = "Crédito não exigido; o Bardo dá crédito mesmo assim"
 offered = "Oferecida"
+offered_reviewed = "Oferecida depois que a revisão de mídia a examinar e não achar logo nem marca"
 share_alike_off = "Oferecida só com CompartilhaIgual permitido"
 
 [licence.name]

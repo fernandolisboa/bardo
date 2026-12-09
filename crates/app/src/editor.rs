@@ -2143,15 +2143,23 @@ impl Bardo {
             .as_ref()
             .map(Timeline::files)
             .unwrap_or_default();
+        let assets = self.media_assets.media_assets(project)?;
         let held_back = crate::declared_imports::held_back_files(
-            &self.media_assets.media_assets(project)?,
+            &assets,
             &self.media_rights.media_rights(project)?,
         );
-        if timeline
-            .files()
-            .into_iter()
-            .any(|file| !before.contains(&file) && held_back.iter().any(|held| held == file))
-        {
+        // Footage removed from the video since the history was made (a
+        // declared import removed on the dossier's Media tab) is refused as
+        // well: a cut naming a file it no longer has would be made again.
+        let gone =
+            |file: &str| {
+                timeline.video().iter().any(
+                    |item| matches!(&item.picture, Picture::Footage(footage) if footage == file),
+                ) && !assets.iter().any(|asset| asset.file == file)
+            };
+        if timeline.files().into_iter().any(|file| {
+            !before.contains(&file) && (held_back.iter().any(|held| held == file) || gone(file))
+        }) {
             return Err(EditorError::HeldBack);
         }
         self.save_cut(project, &timeline, basis)

@@ -53,6 +53,9 @@ pub enum DeclaredImportError {
     /// declared import onto it before attribution.
     #[error("the file is on the cut")]
     OnTheCut,
+    /// The file is on the cut: removing it would leave the cut without it.
+    #[error("the file is still on the cut")]
+    StillOnTheCut,
     #[error("the file cannot be read")]
     Unreadable,
     /// Not a JPEG, PNG or WebP picture or footage ffmpeg can play.
@@ -78,6 +81,7 @@ impl DeclaredImportError {
             }
             DeclaredImportError::Declaration(error) => declaration_message(*error),
             DeclaredImportError::OnTheCut => Text::DeclaredOnTheCut,
+            DeclaredImportError::StillOnTheCut => Text::DeclaredRemoveOnCut,
             DeclaredImportError::Unreadable => Text::MediaImportUnreadable,
             DeclaredImportError::Unsupported(_) => Text::DeclaredUnsupported,
             DeclaredImportError::TooLarge => Text::DeclaredTooLarge,
@@ -395,7 +399,7 @@ impl Bardo {
             return Err(DeclaredImportError::NotDeclarable);
         }
         if on_cut(self.timelines.saved_timeline(video)?.as_ref(), &asset.file) {
-            return Err(DeclaredImportError::OnTheCut);
+            return Err(DeclaredImportError::StillOnTheCut);
         }
         self.media_rights.remove_media_asset(video, asset.id)?;
         // The record is gone; a file left behind is only space.
