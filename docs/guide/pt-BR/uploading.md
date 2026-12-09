@@ -68,6 +68,23 @@ Quando a voz do narrador está marcada como clone ou voz sintética realista, ou
 
 O arquivo de metadados de uma exportação diz onde ativar o rótulo em cada rede.
 
+<a id="credits"></a>
+## Créditos
+
+O que um render mostra e não é seu (filmagem encontrada, um clipe adaptado dela, uma importação declarada que não seja Própria) recebe crédito em todo post. **Créditos**, na rede escolhida, mostra o bloco e para onde ele vai:
+
+- **No fim do texto do post**, depois do rodapé, quando cabe no limite da rede.
+- **Num cartão de créditos** no fim do vídeo, quando o texto não tem espaço: páginas pretas de texto branco, de pelo menos 3 segundos cada, contadas no limite de duração da rede, e o texto diz onde estão os créditos. Kick e TikTok sempre recebem o cartão; YouTube, Instagram e X recebem quando o bloco ocuparia mais da metade do limite de texto, ou não cabia no texto escrito quando o vídeo foi renderizado.
+
+Um crédito traz o título e o autor, a licença e o endereço dela, *alterado* (o Bardo recorta e redimensiona todo arquivo), *adaptado de* para um clipe feito de mídia encontrada, e a página de origem. Depois vêm as condições (como *sem endosso* para NASA, Pexels e Pixabay), os avisos das importações declaradas, o aviso de dramatização quando o vídeo mistura fatos e ficção, e a nota de CompartilhaIgual quando um crédito pede. O bloco fica no idioma do vídeo, e o `metadata.txt` da exportação também o leva.
+
+Se o texto cresceu depois do render e nem o texto nem o cartão comportam os créditos, a rede aparece como **Créditos não cabem**, e a revisão do upload e a exportação a recusam: encurte o texto ou renderize de novo para o vídeo terminar num cartão.
+
+<a id="page-recheck"></a>
+## Checando as páginas de novo
+
+**Checar as páginas de novo** pergunta a cada acervo de mídia, de graça, se ele ainda oferece cada arquivo encontrado que os renders mostram sob a licença que o Bardo registrou. Cada arquivo aparece como sem mudança, não oferecido mais, agora sob outra licença (com **Abrir a página**), ou não checado agora (sem chave, limite do acervo, sem conexão). Nunca impede a publicação: o registro de licença guarda o que a página dizia quando você aprovou o arquivo, e a decisão é sua.
+
 <a id="review"></a>
 ## A revisão do envio
 

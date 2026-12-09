@@ -57,6 +57,8 @@ Cada verificação vem marcada **Bloqueia** ou **Aviso**.
 - Num anúncio, um [cartão final](scenes.md#end-card) ainda não composto com o design, a oferta do briefing e o logo atuais impede o vídeo inteiro de renderizar. Componha em Cenas: é grátis.
 - **Aviso** deixa renderizar como está: legendas desligadas, clipes sem mídia (saem pretos), mixagem sem som, mixagem longe do loudness da rede (o render ajusta essa diferença), picos que o render precisa limitar, ou um vídeo de YouTube com mais de 15 minutos, que o YouTube só aceita de uma [conta verificada](https://www.youtube.com/verify). Quando o quadro do corte difere do da rede, um arquivo 9:16 passa cada clipe pela janela de recorte, e um arquivo 16:9 mostra cada imagem inteira, uma em pé com faixas nas laterais.
 
+Uma rede cujos créditos vão num cartão ([Créditos](uploading.md#credits)) mostra **Termina num cartão de créditos (n s)** no inspetor: o arquivo termina nele, e o cartão conta no limite de duração da rede.
+
 A situação de cada rede resume tudo: **Pronta**, **n para conferir** (avisos), **Bloqueada**, ou **Verificando** enquanto as verificações rodam.
 
 <a id="render"></a>

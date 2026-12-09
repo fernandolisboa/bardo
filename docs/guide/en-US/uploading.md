@@ -68,6 +68,23 @@ When the narrator's voice is flagged as a clone or a realistic synthetic voice, 
 
 An export's metadata file says where to set the label on each network.
 
+<a id="credits"></a>
+## Credits
+
+Whatever a render shows that is not your own (found footage, a clip adapted from it, a declared import other than My own) is credited in every post. The picked network's **Credits** shows the block and where it goes:
+
+- **At the end of the post's text**, after the footer, when it fits within the network's limit.
+- **On a credits card** the video ends on, when the text has no room for it: black pages of white text, at least 3 seconds each, counted in the network's length limit, and the text says where the credits are. Kick and TikTok always get the card; YouTube, Instagram and X get it when the block would take more than half of their text limit, or did not fit the text written when the video was rendered.
+
+A credit names the title and the author, the license and its address, *changed* (Bardo crops and scales every file), *adapted from* for a clip made from found media, and the page it came from. Then come the conditions (such as *no endorsement implied* for NASA, Pexels and Pixabay), the declared imports' notices, the dramatization notice when the video mixes facts and fiction, and the ShareAlike note when a credit asks for it. The block is in the video's language, and the export's `metadata.txt` carries it too.
+
+If the text grew after the render so that neither the text nor the card carries the credits, the network reads **Credits don't fit**, and the upload review and the export refuse it: shorten the text, or render again so the video ends on a card.
+
+<a id="page-recheck"></a>
+## Checking the pages again
+
+**Check the pages again** asks each media bank, for free, whether it still offers each found file the renders show under the license Bardo recorded. Each file reads unchanged, no longer offered, now under another license (with **Open the page**), or not checked now (no key, the bank's limit, no connection). It never blocks publishing: the license record keeps what the page said when you approved the file, and the decision is yours.
+
 <a id="review"></a>
 ## The upload review
 

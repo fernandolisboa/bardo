@@ -39,7 +39,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 9: the policy says what the media review sends to Anthropic:
 /// the re-encoded thumbnails, the media terms and the confirmed entries'
 /// names (#441).
-pub const PRIVACY_POLICY_VERSION: u32 = 9;
+/// Version 10: the policy says what the free re-check of found media's
+/// pages sends to each bank: the ids of the results the renders show
+/// (#442).
+pub const PRIVACY_POLICY_VERSION: u32 = 10;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

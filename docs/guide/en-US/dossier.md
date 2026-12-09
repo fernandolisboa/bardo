@@ -114,7 +114,7 @@ Entries a model writes arrive **Waiting** and reach no prompt until you confirm 
 
 The **Media** tab holds the pictures and footage the video may use beyond what is drawn for it, each with where it came from: the [media terms](#media-terms) the media banks are searched with, the [candidates](#media-pool) a search found, the [declared imports](#declared-imports) and the [footage imported in the editor](#own-footage). Found media comes only under the [licenses](dossier-settings.md#licences) listed in Settings › Dossier, from the banks switched on in [Settings › Media banks](media-banks.md).
 
-Until credits reach every post, found media and every declared import other than **My own** stay out of the [editor's Media tab](editor.md) and the timeline, and so does every picture, your own included: pictures reach the timeline in a later version. The editor refuses an edit that would bring one onto the cut, an undo included.
+Found footage and declared imports join the [editor's Media tab](editor.md) and the timeline, and their credits reach every post that shows them ([Credits](uploading.md#credits)). Pictures, your own included, stay out of it for now: they reach the timeline in a later version. The editor refuses an edit that would bring one onto the cut, an undo included.
 
 <a id="media-terms"></a>
 ## Media terms
@@ -157,7 +157,7 @@ ShareAlike candidates are hidden unless **Allow ShareAlike licenses** is on in [
 
 What no media bank offers, such as gameplay, a press kit or a publisher's trailer, comes in as a **declared import**: **Add a declared import** asks for the file, then for its [basis](#basis), a **credit line** (up to 200 characters, required unless the basis is My own) and a **notice** (optional, up to 300 characters, such as *Not endorsed by Studio Name*). Tick **I declare I may use this file on this basis** and **Declare**: Bardo copies the file into the video's folder, keeps your declaration and when you made it, and shows what it asks for. It does not judge it.
 
-A declared import is a JPEG, PNG or WebP picture of at most 12,000 pixels on a side, or footage Bardo can play; audio is not declared. Each one is listed with its kind, its basis and what you typed beside it, its credit and its notice, and whether it is in the editor's Media tab. **Change the basis** opens the form again, to confirm again; a basis other than My own is refused while the file is on the cut. **Remove** asks first, then removes the file and its declaration; one on the cut is taken off in the editor first.
+A declared import is a JPEG, PNG or WebP picture of at most 12,000 pixels on a side, or footage Bardo can play; audio is not declared. Each one is listed with its kind, its basis and what you typed beside it, its credit and its notice, and whether it is in the editor's Media tab. **Change the basis** opens the form again, to confirm again; footage on the cut stays there, and its credit follows the new basis. **Remove** asks first, then removes the file and its declaration; one on the cut is taken off in the editor first.
 
 <a id="basis"></a>
 ## Bases
@@ -168,12 +168,17 @@ A declared import is a JPEG, PNG or WebP picture of at most 12,000 pixels on a s
 - **My own**: you made it or hold its rights. Only your own material may later be changed by a model.
 - **Other**: any other basis; type what it is.
 
-Bardo never assumes fair use: the basis is your declaration, and the credit line and the notice go into every post that shows the file once credits reach posts.
+Bardo never assumes fair use: the basis is your declaration, and the credit line and the notice go into every post that shows the file ([Credits](uploading.md#credits)).
 
 <a id="own-footage"></a>
 ## Footage imported in the editor
 
-Footage you import in the [editor](editor.md) is your own. The Media tab lists the video's footage that has no declaration with **Declare another basis**, for any that is not your own: declared, it moves to the declared imports, and with a basis other than My own it leaves the editor's Media tab. Footage on the cut is taken off in the editor first.
+Footage you import in the [editor](editor.md) is your own. The Media tab lists the video's footage that has no declaration with **Declare another basis**, for any that is not your own: declared, it moves to the declared imports and stays in the editor's Media tab, now credited in every post that shows it.
+
+<a id="credits-on-screen"></a>
+## Credits on screen
+
+Every credit already reaches each post that shows its file, in the post's text or on the credits card ([Credits](uploading.md#credits)). **Credits on screen** lists the found footage and the declared imports other than My own, each with its credit as the corner shows it; tick **Credit on screen while it plays** to also show it in a corner of the picture for as long as the footage plays. It is off until you tick it, and the next render follows it: files rendered before keep what they show.
 
 <a id="prompts"></a>
 ## What reaches the script and the scene plan

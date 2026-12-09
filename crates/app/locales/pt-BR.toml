@@ -3730,7 +3730,7 @@ body = "Quando a voz do narrador é sintética e realista, cada rede pede que vo
 
 [tour.publish.credits]
 title = "Créditos"
-body = "O que o render mostra e não é seu recebe crédito em todo post: no fim do texto quando cabe, senão num cartão de créditos no fim do vídeo, para o qual o texto aponta. Um post sem espaço para nenhum dos dois não pode ser enviado nem exportado. Checar as páginas de novo pergunta aos bancos, de graça, se eles ainda oferecem cada arquivo sob a mesma licença."
+body = "O que o render mostra e não é seu recebe crédito em todo post: no fim do texto quando cabe, senão num cartão de créditos no fim do vídeo, para o qual o texto aponta. Um post sem espaço para nenhum dos dois não pode ser enviado nem exportado. Checar as páginas de novo pergunta aos acervos, de graça, se eles ainda oferecem cada arquivo sob a mesma licença."
 
 [tour.publish.upload]
 title = "A revisão do envio"
@@ -6840,10 +6840,10 @@ show = "Os créditos"
 
 [attribution.recheck]
 button = "Checar as páginas de novo"
-hint = "Grátis: pergunta a cada banco de mídia se ele ainda oferece o arquivo sob a licença que o Bardo registrou. Nunca impede a publicação."
+hint = "Grátis: pergunta a cada acervo de mídia se ele ainda oferece o arquivo sob a licença que o Bardo registrou. Nunca impede a publicação."
 running = "Checando as páginas…"
 same = "{title}: sem mudança."
-gone = "{title}: o banco não oferece mais."
+gone = "{title}: o acervo não oferece mais."
 relicensed = "{title}: a página agora informa outra licença. Abra-a antes de publicar."
 not_checked = "{title}: não deu para checar agora."
 open = "Abrir a página"
