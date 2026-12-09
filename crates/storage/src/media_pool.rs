@@ -99,10 +99,11 @@ fn warnings_text(warnings: &[Warning]) -> String {
         .join(",")
 }
 
-/// The review kept in a row's review columns (from `at`), if any. An entry
-/// id or a warning this build cannot read is left out: a review is
-/// advice, and a rule that depends on a warning reads an unknown one as
-/// none only for warnings the review gives.
+/// The review kept in a row's review columns (from `at`), if any, with its
+/// texts cleaned as the review keeps them (a package may carry any row).
+/// An entry id this build cannot read is left out; warnings it cannot read,
+/// or none stored, count as every warning the review gives, so a rule that
+/// permits something on a review's word holds back.
 fn review_at(row: &Row<'_>, at: usize) -> Result<Option<CandidateReview>, RepositoryError> {
     let Some(reviewed_at) = row.get::<_, Option<i64>>(at).map_err(boxed)? else {
         return Ok(None);
@@ -114,19 +115,39 @@ fn review_at(row: &Row<'_>, at: usize) -> Result<Option<CandidateReview>, Reposi
             .unwrap_or_default())
     };
     let fit: Option<i64> = row.get(at + 4).map_err(boxed)?;
-    Ok(Some(CandidateReview {
-        model: text(1)?,
-        summary: text(2)?,
-        look: text(3)?,
-        fit: u8::try_from(fit.unwrap_or(0).clamp(0, 100)).unwrap_or(0),
-        reason: text(5)?,
-        illustrates: text(6)?
-            .split(',')
-            .filter_map(|id| Uuid::parse_str(id).ok().map(DossierEntryId::from))
-            .collect(),
-        warnings: text(7)?.split(',').filter_map(Warning::from_code).collect(),
-        reviewed_at: from_unix_millis(reviewed_at),
-    }))
+    Ok(Some(
+        CandidateReview {
+            model: text(1)?,
+            summary: text(2)?,
+            look: text(3)?,
+            fit: u8::try_from(fit.unwrap_or(0).clamp(0, 100)).unwrap_or(0),
+            reason: text(5)?,
+            illustrates: text(6)?
+                .split(',')
+                .filter_map(|id| Uuid::parse_str(id).ok().map(DossierEntryId::from))
+                .collect(),
+            warnings: warnings_of(row.get::<_, Option<String>>(at + 7).map_err(boxed)?),
+            reviewed_at: from_unix_millis(reviewed_at),
+        }
+        .kept(),
+    ))
+}
+
+/// The warnings a stored review holds; every one the review gives when the
+/// column is empty of meaning (NULL) or holds a code this build cannot
+/// read.
+fn warnings_of(stored: Option<String>) -> Vec<Warning> {
+    let Some(stored) = stored else {
+        return Warning::OF_THE_REVIEW.to_vec();
+    };
+    let mut warnings = Vec::new();
+    for code in stored.split(',').filter(|code| !code.is_empty()) {
+        match Warning::from_code(code) {
+            Some(warning) if Warning::OF_THE_REVIEW.contains(&warning) => warnings.push(warning),
+            _ => return Warning::OF_THE_REVIEW.to_vec(),
+        }
+    }
+    warnings
 }
 
 fn candidate(row: &Row<'_>) -> Result<MediaCandidate, RepositoryError> {
@@ -505,6 +526,47 @@ mod tests {
         changed.state = CandidateState::Rejected;
         db.update_candidate(&changed).unwrap();
         assert!(db.candidates(project.id).unwrap()[0].review.is_some());
+    }
+
+    #[test]
+    fn a_crafted_stored_review_holds_back_and_is_cleaned() {
+        let db = Database::open_in_memory().unwrap();
+        let project = project(&db);
+        let first = candidate(project.id, 1);
+        db.add_candidates(std::slice::from_ref(&first)).unwrap();
+        let review = CandidateReview {
+            summary: "s".into(),
+            look: "l".into(),
+            fit: 50,
+            reason: "r".into(),
+            illustrates: Vec::new(),
+            warnings: Vec::new(),
+            reviewed_at: time(7_000),
+            model: "m".into(),
+        };
+        assert!(db.save_review(project.id, first.id, &review).unwrap());
+        let held = |db: &Database| {
+            db.candidates(project.id).unwrap()[0]
+                .review
+                .clone()
+                .unwrap()
+        };
+        assert!(held(&db).warnings.is_empty(), "none stored as none");
+        for (stored, look) in [
+            (Some("Logo"), "two\nlines https://example.com/a"),
+            (Some("logo;text"), "fine"),
+            (None, "fine"),
+        ] {
+            db.conn()
+                .execute(
+                    "UPDATE media_candidate SET warnings = ?1, look_line = ?2 WHERE id = ?3",
+                    rusqlite::params![stored, look, first.id.to_string()],
+                )
+                .unwrap();
+            let read = held(&db);
+            assert_eq!(read.warnings, Warning::OF_THE_REVIEW.to_vec(), "{stored:?}");
+            assert!(!read.look.contains('\n') && !read.look.contains("https"));
+        }
     }
 
     #[test]

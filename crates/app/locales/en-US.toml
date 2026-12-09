@@ -6506,7 +6506,7 @@ body = "Pictures and footage from media banks come in only under these licenses,
 
 [tour.dossier-settings.review-model]
 title = "Media review model"
-body = "Which model reads the candidates' thumbnails: the quick model, cheap, or the main model, closer and dearer. Each review shows its price first."
+body = "Which model reads the candidates' thumbnails: the quick model, which costs little, or the main model, which reads more closely and costs more. Each review shows its price first."
 
 [tour.dossier-media]
 name = "Dossier media tour"
@@ -6695,7 +6695,8 @@ show_rejected = "Show {count} rejected"
 hide_rejected = "Hide the rejected"
 warned_logo = "Shows a logo: cannot be approved"
 show_watermarked = "Show {count} hidden for a watermark"
-hide_watermarked = "Hide the watermarked"
+show_watermarked_one = "Show 1 hidden for a watermark"
+hide_watermarked = "Hide watermarked ones"
 
 [banks]
 test_found_one = "It answered: 1 result for “{term}”."
@@ -6734,6 +6735,7 @@ run = "Review {count} candidates"
 run_one = "Review 1 candidate"
 cost = "Costs at most {amount}, with every thumbnail at its largest and all the room to answer."
 left = "{count} more wait for a later run: a run reads at most 120."
+left_one = "1 more waits for a later run: a run reads at most 120."
 running_now = "Reviewing… {percent}%"
 all_done = "Every waiting candidate has been reviewed."
 fit = "Fit {fit}"
@@ -6741,7 +6743,7 @@ illustrates = "Shows: {names}"
 look = "Look: {look}"
 look_edit = "Edit look"
 look_saved = "Look line saved."
-look_floor = "Names an artist, studio or brand: kept out of drawing prompts until you edit it."
+look_floor = "Names “{name}”, which Bardo keeps out of drawing prompts: this look stays out of them until you edit it."
 look_person = "Names {person}, a real person of the dossier: kept out of drawing prompts until you edit it."
 look_placeholder = "How it looks, in English"
 
@@ -6757,7 +6759,7 @@ watermark = "Watermark"
 text = "Text on it"
 logo = "Logo or trademark"
 person = "Identifiable person"
-minor = "Minor"
+minor = "Shows a minor"
 restriction = "Bank restriction"
 
 [review_model]
@@ -6770,8 +6772,8 @@ quick = "Quick model"
 main = "Main model"
 
 [review_model.description]
-quick = "Claude Haiku 5.5: reads twelve thumbnails a call for about a cent."
-main = "The model Bardo writes everything else with: reads more closely, for several times the price."
+quick = "Claude Haiku 5.5: twelve thumbnails a call, for less than a cent."
+main = "The model Bardo writes everything else with: reads more closely, for about forty times the price."
 
 [pool.failure]
 "no-key" = "{bank} was not searched: its key is not saved."

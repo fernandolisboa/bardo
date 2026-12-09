@@ -782,31 +782,30 @@ fn media_pool(
     ];
     // Fit, summary, reason, look line and warnings, by position.
     let reviewed = |n: usize| -> Option<CandidateReview> {
-        let (fit, summary, reason, look, warnings): (u8, &str, &str, &str, Vec<Warning>) =
-            match n {
-                1 => (
-                    88,
-                    "A large dish antenna pointing up, against a pale sky.",
-                    "Shows the antenna the video is about, from the ground.",
-                    "Recent colour photograph, daylight, low angle, sharp, centred framing.",
-                    Vec::new(),
-                ),
-                2 => (
-                    61,
-                    "Technicians in white suits around a satellite in a clean room.",
-                    "The right period and work, but no antenna in sight.",
-                    "1990s colour photograph, fluorescent light, slight grain, wide shot.",
-                    vec![Warning::Text, Warning::Person],
-                ),
-                4 => (
-                    40,
-                    "A rocket lit on the pad at night, a brand painted on its side.",
-                    "A launch, not the antenna; the brand cannot go on screen.",
-                    "Digital colour photograph, night, long exposure, vertical framing.",
-                    vec![Warning::Logo],
-                ),
-                _ => return None,
-            };
+        let (fit, summary, reason, look, warnings): (u8, &str, &str, &str, Vec<Warning>) = match n {
+            1 => (
+                88,
+                "A large dish antenna pointing up, against a pale sky.",
+                "Shows the antenna the video is about, from the ground.",
+                "Recent colour photograph, daylight, low angle, sharp, centred framing.",
+                Vec::new(),
+            ),
+            2 => (
+                61,
+                "Technicians in white suits around a satellite in a clean room.",
+                "The right period and work, but no antenna in sight.",
+                "1990s colour photograph, fluorescent light, slight grain, wide shot.",
+                vec![Warning::Text, Warning::Person],
+            ),
+            4 => (
+                40,
+                "A rocket lit on the pad at night, a brand painted on its side.",
+                "A launch, not the antenna; the brand cannot go on screen.",
+                "Digital colour photograph, night, long exposure, vertical framing.",
+                vec![Warning::Logo],
+            ),
+            _ => return None,
+        };
         Some(CandidateReview {
             summary: summary.into(),
             look: look.into(),

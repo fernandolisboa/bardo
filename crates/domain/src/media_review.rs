@@ -15,8 +15,9 @@
 //! read here ([`media_review_answer`]): text folded onto one line, web
 //! addresses taken out, cut to its length; numbers out of range, unknown
 //! warnings and repeated thumbnails left out. Text on a thumbnail that
-//! addresses the model can at worst bend what the user then reads on the
-//! candidate.
+//! addresses the model can bend what the review writes of any thumbnail in
+//! its batch, a neighbour's warnings included: the review is advice, and
+//! the user approves each candidate.
 //!
 //! A look line can reach a drawing prompt (a later slice), so it is checked
 //! like any such text ([`look_problem`]): against the visual name floor
@@ -183,6 +184,19 @@ impl CandidateReview {
         (!self.look.is_empty() && look_problem(&self.look, people).is_none())
             .then_some(self.look.as_str())
     }
+
+    /// The review with its texts as the pool keeps them (control and
+    /// invisible characters out, on one line, web addresses out, cut at
+    /// [`REVIEW_TEXT_MAX`]): a stored row, which a package may carry, is
+    /// read through it.
+    pub fn kept(self) -> Self {
+        Self {
+            summary: kept_text(&self.summary),
+            look: kept_text(&self.look),
+            reason: kept_text(&self.reason),
+            ..self
+        }
+    }
 }
 
 /// Why a look line may not reach a prompt.
@@ -215,7 +229,7 @@ pub enum LookLineError {
 /// A look line as the pool keeps it: on one line, web addresses out, at
 /// most [`REVIEW_TEXT_MAX`] characters. Empty is allowed: no look line.
 pub fn checked_look_line(text: &str) -> Result<String, LookLineError> {
-    let text = take_out_web_addresses(text);
+    let text = take_out_web_addresses(&plain_chars(text));
     if text.chars().count() > REVIEW_TEXT_MAX {
         return Err(LookLineError::TooLong);
     }
@@ -225,13 +239,43 @@ pub fn checked_look_line(text: &str) -> Result<String, LookLineError> {
 /// Text the review wrote, as the pool keeps it: control characters out, on
 /// one line, web addresses out, cut at [`REVIEW_TEXT_MAX`] characters.
 fn kept_text(text: &str) -> String {
-    let plain: String = text
-        .chars()
-        .map(|c| if c.is_control() { ' ' } else { c })
-        .collect();
-    let folded = take_out_web_addresses(&plain);
+    let folded = take_out_web_addresses(&plain_chars(text));
     let cut: String = folded.chars().take(REVIEW_TEXT_MAX).collect();
     cut.trim_end().to_owned()
+}
+
+/// `text` with control characters as spaces and invisible format
+/// characters (zero-width spaces and joiners, soft hyphens, direction
+/// marks) taken out, so a name cannot hide from the checks inside a word.
+fn plain_chars(text: &str) -> String {
+    text.chars()
+        .filter(|c| !invisible(*c))
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect()
+}
+
+/// Whether `c` is a format character that shows nothing.
+fn invisible(c: char) -> bool {
+    matches!(
+        c,
+        '\u{00AD}'
+            | '\u{034F}'
+            | '\u{061C}'
+            | '\u{115F}'
+            | '\u{1160}'
+            | '\u{17B4}'
+            | '\u{17B5}'
+            | '\u{180B}'..='\u{180F}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{206F}'
+            | '\u{3164}'
+            | '\u{FE00}'..='\u{FE0F}'
+            | '\u{FEFF}'
+            | '\u{FFA0}'
+            | '\u{FFF0}'..='\u{FFFB}'
+            | '\u{E0000}'..='\u{E0FFF}'
+    )
 }
 
 /// The JSON schema the review answers in.
@@ -511,6 +555,39 @@ mod tests {
             ..review
         };
         assert_eq!(empty.usable_look(&people), None);
+    }
+
+    #[test]
+    fn an_invisible_character_cannot_hide_a_name() {
+        let people = RealPeople::new(vec!["Ada Harwick".to_owned()]);
+        for hidden in ["\u{200B}", "\u{00AD}", "\u{2060}", "\u{FEFF}"] {
+            let typed = format!("portrait of Ada Har{hidden}wick");
+            let look = checked_look_line(&typed).unwrap();
+            assert_eq!(look, "portrait of Ada Harwick");
+            assert!(look_problem(&look, &people).is_some());
+            let answer = format!(
+                r#"{{"reviews":[{{"thumbnail":1,"summary":"s","look":"{typed}\u0007","fit":5,"reason":"r","entries":[],"warnings":[]}}]}}"#
+            );
+            let reviews = media_review_answer(&answer, 1, &[], "m", at()).unwrap();
+            let review = reviews[0].clone().unwrap();
+            assert_eq!(review.usable_look(&people), None);
+        }
+        // A stored row is read through `kept`.
+        let crafted = CandidateReview {
+            summary: "line one\nline two https://example.com/x".into(),
+            look: "Ada Har\u{200B}wick\nsecond line".into(),
+            fit: 1,
+            reason: "x".repeat(500),
+            illustrates: Vec::new(),
+            warnings: Vec::new(),
+            reviewed_at: at(),
+            model: "m".into(),
+        }
+        .kept();
+        assert!(!crafted.summary.contains('\n') && !crafted.summary.contains("https"));
+        assert!(crafted.look.starts_with("Ada Harwick"));
+        assert_eq!(crafted.reason.chars().count(), REVIEW_TEXT_MAX);
+        assert_eq!(crafted.usable_look(&people), None);
     }
 
     #[test]

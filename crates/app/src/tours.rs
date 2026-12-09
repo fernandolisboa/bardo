@@ -1909,7 +1909,8 @@ pub const DOSSIER_RESEARCH: Tour = {
 };
 
 /// Settings › Dossier: the default research depth, the channels with a
-/// depth of their own, and what a research sends.
+/// depth of their own, what a research sends, the licences of found media
+/// (#439) and the media review model (#441).
 pub const DOSSIER_SETTINGS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Dossier);
     const PAGE: &str = "dossier-settings";
@@ -1943,8 +1944,9 @@ pub const DOSSIER_SETTINGS: Tour = {
     }
 };
 
-/// Dossier, part 3: the Media tab's declared imports and the footage
-/// imported in the editor (#439).
+/// Dossier, part 3: the Media tab's media terms, bank search and media
+/// review (#440, #441), the candidates, the declared imports and the
+/// footage imported in the editor (#439).
 pub const DOSSIER_MEDIA: Tour = {
     const AT: Stage = Stage::Dossier;
     const PAGE: &str = "dossier";

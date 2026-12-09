@@ -147,7 +147,8 @@ pub fn message_request(
         // task about them.
         let mut blocks: Vec<Value> = Vec::new();
         for image in &request.images {
-            if let Some(label) = &image.label {
+            // An empty text block is refused by the API: no label then.
+            if let Some(label) = image.label.as_ref().filter(|label| !label.is_empty()) {
                 blocks.push(json!({ "type": "text", "text": label }));
             }
             blocks.push(json!({

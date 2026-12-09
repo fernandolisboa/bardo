@@ -310,6 +310,49 @@ fn a_rejected_candidate_is_not_paid_for_and_a_second_review_waits_for_the_first(
 }
 
 #[test]
+fn a_cancelled_run_still_in_its_call_holds_a_new_one_and_a_run_sends_what_it_priced() {
+    let (h, bank) = with_bank(BankCode::Commons);
+    let app = h.start();
+    let (video, _) = with_pool(&app, &bank, 2, "cc-by-4.0");
+    h.text.hold();
+    h.text.answers.lock().unwrap().push(answer(&[20, 30], &[]));
+    let job = app.review_candidates(video.id, BudgetConsent::Ask).unwrap();
+    crate::testing::arriving::wait_until("the review is out", || !review_requests(&h).is_empty());
+    // An entry confirmed and a term added after the run was priced.
+    app.add_dossier_media_term(video.id, "rover", "a rover on the dunes")
+        .unwrap();
+    app.add_dossier_entry(
+        video.id,
+        &EntryDraft {
+            mark: Mark::Fact,
+            kind: EntryKind::Event,
+            name: "Apollo 12".into(),
+            when: "1969".into(),
+            text: "The second crewed landing.".into(),
+            address: String::new(),
+        },
+    )
+    .unwrap();
+    app.cancel_job(job).unwrap();
+    assert!(
+        matches!(
+            app.review_candidates(video.id, BudgetConsent::Ask),
+            Err(MediaReviewError::Reviewing)
+        ),
+        "a cancelled run still in its paid call holds a new one"
+    );
+    h.text.let_go();
+    crate::testing::arriving::wait_until("the cancelled run lets go", || {
+        !matches!(
+            app.review_candidates(video.id, BudgetConsent::Ask),
+            Err(MediaReviewError::Reviewing)
+        )
+    });
+    let first = &review_requests(&h)[0];
+    assert!(!first.prompt.contains("rover") && !first.prompt.contains("Apollo 12"));
+}
+
+#[test]
 fn the_look_line_is_edited_within_its_length_and_marked_when_it_names_someone() {
     let (h, bank) = with_bank(BankCode::Commons);
     let app = h.start();

@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     BankCode, BankFailure, CandidateId, CandidateState, FoundKind, LookProblem, MAX_MEDIA_TERMS,
-    MediaTerm, PoolError, VideoProjectId, is_https, on_a_network,
+    MediaTerm, PoolError, VideoProjectId, Warning, is_https, on_a_network,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Download, GuidePlace, MediaPool, MediaReviewError,
@@ -195,7 +195,16 @@ impl MediaPoolPanel {
                 self.said = Some(Said::Error(error.message()));
             }
         }
-        self.review_plan = bardo.media_review_plan(video).ok().flatten();
+        let plan = bardo.media_review_plan(video).ok().flatten();
+        // A question past a budget holds only for the run it priced.
+        let reviewing = self
+            .pool
+            .as_ref()
+            .is_some_and(|pool| pool.reviewing.is_some());
+        if reviewing || plan != self.review_plan {
+            self.review_ask = None;
+        }
+        self.review_plan = plan;
         self.revision = bardo.jobs_revision();
         self.fetch_thumbnails(cx);
         cx.notify();
@@ -834,7 +843,11 @@ impl MediaPoolPanel {
                     .and_then(|plan| estimate_note(bardo, &plan.estimate, Text::ReviewCost, cx)),
             )
             .children(plan.filter(|plan| plan.left > 0).map(|plan| {
-                small(bardo.text_with(Text::ReviewLeft, &[("count", &plan.left.to_string())]))
+                small(if plan.left == 1 {
+                    bardo.text(Text::ReviewLeftOne).into_owned()
+                } else {
+                    bardo.text_with(Text::ReviewLeft, &[("count", &plan.left.to_string())])
+                })
             }))
             .when(
                 plan.is_none() && reviewing.is_none() && any_reviewed,
@@ -900,7 +913,9 @@ impl MediaPoolPanel {
                 })
                 .children(item.look_problem.as_ref().map(|problem| {
                     let text = match problem {
-                        LookProblem::FloorName(_) => bardo.text(Text::ReviewLookFloor).into_owned(),
+                        LookProblem::FloorName(name) => {
+                            bardo.text_with(Text::ReviewLookFloor, &[("name", name)])
+                        }
                         LookProblem::RealPerson(person) => {
                             bardo.text_with(Text::ReviewLookPerson, &[("person", person)])
                         }
@@ -913,6 +928,8 @@ impl MediaPoolPanel {
                             .xsmall()
                             .ghost()
                             .label(tr(bardo, Text::ReviewLookEdit))
+                            // One look line is edited at a time.
+                            .disabled(self.editing_look.is_some())
                             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                                 this.edit_look(id, window, cx)
                             })),
@@ -1000,9 +1017,11 @@ impl MediaPoolPanel {
                 _ => None,
             },
         };
+        // The bank's restrictions have a line of their own.
         let warnings: Vec<AnyElement> = candidate
             .warnings()
             .into_iter()
+            .filter(|warning| *warning != Warning::Restriction)
             .map(|warning| {
                 kit::status(Tone::Warning, tr(bardo, Text::WarningName(warning)), cx)
                     .into_any_element()
@@ -1293,6 +1312,8 @@ impl MediaPoolPanel {
                             .ghost()
                             .label(if self.show_watermarked {
                                 bardo.text(Text::PoolHideWatermarked).into_owned()
+                            } else if watermarked_count == 1 {
+                                bardo.text(Text::PoolShowWatermarkedOne).into_owned()
                             } else {
                                 bardo.text_with(
                                     Text::PoolShowWatermarked,
@@ -1301,6 +1322,7 @@ impl MediaPoolPanel {
                             })
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.show_watermarked = !this.show_watermarked;
+                                this.editing_look = None;
                                 cx.notify();
                             })),
                     ),
@@ -1329,6 +1351,7 @@ impl MediaPoolPanel {
                             })
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.show_rejected = !this.show_rejected;
+                                this.editing_look = None;
                                 cx.notify();
                             })),
                     ),

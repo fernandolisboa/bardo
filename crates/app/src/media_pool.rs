@@ -146,7 +146,7 @@ pub struct MediaPool {
     pub searching: Option<Progress>,
     /// The banks switched on.
     pub banks_on: Vec<BankCode>,
-    /// Shown candidates without a kept thumbnail.
+    /// Shown and hidden watermarked candidates without a kept thumbnail.
     pub missing_thumbnails: usize,
 }
 
@@ -897,6 +897,7 @@ impl Bardo {
             };
             ids.iter()
                 .filter_map(|id| dossier.entries().iter().find(|entry| entry.id == *id))
+                .filter(|entry| entry.state == bardo_domain::EntryState::Confirmed)
                 .filter_map(|entry| entry.name.clone())
                 .collect()
         };
@@ -923,6 +924,7 @@ impl Bardo {
             if item.candidate.state == CandidateState::Rejected {
                 pool.rejected.push(item);
             } else if item.candidate.hidden_for_watermark() {
+                pool.missing_thumbnails += usize::from(item.thumbnail.is_none());
                 pool.watermarked.push(item);
             } else {
                 pool.missing_thumbnails += usize::from(item.thumbnail.is_none());
@@ -1059,7 +1061,8 @@ impl Bardo {
     }
 
     /// What fetches the thumbnails `video`'s shown candidates are missing,
-    /// to run off the UI thread; `None` when none is.
+    /// the hidden watermarked ones included, to run off the UI thread;
+    /// `None` when none is.
     pub fn thumbnail_fetch(
         &self,
         video: VideoProjectId,
@@ -1068,6 +1071,7 @@ impl Bardo {
         let wanted: Vec<_> = pool
             .shown
             .iter()
+            .chain(&pool.watermarked)
             .filter(|item| item.thumbnail.is_none())
             .map(|item| {
                 (

@@ -67,6 +67,9 @@ pub(crate) enum Work {
     /// The video's dossier: researched in passes (#436), and later its
     /// story bible (#437).
     Dossier(String),
+    /// The media review of the video's candidates (#441): one run at a
+    /// time, so no thumbnail is paid for twice.
+    MediaReview(String),
 }
 
 /// The fields the payloads of these jobs name what they work on with.
@@ -124,6 +127,7 @@ impl Work {
                 | JobKind::HelpQuestion
                 | JobKind::DossierResearch
                 | JobKind::DossierCheck
+                | JobKind::MediaReview
         ) {
             return None;
         }
@@ -165,6 +169,7 @@ impl Work {
             JobKind::StyleLearning => Self::Style(on.style?),
             JobKind::HelpQuestion => Self::Help,
             JobKind::DossierResearch => Self::Dossier(on.project?),
+            JobKind::MediaReview => Self::MediaReview(on.project?),
             _ => return None,
         })
     }

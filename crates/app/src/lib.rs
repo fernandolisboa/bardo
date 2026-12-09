@@ -1568,7 +1568,6 @@ impl Bardo {
                     media_review: crate::media_review::MediaReviewHandler {
                         owner: profile.id,
                         themes: Arc::clone(&themes),
-                        dossiers: Arc::clone(&dossiers),
                         pool: Arc::clone(&media_pool),
                         thumbnails: Arc::clone(&pool_thumbnails),
                         banks: providers.banks.clone(),

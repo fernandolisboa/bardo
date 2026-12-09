@@ -15,19 +15,25 @@
 //! is left for a later run.
 //!
 //! The call has no tools and answers only in its schema, so text on a
-//! thumbnail that addresses the model can at worst bend what the user then
-//! reads on the candidate.
+//! thumbnail that addresses the model can at worst bend what the review
+//! writes of the thumbnails in its batch, a neighbour's warnings included:
+//! advice the user reads before approving each candidate.
+//!
+//! The terms and names a run sends are kept in its payload when it is
+//! started, so no batch sends more than its estimate priced; and one run
+//! of a video is at work at a time (`Work::MediaReview`), a cancelled one
+//! still in its paid call included, so no thumbnail is paid for twice.
 
 use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    ApiKey, CandidateId, CostPurpose, Dossier, DossierEntryId, DossierRepository, EntryState,
-    ImageFormat, Job, JobFailure, JobFailureKind, JobId, JobKind, MediaBank, MediaCandidate,
-    MediaPoolRepository, Metered, PoolThumbnails, ProfileId, Progress, Provider, REVIEW_BATCH,
-    REVIEW_NAMES_MAX, REVIEW_RUN_MAX, REVIEW_TEXT_MAX, RepositoryError, ReviewModel, SecretStore,
-    TextEffort, TextFormat, TextGenerator, TextImage, TextRequest, ThemeRepository, UiLanguage,
-    VideoProjectId, media_review_answer, media_review_schema,
+    ApiKey, CandidateId, CostPurpose, Dossier, DossierEntryId, EntryState, ImageFormat, Job,
+    JobFailure, JobFailureKind, JobId, JobKind, MediaBank, MediaCandidate, MediaPoolRepository,
+    Metered, PoolThumbnails, ProfileId, Progress, Provider, REVIEW_BATCH, REVIEW_NAMES_MAX,
+    REVIEW_RUN_MAX, REVIEW_TEXT_MAX, RepositoryError, ReviewModel, SecretStore, TextEffort,
+    TextFormat, TextGenerator, TextImage, TextRequest, ThemeRepository, UiLanguage, VideoProjectId,
+    media_review_answer, media_review_schema,
 };
 use serde::{Deserialize, Serialize};
 
@@ -219,16 +225,37 @@ fn answer_tokens(thumbnails: usize) -> u64 {
 }
 
 /// A review run's payload: the candidates it reads, in batches of
-/// [`REVIEW_BATCH`], and the model and language it was started with.
+/// [`REVIEW_BATCH`], the model and language it was started with, and the
+/// terms and names its estimate was made with, so no batch sends more
+/// than the user was shown.
 #[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct ReviewPayload {
     pub(crate) project: String,
     candidates: Vec<String>,
     model: String,
     language: String,
+    /// Each media term with what it should show.
+    terms: Vec<(String, String)>,
+    /// Each confirmed entry's id with its name.
+    names: Vec<(String, String)>,
 }
 
 impl ReviewPayload {
+    /// The brief the run was estimated with.
+    fn brief(&self) -> ReviewBrief {
+        ReviewBrief {
+            terms: self.terms.clone(),
+            names: self
+                .names
+                .iter()
+                .filter_map(|(entry, name)| {
+                    let entry: DossierEntryId = uuid::Uuid::parse_str(entry).ok()?.into();
+                    Some((entry, name.clone()))
+                })
+                .collect(),
+        }
+    }
+
     fn model(&self) -> ReviewModel {
         ReviewModel::from_code_or_default(&self.model)
     }
@@ -254,7 +281,6 @@ fn held(job: &Job) -> ReviewCheckpoint {
 pub(crate) struct MediaReviewHandler {
     pub(crate) owner: ProfileId,
     pub(crate) themes: Arc<dyn ThemeRepository>,
-    pub(crate) dossiers: Arc<dyn DossierRepository>,
     pub(crate) pool: Arc<dyn MediaPoolRepository>,
     pub(crate) thumbnails: Arc<dyn PoolThumbnails>,
     pub(crate) banks: Vec<Arc<dyn MediaBank>>,
@@ -263,10 +289,10 @@ pub(crate) struct MediaReviewHandler {
     pub(crate) costs: CostBook,
 }
 
-/// Whether the review is still to read `candidate`: not reviewed, and not
-/// rejected since the run started.
+/// Whether the review is still to read `candidate`: not reviewed, and
+/// still waiting (not approved or rejected since the run started).
 fn still_to_read(candidate: &MediaCandidate) -> bool {
-    candidate.review.is_none() && candidate.state != bardo_domain::CandidateState::Rejected
+    candidate.review.is_none() && candidate.state == bardo_domain::CandidateState::Waiting
 }
 
 impl MediaReviewHandler {
@@ -332,11 +358,8 @@ impl MediaReviewHandler {
         if read.is_empty() {
             return Ok(());
         }
-        // The terms and names as the dossier holds them now.
-        let Some(dossier) = self.dossiers.dossier(project).map_err(unexpected)? else {
-            return Ok(());
-        };
-        let brief = ReviewBrief::of(&dossier);
+        // The terms and names as they were when the run was estimated.
+        let brief = payload.brief();
         let model = payload.model();
         let language = payload.language();
         let request = brief.request(model, language, pictures);
@@ -408,9 +431,8 @@ impl JobHandler for MediaReviewHandler {
                 return Ok(());
             }
             self.review_batch(project, &payload, batch, cx)?;
-            if cx.should_stop() {
-                return Ok(());
-            }
+            // Kept before stopping: a batch whose reviews are saved is
+            // never sent again.
             state.batches += 1;
             cx.save_checkpoint(to_json(&state), Progress::of(state.batches as u64, total))
                 .map_err(unexpected)?;
@@ -552,11 +574,9 @@ impl Bardo {
             .dossiers
             .dossier(video)?
             .ok_or(MediaReviewError::NothingToReview)?;
-        if self
-            .review_jobs(video)
-            .iter()
-            .any(|job| job.state().is_active())
-        {
+        // A cancelled run may still be in its paid call: a new one waits
+        // for it, so no thumbnail is paid for twice.
+        if self.work_busy(&crate::jobs::Work::MediaReview(video.to_string())) {
             return Err(MediaReviewError::Reviewing);
         }
         let (waiting, _) = self.to_review(video)?;
@@ -566,7 +586,8 @@ impl Bardo {
         if self.work_key_state(Provider::Claude) == KeyState::NotSet {
             return Err(MediaReviewError::MissingKey);
         }
-        let calls = self.review_calls(&ReviewBrief::of(&dossier), waiting.len());
+        let brief = ReviewBrief::of(&dossier);
+        let calls = self.review_calls(&brief, waiting.len());
         if let Err(estimate) = self.check_video_budget(video, &calls, consent)? {
             return Err(MediaReviewError::OverBudget(estimate));
         }
@@ -578,6 +599,12 @@ impl Bardo {
                 .collect(),
             model: self.profile.media_review_model.code().to_owned(),
             language: self.profile.ui_language.tag().to_owned(),
+            terms: brief.terms.clone(),
+            names: brief
+                .names
+                .iter()
+                .map(|(entry, name)| (entry.to_string(), name.clone()))
+                .collect(),
         };
         let job = Job::new(self.profile.id, JobKind::MediaReview, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -596,9 +623,8 @@ impl Bardo {
         }
         let payload: ReviewPayload = serde_json::from_str(job.payload()).ok()?;
         let video: VideoProjectId = uuid::Uuid::parse_str(&payload.project).ok()?.into();
-        let dossier = self.dossiers.dossier(video).ok()??;
         let pool = self.media_pool.candidates(video).ok()?;
-        let brief = ReviewBrief::of(&dossier);
+        let brief = payload.brief();
         let calls: Vec<PlannedCall> = payload
             .candidates
             .chunks(REVIEW_BATCH)

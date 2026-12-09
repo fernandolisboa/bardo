@@ -6630,7 +6630,7 @@ no_banks = "Nenhum acervo de mídia está ligado. Ligue um em Configurações �
 searching = "Já há uma busca nos acervos em andamento para este vídeo."
 downloading = "O arquivo dele já está sendo baixado."
 not_saved = "Não foi possível salvar a mudança. Tente de novo."
-warned_of_logo = "A revisão de mídia viu um logotipo ou marca registrada nele: a licença do Pixabay não permite isso num vídeo que gera dinheiro."
+warned_of_logo = "A revisão de mídia viu um logotipo ou marca registrada nele: a licença do Pixabay não permite isso num vídeo monetizado."
 
 [banks.error]
 takes_no_key = "Este acervo não usa chave."
@@ -6695,7 +6695,8 @@ show_rejected = "Mostrar {count} rejeitados"
 hide_rejected = "Ocultar os rejeitados"
 warned_logo = "Mostra um logotipo: não pode ser aprovado"
 show_watermarked = "Mostrar {count} ocultos por marca d'água"
-hide_watermarked = "Ocultar os com marca d'água"
+show_watermarked_one = "Mostrar 1 oculto por marca d'água"
+hide_watermarked = "Ocultar os que têm marca d'água"
 
 [banks]
 test_found_one = "Respondeu: 1 resultado para “{term}”."
@@ -6734,6 +6735,7 @@ run = "Revisar {count} candidatos"
 run_one = "Revisar 1 candidato"
 cost = "Custa no máximo {amount}, com cada miniatura no maior tamanho e todo o espaço para responder."
 left = "Mais {count} aguardam uma próxima revisão: cada uma lê no máximo 120."
+left_one = "Mais 1 aguarda uma próxima revisão: cada uma lê no máximo 120."
 running_now = "Revisando… {percent}%"
 all_done = "Todos os candidatos que aguardam já foram revisados."
 fit = "Adequação {fit}"
@@ -6741,7 +6743,7 @@ illustrates = "Mostra: {names}"
 look = "Aparência: {look}"
 look_edit = "Editar aparência"
 look_saved = "Aparência salva."
-look_floor = "Cita um artista, estúdio ou marca: fica fora dos prompts de desenho até você editar."
+look_floor = "Cita “{name}”, que o Bardo mantém fora dos prompts de desenho: esta aparência fica fora deles até você editar."
 look_person = "Cita {person}, uma pessoa real do dossiê: fica fora dos prompts de desenho até você editar."
 look_placeholder = "Como ele é, em inglês"
 
@@ -6757,7 +6759,7 @@ watermark = "Marca d'água"
 text = "Texto na imagem"
 logo = "Logotipo ou marca"
 person = "Pessoa identificável"
-minor = "Menor de idade"
+minor = "Mostra menor de idade"
 restriction = "Restrição do acervo"
 
 [review_model]
@@ -6770,8 +6772,8 @@ quick = "Modelo rápido"
 main = "Modelo principal"
 
 [review_model.description]
-quick = "Claude Haiku 5.5: lê doze miniaturas por chamada por cerca de um centavo de dólar."
-main = "O modelo com que o Bardo escreve todo o resto: lê com mais atenção, por várias vezes o preço."
+quick = "Claude Haiku 5.5: doze miniaturas por chamada, por menos de um centavo de dólar."
+main = "O modelo com que o Bardo escreve todo o resto: lê com mais atenção, por cerca de quarenta vezes o preço."
 
 [pool.failure]
 "no-key" = "A busca não foi feita em {bank}: a chave dele não está salva."

@@ -48,7 +48,7 @@ Desligado a menos que você ligue. Ligado, imagens e filmagens CC BY-SA também 
 
 Qual modelo lê as miniaturas dos candidatos quando você seleciona [Revisar os candidatos](dossier.md#media-review) na aba Mídia de um dossiê:
 
-- **Modelo rápido** (o padrão): Claude Haiku 5.5, cerca de um centavo de dólar por chamada de doze miniaturas.
-- **Modelo principal**: o modelo com que o Bardo escreve todo o resto. Lê com mais atenção, por várias vezes o preço.
+- **Modelo rápido** (o padrão): Claude Haiku 5.5, menos de um centavo de dólar por chamada de doze miniaturas.
+- **Modelo principal**: o modelo com que o Bardo escreve todo o resto. Lê com mais atenção, por cerca de quarenta vezes o preço.
 
 Cada revisão mostra o preço antes de começar, e a escolha vale a partir da próxima revisão. Ela vai junto no [arquivo de configurações](backup.md#settings-file).
