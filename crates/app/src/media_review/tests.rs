@@ -276,6 +276,46 @@ fn a_pixabay_picture_is_approved_once_reviewed_and_never_with_a_logo() {
 }
 
 #[test]
+fn a_card_that_cannot_be_approved_says_why_where_approve_would_stand() {
+    use crate::{Download, Standing, Text};
+    let (h, bank) = with_bank(BankCode::Pixabay);
+    let app = h.start();
+    let (video, _) = with_pool(&app, &bank, 2, "pixabay");
+    let pool = app.media_pool(video.id).unwrap();
+    for item in &pool.shown {
+        assert_eq!(item.standing(), Standing::Blocked(Text::PoolWaitsReview));
+        assert!(
+            item.rejectable(),
+            "a blocked candidate can still be set aside"
+        );
+    }
+    let ids: Vec<_> = pool.shown.iter().map(|item| item.candidate.id).collect();
+    h.text
+        .answers
+        .lock()
+        .unwrap()
+        .push(answer(&[80, 70], &[&["logo"], &["text"]]));
+    done(
+        &app,
+        app.review_candidates(video.id, BudgetConsent::Ask).unwrap(),
+    );
+    let pool = app.media_pool(video.id).unwrap();
+    let of = |id| pool.item(id).unwrap().standing();
+    assert_eq!(of(ids[0]), Standing::Blocked(Text::PoolWarnedLogoState));
+    assert_eq!(of(ids[1]), Standing::Approve);
+    // Approved with no download yet: the file's state stands there.
+    let mut held = app.pool_candidate(video.id, ids[1]).unwrap();
+    held.approve(false).unwrap();
+    app.media_pool.update_candidate(&held).unwrap();
+    let pool = app.media_pool(video.id).unwrap();
+    assert_eq!(
+        pool.item(ids[1]).unwrap().standing(),
+        Standing::File(Download::Wanted)
+    );
+    assert!(pool.item(ids[1]).unwrap().retryable());
+}
+
+#[test]
 fn a_rejected_candidate_is_not_paid_for_and_a_second_review_waits_for_the_first() {
     let (h, bank) = with_bank(BankCode::Commons);
     let app = h.start();

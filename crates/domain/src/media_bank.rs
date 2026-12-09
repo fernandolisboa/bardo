@@ -1063,6 +1063,11 @@ impl LeftOutCount {
         self.hosts += other.hosts;
         self.known += other.known;
     }
+
+    /// Everything the search left out, whatever the reason.
+    pub fn total(&self) -> usize {
+        self.licence + self.networks + self.hosts + self.known
+    }
 }
 
 /// What a search keeps, and what it left out.

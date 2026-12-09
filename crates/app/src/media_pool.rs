@@ -124,6 +124,45 @@ pub struct PoolItem {
     pub not_approvable: Option<PoolError>,
 }
 
+/// What stands on a candidate's card where *Approve* would (#460).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Standing {
+    /// *Approve* is offered: it waits, or it was rejected and may come back.
+    Approve,
+    /// It cannot be approved now, and this line says why.
+    Blocked(Text),
+    /// Approved: where its file is.
+    File(Download),
+}
+
+impl PoolItem {
+    /// What the card shows where *Approve* would stand: the button, the
+    /// reason it cannot be approved, or where its file is.
+    pub fn standing(&self) -> Standing {
+        if self.download != Download::None {
+            return Standing::File(self.download);
+        }
+        match self.not_approvable {
+            None => Standing::Approve,
+            Some(PoolError::NeedsReview) => Standing::Blocked(Text::PoolWaitsReview),
+            Some(PoolError::WarnedOfLogo) => Standing::Blocked(Text::PoolWarnedLogoState),
+            Some(why) => Standing::Blocked(MediaPoolError::Pool(why).message()),
+        }
+    }
+
+    /// Whether *Reject* is offered: not twice, and not once its file is in
+    /// the project.
+    pub fn rejectable(&self) -> bool {
+        self.candidate.state != CandidateState::Rejected && self.download != Download::Done
+    }
+
+    /// Whether *Download again* is offered: approved, with no download
+    /// running and no file yet.
+    pub fn retryable(&self) -> bool {
+        matches!(self.download, Download::Failed | Download::Wanted)
+    }
+}
+
 /// A video's media pool as the Media tab shows it.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MediaPool {

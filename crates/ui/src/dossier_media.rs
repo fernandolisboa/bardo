@@ -1,10 +1,13 @@
-//! The Media tab of a video's dossier (#439): the declared imports, each
-//! with the basis the user declared, its credit line and its notice, and
-//! the footage imported in the editor, with *Declare another basis*. Rules
-//! and storage live in `bardo_app`; this file maps them to the screen.
-//! The media terms and the pool the banks' results wait in (#440) sit at
-//! the top, in [`MediaPoolPanel`].
+//! The Media tab of a video's dossier (#439, laid out in #460): the
+//! candidates first, in [`MediaPoolPanel`], with the bar they are found
+//! and reviewed from (#440, #441); under them three sections, closed
+//! until opened and each with its count: the declared imports, each with
+//! the basis the user declared, its credit line and its notice; the
+//! footage imported in the editor, with *Declare another basis*; and the
+//! credits on screen (#442). Rules and storage live in `bardo_app`; this
+//! file maps them to the screen.
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
@@ -16,13 +19,14 @@ use bardo_app::{
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::popover::Popover;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, PathPromptOptions, SharedString, Task, Window, div,
+    AnyElement, App, ClickEvent, Div, Entity, PathPromptOptions, SharedString, Task, Window, div,
 };
 
 use crate::guide;
@@ -38,6 +42,33 @@ enum Target {
     /// An imported picture or footage: a declared import, or footage
     /// imported in the editor.
     Existing(MediaAssetId),
+}
+
+/// A section under the candidates, closed until the user opens it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Section {
+    Declared,
+    OwnFootage,
+    Credits,
+}
+
+impl Section {
+    fn title(self) -> Text {
+        match self {
+            Section::Declared => Text::DeclaredTitle,
+            Section::OwnFootage => Text::OwnFootageTitle,
+            Section::Credits => Text::CreditsOnScreenTitle,
+        }
+    }
+
+    /// The controls a tour step or a pointer lights inside it.
+    fn holds(self, control: Control) -> bool {
+        match self {
+            Section::Declared => control == Control::DossierDeclared,
+            Section::OwnFootage => control == Control::DossierOwnFootage,
+            Section::Credits => control == Control::DossierCreditsOnScreen,
+        }
+    }
 }
 
 /// What the tab says after the last action.
@@ -59,6 +90,8 @@ pub struct DossierMediaPanel {
     credit: Entity<InputState>,
     notice: Entity<InputState>,
     said: Option<Said>,
+    /// The sections the user opened.
+    open: BTreeSet<Section>,
     /// The declared import *Remove* asks about.
     asking_remove: Option<MediaAssetId>,
     /// A file being copied and read.
@@ -88,6 +121,7 @@ impl DossierMediaPanel {
             credit: cx.new(|cx| InputState::new(window, cx).placeholder(credit_hint)),
             notice: cx.new(|cx| InputState::new(window, cx).placeholder(notice_hint)),
             said: None,
+            open: BTreeSet::new(),
             asking_remove: None,
             importing: None,
             pool,
@@ -105,6 +139,7 @@ impl DossierMediaPanel {
         if self.video != video {
             self.video = video;
             self.said = None;
+            self.open.clear();
             self.asking_remove = None;
             self.importing = None;
             self.close_form(window, cx);
@@ -126,6 +161,83 @@ impl DossierMediaPanel {
                 }
             });
         cx.notify();
+    }
+
+    /// Whether `asset` is footage imported in the editor, with no
+    /// declaration.
+    fn lists_own(&self, asset: MediaAssetId) -> bool {
+        self.media
+            .as_ref()
+            .is_some_and(|media| media.own_footage.iter().any(|own| own.asset.id == asset))
+    }
+
+    /// The section a form for `target` shows in.
+    fn section_of(&self, target: &Target) -> Section {
+        match target {
+            Target::Existing(asset) if self.lists_own(*asset) => Section::OwnFootage,
+            _ => Section::Declared,
+        }
+    }
+
+    /// Whether `section` shows its rows: the user opened it, its form is
+    /// open, or a tour step or a pointer lights a control inside it.
+    fn is_open(&self, section: Section, cx: &App) -> bool {
+        let lit = self.bardo.read(cx).lit_anchor();
+        // A form or a file being copied keeps its section open: closed, it
+        // would hide what holds the other actions back.
+        let working = match &self.form {
+            Some((target, _)) => self.section_of(target) == section,
+            None => self.importing.is_some() && section == Section::Declared,
+        };
+        working
+            || self.open.contains(&section)
+            || matches!(lit, Some(TourAnchor::Control(control)) if section.holds(control))
+    }
+
+    /// A section's card: a head that opens and closes it, with its count,
+    /// its ⓘ and what can be done without opening it; its rows while open.
+    fn section(
+        &self,
+        section: Section,
+        count: usize,
+        info: Popover,
+        action: Option<AnyElement>,
+        body: impl FnOnce(Div) -> Div,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let bardo = self.bardo.read(cx);
+        let open = self.is_open(section, cx);
+        let head = h_flex()
+            .flex_wrap()
+            .gap_1()
+            .items_center()
+            .child(
+                Button::new(("media-section", section as usize))
+                    .ghost()
+                    .icon(if open {
+                        IconName::ChevronDown
+                    } else {
+                        IconName::ChevronRight
+                    })
+                    .label(tr(bardo, section.title()))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        if !this.open.remove(&section) {
+                            this.open.insert(section);
+                        }
+                        cx.notify();
+                    })),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(count.to_string()),
+            )
+            .child(info)
+            .child(div().flex_1())
+            .children(action);
+        let card = kit::card(cx).px_4().py_2().gap_3().child(head);
+        if open { body(card).pb_2() } else { card }
     }
 
     fn close_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -157,6 +269,8 @@ impl DossierMediaPanel {
             self.notice
                 .update(cx, |input, cx| input.set_value(draft.notice, window, cx));
         }
+        // The form shows inside its section.
+        self.open.insert(self.section_of(&target));
         self.form = Some((target, name));
         self.said = None;
         self.asking_remove = None;
@@ -165,6 +279,7 @@ impl DossierMediaPanel {
 
     /// Asks for one file, then opens the form for it.
     fn choose_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open.insert(Section::Declared);
         let chosen = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,
@@ -661,94 +776,91 @@ impl Render for DossierMediaPanel {
                 .child(tr(bardo, text))
         };
         let busy = self.form.is_some() || self.importing.is_some();
-        let declare = kit::card(cx)
-            .p_4()
-            .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::DeclaredTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "declared-imports-info",
-                        tr(bardo, Text::DeclaredHint),
-                        guide::refs::DOSSIER_DECLARED,
-                    )),
-            )
-            .child(muted(Text::DeclaredHint))
-            .child(kit::notice(
-                Tone::Info,
-                tr(bardo, Text::DeclaredHeldNote),
-                cx,
-            ))
-            .child(kit::anchor(
-                TourAnchor::Control(Control::DossierDeclare),
-                h_flex().child(
-                    Button::new("declared-add")
-                        .small()
-                        .primary()
-                        .label(tr(bardo, Text::DeclaredAdd))
-                        .disabled(busy)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.choose_file(window, cx)
-                        })),
+        let add = kit::anchor(
+            TourAnchor::Control(Control::DossierDeclare),
+            Button::new("declared-add")
+                .small()
+                .outline()
+                .icon(IconName::Plus)
+                .label(tr(bardo, Text::DeclaredAdd))
+                .disabled(busy)
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.choose_file(window, cx)),
                 ),
-            ))
-            .children(form_for_new)
-            .child(kit::anchor(
-                TourAnchor::Control(Control::DossierDeclared),
-                v_flex()
-                    .when(media.declared.is_empty(), |list| {
-                        list.child(muted(Text::DeclaredNone))
-                    })
-                    .children(declared),
-            ));
-        let own_card = kit::card(cx)
-            .p_4()
-            .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::OwnFootageTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "own-footage-info",
-                        tr(bardo, Text::OwnFootageHint),
-                        guide::refs::DOSSIER_OWN_FOOTAGE,
-                    )),
-            )
-            .child(muted(Text::OwnFootageHint))
-            .when(media.own_footage.is_empty(), |card| {
-                card.child(muted(Text::OwnFootageNone))
-            })
-            .children(own);
-        let credits_card = kit::card(cx)
-            .p_4()
-            .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::CreditsOnScreenTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "credits-on-screen-info",
-                        tr(bardo, Text::CreditsOnScreenHint),
-                        guide::refs::DOSSIER_CREDITS_ON_SCREEN,
-                    )),
-            )
-            .child(muted(Text::CreditsOnScreenHint))
-            .when(media.credits.is_empty(), |card| {
-                card.child(muted(Text::CreditsOnScreenNone))
-            })
-            .children(credits);
+        )
+        .into_any_element();
+        let declared_info = guide::info(
+            bardo,
+            "declared-imports-info",
+            tr(bardo, Text::DeclaredHint),
+            guide::refs::DOSSIER_DECLARED,
+        );
+        let own_info = guide::info(
+            bardo,
+            "own-footage-info",
+            tr(bardo, Text::OwnFootageHint),
+            guide::refs::DOSSIER_OWN_FOOTAGE,
+        );
+        let credits_info = guide::info(
+            bardo,
+            "credits-on-screen-info",
+            tr(bardo, Text::CreditsOnScreenHint),
+            guide::refs::DOSSIER_CREDITS_ON_SCREEN,
+        );
+        let held_note = kit::notice(Tone::Info, tr(bardo, Text::DeclaredHeldNote), cx);
+        let (declared_none, own_none, credits_none) = (
+            muted(Text::DeclaredNone),
+            muted(Text::OwnFootageNone),
+            muted(Text::CreditsOnScreenNone),
+        );
+        let (declared_count, own_count, credits_count) = (
+            media.declared.len(),
+            media.own_footage.len(),
+            media.credits.len(),
+        );
+        let declare = self.section(
+            Section::Declared,
+            declared_count,
+            declared_info,
+            Some(add),
+            |card| {
+                card.child(held_note)
+                    .children(form_for_new)
+                    .when(declared_count == 0, |card| card.child(declared_none))
+                    .children(declared)
+            },
+            cx,
+        );
+        let own_card = self.section(
+            Section::OwnFootage,
+            own_count,
+            own_info,
+            None,
+            |card| {
+                card.when(own_count == 0, |card| card.child(own_none))
+                    .children(own)
+            },
+            cx,
+        );
+        let credits_card = self.section(
+            Section::Credits,
+            credits_count,
+            credits_info,
+            None,
+            |card| {
+                card.when(credits_count == 0, |card| card.child(credits_none))
+                    .children(credits)
+            },
+            cx,
+        );
         v_flex()
             .gap_4()
             .children(said)
             .child(self.pool.clone())
-            .child(declare)
+            .child(kit::anchor(
+                TourAnchor::Control(Control::DossierDeclared),
+                declare,
+            ))
             .child(kit::anchor(
                 TourAnchor::Control(Control::DossierOwnFootage),
                 own_card,

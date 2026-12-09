@@ -1952,19 +1952,21 @@ pub const DOSSIER_SETTINGS: Tour = {
     }
 };
 
-/// Dossier, part 3: the Media tab's media terms, bank search and media
-/// review (#440, #441), the candidates, the declared imports and the
-/// footage imported in the editor (#439).
+/// Dossier, part 3: the Media tab's bar (media terms, bank search and
+/// media review, #440, #441), the candidates' cards, and the sections
+/// under them: the declared imports, the footage imported in the editor
+/// (#439) and the credits on screen (#442). Laid out in #460.
 pub const DOSSIER_MEDIA: Tour = {
     const AT: Stage = Stage::Dossier;
     const PAGE: &str = "dossier";
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierMedia,
-        version: 4,
+        version: 5,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
-            // The media terms sit right above the search they feed.
+            // The media terms sit right above the search they feed, in the
+            // same bar.
             at_stage(AT, "search", control(Control::DossierBankSearch))
                 .missing(PAGE_PART)
                 .learn(PAGE, "media-pool"),

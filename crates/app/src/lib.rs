@@ -223,7 +223,7 @@ pub use loose::{LooseError, LooseVideoDraft};
 pub use media_import::{MediaImport, MediaImportError};
 pub use media_pool::{
     BankSetting, BankSettingError, BankTest, CandidatePreview, Download, MediaPool, MediaPoolError,
-    PoolItem, TEST_TERM, ThumbnailFetch,
+    PoolItem, Standing, TEST_TERM, ThumbnailFetch,
 };
 pub use media_review::{LOOK_LINE_MAX, MediaReviewError, MediaReviewPlan};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
