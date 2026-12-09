@@ -74,7 +74,7 @@ As respostas ficam salvas neste computador e aparecem em **Suas perguntas**, no 
 A escolha fica em [Configurações › Aparência](bardo:go/settings/appearance), em **Pergunte ao Bardo** ([mostrar](bardo:show/settings/appearance#appearance-help-model)):
 
 - **Modelo rápido** (o padrão): responde em poucos segundos e custa o mínimo.
-- **Modelo principal**: o modelo com que o resto do Bardo escreve. Mais lento e muitas vezes mais caro; use quando o modelo rápido errar uma pergunta.
+- **Modelo principal**: o modelo com que o resto do Bardo escreve. Mais lento, e custa várias vezes mais; use quando o modelo rápido errar uma pergunta.
 
 <a id="sent"></a>
 ## O que uma pergunta envia

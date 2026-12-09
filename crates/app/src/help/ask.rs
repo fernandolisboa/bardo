@@ -42,6 +42,17 @@ pub enum HelpAskError {
     Repository(#[from] RepositoryError),
 }
 
+/// Why saved questions were not removed.
+#[derive(Debug, thiserror::Error)]
+pub enum HelpRemoveError {
+    /// A question of what would be removed is being answered: its answer
+    /// would be saved into what was just removed.
+    #[error("a question is being answered")]
+    Answering,
+    #[error(transparent)]
+    Repository(#[from] RepositoryError),
+}
+
 /// A question sent: its job, and the conversation it is saved in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HelpAsked {
@@ -213,12 +224,27 @@ impl Bardo {
         Some(self.help_calls(estimate, model, kept_replies(job)))
     }
 
-    /// The latest help job, while it runs and once it ended.
+    /// The help job the Guide shows: the one at work (the latest, or an
+    /// older one queued again from Jobs), else the latest that ended.
     pub fn help_job(&self) -> Option<Job> {
-        self.jobs()
-            .into_iter()
-            .rev()
-            .find(|job| job.kind() == JobKind::HelpQuestion)
+        let mut jobs = self.jobs();
+        jobs.retain(|job| job.kind() == JobKind::HelpQuestion);
+        let at_work = jobs.iter().rposition(|job| self.at_work(job));
+        match at_work {
+            Some(at) => Some(jobs.swap_remove(at)),
+            None => jobs.pop(),
+        }
+    }
+
+    /// The conversation a help job's answer is saved in; `None` once the
+    /// job forgot what it sent.
+    pub(crate) fn help_job_conversation(job: &Job) -> Option<HelpConversationId> {
+        let payload: HelpPayload = serde_json::from_str(job.payload()).ok()?;
+        payload
+            .conversation
+            .parse::<uuid::Uuid>()
+            .ok()
+            .map(HelpConversationId::from)
     }
 
     /// The question `job` answered, once saved.
@@ -280,16 +306,35 @@ impl Bardo {
         Ok(found.map(HelpTurn::of))
     }
 
-    /// Removes a conversation and its questions.
+    /// *Delete*: removes a conversation, its questions and what the jobs
+    /// that answered them sent and kept. Not while one of its questions
+    /// is being answered.
     pub fn delete_help_conversation(
         &self,
         conversation: HelpConversationId,
-    ) -> Result<(), RepositoryError> {
-        self.help.delete_help_conversation(conversation)
+    ) -> Result<(), HelpRemoveError> {
+        let answering = self.jobs().iter().any(|job| {
+            job.kind() == JobKind::HelpQuestion
+                && self.at_work(job)
+                && Self::help_job_conversation(job) == Some(conversation)
+        });
+        if answering {
+            return Err(HelpRemoveError::Answering);
+        }
+        self.help.delete_help_conversation(conversation)?;
+        self.jobs.reread();
+        Ok(())
     }
 
-    /// *Clear my questions*: removes every saved question.
-    pub fn clear_help_questions(&self) -> Result<(), RepositoryError> {
-        self.help.clear_help_questions(self.profile.id)
+    /// *Clear my questions*: removes every saved question, and what the
+    /// jobs that answered them, failed or were stopped sent and kept. Not
+    /// while a question is being answered.
+    pub fn clear_help_questions(&self) -> Result<(), HelpRemoveError> {
+        if self.work_busy(&Work::Help) {
+            return Err(HelpRemoveError::Answering);
+        }
+        self.help.clear_help_questions(self.profile.id)?;
+        self.jobs.reread();
+        Ok(())
     }
 }

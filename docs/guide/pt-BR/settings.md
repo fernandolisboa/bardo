@@ -82,6 +82,6 @@ Cada tela, etapa e aba das Configurações tem o próprio tour, que nunca começ
 Qual modelo do Claude responde às perguntas que você faz no Guia ([Pergunte ao Bardo](ask-bardo.md)):
 
 - **Modelo rápido** (o padrão): responde em poucos segundos e custa o mínimo. Ele lê o guia e aponta, o que basta para a maioria das perguntas.
-- **Modelo principal**: o modelo com que o resto do Bardo escreve. Mais lento e muitas vezes mais caro; use quando o modelo rápido errar uma pergunta.
+- **Modelo principal**: o modelo com que o resto do Bardo escreve. Mais lento, e custa várias vezes mais; use quando o modelo rápido errar uma pergunta.
 
 A linha Pergunte ao Bardo, no Guia, diz o modelo e mostra o máximo que uma pergunta pode custar antes de você perguntar. A escolha fica salva no seu perfil e viaja num [arquivo de configurações](backup.md#settings-file) com as suas outras preferências.

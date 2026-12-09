@@ -1158,11 +1158,6 @@ fn jobs(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Result<()
     Ok(())
 }
 
-/// Two learned styles written by hand: the space channel's project's own
-/// and a global one, so the project's Styles and the global library's
-/// Styles tab each list something of their own. The project's own is the
-/// space channel's default style, every section on, so its videos follow
-/// it (#383).
 /// Two conversations with Ask Bardo, saved as a help job saves them: the
 /// newest has steps that point at controls, the older one is in Portuguese
 /// and has a follow-up.
@@ -1256,8 +1251,6 @@ fn questions(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Resu
                 },
                 {
                     "text": "Fill in the brief and save. The product's sheet is made from it.",
-                    "place": "",
-                    "anchor": "",
                 },
             ],
             "sources": ["products#library", "your-projects#no-project", "global-library#tabs"],
@@ -1268,6 +1261,11 @@ fn questions(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Resu
     Ok(())
 }
 
+/// Two learned styles written by hand: the space channel's project's own
+/// and a global one, so the project's Styles and the global library's
+/// Styles tab each list something of their own. The project's own is the
+/// space channel's default style, every section on, so its videos follow
+/// it (#383).
 fn styles(
     db: &Database,
     profile: ProfileId,

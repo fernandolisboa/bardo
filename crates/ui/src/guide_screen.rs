@@ -18,12 +18,13 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    HelpConversationId, HelpQuestionId, JobId, TourId, UiLanguage, VideoProjectId,
+    HelpConversationId, HelpModel, HelpQuestionId, JobId, TourId, UiLanguage, VideoProjectId,
 };
 use bardo_app::{
     AnswerStep, AskRow, AskState, Bardo, BudgetConsent, CatalogPlace, Destination, FieldHighlight,
     FieldPick, FieldRow, GuideLink, GuidePage, GuidePlace, HelpAskError, HelpField, HelpListEntry,
-    HelpPage, JobActionError, PointerTarget, SettingsTab, SpendEstimate, Step, Text,
+    HelpPage, HelpPending, HelpPendingState, HelpRemoveError, JobActionError, PointerTarget,
+    RowKey, SettingsTab, SpendEstimate, Step, Text,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState, MoveDown, MoveUp};
@@ -99,6 +100,9 @@ struct Listed {
 struct OverBudget {
     what: Paid,
     estimate: SpendEstimate,
+    /// The help model the estimate was made for: with another one chosen
+    /// since, the question is asked again.
+    model: HelpModel,
 }
 
 /// What the budget question was asked about.
@@ -149,9 +153,6 @@ pub struct GuideScreen {
     /// The row under the field the keyboard is on; at rest it is never
     /// *Ask Bardo*.
     highlight: FieldHighlight,
-    /// A highlight to take once the field holds this text (*Ask again*
-    /// puts the question in the field, on the *Ask Bardo* row).
-    highlight_for: Option<(String, FieldHighlight)>,
     /// The conversation shown in the content, over the open page.
     showing: Option<HelpConversationId>,
     /// The follow-up field under an answer, and what it holds.
@@ -171,8 +172,9 @@ pub struct GuideScreen {
     /// Moves when what the rows, the list or the answer read may have
     /// changed, so each is read again.
     stamp: u64,
-    /// The jobs as last seen.
+    /// The jobs as last seen, and what they said of the question asked.
     revision: u64,
+    asking: (AskState, Option<HelpPending>),
     /// The video open when the Guide was opened.
     video: Option<VideoProjectId>,
     /// *Your questions*, for the stamp they were read at.
@@ -216,10 +218,17 @@ impl GuideScreen {
                         this.query = input.read(cx).value().to_string();
                         // Whatever is typed puts the keyboard back to rest,
                         // off the *Ask Bardo* row.
-                        this.highlight = match this.highlight_for.take() {
-                            Some((text, highlight)) if text == this.query => highlight,
-                            _ => FieldHighlight::Resting,
-                        };
+                        this.highlight = FieldHighlight::Resting;
+                        // The budget was asked about another text.
+                        this.drop_budget_question(|what| {
+                            matches!(
+                                what,
+                                Paid::Ask {
+                                    conversation: None,
+                                    ..
+                                }
+                            )
+                        });
                         this.list_scroll.scroll_to_item(0);
                         cx.notify();
                     }
@@ -238,6 +247,15 @@ impl GuideScreen {
                 |this, input, event: &InputEvent, window, cx| match event {
                     InputEvent::Change => {
                         this.follow_text = input.read(cx).value().to_string();
+                        this.drop_budget_question(|what| {
+                            matches!(
+                                what,
+                                Paid::Ask {
+                                    conversation: Some(_),
+                                    ..
+                                }
+                            )
+                        });
                         cx.notify();
                     }
                     // A follow-up is paid: Ctrl+Enter or its button.
@@ -270,7 +288,6 @@ impl GuideScreen {
             search,
             query: String::new(),
             highlight: FieldHighlight::Resting,
-            highlight_for: None,
             showing: None,
             follow_up,
             follow_text: String::new(),
@@ -282,6 +299,7 @@ impl GuideScreen {
             problem: None,
             stamp: 0,
             revision,
+            asking: (AskState::Ready, None),
             video: None,
             questions: RefCell::default(),
             answer: RefCell::default(),
@@ -299,11 +317,19 @@ impl GuideScreen {
         }
     }
 
-    /// A question being answered shows its answer when its job ends.
+    /// A question being answered shows its answer when its job ends. The
+    /// jobs change all the time (a render's progress): what was read is
+    /// read again only when the question the Guide shows moved on.
     fn poll(&mut self, cx: &mut Context<Self>) {
-        let revision = self.bardo.read(cx).jobs_revision();
-        if revision != self.revision {
-            self.revision = revision;
+        let bardo = self.bardo.read(cx);
+        let revision = bardo.jobs_revision();
+        if revision == self.revision {
+            return;
+        }
+        self.revision = revision;
+        let asking = (bardo.help_ask_state(), bardo.help_pending());
+        if asking != self.asking {
+            self.asking = asking;
             self.stamp = self.stamp.wrapping_add(1);
             cx.notify();
         }
@@ -324,6 +350,16 @@ impl GuideScreen {
         // A page takes the content from an answer.
         self.showing = None;
         self.confirm = None;
+        self.problem = None;
+        self.drop_budget_question(|what| {
+            !matches!(
+                what,
+                Paid::Ask {
+                    conversation: None,
+                    ..
+                }
+            )
+        });
         self.reveal = Some(Reveal {
             end: false,
             section: section.map(str::to_owned),
@@ -353,9 +389,27 @@ impl GuideScreen {
     ) {
         self.asked_from = place;
         self.video = video;
+        // The keyboard comes back at rest, never on the *Ask Bardo* row.
+        self.highlight = FieldHighlight::Resting;
         // The app may have changed while the Guide was away.
         self.stamp = self.stamp.wrapping_add(1);
         cx.notify();
+    }
+
+    /// The project changed under the Guide: the video that was open
+    /// belongs to the other one.
+    pub fn forget_video(&mut self, cx: &mut Context<Self>) {
+        self.video = None;
+        self.stamp = self.stamp.wrapping_add(1);
+        cx.notify();
+    }
+
+    /// Drops the budget question when `gone` says what it asked about is
+    /// no longer what the screen shows.
+    fn drop_budget_question(&mut self, gone: impl Fn(&Paid) -> bool) {
+        if self.over_budget.as_ref().is_some_and(|over| gone(&over.what)) {
+            self.over_budget = None;
+        }
     }
 
     /// Shows a saved conversation in the content, at its top.
@@ -365,18 +419,41 @@ impl GuideScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.show_answer_at(conversation, None, window, cx);
+    }
+
+    /// Shows a saved conversation in the content, at `question`'s answer
+    /// or at its top.
+    pub fn show_answer_at(
+        &mut self,
+        conversation: HelpConversationId,
+        question: Option<HelpQuestionId>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.showing != Some(conversation) {
             self.follow_up
                 .update(cx, |field, cx| field.set_value("", window, cx));
             self.follow_text.clear();
             self.copied = None;
+            self.sections.borrow_mut().clear();
+            // Whatever the budget was asked about belongs to another page.
+            self.drop_budget_question(|what| {
+                !matches!(
+                    what,
+                    Paid::Ask {
+                        conversation: None,
+                        ..
+                    }
+                )
+            });
         }
         self.showing = Some(conversation);
         self.confirm = None;
         self.problem = None;
         self.reveal = Some(Reveal {
             end: false,
-            section: None,
+            section: question.map(answer::turn_key),
             frames: REVEAL_FRAMES,
             steady: 0,
             left_at: None,
@@ -394,6 +471,7 @@ impl GuideScreen {
     ) {
         let page = self.bardo.read(cx).guide().page_at(place).id.clone();
         self.open(&page, None, cx);
+        self.highlight = FieldHighlight::Resting;
         self.focus_search(window, cx);
     }
 
@@ -586,11 +664,16 @@ impl GuideScreen {
         }
     }
 
-    /// A click on row `at` under the field.
-    fn click_row(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+    /// A click on the row `key` under the field: the row as it is now,
+    /// if the rows changed since it was drawn. A click never leaves the
+    /// keyboard on the *Ask Bardo* row, where Enter alone would ask.
+    fn click_row(&mut self, key: RowKey, window: &mut Window, cx: &mut Context<Self>) {
         let field = self.field(cx);
-        if let Some(key) = field.keys().get(at) {
-            self.highlight = FieldHighlight::On(*key);
+        let Some(at) = field.keys().iter().position(|row| *row == key) else {
+            return;
+        };
+        if key != RowKey::Ask {
+            self.highlight = FieldHighlight::On(key);
         }
         match field.pick(at) {
             Some(pick) => self.act(pick, window, cx),
@@ -633,10 +716,13 @@ impl GuideScreen {
         });
         self.over_budget = None;
         self.problem = None;
+        self.confirm = None;
         match asked {
             Ok(asked) => match conversation {
+                // The field keeps the question: what the guide has on it
+                // stays listed beside the answer, and if the answer fails.
                 None => {
-                    self.clear_search(window, cx);
+                    self.highlight = FieldHighlight::Resting;
                     self.show_answer(asked.conversation, window, cx);
                 }
                 Some(_) => {
@@ -660,6 +746,7 @@ impl GuideScreen {
                         conversation,
                     },
                     estimate,
+                    model: self.bardo.read(cx).help_model(),
                 });
             }
             Err(HelpAskError::Repository(error)) => {
@@ -687,13 +774,22 @@ impl GuideScreen {
 
     /// The budget question's *Generate anyway*.
     fn confirm_paid(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        match self.over_budget.take().map(|over| over.what) {
-            Some(Paid::Ask {
+        let Some(over) = self.over_budget.take() else {
+            return;
+        };
+        // The yes was to the estimate shown: with another model chosen
+        // since, the budget is asked about again.
+        let consent = if over.model == self.bardo.read(cx).help_model() {
+            BudgetConsent::Confirmed
+        } else {
+            BudgetConsent::Ask
+        };
+        match over.what {
+            Paid::Ask {
                 typed,
                 conversation,
-            }) => self.ask(typed, conversation, BudgetConsent::Confirmed, window, cx),
-            Some(Paid::Retry(job)) => self.try_again(job, BudgetConsent::Confirmed, cx),
-            None => {}
+            } => self.ask(typed, conversation, consent, window, cx),
+            Paid::Retry(job) => self.try_again(job, consent, cx),
         }
     }
 
@@ -705,7 +801,14 @@ impl GuideScreen {
             cx.notify();
             stopped
         });
-        self.problem = stopped.err().map(|error| error.message());
+        // A question answered in the meantime has nothing left to stop.
+        let waits = self.bardo.read(cx).help_pending().is_some_and(|pending| {
+            pending.job == job && pending.state == HelpPendingState::Waiting
+        });
+        self.problem = stopped
+            .err()
+            .filter(|_| waits)
+            .map(|error| error.message());
         self.stamp = self.stamp.wrapping_add(1);
         cx.notify();
     }
@@ -724,6 +827,7 @@ impl GuideScreen {
                 self.over_budget = Some(OverBudget {
                     what: Paid::Retry(job),
                     estimate: *estimate,
+                    model: self.bardo.read(cx).help_model(),
                 });
                 None
             }
@@ -733,8 +837,9 @@ impl GuideScreen {
         cx.notify();
     }
 
-    /// *Delete* and *Clear my questions*, once confirmed.
-    fn remove(&mut self, what: Confirm, cx: &mut Context<Self>) {
+    /// *Delete* and *Clear my questions*, once confirmed. The page goes,
+    /// and the keyboard to the field.
+    fn remove(&mut self, what: Confirm, window: &mut Window, cx: &mut Context<Self>) {
         let removed = self.bardo.update(cx, |bardo, cx| {
             let removed = match what {
                 Confirm::Delete(conversation) => bardo.delete_help_conversation(conversation),
@@ -749,8 +854,13 @@ impl GuideScreen {
                 self.problem = None;
                 self.showing = None;
                 self.copied = None;
+                self.over_budget = None;
+                self.focus_search(window, cx);
             }
-            Err(error) => {
+            Err(HelpRemoveError::Answering) => {
+                self.problem = Some(Text::HelpNotRemovedAnswering);
+            }
+            Err(HelpRemoveError::Repository(error)) => {
                 tracing::warn!(%error, "could not remove saved help questions");
                 self.problem = Some(Text::HelpNotRemoved);
             }
@@ -773,19 +883,18 @@ impl GuideScreen {
         cx.notify();
     }
 
-    /// *Ask again*, and *New question*: puts `question` in the field with
-    /// the keyboard on the *Ask Bardo* row, which shows its price. Asking
-    /// is still the user's next step.
+    /// *Ask again*: puts `question` back in the field, with the keyboard
+    /// in it and at rest. The rows show the *Ask Bardo* row with its
+    /// price; asking is still the user's next step, with Ctrl+Enter or a
+    /// click, and Enter alone opens the saved answer.
     fn ask_again(&mut self, question: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let on = FieldHighlight::On(bardo_app::RowKey::Ask);
-        if self.query == question {
-            self.highlight = on;
-        } else {
-            self.highlight_for = Some((question.to_owned(), on));
-            let question = question.to_owned();
-            self.search
-                .update(cx, |search, cx| search.set_value(question, window, cx));
-        }
+        // Setting the field's value tells nobody: the text is kept here.
+        self.search
+            .update(cx, |search, cx| search.set_value(question, window, cx));
+        self.query = question.to_owned();
+        self.highlight = FieldHighlight::Resting;
+        self.over_budget = None;
+        self.list_scroll.scroll_to_item(0);
         self.focus_search(window, cx);
         cx.notify();
     }
@@ -795,7 +904,15 @@ impl GuideScreen {
             .update(cx, |search, cx| search.set_value("", window, cx));
         self.query.clear();
         self.highlight = FieldHighlight::Resting;
-        self.highlight_for = None;
+        self.drop_budget_question(|what| {
+            matches!(
+                what,
+                Paid::Ask {
+                    conversation: None,
+                    ..
+                }
+            )
+        });
         cx.notify();
     }
 
@@ -908,17 +1025,32 @@ impl GuideScreen {
                 let (title, text, status, selected) =
                     match &entry {
                         Entry::Question(question) => (
-                            SharedString::from(question.question.clone()),
+                            SharedString::from(answer::one_line(&question.question)),
                             (question.questions > 1).then(|| {
                                 SharedString::from(bardo.text_with(
                                     Text::HelpQuestionCount,
                                     &[("count", &question.questions.to_string())],
                                 ))
                             }),
-                            question.waiting.then(|| {
-                                kit::status(kit::Tone::Info, tr(bardo, Text::HelpWaitingMark), cx)
+                            if question.waiting {
+                                Some(
+                                    kit::status(
+                                        kit::Tone::Info,
+                                        tr(bardo, Text::HelpWaitingMark),
+                                        cx,
+                                    )
+                                    .into_any_element(),
+                                )
+                            } else {
+                                question.failed.then(|| {
+                                    kit::status(
+                                        kit::Tone::Danger,
+                                        tr(bardo, Text::HelpFailedMark),
+                                        cx,
+                                    )
                                     .into_any_element()
-                            }),
+                                })
+                            },
                             self.showing == Some(question.conversation),
                         ),
                         Entry::AllQuestions(count) => (
@@ -962,16 +1094,18 @@ impl GuideScreen {
         let field = self.field(cx);
         let on = field.row(self.highlight);
         let mut hits = 0;
+        let keys = field.keys();
         for (ix, row) in field.rows.iter().enumerate() {
+            let key = keys[ix];
             let mut tile = Tile::new(
                 ("guide-row", ix),
                 Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.click_row(ix, window, cx);
+                    this.click_row(key, window, cx);
                 })),
             );
             match row {
                 FieldRow::Saved(saved) => {
-                    tile.title = Some(SharedString::from(saved.question.clone()));
+                    tile.title = Some(SharedString::from(answer::one_line(&saved.question)));
                     tile.text = Some(tr(bardo, Text::HelpSavedRow));
                 }
                 FieldRow::Ask(ask) => {

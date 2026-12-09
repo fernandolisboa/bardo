@@ -426,6 +426,9 @@ impl Shell {
             .update(cx, |personas, cx| personas.reload(window, cx));
         self.templates
             .update(cx, |templates, cx| templates.reload(window, cx));
+        // The video the Guide was opened over belongs to the other project.
+        self.guide_screen
+            .update(cx, |guide, cx| guide.forget_video(cx));
         // Their Bring into the project goes to the open project.
         self.global_personas
             .update(cx, |personas, cx| personas.reload(window, cx));
@@ -1077,9 +1080,11 @@ impl Shell {
     /// conversation the step belongs to.
     fn back_to_answer(&mut self, from: AnswerStep, window: &mut Window, cx: &mut Context<Self>) {
         self.close_update_notes(cx);
-        self.remember_guide_origin(cx);
+        // The answer keeps the place it was asked from: the place the
+        // pointer went to is the answer's, not where the user was.
         self.guide_screen.update(cx, |screen, cx| {
-            screen.show_answer(from.conversation, window, cx);
+            screen.show_answer_at(from.conversation, Some(from.question), window, cx);
+            screen.focus_search(window, cx);
         });
         if self.editor.is_some() {
             self.cover_editor(cx);
@@ -1512,17 +1517,18 @@ impl Shell {
                 self.guide_screen
                     .update(cx, |guide, cx| guide.leave_answer(cx));
             }
-            // The newest saved question's answer.
+            // A saved question's answer: the newest, which the seed asks
+            // in English, or the one after it, asked in Portuguese.
             bardo_app::ShowcasePlace::Answer => {
                 self.close_editor(window, cx);
                 self.show(Destination::Guide, window, cx);
-                let newest = self
-                    .bardo
-                    .read(cx)
-                    .help_list()
-                    .ok()
-                    .and_then(|questions| questions.first().map(|q| q.conversation));
-                if let Some(conversation) = newest {
+                let bardo = self.bardo.read(cx);
+                let skip = usize::from(bardo.ui_language() == bardo_app::bardo_domain::UiLanguage::PtBr);
+                let shown = bardo.help_list().ok().and_then(|questions| {
+                    let pick = questions.get(skip).or(questions.first());
+                    pick.map(|q| q.conversation)
+                });
+                if let Some(conversation) = shown {
                     self.guide_screen
                         .update(cx, |guide, cx| guide.show_answer(conversation, window, cx));
                 }

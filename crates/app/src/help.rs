@@ -30,7 +30,7 @@ mod situation;
 pub use answer::{
     AnswerKind, HelpAnswer, HelpAnswerError, HelpPointer, HelpReply, HelpStep, check_answer,
 };
-pub use ask::{HelpAskError, HelpAsked, HelpTurn};
+pub use ask::{HelpAskError, HelpAsked, HelpRemoveError, HelpTurn};
 pub use estimate::{
     HelpEstimate, QUICK_MODEL_RATE_RISES_AT, output_limit, request_tokens, tokens_of,
 };

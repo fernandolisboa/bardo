@@ -12,7 +12,11 @@
 
 use std::ops::Range;
 
-use bardo_app::bardo_domain::{HelpConversationId, JobId};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use bardo_app::bardo_domain::{HelpConversationId, HelpQuestionId, JobId};
 use bardo_app::{
     AnswerKind, AnswerStep, AskRow, AskState, Bardo, BudgetConsent, FollowUp, GuidePlace, HelpPage,
     HelpPageTurn, HelpPending, HelpPendingState, HelpSource, MAX_CONVERSATION, SettingsTab, Text,
@@ -23,8 +27,8 @@ use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, ClipboardItem, ElementId, FontWeight, HighlightStyle, SharedString,
-    StyledText, div, px,
+    AnyElement, Bounds, ClickEvent, ClipboardItem, ElementId, FontWeight, HighlightStyle, Pixels,
+    SharedString, StyledText, canvas, div,
 };
 
 use super::{Confirm, GuideScreen, GuideScreenEvent};
@@ -32,8 +36,19 @@ use crate::appearance::look;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
-/// The longest title a conversation gives the screen, in characters.
+/// The longest title a conversation gives the screen or a row, in
+/// characters.
 const TITLE_MOST: usize = 90;
+
+/// A question as a title: on one line, cut to [`TITLE_MOST`].
+pub(super) fn one_line(question: &str) -> String {
+    let line = question.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line.chars().count() <= TITLE_MOST {
+        return line;
+    }
+    let cut: String = line.chars().take(TITLE_MOST - 1).collect();
+    format!("{}…", cut.trim_end())
+}
 
 /// The conversation's name: its first question, cut to a line.
 pub(super) fn title(page: &HelpPage) -> String {
@@ -46,12 +61,30 @@ pub(super) fn title(page: &HelpPage) -> String {
             .as_ref()
             .map(|pending| pending.question.as_str()))
         .unwrap_or_default();
-    let line = question.split_whitespace().collect::<Vec<_>>().join(" ");
-    if line.chars().count() <= TITLE_MOST {
-        return line;
-    }
-    let cut: String = line.chars().take(TITLE_MOST - 1).collect();
-    format!("{}…", cut.trim_end())
+    one_line(question)
+}
+
+/// Where a question's answer was drawn, for *Back to the answer*.
+pub(super) fn turn_key(question: HelpQuestionId) -> String {
+    format!("turn-{question}")
+}
+
+/// Records where a part of the page was drawn, under `key`.
+fn probe(
+    places: &Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
+    key: String,
+) -> impl IntoElement + use<> {
+    let places = Rc::clone(places);
+    canvas(
+        move |bounds, _, _| {
+            places.borrow_mut().insert(key.clone(), bounds);
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
 }
 
 /// The *Ask Bardo* row's line: the model, the most the question can cost
@@ -133,8 +166,12 @@ impl GuideScreen {
             .is_some_and(|pending| pending.state == HelpPendingState::Waiting);
         // A follow-up follows an answer: a first question that failed has
         // *Try again*, and the field over the contents for another one.
-        let next = (!waiting && !page.turns.is_empty()).then(|| self.next(page, cx));
-        let manage = (!page.turns.is_empty()).then(|| self.manage(page.conversation, waiting, cx));
+        // The field stays while its question is answered, so the keyboard
+        // stays in it.
+        let next = (!page.turns.is_empty()).then(|| self.next(page, cx));
+        // Nothing to remove while a first question is on its way.
+        let manage = (!page.turns.is_empty() || !waiting)
+            .then(|| self.manage(page.conversation, waiting, cx));
         v_flex()
             .gap_5()
             .text_sm()
@@ -182,13 +219,29 @@ impl GuideScreen {
                     .child(SharedString::from(turn.question.clone())),
             );
         let mut blocks: Vec<AnyElement> = vec![question.into_any_element()];
+        let ask_again = |cx: &Context<Self>| {
+            let question = turn.question.clone();
+            h_flex().child(
+                Button::new(button_id("again", ix, 0))
+                    .small()
+                    .outline()
+                    .label(tr(bardo, Text::HelpAskAgain))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        this.ask_again(&question, window, cx);
+                    })),
+            )
+        };
+        let place = probe(&self.sections, turn_key(turn.id));
         let Some(answer) = &turn.answer else {
             blocks.push(
                 kit::notice(Tone::Warning, tr(bardo, Text::HelpUnreadable), cx).into_any_element(),
             );
+            blocks.push(ask_again(cx).into_any_element());
             return kit::card(cx)
+                .relative()
                 .p_4()
                 .gap_3()
+                .child(place)
                 .children(blocks)
                 .into_any_element();
         };
@@ -228,7 +281,7 @@ impl GuideScreen {
                     .child(
                         div()
                             .flex_none()
-                            .w(px(20.))
+                            .w_5()
                             .text_color(t.text2)
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(SharedString::from(format!("{}.", step + 1))),
@@ -267,22 +320,11 @@ impl GuideScreen {
             blocks.push(self.sources(ix, heading, &shown.sources, cx));
         }
         if turn.older_version {
-            let question = turn.question.clone();
             blocks.push(
                 v_flex()
                     .gap_2()
                     .child(kit::notice(Tone::Info, tr(bardo, Text::HelpOlder), cx))
-                    .child(
-                        h_flex().child(
-                            Button::new(button_id("again", ix, 0))
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::HelpAskAgain))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.ask_again(&question, window, cx);
-                                })),
-                        ),
-                    )
+                    .child(ask_again(cx))
                     .into_any_element(),
             );
         }
@@ -334,8 +376,10 @@ impl GuideScreen {
                 .into_any_element(),
         );
         kit::card(cx)
+            .relative()
             .p_4()
             .gap_3()
+            .child(place)
             .children(blocks)
             .into_any_element()
     }
@@ -545,13 +589,15 @@ impl GuideScreen {
         v_flex()
             .gap_2()
             .child(
+                // In a narrow window the button goes under the field.
                 h_flex()
+                    .flex_wrap()
                     .gap_2()
                     .items_center()
                     .child(
                         div()
                             .flex_1()
-                            .min_w_0()
+                            .min_w_48()
                             .child(Input::new(&self.follow_up).small()),
                     )
                     .child(
@@ -576,7 +622,9 @@ impl GuideScreen {
     }
 
     /// *Delete* and *Clear my questions*, each asking once before it
-    /// removes anything.
+    /// removes anything. The two buttons stay while the question shows
+    /// under them, so the keyboard keeps its place and Tab goes on to the
+    /// answers.
     fn manage(
         &self,
         conversation: HelpConversationId,
@@ -584,42 +632,11 @@ impl GuideScreen {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        if let Some(confirm) = self.confirm {
-            let (question, yes) = match confirm {
-                Confirm::Delete(_) => (Text::HelpDeleteConfirm, Text::HelpDeleteYes),
-                Confirm::Clear => (Text::HelpClearConfirm, Text::HelpClearYes),
-            };
-            return v_flex()
-                .gap_2()
-                .child(kit::notice(Tone::Warning, tr(bardo, question), cx))
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .child(
-                            Button::new("guide-answer-confirm")
-                                .small()
-                                .danger()
-                                .label(tr(bardo, yes))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.remove(confirm, cx);
-                                })),
-                        )
-                        .child(
-                            Button::new("guide-answer-cancel")
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::HelpCancel))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                    this.confirm = None;
-                                    cx.notify();
-                                })),
-                        ),
-                )
-                .into_any_element();
-        }
-        // While a question of it is answered, its answer would be saved
-        // into what was just removed.
-        h_flex()
+        // While a question is answered, its answer would be saved into
+        // what was just removed: this conversation's for *Delete*, any
+        // for *Clear my questions*.
+        let any_waiting = waiting || bardo.help_ask_state() == AskState::Busy;
+        let buttons = h_flex()
             .flex_wrap()
             .gap_2()
             .child(
@@ -638,11 +655,54 @@ impl GuideScreen {
                     .small()
                     .ghost()
                     .label(tr(bardo, Text::HelpClear))
-                    .disabled(waiting)
+                    .disabled(any_waiting)
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                         this.ask_before(Confirm::Clear, cx);
                     })),
-            )
+            );
+        let confirm = self.confirm.filter(|confirm| match confirm {
+            Confirm::Delete(_) => !waiting,
+            Confirm::Clear => !any_waiting,
+        });
+        let asked = confirm.map(|confirm| {
+            let (question, yes) = match confirm {
+                Confirm::Delete(_) => (Text::HelpDeleteConfirm, Text::HelpDeleteYes),
+                Confirm::Clear => (Text::HelpClearConfirm, Text::HelpClearYes),
+            };
+            v_flex()
+                .gap_2()
+                .child(kit::notice(Tone::Warning, tr(bardo, question), cx))
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .child(
+                            Button::new("guide-answer-confirm")
+                                .small()
+                                .danger()
+                                .label(tr(bardo, yes))
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.remove(confirm, window, cx);
+                                    },
+                                )),
+                        )
+                        .child(
+                            Button::new("guide-answer-cancel")
+                                .small()
+                                .ghost()
+                                .label(tr(bardo, Text::HelpCancel))
+                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                    this.confirm = None;
+                                    cx.notify();
+                                })),
+                        ),
+                )
+        });
+        v_flex()
+            .gap_3()
+            .child(buttons)
+            .children(asked)
             .into_any_element()
     }
 }

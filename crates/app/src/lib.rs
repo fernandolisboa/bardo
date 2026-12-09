@@ -190,6 +190,7 @@ pub use guide_site::{SiteFile, SiteOptions, guide_site};
 pub use help::{
     AnswerKind, AskRow, AskState, EarlierTurn, FieldHighlight, FieldPick, FieldRow, FollowUp,
     HelpAnswer, HelpAnswerError, HelpAskError, HelpAsked, HelpCall, HelpEstimate, HelpField,
+    HelpRemoveError,
     HelpListEntry, HelpPage, HelpPageTurn, HelpPending, HelpPendingState, HelpPointer, HelpReply,
     HelpSent, HelpSource, HelpStep, HelpTurn, LibraryFacts, MAX_CONVERSATION, NetworkFact,
     ProjectFacts, RowKey, SavedRow, SentPlace, Situation, SwitcherState, VideoFacts, check_answer,

@@ -4009,7 +4009,7 @@ main = "Modelo principal"
 
 [help_model_setting.description]
 quick = "Responde em poucos segundos e custa o mínimo. Ele lê o guia e aponta, o que basta para a maioria das perguntas."
-main = "O modelo com que o resto do Bardo escreve. Mais lento e muitas vezes mais caro; use quando o modelo rápido errar uma pergunta."
+main = "O modelo com que o resto do Bardo escreve. Mais lento, e custa várias vezes mais; use quando o modelo rápido errar uma pergunta."
 
 [ask]
 your_questions = "Suas perguntas"
@@ -4047,7 +4047,9 @@ back_to_answer = "Voltar à resposta"
 not_sent = "Não foi possível enviar a pergunta. Tente de novo."
 not_removed = "Não foi possível remover. Tente de novo."
 not_loaded = "Não foi possível ler suas perguntas."
-all_questions = "Mostrar as {count} perguntas"
+all_questions = "Mostrar as {count} conversas"
+failed_mark = "Sem resposta"
+not_removed_answering = "O Bardo está respondendo a uma pergunta. Remova quando ele terminar."
 
 [ask.row]
 title = "Pergunte ao Bardo"
@@ -4060,7 +4062,7 @@ saved = "Resposta salva · aparece de novo sem custo"
 [ask.bound]
 under = "menos de {amount}"
 up_to = "até {amount}"
-unknown = "sem preço definido para este modelo"
+unknown = "sem preço definido"
 
 [ask.follow_up]
 placeholder = "Pergunte mais sobre isto"
@@ -4085,11 +4087,11 @@ suggestions = "Sugestões de corte no editor"
 [shortcuts.action]
 guide_open = "Abrir o guia na página desta tela"
 tour_screen = "Começar o tour desta tela ou etapa"
-guide_move = "Percorrer o sumário ou os resultados da busca"
-guide_pick = "Abrir a página destacada"
+guide_move = "Percorrer o sumário ou as linhas embaixo do campo"
+guide_pick = "Abrir a linha destacada; só pergunta ao Bardo na linha Pergunte ao Bardo"
 guide_clear = "Limpar a busca"
 ask_open = "Abrir o Guia para perguntar ao Bardo, de qualquer tela menos o editor"
-ask_send = "Perguntar ao Bardo o que está digitado no campo do Guia"
+ask_send = "Perguntar ao Bardo o que está digitado no campo do Guia, ou enviar uma continuação"
 tour_next = "Próximo passo"
 tour_back = "Passo anterior"
 tour_close = "Fechar o tour (dá para retomar pelo Guia) ou um cartão de mostrar"

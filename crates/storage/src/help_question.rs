@@ -1,6 +1,12 @@
 //! Ask Bardo's saved questions (#421): one row per question, grouped in
 //! conversations by their id; the profile keeps its most recently asked
 //! conversations.
+//!
+//! A help job keeps what it sent (the question, the conversation before
+//! it, the situation) and each paid reply, so that it can go on after a
+//! stop or a failure. Removing a conversation removes that too: the jobs
+//! that ended keep their place in Jobs and their costs, with nothing of
+//! the question (#422).
 
 use bardo_domain::{
     CostRecordId, HelpConversationId, HelpConversationSummary, HelpQuestionId, HelpRepository,
@@ -48,6 +54,19 @@ fn raw(row: &Row<'_>) -> rusqlite::Result<RawRow> {
         row.get(12)?,
     ))
 }
+
+/// Empties what the ended help jobs matching `which` sent and kept. One
+/// still queued or running keeps it: its answer is on the way.
+fn forget_jobs(which: &str) -> String {
+    format!(
+        "UPDATE job SET payload = '{{}}', checkpoint = NULL
+         WHERE kind = 'help_question' AND state IN ('done', 'failed', 'cancelled') AND {which}"
+    )
+}
+
+/// A help job's conversation, read from its payload.
+const JOB_CONVERSATION: &str =
+    "CASE WHEN json_valid(payload) THEN json_extract(payload, '$.conversation') END";
 
 fn uuid(text: &str) -> Result<Uuid, RepositoryError> {
     Uuid::parse_str(text).map_err(boxed)
@@ -132,17 +151,26 @@ impl HelpRepository for Database {
                 ],
             )
             .map_err(boxed)?;
-            // Only the most recently asked conversations stay.
-            tx.execute(
-                "DELETE FROM help_question
-                 WHERE profile_id = ?1
+            // Only the most recently asked conversations stay; the jobs
+            // of the ones that go forget what they sent.
+            const GONE: &str = "profile_id = ?1
                    AND conversation_id NOT IN (
                        SELECT conversation_id FROM help_question
                        WHERE profile_id = ?1
                        GROUP BY conversation_id
                        ORDER BY MAX(asked_at) DESC, MAX(rowid) DESC
-                       LIMIT ?2)",
-                params![saved.owner.to_string(), KEPT_HELP_CONVERSATIONS as i64],
+                       LIMIT ?2)";
+            let (owner, most) = (saved.owner.to_string(), KEPT_HELP_CONVERSATIONS as i64);
+            tx.execute(
+                &forget_jobs(&format!(
+                    "{JOB_CONVERSATION} IN (SELECT conversation_id FROM help_question WHERE {GONE})"
+                )),
+                params![owner, most],
+            )
+            .map_err(boxed)?;
+            tx.execute(
+                &format!("DELETE FROM help_question WHERE {GONE}"),
+                params![owner, most],
             )
             .map_err(boxed)?;
         }
@@ -235,23 +263,32 @@ impl HelpRepository for Database {
         &self,
         conversation: HelpConversationId,
     ) -> Result<(), RepositoryError> {
-        self.conn()
-            .execute(
-                "DELETE FROM help_question WHERE conversation_id = ?1",
-                [conversation.to_string()],
-            )
-            .map_err(boxed)?;
-        Ok(())
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        tx.execute(
+            "DELETE FROM help_question WHERE conversation_id = ?1",
+            [conversation.to_string()],
+        )
+        .map_err(boxed)?;
+        tx.execute(
+            &forget_jobs(&format!("{JOB_CONVERSATION} = ?1")),
+            [conversation.to_string()],
+        )
+        .map_err(boxed)?;
+        tx.commit().map_err(boxed)
     }
 
     fn clear_help_questions(&self, owner: ProfileId) -> Result<(), RepositoryError> {
-        self.conn()
-            .execute(
-                "DELETE FROM help_question WHERE profile_id = ?1",
-                [owner.to_string()],
-            )
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        tx.execute(
+            "DELETE FROM help_question WHERE profile_id = ?1",
+            [owner.to_string()],
+        )
+        .map_err(boxed)?;
+        tx.execute(&forget_jobs("profile_id = ?1"), [owner.to_string()])
             .map_err(boxed)?;
-        Ok(())
+        tx.commit().map_err(boxed)
     }
 }
 
@@ -372,5 +409,81 @@ mod tests {
 
         db.clear_help_questions(owner).unwrap();
         assert!(db.help_conversations(owner).unwrap().is_empty());
+    }
+
+    /// A help job that ended, with what it sent and the reply it kept.
+    fn ended_job(db: &Database, owner: ProfileId, conversation: HelpConversationId) -> JobId {
+        use bardo_domain::{Job, JobKind, JobRepository};
+        let payload = format!(r#"{{"conversation":"{conversation}","sent":"the question"}}"#);
+        let mut job = Job::new(owner, JobKind::HelpQuestion, payload);
+        job.start(SystemTime::now()).unwrap();
+        JobRepository::save(db, &job).unwrap();
+        job.complete().unwrap();
+        JobRepository::save(db, &job).unwrap();
+        db.conn()
+            .execute(
+                "UPDATE job SET checkpoint = 'a paid reply' WHERE id = ?1",
+                [job.id().to_string()],
+            )
+            .unwrap();
+        job.id()
+    }
+
+    fn kept_by_job(db: &Database, job: JobId) -> (String, Option<String>) {
+        use bardo_domain::JobRepository;
+        let job = JobRepository::job(db, job).unwrap().unwrap();
+        (
+            job.payload().to_owned(),
+            job.checkpoint().map(str::to_owned),
+        )
+    }
+
+    #[test]
+    fn deleting_a_conversation_empties_what_its_ended_jobs_sent_and_kept() {
+        use bardo_domain::{Job, JobKind, JobRepository};
+        let (db, owner) = setup();
+        let one = HelpConversationId::new();
+        let two = HelpConversationId::new();
+        let of_one = ended_job(&db, owner, one);
+        let of_two = ended_job(&db, owner, two);
+        // One still on its way keeps what it sent; so does another kind.
+        let waiting = Job::new(
+            owner,
+            JobKind::HelpQuestion,
+            format!(r#"{{"conversation":"{one}","sent":"a follow-up"}}"#),
+        );
+        JobRepository::save(&db, &waiting).unwrap();
+        let other = Job::new(owner, JobKind::MetricsSync, "");
+        JobRepository::save(&db, &other).unwrap();
+
+        db.delete_help_conversation(one).unwrap();
+        assert_eq!(kept_by_job(&db, of_one), ("{}".to_owned(), None));
+        assert!(kept_by_job(&db, of_two).0.contains("the question"));
+        assert!(kept_by_job(&db, waiting.id()).0.contains("a follow-up"));
+
+        db.clear_help_questions(owner).unwrap();
+        assert_eq!(kept_by_job(&db, of_two), ("{}".to_owned(), None));
+        assert!(kept_by_job(&db, waiting.id()).0.contains("a follow-up"));
+        assert_eq!(kept_by_job(&db, other.id()).0, "");
+    }
+
+    #[test]
+    fn a_conversation_that_is_no_longer_kept_takes_what_its_jobs_sent_with_it() {
+        let (db, owner) = setup();
+        let ids: Vec<HelpConversationId> = (0..=KEPT_HELP_CONVERSATIONS)
+            .map(|_| HelpConversationId::new())
+            .collect();
+        let oldest = ended_job(&db, owner, ids[0]);
+        let newest = ended_job(&db, owner, ids[KEPT_HELP_CONVERSATIONS]);
+        // A question that failed has no saved row and keeps its text, to
+        // be tried again.
+        let unsaved = ended_job(&db, owner, HelpConversationId::new());
+        for (at, id) in ids.iter().enumerate() {
+            db.save_help_question(&asked(owner, *id, "q", at as u64))
+                .unwrap();
+        }
+        assert_eq!(kept_by_job(&db, oldest), ("{}".to_owned(), None));
+        assert!(kept_by_job(&db, newest).0.contains("the question"));
+        assert!(kept_by_job(&db, unsaved).0.contains("the question"));
     }
 }

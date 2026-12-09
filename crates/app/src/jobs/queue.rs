@@ -926,6 +926,14 @@ impl JobQueue {
         self.shared.transition(id, Job::cancel).map(drop)
     }
 
+    /// Reads the jobs from storage again now, instead of at the next tick:
+    /// for a change made beside the queue (what removed help questions'
+    /// jobs no longer hold).
+    pub(crate) fn reread(&self) {
+        let mut state = self.shared.state();
+        reconcile(&self.shared, &mut state, SystemTime::now());
+    }
+
     pub(crate) fn retry(&self, id: JobId) -> Result<(), JobActionError> {
         self.shared
             .transition(id, |job| self.shared.ask_again(job))

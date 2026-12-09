@@ -3352,6 +3352,10 @@ pub enum Text {
     HelpModelDescription(HelpModel),
     /// Placeholder: `{count}`. Under the latest of *Your questions*.
     HelpAllQuestions,
+    /// A question that failed, in *Your questions*.
+    HelpFailedMark,
+    /// Delete or Clear refused while a question is being answered.
+    HelpNotRemovedAnswering,
     /// A group of keyboard shortcuts, by key.
     ShortcutGroup(&'static str),
     /// What a keyboard shortcut does, by key.
@@ -4543,6 +4547,8 @@ impl Text {
                 return format!("help_model_setting.description.{}", model.code()).into();
             }
             Text::HelpAllQuestions => "ask.all_questions",
+            Text::HelpFailedMark => "ask.failed_mark",
+            Text::HelpNotRemovedAnswering => "ask.not_removed_answering",
             Text::ChannelsTitle => "channels.title",
             Text::ChannelsEmpty => "channels.empty",
             Text::ChannelsNotLoaded => "channels.not_loaded",
@@ -11929,6 +11935,10 @@ mod tests {
             Text::HelpModelSettingHint,
         ]);
         texts.extend([Text::HelpAllQuestions]);
+        texts.extend([
+            Text::HelpFailedMark,
+            Text::HelpNotRemovedAnswering,
+        ]);
         texts.extend(HelpModel::ALL.map(Text::HelpModelName));
         texts.extend(HelpModel::ALL.map(Text::HelpModelChoice));
         texts.extend(HelpModel::ALL.map(Text::HelpModelDescription));

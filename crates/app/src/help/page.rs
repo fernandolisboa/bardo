@@ -95,6 +95,8 @@ pub struct HelpListEntry {
     pub questions: usize,
     /// A question of it is being answered.
     pub waiting: bool,
+    /// Its latest question failed and can be tried again on its page.
+    pub failed: bool,
 }
 
 impl Bardo {
@@ -130,9 +132,10 @@ impl Bardo {
         self.ask_help(&sent, conversation, consent)
     }
 
-    /// The latest question asked, while it waits for its answer or after
-    /// it failed. A question that was stopped is given up (ADR-0034): the
-    /// Jobs panel still lists it.
+    /// The question being answered, else the latest one asked if it
+    /// failed. A question that was stopped is given up (ADR-0034): the
+    /// Jobs panel still lists it. One whose conversation was deleted since
+    /// is gone with it.
     pub fn help_pending(&self) -> Option<HelpPending> {
         let job = self.help_job()?;
         debug_assert_eq!(job.kind(), JobKind::HelpQuestion);
@@ -144,14 +147,11 @@ impl Bardo {
             },
             (JobState::Done | JobState::Cancelled, _) => return None,
         };
+        let conversation = Self::help_job_conversation(&job)?;
         let payload: HelpPayload = serde_json::from_str(job.payload()).ok()?;
         Some(HelpPending {
             job: job.id(),
-            conversation: payload
-                .conversation
-                .parse::<uuid::Uuid>()
-                .ok()
-                .map(HelpConversationId::from)?,
+            conversation,
             question: payload.sent.question,
             state,
         })
@@ -225,11 +225,21 @@ impl Bardo {
 
     /// *Your questions*: the saved conversations, the most recently asked
     /// first, led by a new conversation whose first question is being
-    /// answered.
+    /// answered or failed: its page is where it is stopped or tried again.
     pub fn help_list(&self) -> Result<Vec<HelpListEntry>, RepositoryError> {
-        let waiting = self
-            .help_pending()
-            .filter(|pending| pending.state == HelpPendingState::Waiting);
+        let pending = self.help_pending();
+        let (waiting, failed) = match &pending {
+            Some(pending) => {
+                let waiting = pending.state == HelpPendingState::Waiting;
+                (waiting, !waiting)
+            }
+            None => (false, false),
+        };
+        let of_pending = |conversation| {
+            pending
+                .as_ref()
+                .is_some_and(|pending| pending.conversation == conversation)
+        };
         let mut list: Vec<HelpListEntry> = self
             .help_conversations()?
             .into_iter()
@@ -237,13 +247,12 @@ impl Bardo {
                 conversation: summary.id,
                 question: summary.question,
                 questions: summary.questions,
-                waiting: waiting
-                    .as_ref()
-                    .is_some_and(|pending| pending.conversation == summary.id),
+                waiting: waiting && of_pending(summary.id),
+                failed: failed && of_pending(summary.id),
             })
             .collect();
-        if let Some(pending) = waiting
-            && !list.iter().any(|entry| entry.waiting)
+        if let Some(pending) = pending
+            && !list.iter().any(|entry| entry.conversation == pending.conversation)
         {
             list.insert(
                 0,
@@ -251,7 +260,8 @@ impl Bardo {
                     conversation: pending.conversation,
                     question: pending.question,
                     questions: 0,
-                    waiting: true,
+                    waiting,
+                    failed,
                 },
             );
         }

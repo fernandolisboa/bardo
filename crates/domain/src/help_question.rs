@@ -126,8 +126,8 @@ pub struct HelpConversationSummary {
 pub trait HelpRepository: Send + Sync {
     /// Saves `question` in its conversation (which it starts, if new),
     /// then keeps only the owner's [`KEPT_HELP_CONVERSATIONS`] most recent
-    /// conversations. Saving a question of the same id again changes
-    /// nothing.
+    /// conversations; one that goes takes what its jobs sent and kept with
+    /// it. Saving a question of the same id again changes nothing.
     fn save_help_question(&self, question: &SavedHelpQuestion) -> Result<(), RepositoryError>;
 
     /// The owner's conversations, the most recently asked first.
@@ -148,13 +148,15 @@ pub trait HelpRepository: Send + Sync {
         job: JobId,
     ) -> Result<Option<SavedHelpQuestion>, RepositoryError>;
 
-    /// Removes a conversation and its questions.
+    /// Removes a conversation and its questions, and empties what its
+    /// help jobs that ended sent and kept.
     fn delete_help_conversation(
         &self,
         conversation: HelpConversationId,
     ) -> Result<(), RepositoryError>;
 
-    /// Removes every saved question of the owner.
+    /// Removes every saved question of the owner, and empties what every
+    /// help job of theirs that ended sent and kept.
     fn clear_help_questions(&self, owner: ProfileId) -> Result<(), RepositoryError>;
 }
 
