@@ -1,6 +1,6 @@
 # Study: more video styles, optional AI and cheaper production
 
-- Status: Proposed. Nothing here is decided or scheduled; the tickets in *Proposed tickets* are not filed.
+- Status: Proposed; the choices in *Decisions* marked with a date are made. Nothing is scheduled; the tickets in *Proposed tickets* are not filed.
 - Date: 2026-12-09
 - Kind: a study. It reads a planning brief against the code on `main` and says what to take, what to leave and why. Accepted parts become a spec and an ADR of their own before any code.
 
@@ -29,9 +29,11 @@ Four ideas in the brief are new to Bardo and worth their cost. All four are free
 | A | **Composed scenes**: numbers, dates, lists, quotes and titles drawn by Bardo from a small description, animated on the narration's words | The only new *style* that costs nothing per video, cannot drift between scenes, and makes each video visibly different. It extends what ads already do (ADR-0040, ADR-0044) to every video. |
 | B | **Pacing check**: a local quality gate for long stretches with no change of picture | Cheap, measured from the cut; the reference numbers already exist in a learned style's *measures*. |
 | C | **Variety notice**: how alike a channel's recent videos are | YouTube's monetization page refuses channels whose videos "feel interchangeable"; Bardo holds every input needed to measure that and measures none of it today. |
-| D | **Footage map**: long footage read as text (transcript and shot changes) so stretches are found and cut by reading | Bardo imports footage but gives no help finding the 20 seconds that matter in 40 minutes. Needed for the user's own recordings and declared imports today, and it is the whole tool a commentary video would need later. |
+| D | **Footage map**: long footage read as text (transcript and shot changes) so stretches are found and cut by reading | Bardo imports footage but gives no help finding the 20 seconds that matter in 40 minutes. Needed for the user's own recordings and declared imports today, and it is the base excerpts for commentary are built on. |
 
 One more is worth a spike before a decision: **depth motion on stills** (a 2.5D parallax from the depth model Bardo already ships).
+
+A fifth was decided on 2026-12-09 (see *Decisions*): **excerpts for commentary**, a sixth basis for declared imports, built on the footage map so the option is ready when a video needs it.
 
 Everything else is declined or deferred, with reasons, in *What is not worth it*.
 
@@ -92,7 +94,7 @@ Bardo does not cut news or other people's videos into new videos. It never downl
 | --- | --- | --- | --- |
 | Styles: drawn looks (cartoon, painted, cinematic, 3D look) | 26 visual styles, learned styles, cast and continuity | None. "3D", "watercolor", "clay" are already looks the image and clip models draw. | — |
 | Styles: motion graphics, explainer, data | Product shots, end cards and the attribution card are composed locally | **Add composed scenes for every video (A)** | Code2Video and HyperFrames: have the model write a description a deterministic renderer plays, not pixels. Bardo's version is a typed description, not code. |
-| Styles: documentary from excerpts | Found media, declared imports, reuse share and notice | **Footage map (D)**; a commentary basis only if decided (see *Decisions*) | video-use: give the model, and the user, the video as text |
+| Styles: documentary from excerpts | Found media, declared imports, reuse share and notice | **Footage map (D)**, then **excerpts for commentary (E)** | video-use: give the model, and the user, the video as text |
 | One scene representation | The scene plan (`domain/src/scene.rs`) and the timeline (`domain/src/timeline.rs`) are that contract, versioned by migrations | None. A composed scene carries its own small description and renders to a clip the timeline already understands. | — |
 | Providers per step | Ports and adapters, table above | None now. See local models in *What is not worth it*. | — |
 | Cost before generating | Whole-video estimate per production mode, per-step estimates, budgets | None | — |
@@ -165,7 +167,18 @@ A record of the user's own work on a video (edits, rewrites, approvals), exporta
 
 For a footage file in a video (imported, a capture, or a declared import): one job transcribes it (the existing `SpeechTranscriber`, paid, with its estimate) and reads its shot changes (the sidecar's `scene` score, already used for learned styles, free). The result is a list of **moments**, each with its time, its words and a thumbnail, searchable by text. Picking a stretch adds it to the cut with its in and out points. A footage with no speech gets shots only, for free.
 
-This is the user's own material and declared imports only. It changes nothing in what may enter a video.
+By itself it changes nothing in what may enter a video: it reads the user's own material and declared imports.
+
+### E. Excerpts for commentary
+
+Decided on 2026-12-09: Bardo offers excerpts of other works for commentary and criticism as an option the user turns to when a video needs it. It amends the dossier spec (§ Not in this feature) and ADR-0056, in a spec amendment and an ADR of its own, before code.
+
+- **A sixth basis** for a declared import: *commentary or criticism*. Like every basis it is the user's declaration, confirmed and timed; Bardo still assumes nothing, and the guide keeps saying so. The file is one the user has: Bardo downloads nothing from a network (ADR-0052 stands).
+- **An excerpt, not a file, reaches the cut.** With this basis a footage enters the timeline only as stretches picked on its footage map, each with its in and out points.
+- **Each excerpt names what it is for**: the sentence or sentences of the script that comment on it, and a purpose (the object of the criticism, an illustration of the argument, a historical sequence), in the user's words. An excerpt with no sentence shows a warning.
+- **Measures shown, never enforced**: each excerpt's length and its share of its source, the share of the cut's time where the narration speaks over or right around excerpts, and the number of distinct sources. They sit beside the reuse share, which already counts these imports, with limits that are Bardo's own rules of thumb and settings.
+- **A record per video**: every excerpt with its source, credit line, times, purpose and the sentences tied to it, exportable as a file with the video's package. The attribution block and card credit each source as they do every declared import.
+- **Never to a model that draws.** As found media, an excerpt's frames are never a reference, a portrait or the start of a clip.
 
 ### Spike: depth motion on stills
 
@@ -261,7 +274,8 @@ flowchart LR
 1. **Now, beside the queued work** (no UI, no migration): the composed scenes spike and the depth motion spike.
 2. **After the dossier's last slice (#446)**: composed scenes spec and ADR, then its slices. The slices that draw screens wait for the redesign's Scenes slice (#401), and follow the redesign's rules for UI work.
 3. **Then**: pacing check, variety notice, footage map, in that order; depth motion if its spike passed.
-4. **Only on a decision**: a commentary basis, local narration, the picture check.
+4. **After the footage map**: the amendment for excerpts for commentary, then its slice.
+5. **Only on a decision**: local narration, the picture check.
 
 ## Proposed tickets
 
@@ -278,7 +292,9 @@ Not filed. Each would be one issue and one thread. "Reviewers" are the lenses of
 | 7 | Pacing check | The quality gate, its two defaults, the learned style's limit, shown in Edit and the render review. | Unit tests in `domain` on built cuts | correctness | Opus 5.5, medium |
 | 8 | Variety notice | The measure, its threshold as a setting, the notice on the Overview and the upload review. | Unit tests in `domain` on built channels | correctness, spec | Opus 5.5, medium |
 | 9 | Footage map | The job, moments, search, add a stretch to the cut; estimate first; free without speech. | Fixtures for the transcriber; sidecar test on a sample file | correctness, architecture | Opus 5.5, medium; design review on Fable 5.2, medium |
-| 10 | Depth motion (only if ticket 2 passes) | One more motion on stills, in the editor and the channel's pattern. | Unit tests; golden frames | correctness | Opus 5.5, medium |
+| 10 | Spec amendment and ADR: excerpts for commentary | `docs/spec/dossier.md` and a new ADR amending ADR-0056: the sixth basis, excerpts, purposes, the measures and their defaults, the record's layout, guide wording. | — | spec against ADR-0052 and ADR-0056, architecture | Fable 5.2, medium |
+| 11 | Excerpts for commentary | The basis in declared imports; excerpts from the footage map to the cut; purposes and tied sentences; the measures at Edit, the render review and the upload review; the record's export; guide and tour. | Unit tests in `domain` (measures, warnings); state tests in `app` | correctness, spec, design | Opus 5.5, medium; design review on Fable 5.2, medium |
+| 12 | Depth motion (only if ticket 2 passes) | One more motion on stills, in the editor and the channel's pattern. | Unit tests; golden frames | correctness | Opus 5.5, medium |
 
 A note for #443, not a ticket: ship example bank descriptions for the open archives whose API fits the format, and say in the guide which do not.
 
@@ -286,11 +302,8 @@ A note for #443, not a ticket: ship example bank descriptions for the open archi
 
 Each is a choice only the product's owner can make. The recommendation is this study's.
 
-1. **Excerpts of other people's videos for commentary.** The dossier spec excludes fair use; the brief asks for a documentary style built on it.
-   - (a) Keep it excluded. Declared imports keep their five bases. **Recommended for now.**
-   - (b) Add a sixth basis, *commentary or criticism*, with its tools: each excerpt tied to the sentence that comments on it, a length limit per excerpt, the share of commentary shown beside the reuse share, a per-video record of each excerpt's purpose.
-   - Why (a) now: the footage map (ticket 9) is nearly all the tooling (b) needs, so the choice can wait without cost; YouTube's reused content policy is judged on the whole channel and is separate from copyright, so a defensible excerpt does not protect monetization; and the bases that exist (a publisher's own rules, a press kit) already cover the game and film cases that motivated found media. If (b) is chosen later it is one spec amendment and one slice on top of ticket 9.
-2. **Composed scenes.** Go ahead with tickets 1 and 3 to 6? **Recommended: yes**, spike now, the rest after #446.
+1. **Excerpts of other people's videos for commentary.** The dossier spec excluded fair use; the brief asks for a documentary style built on it. **Decided 2026-12-09: add it**, as an option kept ready and not as the usual way to make a video: a sixth basis, *commentary or criticism*, with its tools (section E, tickets 10 and 11), after the footage map. YouTube's reused content policy is judged on the whole channel and is separate from copyright, so the reuse share and the variety notice keep applying to these videos.
+2. **Composed scenes.** Go ahead with tickets 1 and 3 to 6? **Recommended: yes**, spike now, the rest after #446. Accepted 2026-12-09.
 3. **Local narration.** Is the narration bill worth a spike on a local voice that cannot use the narrators' cloned voices? **Recommended: no**, unless narration is a noticeable share of the Costs screen.
-4. **Variety notice and pacing check.** **Recommended: yes**, both small.
-5. **Order.** Keep the dossier and the interface styles first, with only the spikes beside them? **Recommended: yes.**
+4. **Variety notice and pacing check.** **Recommended: yes**, both small. Accepted 2026-12-09.
+5. **Order.** Keep the dossier and the interface styles first, with only the spikes beside them? **Recommended: yes.** Accepted 2026-12-09.
