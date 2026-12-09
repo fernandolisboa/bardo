@@ -1,6 +1,6 @@
 # Study: more video styles, optional AI and cheaper production
 
-- Status: Proposed; the choices in *Decisions* marked with a date are made. Nothing is scheduled; the tickets in *Proposed tickets* are not filed.
+- Status: Accepted in its parts marked with a date in *Decisions*; the rest is proposed. Nothing is scheduled; the tickets in *Proposed tickets* are not filed.
 - Date: 2026-12-09
 - Kind: a study. It reads a planning brief against the code on `main` and says what to take, what to leave and why. Accepted parts become a spec and an ADR of their own before any code.
 
@@ -290,7 +290,7 @@ flowchart LR
 2. **After the dossier's last slice (#446)**: composed scenes spec and ADR, then its slices. The slices that draw screens wait for the redesign's Scenes slice (#401), and follow the redesign's rules for UI work.
 3. **Then**: pacing check, variety notice, footage map, in that order; depth motion if its spike passed.
 4. **After the footage map**: the amendment for excerpts for commentary, then its slice.
-5. **Built on composed scenes, in this order**: posed characters, the Blender spike, the free scenes spike.
+5. **Built on composed scenes, in this recommended order** (see *Decisions*, 6): posed characters, the Blender spike, the free scenes spike.
 6. **Independent, when wanted**: run ahead.
 7. **Only on a decision**: local narration, the picture check.
 
@@ -331,6 +331,7 @@ Each is a choice only the product's owner can make. The recommendation is this s
 
 1. **Excerpts of other people's videos for commentary.** The dossier spec excluded fair use; the brief asks for a documentary style built on it. **Decided 2026-12-09: add it**, as an option kept ready and not as the usual way to make a video: a sixth basis, *commentary or criticism*, with its tools (section E, tickets 10 and 11), after the footage map. YouTube's reused content policy is judged on the whole channel and is separate from copyright, so the reuse share and the variety notice keep applying to these videos.
 2. **Composed scenes.** Go ahead with tickets 1 and 3 to 6? **Recommended: yes**, spike now, the rest after #446. Accepted 2026-12-09.
-3. **Local narration.** Is the narration bill worth a spike on a local voice that cannot use the narrators' cloned voices? **Recommended: no**, unless narration is a noticeable share of the Costs screen.
+3. **Local narration.** Is the narration bill worth a spike on a local voice that cannot use the narrators' cloned voices? **Recommended: no**, unless narration is a noticeable share of the Costs screen. Decided 2026-12-09: no.
 4. **Variety notice and pacing check.** **Recommended: yes**, both small. Accepted 2026-12-09.
 5. **Order.** Keep the dossier and the interface styles first, with only the spikes beside them? **Recommended: yes.** Accepted 2026-12-09.
+6. **The additions made on review.** Posed characters, the Blender spike and free scenes written as HTML were taken on 2026-12-09, and animation code in Python (Manim) was left out. Run ahead was decided the same day as written in its section: the user marks how far it goes, Publish included, on accepted risks. Their order among themselves (posed characters, then the Blender spike, then free scenes) is this study's recommendation and is **not yet confirmed**.
