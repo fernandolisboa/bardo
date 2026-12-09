@@ -399,6 +399,38 @@ mod tests {
     }
 
     #[test]
+    fn the_attribution_card_counts_in_the_length_limits() {
+        let short = |seconds| CutFacts {
+            duration: Duration::from_secs(seconds),
+            ..cut()
+        };
+        let x = Network::X.render_preset(VideoFormat::Short);
+        let card = Duration::from_secs(4);
+        // 2 min 16 s fits X's 2 min 20 s; with a 4-second card it is over.
+        assert!(
+            output_gates_with_card(&short(136), Network::X, &x, Some(true), Duration::ZERO)
+                .is_empty()
+        );
+        assert!(output_gates_with_card(&short(136), Network::X, &x, Some(true), card).is_empty());
+        assert_eq!(
+            output_gates_with_card(&short(137), Network::X, &x, Some(true), card),
+            vec![Gate::TooLong {
+                limit: x.max_duration
+            }]
+        );
+        let long = CutFacts {
+            duration: Duration::from_secs(15 * 60 - 2),
+            aspect: AspectRatio::Landscape,
+            ..cut()
+        };
+        let youtube = Network::YouTube.render_preset(VideoFormat::Long);
+        assert_eq!(
+            output_gates_with_card(&long, Network::YouTube, &youtube, Some(true), card),
+            vec![Gate::LongForUnverified]
+        );
+    }
+
+    #[test]
     fn exactly_the_limit_is_allowed() {
         let cut = CutFacts {
             duration: Duration::from_secs(180),

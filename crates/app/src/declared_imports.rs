@@ -23,8 +23,8 @@ use std::time::SystemTime;
 use bardo_domain::{
     AssetSource, Declaration, DeclarationDraft, DeclarationError, MediaAsset, MediaAssetId,
     MediaAssetRepository, MediaKind, MediaRightsRepository, Picture, PictureSize, ProfileId,
-    ProjectFiles, RepositoryError, SavedTimeline, TimelineRepository, VideoProjectId, declarable,
-    RenderAttribution, creditable, frame_time, reaches_the_bin,
+    ProjectFiles, RenderAttribution, RepositoryError, SavedTimeline, TimelineRepository,
+    VideoProjectId, creditable, declarable, frame_time, reaches_the_bin,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::MediaError;
@@ -356,8 +356,12 @@ impl Bardo {
             .iter()
             .filter(|asset| asset.kind == MediaKind::Video && creditable(asset, &rights))
             .filter_map(|asset| {
-                let attribution =
-                    RenderAttribution::of(std::slice::from_ref(&asset.file), &assets, &rights, false);
+                let attribution = RenderAttribution::of(
+                    std::slice::from_ref(&asset.file),
+                    &assets,
+                    &rights,
+                    false,
+                );
                 let credit = attribution.credits.first()?;
                 Some(CreditItem {
                     line: RenderAttribution::on_screen_line(credit, language),

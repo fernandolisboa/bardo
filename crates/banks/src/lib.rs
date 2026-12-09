@@ -19,7 +19,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use bardo_domain::MediaBank;
-use bardo_domain::{BankCode, BankError, BankResult, CandidateFiles, FoundKind, PREVIEW_SIDE, THUMBNAIL_SIDE};
+use bardo_domain::{
+    BankCode, BankError, BankResult, CandidateFiles, FoundKind, PREVIEW_SIDE, THUMBNAIL_SIDE,
+};
 pub use commons::Commons;
 pub use fetcher::{
     Fetcher, KeyHeader, UreqWire, Wire, WireAnswer, WireError, is_public, redacted, reencode,

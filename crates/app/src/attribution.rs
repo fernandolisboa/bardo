@@ -34,9 +34,9 @@ pub(crate) fn plan_files(plan: &RenderPlan) -> Vec<String> {
         .video
         .iter()
         .filter_map(|clip| match &clip.source {
-            ClipSource::Video(path) | ClipSource::Still(path) => {
-                Path::new(path).file_name().map(|name| name.to_string_lossy().into_owned())
-            }
+            ClipSource::Video(path) | ClipSource::Still(path) => Path::new(path)
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned()),
             ClipSource::Black => None,
         })
         .collect();
@@ -87,7 +87,9 @@ impl AttributionSource {
             let (ClipSource::Video(path) | ClipSource::Still(path)) = &clip.source else {
                 continue;
             };
-            let Some(file) = Path::new(path).file_name().map(|name| name.to_string_lossy())
+            let Some(file) = Path::new(path)
+                .file_name()
+                .map(|name| name.to_string_lossy())
             else {
                 continue;
             };
@@ -260,7 +262,12 @@ impl PageRecheck {
         checked
     }
 
-    fn check(&self, record: &LicenceRecord, kind: FoundKind, failed: &mut Vec<BankCode>) -> PageCheck {
+    fn check(
+        &self,
+        record: &LicenceRecord,
+        kind: FoundKind,
+        failed: &mut Vec<BankCode>,
+    ) -> PageCheck {
         let Ok(code) = record.bank.parse::<BankCode>() else {
             return PageCheck::NotChecked;
         };
@@ -282,7 +289,9 @@ impl PageRecheck {
             }
         };
         match bank.look_up(&record.result_id, kind, key.as_ref()) {
-            Ok(now) => page_change(record, now.as_ref()).map_or(PageCheck::Same, PageCheck::Changed),
+            Ok(now) => {
+                page_change(record, now.as_ref()).map_or(PageCheck::Same, PageCheck::Changed)
+            }
             Err(BankError::Gone) => PageCheck::Changed(PageChange::Gone),
             Err(error) => {
                 tracing::info!("a found asset's page was not re-read: {error}");
@@ -296,7 +305,10 @@ impl PageRecheck {
 impl Bardo {
     /// What re-reads the pages of the found assets `video`'s renders show,
     /// or `None` when they show none. Nothing is paid.
-    pub fn page_recheck(&self, video: VideoProjectId) -> Result<Option<PageRecheck>, RepositoryError> {
+    pub fn page_recheck(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<Option<PageRecheck>, RepositoryError> {
         let assets = self.media_assets.media_assets(video)?;
         let rights = self.media_rights.media_rights(video)?;
         let shown: Vec<String> = first_appearances(

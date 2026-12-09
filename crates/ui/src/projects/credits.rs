@@ -33,10 +33,7 @@ impl ProjectsScreen {
         if target.credits.trim().is_empty() {
             return None;
         }
-        let draft = target
-            .metadata
-            .as_ref()
-            .map(|_| self.metadata_draft(cx));
+        let draft = target.metadata.as_ref().map(|_| self.metadata_draft(cx));
         let placement = match &draft {
             Some(draft) => target.placement_for(draft),
             None => target.placement(),

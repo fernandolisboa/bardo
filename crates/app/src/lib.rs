@@ -179,8 +179,7 @@ pub use cut_suggestions::{
 };
 pub use declared_imports::{
     CreditItem, DeclaredImport, DeclaredImportError, DeclaredItem, DossierMedia, OwnFootage,
-    PICTURE_SIDE_MAX,
-    declaration_message,
+    PICTURE_SIDE_MAX, declaration_message,
 };
 pub use diagnostics::{
     DiagnosticsError, DiagnosticsExport, DisplayInfo, GpuInfo, diagnostics_file_name,

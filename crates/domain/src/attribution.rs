@@ -23,8 +23,8 @@ use std::time::Duration;
 
 use crate::{
     AspectRatio, AssetSource, BankCode, BankResult, ContentLanguage, LicenceCode, LicenceCondition,
-    LicenceReading, LicenceRecord, LicenceRecordId, MediaAsset, MediaAssetId, MediaRights, Network,
-    MetadataProblem, VideoMetadataDraft, clean_credit, problems_with, text_length,
+    LicenceReading, LicenceRecord, LicenceRecordId, MediaAsset, MediaAssetId, MediaRights,
+    MetadataProblem, Network, VideoMetadataDraft, clean_credit, problems_with, text_length,
 };
 
 /// The fixed words of an attribution, in one of the video's languages.
@@ -356,11 +356,9 @@ pub fn card_pointer(language: ContentLanguage) -> &'static str {
 /// A stable fingerprint of an attribution's block (FNV-1a), so a render
 /// can tell which block its card shows.
 pub fn block_fingerprint(block: &str) -> String {
-    let hash = block
-        .bytes()
-        .fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
-            (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
-        });
+    let hash = block.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
     format!("{hash:016x}")
 }
 
@@ -501,12 +499,7 @@ pub fn footer_with(footer: &str, addition: &str) -> String {
 /// network takes text, is not one that always gets the card, and the
 /// post's text with the block after the footer keeps the network's
 /// length.
-pub fn block_fits(
-    network: Network,
-    draft: &VideoMetadataDraft,
-    footer: &str,
-    block: &str,
-) -> bool {
+pub fn block_fits(network: Network, draft: &VideoMetadataDraft, footer: &str, block: &str) -> bool {
     if card_always(network) || network.metadata_rules().text.is_none() {
         return false;
     }
@@ -658,7 +651,8 @@ fn card_room(aspect: AspectRatio) -> (usize, usize) {
     };
     let letter = CARD_TEXT * CARD_ADVANCE;
     let across = ((width * (1.0 - 2.0 * CARD_SIDE)) / letter).floor() as usize;
-    let down = ((height * (1.0 - 2.0 * CARD_TOP)) / (CARD_TEXT * CARD_LINE_HEIGHT)).floor() as usize;
+    let down =
+        ((height * (1.0 - 2.0 * CARD_TOP)) / (CARD_TEXT * CARD_LINE_HEIGHT)).floor() as usize;
     (across.max(1), down.max(1))
 }
 

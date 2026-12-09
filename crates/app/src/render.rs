@@ -20,9 +20,9 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     AspectRatio, Bitrate, CutFacts, FPS, Gate, Job, JobFailure, JobFailureKind, JobId, JobKind,
     Loudness, MaxDuration, MeasuredLoudness, Network, NetworkAccountId, PresetOverrides, ProfileId,
-    Progress, ProjectFiles, Render, RenderId, RenderPreset, RenderRepository, RepositoryError,
-    RenderedCredits, Resolution, TRUE_PEAK_CEILING, VideoMetadataDraft, VideoProjectId, cut_gates,
-    cut_timing, needs_card, output_gates_with_card,
+    Progress, ProjectFiles, Render, RenderId, RenderPreset, RenderRepository, RenderedCredits,
+    RepositoryError, Resolution, TRUE_PEAK_CEILING, VideoMetadataDraft, VideoProjectId,
+    block_fingerprint, cut_gates, cut_timing, needs_card, output_gates_with_card,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::{
@@ -531,7 +531,10 @@ impl Bardo {
         plans: &[CutPlan],
         targets: &[(NetworkAccountId, Network, RenderPreset, String)],
     ) -> Result<(Vec<String>, Vec<(NetworkAccountId, CardOrder)>), RenderError> {
-        let credited = plans.first().map(|plan| plan_files(&plan.plan)).unwrap_or_default();
+        let credited = plans
+            .first()
+            .map(|plan| plan_files(&plan.plan))
+            .unwrap_or_default();
         let block = source.block(&credited);
         if block.is_empty() {
             return Ok((credited, Vec::new()));
@@ -603,6 +606,7 @@ impl Bardo {
                 })
                 .collect::<Vec<_>>(),
         )?;
+        let block = source.block(&credited);
         let cut = CutFacts {
             duration: view.duration(),
             aspect,
@@ -631,11 +635,23 @@ impl Bardo {
                     .iter()
                     .find(|(of, _)| *of == account.id)
                     .map(|(_, card)| card);
+                // A file that ends on a card showing today's block stays
+                // current even where the text could now carry it; one that
+                // needs a card it lacks, or shows another block, does not.
+                let card_current =
+                    match (card, last.as_ref().and_then(|l| l.credits.card.as_deref())) {
+                        (Some(card), Some(shown)) => card.block == shown,
+                        (Some(_), None) => false,
+                        (None, None) => true,
+                        (None, Some(shown)) => {
+                            !block.is_empty() && shown == block_fingerprint(&block)
+                        }
+                    };
                 let last_current = last.as_ref().is_some_and(|last| {
                     Some(last.cut.as_str()) == current_cut
                         && last.preset == preset
                         && last.credits.files == credited
-                        && last.credits.card.as_deref() == card.map(|card| card.block.as_str())
+                        && card_current
                 });
                 let card = card.map(|card| TargetCard {
                     length: card.length(),
@@ -1115,7 +1131,10 @@ impl JobHandler for RenderHandler {
                 credits: RenderedCredits {
                     files: payload.credited.clone(),
                     card: order.card.as_ref().map(|card| card.block.clone()),
-                    card_length: order.card.as_ref().map_or(Duration::ZERO, CardOrder::length),
+                    card_length: order
+                        .card
+                        .as_ref()
+                        .map_or(Duration::ZERO, CardOrder::length),
                 },
                 rendered_at: SystemTime::now(),
             };

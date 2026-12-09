@@ -805,7 +805,10 @@ mod tests {
             ..MediaRights::default()
         };
         assert!(creditable(&found, &rights));
-        assert!(!creditable(&footage, &rights), "the user's own has no credit");
+        assert!(
+            !creditable(&footage, &rights),
+            "the user's own has no credit"
+        );
         let rights = MediaRights {
             declarations: vec![kit.clone()],
             ..MediaRights::default()

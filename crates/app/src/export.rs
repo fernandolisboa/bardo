@@ -22,16 +22,16 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AdPostReview, AdRepository, AdTexts, ApiKey, CaptureVoice, CommercialDisclosure, ContentLanguage,
-    Cost, Credit, LicenceCondition, Placement, footer_for, placement,
-    CostPurpose, Export, ExportFiles, ExportRepository, Generation, GenerationId, Job, JobFailure,
-    JobFailureKind, JobId, JobKind, METADATA_FILE, MetadataProblem, NarrationSource, Network,
-    NetworkAccount, NetworkAccountId, Post, ProfileId, Progress, ProjectFiles, Provider, Render,
-    RenderId, RenderRepository, RenderedPrompt, RepositoryError, SecretStore, Stop, TagPlacement,
-    TemplateKind, TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion,
-    TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest, UiLanguage,
-    VideoMetadata, VideoMetadataDraft, VideoProject, VideoProjectId, Visibility, package_folder,
-    problems_with, unacknowledged, video_file_name,
+    AdPostReview, AdRepository, AdTexts, ApiKey, CaptureVoice, CommercialDisclosure,
+    ContentLanguage, Cost, CostPurpose, Credit, Export, ExportFiles, ExportRepository, Generation,
+    GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind, LicenceCondition, METADATA_FILE,
+    MetadataProblem, NarrationSource, Network, NetworkAccount, NetworkAccountId, Placement, Post,
+    ProfileId, Progress, ProjectFiles, Provider, Render, RenderId, RenderRepository,
+    RenderedPrompt, RepositoryError, SecretStore, Stop, TagPlacement, TemplateKind, TemplateUsed,
+    TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat,
+    TextGenerator, TextRequest, UiLanguage, VideoMetadata, VideoMetadataDraft, VideoProject,
+    VideoProjectId, Visibility, footer_for, package_folder, placement, problems_with,
+    unacknowledged, video_file_name,
 };
 use serde::{Deserialize, Serialize};
 
@@ -1256,7 +1256,9 @@ impl Bardo {
                     .unwrap_or_default();
                 let attribution = credits.of(&shown);
                 let credit_block = attribution.block(credits.language);
-                let card = render.as_ref().and_then(|render| render.credits.card.clone());
+                let card = render
+                    .as_ref()
+                    .and_then(|render| render.credits.card.clone());
                 let mut conditions: Vec<LicenceCondition> = Vec::new();
                 for record in attribution.credits.iter().filter_map(Credit::record) {
                     for condition in &record.conditions {
@@ -1830,7 +1832,7 @@ pub(crate) mod tests {
     pub(crate) struct Setup {
         pub(crate) h: Harness,
         pub(crate) app: Bardo,
-        exports: Arc<MemoryExportFiles>,
+        pub(crate) exports: Arc<MemoryExportFiles>,
         held: Arc<HeldExports>,
         pub(crate) project: VideoProject,
     }
@@ -1882,7 +1884,18 @@ pub(crate) mod tests {
 
     /// `rendered`, with accounts on `more` networks too.
     pub(crate) fn rendered_with(more: &[Network]) -> Setup {
-        let h = Harness::new();
+        let s = unrendered_with(more);
+        render_all(&s.app, s.project.id);
+        s
+    }
+
+    /// `rendered_with`, before anything is rendered.
+    pub(crate) fn unrendered_with(more: &[Network]) -> Setup {
+        unrendered_in(Harness::new(), more)
+    }
+
+    /// `unrendered_with`, on harness `h`.
+    pub(crate) fn unrendered_in(h: Harness, more: &[Network]) -> Setup {
         let held: Arc<HeldExports> = Arc::default();
         let exports = Arc::clone(&held.inner);
         let mut app = h.start_with_exports(Arc::clone(&held) as _);
@@ -1907,7 +1920,6 @@ pub(crate) mod tests {
         for network in more {
             add_account(&app, &project, *network, NetworkAccountDraft::default());
         }
-        render_all(&app, project.id);
         Setup {
             h,
             app,

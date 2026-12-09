@@ -142,11 +142,9 @@ impl MediaBank for Openverse {
             return Ok(None);
         }
         self.pace.wait()?;
-        let answer = self.fetcher.json(
-            BankCode::Openverse,
-            &format!("{API}{}/", encoded(id)),
-            None,
-        );
+        let answer =
+            self.fetcher
+                .json(BankCode::Openverse, &format!("{API}{}/", encoded(id)), None);
         self.pace.note(&answer);
         crate::looked_up(answer.and_then(|one| results(&serde_json::json!({ "results": [one] }))))
     }
@@ -270,12 +268,12 @@ mod tests {
             &format!("https://api.openverse.org/v1/images/{id}/"),
             Canned::ok(fixtures::read("openverse-image.json")),
         );
-        let found = bank
-            .look_up(id, FoundKind::Picture, None)
-            .unwrap()
-            .unwrap();
+        let found = bank.look_up(id, FoundKind::Picture, None).unwrap().unwrap();
         assert_eq!(found.id, id);
-        assert_eq!(found.page, "https://www.flickr.com/photos/54060879@N02/6803749855");
+        assert_eq!(
+            found.page,
+            "https://www.flickr.com/photos/54060879@N02/6803749855"
+        );
         assert_eq!(
             found.stated,
             vec![LicenceReading::Known(LicenceCode::CcBy(CcVersion::V2_0))]
@@ -284,7 +282,10 @@ mod tests {
             "https://api.openverse.org/v1/images/gone/",
             Canned::status(404),
         );
-        assert_eq!(bank.look_up("gone", FoundKind::Picture, None).unwrap(), None);
+        assert_eq!(
+            bank.look_up("gone", FoundKind::Picture, None).unwrap(),
+            None
+        );
         // Openverse lists pictures only.
         assert_eq!(bank.look_up(id, FoundKind::Footage, None).unwrap(), None);
         assert_eq!(wire.sent().len(), 2);

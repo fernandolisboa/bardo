@@ -1038,10 +1038,10 @@ impl ProjectsScreen {
             let footer = target.footer_for(&draft);
             let chapters = fitting_chapters(network, &draft, target.chapters.as_deref(), &footer);
             let post = compose_with(network, &draft, chapters, &footer, target.visibility);
-            let problems =
-                self.bardo
-                    .read(cx)
-                    .metadata_draft_problems(network, &draft, chapters, &footer);
+            let problems = self
+                .bardo
+                .read(cx)
+                .metadata_draft_problems(network, &draft, chapters, &footer);
             let count = |text: &str| text.chars().count();
             let text_count = |text: &str| text_length(network, text);
             if let (Some(limit), Some(title)) = (rules.title, post.title.as_ref()) {

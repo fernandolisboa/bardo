@@ -132,7 +132,10 @@ mod tests {
     #[test]
     fn pages_and_corner_credits_are_drawn_in_their_styles() {
         let script = script(
-            &[credit(CreditPlace::Page, 10, 3), credit(CreditPlace::Corner, 2, 4)],
+            &[
+                credit(CreditPlace::Page, 10, 3),
+                credit(CreditPlace::Corner, 2, 4),
+            ],
             FrameSize::new(1080, 1920),
         );
         assert!(script.contains("PlayResX: 1080") && script.contains("PlayResY: 1920"));
@@ -145,7 +148,10 @@ mod tests {
     #[test]
     fn starting_later_moves_the_credits_with_the_picture() {
         let later = starting_at(
-            &[credit(CreditPlace::Corner, 2, 4), credit(CreditPlace::Page, 10, 3)],
+            &[
+                credit(CreditPlace::Corner, 2, 4),
+                credit(CreditPlace::Page, 10, 3),
+            ],
             Duration::from_secs(5),
         );
         assert_eq!(later.len(), 2);

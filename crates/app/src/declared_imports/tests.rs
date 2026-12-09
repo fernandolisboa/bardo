@@ -1,6 +1,6 @@
-//! Declared imports (#439): imported with a declaration, kept out of the
-//! media bin and the cut until attribution, declared for footage imported
-//! before, removed, and copied into a version.
+//! Declared imports (#439): imported with a declaration, footage in the
+//! media bin and pictures out of it until found scenes, declared for
+//! footage imported before, removed, and copied into a version.
 
 use std::path::PathBuf;
 use std::time::Duration;

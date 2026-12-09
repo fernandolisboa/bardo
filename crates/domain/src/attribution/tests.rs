@@ -114,16 +114,15 @@ fn files(p: &Project, order: &[usize]) -> Vec<String> {
 #[test]
 fn credits_follow_the_order_things_first_appear_and_leave_the_users_own_out() {
     let p = project();
-    let shown = first_appearances(
-        ["nasa", "by", "nasa", "own", "trailer"]
-            .iter()
-            .map(|name| match *name {
+    let shown =
+        first_appearances(["nasa", "by", "nasa", "own", "trailer"].iter().map(
+            |name| match *name {
                 "nasa" => p.assets[1].file.as_str(),
                 "by" => p.assets[0].file.as_str(),
                 "own" => p.assets[3].file.as_str(),
                 _ => p.assets[2].file.as_str(),
-            }),
-    );
+            },
+        ));
     assert_eq!(shown.len(), 4, "each file once");
     let attribution = RenderAttribution::of(&shown, &p.assets, &p.rights, false);
     assert_eq!(attribution.credits.len(), 3);
@@ -143,8 +142,11 @@ fn credits_follow_the_order_things_first_appear_and_leave_the_users_own_out() {
 #[test]
 fn a_derived_clip_credits_what_it_was_adapted_from() {
     let p = project();
-    let attribution = RenderAttribution::of(&["bridge-1.mp4".to_owned()], &p.assets, &p.rights, false);
-    assert!(matches!(&attribution.credits[..], [Credit::Adapted(r)] if r.licence == LicenceCode::CcBy(CcVersion::V4_0)));
+    let attribution =
+        RenderAttribution::of(&["bridge-1.mp4".to_owned()], &p.assets, &p.rights, false);
+    assert!(
+        matches!(&attribution.credits[..], [Credit::Adapted(r)] if r.licence == LicenceCode::CcBy(CcVersion::V4_0))
+    );
     let block = attribution.block(ContentLanguage::English);
     assert!(block.contains("- Adapted from \u{201c}Saturn rising\u{201d} by jane space"));
     // The clip itself and its source credited once each.
@@ -179,7 +181,10 @@ fn the_block_is_in_the_videos_language() {
     let attribution = RenderAttribution::of(&files(&p, &[1, 2]), &p.assets, &p.rights, true);
     let pt = attribution.block(ContentLanguage::Portuguese);
     assert!(pt.starts_with("Créditos:\n"));
-    assert!(pt.contains("\u{201c}Apollo 11 launch\u{201d}, de NASA"), "{pt}");
+    assert!(
+        pt.contains("\u{201c}Apollo 11 launch\u{201d}, de NASA"),
+        "{pt}"
+    );
     assert!(pt.contains("https://images.nasa.gov/details/as11-launch"));
     assert!(pt.contains("Domínio público (obra do governo dos EUA)"));
     assert!(pt.contains("com alterações"));
@@ -195,7 +200,9 @@ fn the_block_is_in_the_videos_language() {
         attribution
             .block(ContentLanguage::English)
             .contains("\u{201c}Apollo 11 launch\u{201d} by NASA Image and Video Library")
-            || attribution.block(ContentLanguage::English).contains("by NASA")
+            || attribution
+                .block(ContentLanguage::English)
+                .contains("by NASA")
     );
 }
 
@@ -225,7 +232,10 @@ fn sharealike_adds_its_note_once() {
     assert_eq!(attribution.notices, vec![Notice::ShareAlike]);
     let card = attribution.card_lines(ContentLanguage::English);
     assert_eq!(card[0], "Credits");
-    assert!(card[1].contains("CC BY-SA 3.0 \u{b7} creativecommons.org/licenses/by-sa/3.0 \u{b7} changed"));
+    assert!(
+        card[1]
+            .contains("CC BY-SA 3.0 \u{b7} creativecommons.org/licenses/by-sa/3.0 \u{b7} changed")
+    );
     assert!(!card[1].contains("https://"), "the card has no pages");
     assert!(card.last().unwrap().contains("ShareAlike"));
 }
@@ -245,7 +255,10 @@ fn kick_and_tiktok_always_get_the_card_the_others_when_it_does_not_fit() {
             matches!(network, Network::Kick | Network::TikTok),
             "{network:?}"
         );
-        assert!(!needs_card(network, Some(&draft), "", ""), "nothing to credit");
+        assert!(
+            !needs_card(network, Some(&draft), "", ""),
+            "nothing to credit"
+        );
     }
     // X's 280 characters cannot spare half for a long block.
     let long = format!("Credits:\n- {}", "word ".repeat(40));
@@ -268,7 +281,10 @@ fn placement_prefers_the_card_that_shows_this_block_then_the_text() {
     };
     let block = "Credits:\n- a line";
     let card = block_fingerprint(block);
-    assert_eq!(placement(Network::Kick, None, "", "", None), Placement::None);
+    assert_eq!(
+        placement(Network::Kick, None, "", "", None),
+        Placement::None
+    );
     assert_eq!(
         placement(Network::Kick, Some(&draft), "", block, Some(&card)),
         Placement::Card
@@ -340,7 +356,10 @@ fn the_card_pages_whole_lines_at_a_readable_pace() {
             pages.iter().map(|p| p.length).sum::<Duration>()
         );
     }
-    let one = card_pages(&["Credits".to_owned(), "a".to_owned()], AspectRatio::Vertical);
+    let one = card_pages(
+        &["Credits".to_owned(), "a".to_owned()],
+        AspectRatio::Vertical,
+    );
     assert_eq!(one.len(), 1);
     assert_eq!(one[0].length, CARD_PAGE_LEAST);
     assert!(card_pages(&[], AspectRatio::Vertical).is_empty());

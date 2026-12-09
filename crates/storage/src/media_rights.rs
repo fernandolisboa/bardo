@@ -139,7 +139,10 @@ fn insert_on_screen(conn: &Connection, asset: MediaAssetId) -> Result<(), Reposi
     Ok(())
 }
 
-fn on_screen(conn: &Connection, project: VideoProjectId) -> Result<Vec<MediaAssetId>, RepositoryError> {
+fn on_screen(
+    conn: &Connection,
+    project: VideoProjectId,
+) -> Result<Vec<MediaAssetId>, RepositoryError> {
     let mut statement = conn
         .prepare("SELECT asset_id FROM credit_on_screen WHERE project_id = ?1 ORDER BY asset_id")
         .map_err(boxed)?;
@@ -651,7 +654,9 @@ mod tests {
             .unwrap();
         let left: i64 = db
             .conn()
-            .query_row("SELECT COUNT(*) FROM credit_on_screen", [], |row| row.get(0))
+            .query_row("SELECT COUNT(*) FROM credit_on_screen", [], |row| {
+                row.get(0)
+            })
             .unwrap();
         assert_eq!(left, 0);
     }

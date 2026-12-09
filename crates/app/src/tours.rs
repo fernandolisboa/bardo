@@ -1988,9 +1988,13 @@ pub const DOSSIER_MEDIA: Tour = {
             at_stage(AT, "own-footage", control(Control::DossierOwnFootage))
                 .missing(PAGE_PART)
                 .learn(PAGE, "own-footage"),
-            at_stage(AT, "credits-on-screen", control(Control::DossierCreditsOnScreen))
-                .missing(PAGE_PART)
-                .learn(PAGE, "credits-on-screen"),
+            at_stage(
+                AT,
+                "credits-on-screen",
+                control(Control::DossierCreditsOnScreen),
+            )
+            .missing(PAGE_PART)
+            .learn(PAGE, "credits-on-screen"),
         ],
     }
 };

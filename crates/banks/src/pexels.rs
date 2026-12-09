@@ -373,10 +373,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(found.kind, FoundKind::Footage);
-        wire.answer(
-            "https://api.pexels.com/v1/photos/1",
-            Canned::status(404),
-        );
+        wire.answer("https://api.pexels.com/v1/photos/1", Canned::status(404));
         assert_eq!(
             bank.look_up("1", FoundKind::Picture, Some(&key)).unwrap(),
             None

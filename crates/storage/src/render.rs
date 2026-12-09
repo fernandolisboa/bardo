@@ -2,8 +2,8 @@ use std::time::Duration;
 
 use bardo_domain::{
     Bitrate, Loudness, MaxDuration, MeasuredLoudness, Network, NetworkAccountId, PresetOverrides,
-    ProfileId, Render, RenderId, RenderPreset, RenderRepository, RenderedCredits, RenderedCut, RepositoryError,
-    Resolution, VideoProjectId,
+    ProfileId, Render, RenderId, RenderPreset, RenderRepository, RenderedCredits, RenderedCut,
+    RepositoryError, Resolution, VideoProjectId,
 };
 use rusqlite::{OptionalExtension as _, params};
 use uuid::Uuid;
@@ -210,7 +210,12 @@ impl RenderRepository for Database {
                 to_unix_millis(render.rendered_at),
                 {
                     // A name in the project folder holds no line break.
-                    if render.credits.files.iter().any(|file| file.contains(['\n', '\r'])) {
+                    if render
+                        .credits
+                        .files
+                        .iter()
+                        .any(|file| file.contains(['\n', '\r']))
+                    {
                         return Err(boxed(bardo_domain::OutOfRange));
                     }
                     render.credits.files.join("\n")
