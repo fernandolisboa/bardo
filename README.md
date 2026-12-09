@@ -12,6 +12,7 @@ AI-assisted, not automatic: AI speeds up research, scripting, media generation a
 - Design handoffs: [`docs/design/`](docs/design/)
 - Brand (mark, wordmark, app icon): [`assets/brand/`](assets/brand/)
 - Spikes: [`docs/spikes/`](docs/spikes/)
+- Studies (what was weighed and why, before a spec): [`docs/studies/`](docs/studies/)
 
 ## Installing
 
