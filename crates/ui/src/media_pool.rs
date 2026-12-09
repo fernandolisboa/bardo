@@ -1,11 +1,12 @@
-//! The media terms and the media pool on a dossier's Media tab (#440):
-//! the terms the banks are searched with, *Search the banks* with what the
-//! last search found and left out, and the candidates, each with its
-//! thumbnail, bank and licence, to approve, reject, preview or open; and
-//! *Review the candidates* (#441), whose summary, fit, warnings and look
-//! line each reviewed candidate then shows, with the look line editable.
-//! Rules and storage live in `bardo_app`; this file maps them to the
-//! screen.
+//! The candidates on a dossier's Media tab (#440, laid out in #460): a
+//! bar with the media terms as chips, *Search the banks* and *Review the
+//! candidates* (#441) with what each costs and a line for what the last
+//! run found, then the candidates as cards. A card shows its thumbnail,
+//! one line for its bank, licence and kind, what the review wrote and
+//! chips for its warnings alone; *Approve* and *Reject* stand at its
+//! foot, with the reason in *Approve*'s place where it cannot be approved
+//! and the rest under a menu. Rules and storage live in `bardo_app`; this
+//! file maps them to the screen.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -14,33 +15,49 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     BankCode, BankFailure, CandidateId, CandidateState, FoundKind, LookProblem, MAX_MEDIA_TERMS,
-    MediaTerm, PoolError, VideoProjectId, Warning, is_https, on_a_network,
+    MediaTerm, VideoProjectId, Warning, is_https, on_a_network,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Download, GuidePlace, MediaPool, MediaReviewError,
-    MediaReviewPlan, PoolItem, SettingsTab, SpendEstimate, Text, TourAnchor,
+    MediaReviewPlan, PoolItem, SettingsTab, SpendEstimate, Standing, Text, TourAnchor,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::progress::Progress;
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, Image, ImageFormat, ObjectFit, SharedString, Task, Window,
-    div, img, px,
+    AnyElement, App, ClickEvent, Div, Entity, FontWeight, Image, ImageFormat, ObjectFit,
+    SharedString, Task, Window, div, img, px,
 };
 
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, estimate_line, near_line, over_line};
 
 /// How often the panel looks for a search or a download that moved.
 const POLL_EVERY: Duration = Duration::from_millis(400);
 
-/// A candidate's tile width; its thumbnail is 3:2 inside it.
-const TILE_WIDTH: f32 = 200.0;
+/// The narrowest a candidate's card gets; its thumbnail is 3:2 across it.
+const CARD_MIN: f32 = 280.0;
+
+/// The widest a card grows to fill its row: where two fit, two show.
+const CARD_MAX: f32 = 2.0 * CARD_MIN;
+
+/// Empty slots after a grid's last card: enough for its widest rows.
+const GRID_FILL: usize = 6;
+
+/// The height of the open preview.
+const PREVIEW_HEIGHT: f32 = 400.0;
+
+/// The narrowest a field of the term form gets before the form wraps.
+const FIELD_MIN: f32 = 200.0;
 
 /// What the panel says after the last action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +86,10 @@ pub struct MediaPoolPanel {
     new_term: Entity<InputState>,
     new_shows: Entity<InputState>,
     editing: Option<usize>,
+    /// The term being edited, as it was when its form opened.
+    editing_was: String,
+    /// The form a new term is typed in is open.
+    adding: bool,
     edit_term: Entity<InputState>,
     edit_shows: Entity<InputState>,
     said: Option<Said>,
@@ -120,6 +141,8 @@ impl MediaPoolPanel {
             new_term: cx.new(|cx| InputState::new(window, cx).placeholder(term_hint.clone())),
             new_shows: cx.new(|cx| InputState::new(window, cx).placeholder(shows_hint.clone())),
             editing: None,
+            editing_was: String::new(),
+            adding: false,
             edit_term: cx.new(|cx| InputState::new(window, cx).placeholder(term_hint)),
             edit_shows: cx.new(|cx| InputState::new(window, cx).placeholder(shows_hint)),
             said: None,
@@ -151,6 +174,7 @@ impl MediaPoolPanel {
             self.said = None;
             self.ticked.clear();
             self.editing = None;
+            self.adding = false;
             self.show_rejected = false;
             self.show_watermarked = false;
             self.review_ask = None;
@@ -188,6 +212,18 @@ impl MediaPoolPanel {
         }
         let count = self.terms.as_ref().map_or(0, Vec::len);
         self.ticked.retain(|at| *at < count);
+        // A research run may have rewritten the terms under an open form:
+        // it closes rather than save over, or remove, another term.
+        if let Some(at) = self.editing {
+            let same = self
+                .terms
+                .as_ref()
+                .and_then(|terms| terms.get(at))
+                .is_some_and(|term| term.term == self.editing_was);
+            if !same {
+                self.editing = None;
+            }
+        }
         match bardo.media_pool(video) {
             Ok(pool) => self.pool = Some(pool),
             Err(error) => {
@@ -297,6 +333,8 @@ impl MediaPoolPanel {
             return;
         };
         self.editing = Some(at);
+        self.editing_was = term.term.clone();
+        self.adding = false;
         self.edit_term
             .update(cx, |input, cx| input.set_value(term.term, window, cx));
         self.edit_shows
@@ -482,399 +520,435 @@ impl MediaPoolPanel {
         })
     }
 
-    /// The media terms, each tickable for the next search, editable and
-    /// removable, and a row to add one.
+    /// A line of small muted text.
+    fn small(text: impl Into<SharedString>, cx: &App) -> Div {
+        div()
+            .text_xs()
+            .text_color(cx.theme().muted_foreground)
+            .child(text.into())
+    }
+
+    /// The media terms as chips: tick one to search only the ticked ones,
+    /// select its name to edit or remove it; *Add term* opens the form.
     fn render_terms(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        let muted = |text: Text| {
-            div()
-                .text_sm()
-                .text_color(theme.muted_foreground)
-                .child(tr(bardo, text))
-        };
-        let heading = h_flex()
+        let label = h_flex()
+            .flex_none()
             .gap_1()
             .items_center()
-            .child(kit::section_heading(tr(bardo, Text::PoolTermsTitle)))
+            .child(
+                div()
+                    .text_sm()
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(tr(bardo, Text::PoolTermsTitle)),
+            )
             .child(guide::info(
                 bardo,
                 "pool-terms-info",
                 tr(bardo, Text::PoolTermsHint),
                 guide::refs::DOSSIER_MEDIA_TERMS,
             ));
-        let card = kit::card(cx).p_4().gap_3().child(heading);
+        let row = h_flex().flex_wrap().gap_x_2().gap_y_1().items_center();
         let Some(terms) = self.terms.as_ref() else {
-            return card
-                .child(muted(Text::PoolTermsNoDossier))
+            return row
+                .child(label)
+                .child(Self::small(tr(bardo, Text::PoolTermsNoDossier), cx))
                 .into_any_element();
         };
         let busy = self.dossier_busy;
-        let rows = terms.iter().enumerate().map(|(at, term)| {
-            let editing = self.editing == Some(at);
-            let act = |id: &'static str, label: Text| {
-                Button::new((id, at))
-                    .xsmall()
-                    .ghost()
-                    .label(tr(bardo, label))
-                    .disabled(busy)
+        let edit = tr(bardo, Text::DossierEdit);
+        let chips = terms.iter().enumerate().map(|(at, term)| {
+            // What it should show reads on the chip's name.
+            let hint = if term.shows.is_empty() {
+                edit.clone()
+            } else {
+                SharedString::from(term.shows.clone())
             };
-            let body: AnyElement =
-                if editing {
-                    v_flex()
-                        .gap_1()
-                        .child(Input::new(&self.edit_term).small())
-                        .child(Input::new(&self.edit_shows).small())
-                        .child(
-                            h_flex()
-                                .gap_1()
-                                .child(act("pool-term-save", Text::DossierSave).on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_term(cx)),
-                                ))
-                                .child(
-                                    act("pool-term-cancel", Text::DossierCancel)
-                                        .disabled(false)
-                                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                            this.editing = None;
-                                            cx.notify();
-                                        })),
-                                ),
-                        )
-                        .into_any_element()
-                } else {
-                    v_flex()
-                        .gap_0p5()
-                        .child(
-                            Checkbox::new(("pool-term-tick", at))
-                                .label(term.term.clone())
-                                .checked(self.ticked.contains(&at))
-                                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
-                                    if *checked {
-                                        this.ticked.insert(at);
-                                    } else {
-                                        this.ticked.remove(&at);
-                                    }
-                                    cx.notify();
-                                })),
-                        )
-                        .when(!term.shows.is_empty(), |column| {
-                            column.child(
-                                div()
-                                    .text_xs()
-                                    .text_color(theme.muted_foreground)
-                                    .child(term.shows.clone()),
-                            )
-                        })
-                        .child(
-                            h_flex()
-                                .gap_1()
-                                .child(act("pool-term-edit", Text::DossierEdit).on_click(
-                                    cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                        this.edit_term(at, window, cx)
-                                    }),
-                                ))
-                                .child(act("pool-term-remove", Text::PoolTermRemove).on_click(
-                                    cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                        this.remove_term(at, cx)
-                                    }),
-                                )),
-                        )
-                        .into_any_element()
-                };
-            div()
-                .py_1()
-                .border_b_1()
+            // A chip never runs past its row: a long term is clipped at
+            // the chip's edge, and its form shows it whole.
+            h_flex()
+                .flex_none()
+                .max_w_full()
+                .overflow_hidden()
+                .items_center()
+                .pl_1p5()
+                .rounded_md()
+                .border_1()
                 .border_color(theme.border)
-                .child(body)
-        });
-        let add = v_flex()
-            .gap_1()
-            .child(Input::new(&self.new_term).small().disabled(busy))
-            .child(Input::new(&self.new_shows).small().disabled(busy))
-            .child(
-                h_flex().child(
-                    Button::new("pool-term-add")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::PoolTermAdd))
-                        .disabled(busy || terms.len() >= MAX_MEDIA_TERMS)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.add_term(window, cx)
+                .child(
+                    Checkbox::new(("pool-term-tick", at))
+                        .accessibility_label(term.term.clone())
+                        .checked(self.ticked.contains(&at))
+                        .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                            if *checked {
+                                this.ticked.insert(at);
+                            } else {
+                                this.ticked.remove(&at);
+                            }
+                            cx.notify();
                         })),
-                ),
-            );
-        card.child(muted(Text::PoolTermsHint))
-            .when(terms.is_empty(), |card| {
-                card.child(muted(Text::PoolTermsNone))
+                )
+                .child(
+                    Button::new(("pool-term-edit", at))
+                        .xsmall()
+                        .ghost()
+                        .label(term.term.clone())
+                        .tooltip(hint)
+                        .selected(self.editing == Some(at))
+                        .disabled(busy)
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.edit_term(at, window, cx)
+                        })),
+                )
+        });
+        row.child(label)
+            .when(terms.is_empty(), |row| {
+                row.child(Self::small(tr(bardo, Text::PoolTermsNone), cx))
             })
-            .child(v_flex().children(rows))
-            .child(add)
+            .children(chips)
+            .child(
+                Button::new("pool-term-add")
+                    .xsmall()
+                    .outline()
+                    .icon(IconName::Plus)
+                    .label(tr(bardo, Text::PoolTermAdd))
+                    .selected(self.adding)
+                    .disabled(busy || terms.len() >= MAX_MEDIA_TERMS)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.adding = !this.adding;
+                        this.editing = None;
+                        cx.notify();
+                    })),
+            )
             .into_any_element()
     }
 
-    /// *Search the banks*, the banks it searches, and what the last search
-    /// found and left out.
-    fn render_search(&self, cx: &mut Context<Self>) -> AnyElement {
+    /// The form a term is added or edited in, under the chips: the term,
+    /// what it should show, and for a term that exists, *Remove*.
+    fn render_term_form(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        self.terms.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let small = |text: String| {
+        let busy = self.dossier_busy;
+        let full = self
+            .terms
+            .as_ref()
+            .is_some_and(|terms| terms.len() >= MAX_MEDIA_TERMS);
+        let (term, shows, save, editing) = match self.editing {
+            Some(at) => (&self.edit_term, &self.edit_shows, Text::PoolSave, Some(at)),
+            None if self.adding => (&self.new_term, &self.new_shows, Text::PoolTermAdd, None),
+            None => return None,
+        };
+        let field = |input: &Entity<InputState>| {
             div()
-                .text_xs()
-                .text_color(theme.muted_foreground)
-                .child(text)
+                .flex_1()
+                .min_w(px(FIELD_MIN))
+                .child(Input::new(input).small().disabled(busy))
         };
-        let pool = self.pool.clone().unwrap_or_default();
-        let has_terms = self.terms.as_ref().is_some_and(|terms| !terms.is_empty());
-        let label = if self.ticked.is_empty() {
-            bardo.text(Text::PoolSearch).into_owned()
-        } else if self.ticked.len() == 1 {
-            bardo.text(Text::PoolSearchTickedOne).into_owned()
-        } else {
-            bardo.text_with(
-                Text::PoolSearchTicked,
-                &[("count", &self.ticked.len().to_string())],
-            )
-        };
-        let banks: Vec<&str> = pool.banks_on.iter().map(|bank| bank.name()).collect();
-        let tally = &pool.tally;
-        let mut lines: Vec<String> = Vec::new();
-        if tally.finished_at.is_some() {
-            lines.push(if tally.added == 1 {
-                bardo.text(Text::PoolTallyAddedOne).into_owned()
-            } else {
-                bardo.text_with(Text::PoolTallyAdded, &[("count", &tally.added.to_string())])
-            });
-            for (count, text) in [
-                (tally.left_out.licence, Text::PoolLeftLicence),
-                (tally.left_out.networks, Text::PoolLeftNetworks),
-                (tally.left_out.hosts, Text::PoolLeftHosts),
-                (tally.left_out.known, Text::PoolLeftKnown),
-            ] {
-                if count > 0 {
-                    lines.push(bardo.text_with(text, &[("count", &count.to_string())]));
-                }
-            }
-        }
-        let failures: Vec<AnyElement> = tally
-            .failed
-            .iter()
-            .map(|(bank, why)| {
-                kit::notice(
-                    Tone::Warning,
-                    bardo.text_with(Text::PoolBankFailed(*why), &[("bank", bank.name())]),
-                    cx,
-                )
-                .into_any_element()
-            })
-            .collect();
-        let searching = pool.searching.map(|progress| {
+        Some(
             h_flex()
+                .flex_wrap()
                 .gap_2()
                 .items_center()
-                .child(Spinner::new().small())
-                .child(small(bardo.text_with(
-                    Text::PoolSearchingNow,
-                    &[("percent", &progress.percent().to_string())],
-                )))
-        });
-        kit::card(cx)
-            .p_4()
-            .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::PoolTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "pool-info",
-                        tr(bardo, Text::PoolHint),
-                        guide::refs::DOSSIER_MEDIA_POOL,
-                    )),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(theme.muted_foreground)
-                    .child(tr(bardo, Text::PoolHint)),
-            )
-            .child(if banks.is_empty() {
-                v_flex()
-                    .gap_1()
-                    .child(kit::notice(
-                        Tone::Warning,
-                        tr(bardo, Text::PoolNoBanksOn),
-                        cx,
-                    ))
-                    .child(
-                        h_flex().child(
-                            Button::new("pool-open-banks")
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::PoolOpenBanks))
-                                .on_click(|_, window, cx| {
-                                    guide::go(
-                                        GuidePlace::Settings(SettingsTab::MediaBanks),
-                                        window,
-                                        cx,
-                                    )
-                                }),
-                        ),
-                    )
-                    .into_any_element()
+                .child(field(term))
+                .child(field(shows))
+                .child(
+                    Button::new("pool-term-save")
+                        .small()
+                        .primary()
+                        .label(tr(bardo, save))
+                        .disabled(busy || (editing.is_none() && full))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            if editing.is_some() {
+                                this.save_term(cx)
+                            } else {
+                                this.add_term(window, cx)
+                            }
+                        })),
+                )
+                .children(editing.map(|at| {
+                    Button::new("pool-term-remove")
+                        .small()
+                        .ghost()
+                        .label(tr(bardo, Text::PoolTermRemove))
+                        .disabled(busy)
+                        .on_click(
+                            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.remove_term(at, cx)
+                            }),
+                        )
+                }))
+                .child(
+                    Button::new("pool-term-cancel")
+                        .small()
+                        .ghost()
+                        .label(tr(bardo, Text::DossierCancel))
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.editing = None;
+                            this.adding = false;
+                            cx.notify();
+                        })),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// Whether *Review the candidates* is the tab's next step: there is
+    /// something to review and no run is on.
+    fn review_leads(&self) -> bool {
+        self.review_plan.is_some()
+            && self
+                .pool
+                .as_ref()
+                .is_none_or(|pool| pool.reviewing.is_none())
+    }
+
+    /// *Search the banks* with what it costs beside it, or, with no bank
+    /// switched on, where to switch one on.
+    fn render_search(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let pool = self.pool.as_ref();
+        let banks: Vec<&str> = pool
+            .map(|pool| pool.banks_on.iter().map(|bank| bank.name()).collect())
+            .unwrap_or_default();
+        let info = guide::info(
+            bardo,
+            "pool-info",
+            tr(bardo, Text::PoolHint),
+            guide::refs::DOSSIER_MEDIA_POOL,
+        );
+        let group = h_flex().flex_wrap().gap_1p5().items_center();
+        if banks.is_empty() {
+            return group
+                .child(kit::notice(
+                    Tone::Warning,
+                    tr(bardo, Text::PoolNoBanksOn),
+                    cx,
+                ))
+                .child(
+                    Button::new("pool-open-banks")
+                        .small()
+                        .outline()
+                        .label(tr(bardo, Text::PoolOpenBanks))
+                        .on_click(|_, window, cx| {
+                            guide::go(GuidePlace::Settings(SettingsTab::MediaBanks), window, cx)
+                        }),
+                )
+                .child(info)
+                .into_any_element();
+        }
+        let has_terms = self.terms.as_ref().is_some_and(|terms| !terms.is_empty());
+        let searching = pool.is_some_and(|pool| pool.searching.is_some());
+        let label = match self.ticked.len() {
+            0 => bardo.text(Text::PoolSearch).into_owned(),
+            1 => bardo.text(Text::PoolSearchTickedOne).into_owned(),
+            count => bardo.text_with(Text::PoolSearchTicked, &[("count", &count.to_string())]),
+        };
+        let button = Button::new("pool-search")
+            .small()
+            .label(label)
+            .tooltip(bardo.text_with(Text::PoolBanksOn, &[("banks", &banks.join(", "))]))
+            .loading(searching)
+            .disabled(!has_terms || searching)
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.search(cx)));
+        group
+            .child(if self.review_leads() {
+                button.outline()
             } else {
-                small(bardo.text_with(Text::PoolBanksOn, &[("banks", &banks.join(", "))]))
-                    .into_any_element()
+                button.primary()
             })
-            .child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        Button::new("pool-search")
-                            .small()
-                            .primary()
-                            .label(label)
-                            .disabled(!has_terms || banks.is_empty() || pool.searching.is_some())
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.search(cx))),
-                    )
-                    .child(kit::status(Tone::Success, tr(bardo, Text::PoolFree), cx))
-                    .children(searching),
-            )
-            .children(lines.into_iter().map(small))
-            .children(failures)
+            .child(kit::status(Tone::Success, tr(bardo, Text::PoolFree), cx))
+            .child(info)
             .into_any_element()
     }
 
-    /// *Review the candidates*: what it reads and costs, how far a run got,
-    /// and the question asked past a budget.
+    /// *Review the candidates* with how many it reads on the button and
+    /// what the run costs at most beside it.
     fn render_review(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let small = |text: String| {
-            div()
-                .text_xs()
-                .text_color(theme.muted_foreground)
-                .child(text)
-        };
-        let pool = self.pool.clone().unwrap_or_default();
         let plan = self.review_plan.as_ref();
-        let reviewing = pool.reviewing;
+        let reviewing = self
+            .pool
+            .as_ref()
+            .is_some_and(|pool| pool.reviewing.is_some());
         let label = match plan.map_or(0, |plan| plan.candidates) {
             1 => bardo.text(Text::ReviewRunOne).into_owned(),
             0 => bardo.text(Text::ReviewTitle).into_owned(),
             count => bardo.text_with(Text::ReviewRun, &[("count", &count.to_string())]),
         };
-        let ask = self.review_ask.as_ref().map(|estimate| {
-            budget_question(
-                "pool-review-budget",
+        let button = Button::new("pool-review")
+            .small()
+            .label(label)
+            .loading(reviewing)
+            .disabled(plan.is_none() || reviewing || self.review_ask.is_some())
+            .on_click(
+                cx.listener(|this, _: &ClickEvent, _, cx| this.review(BudgetConsent::Ask, cx)),
+            );
+        let cost = plan
+            .filter(|_| !reviewing)
+            .and_then(|plan| estimate_line(bardo, &plan.estimate, Text::ReviewCostShort));
+        h_flex()
+            .flex_wrap()
+            .gap_1p5()
+            .items_center()
+            .child(if self.review_leads() {
+                button.primary()
+            } else {
+                button.outline()
+            })
+            .children(cost.map(|cost| Self::small(cost, cx)))
+            .child(guide::info(
                 bardo,
-                estimate,
-                cx,
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.review(BudgetConsent::Confirmed, cx)
-                }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.review_ask = None;
-                    cx.notify();
-                }),
-            )
-        });
-        let progress = reviewing.map(|progress| {
+                "pool-review-info",
+                tr(bardo, Text::ReviewHint),
+                guide::refs::DOSSIER_MEDIA_REVIEW,
+            ))
+            .into_any_element()
+    }
+
+    /// What the search and the review say of themselves, a line each: how
+    /// far a run got, what the last search found and left out, the banks
+    /// that failed, what a later review still has to read, and the
+    /// budgets a review would come near or pass.
+    fn render_status(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let Some(pool) = self.pool.as_ref() else {
+            return Vec::new();
+        };
+        let running = |text: Text, percent: u8| {
             h_flex()
                 .gap_2()
                 .items_center()
                 .child(Spinner::new().small())
-                .child(small(bardo.text_with(
-                    Text::ReviewRunningNow,
-                    &[("percent", &progress.percent().to_string())],
-                )))
-        });
+                .child(Self::small(
+                    bardo.text_with(text, &[("percent", &percent.to_string())]),
+                    cx,
+                ))
+                .into_any_element()
+        };
+        let mut lines: Vec<AnyElement> = Vec::new();
+        if let Some(progress) = pool.searching {
+            lines.push(running(Text::PoolSearchingNow, progress.percent()));
+        }
+        if let Some(progress) = pool.reviewing {
+            lines.push(running(Text::ReviewRunningNow, progress.percent()));
+        }
+        let tally = &pool.tally;
+        if tally.finished_at.is_some() {
+            let added = if tally.added == 1 {
+                bardo.text(Text::PoolTallyAddedOne).into_owned()
+            } else {
+                bardo.text_with(Text::PoolTallyAdded, &[("count", &tally.added.to_string())])
+            };
+            let left = &tally.left_out;
+            let reasons: Vec<SharedString> = [
+                (left.licence, Text::PoolLeftLicence),
+                (left.networks, Text::PoolLeftNetworks),
+                (left.hosts, Text::PoolLeftHosts),
+                (left.known, Text::PoolLeftKnown),
+            ]
+            .into_iter()
+            .filter(|(count, _)| *count > 0)
+            .map(|(count, text)| {
+                SharedString::from(bardo.text_with(text, &[("count", &count.to_string())]))
+            })
+            .collect();
+            let left_out = (left.total() > 0).then(|| {
+                let label = if left.total() == 1 {
+                    bardo.text(Text::PoolLeftOutOne).into_owned()
+                } else {
+                    bardo.text_with(Text::PoolLeftOut, &[("count", &left.total().to_string())])
+                };
+                kit::details("pool-left-out", label.into(), reasons)
+            });
+            lines.push(
+                h_flex()
+                    .flex_wrap()
+                    .gap_x_1()
+                    .items_center()
+                    .child(Self::small(added, cx))
+                    .children(left_out)
+                    .into_any_element(),
+            );
+        }
+        lines.extend(tally.failed.iter().map(|(bank, why)| {
+            kit::notice(
+                Tone::Warning,
+                bardo.text_with(Text::PoolBankFailed(*why), &[("bank", bank.name())]),
+                cx,
+            )
+            .text_xs()
+            .into_any_element()
+        }));
+        let plan = self.review_plan.as_ref();
+        if let Some(plan) = plan.filter(|plan| plan.left > 0) {
+            lines.push(
+                Self::small(
+                    if plan.left == 1 {
+                        bardo.text(Text::ReviewLeftOne).into_owned()
+                    } else {
+                        bardo.text_with(Text::ReviewLeft, &[("count", &plan.left.to_string())])
+                    },
+                    cx,
+                )
+                .into_any_element(),
+            );
+        }
+        if let Some(plan) = plan.filter(|_| pool.reviewing.is_none()) {
+            lines.extend(plan.estimate.near_budget().map(|provider| {
+                kit::notice(Tone::Warning, near_line(bardo, provider), cx)
+                    .text_xs()
+                    .into_any_element()
+            }));
+            lines.extend(plan.estimate.over_budget().map(|provider| {
+                kit::notice(Tone::Danger, over_line(bardo, provider), cx)
+                    .text_xs()
+                    .into_any_element()
+            }));
+        }
         let any_reviewed = pool
             .shown
             .iter()
             .chain(&pool.watermarked)
             .any(|item| item.candidate.review.is_some());
-        kit::card(cx)
-            .p_4()
-            .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::ReviewTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "pool-review-info",
-                        tr(bardo, Text::ReviewHint),
-                        guide::refs::DOSSIER_MEDIA_REVIEW,
-                    )),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(theme.muted_foreground)
-                    .child(tr(bardo, Text::ReviewHint)),
-            )
-            .children(ask)
-            .child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        Button::new("pool-review")
-                            .small()
-                            .primary()
-                            .label(label)
-                            .loading(reviewing.is_some())
-                            .disabled(
-                                plan.is_none() || reviewing.is_some() || self.review_ask.is_some(),
-                            )
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.review(BudgetConsent::Ask, cx)
-                            })),
-                    )
-                    .children(progress),
-            )
-            .children(
-                plan.filter(|_| reviewing.is_none())
-                    .and_then(|plan| estimate_note(bardo, &plan.estimate, Text::ReviewCost, cx)),
-            )
-            .children(plan.filter(|plan| plan.left > 0).map(|plan| {
-                small(if plan.left == 1 {
-                    bardo.text(Text::ReviewLeftOne).into_owned()
-                } else {
-                    bardo.text_with(Text::ReviewLeft, &[("count", &plan.left.to_string())])
-                })
-            }))
-            .when(
-                plan.is_none() && reviewing.is_none() && any_reviewed,
-                |card| card.child(small(bardo.text(Text::ReviewAllDone).into_owned())),
-            )
-            .into_any_element()
+        if plan.is_none() && pool.reviewing.is_none() && any_reviewed {
+            lines.push(Self::small(tr(bardo, Text::ReviewAllDone), cx).into_any_element());
+        }
+        lines
     }
 
-    /// What the review wrote of a candidate: its fit and why, what it
-    /// shows, the entries it illustrates and its look line, editable.
+    /// What the review wrote of a candidate: its fit out of 100 on a bar
+    /// and why, what it shows, the entries it illustrates and its look
+    /// line, with the form the look line is edited in.
     fn render_reviewed(&self, item: &PoolItem, cx: &mut Context<Self>) -> Option<AnyElement> {
         let review = item.candidate.review.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
         let id = item.candidate.id;
         let ix = id.as_uuid().as_u128() as usize;
-        let small = |text: String| {
-            div()
-                .text_xs()
-                .text_color(theme.muted_foreground)
-                .child(text)
-        };
         let fit_tone = match review.fit {
             70.. => Tone::Success,
             40.. => Tone::Info,
             _ => Tone::Warning,
         };
+        let fit = h_flex()
+            .gap_2()
+            .items_center()
+            .child(
+                div()
+                    .flex_none()
+                    .text_xs()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(fit_tone.ink(cx))
+                    .child(bardo.text_with(Text::ReviewFit, &[("fit", &review.fit.to_string())])),
+            )
+            .child(
+                div().flex_1().child(
+                    Progress::new(("pool-fit", ix))
+                        .small()
+                        .color(fit_tone.ink(cx))
+                        .value(f32::from(review.fit)),
+                ),
+            );
         let look: AnyElement = if self.editing_look == Some(id) {
             v_flex()
                 .gap_1()
@@ -886,7 +960,7 @@ impl MediaPoolPanel {
                             Button::new(("pool-look-save", ix))
                                 .xsmall()
                                 .primary()
-                                .label(tr(bardo, Text::DossierSave))
+                                .label(tr(bardo, Text::PoolSave))
                                 .on_click(
                                     cx.listener(|this, _: &ClickEvent, _, cx| this.save_look(cx)),
                                 ),
@@ -907,8 +981,9 @@ impl MediaPoolPanel {
             v_flex()
                 .gap_0p5()
                 .when(!review.look.is_empty(), |column| {
-                    column.child(small(
+                    column.child(Self::small(
                         bardo.text_with(Text::ReviewLook, &[("look", &review.look)]),
+                        cx,
                     ))
                 })
                 .children(item.look_problem.as_ref().map(|problem| {
@@ -922,64 +997,176 @@ impl MediaPoolPanel {
                     };
                     kit::notice(Tone::Warning, text, cx).text_xs()
                 }))
-                .child(
-                    h_flex().child(
-                        Button::new(("pool-look-edit", ix))
-                            .xsmall()
-                            .ghost()
-                            .label(tr(bardo, Text::ReviewLookEdit))
-                            // One look line is edited at a time.
-                            .disabled(self.editing_look.is_some())
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.edit_look(id, window, cx)
-                            })),
-                    ),
-                )
                 .into_any_element()
         };
         Some(
             v_flex()
                 .gap_1()
-                .child(h_flex().child(kit::status(
-                    fit_tone,
-                    bardo.text_with(Text::ReviewFit, &[("fit", &review.fit.to_string())]),
-                    cx,
-                )))
+                .child(fit)
                 .when(!review.reason.is_empty(), |column| {
-                    column.child(small(review.reason.clone()))
+                    column.child(Self::small(review.reason.clone(), cx))
                 })
                 .when(!review.summary.is_empty(), |column| {
                     column.child(div().text_xs().child(review.summary.clone()))
                 })
                 .when(!item.illustrates.is_empty(), |column| {
-                    column.child(small(bardo.text_with(
-                        Text::ReviewIllustrates,
-                        &[("names", &item.illustrates.join(", "))],
-                    )))
+                    column.child(Self::small(
+                        bardo.text_with(
+                            Text::ReviewIllustrates,
+                            &[("names", &item.illustrates.join(", "))],
+                        ),
+                        cx,
+                    ))
                 })
                 .child(look)
                 .into_any_element(),
         )
     }
 
-    /// One candidate: its thumbnail, title, author, bank, licence and
-    /// kind, where its file is, and what can be done to it.
-    fn render_candidate(&self, item: &PoolItem, cx: &mut Context<Self>) -> AnyElement {
-        let reviewed = self.render_reviewed(item, cx);
+    /// A card's foot: *Approve*, or what stands there instead (why it
+    /// cannot be approved, or where its file is), *Reject*, and the rest
+    /// under the menu.
+    fn render_actions(&self, item: &PoolItem, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
         let candidate = &item.candidate;
         let id = candidate.id;
         let ix = id.as_uuid().as_u128() as usize;
-        let small = |text: String| {
-            div()
-                .text_xs()
-                .text_color(theme.muted_foreground)
-                .child(text)
+        // A reason is a sentence: it takes the line above the buttons,
+        // where it never squeezes them or is cut.
+        let mut reason = None;
+        let lead: Option<AnyElement> = match item.standing() {
+            Standing::Approve => Some(
+                Button::new(("pool-approve", ix))
+                    .small()
+                    .primary()
+                    .label(tr(bardo, Text::PoolApprove))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.approve(id, cx)))
+                    .into_any_element(),
+            ),
+            Standing::Blocked(why) => {
+                let tone = if why == Text::PoolWaitsReview {
+                    Tone::Neutral
+                } else {
+                    Tone::Warning
+                };
+                reason = Some(kit::notice(tone, tr(bardo, why), cx).text_xs());
+                None
+            }
+            Standing::File(Download::Running) => Some(
+                h_flex()
+                    .gap_1p5()
+                    .items_center()
+                    .child(Spinner::new().small())
+                    .child(Self::small(tr(bardo, Text::PoolDownloadingNow), cx))
+                    .into_any_element(),
+            ),
+            Standing::File(download) => {
+                let (tone, text) = match download {
+                    Download::Done => (Tone::Success, Text::PoolInProject),
+                    Download::Failed => (Tone::Danger, Text::PoolDownloadFailed),
+                    _ => (Tone::Info, Text::PoolApprovedState),
+                };
+                Some(
+                    kit::notice(tone, tr(bardo, text), cx)
+                        .text_xs()
+                        .into_any_element(),
+                )
+            }
         };
+        // A rejected candidate says so above *Approve*, which brings it back.
+        let rejected = (candidate.state == CandidateState::Rejected)
+            .then(|| kit::notice(Tone::Neutral, tr(bardo, Text::PoolRejectedState), cx).text_xs());
+        let panel = cx.entity();
+        let page = candidate.page.clone();
+        // A page only opens over https: a package may carry any text.
+        let has_page = is_https(&page) && !on_a_network(&page);
+        let reviewed = candidate.review.is_some();
+        // One look line is edited at a time.
+        let look_busy = self.editing_look.is_some();
+        let (preview, open_page, edit_look) = (
+            tr(bardo, Text::PoolPreview),
+            tr(bardo, Text::PoolOpenPage),
+            tr(bardo, Text::ReviewLookEdit),
+        );
+        let more = Button::new(("pool-more", ix))
+            .small()
+            .ghost()
+            .icon(IconName::Ellipsis)
+            .tooltip(tr(bardo, Text::VideoMoreActions))
+            .dropdown_menu(move |menu, _, _| {
+                let (previewing, editing) = (panel.clone(), panel.clone());
+                let mut menu = menu.item(PopupMenuItem::new(preview.clone()).on_click(
+                    move |_, _, cx| {
+                        previewing.update(cx, |this, cx| this.open_preview(id, cx));
+                    },
+                ));
+                if has_page {
+                    let page = page.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(open_page.clone())
+                            .on_click(move |_, _, cx| cx.open_url(&page)),
+                    );
+                }
+                if reviewed {
+                    menu = menu.item(
+                        PopupMenuItem::new(edit_look.clone())
+                            .disabled(look_busy)
+                            .on_click(move |_, window, cx| {
+                                editing.update(cx, |this, cx| this.edit_look(id, window, cx));
+                            }),
+                    );
+                }
+                menu
+            });
+        let row = h_flex()
+            .flex_wrap()
+            .gap_1()
+            .items_center()
+            .children(lead)
+            .when(item.retryable(), |row| {
+                row.child(
+                    Button::new(("pool-download", ix))
+                        .small()
+                        .outline()
+                        .label(tr(bardo, Text::PoolDownloadAgain))
+                        .on_click(
+                            cx.listener(move |this, _: &ClickEvent, _, cx| this.download(id, cx)),
+                        ),
+                )
+            })
+            .when(item.rejectable(), |row| {
+                row.child(
+                    Button::new(("pool-reject", ix))
+                        .small()
+                        .ghost()
+                        .label(tr(bardo, Text::PoolReject))
+                        .on_click(
+                            cx.listener(move |this, _: &ClickEvent, _, cx| this.reject(id, cx)),
+                        ),
+                )
+            })
+            .child(div().flex_1())
+            .child(more);
+        v_flex()
+            .gap_1()
+            .children(rejected)
+            .children(reason)
+            .child(row)
+            .into_any_element()
+    }
+
+    /// One candidate's card: its thumbnail; its title and author; one line
+    /// for its bank, licence and kind; what the review wrote; chips for
+    /// its warnings alone; and its foot, level with its neighbours'.
+    fn render_candidate(&self, item: &PoolItem, cx: &mut Context<Self>) -> AnyElement {
+        let reviewed = self.render_reviewed(item, cx);
+        let actions = self.render_actions(item, cx);
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let candidate = &item.candidate;
         let picture = div()
             .w_full()
-            .h(px(TILE_WIDTH * 2.0 / 3.0))
+            .aspect_ratio(3.0 / 2.0)
             .rounded_md()
             .overflow_hidden()
             .bg(theme.muted)
@@ -991,7 +1178,7 @@ impl MediaPoolPanel {
                     .size_full()
                     .object_fit(ObjectFit::Cover)
                     .into_any_element(),
-                None => small(bardo.text(Text::PoolNoThumbnail).into_owned()).into_any_element(),
+                None => Self::small(tr(bardo, Text::PoolNoThumbnail), cx).into_any_element(),
             });
         let kind = match (candidate.kind, candidate.seconds) {
             (FoundKind::Footage, Some(seconds)) => {
@@ -1000,23 +1187,11 @@ impl MediaPoolPanel {
             (FoundKind::Footage, None) => bardo.text(Text::DeclaredKindFootage).into_owned(),
             (FoundKind::Picture, _) => bardo.text(Text::DeclaredKindPicture).into_owned(),
         };
-        let author = if candidate.author.is_empty() {
-            String::new()
-        } else {
-            bardo.text_with(Text::PoolBy, &[("author", &candidate.author)])
-        };
-        let state: Option<(Tone, Text)> = match (candidate.state, item.download) {
-            (_, Download::Done) => Some((Tone::Success, Text::PoolInProject)),
-            (_, Download::Running) => Some((Tone::Info, Text::PoolDownloadingNow)),
-            (_, Download::Failed) => Some((Tone::Danger, Text::PoolDownloadFailed)),
-            (_, Download::Wanted) => Some((Tone::Info, Text::PoolApprovedState)),
-            (CandidateState::Rejected, _) => Some((Tone::Neutral, Text::PoolRejectedState)),
-            _ => match item.not_approvable {
-                Some(PoolError::NeedsReview) => Some((Tone::Neutral, Text::PoolWaitsReview)),
-                Some(PoolError::WarnedOfLogo) => Some((Tone::Warning, Text::PoolWarnedLogoState)),
-                _ => None,
-            },
-        };
+        let source = format!(
+            "{} · {} · {kind}",
+            candidate.bank.name(),
+            bardo.text(Text::LicenceName(candidate.licence)),
+        );
         // The bank's restrictions have a line of their own.
         let warnings: Vec<AnyElement> = candidate
             .warnings()
@@ -1027,116 +1202,52 @@ impl MediaPoolPanel {
                     .into_any_element()
             })
             .collect();
-        let page = candidate.page.clone();
-        let can_approve = item.not_approvable.is_none();
-        let actions =
-            h_flex()
-                .flex_wrap()
-                .gap_1()
-                .when(
-                    candidate.state != CandidateState::Approved && can_approve,
-                    |row| {
-                        row.child(
-                            Button::new(("pool-approve", ix))
-                                .xsmall()
-                                .primary()
-                                .label(tr(bardo, Text::PoolApprove))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.approve(id, cx)
-                                })),
-                        )
-                    },
-                )
-                .when(
-                    matches!(item.download, Download::Failed | Download::Wanted),
-                    |row| {
-                        row.child(
-                            Button::new(("pool-download", ix))
-                                .xsmall()
-                                .outline()
-                                .label(tr(bardo, Text::PoolDownloadAgain))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.download(id, cx)
-                                })),
-                        )
-                    },
-                )
-                .when(
-                    candidate.state != CandidateState::Rejected && item.download != Download::Done,
-                    |row| {
-                        row.child(
-                            Button::new(("pool-reject", ix))
-                                .xsmall()
-                                .ghost()
-                                .label(tr(bardo, Text::PoolReject))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.reject(id, cx)
-                                })),
-                        )
-                    },
-                )
-                .child(
-                    Button::new(("pool-preview", ix))
-                        .xsmall()
-                        .ghost()
-                        .label(tr(bardo, Text::PoolPreview))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.open_preview(id, cx)
-                        })),
-                )
-                // A page only opens over https: a package may carry any text.
-                .when(is_https(&page) && !on_a_network(&page), |row| {
-                    row.child(
-                        Button::new(("pool-page", ix))
-                            .xsmall()
-                            .ghost()
-                            .label(tr(bardo, Text::PoolOpenPage))
-                            .on_click(move |_, _, cx| cx.open_url(&page)),
-                    )
-                });
         v_flex()
-            .w(px(TILE_WIDTH))
-            .flex_none()
-            .gap_1()
+            .flex_1()
+            .min_w_0()
+            .gap_2()
             .p_2()
             .rounded_md()
             .border_1()
             .border_color(theme.border)
             .child(picture)
             .child(
-                div()
-                    .text_sm()
-                    .min_w_0()
-                    .child(if candidate.title.is_empty() {
-                        bardo.text(Text::PoolUntitled).into_owned()
-                    } else {
-                        candidate.title.clone()
-                    }),
+                v_flex()
+                    .gap_0p5()
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_weight(FontWeight::MEDIUM)
+                            .min_w_0()
+                            .child(if candidate.title.is_empty() {
+                                bardo.text(Text::PoolUntitled).into_owned()
+                            } else {
+                                candidate.title.clone()
+                            }),
+                    )
+                    .when(!candidate.author.is_empty(), |column| {
+                        column.child(Self::small(
+                            bardo.text_with(Text::PoolBy, &[("author", &candidate.author)]),
+                            cx,
+                        ))
+                    })
+                    .child(Self::small(source, cx)),
             )
-            .when(!author.is_empty(), |tile| tile.child(small(author)))
-            .child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_1()
-                    .child(kit::status(Tone::Neutral, candidate.bank.name(), cx))
-                    .child(kit::status(
-                        Tone::Neutral,
-                        tr(bardo, Text::LicenceName(candidate.licence)),
-                        cx,
-                    ))
-                    .child(kit::status(Tone::Neutral, kind, cx)),
-            )
-            .when(!candidate.restrictions.is_empty(), |tile| {
-                tile.child(small(bardo.text_with(
-                    Text::PoolRestrictions,
-                    &[("restrictions", &candidate.restrictions.join("; "))],
-                )))
+            .when(!warnings.is_empty(), |card| {
+                card.child(h_flex().flex_wrap().gap_1().children(warnings))
             })
-            .when(!warnings.is_empty(), |tile| {
-                tile.child(h_flex().flex_wrap().gap_1().children(warnings))
+            .when(!candidate.restrictions.is_empty(), |card| {
+                card.child(Self::small(
+                    bardo.text_with(
+                        Text::PoolRestrictions,
+                        &[("restrictions", &candidate.restrictions.join("; "))],
+                    ),
+                    cx,
+                ))
             })
-            .children(state.map(|(tone, text)| kit::status(tone, tr(bardo, text), cx)))
             .children(reviewed)
+            // The foot sits at the card's bottom, whatever stands above.
+            .child(div().flex_1())
             .child(actions)
             .into_any_element()
     }
@@ -1161,7 +1272,7 @@ impl MediaPoolPanel {
                 .into_any_element(),
             Preview::Shown(image) => div()
                 .w_full()
-                .h(px(TILE_WIDTH * 2.0))
+                .h(px(PREVIEW_HEIGHT))
                 .rounded_md()
                 .overflow_hidden()
                 .bg(theme.muted)
@@ -1229,40 +1340,56 @@ impl MediaPoolPanel {
         )
     }
 
-    /// The candidates, with the banks' own credit where their results
-    /// appear, and the rejected ones on request.
+    /// A card's place in its row: it grows from [`CARD_MIN`] to fill the
+    /// row with its neighbours.
+    fn card_slot() -> Div {
+        div()
+            .flex_1()
+            .flex_basis(px(CARD_MIN))
+            .min_w(px(CARD_MIN))
+            .max_w(px(CARD_MAX))
+    }
+
+    /// A grid of candidate cards: a row's cards are as tall as its
+    /// tallest, so the grid has no holes, and empty slots after the last
+    /// card keep a short last row's cards as wide as the rows above.
+    fn grid(cards: Vec<AnyElement>) -> Div {
+        div()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .gap_x_3()
+            .children(
+                cards
+                    .into_iter()
+                    .map(|card| Self::card_slot().flex().pb_3().child(card)),
+            )
+            .children((0..GRID_FILL).map(|_| Self::card_slot()))
+    }
+
+    /// The candidates, the hidden and rejected ones on request, and under
+    /// them the banks' own credit where their results appear.
     fn render_pool(&self, cx: &mut Context<Self>) -> AnyElement {
         let pool = self.pool.clone().unwrap_or_default();
-        let shown: Vec<AnyElement> = pool
-            .shown
-            .iter()
-            .map(|item| self.render_candidate(item, cx))
-            .collect();
-        let watermarked: Vec<AnyElement> = if self.show_watermarked {
-            pool.watermarked
+        let cards = |items: &[PoolItem], cx: &mut Context<Self>| -> Vec<AnyElement> {
+            items
                 .iter()
                 .map(|item| self.render_candidate(item, cx))
                 .collect()
+        };
+        let shown = cards(&pool.shown, cx);
+        let watermarked = if self.show_watermarked {
+            cards(&pool.watermarked, cx)
         } else {
             Vec::new()
         };
-        let rejected: Vec<AnyElement> = if self.show_rejected {
-            pool.rejected
-                .iter()
-                .map(|item| self.render_candidate(item, cx))
-                .collect()
+        let rejected = if self.show_rejected {
+            cards(&pool.rejected, cx)
         } else {
             Vec::new()
         };
         let preview = self.render_preview(cx);
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let small = |text: String| {
-            div()
-                .text_xs()
-                .text_color(theme.muted_foreground)
-                .child(text)
-        };
         // Pexels and Pixabay ask to be named, with a link, where their
         // results appear.
         let credits: Vec<AnyElement> = [BankCode::Pexels, BankCode::Pixabay]
@@ -1277,7 +1404,7 @@ impl MediaPoolPanel {
                 };
                 Button::new(("pool-bank-credit", bank as usize))
                     .xsmall()
-                    .ghost()
+                    .link()
                     .label(tr(bardo, text))
                     .on_click(move |_, _, cx| cx.open_url(home))
                     .into_any_element()
@@ -1285,32 +1412,31 @@ impl MediaPoolPanel {
             .collect();
         let rejected_count = pool.rejected.len();
         let watermarked_count = pool.watermarked.len();
-        kit::card(cx)
-            .p_4()
+        let toggle =
+            |id: &'static str, label: String| Button::new(id).xsmall().ghost().label(label);
+        v_flex()
             .gap_3()
-            .child(kit::section_heading(tr(bardo, Text::PoolCandidatesTitle)))
-            .when(!credits.is_empty(), |card| {
-                card.child(h_flex().flex_wrap().gap_1().children(credits))
+            .when(pool.shown.is_empty(), |column| {
+                column.child(Self::small(tr(bardo, Text::PoolNone), cx))
             })
-            .when(pool.shown.is_empty(), |card| {
-                card.child(small(bardo.text(Text::PoolNone).into_owned()))
-            })
-            .when(pool.hidden > 0, |card| {
-                card.child(small(if pool.hidden == 1 {
-                    bardo.text(Text::PoolHiddenOne).into_owned()
-                } else {
-                    bardo.text_with(Text::PoolHidden, &[("count", &pool.hidden.to_string())])
-                }))
+            .when(pool.hidden > 0, |column| {
+                column.child(Self::small(
+                    if pool.hidden == 1 {
+                        bardo.text(Text::PoolHiddenOne).into_owned()
+                    } else {
+                        bardo.text_with(Text::PoolHidden, &[("count", &pool.hidden.to_string())])
+                    },
+                    cx,
+                ))
             })
             .children(preview)
-            .child(h_flex().flex_wrap().items_start().gap_3().children(shown))
-            .when(watermarked_count > 0, |card| {
-                card.child(
+            .when(!shown.is_empty(), |column| column.child(Self::grid(shown)))
+            .when(watermarked_count > 0, |column| {
+                column.child(
                     h_flex().child(
-                        Button::new("pool-show-watermarked")
-                            .xsmall()
-                            .ghost()
-                            .label(if self.show_watermarked {
+                        toggle(
+                            "pool-show-watermarked",
+                            if self.show_watermarked {
                                 bardo.text(Text::PoolHideWatermarked).into_owned()
                             } else if watermarked_count == 1 {
                                 bardo.text(Text::PoolShowWatermarkedOne).into_owned()
@@ -1319,51 +1445,51 @@ impl MediaPoolPanel {
                                     Text::PoolShowWatermarked,
                                     &[("count", &watermarked_count.to_string())],
                                 )
-                            })
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            },
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.show_watermarked = !this.show_watermarked;
                                 this.editing_look = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
                 )
             })
-            .child(
-                h_flex()
-                    .flex_wrap()
-                    .items_start()
-                    .gap_3()
-                    .children(watermarked),
-            )
-            .when(rejected_count > 0, |card| {
-                card.child(
+            .when(!watermarked.is_empty(), |column| {
+                column.child(Self::grid(watermarked))
+            })
+            .when(rejected_count > 0, |column| {
+                column.child(
                     h_flex().child(
-                        Button::new("pool-show-rejected")
-                            .xsmall()
-                            .ghost()
-                            .label(if self.show_rejected {
+                        toggle(
+                            "pool-show-rejected",
+                            if self.show_rejected {
                                 bardo.text(Text::PoolHideRejected).into_owned()
                             } else {
                                 bardo.text_with(
                                     Text::PoolShowRejected,
                                     &[("count", &rejected_count.to_string())],
                                 )
-                            })
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            },
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.show_rejected = !this.show_rejected;
                                 this.editing_look = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
                 )
             })
-            .child(
-                h_flex()
-                    .flex_wrap()
-                    .items_start()
-                    .gap_3()
-                    .children(rejected),
-            )
+            .when(!rejected.is_empty(), |column| {
+                column.child(Self::grid(rejected))
+            })
+            .when(!credits.is_empty(), |column| {
+                column.child(h_flex().flex_wrap().gap_x_3().children(credits))
+            })
             .into_any_element()
     }
 }
@@ -1378,24 +1504,69 @@ impl Render for MediaPoolPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let said = self.render_said(cx);
         let terms = self.render_terms(cx);
+        let term_form = self.render_term_form(cx);
         let search = self.render_search(cx);
         let review = self.render_review(cx);
+        let status = self.render_status(cx);
         let pool = self.render_pool(cx);
-        v_flex()
-            .gap_4()
-            .children(said)
+        let bardo = self.bardo.read(cx);
+        let ask = self.review_ask.as_ref().map(|estimate| {
+            budget_question(
+                "pool-review-budget",
+                bardo,
+                estimate,
+                cx,
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.review(BudgetConsent::Confirmed, cx)
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.review_ask = None;
+                    cx.notify();
+                }),
+            )
+        });
+        let count = self.pool.as_ref().map_or(0, |pool| pool.shown.len());
+        // The bar the candidates are found and reviewed from: the terms,
+        // then the two runs with their cost, then a line each for what
+        // they say.
+        let bar = v_flex()
+            .gap_2()
+            .pb_3()
+            .border_b_1()
+            .border_color(cx.theme().border)
             .child(kit::anchor(
                 TourAnchor::Control(Control::DossierMediaTerms),
                 terms,
             ))
-            .child(kit::anchor(
-                TourAnchor::Control(Control::DossierBankSearch),
-                search,
-            ))
-            .child(kit::anchor(
-                TourAnchor::Control(Control::DossierMediaReview),
-                review,
-            ))
+            .children(term_form)
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_x_4()
+                    .gap_y_2()
+                    .items_center()
+                    .child(kit::anchor(
+                        TourAnchor::Control(Control::DossierBankSearch),
+                        search,
+                    ))
+                    .child(kit::anchor(
+                        TourAnchor::Control(Control::DossierMediaReview),
+                        review,
+                    )),
+            )
+            .children(ask)
+            .children(status);
+        kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                kit::section_heading(tr(bardo, Text::PoolCandidatesTitle))
+                    .when(count > 0, |heading| {
+                        heading.child(Self::small(count.to_string(), cx))
+                    }),
+            )
+            .children(said)
+            .child(bar)
             .child(kit::anchor(TourAnchor::Control(Control::DossierPool), pool))
     }
 }

@@ -6516,11 +6516,11 @@ name = "Dossier media tour"
 
 [tour.dossier-media.declare]
 title = "Add a declared import"
-body = "A picture or footage no media bank offers, such as gameplay or a press kit, comes in with the basis you declare, a credit line and a notice."
+body = "A picture or footage no media bank offers, such as gameplay or a press kit, comes in with the basis you declare, a credit line and a notice. The button stays on the section's head, open or closed."
 
 [tour.dossier-media.declared]
 title = "Declared imports"
-body = "Each one shows its basis, credit and notice. Declared footage joins the editor's Media tab, and its credit and notice reach every post that uses it."
+body = "The section is closed until you select its name; the number beside it says how many it holds. Each one shows its basis, credit and notice. Declared footage joins the editor's Media tab, and its credit and notice reach every post that uses it."
 
 [tour.dossier-media.own-footage]
 title = "Footage imported in the editor"
@@ -6652,14 +6652,14 @@ tally_added_one = "The last search added 1 candidate."
 hidden_one = "1 ShareAlike candidate is hidden: allow ShareAlike licenses in Settings › Dossier to see it."
 preview_failed = "{bank} did not send the preview. Open its page to see it."
 terms_title = "Media terms"
-terms_hint = "The words the media banks are searched with, each with what it should show. Research writes some; add, edit or remove them here. Tick terms to search only those."
+terms_hint = "The words the media banks are searched with, each with what it should show. Research writes some. Add term adds one; select a term's name to edit or remove it. Tick terms to search only those."
 terms_no_dossier = "Start the dossier first: media terms are kept in it."
 terms_none = "No media term yet."
 term_placeholder = "Term, e.g. Apollo 11 launch"
 shows_placeholder = "What it should show (optional)"
 term_add = "Add term"
 term_remove = "Remove"
-title = "Search the media banks"
+save = "Save"
 hint = "Bardo searches the media banks switched on with your media terms and keeps what comes under a license it accepts as candidates. Nothing reaches the video until you approve it."
 no_banks_on = "No media bank is switched on."
 open_banks = "Open Settings › Media banks"
@@ -6673,6 +6673,8 @@ left_licence = "{count} left out for their license."
 left_networks = "{count} left out because they point at a social network."
 left_hosts = "{count} left out because their file is not on the bank's own hosts."
 left_known = "Already among the candidates: {count}."
+left_out = "{count} left out"
+left_out_one = "1 left out"
 candidates_title = "Candidates"
 none = "No candidate yet. Search the banks to find some."
 hidden = "{count} ShareAlike candidates are hidden: allow ShareAlike licenses in Settings › Dossier to see them."
@@ -6738,15 +6740,15 @@ pixabay = "Pictures and footage under the Pixabay content license. Needs a free 
 
 [review]
 title = "Review the candidates"
-hint = "A model with vision looks at the waiting candidates' thumbnails and writes what each shows, how it looks, how well it fits the dossier and what to check before using it. It is advice: you still approve each one."
+hint = "A model with vision looks at the waiting candidates' thumbnails and writes what each shows, how it looks, how well it fits the dossier and what to check before using it. It is advice: you still approve each one. The price beside the button is the most a run can cost, with every thumbnail at its largest and all the room to answer."
 run = "Review {count} candidates"
 run_one = "Review 1 candidate"
-cost = "Costs at most {amount}, with every thumbnail at its largest and all the room to answer."
+cost_short = "{amount} at most"
 left = "{count} more wait for a later run: a run reads at most 120."
 left_one = "1 more waits for a later run: a run reads at most 120."
 running_now = "Reviewing… {percent}%"
 all_done = "Every waiting candidate has been reviewed."
-fit = "Fit {fit}"
+fit = "Fit {fit}/100"
 illustrates = "Shows: {names}"
 look = "Look: {look}"
 look_edit = "Edit look"
@@ -6792,15 +6794,15 @@ answer = "{bank} gave an answer Bardo could not use."
 
 [tour.dossier-media.search]
 title = "Search the banks"
-body = "Searches every bank switched on, for free, with the media terms you tick (research writes some; add your own), and says what it found and what it left out."
+body = "Searches every bank switched on, for free, with the media terms above it, or only the ones you tick (research writes some; add your own). One line then says what it found and what it left out."
 
 [tour.dossier-media.review]
 title = "Review the candidates"
-body = "A model with vision reads the waiting candidates' thumbnails and writes what each shows, its look, its fit and its warnings. It shows its price first; you still approve each one."
+body = "A model with vision reads the waiting candidates' thumbnails and writes what each shows, its look, its fit and its warnings. The most it can cost stands beside the button; you still approve each one."
 
 [tour.dossier-media.pool]
 title = "Candidates"
-body = "Each candidate shows its bank and license. Approve one to download its file into the project with its credit; reject the rest."
+body = "Each card shows its bank, license and kind on one line, and its warnings as chips. Approve one to download its file into the project with its credit, reject the rest; Preview, Open its page and Edit look are under the ⋯ menu."
 
 [tour.media-banks]
 name = "Media banks tour"

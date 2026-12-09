@@ -6516,11 +6516,11 @@ name = "Tour da mídia do dossiê"
 
 [tour.dossier-media.declare]
 title = "Adicionar importação declarada"
-body = "Uma imagem ou filmagem que nenhum acervo oferece, como gameplay ou um kit de imprensa, entra com a base que você declarar, uma linha de crédito e um aviso."
+body = "Uma imagem ou filmagem que nenhum acervo oferece, como gameplay ou um kit de imprensa, entra com a base que você declarar, uma linha de crédito e um aviso. O botão fica no cabeçalho da seção, aberta ou fechada."
 
 [tour.dossier-media.declared]
 title = "Importações declaradas"
-body = "Cada uma mostra a base, o crédito e o aviso. Filmagens declaradas entram na aba Mídia do editor, e o crédito e o aviso chegam a todo post que as usa."
+body = "A seção fica fechada até você selecionar o nome dela; o número ao lado diz quantas importações ela tem. Cada uma mostra a base, o crédito e o aviso. Filmagens declaradas entram na aba Mídia do editor, e o crédito e o aviso chegam a todo post que as usa."
 
 [tour.dossier-media.own-footage]
 title = "Filmagens importadas no editor"
@@ -6652,14 +6652,14 @@ tally_added_one = "A última busca adicionou 1 candidato."
 hidden_one = "1 candidato CompartilhaIgual está oculto: permita licenças CompartilhaIgual em Configurações › Dossiê para vê-lo."
 preview_failed = "{bank} não enviou a prévia. Abra a página para vê-la."
 terms_title = "Termos de mídia"
-terms_hint = "As palavras usadas na busca nos acervos de mídia, cada uma com o que deve mostrar. A pesquisa escreve algumas; adicione, edite ou remova aqui. Marque termos para buscar só esses."
+terms_hint = "As palavras usadas na busca nos acervos de mídia, cada uma com o que deve mostrar. A pesquisa escreve algumas. Use Adicionar termo para criar um termo; selecione o nome de um termo para editá-lo ou removê-lo. Marque termos para buscar só esses."
 terms_no_dossier = "Comece o dossiê primeiro: os termos de mídia ficam nele."
 terms_none = "Nenhum termo de mídia ainda."
 term_placeholder = "Termo, ex.: lançamento da Apollo 11"
 shows_placeholder = "O que deve mostrar (opcional)"
 term_add = "Adicionar termo"
 term_remove = "Remover"
-title = "Buscar nos acervos de mídia"
+save = "Salvar"
 hint = "O Bardo busca nos acervos de mídia ligados com seus termos de mídia e guarda como candidatos o que vem sob uma licença que ele aceita. Nada chega ao vídeo até você aprovar."
 no_banks_on = "Nenhum acervo de mídia está ligado."
 open_banks = "Abrir Configurações › Acervos de mídia"
@@ -6673,6 +6673,8 @@ left_licence = "Deixados de fora pela licença: {count}."
 left_networks = "Deixados de fora por apontarem para uma rede social: {count}."
 left_hosts = "Deixados de fora porque o arquivo não está nos servidores do próprio acervo: {count}."
 left_known = "Já estavam entre os candidatos: {count}."
+left_out = "{count} deixados de fora"
+left_out_one = "1 deixado de fora"
 candidates_title = "Candidatos"
 none = "Nenhum candidato ainda. Busque nos acervos para encontrar alguns."
 hidden = "{count} candidatos CompartilhaIgual estão ocultos: permita licenças CompartilhaIgual em Configurações › Dossiê para vê-los."
@@ -6738,15 +6740,15 @@ pixabay = "Imagens e filmagens sob a licença de conteúdo do Pixabay. Precisa d
 
 [review]
 title = "Revisar os candidatos"
-hint = "Um modelo com visão olha as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, como ele é, o quanto combina com o dossiê e o que conferir antes de usá-lo. É um conselho: você ainda aprova cada um."
+hint = "Um modelo com visão olha as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, como ele é, o quanto combina com o dossiê e o que conferir antes de usá-lo. É um conselho: você ainda aprova cada um. O preço ao lado do botão é o máximo que uma revisão pode custar, com cada miniatura no maior tamanho e todo o espaço para responder."
 run = "Revisar {count} candidatos"
 run_one = "Revisar 1 candidato"
-cost = "Custa no máximo {amount}, com cada miniatura no maior tamanho e todo o espaço para responder."
+cost_short = "{amount} no máximo"
 left = "Mais {count} aguardam uma próxima revisão: cada uma lê no máximo 120."
 left_one = "Mais 1 aguarda uma próxima revisão: cada uma lê no máximo 120."
 running_now = "Revisando… {percent}%"
 all_done = "Todos os candidatos que aguardam já foram revisados."
-fit = "Adequação {fit}"
+fit = "Adequação {fit}/100"
 illustrates = "Mostra: {names}"
 look = "Aparência: {look}"
 look_edit = "Editar aparência"
@@ -6792,15 +6794,15 @@ answer = "{bank} deu uma resposta que o Bardo não conseguiu usar."
 
 [tour.dossier-media.search]
 title = "Buscar nos acervos"
-body = "Busca em cada acervo ligado, de graça, com os termos de mídia que você marca (a pesquisa escreve alguns; adicione os seus), e diz o que encontrou e o que deixou de fora."
+body = "Busca em cada acervo ligado, de graça, com os termos de mídia acima dele, ou só com os que você marcar (a pesquisa escreve alguns; adicione os seus). Depois, uma linha diz o que encontrou e o que deixou de fora."
 
 [tour.dossier-media.review]
 title = "Revisar os candidatos"
-body = "Um modelo com visão lê as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, a aparência, a adequação e os avisos. Mostra o preço antes; você ainda aprova cada um."
+body = "Um modelo com visão lê as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, a aparência, a adequação e os avisos. O máximo que pode custar fica ao lado do botão; você ainda aprova cada um."
 
 [tour.dossier-media.pool]
 title = "Candidatos"
-body = "Cada candidato mostra o acervo e a licença. Aprove um para baixar o arquivo para o projeto com o crédito; rejeite o resto."
+body = "Cada cartão mostra o acervo, a licença e o tipo numa linha, e os avisos em selos. Aprove um para baixar o arquivo para o projeto com o crédito e rejeite o resto; Prévia, Abrir a página e Editar aparência ficam no menu ⋯."
 
 [tour.media-banks]
 name = "Tour dos acervos de mídia"

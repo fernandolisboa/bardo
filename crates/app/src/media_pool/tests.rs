@@ -553,3 +553,55 @@ fn a_stored_row_that_may_not_be_approved_is_never_downloaded() {
     assert_eq!(banks[0].downloads.load(Ordering::SeqCst), 0);
     assert!(h.db.media_assets(video.id).unwrap().is_empty());
 }
+
+#[test]
+fn a_card_says_what_stands_where_approve_would() {
+    let (h, banks) = with_banks(&[BankCode::Nasa]);
+    let app = h.start();
+    let video = with_terms(&app, &["moon"]);
+    let found = result(BankCode::Nasa, 1, "us-gov");
+    banks[0].answer("moon", vec![found.clone()]);
+    file_of(&h, &banks[0], &found, picture(800, 600));
+    let pool = searched(&app, video.id);
+    let item = &pool.shown[0];
+    let candidate = item.candidate.id;
+    // Waiting: Approve is offered, and it can be rejected.
+    assert_eq!(item.standing(), Standing::Approve);
+    assert!(item.rejectable());
+    assert!(!item.retryable());
+
+    // Rejected: it may still be approved, and is not rejected twice.
+    app.reject_candidate(video.id, candidate).unwrap();
+    let pool = app.media_pool(video.id).unwrap();
+    assert_eq!(pool.rejected[0].standing(), Standing::Approve);
+    assert!(!pool.rejected[0].rejectable());
+
+    // A download that failed stands there, with Download again.
+    *banks[0].download_failing.lock().unwrap() =
+        Some(BankError::Refused(bardo_domain::FetchRefusal::TooLarge));
+    wait_done(&app, app.approve_candidate(video.id, candidate).unwrap());
+    let pool = app.media_pool(video.id).unwrap();
+    assert_eq!(pool.shown[0].standing(), Standing::File(Download::Failed));
+    assert!(pool.shown[0].retryable());
+    assert!(pool.shown[0].rejectable());
+
+    // In the project: nothing left to approve, reject or download.
+    *banks[0].download_failing.lock().unwrap() = None;
+    done(&app, app.download_candidate(video.id, candidate).unwrap());
+    let pool = app.media_pool(video.id).unwrap();
+    assert_eq!(pool.shown[0].standing(), Standing::File(Download::Done));
+    assert!(!pool.shown[0].rejectable());
+    assert!(!pool.shown[0].retryable());
+}
+
+#[test]
+fn the_tally_adds_up_what_a_search_left_out() {
+    let left = bardo_domain::LeftOutCount {
+        licence: 7,
+        networks: 1,
+        hosts: 2,
+        known: 3,
+    };
+    assert_eq!(left.total(), 13);
+    assert_eq!(bardo_domain::LeftOutCount::default().total(), 0);
+}
