@@ -693,6 +693,25 @@ pub fn addresses_in(text: &str) -> Vec<String> {
 /// text kept on one line, what a network would read as markup, a mention
 /// or a tag (`<`, `>`, `@`, `#`) taken out, and cut at
 /// [`CREDIT_FIELD_MAX`] characters.
+/// Whether a network reads `c` as markup, a mention or a tag: the ASCII
+/// signs and their fullwidth and small forms, which X's parser also takes.
+pub(crate) fn post_sign(c: char) -> bool {
+    matches!(
+        c,
+        '<' | '>'
+            | '@'
+            | '#'
+            | '\u{FF20}'
+            | '\u{FF03}'
+            | '\u{FE6B}'
+            | '\u{FE5F}'
+            | '\u{FF1C}'
+            | '\u{FF1E}'
+            | '\u{FE64}'
+            | '\u{FE65}'
+    )
+}
+
 pub fn clean_credit(text: &str) -> String {
     let mut plain = String::with_capacity(text.len());
     let mut in_tag = false;
@@ -711,7 +730,8 @@ pub fn clean_credit(text: &str) -> String {
     let mut out = String::new();
     let mut space = false;
     for c in decoded.chars() {
-        if matches!(c, '<' | '>' | '@' | '#') || c.is_control() && !c.is_whitespace() {
+        if post_sign(c) || crate::media_review::invisible(c) || c.is_control() && !c.is_whitespace()
+        {
             continue;
         }
         if c.is_whitespace() {

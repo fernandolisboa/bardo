@@ -1525,7 +1525,7 @@ pub const NETWORKS: Tour = {
 };
 
 /// Publish: the networks, each one's metadata and limits, a long video's
-/// YouTube thumbnail and chapters, the synthetic content disclosure, the
+/// YouTube thumbnail and chapters, what every post must say (credits and the synthetic-content disclosure), the
 /// upload review and when it goes (an ad's with its commercial disclosure
 /// and acknowledgements), export, and the post. Its steps only
 /// explain: nothing is uploaded, exported or linked.
@@ -1546,14 +1546,11 @@ pub const PUBLISH: Tour = {
             at_stage(AT, "youtube", control(Control::PublishThumbnail))
                 .missing(NETWORK)
                 .learn(PAGE, "thumbnail"),
-            // No realistic voice: the review's disclosure stands in.
-            at_stage(AT, "disclosure", control(Control::PublishDisclosure))
-                .missing(WhenMissing::LightPart(control(Control::PublishUpload)))
-                .learn(PAGE, "disclosure"),
-            // No found media or declared import on it: the inspector
-            // stands in.
+            // Credits and the synthetic-content reminder, what every post
+            // must say. No found media or declared import on the render:
+            // the reminder stands in, else the card shows in the middle.
             at_stage(AT, "credits", control(Control::PublishCredits))
-                .missing(NETWORK)
+                .missing(WhenMissing::LightPart(control(Control::PublishDisclosure)))
                 .learn(PAGE, "credits"),
             // Kick: exported only, so the card says it in the middle.
             at_stage(AT, "upload", control(Control::PublishUpload)).learn(PAGE, "review"),
@@ -1967,9 +1964,7 @@ pub const DOSSIER_MEDIA: Tour = {
         version: 4,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
-            at_stage(AT, "terms", control(Control::DossierMediaTerms))
-                .missing(PAGE_PART)
-                .learn(PAGE, "media-terms"),
+            // The media terms sit right above the search they feed.
             at_stage(AT, "search", control(Control::DossierBankSearch))
                 .missing(PAGE_PART)
                 .learn(PAGE, "media-pool"),

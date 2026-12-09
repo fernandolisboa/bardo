@@ -236,6 +236,9 @@ impl MediaBank for Pixabay {
         key: Option<&BankKey>,
     ) -> Result<Option<BankResult>, BankError> {
         let key = key.ok_or(BankError::NoKey)?;
+        if !crate::digits(id) {
+            return Err(crate::odd_id());
+        }
         // The cache keeps answers a day, as the terms ask; a page re-check
         // reads the same answer a download would.
         let found = self.get(&Self::by_id(id, kind), key).and_then(|answer| {

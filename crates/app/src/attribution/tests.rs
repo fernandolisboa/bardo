@@ -57,12 +57,12 @@ fn settle(app: &Bardo, editor: &mut Editor) {
 /// The project, not rendered yet, with a publisher's trailer declared
 /// under its press kit on the cut. Its accounts: YouTube (with a footer)
 /// and TikTok.
-fn credited() -> (Setup, MediaAsset) {
+fn credited() -> (Setup, MediaAsset, Editor) {
     credited_in(Harness::new())
 }
 
 /// `credited`, on harness `h`.
-fn credited_in(h: Harness) -> (Setup, MediaAsset) {
+fn credited_in(h: Harness) -> (Setup, MediaAsset, Editor) {
     let s = unrendered_in(h, &[]);
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("trailer.mp4");
@@ -96,7 +96,7 @@ fn credited_in(h: Harness) -> (Setup, MediaAsset) {
             },
         )
         .unwrap();
-    (s, asset)
+    (s, asset, editor)
 }
 
 fn render_of(s: &Setup, network: Network) -> bardo_domain::Render {
@@ -106,7 +106,7 @@ fn render_of(s: &Setup, network: Network) -> bardo_domain::Render {
 
 #[test]
 fn tiktok_ends_on_a_card_and_youtube_carries_the_credits_in_its_text() {
-    let (s, asset) = credited();
+    let (s, asset, _) = credited();
     let review = checked(&s.app, s.project.id);
     let card_of = |network: Network| {
         review
@@ -115,7 +115,6 @@ fn tiktok_ends_on_a_card_and_youtube_carries_the_credits_in_its_text() {
             .find(|target| target.network == network)
             .unwrap()
             .card
-            .clone()
     };
     let tiktok_card = card_of(Network::TikTok).expect("TikTok always ends on the card");
     assert!(tiktok_card.length >= Duration::from_secs(3));
@@ -174,7 +173,7 @@ fn tiktok_ends_on_a_card_and_youtube_carries_the_credits_in_its_text() {
         .targets
         .iter()
         .filter(|target| !target.file_only && !target.last_current)
-        .map(|target| (target.network, target.card.clone()))
+        .map(|target| (target.network, target.card))
         .collect();
     assert!(stale.is_empty(), "{stale:?}");
 
@@ -204,7 +203,7 @@ fn tiktok_ends_on_a_card_and_youtube_carries_the_credits_in_its_text() {
 
 #[test]
 fn a_text_that_grew_past_the_credits_room_refuses_the_export_until_rendered_again() {
-    let (s, _) = credited();
+    let (s, _, _) = credited();
     render_all(&s.app, s.project.id);
     generated(&s);
     // Room for the description and the footer, not for the credits too.
@@ -250,8 +249,47 @@ fn a_text_that_grew_past_the_credits_room_refuses_the_export_until_rendered_agai
 }
 
 #[test]
+fn an_old_render_whose_credit_was_removed_is_not_exported_without_it() {
+    let (s, asset, mut editor) = credited();
+    render_all(&s.app, s.project.id);
+    generated(&s);
+    // Taken off the cut and removed: its declaration goes with it, but
+    // the rendered files still show it.
+    s.app.edit(&mut editor, EditAction::Undo).unwrap();
+    s.app
+        .remove_declared_import(s.project.id, asset.id)
+        .unwrap();
+    let view = s.app.export_view(s.project.id).unwrap();
+    for network in [Network::YouTube, Network::TikTok] {
+        let target = target(&view, network);
+        assert!(target.lost_credit, "{network:?}");
+        assert_eq!(target.placement(), Placement::Missing);
+        assert_eq!(target.block(), Some(ExportBlock::Credits));
+    }
+    // Rendered again, the files no longer show it.
+    render_all(&s.app, s.project.id);
+    let view = s.app.export_view(s.project.id).unwrap();
+    assert!(view.targets.iter().all(|target| target.block().is_none()));
+}
+
+#[test]
+fn a_render_with_nothing_to_credit_keeps_no_files() {
+    let s = unrendered_in(Harness::new(), &[]);
+    render_all(&s.app, s.project.id);
+    assert!(render_of(&s, Network::YouTube).credits.files.is_empty());
+    let review = checked(&s.app, s.project.id);
+    assert!(
+        review
+            .targets
+            .iter()
+            .filter(|target| !target.file_only)
+            .all(|target| target.last_current)
+    );
+}
+
+#[test]
 fn a_credit_on_screen_is_drawn_while_its_clip_plays_and_outdates_the_render() {
-    let (s, asset) = credited();
+    let (s, asset, _) = credited();
     render_all(&s.app, s.project.id);
     let media = s.app.dossier_media(s.project.id).unwrap();
     assert_eq!(media.credits.len(), 1);
@@ -300,7 +338,7 @@ fn the_pages_of_found_media_are_checked_again_for_free() {
     let mut h = Harness::new();
     let bank = Arc::new(FakeBank::new(BankCode::Openverse));
     h.banks = vec![Arc::clone(&bank) as _];
-    let (s, _) = credited_in(h);
+    let (s, _, _) = credited_in(h);
     // No found media on the renders: nothing to check.
     render_all(&s.app, s.project.id);
     assert!(s.app.page_recheck(s.project.id).unwrap().is_none());

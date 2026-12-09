@@ -59,6 +59,25 @@ impl AttributionSource {
         RenderAttribution::of(files, &self.assets, &self.rights, self.dramatized)
     }
 
+    /// The files among `files` that carry a credit now: what a render
+    /// keeps as credited, so a file that later loses its credit (its
+    /// declared import removed) is noticed.
+    pub(crate) fn credited(&self, files: &[String]) -> Vec<String> {
+        files
+            .iter()
+            .filter(|file| !self.of(std::slice::from_ref(*file)).credits.is_empty())
+            .cloned()
+            .collect()
+    }
+
+    /// Whether a file among `files`, credited when rendered, has no credit
+    /// now: the render shows it, and no post could say whose it is.
+    pub(crate) fn lost_credit(&self, files: &[String]) -> bool {
+        files
+            .iter()
+            .any(|file| self.of(std::slice::from_ref(file)).credits.is_empty())
+    }
+
     /// The block of a render that shows `files`, in the video's language.
     pub(crate) fn block(&self, files: &[String]) -> String {
         self.of(files).block(self.language)
@@ -335,10 +354,22 @@ impl Bardo {
                     (record.clone(), kind)
                 })
                 .collect();
+        // Only the banks switched on are asked, as for a search.
+        let on: Vec<BankCode> = self
+            .media_banks()?
+            .into_iter()
+            .filter(|setting| setting.on)
+            .map(|setting| setting.bank)
+            .collect();
         Ok((!wanted.is_empty()).then(|| PageRecheck {
             owner: self.profile.id,
             wanted,
-            banks: self.banks.clone(),
+            banks: self
+                .banks
+                .iter()
+                .filter(|bank| on.contains(&bank.code()))
+                .cloned()
+                .collect(),
             keys: Arc::clone(&self.bank_keys),
         }))
     }

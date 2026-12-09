@@ -860,9 +860,13 @@ mod tests {
             duration: Duration::from_secs(3),
             place: crate::ffmpeg::CreditPlace::Page,
         };
-        let both = CaptionFiles::write(Some(&track), &[credit.clone()], FrameSize::new(960, 540))
-            .unwrap()
-            .unwrap();
+        let both = CaptionFiles::write(
+            Some(&track),
+            std::slice::from_ref(&credit),
+            FrameSize::new(960, 540),
+        )
+        .unwrap()
+        .unwrap();
         let filter = both.filter();
         assert_eq!(filter.matches("subtitles=").count(), 2);
         assert!(filter.find("captions.ass").unwrap() < filter.find("credits.ass").unwrap());

@@ -477,6 +477,9 @@ struct ProjectOf {
     project: String,
 }
 
+/// The files a render credits, and the card each target's file ends on.
+type TargetCards = (Vec<String>, Vec<(NetworkAccountId, CardOrder)>);
+
 impl Bardo {
     fn latest_render_job(&self, project: VideoProjectId) -> Option<Job> {
         let project = project.to_string();
@@ -530,11 +533,15 @@ impl Bardo {
         source: &AttributionSource,
         plans: &[CutPlan],
         targets: &[(NetworkAccountId, Network, RenderPreset, String)],
-    ) -> Result<(Vec<String>, Vec<(NetworkAccountId, CardOrder)>), RenderError> {
-        let credited = plans
-            .first()
-            .map(|plan| plan_files(&plan.plan))
-            .unwrap_or_default();
+    ) -> Result<TargetCards, RenderError> {
+        // Only the files that carry a credit: a render with nothing to
+        // credit keeps none, as renders made before credits did.
+        let credited = source.credited(
+            &plans
+                .first()
+                .map(|plan| plan_files(&plan.plan))
+                .unwrap_or_default(),
+        );
         let block = source.block(&credited);
         if block.is_empty() {
             return Ok((credited, Vec::new()));

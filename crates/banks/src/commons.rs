@@ -231,8 +231,8 @@ impl MediaBank for Commons {
     ) -> Result<Option<BankResult>, BankError> {
         // A result's id is its page id; a deleted file's page answers as
         // missing, with no imageinfo, which reads as no result.
-        if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_digit()) {
-            return Ok(None);
+        if !crate::digits(id) {
+            return Err(crate::odd_id());
         }
         self.pace.wait()?;
         let answer = self
@@ -434,11 +434,10 @@ mod tests {
             Canned::ok(fixtures::read("commons-missing.json")),
         );
         assert_eq!(bank.look_up("1", FoundKind::Picture, None).unwrap(), None);
-        // A title is not a page id: nothing is asked.
-        assert_eq!(
+        // A title is not a page id: nothing is asked, and nothing is known.
+        assert!(
             bank.look_up("File:A.jpg", FoundKind::Picture, None)
-                .unwrap(),
-            None
+                .is_err()
         );
         assert_eq!(wire.sent().len(), 2);
     }

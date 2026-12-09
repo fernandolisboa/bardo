@@ -112,7 +112,7 @@ Entries a model writes arrive **Waiting** and reach no prompt until you confirm 
 <a id="media"></a>
 ## Media
 
-The **Media** tab holds the pictures and footage the video may use beyond what is drawn for it, each with where it came from: the [media terms](#media-terms) the media banks are searched with, the [candidates](#media-pool) a search found, the [declared imports](#declared-imports) and the [footage imported in the editor](#own-footage). Found media comes only under the [licenses](dossier-settings.md#licences) listed in Settings › Dossier, from the banks switched on in [Settings › Media banks](media-banks.md).
+The **Media** tab holds the pictures and footage the video may use beyond what is drawn for it, each with where it came from: the [media terms](#media-terms) the media banks are searched with, the [candidates](#media-pool) a search found, the [declared imports](#declared-imports), the [footage imported in the editor](#own-footage) and the [credits on screen](#credits-on-screen). Found media comes only under the [licenses](dossier-settings.md#licences) listed in Settings › Dossier, from the banks switched on in [Settings › Media banks](media-banks.md).
 
 Found footage and declared imports join the [editor's Media tab](editor.md) and the timeline, and their credits reach every post that shows them ([Credits](uploading.md#credits)). Pictures, your own included, stay out of it for now: they reach the timeline in a later version. The editor refuses an edit that would bring one onto the cut, an undo included.
 
@@ -178,7 +178,7 @@ Footage you import in the [editor](editor.md) is your own. The Media tab lists t
 <a id="credits-on-screen"></a>
 ## Credits on screen
 
-Every credit already reaches each post that shows its file, in the post's text or on the credits card ([Credits](uploading.md#credits)). **Credits on screen** lists the found footage and the declared imports other than My own, each with its credit as the corner shows it; tick **Credit on screen while it plays** to also show it in a corner of the picture for as long as the footage plays. It is off until you tick it, and the next render follows it: files rendered before keep what they show.
+Every credit already reaches each post that shows its file, in the post's text or on the credits card ([Credits](uploading.md#credits)). **Credits on screen** lists the found footage and the declared imports other than My own, each with its credit as the corner shows it; tick **Credit on screen while it plays** to also show it in the top-left corner of the picture for as long as the footage plays. It is off until you tick it, and the next render follows it: files rendered before keep what they show.
 
 <a id="prompts"></a>
 ## What reaches the script and the scene plan

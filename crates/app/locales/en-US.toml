@@ -3724,13 +3724,9 @@ body = "Write metadata has Claude write each network's title, description and ta
 title = "Thumbnail and chapters"
 body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt; pick a background, place the text and save the picture. Write chapters splits the narration into named parts of the progress bar."
 
-[tour.publish.disclosure]
-title = "Synthetic content"
-body = "When the narrator's voice is a realistic synthetic one, each network asks you to say so. Bardo reminds you here and ticks the disclosure in the upload review."
-
 [tour.publish.credits]
-title = "Credits"
-body = "Whatever the render shows that is not your own is credited in every post: at the end of the text when it fits, otherwise on a credits card the video ends on, which the text points to. A post that has room for neither cannot be uploaded or exported. Check the pages again asks the banks, for free, whether they still offer each file under the same licence."
+title = "What every post must say"
+body = "Whatever the render shows that is not your own is credited in every post: at the end of the text when it fits, otherwise on a credits card the video ends on; a post with room for neither cannot go. Check the pages again asks the banks, for free, whether they still offer each file under the same license. A realistic synthetic voice must be disclosed too: Bardo reminds you and ticks it in the upload review."
 
 [tour.publish.upload]
 title = "The upload review"
@@ -6532,11 +6528,11 @@ body = "Footage you import in the editor is your own. Declare another basis for 
 
 [tour.dossier-media.credits-on-screen]
 title = "Credits on screen"
-body = "Every credit already reaches each post. Turn on Credit on screen while it plays to also show one in the corner of its footage."
+body = "Every credit already reaches each post. Turn on Credit on screen while it plays to also show one in the top-left corner of its footage."
 
 [dossier.media]
 credits_title = "Credits on screen"
-credits_hint = "Every credit reaches each post's text or the credits card. You can also show one in the corner while its footage plays."
+credits_hint = "Every credit reaches each post's text or the credits card. You can also show one in the top-left corner while its footage plays."
 on_screen = "Credit on screen while it plays"
 credits_none = "No found footage or declared imports to credit yet."
 declared_title = "Declared imports"
@@ -6794,13 +6790,9 @@ limit = "{bank} asked Bardo to slow down. Try again later."
 unreachable = "{bank} could not be reached. Check the connection."
 answer = "{bank} gave an answer Bardo could not use."
 
-[tour.dossier-media.terms]
-title = "Media terms"
-body = "The words the media banks are searched with. Research writes some; add your own, and tick the ones to search."
-
 [tour.dossier-media.search]
 title = "Search the banks"
-body = "Searches every bank switched on, for free, and says what it found and what it left out."
+body = "Searches every bank switched on, for free, with the media terms you tick (research writes some; add your own), and says what it found and what it left out."
 
 [tour.dossier-media.review]
 title = "Review the candidates"
@@ -6828,22 +6820,23 @@ body = "The media terms you search with, Bardo's name and your key. Nothing of a
 [attribution.file]
 heading = "Credits (every post of this video must carry them)"
 in_text = "They are in the text above; keep them when you post."
-on_card = "The video ends on a credits card that shows them; the text says so."
+on_card = "The video ends on a credits card that shows them."
 
 [attribution.review]
 title = "Credits"
 hint = "What the render shows that is not your own is credited in every post: at the end of the post's text when it fits, otherwise on a credits card the video ends on. Kick and TikTok always get the card."
 in_text = "At the end of the post's text."
-on_card = "On the credits card the video ends on ({seconds} s). The post's text points to it."
+on_card = "On the credits card the video ends on ({seconds} s). The post's text points to it when there is room."
 missing = "The credits fit neither the post's text nor a credits card. Shorten the text, or render again so the video ends on a card."
-show = "The credits"
 
 [attribution.recheck]
+unoffered = "a license Bardo does not offer"
+nothing = "No found media to check: the renders show none from a media bank that is switched on."
 button = "Check the pages again"
-hint = "Free: asks each media bank whether it still offers the file under the licence Bardo recorded. It never blocks publishing."
+hint = "Free: asks each media bank whether it still offers the file under the license Bardo recorded. It never blocks publishing."
 running = "Checking the pages…"
 same = "{title}: unchanged."
 gone = "{title}: the bank no longer offers it."
-relicensed = "{title}: the page now states another licence. Open it before publishing."
+relicensed = "{title}: the page now states another license ({licence}). Open it before publishing."
 not_checked = "{title}: could not be checked now."
 open = "Open the page"

@@ -176,6 +176,28 @@ fn the_block_names_licence_address_changed_and_page_cleaned_for_posts() {
 }
 
 #[test]
+fn lookalike_signs_bidi_marks_and_placeholders_never_reach_a_post() {
+    let mut p = project();
+    // A title that holds the line's own placeholder, full-width and small
+    // signs a network may still read as a mention or a tag, and marks
+    // that turn text around.
+    p.rights.licences[0].title = "{author} \u{ff20}rising \u{202e}tes\u{202c}".into();
+    p.rights.licences[0].author = "\u{ff03}jane \u{fe6b}space\u{200b}".into();
+    let attribution = RenderAttribution::of(&files(&p, &[0]), &p.assets, &p.rights, false);
+    let block = attribution.block(ContentLanguage::English);
+    assert!(
+        block.contains("\u{201c}{author} rising tes\u{201d} by jane space"),
+        "{block}"
+    );
+    for c in [
+        '\u{ff20}', '\u{ff03}', '\u{fe6b}', '\u{202e}', '\u{202c}', '\u{200b}',
+    ] {
+        assert!(!block.contains(c), "{c:?} in {block}");
+    }
+    assert_eq!(clean_post_text("a\u{fe5f}b \u{ff1c}i\u{ff1e}"), "ab i");
+}
+
+#[test]
 fn the_block_is_in_the_videos_language() {
     let p = project();
     let attribution = RenderAttribution::of(&files(&p, &[1, 2]), &p.assets, &p.rights, true);
@@ -343,13 +365,32 @@ fn the_card_pages_whole_lines_at_a_readable_pace() {
         let pages = card_pages(&lines, aspect);
         assert!(pages.len() > 1, "{aspect:?}");
         let kept: Vec<String> = pages.iter().flat_map(|p| p.lines.clone()).collect();
-        assert_eq!(kept, lines, "every line once, in order");
+        let letters = |text: &[String]| {
+            text.concat()
+                .chars()
+                .filter(|c| !c.is_whitespace())
+                .collect::<String>()
+        };
+        assert_eq!(
+            letters(&kept),
+            letters(&lines),
+            "every letter once, in order"
+        );
+        // The licence's address breaks after a slash, not inside a word.
+        assert!(
+            kept.iter()
+                .all(|row| !row.starts_with("enses") && !row.starts_with("ommons"))
+        );
         let (across, down) = card_room(aspect);
         for page in &pages {
-            let tall: usize = page.lines.iter().map(|l| wrapped(l, across)).sum();
-            assert!(tall <= down, "{aspect:?}: {tall} > {down}");
+            assert!(page.lines.len() <= down, "{aspect:?}");
+            assert!(
+                page.lines
+                    .iter()
+                    .all(|row| row.chars().map(advance).sum::<usize>() <= across)
+            );
             assert!(page.length >= CARD_PAGE_LEAST);
-            assert!(page.length >= Duration::from_secs(tall.div_ceil(2) as u64));
+            assert!(page.length >= Duration::from_secs(page.lines.len().div_ceil(2) as u64));
         }
         assert_eq!(
             card_length(&pages),
@@ -363,6 +404,28 @@ fn the_card_pages_whole_lines_at_a_readable_pace() {
     assert_eq!(one.len(), 1);
     assert_eq!(one[0].length, CARD_PAGE_LEAST);
     assert!(card_pages(&[], AspectRatio::Vertical).is_empty());
+}
+
+#[test]
+fn a_word_too_long_for_a_row_or_wide_letters_never_run_past_the_frame() {
+    let (across, down) = card_room(AspectRatio::Vertical);
+    let long = "A_".repeat(across * 2);
+    let broken = rows(&long, across);
+    assert_eq!(broken.concat(), long);
+    assert!(broken.iter().all(|row| row.chars().count() <= across));
+    let wide = "\u{6708}".repeat(across);
+    let wide_rows = rows(&wide, across);
+    assert!(wide_rows.len() >= 2, "a wide letter takes two advances");
+    assert!(
+        wide_rows
+            .iter()
+            .all(|row| row.chars().map(advance).sum::<usize>() <= across)
+    );
+    // A line taller than a page goes on across pages.
+    let tall = "word ".repeat(across * down);
+    let pages = card_pages(&[tall], AspectRatio::Vertical);
+    assert!(pages.len() > 1);
+    assert!(pages.iter().all(|page| page.lines.len() <= down));
 }
 
 #[test]

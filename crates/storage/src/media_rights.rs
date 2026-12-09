@@ -639,6 +639,16 @@ mod tests {
         db.set_credit_on_screen(VideoProjectId::new(), found.id, true)
             .unwrap();
         assert!(db.media_rights(video.id).unwrap().on_screen.is_empty());
+        // Nor can a row name another project than its asset's.
+        let other = project(&db);
+        assert!(
+            db.conn()
+                .execute(
+                    "INSERT INTO credit_on_screen (asset_id, project_id) VALUES (?1, ?2)",
+                    params![found.id.to_string(), other.id.to_string()],
+                )
+                .is_err()
+        );
         db.set_credit_on_screen(video.id, found.id, true).unwrap();
         db.set_credit_on_screen(video.id, found.id, true).unwrap();
         assert_eq!(db.media_rights(video.id).unwrap().on_screen, [found.id]);

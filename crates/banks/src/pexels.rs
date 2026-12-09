@@ -219,6 +219,9 @@ impl MediaBank for Pexels {
         key: Option<&BankKey>,
     ) -> Result<Option<BankResult>, BankError> {
         let key = Self::key(key)?;
+        if !crate::digits(id) {
+            return Err(crate::odd_id());
+        }
         let (path, list) = match kind {
             FoundKind::Picture => ("photos", "photos"),
             FoundKind::Footage => ("videos/videos", "videos"),
@@ -236,6 +239,7 @@ impl MediaBank for Pexels {
                 FoundKind::Picture => photos(&wrapped),
                 FoundKind::Footage => videos(&wrapped),
             }
+            .map(|found| found.into_iter().filter(|result| result.id == id).collect())
         }))
     }
 

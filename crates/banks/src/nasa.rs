@@ -268,6 +268,16 @@ impl MediaBank for Nasa {
         kind: FoundKind,
         _key: Option<&BankKey>,
     ) -> Result<Option<BankResult>, BankError> {
+        // NASA ids are letters, digits, dashes, underscores and dots.
+        let fits = !id.is_empty()
+            && id.len() <= 100
+            && !id.starts_with('.')
+            && id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
+        if !fits {
+            return Err(crate::odd_id());
+        }
         self.pace.wait()?;
         let answer = self.fetcher.json(
             BankCode::Nasa,

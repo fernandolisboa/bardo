@@ -412,8 +412,8 @@ pub fn short_address(address: &str) -> String {
 /// `>`, `@`, `#`) taken out, on one line.
 pub fn clean_post_text(text: &str) -> String {
     text.chars()
+        .filter(|c| !crate::media_review::invisible(*c) && !crate::media_bank::post_sign(*c))
         .map(|c| if c.is_control() { ' ' } else { c })
-        .filter(|c| !matches!(c, '<' | '>' | '@' | '#'))
         .collect::<String>()
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -422,7 +422,15 @@ pub fn clean_post_text(text: &str) -> String {
 
 fn credit_line(credit: &Credit, words: &Words, form: Form) -> String {
     let record = match credit {
-        Credit::Declared { line, .. } => return clean_post_text(line),
+        Credit::Declared { line, .. } => {
+            // A line made only of what cleaning takes out still credits.
+            let line = clean_post_text(line);
+            return if line.is_empty() {
+                words.untitled.to_owned()
+            } else {
+                line
+            };
+        }
         Credit::Found(record) | Credit::Adapted(record) => record,
     };
     let title = clean_credit(&record.title);
@@ -441,10 +449,14 @@ fn credit_line(credit: &Credit, words: &Words, form: Form) -> String {
     } else {
         author
     };
-    let mut line = words
-        .credit
-        .replace("{title}", &title)
-        .replace("{author}", &author);
+    // Built from its parts: a title holding `{author}` stays as it is.
+    let mut line = String::new();
+    for (ix, piece) in words.credit.split("{title}").enumerate() {
+        if ix > 0 {
+            line.push_str(&title);
+        }
+        line.push_str(&piece.replace("{author}", &author));
+    }
     if matches!(credit, Credit::Adapted(_)) {
         line = format!("{} {line}", words.adapted_from);
     }
@@ -600,7 +612,7 @@ pub const CARD_LINE_HEIGHT: f64 = 1.5;
 /// A generous guess at a letter's advance in the card's font (Poppins), as
 /// a share of its size, so the lines the card is paged by are never fewer
 /// than libass draws.
-pub const CARD_ADVANCE: f64 = 0.62;
+pub const CARD_ADVANCE: f64 = 0.66;
 /// The space kept at each side, as a share of the width, and above and
 /// below, as a share of the height.
 pub const CARD_SIDE: f64 = 0.08;
@@ -615,30 +627,80 @@ pub struct CardPage {
     pub length: Duration,
 }
 
-/// How many lines `text` wraps to within `width` letters' advances,
-/// breaking between words, and inside a word too long for a line.
-fn wrapped(text: &str, width: usize) -> usize {
-    let width = width.max(1);
-    let (mut lines, mut used) = (1, 0usize);
+/// How many advances `c` takes: two for East Asian wide letters, which
+/// are about square.
+fn advance(c: char) -> usize {
+    let wide = matches!(
+        c,
+        '\u{1100}'..='\u{115F}'
+            | '\u{2E80}'..='\u{A4CF}'
+            | '\u{AC00}'..='\u{D7A3}'
+            | '\u{F900}'..='\u{FAFF}'
+            | '\u{FE30}'..='\u{FE4F}'
+            | '\u{FF00}'..='\u{FF60}'
+            | '\u{FFE0}'..='\u{FFE6}'
+            | '\u{1F300}'..='\u{1FAFF}'
+            | '\u{20000}'..='\u{3FFFD}'
+    );
+    if wide { 2 } else { 1 }
+}
+
+/// `text` broken into rows of at most `width` advances: at spaces where it
+/// can, and inside a word too long for a row, so nothing runs past the
+/// frame's edge (libass breaks only at spaces).
+fn rows(text: &str, width: usize) -> Vec<String> {
+    let width = width.max(2);
+    let mut rows: Vec<String> = Vec::new();
+    let mut row = String::new();
+    let mut used = 0usize;
     for word in text.split_whitespace() {
-        let wide = word.chars().count();
-        if wide > width {
-            if used > 0 {
-                lines += 1;
+        let wide: usize = word.chars().map(advance).sum();
+        let gap = usize::from(used > 0);
+        if used + gap + wide <= width {
+            if gap == 1 {
+                row.push(' ');
             }
-            lines += wide.div_ceil(width) - 1;
-            used = wide % width;
+            row.push_str(word);
+            used += gap + wide;
             continue;
         }
-        let next = if used == 0 { wide } else { used + 1 + wide };
-        if next > width {
-            lines += 1;
-            used = wide;
-        } else {
-            used = next;
+        if used > 0 {
+            rows.push(std::mem::take(&mut row));
+            used = 0;
+        }
+        // Too long for a row: broken after a slash or a dot where it can
+        // (an address reads best so), else between letters.
+        let mut pieces: Vec<String> = Vec::new();
+        let mut piece = String::new();
+        for c in word.chars() {
+            piece.push(c);
+            if matches!(c, '/' | '.' | '_' | '-') {
+                pieces.push(std::mem::take(&mut piece));
+            }
+        }
+        if !piece.is_empty() {
+            pieces.push(piece);
+        }
+        for piece in pieces {
+            let wide: usize = piece.chars().map(advance).sum();
+            if used > 0 && used + wide > width {
+                rows.push(std::mem::take(&mut row));
+                used = 0;
+            }
+            for c in piece.chars() {
+                if used + advance(c) > width {
+                    rows.push(std::mem::take(&mut row));
+                    used = 0;
+                }
+                row.push(c);
+                used += advance(c);
+            }
         }
     }
-    lines
+    if !row.is_empty() || rows.is_empty() {
+        rows.push(row);
+    }
+    rows
 }
 
 /// The letters a card line holds and the lines a page holds, for frames
@@ -662,31 +724,37 @@ fn page_length(lines: usize) -> Duration {
     CARD_PAGE_LEAST.max(Duration::from_secs(lines.div_ceil(2) as u64))
 }
 
-/// The card's pages for `lines` in frames of `aspect`: each line kept whole
-/// on one page, as many lines on a page as it holds.
+/// The card's pages for `lines` in frames of `aspect`, each line broken
+/// into the rows it takes: a line kept whole on one page where it fits,
+/// as many rows on a page as it holds.
 pub fn card_pages(lines: &[String], aspect: AspectRatio) -> Vec<CardPage> {
     let (across, down) = card_room(aspect);
     let mut pages: Vec<CardPage> = Vec::new();
     let mut page: Vec<String> = Vec::new();
-    let mut used = 0;
-    let close = |pages: &mut Vec<CardPage>, page: &mut Vec<String>, used: usize| {
+    let close = |pages: &mut Vec<CardPage>, page: &mut Vec<String>| {
         if !page.is_empty() {
+            let length = page_length(page.len());
             pages.push(CardPage {
                 lines: std::mem::take(page),
-                length: page_length(used),
+                length,
             });
         }
     };
     for line in lines {
-        let tall = wrapped(line, across);
-        if used > 0 && used + tall > down {
-            close(&mut pages, &mut page, used);
-            used = 0;
+        let broken = rows(line, across);
+        // A line starts a new page rather than break across two, unless
+        // it is taller than a page itself.
+        if !page.is_empty() && page.len() + broken.len() > down {
+            close(&mut pages, &mut page);
         }
-        page.push(line.clone());
-        used += tall;
+        for row in broken {
+            if page.len() == down {
+                close(&mut pages, &mut page);
+            }
+            page.push(row);
+        }
     }
-    close(&mut pages, &mut page, used);
+    close(&mut pages, &mut page);
     pages
 }
 
@@ -715,10 +783,7 @@ pub fn page_change(record: &LicenceRecord, now: Option<&BankResult>) -> Option<P
     let Some(now) = now else {
         return Some(PageChange::Gone);
     };
-    let still = now
-        .stated
-        .iter()
-        .any(|reading| *reading == LicenceReading::Known(record.licence));
+    let still = now.stated.contains(&LicenceReading::Known(record.licence));
     (!still).then(|| PageChange::Relicensed {
         now: now.stated.clone(),
     })

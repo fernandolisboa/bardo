@@ -357,9 +357,9 @@ pub struct ProjectsScreen {
     post_confirm_replace: bool,
     /// The last page re-check of the shown video's found media (#442),
     /// kept until another video is shown.
-    page_checks: Option<(VideoProjectId, Vec<bardo_app::PageCheckItem>)>,
+    page_checks: Option<credits::PageChecks>,
     /// A page re-check running off the UI thread.
-    page_checking: Option<Task<()>>,
+    page_checking: Option<credits::PageChecking>,
     /// The upload review of the shown network as stored now, when Bardo
     /// uploads to it.
     upload_now: Option<UploadReview>,

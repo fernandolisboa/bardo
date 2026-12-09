@@ -112,7 +112,7 @@ As entradas que um modelo escreve chegam **Aguardando** e não vão a nenhum pro
 <a id="media"></a>
 ## Mídia
 
-A aba **Mídia** guarda as imagens e filmagens que o vídeo pode usar além do que é desenhado para ele, cada uma com a sua origem: os [termos de mídia](#media-terms) usados na busca nos acervos de mídia, os [candidatos](#media-pool) que uma busca encontrou, as [importações declaradas](#declared-imports) e as [filmagens importadas no editor](#own-footage). A mídia encontrada só vem sob as [licenças](dossier-settings.md#licences) listadas em Configurações › Dossiê, dos acervos ligados em [Configurações › Acervos de mídia](media-banks.md).
+A aba **Mídia** guarda as imagens e filmagens que o vídeo pode usar além do que é desenhado para ele, cada uma com a sua origem: os [termos de mídia](#media-terms) usados na busca nos acervos de mídia, os [candidatos](#media-pool) que uma busca encontrou, as [importações declaradas](#declared-imports), as [filmagens importadas no editor](#own-footage) e os [créditos na tela](#credits-on-screen). A mídia encontrada só vem sob as [licenças](dossier-settings.md#licences) listadas em Configurações › Dossiê, dos acervos ligados em [Configurações › Acervos de mídia](media-banks.md).
 
 As filmagens encontradas e as importações declaradas entram na [aba Mídia do editor](editor.md) e na linha do tempo, e os créditos delas chegam a todo post que as mostra ([Créditos](uploading.md#credits)). As imagens, inclusive as suas, ficam fora por enquanto: chegam à linha do tempo numa próxima versão. O editor recusa uma edição que traria uma delas para o corte, inclusive ao desfazer.
 
@@ -178,7 +178,7 @@ As filmagens que você importa no [editor](editor.md) são suas. A aba Mídia li
 <a id="credits-on-screen"></a>
 ## Créditos na tela
 
-Todo crédito já chega a cada post que mostra o arquivo, no texto do post ou no cartão de créditos ([Créditos](uploading.md#credits)). **Créditos na tela** lista as filmagens encontradas e as importações declaradas que não sejam Própria, cada uma com o crédito como o canto o mostra; marque **Crédito na tela enquanto passa** para mostrá-lo também num canto da imagem enquanto a filmagem passa. Fica desligado até você marcar, e o próximo render segue a escolha: arquivos renderizados antes continuam como estão.
+Todo crédito já chega a cada post que mostra o arquivo, no texto do post ou no cartão de créditos ([Créditos](uploading.md#credits)). **Créditos na tela** lista as filmagens encontradas e as importações declaradas que não sejam Própria, cada uma com o crédito como o canto o mostra; marque **Crédito na tela enquanto passa** para mostrá-lo também no canto superior esquerdo da imagem enquanto a filmagem passa. Fica desligado até você marcar, e o próximo render segue a escolha: arquivos renderizados antes continuam como estão.
 
 <a id="prompts"></a>
 ## O que chega ao roteiro e ao plano de cenas

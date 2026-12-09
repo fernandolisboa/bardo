@@ -141,12 +141,24 @@ impl MediaBank for Openverse {
         if kind != FoundKind::Picture {
             return Ok(None);
         }
+        // Openverse's ids are UUIDs.
+        if id.len() != 36
+            || !id
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit() || byte == b'-')
+        {
+            return Err(crate::odd_id());
+        }
         self.pace.wait()?;
         let answer =
             self.fetcher
                 .json(BankCode::Openverse, &format!("{API}{}/", encoded(id)), None);
         self.pace.note(&answer);
-        crate::looked_up(answer.and_then(|one| results(&serde_json::json!({ "results": [one] }))))
+        crate::looked_up(
+            answer
+                .and_then(|one| results(&serde_json::json!({ "results": [one] })))
+                .map(|found| found.into_iter().filter(|result| result.id == id).collect()),
+        )
     }
 
     fn thumbnail(&self, files: &CandidateFiles) -> Result<Vec<u8>, BankError> {
@@ -279,15 +291,25 @@ mod tests {
             vec![LicenceReading::Known(LicenceCode::CcBy(CcVersion::V2_0))]
         );
         wire.answer(
-            "https://api.openverse.org/v1/images/gone/",
+            "https://api.openverse.org/v1/images/00000000-0000-0000-0000-000000000000/",
             Canned::status(404),
         );
         assert_eq!(
-            bank.look_up("gone", FoundKind::Picture, None).unwrap(),
+            bank.look_up(
+                "00000000-0000-0000-0000-000000000000",
+                FoundKind::Picture,
+                None
+            )
+            .unwrap(),
             None
         );
         // Openverse lists pictures only.
         assert_eq!(bank.look_up(id, FoundKind::Footage, None).unwrap(), None);
+        // An id that is not one of Openverse's is refused before anything is sent.
+        assert!(
+            bank.look_up("../audio/x", FoundKind::Picture, None)
+                .is_err()
+        );
         assert_eq!(wire.sent().len(), 2);
     }
 }

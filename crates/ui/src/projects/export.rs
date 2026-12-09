@@ -12,8 +12,8 @@
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    Cost, Job, JobState, Network, PublicationId, TagPlacement, TemplateKind, VideoMetadataDraft,
-    VideoProjectId, compose_with, fitting_chapters, text_length,
+    Cost, Job, JobState, Network, Placement, PublicationId, TagPlacement, TemplateKind,
+    VideoMetadataDraft, VideoProjectId, compose_with, fitting_chapters, text_length,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, DraftNote, ExportBlock, ExportError, ExportSummary,
@@ -1035,7 +1035,14 @@ impl ProjectsScreen {
             let draft = self.metadata_draft(cx);
             // The account's footer, then the credits or the line pointing
             // at the card, as the text being typed leaves room for (#442).
-            let footer = target.footer_for(&draft);
+            // Credits that fit nowhere are still counted, so the counter
+            // shows by how much the text is over.
+            let footer = match target.placement_for(&draft) {
+                Placement::Missing => {
+                    bardo_app::bardo_domain::footer_with(&target.footer, &target.credits)
+                }
+                _ => target.footer_for(&draft),
+            };
             let chapters = fitting_chapters(network, &draft, target.chapters.as_deref(), &footer);
             let post = compose_with(network, &draft, chapters, &footer, target.visibility);
             let problems = self
@@ -1112,7 +1119,7 @@ impl ProjectsScreen {
             if chapters.is_some() {
                 notes.push(tr(bardo, Text::MetadataChaptersNote));
             }
-            if !footer.trim().is_empty() && rules.text.is_some() {
+            if !target.footer.trim().is_empty() && rules.text.is_some() {
                 notes.push(tr(bardo, Text::MetadataFooterNote));
             }
             if rules.tags == TagPlacement::Hashtags && rules.text.is_some() {

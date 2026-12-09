@@ -87,6 +87,17 @@ pub(crate) fn preview(
     }
 }
 
+/// A result id a look-up refuses to send: one not in the form its bank
+/// gives (a package may carry any text).
+pub(crate) fn odd_id() -> BankError {
+    BankError::Answer("result id".into())
+}
+
+/// Whether `id` is made of ASCII digits only.
+pub(crate) fn digits(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 20 && id.bytes().all(|byte| byte.is_ascii_digit())
+}
+
 /// What a look-up answers: the result, or `None` when the bank says it is
 /// gone (a 404 or 410, or an answer naming nothing).
 pub(crate) fn looked_up(

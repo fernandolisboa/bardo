@@ -5,21 +5,65 @@
 //! of the found media's pages, which never blocks publishing.
 
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use bardo_app::bardo_domain::{Placement, VideoProjectId};
-use bardo_app::{Control, ExportTarget, PageCheck, PageCheckItem, Text, TourAnchor};
+use bardo_app::bardo_domain::{
+    LicenceReading, PageChange, Placement, VideoProjectId, is_https, on_a_network,
+};
+use bardo_app::{Bardo, Control, ExportTarget, PageCheck, PageCheckItem, Text, TourAnchor};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, SharedString, div};
+use gpui_kit::{AnyElement, ClickEvent, SharedString, Task, div};
 
 use super::ProjectsScreen;
 use crate::appearance::look;
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
+
+/// A page re-check running off the UI thread for one video. Dropping it
+/// (another check, the screen closing) tells the check to stop between
+/// two banks' answers.
+pub(super) struct PageChecking {
+    video: VideoProjectId,
+    stop: Arc<AtomicBool>,
+    _task: Task<()>,
+}
+
+impl Drop for PageChecking {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+    }
+}
+
+/// What the last re-check of a video found; empty when its renders show
+/// no found media from a bank that is switched on.
+pub(super) struct PageChecks {
+    video: VideoProjectId,
+    items: Vec<PageCheckItem>,
+}
+
+/// The licences a page states now, named for the line that says so.
+fn stated_now(bardo: &Bardo, now: &[LicenceReading]) -> String {
+    let mut names: Vec<String> = Vec::new();
+    for reading in now {
+        let name = match reading {
+            LicenceReading::Known(code) => bardo.text(Text::LicenceName(*code)).into_owned(),
+            LicenceReading::Refused(_) | LicenceReading::Unknown => {
+                bardo.text(Text::RecheckUnoffered).into_owned()
+            }
+        };
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    if names.is_empty() {
+        names.push(bardo.text(Text::RecheckUnoffered).into_owned());
+    }
+    names.join(", ")
+}
 
 impl ProjectsScreen {
     /// The picked network's credits, or nothing when its render shows
@@ -45,8 +89,11 @@ impl ProjectsScreen {
             .map(|render| render.credits.card_length.as_secs())
             .unwrap_or_default()
             .to_string();
+        // Without a draft there is no text to place the credits in yet:
+        // only a card the render already ends on is worth saying.
         let place = match placement {
             Placement::None => None,
+            Placement::Text | Placement::Missing if draft.is_none() => None,
             Placement::Text => Some(kit::notice(Tone::Info, tr(bardo, Text::CreditsInText), cx)),
             Placement::Card => Some(kit::notice(
                 Tone::Info,
@@ -77,11 +124,21 @@ impl ProjectsScreen {
         let block = kit::well(cx)
             .text_xs()
             .child(SharedString::from(target.credits.clone()));
+        let conditions = target.conditions.iter().map(|condition| {
+            div()
+                .text_xs()
+                .text_color(look(cx).tokens.text2)
+                .child(SharedString::from(format!(
+                    "• {}",
+                    bardo.text(Text::LicenceConditionText(*condition))
+                )))
+        });
         let section = v_flex()
             .gap_2()
             .child(heading)
             .children(place.map(IntoElement::into_any_element))
             .child(block)
+            .children(conditions)
             .child(self.page_recheck(video, cx));
         Some(
             kit::anchor_in(
@@ -96,7 +153,10 @@ impl ProjectsScreen {
     /// *Check the pages again* and what the last check found.
     fn page_recheck(&self, video: VideoProjectId, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let running = self.page_checking.is_some();
+        let running = self
+            .page_checking
+            .as_ref()
+            .is_some_and(|checking| checking.video == video);
         let row = h_flex()
             .gap_2()
             .items_center()
@@ -125,32 +185,57 @@ impl ProjectsScreen {
                         .child(tr(bardo, Text::RecheckRunning)),
                 )
             });
-        let found = self
+        let checked = self
             .page_checks
             .as_ref()
-            .filter(|(checked, _)| *checked == video)
-            .map(|(_, items)| items.as_slice())
+            .filter(|checks| checks.video == video && !running);
+        let nothing = checked.is_some_and(|checks| checks.items.is_empty());
+        let found = checked
+            .map(|checks| checks.items.as_slice())
             .unwrap_or_default();
         v_flex()
             .gap_1()
             .child(row)
+            .when(nothing, |list| {
+                list.child(
+                    div()
+                        .text_xs()
+                        .text_color(look(cx).tokens.text2)
+                        .child(tr(bardo, Text::RecheckNothing)),
+                )
+            })
             .children(found.iter().enumerate().map(|(ix, item)| {
-                let (tone, text) = match &item.check {
-                    PageCheck::Same => (Tone::Success, Text::RecheckSame),
-                    PageCheck::Changed(bardo_app::bardo_domain::PageChange::Gone) => {
-                        (Tone::Warning, Text::RecheckGone)
-                    }
-                    PageCheck::Changed(_) => (Tone::Warning, Text::RecheckRelicensed),
-                    PageCheck::NotChecked => (Tone::Neutral, Text::RecheckNotChecked),
+                let (tone, line) = match &item.check {
+                    PageCheck::Same => (
+                        Tone::Success,
+                        bardo.text_with(Text::RecheckSame, &[("title", &item.title)]),
+                    ),
+                    PageCheck::Changed(PageChange::Gone) => (
+                        Tone::Warning,
+                        bardo.text_with(Text::RecheckGone, &[("title", &item.title)]),
+                    ),
+                    PageCheck::Changed(PageChange::Relicensed { now }) => (
+                        Tone::Warning,
+                        bardo.text_with(
+                            Text::RecheckRelicensed,
+                            &[("title", &item.title), ("licence", &stated_now(bardo, now))],
+                        ),
+                    ),
+                    PageCheck::NotChecked => (
+                        Tone::Neutral,
+                        bardo.text_with(Text::RecheckNotChecked, &[("title", &item.title)]),
+                    ),
                 };
-                let line = bardo.text_with(text, &[("title", &item.title)]);
                 let page = item.page.clone();
+                // Only a web page on the internet opens, never a local or
+                // network address a bank's answer may have carried.
+                let opens = is_https(&page) && !on_a_network(&page);
                 h_flex()
                     .gap_2()
                     .items_center()
                     .flex_wrap()
                     .child(kit::status(tone, line, cx))
-                    .when(tone == Tone::Warning, |row| {
+                    .when(tone == Tone::Warning && opens, |row| {
                         row.child(
                             Button::new(("credits-open-page", ix))
                                 .xsmall()
@@ -167,27 +252,44 @@ impl ProjectsScreen {
     /// Re-reads the pages of the found media `video`'s renders show, off
     /// the UI thread. Nothing is paid.
     fn recheck_pages(&mut self, video: VideoProjectId, cx: &mut Context<Self>) {
-        if self.page_checking.is_some() {
+        if self
+            .page_checking
+            .as_ref()
+            .is_some_and(|checking| checking.video == video)
+        {
             return;
         }
-        let Ok(Some(recheck)) = self.bardo.read(cx).page_recheck(video) else {
-            self.page_checks = Some((video, Vec::new()));
-            cx.notify();
-            return;
+        // A check of another video stops: only the shown one is asked.
+        self.page_checking = None;
+        let recheck = match self.bardo.read(cx).page_recheck(video) {
+            Ok(Some(recheck)) if !recheck.is_empty() => recheck,
+            _ => {
+                self.page_checks = Some(PageChecks {
+                    video,
+                    items: Vec::new(),
+                });
+                cx.notify();
+                return;
+            }
         };
         let stop = Arc::new(AtomicBool::new(false));
+        let stopped = Arc::clone(&stop);
         let task = cx.spawn(async move |this, cx| {
-            let found: Vec<PageCheckItem> = cx
+            let items: Vec<PageCheckItem> = cx
                 .background_executor()
-                .spawn(async move { recheck.run(&stop) })
+                .spawn(async move { recheck.run(&stopped) })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.page_checking = None;
-                this.page_checks = Some((video, found));
+                this.page_checks = Some(PageChecks { video, items });
                 cx.notify();
             });
         });
-        self.page_checking = Some(task);
+        self.page_checking = Some(PageChecking {
+            video,
+            stop,
+            _task: task,
+        });
         cx.notify();
     }
 }

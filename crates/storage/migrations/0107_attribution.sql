@@ -17,5 +17,17 @@ ALTER TABLE render ADD COLUMN card_length_ns INTEGER NOT NULL DEFAULT 0
 CREATE TABLE credit_on_screen (
     asset_id   TEXT PRIMARY KEY NOT NULL REFERENCES media_asset (id) ON DELETE CASCADE,
     project_id TEXT NOT NULL REFERENCES video_project (id) ON DELETE CASCADE
-);
+) STRICT;
 CREATE INDEX credit_on_screen_project ON credit_on_screen (project_id);
+
+-- The row's project is always its asset's.
+CREATE TRIGGER credit_on_screen_same_project BEFORE INSERT ON credit_on_screen
+WHEN NEW.project_id IS NOT (SELECT project_id FROM media_asset WHERE id = NEW.asset_id)
+BEGIN
+    SELECT RAISE(ABORT, 'credit_on_screen project is not its asset''s');
+END;
+CREATE TRIGGER credit_on_screen_same_project_update BEFORE UPDATE ON credit_on_screen
+WHEN NEW.project_id IS NOT (SELECT project_id FROM media_asset WHERE id = NEW.asset_id)
+BEGIN
+    SELECT RAISE(ABORT, 'credit_on_screen project is not its asset''s');
+END;

@@ -237,11 +237,18 @@ pub struct ExportTarget {
     /// The conditions of the licences of what the render shows, shown
     /// before publishing.
     pub conditions: Vec<LicenceCondition>,
+    /// The render shows a file credited when it was rendered that has no
+    /// credit now (its declared import was removed): no post can carry
+    /// it, so it renders again first.
+    pub lost_credit: bool,
 }
 
 impl ExportTarget {
     /// Where the credits go with the post as `draft` writes it.
     pub fn placement_for(&self, draft: &VideoMetadataDraft) -> Placement {
+        if self.lost_credit {
+            return Placement::Missing;
+        }
         placement(
             self.network,
             Some(draft),
@@ -255,6 +262,7 @@ impl ExportTarget {
     pub fn placement(&self) -> Placement {
         match &self.metadata {
             Some(metadata) => self.placement_for(&metadata.draft()),
+            None if self.lost_credit => Placement::Missing,
             None => placement(
                 self.network,
                 None,
@@ -1256,6 +1264,7 @@ impl Bardo {
                     .unwrap_or_default();
                 let attribution = credits.of(&shown);
                 let credit_block = attribution.block(credits.language);
+                let lost_credit = credits.lost_credit(&shown);
                 let card = render
                     .as_ref()
                     .and_then(|render| render.credits.card.clone());
@@ -1268,13 +1277,17 @@ impl Bardo {
                     }
                 }
                 let post_footer = |draft: &VideoMetadataDraft| {
-                    let placement = placement(
-                        account.network,
-                        Some(draft),
-                        &footer,
-                        &credit_block,
-                        card.as_deref(),
-                    );
+                    let placement = if lost_credit {
+                        Placement::Missing
+                    } else {
+                        placement(
+                            account.network,
+                            Some(draft),
+                            &footer,
+                            &credit_block,
+                            card.as_deref(),
+                        )
+                    };
                     footer_for(
                         account.network,
                         draft,
@@ -1336,6 +1349,7 @@ impl Bardo {
                     card,
                     language: credits.language,
                     conditions,
+                    lost_credit,
                 }
             })
             .collect::<Vec<_>>();
