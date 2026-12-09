@@ -705,6 +705,9 @@ pub struct NewVersion {
     /// Copies of the source's kept drawn backdrops (#285), which the
     /// copied scenes' looks name.
     pub backdrops: Vec<crate::ShotBackdropDrawing>,
+    /// The licence records, declarations and derived links of the copied
+    /// media (#439), under the version's ids.
+    pub rights: crate::MediaRights,
     pub localization: Localization,
 }
 

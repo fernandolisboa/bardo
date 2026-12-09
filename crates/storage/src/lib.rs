@@ -28,6 +28,7 @@ mod job;
 mod learned_style;
 mod localization;
 mod media;
+mod media_rights;
 mod migrations;
 mod narration;
 mod network_account;

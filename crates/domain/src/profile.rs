@@ -125,6 +125,9 @@ pub struct UserProfile {
     /// How far a dossier research goes (#436): Full until the user picks
     /// another in Settings › Dossier; a channel may override it.
     pub research_depth: crate::ResearchDepth,
+    /// Whether media under a ShareAlike licence are offered (#439): off
+    /// until the user turns it on in Settings › Dossier.
+    pub allow_share_alike: bool,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -149,6 +152,7 @@ impl UserProfile {
             analysis_limit: AnalysisLimit::default(),
             help_model: HelpModel::default(),
             research_depth: crate::ResearchDepth::default(),
+            allow_share_alike: false,
             privacy: None,
         }
     }

@@ -8,12 +8,12 @@ tour: dossier
 
 # Dossier
 
-The dossier is what is known about a video's topic before its script: real facts, myths and legends, and fiction, each entry confirmed by you before a script or a scene plan reads it. It is the first stage of a narrated video and of a [loose video](projects.md#loose-videos), before [Script](script.md), and it is optional: a video without a dossier shows the stage as **Optional**, still opens on Script and goes on exactly as before. An ad project has no Dossier stage, since its product's [research and sheet](products.md) do that work. The stage lives at [Dossier](bardo:go/videos/dossier); typing and reviewing cost nothing, and only a [research run](#research) and a [story bible](#story-bible) are paid. [Show me the stage](bardo:tour/dossier), or [part 2 of the tour](bardo:tour/dossier-research) for the research, its questions, the story bible and the runs.
+The dossier is what is known about a video's topic before its script: real facts, myths and legends, and fiction, each entry confirmed by you before a script or a scene plan reads it. It is the first stage of a narrated video and of a [loose video](projects.md#loose-videos), before [Script](script.md), and it is optional: a video without a dossier shows the stage as **Optional**, still opens on Script and goes on exactly as before. An ad project has no Dossier stage, since its product's [research and sheet](products.md) do that work. The stage lives at [Dossier](bardo:go/videos/dossier); typing and reviewing cost nothing, and only a [research run](#research) and a [story bible](#story-bible) are paid. [Show me the stage](bardo:tour/dossier), [part 2 of the tour](bardo:tour/dossier-research) for the research, its questions, the story bible and the runs, or [part 3](bardo:tour/dossier-media) for the Media tab.
 
 <a id="start"></a>
 ## Starting the dossier
 
-**Start the dossier** asks what the video tells: **Real facts**, **Myths and legends**, **Fiction**, in any combination, at least one. Real facts is ticked first for a video from a theme, nothing for a loose video. **Start and research**, offered while Real facts or Myths and legends is ticked, also starts the first [research run](#research) at the video's depth, asking first when it would pass a budget. Once started, the stage shows two tabs, **Topic** and **Entries**, and the stage list marks it with how many confirmed entries it holds, or with how many wait for you.
+**Start the dossier** asks what the video tells: **Real facts**, **Myths and legends**, **Fiction**, in any combination, at least one. Real facts is ticked first for a video from a theme, nothing for a loose video. **Start and research**, offered while Real facts or Myths and legends is ticked, also starts the first [research run](#research) at the video's depth, asking first when it would pass a budget. Once started, the stage shows three tabs, **Topic**, **Entries** and [**Media**](#media), and the stage list marks it with how many confirmed entries it holds, or with how many wait for you.
 
 <a id="topic"></a>
 ## Topic
@@ -109,6 +109,36 @@ Each entry shows its state (**Confirmed**, **Waiting** or **Rejected**), who wro
 
 Entries a model writes arrive **Waiting** and reach no prompt until you confirm them. **Confirm all waiting** asks first, then confirms them all but the facts and myths that hold a number: those show **Check the numbers against the source** and wait for you to confirm them one by one. While entries wait, the stage is marked for your attention and the overview lists it as the next step.
 
+<a id="media"></a>
+## Media
+
+The **Media** tab holds the pictures and footage the video may use beyond what is drawn for it, each with where it came from. Today that is the [declared imports](#declared-imports) and the [footage imported in the editor](#own-footage); searching media banks for pictures under an open licence comes in a later version of Bardo, under the [licences](dossier-settings.md#licences) listed in Settings › Dossier.
+
+Until credits reach every post, a declared import other than **My own** stays out of the [media bin](editor.md) and the timeline, and so does every picture, your own included: pictures reach the timeline in a later version. The editor refuses an edit that would bring one onto the cut, an undo included.
+
+<a id="declared-imports"></a>
+## Declared imports
+
+What no media bank offers, such as gameplay, a press kit or a publisher's trailer, comes in as a **declared import**: **Add a declared import** asks for the file, then for its [basis](#basis), a **credit line** (up to 200 characters, required unless the basis is My own) and a **notice** (optional, up to 300 characters, such as *Not endorsed by Studio Name*). Tick **I declare I may use this file on this basis** and **Declare**: Bardo copies the file into the video's folder, keeps your declaration and when you made it, and shows what it asks for. It does not judge it.
+
+A declared import is a JPEG, PNG or WebP picture of at most 12,000 pixels on a side, or footage Bardo can play; audio is not declared. Each one is listed with its kind, its basis and what you typed beside it, its credit and its notice, and whether it is in the media bin. **Change the basis** opens the form again, to confirm again; a basis other than My own is refused while the file is on the cut. **Remove** asks first, then removes the file and its declaration; one on the cut is taken off in the editor first.
+
+<a id="basis"></a>
+## Bases
+
+- **Publisher's content rules**: the publisher's own rules for using its content in videos, such as a game studio's video policy, with their `http` or `https` address.
+- **Press kit**: material a press kit offers for coverage, with the press kit's address.
+- **Permission granted**: someone who holds the rights let you use it; type who.
+- **My own**: you made it or hold its rights. Only your own material may later be changed by a model.
+- **Other**: any other basis; type what it is.
+
+Bardo never assumes fair use: the basis is your declaration, and the credit line and the notice go into every post that shows the file once credits reach posts.
+
+<a id="own-footage"></a>
+## Footage imported in the editor
+
+Footage you import in the [editor](editor.md) is your own. The Media tab lists the video's footage that has no declaration with **Declare another basis**, for any that is not your own: declared, it moves to the declared imports and leaves the media bin. Footage on the cut is taken off in the editor first.
+
 <a id="prompts"></a>
 ## What reaches the script and the scene plan
 
@@ -124,4 +154,4 @@ A person marked fact or myth is a **real person**. A real person is never named 
 <a id="travel"></a>
 ## Versions, packages and backups
 
-A version in another language gets a copy of the dossier, with its entries still linked to the World items they were saved as. A project package and a backup carry it, and deleting a video deletes its dossier.
+A version in another language gets a copy of the dossier, with its entries still linked to the World items they were saved as. A project package and a backup carry it, and deleting a video deletes its dossier. Declared imports and their declarations, found media with their licence records, and the links of clips made from found pictures travel the same way: a version copies them under its own ids, and a package and a backup carry them.

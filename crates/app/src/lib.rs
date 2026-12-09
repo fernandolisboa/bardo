@@ -42,6 +42,7 @@ mod localization;
 pub mod logging;
 mod look_framing;
 mod loose;
+mod declared_imports;
 mod media_import;
 mod music_prompts;
 mod music_tracks;
@@ -211,6 +212,10 @@ pub use localization::{
     VersionsView,
 };
 pub use loose::{LooseError, LooseVideoDraft};
+pub use declared_imports::{
+    DeclaredImport, DeclaredImportError, DeclaredItem, DossierMedia, OwnFootage, PICTURE_SIDE_MAX,
+    declaration_message,
+};
 pub use media_import::{MediaImport, MediaImportError};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
 pub use music_tracks::{GeneratedTrack, MusicTrackError, MusicTrackPlayer, MusicTracksView};
@@ -389,6 +394,8 @@ pub struct Repositories {
     pub timelines: Arc<dyn TimelineRepository>,
     /// Each project's imported media.
     pub media_assets: Arc<dyn MediaAssetRepository>,
+    /// Licence records, declared imports and derived links (#439).
+    pub media_rights: Arc<dyn bardo_domain::MediaRightsRepository>,
     /// The AI bridges waiting on their cuts (#363). Shared with the job
     /// queue.
     pub bridges: Arc<dyn bardo_domain::BridgeRepository>,
@@ -561,6 +568,7 @@ impl Repositories {
             scene_chats: Arc::clone(&db) as _,
             timelines: Arc::clone(&db) as _,
             media_assets: Arc::clone(&db) as _,
+            media_rights: Arc::clone(&db) as _,
             bridges: Arc::clone(&db) as _,
             music_prompts: Arc::clone(&db) as _,
             music_tracks: Arc::clone(&db) as _,
@@ -799,6 +807,7 @@ pub struct Bardo {
     scene_chats: Arc<dyn bardo_domain::SceneChatRepository>,
     timelines: Arc<dyn TimelineRepository>,
     media_assets: Arc<dyn MediaAssetRepository>,
+    media_rights: Arc<dyn bardo_domain::MediaRightsRepository>,
     bridges: Arc<dyn bardo_domain::BridgeRepository>,
     music_prompts: Arc<dyn MusicPromptRepository>,
     music_tracks: Arc<dyn MusicTrackRepository>,
@@ -938,6 +947,7 @@ impl Bardo {
             scene_chats,
             timelines,
             media_assets,
+            media_rights,
             bridges,
             music_prompts,
             music_tracks,
@@ -1051,6 +1061,7 @@ impl Bardo {
             plans: Arc::clone(&scene_plans),
             timelines: Arc::clone(&timelines),
             media: Arc::clone(&media_assets),
+            rights: Arc::clone(&media_rights),
             tracks: Arc::clone(&music_tracks),
             localizations: Arc::clone(&localizations),
             styles: Arc::clone(&styles),
@@ -1516,6 +1527,7 @@ impl Bardo {
             scene_chats,
             timelines,
             media_assets,
+            media_rights,
             bridges,
             music_prompts,
             music_tracks,
@@ -4256,6 +4268,7 @@ mod tests {
             scene_chats: Arc::clone(&db) as _,
             timelines: Arc::clone(&db) as _,
             media_assets: Arc::clone(&db) as _,
+            media_rights: Arc::clone(&db) as _,
             bridges: Arc::clone(&db) as _,
             music_prompts: Arc::clone(&db) as _,
             music_tracks: Arc::clone(&db) as _,

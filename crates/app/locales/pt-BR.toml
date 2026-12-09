@@ -14,6 +14,12 @@ dossier_channels_open = "Abrir Canais"
 dossier_sent_title = "O que uma pesquisa envia"
 dossier_sent_body = "Cada passada envia ao Claude, com a chave do Claude (a do próprio projeto, quando ele tem uma), o título e o ângulo do vídeo, o nicho, o idioma e as notas do canal, as marcas e um foco; o Claude busca na web e lê páginas. O planejamento e a escrita enviam as notas das passadas. Nenhum roteiro, arquivo, entrada digitada ou chave é enviado."
 dossier_sent_read = "Ler a política de privacidade"
+share_alike_not_saved = "Não foi possível salvar a configuração. Tente de novo."
+share_alike_hint = "Imagens e filmagens CC BY-SA só são oferecidas com isto ligado. Uma imagem alterada passa a ser compartilhada sob a mesma licença, e o vídeo inteiro pode ter de ser também."
+share_alike = "Permitir licenças CompartilhaIgual"
+licences_refused = "Nunca oferecidas: qualquer licença NãoComercial ou SemDerivações (um canal monetizado é uso comercial, e o Bardo sempre recorta, redimensiona e ajusta as cores), e qualquer licença que o Bardo não conheça."
+licences_hint = "Imagens e filmagens dos acervos entram só sob estas licenças. O Bardo dá crédito a todas, peça a licença ou não, e nunca presume uso aceitável (fair use)."
+licences_title = "Licenças da mídia encontrada"
 dossier_tab = "Dossiê"
 research_depth = "Profundidade da pesquisa"
 research_depth_hint = "Até onde vai a pesquisa de um dossiê, a menos que um canal ou uma execução diga outra coisa. Mais passadas encontram mais e custam mais."
@@ -1978,6 +1984,7 @@ no_sound = "Sem dispositivo de som: a pré-visualização toca sem áudio."
 nothing_to_cut = "Nada para cortar aí: coloque o cursor dentro de um clipe ou selecione um."
 cannot_edit = "Essa edição não cabe aí."
 edit_not_saved = "Não foi possível salvar a edição, então o corte continua como estava."
+held_back = "Este arquivo espera os créditos chegarem a todos os posts, então ainda não pode entrar no corte."
 caption_text = "A legenda precisa de texto, com até 200 caracteres."
 performed_not_heard = "O corte deixa de fora o trecho da narração desta tomada, então o clipe não tem onde entrar. Volte com essa narração para a A1 primeiro."
 
@@ -4901,8 +4908,8 @@ title = "Começar o dossiê"
 body = "O dossiê é opcional. Marque o que o vídeo conta, fatos reais, mitos e lendas, ficção ou uma mistura, e comece."
 
 [tour.dossier.tabs]
-title = "Tema e Entradas"
-body = "Tema mostra o título, o ângulo e as marcas do vídeo. Entradas guarda o que se sabe, agrupado por marca."
+title = "Tema, Entradas e Mídia"
+body = "Tema mostra o título, o ângulo e as marcas do vídeo. Entradas guarda o que se sabe, agrupado por marca. Mídia guarda as imagens e filmagens que você declara."
 
 [tour.dossier.marks]
 title = "Marcas"
@@ -6273,6 +6280,7 @@ dramatized = "Fatos e ficção juntos: este vídeo é dramatizado."
 tab_topic = "Tema"
 tab_entries = "Entradas"
 tab_entries_waiting = "Entradas ({n} aguardando)"
+tab_media = "Mídia"
 topic_title = "Tema"
 topic_name = "Título"
 topic_angle = "Ângulo"
@@ -6482,3 +6490,115 @@ body = "Um canal pode pesquisar os vídeos dele em outra profundidade. Eles apar
 [tour.dossier-settings.sent]
 title = "O que uma pesquisa envia"
 body = "Cada passada envia ao Claude o tema e um foco, e o Claude busca na web. Nenhum roteiro, arquivo ou chave vai junto."
+
+[tour.dossier-settings.licences]
+title = "Licenças da mídia encontrada"
+body = "Imagens e filmagens dos acervos entram só sob estas licenças, todas com crédito. Licenças CompartilhaIgual só são oferecidas se você permitir."
+
+[tour.dossier-media]
+name = "Tour da mídia do dossiê"
+
+[tour.dossier-media.declare]
+title = "Adicionar importação declarada"
+body = "Uma imagem ou filmagem que nenhum acervo oferece, como gameplay ou um kit de imprensa, entra com a base que você declarar, uma linha de crédito e um aviso."
+
+[tour.dossier-media.declared]
+title = "Importações declaradas"
+body = "Cada uma mostra a base, o crédito e o aviso. Até os créditos chegarem a todos os posts, as que não são suas ficam fora da mídia do editor e da linha do tempo."
+
+[tour.dossier-media.own-footage]
+title = "Filmagens importadas no editor"
+body = "As filmagens que você importa no editor são suas. Declare outra base para as que não forem."
+
+[dossier.media]
+declared_title = "Importações declaradas"
+declared_hint = "Imagens e filmagens que nenhum acervo oferece, como gameplay, um kit de imprensa ou o trailer de uma editora, entram com a base que você declarar. O Bardo guarda a sua declaração e quando você a fez, e mostra o que ela pede; ele não a julga."
+held_note = "Até os créditos chegarem a todos os posts, uma importação declarada que não seja Meu próprio fica fora da mídia do editor e da linha do tempo, e as imagens também."
+add = "Adicionar importação declarada"
+choose_file = "Escolha uma imagem ou filmagem para declarar"
+form_new = "Declarar {name}"
+form_change = "Mudar a base de {name}"
+basis = "Base"
+detail_address = "Endereço"
+detail_granted_by = "Concedida por"
+detail_what = "Qual é a base"
+credit = "Linha de crédito"
+credit_placeholder = "Por exemplo: Cortesia de Nome do Estúdio"
+notice = "Aviso (opcional)"
+notice_placeholder = "Por exemplo: Sem endosso de Nome do Estúdio."
+confirm = "Declaro que posso usar este arquivo com esta base."
+save = "Declarar"
+cancel = "Cancelar"
+importing = "Copiando e lendo o arquivo…"
+none = "Nenhuma importação declarada ainda."
+kind_picture = "Imagem"
+kind_footage = "Filmagem"
+credit_shown = "Crédito: {credit}"
+notice_shown = "Aviso: {notice}"
+waiting = "Esperando os créditos: ainda fora da mídia do editor."
+picture_waits = "As imagens chegam à linha do tempo numa próxima versão do Bardo."
+in_bin = "Na mídia do editor."
+change = "Mudar a base"
+remove = "Remover"
+remove_ask = "Remover {name} deste vídeo? O arquivo e a declaração dele vão embora."
+remove_yes = "Remover"
+remove_no = "Manter"
+done = "Declaração guardada."
+removed = "Removido."
+own_title = "Filmagens importadas no editor"
+own_hint = "As filmagens que você importa no editor são suas. Declare outra base para as que não forem."
+own_none = "Nenhuma filmagem importada no editor."
+own_on_cut = "No corte: tire do corte no editor antes de declarar outra base."
+declare_another = "Declarar outra base"
+
+[dossier.media.error]
+not_declarable = "Só imagens e filmagens que você trouxe podem ter uma base declarada."
+on_the_cut = "Este arquivo está no corte. Tire do corte no editor primeiro: até os créditos chegarem a todos os posts, só material seu entra no corte."
+unsupported = "Não é uma imagem ou filmagem que o Bardo consiga usar. Imagens precisam ser JPEG, PNG ou WebP."
+too_large = "A imagem tem mais de 12.000 pixels num dos lados."
+not_confirmed = "Marque que você pode usar este arquivo com esta base."
+needs_address = "Cole um endereço http ou https para esta base."
+needs_granted_by = "Digite quem concedeu a permissão."
+needs_what = "Digite qual é a base."
+too_long = "Use no máximo 300 caracteres ao lado da base e no aviso, e 200 na linha de crédito."
+needs_credit = "Digite uma linha de crédito: toda importação declarada que não seja sua recebe crédito."
+
+[dossier.basis]
+"publisher-rules" = "Regras de conteúdo da editora"
+"press-kit" = "Kit de imprensa"
+permission = "Permissão concedida"
+"my-own" = "Meu próprio"
+other = "Outra"
+
+[dossier.basis_hint]
+"publisher-rules" = "As regras da própria editora para usar o conteúdo dela em vídeos, como a política de vídeos de um estúdio de jogos. Cole o endereço delas."
+"press-kit" = "Material que um kit de imprensa oferece para cobertura. Cole o endereço do kit."
+permission = "Alguém que detém os direitos deixou você usar. Digite quem."
+"my-own" = "Você fez ou detém os direitos. Só material seu pode ser alterado por um modelo."
+other = "Qualquer outra base. Digite qual é."
+
+[licence]
+credit_required = "Crédito exigido, com o endereço da licença e que houve alteração"
+credited_anyway = "Crédito não exigido; o Bardo dá crédito mesmo assim"
+offered = "Oferecida"
+share_alike_off = "Oferecida só com CompartilhaIgual permitido"
+
+[licence.name]
+"public-domain" = "Domínio público"
+"cc0" = "CC0 1.0"
+"us-gov" = "Obra do governo dos EUA (NASA)"
+"cc-by" = "CC BY 2.0 a 4.0"
+"cc-by-sa" = "CC BY-SA 2.0 a 4.0"
+pexels = "Licença Pexels"
+pixabay = "Licença de conteúdo Pixabay"
+
+[licence.condition]
+"no-agency-insignia" = "A insígnia ou o logotipo da NASA nunca é usado como marca, miniatura ou capa."
+"no-endorsement" = "Nada sugere que a agência, as pessoas ou as marcas mostradas endossam o vídeo."
+"no-astronaut-promotion" = "O nome ou a imagem de um astronauta da ativa nunca é usado para promover."
+"not-resold-unaltered" = "Nunca é vendida ou compartilhada de novo sem alteração."
+"no-offensive-portrayal" = "Uma pessoa identificável nunca é mostrada de forma ofensiva."
+"no-trademark-commercial" = "Uma imagem que mostra marca registrada, logotipo ou marca não é usada comercialmente."
+"share-alike" = "A imagem alterada é compartilhada sob a mesma licença, e o vídeo inteiro pode ter de ser também."
+"adaptation-uncertain" = "Não está decidido se colocá-la num vídeo torna o vídeo uma adaptação."
+"technological-measures" = "A licença proíbe medidas tecnológicas que restrinjam o que ela permite; não está decidido como isso se aplica à proteção contra cópia das próprias redes."

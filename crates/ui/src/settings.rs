@@ -16,6 +16,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
+    Attribution, LicenceCode,
     AppCredentialsFieldError, BYTEPLUS_DEFAULT_REGION, BytePlusField, BytePlusFieldError,
     ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId, MetricsSyncOnStart,
     Network, Provider, ResearchDepth, ThemeFamily, ThemeMode, UiLanguage, UiTheme,
@@ -256,6 +257,8 @@ pub struct SettingsScreen {
     metrics_error: Option<Text>,
     /// Why the default research depth was not saved (#436).
     depth_error: Option<Text>,
+    /// Why *Allow ShareAlike licences* could not be saved (#439).
+    share_alike_error: Option<Text>,
     /// Which engine ranks themes and scores cut points.
     decision_engine: EngineSelect,
     /// Why the last decision engine choice was not saved.
@@ -491,6 +494,7 @@ impl SettingsScreen {
             metrics_sync,
             metrics_error: None,
             depth_error: None,
+            share_alike_error: None,
             decision_engine,
             engine_error: None,
             analysis_limit,
@@ -2790,6 +2794,137 @@ impl SettingsScreen {
                     ),
                 Some(&self.scroll),
             ))
+            .child(kit::anchor_in(
+                TourAnchor::Control(Control::SettingsLicences),
+                self.render_licences(cx),
+                Some(&self.scroll),
+            ))
+            .into_any_element()
+    }
+
+    /// Settings › Dossier: the licences found media may have, and *Allow
+    /// ShareAlike licences* (#439).
+    fn render_licences(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let allowed = bardo.allow_share_alike();
+        let tokens = look(cx).tokens;
+        // One line per family: the CC versions share theirs.
+        let mut families: Vec<LicenceCode> = Vec::new();
+        for code in LicenceCode::catalog() {
+            let family = |code: LicenceCode| match code {
+                LicenceCode::CcBy(_) => 1,
+                LicenceCode::CcBySa(_) => 2,
+                _ => 0,
+            };
+            if family(code) == 0 || families.iter().all(|seen| family(*seen) != family(code)) {
+                families.push(code);
+            }
+        }
+        let line = |code: LicenceCode| {
+            let terms = code.terms();
+            let credit = if terms.attribution == Attribution::Required {
+                Text::LicenceCreditRequired
+            } else {
+                Text::LicenceCreditedAnyway
+            };
+            let offered = if code.offered(allowed) {
+                Text::LicenceOffered
+            } else {
+                Text::LicenceShareAlikeOff
+            };
+            v_flex()
+                .gap_0p5()
+                .py_1()
+                .border_b_1()
+                .border_color(tokens.border)
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_x_2()
+                        .child(div().text_sm().child(tr(bardo, Text::LicenceName(code))))
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(tokens.text2)
+                                .child(tr(bardo, offered)),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(tokens.text2)
+                        .child(tr(bardo, credit)),
+                )
+                .children(code.conditions().into_iter().map(|condition| {
+                    div()
+                        .text_xs()
+                        .text_color(tokens.text2)
+                        .child(format!("• {}", bardo.text(Text::LicenceConditionText(condition))))
+                }))
+        };
+        kit::card(cx)
+            .p_4()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::SettingsLicencesTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "settings-licences-info",
+                        tr(bardo, Text::SettingsLicencesHint),
+                        guide::refs::DOSSIER_SETTINGS_LICENCES,
+                    )),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::SettingsLicencesHint)),
+            )
+            .children(
+                self.share_alike_error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+            )
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(
+                        Checkbox::new("settings-share-alike")
+                            .label(tr(bardo, Text::SettingsShareAlike))
+                            .checked(allowed)
+                            .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                                let on = *checked;
+                                let saved = this
+                                    .bardo
+                                    .update(cx, |bardo, _| bardo.set_allow_share_alike(on));
+                                this.share_alike_error =
+                                    saved.err().map(|_| Text::SettingsShareAlikeNotSaved);
+                                cx.notify();
+                            })),
+                    )
+                    .child(guide::info(
+                        bardo,
+                        "settings-share-alike-info",
+                        tr(bardo, Text::SettingsShareAlikeHint),
+                        guide::refs::DOSSIER_SHARE_ALIKE,
+                    )),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::SettingsShareAlikeHint)),
+            )
+            .child(v_flex().children(families.into_iter().map(line)))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::SettingsLicencesRefused)),
+            )
             .into_any_element()
     }
 

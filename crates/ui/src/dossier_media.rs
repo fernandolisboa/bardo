@@ -1,0 +1,679 @@
+//! The Media tab of a video's dossier (#439): the declared imports, each
+//! with the basis the user declared, its credit line and its notice, and
+//! the footage imported in the editor, with *Declare another basis*. Rules
+//! and storage live in `bardo_app`; this file maps them to the screen.
+//! Searching media banks joins this tab in a later slice.
+
+use std::path::PathBuf;
+
+use bardo_app::bardo_domain::{
+    BasisDetail, BasisKind, DeclarationDraft, MediaAssetId, MediaKind, VideoProjectId,
+};
+use bardo_app::{
+    Bardo, Control, DeclaredItem, DossierMedia, OwnFootage, Text, TourAnchor,
+};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, h_flex, v_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Entity, PathPromptOptions, SharedString, Task, Window, div,
+};
+
+use crate::guide;
+use crate::kit::{self, Tone};
+use crate::shell::tr;
+
+/// What the declaration form is for, while open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Target {
+    /// A file chosen to import, not copied yet.
+    New(PathBuf),
+    /// An imported picture or footage: a declared import, or footage
+    /// imported in the editor.
+    Existing(MediaAssetId),
+}
+
+/// What the tab says after the last action.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Said {
+    Done(Text),
+    Error(Text),
+}
+
+pub struct DossierMediaPanel {
+    bardo: Entity<Bardo>,
+    video: Option<VideoProjectId>,
+    media: Option<DossierMedia>,
+    /// The form, while open, with the file's name.
+    form: Option<(Target, String)>,
+    basis: BasisKind,
+    confirmed: bool,
+    detail: Entity<InputState>,
+    credit: Entity<InputState>,
+    notice: Entity<InputState>,
+    said: Option<Said>,
+    /// The declared import *Remove* asks about.
+    asking_remove: Option<MediaAssetId>,
+    /// A file being copied and read.
+    importing: Option<Task<()>>,
+}
+
+impl DossierMediaPanel {
+    pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let (credit_hint, notice_hint) = {
+            let bardo = bardo.read(cx);
+            (
+                tr(bardo, Text::DeclaredCreditPlaceholder),
+                tr(bardo, Text::DeclaredNoticePlaceholder),
+            )
+        };
+        Self {
+            bardo,
+            video: None,
+            media: None,
+            form: None,
+            basis: BasisKind::PublisherRules,
+            confirmed: false,
+            detail: cx.new(|cx| InputState::new(window, cx)),
+            credit: cx.new(|cx| InputState::new(window, cx).placeholder(credit_hint)),
+            notice: cx.new(|cx| InputState::new(window, cx).placeholder(notice_hint)),
+            said: None,
+            asking_remove: None,
+            importing: None,
+        }
+    }
+
+    /// Shows the tab of `video` as it is stored now. Another video starts
+    /// with nothing said and no form open.
+    pub fn show(&mut self, video: Option<VideoProjectId>, window: &mut Window, cx: &mut Context<Self>) {
+        if self.video != video {
+            self.video = video;
+            self.said = None;
+            self.asking_remove = None;
+            self.importing = None;
+            self.close_form(window, cx);
+        }
+        self.reload(cx);
+    }
+
+    fn reload(&mut self, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        self.media = self.video.and_then(|video| match bardo.dossier_media(video) {
+            Ok(media) => Some(media),
+            Err(error) => {
+                self.said = Some(Said::Error(error.message()));
+                None
+            }
+        });
+        cx.notify();
+    }
+
+    fn close_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.form = None;
+        self.confirmed = false;
+        self.basis = BasisKind::PublisherRules;
+        for input in [&self.detail, &self.credit, &self.notice] {
+            input.update(cx, |input, cx| input.set_value("", window, cx));
+        }
+    }
+
+    /// Opens the form for `target`, filled from `draft`.
+    fn open_form(
+        &mut self,
+        target: Target,
+        name: String,
+        draft: Option<DeclarationDraft>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.close_form(window, cx);
+        if let Some(draft) = draft {
+            self.basis = draft.basis;
+            self.detail
+                .update(cx, |input, cx| input.set_value(draft.detail, window, cx));
+            self.credit
+                .update(cx, |input, cx| input.set_value(draft.credit_line, window, cx));
+            self.notice
+                .update(cx, |input, cx| input.set_value(draft.notice, window, cx));
+        }
+        self.form = Some((target, name));
+        self.said = None;
+        self.asking_remove = None;
+        cx.notify();
+    }
+
+    /// Asks for one file, then opens the form for it.
+    fn choose_file(&mut self, cx: &mut Context<Self>) {
+        let chosen = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(tr(self.bardo.read(cx), Text::DeclaredChooseFile)),
+        });
+        cx.spawn_in_window(async move |this, cx| {
+            let path = match chosen.await {
+                Ok(Ok(Some(paths))) => paths.into_iter().next(),
+                Ok(Err(_)) => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.said = Some(Said::Error(Text::FileDialogFailed));
+                        cx.notify();
+                    });
+                    return;
+                }
+                Ok(Ok(None)) | Err(_) => None,
+            };
+            if let Some(path) = path {
+                let name = path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let _ = this.update_in(cx, |this, window, cx| {
+                    this.open_form(Target::New(path), name, None, window, cx);
+                });
+            }
+        })
+        .detach();
+    }
+
+    fn draft(&self, cx: &App) -> DeclarationDraft {
+        DeclarationDraft {
+            basis: self.basis,
+            detail: self.detail.read(cx).value().to_string(),
+            credit_line: self.credit.read(cx).value().to_string(),
+            notice: self.notice.read(cx).value().to_string(),
+            confirmed: self.confirmed,
+        }
+    }
+
+    fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (Some(video), Some((target, _))) = (self.video, self.form.clone()) else {
+            return;
+        };
+        let draft = self.draft(cx);
+        match target {
+            Target::Existing(asset) => {
+                let saved = self.bardo.read(cx).declare_basis(video, asset, &draft);
+                match saved {
+                    Ok(_) => {
+                        self.close_form(window, cx);
+                        self.said = Some(Said::Done(Text::DeclaredDone));
+                    }
+                    Err(error) => self.said = Some(Said::Error(error.message())),
+                }
+                self.reload(cx);
+            }
+            Target::New(path) => {
+                let import = match self.bardo.read(cx).declared_import(video) {
+                    Ok(import) => import,
+                    Err(error) => {
+                        self.said = Some(Said::Error(error.message()));
+                        cx.notify();
+                        return;
+                    }
+                };
+                self.said = None;
+                self.importing = Some(cx.spawn_in(window, async move |this, cx| {
+                    let result = cx
+                        .background_executor()
+                        .spawn(async move { import.run(&path, &draft) })
+                        .await;
+                    let _ = this.update_in(cx, |this, window, cx| {
+                        this.importing = None;
+                        match result {
+                            Ok(_) => {
+                                this.close_form(window, cx);
+                                this.said = Some(Said::Done(Text::DeclaredDone));
+                            }
+                            Err(error) => this.said = Some(Said::Error(error.message())),
+                        }
+                        this.reload(cx);
+                    });
+                }));
+                cx.notify();
+            }
+        }
+    }
+
+    fn remove(&mut self, asset: MediaAssetId, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        self.asking_remove = None;
+        self.said = Some(match self.bardo.read(cx).remove_declared_import(video, asset) {
+            Ok(()) => Said::Done(Text::DeclaredRemoved),
+            Err(error) => Said::Error(error.message()),
+        });
+        if matches!(&self.form, Some((Target::Existing(open), _)) if *open == asset) {
+            self.close_form(window, cx);
+        }
+        self.reload(cx);
+    }
+
+    fn render_said(&self, cx: &App) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        self.said.map(|said| {
+            match said {
+                Said::Done(text) => kit::notice(Tone::Success, tr(bardo, text), cx),
+                Said::Error(text) => kit::notice(Tone::Danger, tr(bardo, text), cx),
+            }
+            .into_any_element()
+        })
+    }
+
+    /// The declaration form: the basis, what it needs, the credit line,
+    /// the notice and the confirmation.
+    fn render_form(&self, name: &str, existing: bool, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let hint = |text: SharedString| {
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .child(text)
+                .into_any_element()
+        };
+        // Each basis is a button of its own, so the row wraps on a narrow
+        // window.
+        let bases = h_flex()
+            .flex_wrap()
+            .gap_1()
+            .children(BasisKind::ALL.into_iter().map(|basis| {
+                Button::new(("declared-basis", basis as usize))
+                    .small()
+                    .outline()
+                    .label(tr(bardo, Text::DeclaredBasisName(basis)))
+                    .selected(self.basis == basis)
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.basis = basis;
+                        cx.notify();
+                    }))
+            }));
+        let detail = self.basis.detail().map(|detail| {
+            let label = match detail {
+                BasisDetail::Address => Text::DeclaredDetailAddress,
+                BasisDetail::GrantedBy => Text::DeclaredDetailGrantedBy,
+                BasisDetail::What => Text::DeclaredDetailWhat,
+            };
+            kit::field(
+                tr(bardo, label),
+                None,
+                Input::new(&self.detail).small().into_any_element(),
+                None,
+            )
+        });
+        let title = bardo.text_with(
+            if existing {
+                Text::DeclaredFormChange
+            } else {
+                Text::DeclaredFormNew
+            },
+            &[("name", name)],
+        );
+        let busy = self.importing.is_some();
+        kit::well(cx)
+            .p_3()
+            .gap_3()
+            .child(kit::section_heading(title))
+            .child(kit::field(
+                tr(bardo, Text::DeclaredBasis),
+                Some(guide::info(
+                    bardo,
+                    "declared-basis-info",
+                    tr(bardo, Text::DeclaredBasisHint(self.basis)),
+                    guide::refs::DOSSIER_BASIS,
+                )),
+                bases.into_any_element(),
+                Some(hint(tr(bardo, Text::DeclaredBasisHint(self.basis)))),
+            ))
+            .children(detail)
+            .child(kit::field(
+                tr(bardo, Text::DeclaredCredit),
+                None,
+                Input::new(&self.credit).small().into_any_element(),
+                None,
+            ))
+            .child(kit::field(
+                tr(bardo, Text::DeclaredNotice),
+                None,
+                Input::new(&self.notice).small().into_any_element(),
+                None,
+            ))
+            .child(
+                Checkbox::new("declared-confirm")
+                    .label(tr(bardo, Text::DeclaredConfirm))
+                    .checked(self.confirmed)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.confirmed = *checked;
+                        cx.notify();
+                    })),
+            )
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        Button::new("declared-save")
+                            .small()
+                            .primary()
+                            .label(tr(bardo, Text::DeclaredSave))
+                            .disabled(busy)
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.save(window, cx)
+                            })),
+                    )
+                    .child(
+                        Button::new("declared-cancel")
+                            .small()
+                            .ghost()
+                            .label(tr(bardo, Text::DeclaredCancel))
+                            .disabled(busy)
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.close_form(window, cx);
+                                cx.notify();
+                            })),
+                    )
+                    .when(busy, |row| {
+                        row.child(Spinner::new().small())
+                            .child(hint(tr(bardo, Text::DeclaredImporting)))
+                    }),
+            )
+            .into_any_element()
+    }
+
+    /// One declared import: its name and kind, its basis, credit and
+    /// notice, whether it is in the media bin, and what can be done to it.
+    fn render_declared(&self, item: &DeclaredItem, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let asset = item.asset.id;
+        let declaration = &item.declaration;
+        let kind = if item.asset.kind == MediaKind::Picture {
+            Text::DeclaredKindPicture
+        } else {
+            Text::DeclaredKindFootage
+        };
+        let mut basis = bardo
+            .text(Text::DeclaredBasisName(declaration.basis.kind()))
+            .into_owned();
+        if !declaration.basis.detail().is_empty() {
+            basis = format!("{basis}: {}", declaration.basis.detail());
+        }
+        let small = |text: String| {
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .child(text)
+        };
+        let state = if item.held_back() {
+            if item.asset.kind == MediaKind::Picture && declaration.basis.is_my_own() {
+                (Tone::Neutral, Text::DeclaredPictureWaits)
+            } else {
+                (Tone::Warning, Text::DeclaredWaiting)
+            }
+        } else {
+            (Tone::Success, Text::DeclaredInBin)
+        };
+        let asking = self.asking_remove == Some(asset);
+        let draft = declaration.draft();
+        let name = item.asset.name.clone();
+        let actions = if asking {
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .items_center()
+                .child(div().text_sm().child(bardo.text_with(
+                    Text::DeclaredRemoveAsk,
+                    &[("name", &item.asset.name)],
+                )))
+                .child(
+                    Button::new(("declared-remove-yes", item_ix(asset)))
+                        .small()
+                        .danger()
+                        .label(tr(bardo, Text::DeclaredRemoveYes))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.remove(asset, window, cx)
+                        })),
+                )
+                .child(
+                    Button::new(("declared-remove-no", item_ix(asset)))
+                        .small()
+                        .ghost()
+                        .label(tr(bardo, Text::DeclaredRemoveNo))
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.asking_remove = None;
+                            cx.notify();
+                        })),
+                )
+        } else {
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .child(
+                    Button::new(("declared-change", item_ix(asset)))
+                        .small()
+                        .outline()
+                        .label(tr(bardo, Text::DeclaredChange))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.open_form(
+                                Target::Existing(asset),
+                                name.clone(),
+                                Some(draft.clone()),
+                                window,
+                                cx,
+                            )
+                        })),
+                )
+                .child(
+                    Button::new(("declared-remove", item_ix(asset)))
+                        .small()
+                        .ghost()
+                        .label(tr(bardo, Text::DeclaredRemove))
+                        .disabled(item.on_cut)
+                        .tooltip(if item.on_cut {
+                            tr(bardo, Text::DeclaredOnTheCut)
+                        } else {
+                            SharedString::default()
+                        })
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.asking_remove = Some(asset);
+                            cx.notify();
+                        })),
+                )
+        };
+        v_flex()
+            .gap_1()
+            .py_2()
+            .border_b_1()
+            .border_color(theme.border)
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_x_2()
+                    .items_center()
+                    .child(div().text_sm().min_w_0().child(item.asset.name.clone()))
+                    .child(small(bardo.text(kind).into_owned())),
+            )
+            .child(div().text_sm().child(basis))
+            .when(!declaration.credit_line.is_empty(), |row| {
+                row.child(small(bardo.text_with(
+                    Text::DeclaredCreditShown,
+                    &[("credit", &declaration.credit_line)],
+                )))
+            })
+            .when(!declaration.notice.is_empty(), |row| {
+                row.child(small(bardo.text_with(
+                    Text::DeclaredNoticeShown,
+                    &[("notice", &declaration.notice)],
+                )))
+            })
+            .child(h_flex().child(kit::notice(state.0, tr(bardo, state.1), cx)))
+            .child(actions)
+            .into_any_element()
+    }
+
+    fn render_own(&self, footage: &OwnFootage, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let asset = footage.asset.id;
+        let name = footage.asset.name.clone();
+        v_flex()
+            .gap_1()
+            .py_2()
+            .border_b_1()
+            .border_color(theme.border)
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_x_2()
+                    .items_center()
+                    .child(div().text_sm().min_w_0().child(footage.asset.name.clone()))
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(theme.muted_foreground)
+                            .child(tr(bardo, Text::DeclaredBasisName(BasisKind::MyOwn))),
+                    ),
+            )
+            .when(footage.on_cut, |row| {
+                row.child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.muted_foreground)
+                        .child(tr(bardo, Text::OwnFootageOnCut)),
+                )
+            })
+            .child(
+                h_flex().child(
+                    Button::new(("own-footage-declare", item_ix(asset)))
+                        .small()
+                        .outline()
+                        .label(tr(bardo, Text::DeclaredDeclareAnother))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.open_form(Target::Existing(asset), name.clone(), None, window, cx)
+                        })),
+                ),
+            )
+            .into_any_element()
+    }
+}
+
+/// A stable element id for an asset's buttons.
+fn item_ix(asset: MediaAssetId) -> usize {
+    asset.as_uuid().as_u128() as usize
+}
+
+impl Render for DossierMediaPanel {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let said = self.render_said(cx);
+        let media = self.media.clone().unwrap_or_default();
+        let form = self.form.clone();
+        let form_for_new = form
+            .as_ref()
+            .filter(|(target, _)| matches!(target, Target::New(_)))
+            .map(|(_, name)| self.render_form(name, false, cx));
+        let form_for = |asset: MediaAssetId| {
+            form.as_ref()
+                .filter(|(target, _)| *target == Target::Existing(asset))
+                .map(|(_, name)| name.clone())
+        };
+        let declared: Vec<AnyElement> = media
+            .declared
+            .iter()
+            .flat_map(|item| {
+                let mut shown = vec![self.render_declared(item, cx)];
+                if let Some(name) = form_for(item.asset.id) {
+                    shown.push(self.render_form(&name, true, cx));
+                }
+                shown
+            })
+            .collect();
+        let own: Vec<AnyElement> = media
+            .own_footage
+            .iter()
+            .flat_map(|footage| {
+                let mut shown = vec![self.render_own(footage, cx)];
+                if let Some(name) = form_for(footage.asset.id) {
+                    shown.push(self.render_form(&name, true, cx));
+                }
+                shown
+            })
+            .collect();
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let muted = |text: Text| {
+            div()
+                .text_sm()
+                .text_color(theme.muted_foreground)
+                .child(tr(bardo, text))
+        };
+        let busy = self.form.is_some() || self.importing.is_some();
+        let declare = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::DeclaredTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "declared-imports-info",
+                        tr(bardo, Text::DeclaredHint),
+                        guide::refs::DOSSIER_DECLARED,
+                    )),
+            )
+            .child(muted(Text::DeclaredHint))
+            .child(kit::notice(Tone::Info, tr(bardo, Text::DeclaredHeldNote), cx))
+            .child(kit::anchor(
+                TourAnchor::Control(Control::DossierDeclare),
+                h_flex().child(
+                    Button::new("declared-add")
+                        .small()
+                        .primary()
+                        .label(tr(bardo, Text::DeclaredAdd))
+                        .disabled(busy)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.choose_file(cx))),
+                ),
+            ))
+            .children(form_for_new)
+            .child(kit::anchor(
+                TourAnchor::Control(Control::DossierDeclared),
+                v_flex()
+                    .when(media.declared.is_empty(), |list| {
+                        list.child(muted(Text::DeclaredNone))
+                    })
+                    .children(declared),
+            ));
+        let own_card = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::OwnFootageTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "own-footage-info",
+                        tr(bardo, Text::OwnFootageHint),
+                        guide::refs::DOSSIER_OWN_FOOTAGE,
+                    )),
+            )
+            .child(muted(Text::OwnFootageHint))
+            .when(media.own_footage.is_empty(), |card| {
+                card.child(muted(Text::OwnFootageNone))
+            })
+            .children(own);
+        v_flex()
+            .gap_4()
+            .children(said)
+            .child(declare)
+            .child(kit::anchor(TourAnchor::Control(Control::DossierOwnFootage), own_card))
+    }
+}

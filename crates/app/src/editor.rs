@@ -101,6 +101,10 @@ pub enum EditorError {
     /// The edit was made but could not be saved; the cut is as it was.
     #[error("the edit could not be saved: {0}")]
     NotSaved(RepositoryError),
+    /// The edit would bring found media or a declared import other than
+    /// the user's own onto the cut before attribution (#439).
+    #[error("the edit would bring a file waiting for credits onto the cut")]
+    HeldBack,
     #[error(transparent)]
     Repository(#[from] RepositoryError),
 }
@@ -119,6 +123,7 @@ impl EditorError {
             EditorError::Edit(EditError::NotHeard) => Text::EditorPerformedNotHeard,
             EditorError::Edit(_) => Text::EditorCannotEdit,
             EditorError::NotSaved(_) => Text::EditorEditNotSaved,
+            EditorError::HeldBack => Text::EditorHeldBack,
             EditorError::Repository(_) => Text::EditorNotLoaded,
         }
     }
@@ -1727,6 +1732,11 @@ impl Bardo {
         let tracks = self.music_tracks.music_tracks(project.id)?;
         let mut assets = self.media_assets.media_assets(project.id)?;
         assets.retain(|asset| !tracks.holds_back(asset.id));
+        // Found media and declared imports other than the user's own wait
+        // for attribution (#442), and pictures for found scenes (#444).
+        let held_back =
+            crate::declared_imports::held_back_files(&assets, &self.media_rights.media_rights(project.id)?);
+        assets.retain(|asset| !held_back.contains(&asset.file));
         let music = tracks
             .in_use()
             .and_then(|track| assets.iter().find(|asset| asset.id == track.asset))
@@ -2123,6 +2133,25 @@ impl Bardo {
                 return Err(error.into());
             }
         };
+        // Nothing that waits for attribution reaches the cut, not even
+        // by undoing its removal (#439).
+        let before: Vec<&str> = editor
+            .view
+            .timeline
+            .as_ref()
+            .map(Timeline::files)
+            .unwrap_or_default();
+        let held_back = crate::declared_imports::held_back_files(
+            &self.media_assets.media_assets(project)?,
+            &self.media_rights.media_rights(project)?,
+        );
+        if timeline
+            .files()
+            .into_iter()
+            .any(|file| !before.contains(&file) && held_back.iter().any(|held| held == file))
+        {
+            return Err(EditorError::HeldBack);
+        }
         self.save_cut(project, &timeline, basis)
             .map_err(EditorError::NotSaved)?;
         let view = self.editor_view(project)?;
@@ -2245,11 +2274,12 @@ fn held_back(job: Option<&Job>) -> HashMap<String, ClipMedia> {
     held
 }
 
-/// The proxy an imported file gets: a clip proxy for footage, waveform
-/// peaks for audio.
+/// The proxy an imported file gets: a clip proxy for footage, a still
+/// for a picture, waveform peaks for audio.
 fn asset_proxy(asset: &MediaAsset) -> ProxyKind {
     match asset.kind {
         MediaKind::Video => ProxyKind::Clip,
+        MediaKind::Picture => ProxyKind::Still,
         MediaKind::Audio => ProxyKind::Audio,
     }
 }

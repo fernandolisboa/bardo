@@ -76,9 +76,11 @@ mod image;
 mod job;
 mod learned_style;
 mod localization;
+mod licence;
 mod loose;
 mod market;
 mod media;
+mod media_rights;
 mod metadata;
 mod mix;
 mod model_name;
@@ -306,6 +308,16 @@ pub use localization::{
 pub use loose::{LOOSE_VIDEOS_DIR, SettingDifference, VideoSettings, loose_video};
 pub use market::{
     ContentLanguage, Country, Market, UnsupportedContentLanguage, UnsupportedCountry,
+};
+pub use licence::{
+    Attribution, CcVersion, LeftOut, LicenceCode, LicenceCondition, LicenceReading, LicenceTerms,
+    NotOffered, Refusal, pick_licence, read_licence,
+};
+pub use media_rights::{
+    BASIS_DETAIL_MAX, Basis, BasisDetail, BasisKind, CREDIT_LINE_MAX, Declaration,
+    DeclarationDraft, DeclarationError, DerivedLink, LicenceMapping, LicenceRecord,
+    LicenceRecordError, LicenceRecordId, MediaRights, MediaRightsRepository, NOTICE_MAX,
+    declarable, reaches_the_bin,
 };
 pub use media::{
     AssetSource, MediaAsset, MediaAssetId, MediaAssetRepository, MediaKind, UnknownAssetSource,
