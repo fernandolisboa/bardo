@@ -21,6 +21,7 @@ mod control_videos;
 mod costs;
 mod cut_suggestions;
 mod decision_engines;
+mod declared_imports;
 mod diagnostics;
 mod dossier_check;
 pub mod dossier_research;
@@ -42,7 +43,6 @@ mod localization;
 pub mod logging;
 mod look_framing;
 mod loose;
-mod declared_imports;
 mod media_import;
 mod music_prompts;
 mod music_tracks;
@@ -173,6 +173,10 @@ pub use costs::{
 pub use cut_suggestions::{
     CHUNK_LIMITS, CutSuggestionError, SuggestionState, SuggestionView, SuggestionsView,
 };
+pub use declared_imports::{
+    DeclaredImport, DeclaredImportError, DeclaredItem, DossierMedia, OwnFootage, PICTURE_SIDE_MAX,
+    declaration_message,
+};
 pub use diagnostics::{
     DiagnosticsError, DiagnosticsExport, DisplayInfo, GpuInfo, diagnostics_file_name,
     diagnostics_folder,
@@ -212,10 +216,6 @@ pub use localization::{
     VersionsView,
 };
 pub use loose::{LooseError, LooseVideoDraft};
-pub use declared_imports::{
-    DeclaredImport, DeclaredImportError, DeclaredItem, DossierMedia, OwnFootage, PICTURE_SIDE_MAX,
-    declaration_message,
-};
 pub use media_import::{MediaImport, MediaImportError};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
 pub use music_tracks::{GeneratedTrack, MusicTrackError, MusicTrackPlayer, MusicTracksView};

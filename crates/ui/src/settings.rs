@@ -16,11 +16,10 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
-    Attribution, LicenceCode,
-    AppCredentialsFieldError, BYTEPLUS_DEFAULT_REGION, BytePlusField, BytePlusFieldError,
-    ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId, MetricsSyncOnStart,
-    Network, Provider, ResearchDepth, ThemeFamily, ThemeMode, UiLanguage, UiTheme,
-    UiThemePreference,
+    AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
+    BytePlusFieldError, ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId,
+    LicenceCode, MetricsSyncOnStart, Network, Provider, ResearchDepth, ThemeFamily, ThemeMode,
+    UiLanguage, UiTheme, UiThemePreference,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
@@ -2856,10 +2855,10 @@ impl SettingsScreen {
                         .child(tr(bardo, credit)),
                 )
                 .children(code.conditions().into_iter().map(|condition| {
-                    div()
-                        .text_xs()
-                        .text_color(tokens.text2)
-                        .child(format!("• {}", bardo.text(Text::LicenceConditionText(condition))))
+                    div().text_xs().text_color(tokens.text2).child(format!(
+                        "• {}",
+                        bardo.text(Text::LicenceConditionText(condition))
+                    ))
                 }))
         };
         kit::card(cx)

@@ -29,7 +29,10 @@ fn joined(codes: impl Iterator<Item = String>) -> String {
     codes.collect::<Vec<_>>().join(",")
 }
 
-pub(crate) fn insert_record(conn: &Connection, record: &LicenceRecord) -> Result<(), RepositoryError> {
+pub(crate) fn insert_record(
+    conn: &Connection,
+    record: &LicenceRecord,
+) -> Result<(), RepositoryError> {
     let mapping = record.mapping.as_ref();
     conn.execute(
         "INSERT INTO licence_record (id, project_id, asset_id, bank, result_id, page,
@@ -98,18 +101,17 @@ pub(crate) fn insert_derived(conn: &Connection, link: &DerivedLink) -> Result<()
     conn.execute(
         "INSERT OR IGNORE INTO derived_clip (project_id, clip_file, record_id)
          VALUES (?1, ?2, ?3)",
-        params![
-            link.project.to_string(),
-            link.file,
-            link.record.to_string()
-        ],
+        params![link.project.to_string(), link.file, link.record.to_string()],
     )
     .map_err(boxed)?;
     Ok(())
 }
 
 /// Saves every row of `rights`, as a version's copy does.
-pub(crate) fn insert_rights(conn: &Connection, rights: &MediaRights) -> Result<(), RepositoryError> {
+pub(crate) fn insert_rights(
+    conn: &Connection,
+    rights: &MediaRights,
+) -> Result<(), RepositoryError> {
     for record in &rights.licences {
         insert_record(conn, record)?;
     }
@@ -461,9 +463,12 @@ mod tests {
         let kept = record(&found);
         db.save_found_asset(&found, &kept).unwrap();
 
-        assert_eq!(db.media_assets(video.id).unwrap(), [found.clone()]);
+        assert_eq!(
+            db.media_assets(video.id).unwrap(),
+            std::slice::from_ref(&found)
+        );
         let rights = db.media_rights(video.id).unwrap();
-        assert_eq!(rights.licences, [kept.clone()]);
+        assert_eq!(rights.licences, std::slice::from_ref(&kept));
 
         // A record is made once: saving it again fails, and so does a
         // second asset under the same record.
@@ -474,7 +479,11 @@ mod tests {
         assert!(insert_record(&db.conn(), &changed).is_err());
         let other = asset(&video, MediaKind::Video, AssetSource::Found);
         assert!(db.save_found_asset(&other, &kept).is_err());
-        assert_eq!(db.media_assets(video.id).unwrap(), [found], "nothing half saved");
+        assert_eq!(
+            db.media_assets(video.id).unwrap(),
+            [found],
+            "nothing half saved"
+        );
         assert_eq!(db.media_rights(video.id).unwrap().licences, [kept]);
     }
 
@@ -487,7 +496,10 @@ mod tests {
         assert!(db.save_media_asset(&footage).is_err());
         let mut picture = asset(&video, MediaKind::Picture, AssetSource::Imported);
         picture.picture = None;
-        assert!(db.save_media_asset(&picture).is_err(), "a picture has a size");
+        assert!(
+            db.save_media_asset(&picture).is_err(),
+            "a picture has a size"
+        );
     }
 
     #[test]
@@ -506,7 +518,7 @@ mod tests {
         db.declare(&again).unwrap();
         assert_eq!(
             db.media_rights(video.id).unwrap().declarations,
-            [again.clone()]
+            std::slice::from_ref(&again)
         );
 
         // Footage imported before declares another basis later.
@@ -518,7 +530,8 @@ mod tests {
 
         // Removing the import removes its declaration; another project's
         // id removes nothing.
-        db.remove_media_asset(VideoProjectId::new(), kit.id).unwrap();
+        db.remove_media_asset(VideoProjectId::new(), kit.id)
+            .unwrap();
         assert_eq!(db.media_assets(video.id).unwrap().len(), 2);
         db.remove_media_asset(video.id, kit.id).unwrap();
         assert_eq!(db.media_rights(video.id).unwrap().declarations, [own]);

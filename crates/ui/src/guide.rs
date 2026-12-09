@@ -160,7 +160,6 @@ pub mod refs {
     pub const DOSSIER_BIBLE: GuideRef = at("dossier", "story-bible");
     pub const DOSSIER_WORLD: GuideRef = at("dossier", "save-to-the-world");
     pub const DOSSIER_RESEARCH_DEPTH: GuideRef = at("dossier-settings", "research-depth");
-    pub const DOSSIER_MEDIA: GuideRef = at("dossier", "media");
     pub const DOSSIER_DECLARED: GuideRef = at("dossier", "declared-imports");
     pub const DOSSIER_BASIS: GuideRef = at("dossier", "basis");
     pub const DOSSIER_OWN_FOOTAGE: GuideRef = at("dossier", "own-footage");
@@ -314,7 +313,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 151] = [
+    pub const ALL: [GuideRef; 156] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -340,7 +339,6 @@ pub mod refs {
         DOSSIER_BIBLE,
         DOSSIER_WORLD,
         DOSSIER_RESEARCH_DEPTH,
-        DOSSIER_MEDIA,
         DOSSIER_DECLARED,
         DOSSIER_BASIS,
         DOSSIER_OWN_FOOTAGE,

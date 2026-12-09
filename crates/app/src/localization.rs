@@ -1895,7 +1895,10 @@ mod tests {
         assert_eq!(rights.declarations[0].basis, declaration.basis);
         // The source keeps its own.
         let kept = h.db.media_rights(source.id).unwrap().licences;
-        assert_eq!((kept.len(), kept[0].id, kept[0].asset), (1, record.id, found.id));
+        assert_eq!(
+            (kept.len(), kept[0].id, kept[0].asset),
+            (1, record.id, found.id)
+        );
     }
 
     #[test]

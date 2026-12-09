@@ -77,13 +77,20 @@ fn settle(app: &Bardo, editor: &mut Editor) {
         if !editor.view().is_building() {
             return;
         }
-        assert!(std::time::Instant::now() < deadline, "proxies never settled");
+        assert!(
+            std::time::Instant::now() < deadline,
+            "proxies never settled"
+        );
         std::thread::sleep(Duration::from_millis(2));
     }
 }
 
 fn in_bin(editor: &Editor, asset: MediaAssetId) -> bool {
-    editor.view().media.iter().any(|media| media.asset.id == asset)
+    editor
+        .view()
+        .media
+        .iter()
+        .any(|media| media.asset.id == asset)
 }
 
 #[test]
@@ -139,8 +146,14 @@ fn a_declaration_that_cannot_be_kept_copies_nothing() {
     no_credit.credit_line = " ".into();
     for (draft, error) in [
         (unconfirmed, DeclarationError::NotConfirmed),
-        (draft(BasisKind::PublisherRules, "the studio's site"), DeclarationError::Address),
-        (draft(BasisKind::Permission, ""), DeclarationError::GrantedBy),
+        (
+            draft(BasisKind::PublisherRules, "the studio's site"),
+            DeclarationError::Address,
+        ),
+        (
+            draft(BasisKind::Permission, ""),
+            DeclarationError::GrantedBy,
+        ),
         (no_credit, DeclarationError::CreditLine),
     ] {
         let refused = import.run(&path, &draft).unwrap_err();
@@ -161,9 +174,7 @@ fn only_jpeg_png_and_webp_pictures_and_footage_are_declared() {
     let (project, _) = h.drawn_project(&app);
     let dir = tempfile::tempdir().unwrap();
     let import = app.declared_import(project.id).unwrap();
-    let run = |name: &str, info: Option<MediaInfo>| {
-        import.run(&file(&h, &dir, name, info), &kit())
-    };
+    let run = |name: &str, info: Option<MediaInfo>| import.run(&file(&h, &dir, name, info), &kit());
 
     let song = MediaInfo {
         video: None,
@@ -188,7 +199,12 @@ fn only_jpeg_png_and_webp_pictures_and_footage_are_declared() {
         h.db.media_assets(project.id).unwrap().is_empty(),
         "nothing refused is kept"
     );
-    assert!(h.files.names(project.id).iter().all(|name| !name.starts_with("media-")));
+    assert!(
+        h.files
+            .names(project.id)
+            .iter()
+            .all(|name| !name.starts_with("media-"))
+    );
 
     let webp = run("cover.webp", Some(still("webp", 12_000, 400))).unwrap();
     assert_eq!(webp.kind, MediaKind::Picture);
@@ -214,7 +230,10 @@ fn footage_imported_before_is_the_users_own_until_another_basis_is_declared() {
             ..footage(30)
         }),
     );
-    app.media_import(project.id).unwrap().run(&song_path).unwrap();
+    app.media_import(project.id)
+        .unwrap()
+        .run(&song_path)
+        .unwrap();
 
     let media = app.dossier_media(project.id).unwrap();
     assert_eq!(media.own_footage.len(), 1, "footage only, not audio");
@@ -296,7 +315,11 @@ fn a_basis_is_declared_only_for_pictures_and_footage_the_user_imported() {
             ..footage(30)
         }),
     );
-    let song = app.media_import(project.id).unwrap().run(&song_path).unwrap();
+    let song = app
+        .media_import(project.id)
+        .unwrap()
+        .run(&song_path)
+        .unwrap();
     assert!(matches!(
         app.declare_basis(project.id, song.id, &kit()),
         Err(DeclaredImportError::NotDeclarable)
@@ -333,7 +356,12 @@ fn removing_a_declared_import_removes_its_file_and_declaration() {
     app.remove_declared_import(project.id, asset.id).unwrap();
     assert!(!h.files.exists(project.id, &asset.file));
     assert!(app.dossier_media(project.id).unwrap().declared.is_empty());
-    assert!(h.db.media_rights(project.id).unwrap().declarations.is_empty());
+    assert!(
+        h.db.media_rights(project.id)
+            .unwrap()
+            .declarations
+            .is_empty()
+    );
 }
 
 #[test]
@@ -381,7 +409,12 @@ fn found_media_never_reach_the_bin() {
     let editor = app.open_editor(project.id).unwrap();
     assert!(!in_bin(&editor, id));
     // Nor is a found file the user's own footage to declare.
-    assert!(app.dossier_media(project.id).unwrap().own_footage.is_empty());
+    assert!(
+        app.dossier_media(project.id)
+            .unwrap()
+            .own_footage
+            .is_empty()
+    );
     assert!(matches!(
         app.declare_basis(project.id, id, &draft(BasisKind::MyOwn, "")),
         Err(DeclaredImportError::NotDeclarable)

@@ -1734,8 +1734,10 @@ impl Bardo {
         assets.retain(|asset| !tracks.holds_back(asset.id));
         // Found media and declared imports other than the user's own wait
         // for attribution (#442), and pictures for found scenes (#444).
-        let held_back =
-            crate::declared_imports::held_back_files(&assets, &self.media_rights.media_rights(project.id)?);
+        let held_back = crate::declared_imports::held_back_files(
+            &assets,
+            &self.media_rights.media_rights(project.id)?,
+        );
         assets.retain(|asset| !held_back.contains(&asset.file));
         let music = tracks
             .in_use()

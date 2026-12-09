@@ -1968,7 +1968,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 41] = [
+    pub const ALL: [&'static Tour; 42] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -2010,6 +2010,7 @@ impl Tour {
         &STORAGE,
         &PROJECT_KEYS,
         &DOSSIER_SETTINGS,
+        &DOSSIER_MEDIA,
     ];
 
     pub fn get(id: TourId) -> &'static Tour {

@@ -9,9 +9,7 @@ use std::path::PathBuf;
 use bardo_app::bardo_domain::{
     BasisDetail, BasisKind, DeclarationDraft, MediaAssetId, MediaKind, VideoProjectId,
 };
-use bardo_app::{
-    Bardo, Control, DeclaredItem, DossierMedia, OwnFootage, Text, TourAnchor,
-};
+use bardo_app::{Bardo, Control, DeclaredItem, DossierMedia, OwnFootage, Text, TourAnchor};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState};
@@ -90,7 +88,12 @@ impl DossierMediaPanel {
 
     /// Shows the tab of `video` as it is stored now. Another video starts
     /// with nothing said and no form open.
-    pub fn show(&mut self, video: Option<VideoProjectId>, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn show(
+        &mut self,
+        video: Option<VideoProjectId>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.video != video {
             self.video = video;
             self.said = None;
@@ -103,13 +106,15 @@ impl DossierMediaPanel {
 
     fn reload(&mut self, cx: &mut Context<Self>) {
         let bardo = self.bardo.read(cx);
-        self.media = self.video.and_then(|video| match bardo.dossier_media(video) {
-            Ok(media) => Some(media),
-            Err(error) => {
-                self.said = Some(Said::Error(error.message()));
-                None
-            }
-        });
+        self.media = self
+            .video
+            .and_then(|video| match bardo.dossier_media(video) {
+                Ok(media) => Some(media),
+                Err(error) => {
+                    self.said = Some(Said::Error(error.message()));
+                    None
+                }
+            });
         cx.notify();
     }
 
@@ -136,8 +141,9 @@ impl DossierMediaPanel {
             self.basis = draft.basis;
             self.detail
                 .update(cx, |input, cx| input.set_value(draft.detail, window, cx));
-            self.credit
-                .update(cx, |input, cx| input.set_value(draft.credit_line, window, cx));
+            self.credit.update(cx, |input, cx| {
+                input.set_value(draft.credit_line, window, cx)
+            });
             self.notice
                 .update(cx, |input, cx| input.set_value(draft.notice, window, cx));
         }
@@ -148,14 +154,14 @@ impl DossierMediaPanel {
     }
 
     /// Asks for one file, then opens the form for it.
-    fn choose_file(&mut self, cx: &mut Context<Self>) {
+    fn choose_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let chosen = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,
             prompt: Some(tr(self.bardo.read(cx), Text::DeclaredChooseFile)),
         });
-        cx.spawn_in_window(async move |this, cx| {
+        cx.spawn_in(window, async move |this, cx| {
             let path = match chosen.await {
                 Ok(Ok(Some(paths))) => paths.into_iter().next(),
                 Ok(Err(_)) => {
@@ -244,10 +250,12 @@ impl DossierMediaPanel {
             return;
         };
         self.asking_remove = None;
-        self.said = Some(match self.bardo.read(cx).remove_declared_import(video, asset) {
-            Ok(()) => Said::Done(Text::DeclaredRemoved),
-            Err(error) => Said::Error(error.message()),
-        });
+        self.said = Some(
+            match self.bardo.read(cx).remove_declared_import(video, asset) {
+                Ok(()) => Said::Done(Text::DeclaredRemoved),
+                Err(error) => Said::Error(error.message()),
+            },
+        );
         if matches!(&self.form, Some((Target::Existing(open), _)) if *open == asset) {
             self.close_form(window, cx);
         }
@@ -422,70 +430,70 @@ impl DossierMediaPanel {
         let asking = self.asking_remove == Some(asset);
         let draft = declaration.draft();
         let name = item.asset.name.clone();
-        let actions = if asking {
-            h_flex()
-                .flex_wrap()
-                .gap_2()
-                .items_center()
-                .child(div().text_sm().child(bardo.text_with(
-                    Text::DeclaredRemoveAsk,
-                    &[("name", &item.asset.name)],
-                )))
-                .child(
-                    Button::new(("declared-remove-yes", item_ix(asset)))
-                        .small()
-                        .danger()
-                        .label(tr(bardo, Text::DeclaredRemoveYes))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.remove(asset, window, cx)
-                        })),
-                )
-                .child(
-                    Button::new(("declared-remove-no", item_ix(asset)))
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::DeclaredRemoveNo))
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.asking_remove = None;
-                            cx.notify();
-                        })),
-                )
-        } else {
-            h_flex()
-                .flex_wrap()
-                .gap_2()
-                .child(
-                    Button::new(("declared-change", item_ix(asset)))
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::DeclaredChange))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.open_form(
-                                Target::Existing(asset),
-                                name.clone(),
-                                Some(draft.clone()),
-                                window,
-                                cx,
-                            )
-                        })),
-                )
-                .child(
-                    Button::new(("declared-remove", item_ix(asset)))
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::DeclaredRemove))
-                        .disabled(item.on_cut)
-                        .tooltip(if item.on_cut {
-                            tr(bardo, Text::DeclaredOnTheCut)
-                        } else {
-                            SharedString::default()
-                        })
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.asking_remove = Some(asset);
-                            cx.notify();
-                        })),
-                )
-        };
+        let actions =
+            if asking {
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .items_center()
+                    .child(div().text_sm().child(
+                        bardo.text_with(Text::DeclaredRemoveAsk, &[("name", &item.asset.name)]),
+                    ))
+                    .child(
+                        Button::new(("declared-remove-yes", item_ix(asset)))
+                            .small()
+                            .danger()
+                            .label(tr(bardo, Text::DeclaredRemoveYes))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.remove(asset, window, cx)
+                            })),
+                    )
+                    .child(
+                        Button::new(("declared-remove-no", item_ix(asset)))
+                            .small()
+                            .ghost()
+                            .label(tr(bardo, Text::DeclaredRemoveNo))
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.asking_remove = None;
+                                cx.notify();
+                            })),
+                    )
+            } else {
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .child(
+                        Button::new(("declared-change", item_ix(asset)))
+                            .small()
+                            .outline()
+                            .label(tr(bardo, Text::DeclaredChange))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.open_form(
+                                    Target::Existing(asset),
+                                    name.clone(),
+                                    Some(draft.clone()),
+                                    window,
+                                    cx,
+                                )
+                            })),
+                    )
+                    .child(
+                        Button::new(("declared-remove", item_ix(asset)))
+                            .small()
+                            .ghost()
+                            .label(tr(bardo, Text::DeclaredRemove))
+                            .disabled(item.on_cut)
+                            .tooltip(if item.on_cut {
+                                tr(bardo, Text::DeclaredOnTheCut)
+                            } else {
+                                SharedString::default()
+                            })
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.asking_remove = Some(asset);
+                                cx.notify();
+                            })),
+                    )
+            };
         v_flex()
             .gap_1()
             .py_2()
@@ -629,7 +637,11 @@ impl Render for DossierMediaPanel {
                     )),
             )
             .child(muted(Text::DeclaredHint))
-            .child(kit::notice(Tone::Info, tr(bardo, Text::DeclaredHeldNote), cx))
+            .child(kit::notice(
+                Tone::Info,
+                tr(bardo, Text::DeclaredHeldNote),
+                cx,
+            ))
             .child(kit::anchor(
                 TourAnchor::Control(Control::DossierDeclare),
                 h_flex().child(
@@ -638,7 +650,9 @@ impl Render for DossierMediaPanel {
                         .primary()
                         .label(tr(bardo, Text::DeclaredAdd))
                         .disabled(busy)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.choose_file(cx))),
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.choose_file(window, cx)
+                        })),
                 ),
             ))
             .children(form_for_new)
@@ -674,6 +688,9 @@ impl Render for DossierMediaPanel {
             .gap_4()
             .children(said)
             .child(declare)
-            .child(kit::anchor(TourAnchor::Control(Control::DossierOwnFootage), own_card))
+            .child(kit::anchor(
+                TourAnchor::Control(Control::DossierOwnFootage),
+                own_card,
+            ))
     }
 }

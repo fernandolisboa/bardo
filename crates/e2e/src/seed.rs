@@ -174,6 +174,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
         }
     }
     world(&db, profile, &space, &probe, &ffmpeg, now)?;
+    declared_imports(bardo, &probe, &ffmpeg)?;
     styles(&db, profile, &space, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
@@ -597,6 +598,86 @@ fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Res
             job: None,
         })?;
     }
+    Ok(())
+}
+
+/// The dossier's Media tab: a picture the user may use by permission and
+/// a clip from a press kit, declared by hand (#439), and a clip of the
+/// user's own imported the usual way.
+fn declared_imports(bardo: &Bardo, project: &VideoProject, ffmpeg: &Path) -> anyhow::Result<()> {
+    let dir = std::env::temp_dir().join(format!("bardo-seed-declared-{}", project.id));
+    std::fs::create_dir_all(&dir)?;
+    let picture = dir.join("launch-pad.png");
+    make(
+        ffmpeg,
+        &["-f", "lavfi", "-i", "testsrc2=s=1280x720", "-frames:v", "1"],
+        &picture,
+    )?;
+    let clip = dir.join("press-kit-antenna.mp4");
+    make(
+        ffmpeg,
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "smptebars=s=640x360:d=2",
+            "-pix_fmt",
+            "yuv420p",
+        ],
+        &clip,
+    )?;
+    let own = dir.join("my-rooftop-sky.mp4");
+    make(
+        ffmpeg,
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "mandelbrot=s=640x360:r=25",
+            "-t",
+            "2",
+            "-pix_fmt",
+            "yuv420p",
+        ],
+        &own,
+    )?;
+    let import = bardo
+        .declared_import(project.id)
+        .map_err(|error| anyhow!("the declared imports: {error:?}"))?;
+    for (file, basis, detail, credit, notice) in [
+        (
+            &picture,
+            BasisKind::Permission,
+            "Deep Sky Observatory, by email",
+            "Photo: Deep Sky Observatory",
+            "Used with permission.",
+        ),
+        (
+            &clip,
+            BasisKind::PressKit,
+            "https://example.com/press",
+            "Footage: Example Space Agency press kit",
+            "",
+        ),
+    ] {
+        import
+            .run(
+                file,
+                &DeclarationDraft {
+                    basis,
+                    detail: detail.into(),
+                    credit_line: credit.into(),
+                    notice: notice.into(),
+                    confirmed: true,
+                },
+            )
+            .map_err(|error| anyhow!("{}: {error:?}", file.display()))?;
+    }
+    bardo
+        .media_import(project.id)
+        .and_then(|import| import.run(&own))
+        .map_err(|error| anyhow!("{}: {error:?}", own.display()))?;
+    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
 

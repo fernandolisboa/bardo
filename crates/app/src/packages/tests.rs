@@ -541,7 +541,10 @@ fn found_media_their_records_declarations_and_derived_links_come_along() {
     assert_eq!(rights.licences.len(), 1);
     let kept = &rights.licences[0];
     assert_eq!(kept.asset, new_found.id);
-    assert_eq!((kept.checksum.as_str(), kept.licence), (record.checksum.as_str(), licence));
+    assert_eq!(
+        (kept.checksum.as_str(), kept.licence),
+        (record.checksum.as_str(), licence)
+    );
     assert_eq!(rights.derived.len(), 1);
     assert_eq!(rights.derived[0].record, kept.id);
     assert_eq!(rights.derived[0].file, "bridge-x.mp4");

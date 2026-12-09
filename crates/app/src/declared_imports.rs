@@ -295,7 +295,10 @@ impl Bardo {
 
     /// The Media tab of `video`'s dossier: its declared imports and the
     /// footage imported the usual way.
-    pub fn dossier_media(&self, video: VideoProjectId) -> Result<DossierMedia, DeclaredImportError> {
+    pub fn dossier_media(
+        &self,
+        video: VideoProjectId,
+    ) -> Result<DossierMedia, DeclaredImportError> {
         let video = self.own_video(video)?;
         let assets = self.media_assets.media_assets(video)?;
         let rights = self.media_rights.media_rights(video)?;

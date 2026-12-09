@@ -250,6 +250,16 @@ On each candidate: *Approve*, *Reject*, *Preview* (the bank's preview through th
 
 **Declared imports** are added on the same tab: the file, its basis, its credit line and its notice. The confirmation and its time are kept, as for an imported picture. The tab also lists the project's footage imported the usual way, as *my own*, with *Declare another basis*.
 
+Settled in the fifth slice (#439):
+
+- A declared import is an imported media asset with a **declaration** beside it (basis, detail, credit line, notice, when it was declared); the declaration is its record, and *Declare another basis* writes one for footage imported the usual way. The declaration is checked before the file is copied, so a refused one copies nothing. A declaration whose basis is not *my own* is refused while the cut uses the file, and the editor refuses an edit, undo and redo included, that would put a held-back file back on the cut.
+- Limits: the credit line at most 200 characters, required unless the basis is *my own*; the basis's detail and the notice at most 300; all folded onto one line. The publisher's rules and a press kit need an `http` or `https` address, permission names who granted it, *other* says what it is.
+- A declared picture is JPEG, PNG or WebP (read by the media sidecar, not by its name), at most 12,000 pixels a side, kept with no duration. A file with no picture is refused; a still in any other format is refused. Pictures, *my own* included, stay out of the media bin until a slice gives stills a place on the cut.
+- The licence catalog and its reading of stated codes live in `domain`; CC 4.0's rule on technological measures is shown as a condition of every CC version, since the earlier ones say the same in other words.
+- A licence record is written once with its found asset and never changed; it goes when the asset goes. A derived-clip link is keyed by the clip's file and the record, and blocks deleting the found asset alone while it stands; deleting the video takes them all.
+- Settings › Dossier shows the catalog (what each licence asks, its conditions and whether it is offered) and *Allow ShareAlike licences*, which the settings file carries.
+- A version in another language copies records, declarations and derived links under the new media's ids, in the same transaction as its media; a project package and a backup carry them with their tables.
+
 ### Credit text from banks
 
 Authors, titles and credit fields arrive as text the bank's users wrote (Commons's author is HTML). Bardo strips markup, keeps plain text, cuts each field at 120 characters, and takes out of it what a network would read as markup, a mention or a tag (`<`, `>`, `@`, `#`) before it reaches a credit line or the screen.

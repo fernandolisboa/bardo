@@ -42,7 +42,9 @@ impl CcVersion {
     }
 
     fn parse(text: &str) -> Option<CcVersion> {
-        CcVersion::ALL.into_iter().find(|version| version.code() == text)
+        CcVersion::ALL
+            .into_iter()
+            .find(|version| version.code() == text)
     }
 }
 
@@ -329,12 +331,20 @@ impl LicenceCode {
                 "https://creativecommons.org/publicdomain/mark/1.0/".to_owned()
             }
             LicenceCode::Cc0 => "https://creativecommons.org/publicdomain/zero/1.0/".to_owned(),
-            LicenceCode::UsGov => "https://www.nasa.gov/nasa-brand-center/images-and-media/".to_owned(),
+            LicenceCode::UsGov => {
+                "https://www.nasa.gov/nasa-brand-center/images-and-media/".to_owned()
+            }
             LicenceCode::CcBy(version) => {
-                format!("https://creativecommons.org/licenses/by/{}/", version.code())
+                format!(
+                    "https://creativecommons.org/licenses/by/{}/",
+                    version.code()
+                )
             }
             LicenceCode::CcBySa(version) => {
-                format!("https://creativecommons.org/licenses/by-sa/{}/", version.code())
+                format!(
+                    "https://creativecommons.org/licenses/by-sa/{}/",
+                    version.code()
+                )
             }
             LicenceCode::Pexels => "https://www.pexels.com/license/".to_owned(),
             LicenceCode::Pixabay => "https://pixabay.com/service/license-summary/".to_owned(),
@@ -439,10 +449,7 @@ mod tests {
             assert_eq!(code.code().parse::<LicenceCode>(), Ok(code));
         }
         assert_eq!(LicenceCode::catalog().len(), 13);
-        assert_eq!(
-            LicenceCode::CcBySa(CcVersion::V2_5).code(),
-            "cc-by-sa-2.5"
-        );
+        assert_eq!(LicenceCode::CcBySa(CcVersion::V2_5).code(), "cc-by-sa-2.5");
         assert_eq!(LicenceCode::CcBy(CcVersion::V4_0).code(), "cc-by-4.0");
     }
 
@@ -515,9 +522,21 @@ mod tests {
     fn conditions_follow_the_licence() {
         use LicenceCondition as C;
         assert!(LicenceCode::Cc0.conditions().is_empty());
-        assert!(LicenceCode::UsGov.conditions().contains(&C::NoAstronautPromotion));
-        assert!(LicenceCode::Pixabay.conditions().contains(&C::NoTrademarkCommercial));
-        assert!(!LicenceCode::Pexels.conditions().contains(&C::NoTrademarkCommercial));
+        assert!(
+            LicenceCode::UsGov
+                .conditions()
+                .contains(&C::NoAstronautPromotion)
+        );
+        assert!(
+            LicenceCode::Pixabay
+                .conditions()
+                .contains(&C::NoTrademarkCommercial)
+        );
+        assert!(
+            !LicenceCode::Pexels
+                .conditions()
+                .contains(&C::NoTrademarkCommercial)
+        );
         assert!(
             LicenceCode::CcBySa(CcVersion::V2_0)
                 .conditions()
@@ -556,10 +575,19 @@ mod tests {
         let nc = read_licence("cc-by-nc-4.0");
         let unknown = LicenceReading::Unknown;
 
-        assert_eq!(pick_licence(&[sa, by], false), Ok(LicenceCode::CcBy(CcVersion::V3_0)));
-        assert_eq!(pick_licence(&[by, by4], false), Ok(LicenceCode::CcBy(CcVersion::V4_0)));
+        assert_eq!(
+            pick_licence(&[sa, by], false),
+            Ok(LicenceCode::CcBy(CcVersion::V3_0))
+        );
+        assert_eq!(
+            pick_licence(&[by, by4], false),
+            Ok(LicenceCode::CcBy(CcVersion::V4_0))
+        );
         assert_eq!(pick_licence(&[sa, by, cc0], true), Ok(LicenceCode::Cc0));
-        assert_eq!(pick_licence(&[nc, by], false), Ok(LicenceCode::CcBy(CcVersion::V3_0)));
+        assert_eq!(
+            pick_licence(&[nc, by], false),
+            Ok(LicenceCode::CcBy(CcVersion::V3_0))
+        );
         assert_eq!(
             pick_licence(&[sa], true),
             Ok(LicenceCode::CcBySa(CcVersion::V4_0))

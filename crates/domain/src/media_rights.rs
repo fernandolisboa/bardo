@@ -102,7 +102,10 @@ impl LicenceRecord {
             return Err(LicenceRecordError::NotFound);
         }
         if !web_address(&self.page)
-            || self.author_page.as_deref().is_some_and(|page| !web_address(page))
+            || self
+                .author_page
+                .as_deref()
+                .is_some_and(|page| !web_address(page))
         {
             return Err(LicenceRecordError::Page);
         }
@@ -628,7 +631,13 @@ mod tests {
         let other = asset(MediaKind::Picture, AssetSource::Found);
         assert_eq!(good.check(&other), Err(LicenceRecordError::NotFound));
 
-        for page in ["javascript:alert(1)", "ftp://x", "https://", "https:///a", "https://a b"] {
+        for page in [
+            "javascript:alert(1)",
+            "ftp://x",
+            "https://",
+            "https:///a",
+            "https://a b",
+        ] {
             let bad = LicenceRecord {
                 page: page.into(),
                 ..good.clone()
@@ -677,8 +686,12 @@ mod tests {
             declare(&draft(K::PressKit, "https://press.example.com/kit", "")),
             Err(DeclarationError::CreditLine)
         );
-        let kit = declare(&draft(K::PressKit, " https://press.example.com/kit ", "© Studio"))
-            .unwrap();
+        let kit = declare(&draft(
+            K::PressKit,
+            " https://press.example.com/kit ",
+            "© Studio",
+        ))
+        .unwrap();
         assert_eq!(
             kit.basis,
             Basis::PressKit {
@@ -747,12 +760,21 @@ mod tests {
         .unwrap();
         assert!(!reaches_the_bin(&footage, Some(&kit)));
 
-        assert!(!reaches_the_bin(&asset(MediaKind::Video, AssetSource::Found), None));
-        assert!(!reaches_the_bin(&asset(MediaKind::Picture, AssetSource::Found), None));
+        assert!(!reaches_the_bin(
+            &asset(MediaKind::Video, AssetSource::Found),
+            None
+        ));
+        assert!(!reaches_the_bin(
+            &asset(MediaKind::Picture, AssetSource::Found),
+            None
+        ));
         // A picture waits for found scenes, even the user's own.
         let picture = asset(MediaKind::Picture, AssetSource::Imported);
         assert!(!reaches_the_bin(&picture, None));
-        assert!(reaches_the_bin(&asset(MediaKind::Audio, AssetSource::Generated), None));
+        assert!(reaches_the_bin(
+            &asset(MediaKind::Audio, AssetSource::Generated),
+            None
+        ));
 
         assert!(declarable(MediaKind::Picture) && declarable(MediaKind::Video));
         assert!(!declarable(MediaKind::Audio));
