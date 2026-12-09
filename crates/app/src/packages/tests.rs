@@ -451,3 +451,108 @@ fn a_videos_dossier_comes_along_with_its_entries_and_sources() {
         ["Ada Baker".to_owned()]
     );
 }
+
+#[test]
+fn found_media_their_records_declarations_and_derived_links_come_along() {
+    use bardo_domain::{
+        AssetSource, BasisKind, Declaration, DeclarationDraft, LicenceCode, LicenceRecord,
+        LicenceRecordId, MediaAsset, MediaAssetId, MediaKind, MediaRightsRepository, PictureSize,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let from = on_disk(&dir.path().join("a"));
+    let (bakery, video) = filled(&from, "Bakery");
+    let folder = from.video_folder(video.id);
+    let asset = |kind: MediaKind, source: AssetSource, name: &str| {
+        let id = MediaAssetId::new();
+        let file = MediaAsset::file_name(id, name);
+        std::fs::write(folder.join(&file), name.as_bytes()).unwrap();
+        MediaAsset {
+            id,
+            project: video.id,
+            owner: video.owner,
+            kind,
+            source,
+            file,
+            name: name.into(),
+            duration: std::time::Duration::ZERO,
+            picture: Some(PictureSize::new(800, 600)),
+            imported_at: SystemTime::now(),
+        }
+    };
+    let found = asset(MediaKind::Picture, AssetSource::Found, "loaf.jpg");
+    let licence = LicenceCode::Cc0;
+    let record = LicenceRecord {
+        id: LicenceRecordId::new(),
+        project: video.id,
+        asset: found.id,
+        bank: "openverse".into(),
+        result_id: "abc".into(),
+        page: "https://openverse.org/image/abc".into(),
+        raw_licence: "cc0 1.0".into(),
+        title: "Loaf".into(),
+        author: "Baker".into(),
+        author_page: None,
+        licence,
+        stated: vec![licence],
+        mapping: None,
+        credit_line: "Loaf, Baker".into(),
+        conditions: licence.conditions(),
+        found_at: SystemTime::now(),
+        downloaded_at: SystemTime::now(),
+        size: 8,
+        checksum: "c".repeat(64),
+    };
+    from.media_rights.save_found_asset(&found, &record).unwrap();
+    from.media_rights
+        .link_derived_clip(video.id, "bridge-x.mp4", &[record.id])
+        .unwrap();
+    let kit = asset(MediaKind::Picture, AssetSource::Imported, "kit.png");
+    let declaration = Declaration::new(
+        kit.id,
+        video.id,
+        &DeclarationDraft {
+            basis: BasisKind::PressKit,
+            detail: "https://press.example.com".into(),
+            credit_line: "Courtesy of the bakery".into(),
+            notice: String::new(),
+            confirmed: true,
+        },
+        SystemTime::now(),
+    )
+    .unwrap();
+    from.media_rights
+        .save_declared_import(&kit, &declaration)
+        .unwrap();
+    let package = dir.path().join("bakery.bardo-project");
+    exported(&from, bakery.id, &package);
+
+    let to = on_disk(&dir.path().join("b"));
+    let id = imported(&to, &package);
+    let copy = videos(&to, id).pop().unwrap();
+    let rights = to.media_rights.media_rights(copy.id).unwrap();
+    let assets = to.media_assets(copy.id).unwrap();
+    assert_eq!(assets.len(), 2);
+    let new_found = assets
+        .iter()
+        .find(|asset| asset.source == AssetSource::Found)
+        .unwrap();
+    assert_ne!(new_found.id, found.id, "every id is new");
+    assert!(to.video_folder(copy.id).join(&new_found.file).is_file());
+    assert_eq!(rights.licences.len(), 1);
+    let kept = &rights.licences[0];
+    assert_eq!(kept.asset, new_found.id);
+    assert_eq!(
+        (kept.checksum.as_str(), kept.licence),
+        (record.checksum.as_str(), licence)
+    );
+    assert_eq!(rights.derived.len(), 1);
+    assert_eq!(rights.derived[0].record, kept.id);
+    assert_eq!(rights.derived[0].file, "bridge-x.mp4");
+    assert_eq!(rights.declarations.len(), 1);
+    assert_eq!(rights.declarations[0].basis, declaration.basis);
+    let new_kit = assets
+        .iter()
+        .find(|asset| asset.source == AssetSource::Imported)
+        .unwrap();
+    assert_eq!(rights.declarations[0].asset, new_kit.id);
+}

@@ -467,7 +467,7 @@ impl MusicPromptRepository for Database {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use bardo_domain::{
         AssetSource, Channel, ChannelDetails, ChannelDraft, ChannelRepository, Generation,
         GenerationId, MediaKind, Niche, ProfileRepository, Provider, TemplateBody, TemplateKind,
@@ -481,7 +481,7 @@ mod tests {
         SystemTime::UNIX_EPOCH + Duration::from_millis(millis)
     }
 
-    fn project(db: &Database) -> VideoProject {
+    pub(crate) fn project(db: &Database) -> VideoProject {
         let profile = UserProfile::new(UiLanguage::EnUs);
         ProfileRepository::save(db, &profile).unwrap();
         let details = ChannelDetails::validate(ChannelDraft {

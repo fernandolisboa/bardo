@@ -75,10 +75,12 @@ mod help_question;
 mod image;
 mod job;
 mod learned_style;
+mod licence;
 mod localization;
 mod loose;
 mod market;
 mod media;
+mod media_rights;
 mod metadata;
 mod mix;
 mod model_name;
@@ -297,6 +299,10 @@ pub use learned_style::{
     NAME_FLOOR, NameNotAllowed, StyleField, StyleFieldError, StyleNames, StyleProblem,
     StyleSection, StyleUsers, field_problem, floor_name_in,
 };
+pub use licence::{
+    Attribution, CcVersion, LeftOut, LicenceCode, LicenceCondition, LicenceReading, LicenceTerms,
+    NotOffered, Refusal, pick_licence, read_licence,
+};
 pub use localization::{
     Adaptation, AdaptationError, CarriedAudio, CarriedCut, Gap, Localization,
     LocalizationRepository, NewVersion, PlacedScene, STRETCH_FLAG, SceneLook, SourceSentence,
@@ -310,6 +316,12 @@ pub use market::{
 pub use media::{
     AssetSource, MediaAsset, MediaAssetId, MediaAssetRepository, MediaKind, UnknownAssetSource,
     UnknownMediaKind,
+};
+pub use media_rights::{
+    BASIS_DETAIL_MAX, Basis, BasisDetail, BasisKind, CREDIT_LINE_MAX, Declaration,
+    DeclarationDraft, DeclarationError, DerivedLink, LicenceMapping, LicenceRecord,
+    LicenceRecordError, LicenceRecordId, MediaRights, MediaRightsRepository, NOTICE_MAX,
+    declarable, reaches_the_bin,
 };
 pub use metadata::{
     DisclosureLabel, Export, ExportFiles, ExportRepository, METADATA_FILE, MetadataProblem,

@@ -386,6 +386,10 @@ struct PreferencesEntry {
     /// The default research depth of a dossier (#436).
     #[serde(default)]
     research_depth: Option<String>,
+    /// *Allow ShareAlike licences* (#439). Missing from older files: the
+    /// current setting stays.
+    #[serde(default)]
+    allow_share_alike: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -992,6 +996,7 @@ impl Bardo {
                 analysis_limit: Some(profile.analysis_limit.minutes()),
                 help_model: Some(profile.help_model.code().to_owned()),
                 research_depth: Some(profile.research_depth.code().to_owned()),
+                allow_share_alike: Some(profile.allow_share_alike),
             });
         }
         if has(SettingsItem::Costs) {
@@ -1456,6 +1461,9 @@ impl Bardo {
         {
             self.set_research_depth(depth).map_err(failed)?;
         }
+        if let Some(on) = entry.allow_share_alike {
+            self.set_allow_share_alike(on).map_err(failed)?;
+        }
         // An engine this copy does not offer keeps the current one.
         if let Some(engine) = entry
             .decision_engine
@@ -1771,6 +1779,7 @@ mod tests {
         app.set_analysis_limit(25).unwrap();
         app.set_research_depth(bardo_domain::ResearchDepth::Exhaustive)
             .unwrap();
+        app.set_allow_share_alike(true).unwrap();
         app.set_help_model(bardo_domain::HelpModel::Main).unwrap();
         app.set_budget(Provider::Claude, "25").unwrap();
         let persona = app
@@ -2128,6 +2137,7 @@ mod tests {
         assert!(!other.video_summary_shown());
         assert_eq!(other.chat_placement(), ChatPlacement::Floating);
         assert_eq!(other.analysis_limit().minutes(), 25);
+        assert!(other.allow_share_alike());
         assert_eq!(
             other.research_depth(),
             bardo_domain::ResearchDepth::Exhaustive

@@ -23,25 +23,30 @@ pub enum MediaKind {
     Audio,
     /// A moving picture, with or without sound.
     Video,
+    /// A still picture (#439): a found picture or a declared import. It
+    /// has no length and goes on no track until found scenes (#444).
+    Picture,
 }
 
 impl MediaKind {
-    pub const ALL: [MediaKind; 2] = [MediaKind::Audio, MediaKind::Video];
+    pub const ALL: [MediaKind; 3] = [MediaKind::Audio, MediaKind::Video, MediaKind::Picture];
 
     /// Stable name stored in the database.
     pub fn code(self) -> &'static str {
         match self {
             MediaKind::Audio => "audio",
             MediaKind::Video => "video",
+            MediaKind::Picture => "picture",
         }
     }
 
     /// The timeline tracks it can be placed on. A video plays its picture
-    /// only, as generated clips do.
+    /// only, as generated clips do. A picture goes on none yet.
     pub fn tracks(self) -> &'static [Track] {
         match self {
             MediaKind::Audio => &[Track::Music, Track::Sfx],
             MediaKind::Video => &[Track::Video],
+            MediaKind::Picture => &[],
         }
     }
 }
@@ -71,13 +76,17 @@ pub enum AssetSource {
     /// A take's final the user chose (#192): the persona performing it
     /// (`crate::PerformedClip`).
     Performed,
+    /// An approved candidate of a media bank, downloaded with its licence
+    /// record (#439, `crate::LicenceRecord`).
+    Found,
 }
 
 impl AssetSource {
-    pub const ALL: [AssetSource; 3] = [
+    pub const ALL: [AssetSource; 4] = [
         AssetSource::Imported,
         AssetSource::Generated,
         AssetSource::Performed,
+        AssetSource::Found,
     ];
 
     /// Stable name stored in the database.
@@ -86,6 +95,7 @@ impl AssetSource {
             AssetSource::Imported => "imported",
             AssetSource::Generated => "generated",
             AssetSource::Performed => "performed",
+            AssetSource::Found => "found",
         }
     }
 }
@@ -117,8 +127,9 @@ pub struct MediaAsset {
     pub file: String,
     /// The file's name as the user had it.
     pub name: String,
+    /// Zero for a picture.
     pub duration: Duration,
-    /// The size of its picture, for a video.
+    /// The size of its picture, for a video or a picture.
     pub picture: Option<PictureSize>,
     pub imported_at: SystemTime,
 }
@@ -250,6 +261,7 @@ mod tests {
     fn audio_goes_on_music_or_sfx_and_video_on_the_video_track() {
         assert_eq!(MediaKind::Audio.tracks(), &[Track::Music, Track::Sfx]);
         assert_eq!(MediaKind::Video.tracks(), &[Track::Video]);
+        assert!(MediaKind::Picture.tracks().is_empty());
         for kind in MediaKind::ALL {
             assert_eq!(kind.code().parse::<MediaKind>(), Ok(kind));
         }

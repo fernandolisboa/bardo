@@ -346,7 +346,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 199] = [
+    pub const ALL: [Control; 203] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -371,9 +371,13 @@ impl Control {
         Control::DossierQuestions,
         Control::DossierRuns,
         Control::DossierBible,
+        Control::DossierDeclare,
+        Control::DossierDeclared,
+        Control::DossierOwnFootage,
         Control::SettingsResearchDepth,
         Control::SettingsDossierChannels,
         Control::SettingsDossierSent,
+        Control::SettingsLicences,
         Control::BriefAngle,
         Control::BriefClaims,
         Control::BriefWords,
@@ -577,9 +581,13 @@ impl Control {
             Control::DossierQuestions => "dossier-questions",
             Control::DossierRuns => "dossier-runs",
             Control::DossierBible => "dossier-bible",
+            Control::DossierDeclare => "dossier-declare",
+            Control::DossierDeclared => "dossier-declared",
+            Control::DossierOwnFootage => "dossier-own-footage",
             Control::SettingsResearchDepth => "settings-research-depth",
             Control::SettingsDossierChannels => "settings-dossier-channels",
             Control::SettingsDossierSent => "settings-dossier-sent",
+            Control::SettingsLicences => "settings-licences",
             Control::BriefAngle => "brief-angle",
             Control::BriefClaims => "brief-claims",
             Control::BriefWords => "brief-words",

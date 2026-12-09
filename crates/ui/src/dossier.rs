@@ -37,6 +37,7 @@ use gpui_kit::{
     div,
 };
 
+use crate::dossier_media::DossierMediaPanel;
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
@@ -93,6 +94,7 @@ pub struct DossierChanged;
 enum DossierTab {
     Topic,
     Entries,
+    Media,
 }
 
 /// What the panel says after the last action.
@@ -133,6 +135,10 @@ pub struct DossierPanel {
     /// Why the stage could not be read.
     unavailable: Option<Text>,
     tab: DossierTab,
+    /// The Media tab: declared imports and own footage.
+    media: Entity<DossierMediaPanel>,
+    /// The anchor the guide lit when last drawn.
+    guided: Option<TourAnchor>,
     /// The marks *Start the dossier* starts with.
     start_marks: Marks,
     filter: Filter,
@@ -188,6 +194,7 @@ impl DossierPanel {
         let placeholder = tr(bardo.read(cx), Text::DossierQuestionPlaceholder);
         let new_question = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let question_edit = cx.new(|cx| InputState::new(window, cx));
+        let media = cx.new(|cx| DossierMediaPanel::new(bardo.clone(), window, cx));
         let poll = cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(POLL_EVERY).await;
@@ -218,6 +225,8 @@ impl DossierPanel {
             view: None,
             unavailable: None,
             tab: DossierTab::Topic,
+            media,
+            guided: None,
             start_marks: Marks::default(),
             filter: Filter::default(),
             form: None,
@@ -261,6 +270,8 @@ impl DossierPanel {
         let other = self.video != video;
         self.video = video;
         self.reload(other, cx);
+        self.media
+            .update(cx, |media, cx| media.show(video, window, cx));
         if other {
             let started = self.dossier().is_some_and(|d| !d.entries().is_empty());
             self.tab = if started {
@@ -559,6 +570,26 @@ impl DossierPanel {
         self.show(self.video, window, cx);
         cx.emit(DossierChanged);
         out
+    }
+
+    /// A tour step or a pointer that lights a control of the Media tab
+    /// opens that tab, once per anchor, so the light finds its control.
+    fn follow_the_guide(&mut self, cx: &App) {
+        let bardo = self.bardo.read(cx);
+        let anchor = bardo
+            .tour_step(false)
+            .and_then(|step| step.anchor)
+            .or_else(|| bardo.pointer().and_then(|pointer| pointer.anchor));
+        if anchor == self.guided {
+            return;
+        }
+        self.guided = anchor;
+        if let Some(TourAnchor::Control(
+            Control::DossierDeclare | Control::DossierDeclared | Control::DossierOwnFootage,
+        )) = anchor
+        {
+            self.tab = DossierTab::Media;
+        }
     }
 
     /// Starts the dossier; `research`: and its first research at once.
@@ -2162,6 +2193,7 @@ fn muted(cx: &App, text: SharedString) -> gpui_kit::Div {
 
 impl Render for DossierPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.follow_the_guide(cx);
         let bardo = self.bardo.read(cx);
         let title = v_flex()
             .gap_1()
@@ -2216,14 +2248,19 @@ impl Render for DossierPanel {
             TabBar::new("dossier-tabs")
                 .segmented()
                 .small()
-                .selected_index(usize::from(self.tab == DossierTab::Entries))
+                .selected_index(match self.tab {
+                    DossierTab::Topic => 0,
+                    DossierTab::Entries => 1,
+                    DossierTab::Media => 2,
+                })
                 .child(Tab::new().label(tr(bardo, Text::DossierTabTopic)))
                 .child(Tab::new().label(entries_label))
+                .child(Tab::new().label(tr(bardo, Text::DossierTabMedia)))
                 .on_click(cx.listener(|this, index: &usize, _, cx| {
-                    this.tab = if *index == 1 {
-                        DossierTab::Entries
-                    } else {
-                        DossierTab::Topic
+                    this.tab = match *index {
+                        1 => DossierTab::Entries,
+                        2 => DossierTab::Media,
+                        _ => DossierTab::Topic,
                     };
                     cx.notify();
                 })),
@@ -2231,6 +2268,7 @@ impl Render for DossierPanel {
         let body = match self.tab {
             DossierTab::Topic => self.render_topic(&view, &dossier, cx),
             DossierTab::Entries => self.render_entries(&dossier, cx),
+            DossierTab::Media => vec![self.media.clone().into_any_element()],
         };
         v_flex()
             .gap_4()

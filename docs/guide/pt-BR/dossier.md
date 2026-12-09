@@ -8,12 +8,12 @@ tour: dossier
 
 # Dossiê
 
-O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos reais, mitos e lendas, e ficção, cada entrada confirmada por você antes que um roteiro ou um plano de cenas a leia. É a primeira etapa de um vídeo narrado e de um [vídeo avulso](projects.md#loose-videos), antes do [Roteiro](script.md), e é opcional: um vídeo sem dossiê mostra a etapa como **Opcional**, continua abrindo no Roteiro e segue exatamente como antes. Um projeto de anúncio não tem a etapa Dossiê, porque a [pesquisa e a ficha](products.md) do produto fazem esse papel. A etapa fica em [Dossiê](bardo:go/videos/dossier); digitar e revisar não custam nada, e só uma [execução de pesquisa](#research) e uma [bíblia da história](#story-bible) são pagas. [Mostre a etapa para mim](bardo:tour/dossier), ou [a parte 2 do tour](bardo:tour/dossier-research) para a pesquisa, as perguntas, a bíblia da história e as execuções.
+O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos reais, mitos e lendas, e ficção, cada entrada confirmada por você antes que um roteiro ou um plano de cenas a leia. É a primeira etapa de um vídeo narrado e de um [vídeo avulso](projects.md#loose-videos), antes do [Roteiro](script.md), e é opcional: um vídeo sem dossiê mostra a etapa como **Opcional**, continua abrindo no Roteiro e segue exatamente como antes. Um projeto de anúncio não tem a etapa Dossiê, porque a [pesquisa e a ficha](products.md) do produto fazem esse papel. A etapa fica em [Dossiê](bardo:go/videos/dossier); digitar e revisar não custam nada, e só uma [execução de pesquisa](#research) e uma [bíblia da história](#story-bible) são pagas. [Mostre a etapa para mim](bardo:tour/dossier), [a parte 2 do tour](bardo:tour/dossier-research) para a pesquisa, as perguntas, a bíblia da história e as execuções, ou [a parte 3](bardo:tour/dossier-media) para a aba Mídia.
 
 <a id="start"></a>
 ## Começar o dossiê
 
-**Começar o dossiê** pergunta o que o vídeo conta: **Fatos reais**, **Mitos e lendas**, **Ficção**, em qualquer combinação, pelo menos uma. Fatos reais já vem marcado para um vídeo de um tema, e nada para um vídeo avulso. **Começar e pesquisar**, oferecido enquanto Fatos reais ou Mitos e lendas está marcado, também começa a primeira [execução de pesquisa](#research) na profundidade do vídeo, perguntando antes quando ela passaria de um orçamento. Depois de começar, a etapa mostra duas abas, **Tema** e **Entradas**, e a lista de etapas mostra quantas entradas confirmadas ele tem, ou quantas aguardam você.
+**Começar o dossiê** pergunta o que o vídeo conta: **Fatos reais**, **Mitos e lendas**, **Ficção**, em qualquer combinação, pelo menos uma. Fatos reais já vem marcado para um vídeo de um tema, e nada para um vídeo avulso. **Começar e pesquisar**, oferecido enquanto Fatos reais ou Mitos e lendas está marcado, também começa a primeira [execução de pesquisa](#research) na profundidade do vídeo, perguntando antes quando ela passaria de um orçamento. Depois de começar, a etapa mostra três abas, **Tema**, **Entradas** e [**Mídia**](#media), e a lista de etapas mostra quantas entradas confirmadas ele tem, ou quantas aguardam você.
 
 <a id="topic"></a>
 ## Tema
@@ -109,6 +109,36 @@ Cada entrada mostra seu estado (**Confirmada**, **Aguardando** ou **Rejeitada**)
 
 As entradas que um modelo escreve chegam **Aguardando** e não vão a nenhum prompt até você confirmá-las. **Confirmar todas as que aguardam** pergunta antes e confirma todas, menos os fatos e mitos que têm um número: esses mostram **Confira os números com a fonte** e aguardam você confirmá-los um por um. Enquanto houver entradas aguardando, a etapa pede sua atenção e a visão geral a mostra como próximo passo.
 
+<a id="media"></a>
+## Mídia
+
+A aba **Mídia** guarda as imagens e filmagens que o vídeo pode usar além do que é desenhado para ele, cada uma com a sua origem. Hoje são as [importações declaradas](#declared-imports) e as [filmagens importadas no editor](#own-footage); buscar nos acervos imagens sob uma licença aberta chega numa próxima versão do Bardo, sob as [licenças](dossier-settings.md#licences) listadas em Configurações › Dossiê.
+
+Até os créditos chegarem a todos os posts, uma importação declarada que não seja **Própria** fica fora da [aba Mídia do editor](editor.md) e da linha do tempo, e toda imagem também, inclusive as suas: as imagens chegam à linha do tempo numa próxima versão. O editor recusa uma edição que traria uma delas para o corte, inclusive ao desfazer.
+
+<a id="declared-imports"></a>
+## Importações declaradas
+
+O que nenhum acervo oferece, como gameplay, um kit de imprensa ou o trailer de uma editora, entra como uma **importação declarada**: **Adicionar importação declarada** pede o arquivo e depois a [base](#basis), uma **linha de crédito** (até 200 caracteres, obrigatória a menos que a base seja Própria) e um **aviso** (opcional, até 300 caracteres, como *Sem endosso de Nome do Estúdio*). Marque **Declaro que posso usar este arquivo com esta base** e **Declarar**: o Bardo copia o arquivo para a pasta do vídeo, guarda a sua declaração e quando você a fez, e mostra o que ela pede. Ele não a julga.
+
+Uma importação declarada é uma imagem JPEG, PNG ou WebP de no máximo 12.000 pixels por lado, ou uma filmagem que o Bardo consiga tocar; áudio não é declarado. Cada uma aparece com o tipo, a base e o que você digitou ao lado dela, o crédito e o aviso, e se está na aba Mídia do editor. **Mudar a base** abre o formulário de novo, para confirmar de novo; uma base que não seja Própria é recusada enquanto o arquivo está no corte. **Remover** pergunta antes e depois remove o arquivo e a declaração; uma que esteja no corte sai do corte no editor primeiro.
+
+<a id="basis"></a>
+## Bases
+
+- **Regras de conteúdo da editora**: as regras da própria editora para usar o conteúdo dela em vídeos, como a política de vídeos de um estúdio de jogos, com o endereço `http` ou `https` delas.
+- **Kit de imprensa**: material que um kit de imprensa oferece para cobertura, com o endereço do kit.
+- **Permissão concedida**: alguém que detém os direitos deixou você usar; digite quem.
+- **Própria**: você fez ou detém os direitos. Só material seu pode depois ser alterado por um modelo.
+- **Outra**: qualquer outra base; digite qual é.
+
+O Bardo nunca presume uso aceitável (fair use): a base é a sua declaração, e a linha de crédito e o aviso vão para todo post que mostrar o arquivo quando os créditos chegarem aos posts.
+
+<a id="own-footage"></a>
+## Filmagens importadas no editor
+
+As filmagens que você importa no [editor](editor.md) são suas. A aba Mídia lista as filmagens do vídeo sem declaração com **Declarar outra base**, para as que não forem suas: declarada, ela passa para as importações declaradas e, com uma base que não seja Própria, sai da aba Mídia do editor. Uma filmagem no corte sai do corte no editor primeiro.
+
 <a id="prompts"></a>
 ## O que chega ao roteiro e ao plano de cenas
 
@@ -124,4 +154,4 @@ Uma pessoa marcada como fato ou mito é uma **pessoa real**. Uma pessoa real nun
 <a id="travel"></a>
 ## Versões, pacotes e backups
 
-Uma versão em outro idioma recebe uma cópia do dossiê, com as entradas ainda vinculadas aos itens do Mundo em que foram salvas. Um pacote de projeto e um backup o levam junto, e excluir um vídeo exclui o dossiê dele.
+Uma versão em outro idioma recebe uma cópia do dossiê, com as entradas ainda vinculadas aos itens do Mundo em que foram salvas. Um pacote de projeto e um backup o levam junto, e excluir um vídeo exclui o dossiê dele. As importações declaradas e as declarações delas, a mídia encontrada com os registros de licença e os vínculos dos clipes feitos a partir de imagens encontradas vão junto do mesmo jeito: uma versão os copia com ids próprios, e um pacote e um backup os levam.

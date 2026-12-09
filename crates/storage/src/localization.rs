@@ -473,6 +473,7 @@ impl LocalizationRepository for Database {
         for backdrop in &version.backdrops {
             insert_backdrop(&tx, backdrop)?;
         }
+        crate::media_rights::insert_rights(&tx, &version.rights)?;
         insert_localization(&tx, &version.localization)?;
         tx.commit().map_err(boxed)
     }
@@ -758,6 +759,7 @@ mod tests {
                 drawn_at: time(1_800_000_016),
                 kept: true,
             }],
+            rights: bardo_domain::MediaRights::default(),
             localization,
         }
     }

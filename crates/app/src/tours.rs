@@ -114,12 +114,22 @@ pub enum Control {
     DossierRuns,
     /// Dossier: writing the story bible, the video's fiction (#437).
     DossierBible,
+    /// Dossier › Media: adding a declared import (#439).
+    DossierDeclare,
+    /// Dossier › Media: the declared imports, with their basis (#439).
+    DossierDeclared,
+    /// Dossier › Media: footage imported in the editor, with *Declare
+    /// another basis* (#439).
+    DossierOwnFootage,
     /// Settings › Dossier: the default research depth (#436).
     SettingsResearchDepth,
     /// Settings › Dossier: the channels with a depth of their own.
     SettingsDossierChannels,
     /// Settings › Dossier: what a research sends.
     SettingsDossierSent,
+    /// Settings › Dossier: the licences of found media and *Allow
+    /// ShareAlike licences* (#439).
+    SettingsLicences,
     /// Brief: the product and the angle the ad project was approved from.
     BriefAngle,
     /// Brief: the claims the video uses, each switchable off.
@@ -831,7 +841,7 @@ pub const DOSSIER: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Dossier,
-        version: 1,
+        version: 2,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "start", control(Control::DossierStart))
@@ -1884,7 +1894,7 @@ pub const DOSSIER_SETTINGS: Tour = {
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierSettings,
-        version: 1,
+        version: 2,
         place: Some(AT),
         steps: &[
             TourStep::at("depth", control(Control::SettingsResearchDepth))
@@ -1899,6 +1909,34 @@ pub const DOSSIER_SETTINGS: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "sent"),
+            TourStep::at("licences", control(Control::SettingsLicences))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "licences"),
+        ],
+    }
+};
+
+/// Dossier, part 3: the Media tab's declared imports and the footage
+/// imported in the editor (#439).
+pub const DOSSIER_MEDIA: Tour = {
+    const AT: Stage = Stage::Dossier;
+    const PAGE: &str = "dossier";
+    const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::DossierMedia,
+        version: 1,
+        place: Some(TourPlace::Stage(AT)),
+        steps: &[
+            at_stage(AT, "declare", control(Control::DossierDeclare))
+                .missing(PAGE_PART)
+                .learn(PAGE, "declared-imports"),
+            at_stage(AT, "declared", control(Control::DossierDeclared))
+                .missing(PAGE_PART)
+                .learn(PAGE, "basis"),
+            at_stage(AT, "own-footage", control(Control::DossierOwnFootage))
+                .missing(PAGE_PART)
+                .learn(PAGE, "own-footage"),
         ],
     }
 };
@@ -1930,7 +1968,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 41] = [
+    pub const ALL: [&'static Tour; 42] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -1972,6 +2010,7 @@ impl Tour {
         &STORAGE,
         &PROJECT_KEYS,
         &DOSSIER_SETTINGS,
+        &DOSSIER_MEDIA,
     ];
 
     pub fn get(id: TourId) -> &'static Tour {
@@ -2017,6 +2056,7 @@ impl Tour {
             TourId::ProjectKeys => &PROJECT_KEYS,
             TourId::DossierSettings => &DOSSIER_SETTINGS,
             TourId::DossierResearch => &DOSSIER_RESEARCH,
+            TourId::DossierMedia => &DOSSIER_MEDIA,
         }
     }
 

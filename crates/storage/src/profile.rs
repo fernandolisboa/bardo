@@ -17,7 +17,7 @@ impl ProfileRepository for Database {
                         offer_screen_tours, background_agent, auto_backup, update_check,
                         privacy_version, privacy_accepted_at, decision_engine,
                         video_summary, chat_placement, help_model, analysis_limit,
-                        research_depth
+                        research_depth, allow_share_alike
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -41,6 +41,7 @@ impl ProfileRepository for Database {
                         row.get::<_, String>(15)?,
                         row.get::<_, i64>(16)?,
                         row.get::<_, String>(17)?,
+                        row.get::<_, bool>(18)?,
                     ))
                 },
             )
@@ -66,6 +67,7 @@ impl ProfileRepository for Database {
             help_model,
             analysis_limit,
             research_depth,
+            allow_share_alike,
         )) = row
         else {
             return Ok(None);
@@ -87,6 +89,7 @@ impl ProfileRepository for Database {
             analysis_limit: AnalysisLimit::nearest(analysis_limit),
             help_model: HelpModel::from_code_or_default(&help_model),
             research_depth: ResearchDepth::from_code_or_default(&research_depth),
+            allow_share_alike,
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -105,9 +108,10 @@ impl ProfileRepository for Database {
                                            background_agent, auto_backup, update_check,
                                            privacy_version, privacy_accepted_at,
                                            decision_engine, video_summary, chat_placement,
-                                           help_model, analysis_limit, research_depth)
+                                           help_model, analysis_limit, research_depth,
+                                           allow_share_alike)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18)
+                         ?17, ?18, ?19)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -125,7 +129,8 @@ impl ProfileRepository for Database {
                      chat_placement = excluded.chat_placement,
                      help_model = excluded.help_model,
                      analysis_limit = excluded.analysis_limit,
-                     research_depth = excluded.research_depth",
+                     research_depth = excluded.research_depth,
+                     allow_share_alike = excluded.allow_share_alike",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -147,6 +152,7 @@ impl ProfileRepository for Database {
                     profile.help_model.code(),
                     profile.analysis_limit.minutes(),
                     profile.research_depth.code(),
+                    profile.allow_share_alike,
                 ],
             )
             .map_err(boxed)?;

@@ -13,6 +13,7 @@ mod brand;
 mod channels;
 mod costs;
 mod dossier;
+mod dossier_media;
 mod editor;
 mod guide;
 mod guide_screen;

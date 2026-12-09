@@ -14,6 +14,12 @@ dossier_channels_open = "Open Channels"
 dossier_sent_title = "What a research sends"
 dossier_sent_body = "Each pass sends Claude, with the Claude key (the project's own, when it has one), the video's title and angle, the channel's niche, language and notes, the marks and one focus; Claude searches the web and reads pages. Planning and writing send the passes' notes. No script, file, typed entry or key is sent."
 dossier_sent_read = "Read the privacy policy"
+share_alike_not_saved = "The setting could not be saved. Try again."
+share_alike_hint = "CC BY-SA pictures and footage are offered only with this on. A changed picture is then shared under the same license, and the whole video may have to be."
+share_alike = "Allow ShareAlike licenses"
+licences_refused = "Never offered: any NonCommercial or NoDerivatives license (a monetized channel is commercial use, and Bardo always crops, scales and grades), and any license Bardo does not know."
+licences_hint = "Pictures and footage from media banks come in only under these licenses. Bardo credits every one, whether its license asks for it or not, and never assumes fair use."
+licences_title = "Licenses of found media"
 dossier_tab = "Dossier"
 research_depth = "Research depth"
 research_depth_hint = "How far a dossier's research goes, unless a channel or a run says otherwise. More passes find more and cost more."
@@ -1978,6 +1984,7 @@ no_sound = "No sound device: the preview plays muted."
 nothing_to_cut = "Nothing to cut there: put the playhead inside a clip, or select one."
 cannot_edit = "That edit does not fit there."
 edit_not_saved = "Could not save the edit, so the cut is as it was."
+held_back = "This file is not in the editor's Media tab (it waits for credits to reach every post, or it was removed), so it cannot go on the cut."
 caption_text = "A caption needs some text, up to 200 characters."
 performed_not_heard = "The cut leaves out where this take is narrated, so the clip has nowhere to go. Put that narration back on A1 first."
 
@@ -4901,8 +4908,8 @@ title = "Start the dossier"
 body = "A dossier is optional. Tick what the video tells, real facts, myths and legends, fiction or a mix, and start it."
 
 [tour.dossier.tabs]
-title = "Topic and Entries"
-body = "Topic shows the video's title, angle and marks. Entries holds what is known, grouped by mark."
+title = "Topic, Entries and Media"
+body = "Topic shows the video's title, angle and marks. Entries holds what is known, grouped by mark. Media holds pictures and footage you declare."
 
 [tour.dossier.marks]
 title = "Marks"
@@ -6273,6 +6280,7 @@ dramatized = "Facts and fiction together: this video is dramatized."
 tab_topic = "Topic"
 tab_entries = "Entries"
 tab_entries_waiting = "Entries ({n} waiting)"
+tab_media = "Media"
 topic_title = "Topic"
 topic_name = "Title"
 topic_angle = "Angle"
@@ -6482,3 +6490,117 @@ body = "A channel can research its videos at another depth. They are listed here
 [tour.dossier-settings.sent]
 title = "What a research sends"
 body = "Each pass sends Claude the topic and one focus, and Claude searches the web. No script, file or key goes along."
+
+[tour.dossier-settings.licences]
+title = "Licenses of found media"
+body = "Pictures and footage from media banks come in only under these licenses, each credited. ShareAlike licenses are offered only when you allow them."
+
+[tour.dossier-media]
+name = "Dossier media tour"
+
+[tour.dossier-media.declare]
+title = "Add a declared import"
+body = "A picture or footage no media bank offers, such as gameplay or a press kit, comes in with the basis you declare, a credit line and a notice."
+
+[tour.dossier-media.declared]
+title = "Declared imports"
+body = "Each one shows its basis, credit and notice. Until credits reach every post, those that are not your own stay out of the editor's Media tab and the timeline."
+
+[tour.dossier-media.own-footage]
+title = "Footage imported in the editor"
+body = "Footage you import in the editor is your own. Declare another basis for any that is not."
+
+[dossier.media]
+declared_title = "Declared imports"
+declared_hint = "Pictures and footage no media bank offers, such as gameplay, a press kit or a publisher's trailer, come in with the basis you declare. Bardo keeps your declaration and when you made it, and shows what it asks for; it does not judge it."
+held_note = "Until credits reach every post, a declared import other than My own stays out of the editor's Media tab and the timeline, and so do pictures."
+add = "Add a declared import"
+choose_file = "Choose a picture or footage to declare"
+form_new = "Declare {name}"
+form_change = "Change the basis of {name}"
+basis = "Basis"
+detail_address = "Address"
+detail_granted_by = "Granted by"
+detail_what = "What the basis is"
+credit = "Credit line"
+credit_placeholder = "Such as: Courtesy of Studio Name"
+notice = "Notice (optional)"
+notice_placeholder = "Such as: Not endorsed by Studio Name."
+confirm = "I declare I may use this file on this basis."
+save = "Declare"
+cancel = "Cancel"
+importing = "Copying and reading the file…"
+none = "No declared imports yet."
+kind_picture = "Picture"
+kind_footage = "Footage"
+credit_shown = "Credit: {credit}"
+notice_shown = "Notice: {notice}"
+waiting = "Waiting for credits: not in the editor's Media tab yet."
+picture_waits = "Pictures reach the timeline in a later version of Bardo."
+in_bin = "In the editor's Media tab."
+change = "Change the basis"
+remove = "Remove"
+remove_ask = "Remove {name} from this video? Its file and its declaration go."
+remove_yes = "Remove it"
+remove_no = "Keep it"
+done = "Declaration kept."
+removed = "Removed."
+own_title = "Footage imported in the editor"
+own_hint = "Footage you import in the editor is your own. Declare another basis for any that is not."
+own_none = "No footage imported in the editor."
+own_on_cut = "On the cut: take it off in the editor before declaring another basis."
+declare_another = "Declare another basis"
+
+[dossier.media.error]
+not_declarable = "Only pictures and footage you brought in can have a declared basis."
+remove_on_cut = "This file is on the cut. Take it off in the editor before removing it."
+on_the_cut = "This file is on the cut. Take it off in the editor first: until credits reach every post, only your own material goes on the cut."
+unsupported = "Not a picture or footage Bardo can use. Pictures must be JPEG, PNG or WebP."
+too_large = "The picture is larger than 12,000 pixels on a side."
+not_confirmed = "Tick that you may use this file on this basis."
+needs_address = "Paste an http or https address for this basis."
+needs_granted_by = "Type who granted the permission."
+needs_what = "Type what the basis is."
+too_long = "Use at most 300 characters beside the basis and in the notice, and 200 in the credit line."
+needs_credit = "Type a credit line: every declared import other than your own is credited."
+
+[dossier.basis]
+"publisher-rules" = "Publisher's content rules"
+"press-kit" = "Press kit"
+permission = "Permission granted"
+"my-own" = "My own"
+other = "Other"
+
+[dossier.basis_hint]
+"publisher-rules" = "The publisher's own rules for using its content in videos, such as a game studio's video policy. Paste their address."
+"press-kit" = "Material a press kit offers for coverage. Paste the press kit's address."
+permission = "Someone who holds the rights let you use it. Type who."
+"my-own" = "You made it or hold its rights. Only your own material may be changed by a model."
+other = "Any other basis. Type what it is."
+
+[licence]
+credit_required = "Credit required, with the license's address and that it was changed"
+credited_anyway = "Credit not required; Bardo credits it anyway"
+offered = "Offered"
+offered_reviewed = "Offered once the media review has looked at it and found no logo or trademark"
+share_alike_off = "Offered only with ShareAlike allowed"
+
+[licence.name]
+"public-domain" = "Public domain"
+"cc0" = "CC0 1.0"
+"us-gov" = "US government work (NASA)"
+"cc-by" = "CC BY 2.0 to 4.0"
+"cc-by-sa" = "CC BY-SA 2.0 to 4.0"
+pexels = "Pexels license"
+pixabay = "Pixabay content license"
+
+[licence.condition]
+"no-agency-insignia" = "NASA's insignia or logo is never used as branding, a thumbnail or cover art."
+"no-endorsement" = "Nothing implies the agency, people or brands shown endorse the video."
+"no-astronaut-promotion" = "A current astronaut's name or likeness is never used to promote."
+"not-resold-unaltered" = "Never sold or shared again unaltered."
+"no-offensive-portrayal" = "An identifiable person is never shown in a way that offends."
+"no-trademark-commercial" = "A picture showing a trademark, logo or brand is not used commercially."
+"share-alike" = "The changed picture is shared under the same license, and the whole video may have to be."
+"adaptation-uncertain" = "Whether placing it in a video makes the video an adaptation is not settled."
+"technological-measures" = "The license forbids technological measures that restrict what it allows; how that meets the networks' own copy protection is not settled."
