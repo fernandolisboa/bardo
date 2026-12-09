@@ -1294,10 +1294,8 @@ pub enum Text {
     TakeMakingTest,
     /// Placeholder: `{spent}`, `{to_come}`, `{total}`, `{cap}`.
     TakeSpendLine,
-    /// Placeholder: `{amount}`.
+    /// A cost line's label.
     TakeSpendSkipDraft,
-    /// Placeholder: `{amount}`.
-    TestTakeCost,
     /// Placeholder: `{capture}`, `{look}`.
     PreflightFramingFailed,
     PreflightCheckName(bardo_domain::PreflightCheck),
@@ -1792,15 +1790,39 @@ pub enum Text {
     RatePricePlaceholder,
     AddRate,
     RateFieldError(RateFieldError),
-    /// Placeholder: `{amount}`.
+    /// The cost line's label where the action needs no other: "Estimated
+    /// cost".
     EstimateCost,
-    /// Placeholder: `{amount}`.
-    EstimatePartial,
+    /// A cost line under its label. Placeholders: `{label}`, `{cost}`.
+    EstimateLabeled,
+    /// What an action usually costs. Placeholder: `{amount}`.
+    EstimateAbout,
+    /// The usual cost, then the ceiling. Placeholders: `{amount}`, `{most}`.
+    EstimateAboutMost,
+    /// A ceiling alone. Placeholder: `{most}`.
+    EstimateMost,
+    /// A cost line that leaves out calls no rate covers. Placeholder:
+    /// `{line}`.
+    EstimateUnpriced,
+    /// A cost line whose action asks before it starts. Placeholder:
+    /// `{line}`.
+    EstimateAsks,
     EstimateUnknown,
-    /// Placeholders: `{provider}`, `{spent}`, `{budget}`.
-    EstimateNear,
-    /// Placeholder: `{amount}`.
+    /// The cost line's label for drawing one scene again.
     EstimateRedraw,
+    /// Beside an action that takes a provider past its budget.
+    /// Placeholders: `{provider}`, `{spent}`, `{budget}`.
+    BudgetCrossing,
+    /// Once per screen: the month's budgets from 80% on, in one line.
+    /// Placeholder: `{budgets}`, each a `BudgetNoticeNear` or
+    /// `BudgetNoticeOver`.
+    BudgetNotice,
+    /// A provider past 80% of its budget. Placeholders: `{provider}`,
+    /// `{spent}`, `{budget}`, `{percent}`.
+    BudgetNoticeNear,
+    /// A provider at or over its budget. Placeholders:
+    /// `{provider}`, `{spent}`, `{budget}`.
+    BudgetNoticeOver,
     /// Placeholder: `{amount}`.
     ProjectSpent,
     BudgetReachedTitle,
@@ -3488,14 +3510,8 @@ pub enum Text {
     /// Placeholders: `{fetches}`, `{searches}`.
     SheetResearchHint,
     SheetResearchNoLink,
-    /// Placeholders: `{amount}`.
-    SheetResearchCost,
-    /// Placeholders: `{amount}`.
-    SheetResearchUsual,
     SheetFromBrief,
     SheetFromBriefHint,
-    /// Placeholders: `{amount}`.
-    SheetFromBriefCost,
     SheetByHand,
     SheetByHandHint,
     SheetFixFirst,
@@ -3911,7 +3927,6 @@ pub enum Text {
     ReferenceVideoChooseFiles,
     ReferenceVideoLeaveOut,
     ReferenceVideoConfirmMany,
-    ReferenceVideoRunCost,
     ReferenceVideoNewHint,
     ReferenceVideoCreateAndLearn,
     ReferenceVideoLearningStarted,
@@ -3962,8 +3977,6 @@ pub enum Text {
     LearnedStyleUseLooseVideo,
     LearnedStyleDeleteUsed,
     SettingsAnalysisLimitCaption,
-    ReferenceVideoCost,
-    ReferenceVideoWaitingCost,
     ReferenceVideoMoment,
     ReferenceVideosTitle,
     ReferenceVideosHint,
@@ -4138,8 +4151,6 @@ pub enum Text {
     ReviewHint,
     ReviewRun,
     ReviewRunOne,
-    /// What a review costs at most, beside its button (#460).
-    ReviewCostShort,
     ReviewLeft,
     ReviewLeftOne,
     ReviewRunningNow,
@@ -4207,8 +4218,6 @@ pub enum Text {
     DossierResearch,
     DossierResearchAgain,
     DossierResearchStop,
-    DossierResearchCost,
-    DossierResearchUsual,
     DossierResearchOnlyFiction,
     DossierResearchWaiting,
     DossierResearchPass,
@@ -4246,8 +4255,6 @@ pub enum Text {
     DossierBibleWishHint,
     DossierBibleWrite,
     DossierBibleWriteAgain,
-    DossierBibleCost,
-    DossierBibleUsual,
     DossierBibleWriting,
     DossierBibleStopped,
     DossierBibleFailed,
@@ -4507,7 +4514,6 @@ impl Text {
             Text::ReferenceVideoChooseFiles => "styles.reference.choose_files",
             Text::ReferenceVideoLeaveOut => "styles.reference.leave_out",
             Text::ReferenceVideoConfirmMany => "styles.reference.confirm_many",
-            Text::ReferenceVideoRunCost => "styles.reference.run_cost",
             Text::ReferenceVideoNewHint => "styles.reference.new_hint",
             Text::ReferenceVideoCreateAndLearn => "styles.reference.create_and_learn",
             Text::ReferenceVideoLearningStarted => "styles.reference.learning_started",
@@ -4562,8 +4568,6 @@ impl Text {
             Text::LearnedStyleUseLooseVideo => "styles.use_loose_video",
             Text::LearnedStyleDeleteUsed => "styles.delete_used",
             Text::SettingsAnalysisLimitCaption => "settings.analysis_limit_caption",
-            Text::ReferenceVideoCost => "styles.reference.cost",
-            Text::ReferenceVideoWaitingCost => "styles.reference.waiting_cost",
             Text::ReferenceVideoMoment => "styles.reference.moment",
             Text::ReferenceVideosTitle => "styles.reference.title",
             Text::ReferenceVideosHint => "styles.reference.hint",
@@ -4731,7 +4735,6 @@ impl Text {
             Text::ReviewHint => "review.hint",
             Text::ReviewRun => "review.run",
             Text::ReviewRunOne => "review.run_one",
-            Text::ReviewCostShort => "review.cost_short",
             Text::ReviewLeft => "review.left",
             Text::ReviewLeftOne => "review.left_one",
             Text::ReviewRunningNow => "review.running_now",
@@ -4799,8 +4802,6 @@ impl Text {
             Text::DossierResearch => "dossier.research.run",
             Text::DossierResearchAgain => "dossier.research.again",
             Text::DossierResearchStop => "dossier.research.stop",
-            Text::DossierResearchCost => "dossier.research.cost",
-            Text::DossierResearchUsual => "dossier.research.usual",
             Text::DossierResearchOnlyFiction => "dossier.research.only_fiction",
             Text::DossierResearchWaiting => "dossier.research.waiting",
             Text::DossierResearchPass => "dossier.research.pass",
@@ -4838,8 +4839,6 @@ impl Text {
             Text::DossierBibleWishHint => "dossier.bible.wish_hint",
             Text::DossierBibleWrite => "dossier.bible.write",
             Text::DossierBibleWriteAgain => "dossier.bible.again",
-            Text::DossierBibleCost => "dossier.bible.cost",
-            Text::DossierBibleUsual => "dossier.bible.usual",
             Text::DossierBibleWriting => "dossier.bible.writing",
             Text::DossierBibleStopped => "dossier.bible.stopped",
             Text::DossierBibleFailed => "dossier.bible.failed",
@@ -6651,7 +6650,6 @@ impl Text {
             Text::TakeMakingTest => "capture.performed.making_test",
             Text::TakeSpendLine => "capture.spend.line",
             Text::TakeSpendSkipDraft => "capture.performed.skip_draft_cost",
-            Text::TestTakeCost => "capture.test.cost",
             Text::PreflightFramingFailed => "capture.preflight.framing_failed",
             Text::PreflightCheckName(check) => {
                 return format!("capture.preflight.check.{}", check.code()).into();
@@ -7159,9 +7157,17 @@ impl Text {
                 RateFieldError::Price(error) => return Text::MoneyError(error).key(),
             },
             Text::EstimateCost => "estimate.cost",
-            Text::EstimatePartial => "estimate.partial",
+            Text::EstimateLabeled => "estimate.labeled",
+            Text::EstimateAbout => "estimate.about",
+            Text::EstimateAboutMost => "estimate.about_most",
+            Text::EstimateMost => "estimate.most",
+            Text::EstimateUnpriced => "estimate.unpriced",
+            Text::EstimateAsks => "estimate.asks",
             Text::EstimateUnknown => "estimate.unknown",
-            Text::EstimateNear => "estimate.near",
+            Text::BudgetCrossing => "budget.crossing",
+            Text::BudgetNotice => "budget.notice",
+            Text::BudgetNoticeNear => "budget.notice_near",
+            Text::BudgetNoticeOver => "budget.notice_over",
             Text::EstimateRedraw => "estimate.redraw",
             Text::ProjectSpent => "estimate.project_spent",
             Text::BudgetReachedTitle => "budget.reached_title",
@@ -8720,11 +8726,8 @@ impl Text {
             Text::SheetResearchAgain => "sheet.fill.research_again",
             Text::SheetResearchHint => "sheet.fill.research_hint",
             Text::SheetResearchNoLink => "sheet.fill.no_link",
-            Text::SheetResearchCost => "sheet.fill.research_cost",
-            Text::SheetResearchUsual => "sheet.fill.research_usual",
             Text::SheetFromBrief => "sheet.fill.from_brief",
             Text::SheetFromBriefHint => "sheet.fill.from_brief_hint",
-            Text::SheetFromBriefCost => "sheet.fill.from_brief_cost",
             Text::SheetByHand => "sheet.fill.by_hand",
             Text::SheetByHandHint => "sheet.fill.by_hand_hint",
             Text::SheetResearching => "sheet.job.researching",
@@ -10761,9 +10764,17 @@ mod tests {
             Text::RatePricePlaceholder,
             Text::AddRate,
             Text::EstimateCost,
-            Text::EstimatePartial,
+            Text::EstimateLabeled,
+            Text::EstimateAbout,
+            Text::EstimateAboutMost,
+            Text::EstimateMost,
+            Text::EstimateUnpriced,
+            Text::EstimateAsks,
             Text::EstimateUnknown,
-            Text::EstimateNear,
+            Text::BudgetCrossing,
+            Text::BudgetNotice,
+            Text::BudgetNoticeNear,
+            Text::BudgetNoticeOver,
             Text::EstimateRedraw,
             Text::ProjectSpent,
             Text::BudgetReachedTitle,
@@ -11254,7 +11265,6 @@ mod tests {
             Text::TakeMakingTest,
             Text::TakeSpendLine,
             Text::TakeSpendSkipDraft,
-            Text::TestTakeCost,
             Text::PreflightFramingFailed,
         ]);
         texts.extend(bardo_domain::PreflightCheck::ALL.map(Text::PreflightCheckName));
@@ -11857,11 +11867,8 @@ mod tests {
             Text::SheetResearchAgain,
             Text::SheetResearchHint,
             Text::SheetResearchNoLink,
-            Text::SheetResearchCost,
-            Text::SheetResearchUsual,
             Text::SheetFromBrief,
             Text::SheetFromBriefHint,
-            Text::SheetFromBriefCost,
             Text::SheetByHand,
             Text::SheetByHandHint,
             Text::SheetResearching,
@@ -13130,7 +13137,6 @@ mod tests {
             Text::ReferenceVideoChooseFiles,
             Text::ReferenceVideoLeaveOut,
             Text::ReferenceVideoConfirmMany,
-            Text::ReferenceVideoRunCost,
             Text::ReferenceVideoNewHint,
             Text::ReferenceVideoCreateAndLearn,
             Text::ReferenceVideoLearningStarted,
@@ -13183,8 +13189,6 @@ mod tests {
             Text::LearnedStyleUseLooseVideo,
             Text::LearnedStyleDeleteUsed,
             Text::SettingsAnalysisLimitCaption,
-            Text::ReferenceVideoCost,
-            Text::ReferenceVideoWaitingCost,
             Text::ReferenceVideoMoment,
             Text::ReferenceVideosTitle,
             Text::ReferenceVideosHint,
@@ -13355,7 +13359,6 @@ mod tests {
             Text::ReviewHint,
             Text::ReviewRun,
             Text::ReviewRunOne,
-            Text::ReviewCostShort,
             Text::ReviewLeft,
             Text::ReviewLeftOne,
             Text::ReviewRunningNow,
@@ -13423,8 +13426,6 @@ mod tests {
             Text::DossierResearch,
             Text::DossierResearchAgain,
             Text::DossierResearchStop,
-            Text::DossierResearchCost,
-            Text::DossierResearchUsual,
             Text::DossierResearchOnlyFiction,
             Text::DossierResearchWaiting,
             Text::DossierResearchPass,
@@ -13462,8 +13463,6 @@ mod tests {
             Text::DossierBibleWishHint,
             Text::DossierBibleWrite,
             Text::DossierBibleWriteAgain,
-            Text::DossierBibleCost,
-            Text::DossierBibleUsual,
             Text::DossierBibleWriting,
             Text::DossierBibleStopped,
             Text::DossierBibleFailed,
@@ -13901,12 +13900,35 @@ mod tests {
                 (Text::CostsUnpriced, &[("models", "claude-x")][..]),
                 (Text::BudgetUsed, &[("budget", "$9"), ("percent", "81")][..]),
                 (Text::ResetRate, &[("price", "$4.00")][..]),
-                (Text::EstimateCost, &[("amount", "$0.12")][..]),
-                (Text::EstimatePartial, &[("amount", "$0.12")][..]),
-                (Text::ProjectSpent, &[("amount", "$0.12")][..]),
-                (Text::EstimateRedraw, &[("amount", "$0.12")][..]),
                 (
-                    Text::EstimateNear,
+                    Text::EstimateLabeled,
+                    &[("label", "Estimated cost"), ("cost", "about $0.12")][..],
+                ),
+                (Text::EstimateAbout, &[("amount", "$0.12")][..]),
+                (
+                    Text::EstimateAboutMost,
+                    &[("amount", "$0.12"), ("most", "$0.40")][..],
+                ),
+                (Text::EstimateMost, &[("most", "$0.40")][..]),
+                (Text::EstimateUnpriced, &[("line", "about $0.12")][..]),
+                (Text::EstimateAsks, &[("line", "about $0.12")][..]),
+                (Text::ProjectSpent, &[("amount", "$0.12")][..]),
+                (
+                    Text::BudgetCrossing,
+                    &[("provider", "Claude"), ("spent", "$8"), ("budget", "$9")][..],
+                ),
+                (Text::BudgetNotice, &[("budgets", "Claude $8 of $9")][..]),
+                (
+                    Text::BudgetNoticeNear,
+                    &[
+                        ("provider", "Claude"),
+                        ("spent", "$8"),
+                        ("budget", "$9"),
+                        ("percent", "88"),
+                    ][..],
+                ),
+                (
+                    Text::BudgetNoticeOver,
                     &[("provider", "Claude"), ("spent", "$8"), ("budget", "$9")][..],
                 ),
                 (

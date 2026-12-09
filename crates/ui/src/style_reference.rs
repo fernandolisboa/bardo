@@ -34,7 +34,7 @@ use gpui_kit::{
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, ceiling_note};
 
 /// How often a learning in progress is checked.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -1127,8 +1127,9 @@ impl ReferenceSection {
         let theme = cx.theme();
         let new = self.style.is_none();
         let estimate = form.estimate.as_ref().map(|estimate| match estimate {
-            Ok(estimate) => estimate_note(bardo, estimate, Text::ReferenceVideoRunCost, cx)
-                .unwrap_or_else(|| div().into_any_element()),
+            Ok(estimate) => {
+                ceiling_note(bardo, estimate, None, cx).unwrap_or_else(|| div().into_any_element())
+            }
             Err(error) => kit::notice(Tone::Danger, tr(bardo, *error), cx).into_any_element(),
         });
         let files = form
@@ -1369,12 +1370,7 @@ impl Render for ReferenceSection {
                                         })),
                                 ),
                             )
-                            .children(estimate_note(
-                                bardo,
-                                estimate,
-                                Text::ReferenceVideoWaitingCost,
-                                cx,
-                            ))
+                            .children(ceiling_note(bardo, estimate, None, cx))
                     });
                     let add = self.add.is_none().then(|| {
                         v_flex()

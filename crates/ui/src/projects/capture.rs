@@ -2942,7 +2942,7 @@ impl ProjectsScreen {
             },
         }
         if let Some(estimate) = performed.test_estimate.as_ref().filter(|_| !busy) {
-            card = card.children(estimate_note(bardo, estimate, Text::TestTakeCost, cx));
+            card = card.children(estimate_note(bardo, estimate, Text::EstimateCost, cx));
         }
         if take
             .and_then(|index| performed.takes.get(index))

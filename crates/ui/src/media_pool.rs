@@ -39,7 +39,7 @@ use gpui_kit::{
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_line, near_line, over_line};
+use crate::spend::{budget_question, crossing_notes};
 
 /// How often the panel looks for a search or a download that moved.
 const POLL_EVERY: Duration = Duration::from_millis(400);
@@ -784,9 +784,12 @@ impl MediaPoolPanel {
             .on_click(
                 cx.listener(|this, _: &ClickEvent, _, cx| this.review(BudgetConsent::Ask, cx)),
             );
+        // The most the run can cost, in the button's own row: the button
+        // says what it is the cost of.
         let cost = plan
             .filter(|_| !reviewing)
-            .and_then(|plan| estimate_line(bardo, &plan.estimate, Text::ReviewCostShort));
+            .and_then(|plan| plan.estimate.ceiling_line(Text::EstimateCost, None))
+            .map(|line| bardo.cost_line_text(&line.bare()));
         h_flex()
             .flex_wrap()
             .gap_1p5()
@@ -809,7 +812,7 @@ impl MediaPoolPanel {
     /// What the search and the review say of themselves, a line each: how
     /// far a run got, what the last search found and left out, the banks
     /// that failed, what a later review still has to read, and the
-    /// budgets a review would come near or pass.
+    /// budget a review would be the first to pass.
     fn render_status(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let bardo = self.bardo.read(cx);
         let Some(pool) = self.pool.as_ref() else {
@@ -894,17 +897,13 @@ impl MediaPoolPanel {
                 .into_any_element(),
             );
         }
-        if let Some(plan) = plan.filter(|_| pool.reviewing.is_none()) {
-            lines.extend(plan.estimate.near_budget().map(|provider| {
-                kit::notice(Tone::Warning, near_line(bardo, provider), cx)
-                    .text_xs()
-                    .into_any_element()
-            }));
-            lines.extend(plan.estimate.over_budget().map(|provider| {
-                kit::notice(Tone::Danger, over_line(bardo, provider), cx)
-                    .text_xs()
-                    .into_any_element()
-            }));
+        // A budget the review would pass for the first time;
+        // the budgets already past 80% are in the video's header.
+        if let Some(line) = plan
+            .filter(|_| pool.reviewing.is_none())
+            .and_then(|plan| plan.estimate.ceiling_line(Text::EstimateCost, None))
+        {
+            lines.extend(crossing_notes(bardo, &line, cx));
         }
         let any_reviewed = pool
             .shown

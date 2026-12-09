@@ -1,97 +1,115 @@
-//! What a generation will cost, shown beside the button that starts it, and
-//! the question asked when it would reach a provider's monthly budget.
-//! The estimate and the budget rules live in `bardo_app`.
+//! What a generation will cost, shown in one line beside the button that
+//! starts it; the month's budgets, said once per screen; and the question
+//! asked when a generation would reach a provider's monthly budget. The
+//! estimate, the budget rules and the lines' texts live in `bardo_app`.
 
-use bardo_app::bardo_domain::{BudgetLevel, KeyPayer};
-use bardo_app::{Bardo, ProviderEstimate, SpendEstimate, Text};
+use bardo_app::bardo_domain::{BudgetLevel, Money};
+use bardo_app::{Bardo, BudgetAlert, CostLine, ProviderEstimate, SpendEstimate, Text};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, ElementId, SharedString, Window, div};
+use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Window, div};
 
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
-/// The estimate line, then one line per budget it takes past 80% or to
-/// 100%. `cost` reads the amount (`Text::EstimateCost` or a variant with
-/// an `{amount}` placeholder). Nothing when the estimate calls nobody.
+/// The budgets past 80% or reached this month, kept by the shell as the
+/// month's spend changes, so a screen draws them without a query.
+#[derive(Default)]
+pub(crate) struct MonthBudgets(pub Vec<BudgetAlert>);
+
+impl gpui_kit::Global for MonthBudgets {}
+
+/// Reads the budgets again: after the month's spend, a budget, the open
+/// project or one of its keys changed.
+pub(crate) fn refresh_budgets(bardo: &Entity<Bardo>, cx: &mut App) {
+    let budgets = bardo.read(cx).budget_alerts().unwrap_or_default();
+    cx.set_global(MonthBudgets(budgets));
+}
+
+/// The cost line of an action whose estimate is what it usually costs,
+/// under `label` (`Text::EstimateCost` where the button needs no other).
+/// Nothing when the estimate calls nobody.
 pub(crate) fn estimate_note(
     bardo: &Bardo,
     estimate: &SpendEstimate,
-    cost: Text,
+    label: Text,
     cx: &App,
 ) -> Option<AnyElement> {
-    let line = estimate_line(bardo, estimate, cost)?;
-    let theme = cx.theme();
-    let near = estimate
-        .near_budget()
-        .map(|provider| kit::notice(Tone::Warning, near_line(bardo, provider), cx).text_xs());
-    let over = estimate
-        .over_budget()
-        .map(|provider| kit::notice(Tone::Danger, over_line(bardo, provider), cx).text_xs());
-    Some(
-        v_flex()
-            .gap_0p5()
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(theme.muted_foreground)
-                    .child(line),
-            )
-            .children(near)
-            .children(over)
-            .into_any_element(),
-    )
+    Some(cost_note(bardo, &estimate.cost_line(label)?, cx))
 }
 
-/// The estimate as one sentence; nothing when it calls nobody.
-pub(crate) fn estimate_line(
+/// The cost line of an action whose estimate is the most it can cost,
+/// with what such a run usually costs when that is known.
+pub(crate) fn ceiling_note(
     bardo: &Bardo,
     estimate: &SpendEstimate,
-    cost: Text,
-) -> Option<SharedString> {
-    if estimate.providers.is_empty() {
-        return None;
-    }
-    let amount = bardo.money(estimate.total());
-    Some(if estimate.providers.iter().all(|p| p.amount.is_none()) {
-        tr(bardo, Text::EstimateUnknown)
-    } else if estimate.is_partial() {
-        SharedString::from(bardo.text_with(Text::EstimatePartial, &[("amount", &amount)]))
-    } else {
-        SharedString::from(bardo.text_with(cost, &[("amount", &amount)]))
-    })
+    usual: Option<Money>,
+    cx: &App,
+) -> Option<AnyElement> {
+    let line = estimate.ceiling_line(Text::EstimateCost, usual)?;
+    Some(cost_note(bardo, &line, cx))
 }
 
-/// The provider's name, said as the project's own key when that is what
-/// pays: its budget is the project's, not the app's (#343).
-fn provider_label(bardo: &Bardo, provider: &ProviderEstimate) -> String {
-    let name = bardo.text(Text::ProviderName(provider.provider));
-    match provider.paid_by {
-        KeyPayer::App => name.into_owned(),
-        KeyPayer::Project(_) => {
-            bardo.text_with(Text::EstimateProviderOwnKey, &[("provider", &name)])
-        }
-    }
+/// The one line beside a paid action (#462): what it usually costs, then
+/// the most it can cost. Under it, only what pressing passes for the
+/// first time (a provider's budget), which says that pressing asks.
+pub(crate) fn cost_note(bardo: &Bardo, line: &CostLine, cx: &App) -> AnyElement {
+    let theme = cx.theme();
+    v_flex()
+        .gap_0p5()
+        .child(
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .child(SharedString::from(bardo.cost_line_text(line))),
+        )
+        .children(crossing_notes(bardo, line, cx))
+        .into_any_element()
 }
 
-/// A budget the estimate takes past 80%, as one sentence.
-pub(crate) fn near_line(bardo: &Bardo, provider: &ProviderEstimate) -> SharedString {
-    SharedString::from(bardo.text_with(
-        Text::EstimateNear,
-        &[
-            ("provider", &provider_label(bardo, provider)),
-            ("spent", &bardo.money(provider.spent)),
-            ("budget", &bardo.money(provider.budget.unwrap_or_default())),
-        ],
-    ))
+/// The budgets pressing passes for the first time, one line each.
+pub(crate) fn crossing_notes(bardo: &Bardo, line: &CostLine, cx: &App) -> Vec<AnyElement> {
+    line.crossings
+        .iter()
+        .map(|crossing| {
+            kit::notice(
+                Tone::Warning,
+                SharedString::from(bardo.crossing_text(crossing)),
+                cx,
+            )
+            .text_xs()
+            .into_any_element()
+        })
+        .collect()
+}
+
+/// The month's budgets past 80% or reached, once per screen (#462): with
+/// the video header's cap line on a stage, at the top of a screen
+/// elsewhere. Nothing while every budget is under 80%.
+pub(crate) fn budget_notice(bardo: &Bardo, cx: &App) -> Option<AnyElement> {
+    let alerts = &cx.try_global::<MonthBudgets>()?.0;
+    let line = bardo.budget_alerts_text(alerts)?;
+    // The reached ones come first: the line takes the worst one's tone.
+    let tone = match alerts.first().map(|alert| alert.level) {
+        Some(BudgetLevel::Reached) => Tone::Danger,
+        _ => Tone::Warning,
+    };
+    Some(
+        kit::notice(tone, SharedString::from(line), cx)
+            .text_xs()
+            .into_any_element(),
+    )
 }
 
 pub(crate) fn over_line(bardo: &Bardo, provider: &ProviderEstimate) -> SharedString {
     SharedString::from(bardo.text_with(
         Text::BudgetReachedLine,
         &[
-            ("provider", &provider_label(bardo, provider)),
+            (
+                "provider",
+                &bardo.paying_provider(provider.provider, provider.paid_by),
+            ),
             ("spent", &bardo.money(provider.spent)),
             ("budget", &bardo.money(provider.budget.unwrap_or_default())),
             ("amount", &bardo.money(provider.amount.unwrap_or_default())),

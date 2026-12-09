@@ -48,7 +48,7 @@ What a pass reads is the title, the angle, the channel's niche, language and not
 
 **Research again** runs another time, with a new instruction if you type one. While a run works, the dossier cannot be edited; **Stop** ends it and gives up the request that was out; retried from [Jobs](jobs.md), it keeps every pass, plan and writing already paid. A run that failed is retried from [Jobs](jobs.md), and keeps the passes it already paid for.
 
-Below the button, the Topic tab shows the most a run of the chosen depth can cost, with every pass, search and page at its limit, and what such a run usually costs. A run that would pass a [budget](costs.md#budgets) or the video's cap at that most asks first. Every call of a run is recorded in [Costs](costs.md) under the video, and the run lists its total under [Runs](#runs).
+Below the button, one line shows what a run of the chosen depth usually costs, then the most it can cost, with every pass, search and page at its limit. A run that would pass a [budget](costs.md#budgets) or the video's cap at that most asks first. Every call of a run is recorded in [Costs](costs.md) under the video, and the run lists its total under [Runs](#runs).
 
 <a id="research-depth"></a>
 ## Research depth
@@ -75,7 +75,7 @@ What the call reads is the title, the angle, the channel's niche, language and n
 
 Bardo takes the entries in as it does a research run's: one the dossier already holds, in any state, is not added again, one with a field over its limit is left out, and past the 200 entries the rest are counted as not fitting. Nothing the dossier holds changes, so **Write more of the story bible** adds to it. Every person it writes is invented: a person marked Fiction is never a [real person](#real-people).
 
-Below the button, the card shows the most the call can cost, with the longest wish and all its room to write, and what a story bible usually costs; past a [budget](costs.md#budgets) or the video's cap it asks first. It runs like a research run: one at a time, the dossier cannot be edited meanwhile, **Stop** ends it, and a retry from [Jobs](jobs.md) does not pay again for an answer already kept. Its cost is recorded in [Costs](costs.md) as *Story bible*, under the video.
+Below the button, one line shows what a story bible usually costs, then the most the call can cost, with the longest wish and all its room to write; past a [budget](costs.md#budgets) or the video's cap it asks first. It runs like a research run: one at a time, the dossier cannot be edited meanwhile, **Stop** ends it, and a retry from [Jobs](jobs.md) does not pay again for an answer already kept. Its cost is recorded in [Costs](costs.md) as *Story bible*, under the video.
 
 <a id="save-to-the-world"></a>
 ## Saving fiction to the World

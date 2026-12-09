@@ -1544,12 +1544,62 @@ mod tests {
         let estimate = app.script(project.id).unwrap().estimate;
         assert_eq!(estimate.level(), bardo_domain::BudgetLevel::Under);
 
+        assert!(app.budget_alerts().unwrap().is_empty());
+
+        // The next script would take the budget past 80%: nothing is
+        // passed yet, so neither the screen nor the button says more.
         app.set_budget(Provider::Claude, "3.5").unwrap();
         let estimate = app.script(project.id).unwrap().estimate;
         assert_eq!(estimate.level(), bardo_domain::BudgetLevel::Warning);
         assert_eq!(estimate.near_budget().count(), 1);
+        assert!(app.budget_alerts().unwrap().is_empty());
+        let line = estimate.cost_line(Text::EstimateCost).unwrap();
+        assert!(!line.asks && line.crossings.is_empty());
 
+        // $2 of $2.40 is past 80%: the screen says so once (#462), and
+        // the script, which would pass the budget, says beside its button
+        // that pressing asks.
+        app.set_budget(Provider::Claude, "2.4").unwrap();
+        let alerts = app.budget_alerts().unwrap();
+        assert_eq!(alerts.len(), 1);
+        assert_eq!(alerts[0].provider, Provider::Claude);
+        assert_eq!(alerts[0].level, bardo_domain::BudgetLevel::Warning);
+        assert_eq!(
+            (alerts[0].spent, alerts[0].budget),
+            (dollars("2"), dollars("2.4"))
+        );
+        assert_eq!(alerts[0].percent, 83);
+        let line = app
+            .script(project.id)
+            .unwrap()
+            .estimate
+            .cost_line(Text::EstimateCost)
+            .unwrap();
+        assert!(line.asks);
+        assert_eq!(
+            line.crossings,
+            [crate::Crossing {
+                provider: Provider::Claude,
+                paid_by: bardo_domain::KeyPayer::App,
+                spent: dollars("2"),
+                budget: dollars("2.4"),
+            }]
+        );
+        assert!(app.crossing_text(&line.crossings[0]).contains("asks first"));
+
+        // Reached: the screen says it, and the button's one line still
+        // says that pressing asks.
         app.set_budget(Provider::Claude, "2").unwrap();
+        let alerts = app.budget_alerts().unwrap();
+        assert_eq!(alerts[0].level, bardo_domain::BudgetLevel::Reached);
+        let line = app
+            .script(project.id)
+            .unwrap()
+            .estimate
+            .cost_line(Text::EstimateCost)
+            .unwrap();
+        assert!(line.says_it_asks());
+        assert!(app.cost_line_text(&line).ends_with("asks first"));
         let claude = app.costs(app.current_month()).unwrap().providers[0].clone();
         assert_eq!(claude.level, Some(bardo_domain::BudgetLevel::Reached));
         assert_eq!(claude.percent, Some(100));

@@ -41,7 +41,7 @@ use crate::dossier_media::DossierMediaPanel;
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, ceiling_note};
 
 /// How often the panel looks at its research run while one is shown.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -1137,19 +1137,10 @@ impl DossierPanel {
             ))
             .children(ask)
             .child(buttons)
-            .children(self.estimate.as_ref().and_then(|(estimate, _)| {
-                estimate_note(bardo, estimate, Text::DossierResearchCost, cx)
-            }))
             .children(
                 self.estimate
                     .as_ref()
-                    .and_then(|(_, usual)| *usual)
-                    .map(|usual| {
-                        hint(SharedString::from(bardo.text_with(
-                            Text::DossierResearchUsual,
-                            &[("amount", &bardo.money(usual))],
-                        )))
-                    }),
+                    .and_then(|(estimate, usual)| ceiling_note(bardo, estimate, *usual, cx)),
             )
             .children(self.render_run_status(view, false, cx));
         kit::anchor(TourAnchor::Control(Control::DossierResearch), card).into_any_element()
@@ -1250,19 +1241,10 @@ impl DossierPanel {
             ))
             .children(ask)
             .child(buttons)
-            .children(self.bible_estimate.as_ref().and_then(|(estimate, _)| {
-                estimate_note(bardo, estimate, Text::DossierBibleCost, cx)
-            }))
             .children(
                 self.bible_estimate
                     .as_ref()
-                    .and_then(|(_, usual)| *usual)
-                    .map(|usual| {
-                        hint(SharedString::from(bardo.text_with(
-                            Text::DossierBibleUsual,
-                            &[("amount", &bardo.money(usual))],
-                        )))
-                    }),
+                    .and_then(|(estimate, usual)| ceiling_note(bardo, estimate, *usual, cx)),
             )
             .children(self.render_run_status(view, true, cx));
         kit::anchor(TourAnchor::Control(Control::DossierBible), card).into_any_element()

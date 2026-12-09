@@ -457,6 +457,8 @@ impl Shell {
             .costs(bardo.current_month())
             .ok()
             .map(|view| view.summary());
+        // What every screen with paid actions says once (#462).
+        crate::spend::refresh_budgets(&self.bardo.clone(), cx);
     }
 
     /// Goes to `place`; Jobs opens or closes its panel beside the screen,
