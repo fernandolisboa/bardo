@@ -35,6 +35,8 @@ One more is worth a spike before a decision: **depth motion on stills** (a 2.5D 
 
 A fifth was decided on 2026-12-09 (see *Decisions*): **excerpts for commentary**, a sixth basis for declared imports, built on the footage map so the option is ready when a video needs it.
 
+Four more were added on review, each behind a spike or a spec of its own: **posed characters**, **3D scenes through Blender**, **free scenes written as HTML** and **run ahead**.
+
 Everything else is declined or deferred, with reasons, in *What is not worth it*.
 
 The work already queued (the dossier's remaining slices #443 to #446 and the interface styles, #393) stays first. Only the two spikes can run beside it, because they draw nothing.
@@ -180,6 +182,22 @@ Decided on 2026-12-09: Bardo offers excerpts of other works for commentary and c
 - **A record per video**: every excerpt with its source, credit line, times, purpose and the sentences tied to it, exportable as a file with the video's package. The attribution block and card credit each source as they do every declared import.
 - **Never to a model that draws.** As found media, an excerpt's frames are never a reference, a portrait or the start of a clip.
 
+### F. Posed characters
+
+A recurring character that never changes face, at no cost per video. Not a rig with bones and keyframes: a **pose sheet**. The image generator draws the character once in a fixed set of poses and expressions with mouth shapes, in the channel's visual style; the user reviews and keeps it (as a persona look or a World character is kept today); Bardo cuts each pose out on the computer (#300) and, in a composed scene, shows the pose the scene asks for over a backdrop and moves the mouth with the narration's word timings. It is one more design of composed scenes (`character`), so it shares their description, cues and renderer. Its spike measures whether a sheet comes out consistent enough across poses to pass for one character, and how the mouth reads at the narration's pace.
+
+### Spike: 3D scenes through Blender
+
+Blender installed by the user, its path set in Settings (found on the path when it is there), run by Bardo with no window and a script that builds a scene and renders a clip; never bundled. Assets are files the user imports, bought or free, each with its declared basis as any import. The model proposes the script from the scene's description; the user sees the render and corrects it through the scene chat, as with any scene. The spike builds ten scenes of three kinds (an object turning, a set with a camera move, a relief map) and reports how many are usable on the first or second try, the render time per clip on the reference machine, and what a script may be allowed to do (no network, no files outside the scene's folder). Those numbers size the feature or drop it.
+
+### Spike: free scenes written as HTML
+
+When no design fits, the model writes the scene as one HTML page with CSS animation, and Bardo renders it frame by frame in the browser engine Windows already has (Edge, run without a window), so nothing is installed. A second call looks at sampled frames and corrects layout faults before the user sees it; the user reviews as with any scene. The page runs with no network and no access to files. The spike checks that frames can be captured deterministically on the CI runner and the reference machine, measures time per clip, and counts how many of twenty scenes need zero, one or more corrections. Writing Python animation code (Manim) instead was weighed and left out: it brings a Python install and its native libraries for the same result.
+
+### Run ahead
+
+An option per video, off unless turned on, with a warning where it is set: Bardo carries the video through its stages by itself up to the stage the user marks. Three rules hold whatever is marked: it never publishes or schedules; it stops when the next step would pass the video's budget; and everything it accepted on the user's behalf (a script, entries, pictures) is marked *not reviewed* and listed, so the user can review it afterwards. What a model writes still passes every check that exists (the dossier check, the claims check, quality gates); a failed check stops the run. This changes the principle "AI-assisted, never automatic" stated in the specs, so it comes with a spec and an ADR of its own.
+
 ### Spike: depth motion on stills
 
 Economy mode shows stills with zooms and pans. The depth model already shipped for takes (`crates/vision/src/depth.rs`) can give a still a slight parallax. The spike measures, on twenty drawn scenes of different visual styles, whether a displacement by depth (ffmpeg's `displace`, or a small mesh warp in tiny-skia) looks better than the current motion without tearing at edges, and how long it takes. If it passes, it becomes one more `Motion` (ADR-0019); if not, the idea is dropped.
@@ -194,17 +212,12 @@ Economy mode shows stills with zooms and pans. The depth model already shipped f
 | Content-hash cache of generations | Declined | Paid answers are already never paid twice. A repeated request for a picture is a request for another picture. |
 | Asset ledger, credits from the ledger | Exists | Licence records, attribution block and card. |
 | Shot recipe catalog per channel | Declined | Learned styles, visual styles, caption styles and the channel's motion pattern already hold a channel's identity. |
-| Real-time procedural engine on Vello; a timeline in the manner of a non-linear editor | Declined | Composed scenes render to clips; the editor exists and is being redesigned (#393). A GPU scene engine inside a GPUI app is a second renderer to maintain. |
-| Planner, coder and critic agents writing animation code | Declined | Code2Video writes Manim (Python) and needs a critic because code fails. A typed description cannot fail to run; one planner call with a schema and local validation is enough. |
-| HTML to video (HyperFrames, Remotion) | Declined | Needs Node and headless Chrome beside the app. Against a single installer with only ffmpeg. |
-| Blender headless, 3D assets | Declined | A 3D *look* is already a visual style the models draw. Real 3D means shipping or requiring Blender, scripts per scene and asset management, for one style. |
+| Real-time procedural engine on Vello; a timeline in the manner of a non-linear editor | Declined as an engine | The renderer Bardo has draws composed scenes to clips; the editor exists and is being redesigned (#393). `vello_cpu` stays a candidate in the composed scenes spike and is taken only if the present renderer is too slow or draws text poorly. |
 | Local video models through ComfyUI (Wan 2.2, LTX-2, Hunyuan) | Declined now | The reference machine has 12 GB of video memory. Wan 2.2's own page asks 24 GB for its smallest model and reports up to nine minutes for five seconds at 720p on such a card. A Long video with every scene animated has around a hundred clips: days of rendering. Where local video is feasible (the three clips of an animated hook) the API costs cents. ComfyUI is also a second install the user must keep working. Revisit when hardware or models change by an order of magnitude. |
 | Cloud GPUs on demand (RunPod, Modal) | Declined | A paid provider with more to operate than the ones Bardo has. |
 | Local narration (Kokoro, Chatterbox, Qwen3-TTS) | Deferred, see *Decisions* | Kokoro's weights are Apache-2.0, but its phonemes come from espeak-ng (GPL-3.0) or a large dependency set; it does not clone a voice, so narrators' voices would not carry over; and word timings would still need an aligner, which today is the paid one. Worth a spike only if narration is a cost that matters. |
 | Local Whisper, CLIP search, upscaling | Declined | Transcription is cheap and rare; the media review already ranks candidates; no feature waits on upscaling. |
-| Cut-out puppets animated by keyframes | Declined | An animation tool inside the app; the audience for it is one style. |
 | Downloading videos from networks to cut them (yt-dlp pipelines) | Declined | ADR-0052: the platforms' rules are product requirements. |
-| An automatic mode that runs the stages and stops at marked checkpoints | Declined | The product is AI-assisted, not automatic. The Overview's next step already carries a video from stage to stage with one action each. |
 | Open archives as new built-in banks | Folded into #443 | Openverse already indexes the Met, the Rijksmuseum, Europeana and part of the Smithsonian. The Internet Archive, the Library of Congress and others fit, or do not fit, the custom bank format; #443 ships example files for those that do. |
 
 ### Picture check (deferred, not declined)
@@ -219,11 +232,11 @@ Licences were read on each project's page on 2026-12-09 unless marked.
 | --- | --- | --- |
 | OpenMontage | AGPL-3.0 | Nothing new: its no-key path and cost estimates are Bardo's media pool and estimates. Ideas only. |
 | ViMax | MIT | Carrying character references and key frames across shots: Bardo's cast, reference shots and follow-on clips (#446). |
-| Code2Video | MIT (paper at ICML 2026; the page gives no improvement figure) | A deterministic renderer fed by a model's description: composed scenes. |
+| Code2Video | MIT (paper at ICML 2026; the page gives no improvement figure) | A deterministic renderer fed by a model's description: composed scenes. Its write, look and correct loop: the free scenes spike. |
 | TheoremExplainAgent | paper | As above. |
 | NarratoAI | MIT | Narration over existing footage: the footage map. |
 | video-use | MIT | Video as text (words with times, composite stills on request): the footage map. |
-| HyperFrames | Apache-2.0; Node and headless Chrome | The idea that a model writes a format it knows; not the runtime. |
+| HyperFrames | Apache-2.0; Node and headless Chrome | A model writes HTML, a browser engine renders it frame by frame: the free scenes spike, with the engine Windows has in place of its runtime. |
 | ShortGPT, MoneyPrinterTurbo, claude-code-video-toolkit, Toonflow and similar | not re-checked | Nothing Bardo lacks. |
 | openshorts, clipsai, MXClip, VideoHighlighter, ai-video-editor, Youtube-clipper-skill | not re-checked | Transcript plus shot changes as the index: the footage map. Their ingest from networks is declined. |
 | Remotion, Manim, Motion Canvas | not re-checked | None. |
@@ -275,7 +288,9 @@ flowchart LR
 2. **After the dossier's last slice (#446)**: composed scenes spec and ADR, then its slices. The slices that draw screens wait for the redesign's Scenes slice (#401), and follow the redesign's rules for UI work.
 3. **Then**: pacing check, variety notice, footage map, in that order; depth motion if its spike passed.
 4. **After the footage map**: the amendment for excerpts for commentary, then its slice.
-5. **Only on a decision**: local narration, the picture check.
+5. **Built on composed scenes, in this order**: posed characters, the Blender spike, the free scenes spike.
+6. **Independent, when wanted**: run ahead.
+7. **Only on a decision**: local narration, the picture check.
 
 ## Proposed tickets
 
@@ -295,6 +310,16 @@ Not filed. Each would be one issue and one thread. "Reviewers" are the lenses of
 | 10 | Spec amendment and ADR: excerpts for commentary | `docs/spec/dossier.md` and a new ADR amending ADR-0056: the sixth basis, excerpts, purposes, the measures and their defaults, the record's layout, guide wording. | — | spec against ADR-0052 and ADR-0056, architecture | Fable 5.2, medium |
 | 11 | Excerpts for commentary | The basis in declared imports; excerpts from the footage map to the cut; purposes and tied sentences; the measures at Edit, the render review and the upload review; the record's export; guide and tour. | Unit tests in `domain` (measures, warnings); state tests in `app` | correctness, spec, design | Opus 5.5, medium; design review on Fable 5.2, medium |
 | 12 | Depth motion (only if ticket 2 passes) | One more motion on stills, in the editor and the channel's pattern. | Unit tests; golden frames | correctness | Opus 5.5, medium |
+
+Further tickets, each sized after its spike or spec:
+
+| # | Ticket | Goal and acceptance | Model, effort |
+| --- | --- | --- | --- |
+| 13 | Spike: pose sheets | Five characters in three visual styles; a report on consistency across poses, the cut-out and the mouth. | Fable 5.2, medium |
+| 14 | Posed characters | The `character` design, the sheet's review and storage, the mouth on word timings. Slices named in the composed scenes spec's amendment. | Opus 5.5, medium; design review on Fable 5.2, medium |
+| 15 | Spike: 3D scenes through Blender | As described above; a report with the three numbers. No app code. | Opus 5.5, medium |
+| 16 | Spike: free scenes written as HTML | As described above; a report. No app code. | Opus 5.5, medium |
+| 17 | Spec and ADR: run ahead | The option, its stops, the *not reviewed* mark and list, what each stage accepts by itself. | Fable 5.2, medium |
 
 A note for #443, not a ticket: ship example bank descriptions for the open archives whose API fits the format, and say in the guide which do not.
 
