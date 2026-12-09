@@ -634,6 +634,18 @@ pub enum DossierError {
     QuestionsFull,
     #[error("no such question")]
     QuestionNotFound,
+    /// A media term with nothing left once web addresses are taken out.
+    #[error("a media term needs text")]
+    TermEmpty,
+    #[error("a media term holds at most {MEDIA_TERM_MAX} characters, and what it shows {MEDIA_TERM_SHOWS_MAX}")]
+    TermTooLong,
+    #[error("the dossier holds {MAX_MEDIA_TERMS} media terms")]
+    TermsFull,
+    /// The dossier holds a term that reads the same.
+    #[error("the dossier holds that media term")]
+    TermKnown,
+    #[error("no such media term")]
+    TermNotFound,
 }
 
 /// What *Confirm all waiting* did.

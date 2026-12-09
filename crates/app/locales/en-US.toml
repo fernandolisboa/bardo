@@ -352,6 +352,8 @@ retry = "Retry"
 waits_until = "Waits until {when}"
 
 [job.kind]
+media_search = "Media bank search"  # #440
+media_download = "Found media download"  # #440
 world_picture = "Reference picture"
 move_media = "Media move"
 pack_media = "Media compression"
@@ -6329,6 +6331,11 @@ filter_all_kinds = "All kinds"
 prompt_real_person = "Names {name}, a real person of the video's dossier: it is not sent until the name is gone. Show the person by role, era and setting instead."
 
 [dossier.error]
+term_empty = "A media term needs words, and web addresses are taken out."  # #440
+term_too_long = "A media term holds at most 80 characters, and what it shows 200."  # #440
+terms_full = "The dossier holds 60 media terms. Remove one first."  # #440
+term_known = "The dossier has that media term already."  # #440
+term_not_found = "That media term is no longer in the dossier."  # #440
 question_empty = "Type the question first."
 question_too_long = "Use at most 200 characters for a question."
 questions_full = "The dossier holds 30 questions. Remove one first."
@@ -6604,3 +6611,22 @@ pixabay = "Pixabay content license"
 "share-alike" = "The changed picture is shared under the same license, and the whole video may have to be."
 "adaptation-uncertain" = "Whether placing it in a video makes the video an adaptation is not settled."
 "technological-measures" = "The license forbids technological measures that restrict what it allows; how that meets the networks' own copy protection is not settled."
+
+# --- #440 begin ---
+[pool.error]
+not_found = "That candidate is no longer in the pool."
+already_approved = "That candidate is approved already."
+not_offered = "Its license is not offered: ShareAlike licenses are off in Settings › Dossier."
+needs_review = "Pixabay pictures are approved only once the media review has read them, which comes in a later version of Bardo."
+downloaded = "Its file is in the project already."
+no_terms = "Add a media term first: the banks are searched with them."
+no_banks = "No media bank is switched on. Switch one on in Settings › Media banks."
+searching = "The banks are being searched for this video already."
+downloading = "Its file is being downloaded already."
+not_saved = "The change could not be saved. Try again."
+
+[banks.error]
+needs_key = "This bank needs its free key before it can be switched on."
+key_invalid = "That does not look like a key: 8 to 200 characters, no spaces."
+not_saved = "The setting could not be saved. Try again."
+# --- #440 end ---

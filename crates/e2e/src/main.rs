@@ -105,6 +105,7 @@ fn start() -> anyhow::Result<Bardo> {
         db,
         bardo_storage::platform_secret_store()?,
         bardo_storage::platform_connection_secrets()?,
+        bardo_storage::platform_bank_keys()?,
         Box::new(exports),
         Box::new(voice_samples),
         paths,

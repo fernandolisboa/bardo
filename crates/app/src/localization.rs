@@ -506,6 +506,8 @@ pub(crate) struct LocalizationHandler {
     /// Licence records, declarations and derived links of the media a
     /// version copies (#439).
     pub(crate) rights: Arc<dyn bardo_domain::MediaRightsRepository>,
+    /// The dossier's media pool (#440).
+    pub(crate) pool: Arc<dyn bardo_domain::MediaPoolRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
@@ -901,6 +903,12 @@ impl LocalizationHandler {
                 .media_rights(source.id)
                 .map_err(unexpected)?
                 .copied(version, &ids);
+            // And its pool, each candidate under its copied asset (#440).
+            let pool = bardo_domain::copied_pool(
+                &self.pool.candidates(source.id).map_err(unexpected)?,
+                version,
+                &ids,
+            );
             let copied_tracks: Vec<MusicTrack> = tracks
                 .all()
                 .iter()
@@ -974,6 +982,7 @@ impl LocalizationHandler {
                 tracks: copied_tracks,
                 backdrops,
                 rights,
+                pool,
                 localization,
             }) {
                 remove_copies(&copied);
@@ -1870,6 +1879,23 @@ mod tests {
         )
         .unwrap();
         h.db.save_declared_import(&kit, &declaration).unwrap();
+        // The pool comes along too (#440): the downloaded candidate with its
+        // asset's copy, the waiting one as it is.
+        let pool_result = |n| {
+            let result = crate::media_pool::testing::result(bardo_domain::BankCode::Nasa, n, "us-gov");
+            (result, licence, vec![licence])
+        };
+        let mut downloaded =
+            bardo_domain::candidate_of(source.id, "probe", &pool_result(1), SystemTime::now());
+        downloaded.state = bardo_domain::CandidateState::Approved;
+        downloaded.asset = Some(found.id);
+        let waiting =
+            bardo_domain::candidate_of(source.id, "probe", &pool_result(2), SystemTime::now());
+        bardo_domain::MediaPoolRepository::add_candidates(
+            &*h.db,
+            &[downloaded.clone(), waiting.clone()],
+        )
+        .unwrap();
 
         answer(&h, &ADAPTED);
         done(
@@ -1893,6 +1919,15 @@ mod tests {
         assert_eq!(rights.declarations.len(), 1);
         assert_eq!(rights.declarations[0].asset, new_kit.id);
         assert_eq!(rights.declarations[0].basis, declaration.basis);
+        let pool = bardo_domain::MediaPoolRepository::candidates(&*h.db, version.id).unwrap();
+        assert_eq!(pool.len(), 2);
+        assert!(pool.iter().all(|candidate| candidate.project == version.id));
+        let copy = pool.iter().find(|c| c.page == downloaded.page).unwrap();
+        assert_ne!(copy.id, downloaded.id);
+        assert_eq!(copy.asset, Some(new_found.id));
+        assert_eq!(copy.state, bardo_domain::CandidateState::Approved);
+        let copy = pool.iter().find(|c| c.page == waiting.page).unwrap();
+        assert_eq!((copy.asset, copy.state), (None, bardo_domain::CandidateState::Waiting));
         // The source keeps its own.
         let kept = h.db.media_rights(source.id).unwrap().licences;
         assert_eq!(
@@ -2069,6 +2104,7 @@ mod tests {
             styles: Arc::clone(&h.db) as _,
             dossiers: Arc::clone(&h.db) as _,
             rights: Arc::clone(&h.db) as _,
+            pool: Arc::clone(&h.db) as _,
             files: Arc::clone(&h.files) as _,
             text: Arc::clone(&h.text) as _,
             secrets: Arc::clone(&h.secrets) as _,

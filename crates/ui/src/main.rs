@@ -83,6 +83,7 @@ fn repositories(paths: DataPaths) -> anyhow::Result<Repositories> {
         db,
         secrets,
         connection_secrets,
+        bardo_storage::platform_bank_keys()?,
         Box::new(exports),
         Box::new(voice_samples),
         paths,

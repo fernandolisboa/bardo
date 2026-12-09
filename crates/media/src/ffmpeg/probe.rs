@@ -48,6 +48,22 @@ impl Ffmpeg {
         let json = process::output(command)?;
         parse(&json)
     }
+
+    /// Reads a file downloaded from a media bank as [`Self::probe`] does,
+    /// through the `file` protocol alone and with `demuxer` (the one of the
+    /// kind its first bytes showed) forced: a playlist, or a reference to
+    /// another file or address inside it, is never followed.
+    pub fn probe_downloaded(&self, path: &Path, demuxer: &str) -> Result<MediaInfo, MediaError> {
+        let mut command = self.ffprobe();
+        let mut input = std::ffi::OsString::from("file:");
+        input.push(path_arg(path));
+        command
+            .args(["-protocol_whitelist", "file", "-f", demuxer])
+            .args(["-print_format", "json", "-show_format", "-show_streams"])
+            .arg(input);
+        let json = process::output(command)?;
+        parse(&json)
+    }
 }
 
 #[derive(Deserialize)]

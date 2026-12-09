@@ -1334,6 +1334,9 @@ mod tests {
                 timelines: Arc::clone(&self.db) as _,
                 media_assets: Arc::clone(&self.db) as _,
                 media_rights: Arc::clone(&self.db) as _,
+                media_pool: Arc::clone(&self.db) as _,
+                pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+                bank_keys: Arc::new(bardo_storage::MemorySecretStore::default()),
                 bridges: Arc::clone(&self.db) as _,
                 music_prompts: Arc::clone(&self.db) as _,
                 music_tracks: Arc::clone(&self.db) as _,
@@ -1389,6 +1392,7 @@ mod tests {
                 analytics: Vec::new(),
                 post_insights: Vec::new(),
                 releases: Arc::new(crate::updates::testing::FakeReleases::default()),
+                banks: Vec::new(),
             };
             Bardo::start_with(
                 repositories,

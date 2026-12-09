@@ -352,6 +352,8 @@ retry = "Tentar de novo"
 waits_until = "Aguarda até {when}"
 
 [job.kind]
+media_search = "Busca nos acervos de mídia"  # #440
+media_download = "Download de mídia encontrada"  # #440
 world_picture = "Imagem de referência"
 move_media = "Mudança de mídia"
 pack_media = "Compactação de mídia"
@@ -6329,6 +6331,11 @@ filter_all_kinds = "Todos os tipos"
 prompt_real_person = "Nomeia {name}, uma pessoa real do dossiê do vídeo: não é enviado enquanto o nome estiver ali. Mostre a pessoa pelo papel, pela época e pelo cenário."
 
 [dossier.error]
+term_empty = "Um termo de mídia precisa de palavras, e endereços da web são retirados."  # #440
+term_too_long = "Um termo de mídia tem até 80 caracteres, e o que ele mostra até 200."  # #440
+terms_full = "O dossiê tem 60 termos de mídia. Remova um primeiro."  # #440
+term_known = "O dossiê já tem esse termo de mídia."  # #440
+term_not_found = "Esse termo de mídia não está mais no dossiê."  # #440
 question_empty = "Escreva a pergunta primeiro."
 question_too_long = "Use no máximo 200 caracteres numa pergunta."
 questions_full = "O dossiê guarda 30 perguntas. Remova uma primeiro."
@@ -6604,3 +6611,22 @@ pixabay = "Licença de conteúdo Pixabay"
 "share-alike" = "A imagem alterada é compartilhada sob a mesma licença, e o vídeo inteiro pode ter de ser também."
 "adaptation-uncertain" = "Não está decidido se colocá-la num vídeo torna o vídeo uma adaptação."
 "technological-measures" = "A licença proíbe medidas tecnológicas que restrinjam o que ela permite; não está decidido como isso se aplica à proteção contra cópia das próprias redes."
+
+# --- #440 begin ---
+[pool.error]
+not_found = "Esse candidato não está mais entre os candidatos."
+already_approved = "Esse candidato já foi aprovado."
+not_offered = "A licença dele não é oferecida: as licenças CompartilhaIgual estão desligadas em Configurações › Dossiê."
+needs_review = "Imagens do Pixabay só podem ser aprovadas depois que a revisão de mídia as ler, o que chega numa próxima versão do Bardo."
+downloaded = "O arquivo dele já está no projeto."
+no_terms = "Adicione um termo de mídia primeiro: os acervos são buscados com eles."
+no_banks = "Nenhum acervo de mídia está ligado. Ligue um em Configurações › Acervos de mídia."
+searching = "Os acervos já estão sendo buscados para este vídeo."
+downloading = "O arquivo dele já está sendo baixado."
+not_saved = "Não foi possível salvar a mudança. Tente de novo."
+
+[banks.error]
+needs_key = "Este acervo precisa da chave gratuita dele antes de ser ligado."
+key_invalid = "Isso não parece uma chave: de 8 a 200 caracteres, sem espaços."
+not_saved = "Não foi possível salvar a configuração. Tente de novo."
+# --- #440 end ---

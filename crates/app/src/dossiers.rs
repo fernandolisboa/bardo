@@ -85,6 +85,11 @@ impl DossierError {
             DossierError::Dossier(Rule::QuestionTooLong) => Some(Text::DossierQuestionTooLong),
             DossierError::Dossier(Rule::QuestionsFull) => Some(Text::DossierQuestionsFull),
             DossierError::Dossier(Rule::QuestionNotFound) => Some(Text::DossierQuestionNotFound),
+            DossierError::Dossier(Rule::TermEmpty) => Some(Text::DossierTermEmpty),
+            DossierError::Dossier(Rule::TermTooLong) => Some(Text::DossierTermTooLong),
+            DossierError::Dossier(Rule::TermsFull) => Some(Text::DossierTermsFull),
+            DossierError::Dossier(Rule::TermKnown) => Some(Text::DossierTermKnown),
+            DossierError::Dossier(Rule::TermNotFound) => Some(Text::DossierTermNotFound),
             DossierError::Busy => Some(Text::DossierBusy),
             DossierError::MissingKey => Some(Text::DossierMissingKey),
             DossierError::NothingToResearch => Some(Text::DossierNothingToResearch),
@@ -372,6 +377,43 @@ impl Bardo {
     ) -> Result<Dossier, DossierError> {
         Ok(self
             .change_dossier(project, |dossier, _| dossier.remove_question(index))?
+            .0)
+    }
+
+    /// Adds a media term the user typed, last (#440).
+    pub fn add_dossier_media_term(
+        &self,
+        project: VideoProjectId,
+        term: &str,
+        shows: &str,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| dossier.add_media_term(term, shows))?
+            .0)
+    }
+
+    /// Changes a media term and what it shows.
+    pub fn edit_dossier_media_term(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        term: &str,
+        shows: &str,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| {
+                dossier.edit_media_term(index, term, shows)
+            })?
+            .0)
+    }
+
+    pub fn remove_dossier_media_term(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| dossier.remove_media_term(index))?
             .0)
     }
 

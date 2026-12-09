@@ -1133,6 +1133,14 @@ pub enum BankFailure {
 }
 
 impl BankFailure {
+    pub const ALL: [BankFailure; 5] = [
+        BankFailure::NoKey,
+        BankFailure::KeyRefused,
+        BankFailure::Limit,
+        BankFailure::Unreachable,
+        BankFailure::Answer,
+    ];
+
     pub fn of(error: &BankError) -> Option<BankFailure> {
         Some(match error {
             BankError::NoKey => BankFailure::NoKey,
@@ -1155,16 +1163,24 @@ impl BankFailure {
     }
 
     pub fn from_code(code: &str) -> Option<BankFailure> {
-        [
-            BankFailure::NoKey,
-            BankFailure::KeyRefused,
-            BankFailure::Limit,
-            BankFailure::Unreachable,
-            BankFailure::Answer,
-        ]
-        .into_iter()
-        .find(|failure| failure.code() == code)
+        Self::ALL
+            .into_iter()
+            .find(|failure| failure.code() == code)
     }
+}
+
+/// Candidates' thumbnails, encoded again by Bardo and kept on this
+/// computer for [`THUMBNAIL_CACHE_DAYS`]: never in a project, a package or
+/// a backup.
+pub trait PoolThumbnails: Send + Sync {
+    /// Keeps `jpeg` as `candidate`'s thumbnail, in place of any before.
+    fn keep(&self, candidate: CandidateId, jpeg: &[u8]) -> Result<(), RepositoryError>;
+
+    /// Where `candidate`'s thumbnail is, while the cache still keeps it.
+    fn thumbnail(&self, candidate: CandidateId) -> Option<std::path::PathBuf>;
+
+    /// Removes the thumbnails kept longer than the cache keeps them.
+    fn sweep(&self);
 }
 
 /// A video's media pool and its banks' switches, stored.

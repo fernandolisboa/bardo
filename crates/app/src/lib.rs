@@ -44,6 +44,7 @@ pub mod logging;
 mod look_framing;
 mod loose;
 mod media_import;
+mod media_pool;
 mod music_prompts;
 mod music_tracks;
 mod narration_import;
@@ -217,6 +218,10 @@ pub use localization::{
 };
 pub use loose::{LooseError, LooseVideoDraft};
 pub use media_import::{MediaImport, MediaImportError};
+pub use media_pool::{
+    BankSetting, BankSettingError, BankTest, CandidatePreview, Download, MediaPool, MediaPoolError,
+    PoolItem, TEST_TERM, ThumbnailFetch,
+};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
 pub use music_tracks::{GeneratedTrack, MusicTrackError, MusicTrackPlayer, MusicTracksView};
 pub use narration_import::{MAX_RECORDING_BYTES, Recording};
@@ -396,6 +401,15 @@ pub struct Repositories {
     pub media_assets: Arc<dyn MediaAssetRepository>,
     /// Licence records, declared imports and derived links (#439).
     pub media_rights: Arc<dyn bardo_domain::MediaRightsRepository>,
+    /// Each dossier's media pool and the media banks' switches (#440).
+    /// Shared with the job queue.
+    pub media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
+    /// The candidates' thumbnails, kept on this computer for a week.
+    /// Shared with the job queue.
+    pub pool_thumbnails: Arc<dyn bardo_domain::PoolThumbnails>,
+    /// The media banks' keys. Never the database (ADR-0001). Shared with
+    /// the job queue.
+    pub bank_keys: Arc<dyn bardo_domain::BankKeys>,
     /// The AI bridges waiting on their cuts (#363). Shared with the job
     /// queue.
     pub bridges: Arc<dyn bardo_domain::BridgeRepository>,
@@ -492,7 +506,8 @@ pub struct Repositories {
 
 impl Repositories {
     /// Every data port served by one SQLite database, keys by `secrets`,
-    /// app credentials and tokens by `connection_secrets`, media by `files`,
+    /// app credentials and tokens by `connection_secrets`, media banks'
+    /// keys by `bank_keys`, media by `files`,
     /// export packages by `export_files`, voice samples by `voice_samples`
     /// and backups by the folders at `paths`.
     /// Bardo's storage on this computer: each video's media where the
@@ -502,11 +517,13 @@ impl Repositories {
         db: Database,
         secrets: Box<dyn SecretStore>,
         connection_secrets: Box<dyn ConnectionSecrets>,
+        bank_keys: Box<dyn bardo_domain::BankKeys>,
         export_files: Box<dyn ExportFiles>,
         voice_samples: Box<dyn VoiceSampleStore>,
         paths: DataPaths,
     ) -> Self {
         let db = Arc::new(db);
+        let local = paths.local.clone();
         let places =
             bardo_storage::folder_places(bardo_storage::data_home(), paths.projects.clone());
         let files: Arc<dyn ProjectFiles> =
@@ -530,6 +547,10 @@ impl Repositories {
             )),
             places,
             world_files: Arc::new(bardo_storage::LocalWorldFiles),
+            pool_thumbnails: Arc::new(bardo_storage::LocalPoolThumbnails::new(
+                bardo_storage::pool_thumbnails_dir(&local),
+            )),
+            bank_keys: Arc::from(bank_keys),
             ..Self::shared_with_files(db, Arc::from(secrets), files)
         }
     }
@@ -569,6 +590,9 @@ impl Repositories {
             timelines: Arc::clone(&db) as _,
             media_assets: Arc::clone(&db) as _,
             media_rights: Arc::clone(&db) as _,
+            media_pool: Arc::clone(&db) as _,
+            pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+            bank_keys: Arc::new(MemorySecretStore::default()),
             bridges: Arc::clone(&db) as _,
             music_prompts: Arc::clone(&db) as _,
             music_tracks: Arc::clone(&db) as _,
@@ -697,6 +721,8 @@ pub struct Providers {
     /// The face mesh, depth and person mask models that analyze a
     /// capture's takes on the computer (ONNX Runtime).
     pub vision: Arc<dyn VisionModels>,
+    /// The built-in media banks (#440), each through the one fetcher.
+    pub banks: Vec<Arc<dyn bardo_domain::MediaBank>>,
 }
 
 impl Providers {
@@ -754,6 +780,13 @@ impl Providers {
             ],
             releases: Arc::new(live_releases()),
             vision: Arc::new(bardo_vision::OnnxVision::installed()),
+            banks: bardo_banks::built_in(
+                &bardo_banks::Fetcher::https(),
+                bardo_storage::data_home()
+                    .local()
+                    .ok()
+                    .map(|local| bardo_storage::bank_cache_dir(&local)),
+            ),
         }
     }
 }
@@ -808,6 +841,12 @@ pub struct Bardo {
     timelines: Arc<dyn TimelineRepository>,
     media_assets: Arc<dyn MediaAssetRepository>,
     media_rights: Arc<dyn bardo_domain::MediaRightsRepository>,
+    /// Each dossier's media pool and the banks' switches (#440).
+    media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
+    pool_thumbnails: Arc<dyn bardo_domain::PoolThumbnails>,
+    bank_keys: Arc<dyn bardo_domain::BankKeys>,
+    /// The built-in media banks.
+    banks: Vec<Arc<dyn bardo_domain::MediaBank>>,
     bridges: Arc<dyn bardo_domain::BridgeRepository>,
     music_prompts: Arc<dyn MusicPromptRepository>,
     music_tracks: Arc<dyn MusicTrackRepository>,
@@ -948,6 +987,9 @@ impl Bardo {
             timelines,
             media_assets,
             media_rights,
+            media_pool,
+            pool_thumbnails,
+            bank_keys,
             bridges,
             music_prompts,
             music_tracks,
@@ -1011,6 +1053,12 @@ impl Bardo {
         let guide = Guide::load(profile.ui_language);
         let tours = TourBook::load(profile.id, tours);
         let redactor = Redactor::new();
+        // The media banks' keys are masked from the first log line on too.
+        for bank in bardo_domain::BankCode::ALL {
+            if let Ok(Some(key)) = bank_keys.bank_key(profile.id, bank) {
+                redactor.add_parts(&[key.expose()]);
+            }
+        }
         let cost_book = CostBook {
             owner: profile.id,
             costs,
@@ -1062,6 +1110,7 @@ impl Bardo {
             timelines: Arc::clone(&timelines),
             media: Arc::clone(&media_assets),
             rights: Arc::clone(&media_rights),
+            pool: Arc::clone(&media_pool),
             tracks: Arc::clone(&music_tracks),
             localizations: Arc::clone(&localizations),
             styles: Arc::clone(&styles),
@@ -1495,6 +1544,25 @@ impl Bardo {
                     world_pictures: world_picture_handler,
                     project_exports: project_export_handler,
                     project_imports: project_import_handler,
+                    media_search: crate::media_pool::MediaSearchHandler {
+                        owner: profile.id,
+                        themes: Arc::clone(&themes),
+                        pool: Arc::clone(&media_pool),
+                        thumbnails: Arc::clone(&pool_thumbnails),
+                        keys: Arc::clone(&bank_keys),
+                        banks: providers.banks.clone(),
+                    },
+                    media_download: crate::media_pool::MediaDownloadHandler {
+                        owner: profile.id,
+                        pool: Arc::clone(&media_pool),
+                        assets: Arc::clone(&media_assets),
+                        rights: Arc::clone(&media_rights),
+                        files: Arc::clone(&files),
+                        media: Arc::clone(&providers.media),
+                        keys: Arc::clone(&bank_keys),
+                        banks: providers.banks.clone(),
+                        downloads: std::env::temp_dir().join("Bardo").join("downloads"),
+                    },
                 }),
                 &cost_book,
             ),
@@ -1528,6 +1596,10 @@ impl Bardo {
             timelines,
             media_assets,
             media_rights,
+            media_pool,
+            pool_thumbnails,
+            bank_keys,
+            banks: providers.banks.clone(),
             bridges,
             music_prompts,
             music_tracks,
@@ -4109,6 +4181,7 @@ pub(crate) mod testing {
             analytics: Vec::new(),
             post_insights: Vec::new(),
             releases: Arc::new(crate::updates::testing::FakeReleases::default()),
+            banks: Vec::new(),
         }
     }
 }
@@ -4269,6 +4342,9 @@ mod tests {
             timelines: Arc::clone(&db) as _,
             media_assets: Arc::clone(&db) as _,
             media_rights: Arc::clone(&db) as _,
+            media_pool: Arc::clone(&db) as _,
+            pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+            bank_keys: Arc::new(MemorySecretStore::default()),
             bridges: Arc::clone(&db) as _,
             music_prompts: Arc::clone(&db) as _,
             music_tracks: Arc::clone(&db) as _,
@@ -4468,6 +4544,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let repositories = Repositories::local(
             db,
+            Box::new(MemorySecretStore::default()),
             Box::new(MemorySecretStore::default()),
             Box::new(MemorySecretStore::default()),
             Box::new(MemoryExportFiles::default()),

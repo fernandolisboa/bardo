@@ -152,6 +152,27 @@ fn probes_streams_and_duration() {
 }
 
 #[test]
+fn a_downloaded_file_is_read_with_its_own_demuxer_and_the_file_protocol_alone() {
+    let info = ffmpeg()
+        .probe_downloaded(&fixture("clip-a.mp4"), "mov")
+        .unwrap();
+    assert_eq!(info.video.unwrap().width, 320);
+
+    // A playlist in a downloaded file is not followed, whatever it names.
+    let playlist = std::env::temp_dir().join(format!("bardo-found-{}.mp4", std::process::id()));
+    std::fs::write(
+        &playlist,
+        "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nhttps://example.com/a.ts\n#EXT-X-ENDLIST\n",
+    )
+    .unwrap();
+    assert!(ffmpeg().probe_downloaded(&playlist, "mov").is_err());
+    // Nor is a playlist read as one.
+    let as_playlist = ffmpeg().probe_downloaded(&playlist, "hls");
+    let _ = std::fs::remove_file(&playlist);
+    assert!(as_playlist.is_err());
+}
+
+#[test]
 fn probing_a_missing_file_fails_with_ffprobes_message() {
     let error = ffmpeg().probe(&fixture("missing.mp4")).unwrap_err();
     assert!(matches!(error, MediaError::Failed { .. }), "{error}");

@@ -31,6 +31,7 @@ mod media;
 mod media_pool;
 mod media_rights;
 mod migrations;
+mod pool_thumbnails;
 mod narration;
 mod network_account;
 mod package;
@@ -88,6 +89,9 @@ pub use installers::{
 };
 pub use migrations::{BrokenReferences, MigrationError, SCHEMA_VERSION};
 pub use package::{LocalPackages, PACKAGE_MANIFEST};
+pub use pool_thumbnails::{
+    LocalPoolThumbnails, MemoryPoolThumbnails, THUMBNAIL_KEPT, bank_cache_dir, pool_thumbnails_dir,
+};
 pub use project_folders::{LocalProjectFolders, MemoryProjectFolders, folder_places};
 #[cfg(windows)]
 pub use secrets::CredentialManager;

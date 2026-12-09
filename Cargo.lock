@@ -617,6 +617,7 @@ version = "0.5.1"
 dependencies = [
  "argon2",
  "bardo-ai",
+ "bardo-banks",
  "bardo-domain",
  "bardo-media",
  "bardo-publish",

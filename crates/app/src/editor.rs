@@ -2431,6 +2431,8 @@ pub(crate) mod testing {
         pub(crate) copy_hold: AtomicBool,
         /// How loud an excerpt measures; no sound unless set.
         pub(crate) excerpt_loudness: Mutex<Option<f32>>,
+        /// The downloaded files read, with the demuxer forced on each.
+        pub(crate) demuxers: Mutex<Vec<(PathBuf, String)>>,
     }
 
     /// An analysis copy made: of what, from when, how long and where.
@@ -2513,6 +2515,14 @@ pub(crate) mod testing {
     }
 
     impl MediaEngine for FakeMedia {
+        fn probe_downloaded(&self, path: &Path, demuxer: &str) -> Result<MediaInfo, MediaError> {
+            self.demuxers
+                .lock()
+                .unwrap()
+                .push((path.to_path_buf(), demuxer.to_owned()));
+            self.probe(path)
+        }
+
         fn probe(&self, path: &Path) -> Result<MediaInfo, MediaError> {
             if self.not_found.load(Ordering::SeqCst) {
                 return Err(MediaError::NotFound { tried: Vec::new() });

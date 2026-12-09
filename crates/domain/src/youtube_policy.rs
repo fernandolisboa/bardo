@@ -33,7 +33,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Anthropic: its confirmed entries, the typed ones included (#437).
 /// Version 7: the policy says what the dossier check of a script sends to
 /// Anthropic: the script and the dossier's confirmed entries (#438).
-pub const PRIVACY_POLICY_VERSION: u32 = 7;
+/// Version 8: the policy says what searching the media banks sends to each
+/// bank switched on, what the banks and their file hosts see, and that
+/// nothing of a video goes to them (#440).
+pub const PRIVACY_POLICY_VERSION: u32 = 8;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
