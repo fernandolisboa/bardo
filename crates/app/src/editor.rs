@@ -1484,6 +1484,7 @@ pub(crate) fn timeline_plan(
         audio,
         captions,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     })
 }
 

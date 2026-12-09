@@ -358,6 +358,7 @@ fn a_videos_files_with_no_account_and_its_render_settings_come_along() {
             loudness: None,
             cut: "0123".into(),
             timing: None,
+            credits: Default::default(),
             rendered_at: SystemTime::now(),
         })
         .unwrap();

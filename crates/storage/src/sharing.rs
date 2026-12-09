@@ -472,14 +472,18 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// help model (#421), and the dossier's tables and research depths
 /// (#435, #436, #437) and its checks (#438), and the found media's
 /// tables and the ShareAlike setting (#439), and the media pool's (#440)
-/// with the media review's model (#441);
+/// with the media review's model (#441), and attribution's columns and
+/// table (#442);
 /// the media table's rebuild
 /// stays, as an older database's rows all fit it.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE user_profile DROP COLUMN media_review_model;
+        "DROP TABLE credit_on_screen;
+         ALTER TABLE render DROP COLUMN card_length_ns; ALTER TABLE render DROP COLUMN card;
+         ALTER TABLE render DROP COLUMN credited_files;
+         ALTER TABLE user_profile DROP COLUMN media_review_model;
          DROP TABLE media_bank_switch; DROP TABLE media_search_tally; DROP TABLE media_candidate;
          DROP TABLE derived_clip; DROP TABLE declared_import; DROP TABLE licence_record;
          ALTER TABLE user_profile DROP COLUMN allow_share_alike;

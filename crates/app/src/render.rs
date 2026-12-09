@@ -21,7 +21,8 @@ use bardo_domain::{
     AspectRatio, Bitrate, CutFacts, FPS, Gate, Job, JobFailure, JobFailureKind, JobId, JobKind,
     Loudness, MaxDuration, MeasuredLoudness, Network, NetworkAccountId, PresetOverrides, ProfileId,
     Progress, ProjectFiles, Render, RenderId, RenderPreset, RenderRepository, RepositoryError,
-    Resolution, TRUE_PEAK_CEILING, VideoProjectId, cut_gates, cut_timing, output_gates,
+    RenderedCredits, Resolution, TRUE_PEAK_CEILING, VideoMetadataDraft, VideoProjectId, cut_gates,
+    cut_timing, needs_card, output_gates_with_card,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::{
@@ -30,6 +31,7 @@ use bardo_media::ffmpeg::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::attribution::{AttributionSource, CardOrder, plan_files};
 use crate::editor::{ClipMedia, EditorError, EditorView, PlanMedia, timeline_plan};
 use crate::jobs::{JobContext, JobHandler};
 use crate::scenes::{id, parse, to_json};
@@ -140,6 +142,11 @@ pub struct RenderTarget {
     pub preselected: bool,
     /// The encoder the render would use, once the machine's are known.
     pub encoder: Option<VideoEncoder>,
+    /// The attribution card the file would end on (#442): always on Kick
+    /// and TikTok when the video has credits or notices, on the others
+    /// when the block does not fit their text. Its seconds count in the
+    /// network's duration limit.
+    pub card: Option<TargetCard>,
     pub gates: Vec<Gate>,
     /// The file last rendered for this account.
     pub last: Option<Render>,
@@ -158,6 +165,15 @@ impl RenderTarget {
     pub fn size(&self) -> (u32, u32) {
         self.preset.dimensions()
     }
+}
+
+/// The attribution card a target's file would end on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TargetCard {
+    /// How long it runs.
+    pub length: Duration,
+    /// How many pages it shows.
+    pub pages: usize,
 }
 
 /// What the render review shows: the cut, the targets and their gates.
@@ -183,6 +199,11 @@ pub struct RenderReview {
     encoders: Option<Encoders>,
     /// The cut framed for each shape a target needs, from the originals.
     plans: Vec<CutPlan>,
+    /// The files the cut shows that its posts credit, in the order they
+    /// first appear (#442).
+    credited: Vec<String>,
+    /// The attribution card of each target that ends on one.
+    cards: Vec<(NetworkAccountId, CardOrder)>,
 }
 
 /// The cut framed for one frame shape.
@@ -254,7 +275,9 @@ impl RenderReview {
                 .as_ref()
                 .and_then(|encoders| encoders.best(target.preset.codec).ok());
             let works = self.encoders.as_ref().map(|_| target.encoder.is_some());
-            target.gates = output_gates(&self.cut, target.network, &target.preset, works);
+            let card = target.card.map_or(Duration::ZERO, |card| card.length);
+            target.gates =
+                output_gates_with_card(&self.cut, target.network, &target.preset, works, card);
         }
     }
 }
@@ -380,10 +403,14 @@ struct OutputOrder {
     bitrate_kbps: u32,
     max_duration_secs: u32,
     loudness_tenths: i16,
+    /// The attribution card the file ends on (#442); none in a job queued
+    /// before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    card: Option<CardOrder>,
 }
 
 impl OutputOrder {
-    fn new(target: &RenderTarget) -> Self {
+    fn new(target: &RenderTarget, card: Option<&CardOrder>) -> Self {
         let preset = &target.preset;
         Self {
             account: target.account.to_string(),
@@ -395,6 +422,7 @@ impl OutputOrder {
             bitrate_kbps: preset.bitrate.kbps(),
             max_duration_secs: preset.max_duration.seconds(),
             loudness_tenths: preset.loudness.tenths(),
+            card: card.cloned(),
         }
     }
 
@@ -421,6 +449,9 @@ pub(crate) struct RenderPayload {
     project: String,
     outputs: Vec<OutputOrder>,
     plans: Vec<CutPlan>,
+    /// The files the cut shows that its posts credit (#442).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    credited: Vec<String>,
 }
 
 /// The targets a render job has finished, by account.
@@ -456,10 +487,12 @@ impl Bardo {
         })
     }
 
-    /// The cut of `view` framed for each shape, from the originals.
+    /// The cut of `view` framed for each shape, from the originals, with
+    /// the credits its clips show while they play (#442).
     fn cut_plans(
         &self,
         view: &EditorView,
+        source: &AttributionSource,
         aspects: impl IntoIterator<Item = AspectRatio>,
     ) -> Result<Vec<CutPlan>, RenderError> {
         let mut plans: Vec<CutPlan> = Vec::new();
@@ -468,6 +501,7 @@ impl Bardo {
                 continue;
             }
             let plan = timeline_plan(view, &*self.files, aspect, PlanMedia::Originals)
+                .map(|plan| source.with_on_screen(plan))
                 .ok_or(RenderError::NoCut)?;
             plans.push(CutPlan {
                 aspect: aspect.code().to_owned(),
@@ -482,8 +516,38 @@ impl Bardo {
     /// The fingerprint a render of `view`'s cut in `aspect` would record;
     /// `None` without a cut.
     pub(crate) fn cut_fingerprint(&self, view: &EditorView, aspect: AspectRatio) -> Option<String> {
+        let source = self.attribution_source(&view.project).ok()?;
         timeline_plan(view, &*self.files, aspect, PlanMedia::Originals)
-            .map(|plan| fingerprint(&plan))
+            .map(|plan| fingerprint(&source.with_on_screen(plan)))
+    }
+
+    /// The attribution card each target's file would end on, and the files
+    /// the cut shows that its posts credit (#442). `plans` is the cut in
+    /// each shape the targets need.
+    fn target_cards(
+        &self,
+        project: VideoProjectId,
+        source: &AttributionSource,
+        plans: &[CutPlan],
+        targets: &[(NetworkAccountId, Network, RenderPreset, String)],
+    ) -> Result<(Vec<String>, Vec<(NetworkAccountId, CardOrder)>), RenderError> {
+        let credited = plans.first().map(|plan| plan_files(&plan.plan)).unwrap_or_default();
+        let block = source.block(&credited);
+        if block.is_empty() {
+            return Ok((credited, Vec::new()));
+        }
+        let metadata = self.exports.video_metadata(project)?;
+        let mut cards = Vec::new();
+        for (account, network, preset, footer) in targets {
+            let draft: Option<VideoMetadataDraft> = metadata
+                .iter()
+                .find(|metadata| metadata.network == *network)
+                .map(|metadata| metadata.draft());
+            if needs_card(*network, draft.as_ref(), footer, &block) {
+                cards.push((*account, source.card(&credited, preset.aspect)));
+            }
+        }
+        Ok((credited, cards))
     }
 
     /// The review of `project`'s cut for every network account of its
@@ -516,9 +580,28 @@ impl Bardo {
             .filter(|timeline| !timeline.is_empty())
             .ok_or(RenderError::NoCut)?;
         let aspect = timeline.aspect();
+        let source = self.attribution_source(&view.project)?;
         let plans = self.cut_plans(
             &view,
+            &source,
             std::iter::once(aspect).chain(presets.iter().map(|preset| preset.aspect)),
+        )?;
+        let (credited, cards) = self.target_cards(
+            project,
+            &source,
+            &plans,
+            &accounts
+                .iter()
+                .zip(&presets)
+                .map(|(account, preset)| {
+                    (
+                        account.id,
+                        account.network,
+                        *preset,
+                        account.details.metadata().description_footer().to_owned(),
+                    )
+                })
+                .collect::<Vec<_>>(),
         )?;
         let cut = CutFacts {
             duration: view.duration(),
@@ -544,8 +627,19 @@ impl Bardo {
                     .iter()
                     .find(|plan| plan.aspect == preset.aspect.code())
                     .map(|plan| plan.cut.as_str());
+                let card = cards
+                    .iter()
+                    .find(|(of, _)| *of == account.id)
+                    .map(|(_, card)| card);
                 let last_current = last.as_ref().is_some_and(|last| {
-                    Some(last.cut.as_str()) == current_cut && last.preset == preset
+                    Some(last.cut.as_str()) == current_cut
+                        && last.preset == preset
+                        && last.credits.files == credited
+                        && last.credits.card.as_deref() == card.map(|card| card.block.as_str())
+                });
+                let card = card.map(|card| TargetCard {
+                    length: card.length(),
+                    pages: card.pages.len(),
                 });
                 let file_only = account.is_file_target();
                 RenderTarget {
@@ -558,6 +652,7 @@ impl Bardo {
                     settings: settings_of(account.network),
                     preselected: false,
                     encoder: None,
+                    card,
                     gates: Vec::new(),
                     last_current,
                     last,
@@ -581,6 +676,8 @@ impl Bardo {
             end_card_waits,
             encoders: None,
             plans,
+            credited,
+            cards,
         };
         review.regate();
         Ok(review)
@@ -668,8 +765,13 @@ impl Bardo {
             .cloned()
             .collect();
         let view = self.editor_view(review.project)?;
+        let source = self.attribution_source(&view.project)?;
         let now = self
-            .cut_plans(&view, targets.iter().map(|target| target.preset.aspect))
+            .cut_plans(
+                &view,
+                &source,
+                targets.iter().map(|target| target.preset.aspect),
+            )
             .map_err(|error| match error {
                 RenderError::NoCut => RenderError::CutChanged,
                 error => error,
@@ -681,13 +783,49 @@ impl Bardo {
         if !unchanged {
             return Err(RenderError::CutChanged);
         }
+        // The credits as they are now: a change since the review (a basis
+        // declared, the dossier's marks, a post's text) is reviewed again.
+        let (credited, cards) = self.target_cards(
+            review.project,
+            &source,
+            &now,
+            &targets
+                .iter()
+                .map(|target| {
+                    let footer = self
+                        .network_accounts
+                        .get(target.account)
+                        .ok()
+                        .flatten()
+                        .map(|account| account.details.metadata().description_footer().to_owned())
+                        .unwrap_or_default();
+                    (target.account, target.network, target.preset, footer)
+                })
+                .collect::<Vec<_>>(),
+        )?;
+        let card_of = |account: NetworkAccountId, cards: &[(NetworkAccountId, CardOrder)]| {
+            cards
+                .iter()
+                .find(|(of, _)| *of == account)
+                .map(|(_, card)| card.clone())
+        };
+        if credited != review.credited
+            || targets.iter().any(|target| {
+                card_of(target.account, &cards) != card_of(target.account, &review.cards)
+            })
+        {
+            return Err(RenderError::CutChanged);
+        }
         let payload = RenderPayload {
             project: review.project.to_string(),
             outputs: targets
                 .iter()
-                .map(|target| OutputOrder::new(target))
+                .map(|target| {
+                    OutputOrder::new(target, card_of(target.account, &review.cards).as_ref())
+                })
                 .collect(),
             plans: reviewed,
+            credited,
         };
         let job = Job::new(self.profile.id, JobKind::Render, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -938,8 +1076,13 @@ impl JobHandler for RenderHandler {
                 done: checkpoint.done.len(),
                 total,
             };
+            // The attribution card after the last word (#442).
+            let rendered = match &order.card {
+                Some(card) => card.appended_to(plan.plan.clone()),
+                None => plan.plan.clone(),
+            };
             let encoder =
-                match self.render_output(&plan.plan, &preset, &encoders, &destination, &monitor) {
+                match self.render_output(&rendered, &preset, &encoders, &destination, &monitor) {
                     Ok(encoder) => encoder,
                     Err(MediaError::Cancelled) => return Ok(()),
                     Err(error) => return Err(media_failure(&order.network, &error)),
@@ -964,11 +1107,16 @@ impl JobHandler for RenderHandler {
                 preset,
                 file: order.file.clone(),
                 encoder: encoder.name().to_owned(),
-                duration: plan.plan.duration().max(Duration::from_millis(1)),
+                duration: rendered.duration().max(Duration::from_millis(1)),
                 size_bytes,
                 loudness,
                 cut: plan.cut.clone(),
                 timing: plan.timing.clone(),
+                credits: RenderedCredits {
+                    files: payload.credited.clone(),
+                    card: order.card.as_ref().map(|card| card.block.clone()),
+                    card_length: order.card.as_ref().map_or(Duration::ZERO, CardOrder::length),
+                },
                 rendered_at: SystemTime::now(),
             };
             self.renders

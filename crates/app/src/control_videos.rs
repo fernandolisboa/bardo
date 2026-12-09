@@ -1249,6 +1249,7 @@ impl ControlPlayer {
             }],
             captions: None,
             skipped: Duration::ZERO,
+            credits: Vec::new(),
         }
     }
 

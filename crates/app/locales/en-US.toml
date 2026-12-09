@@ -6812,3 +6812,8 @@ body = "Pexels and Pixabay ask for a free key of your own. Saving it switches th
 [tour.media-banks.sent]
 title = "What a search sends"
 body = "The media terms you search with, Bardo's name and your key. Nothing of a video."
+
+[attribution.file]
+heading = "Credits (every post of this video must carry them)"
+in_text = "They are in the text above; keep them when you post."
+on_card = "The video ends on a credits card that shows them; the text says so."

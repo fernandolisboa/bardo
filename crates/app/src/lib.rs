@@ -9,6 +9,7 @@ mod ad_scenes;
 mod ads;
 mod agent;
 mod appearance;
+mod attribution;
 mod backup;
 mod bridges;
 mod captures;

@@ -155,11 +155,24 @@ pub fn output_gates(
     preset: &RenderPreset,
     encoder_works: Option<bool>,
 ) -> Vec<Gate> {
+    output_gates_with_card(cut, network, preset, encoder_works, Duration::ZERO)
+}
+
+/// [`output_gates`] for an output that ends on an attribution card of
+/// `card` (#442): its seconds count in the network's duration limits.
+pub fn output_gates_with_card(
+    cut: &CutFacts,
+    network: Network,
+    preset: &RenderPreset,
+    encoder_works: Option<bool>,
+    card: Duration,
+) -> Vec<Gate> {
     let mut gates = Vec::new();
     let limit = preset.max_duration;
-    if cut.duration > Duration::from_secs(u64::from(limit.seconds())) {
+    let length = cut.duration + card;
+    if length > Duration::from_secs(u64::from(limit.seconds())) {
         gates.push(Gate::TooLong { limit });
-    } else if network == Network::YouTube && cut.duration > YOUTUBE_UNVERIFIED_LIMIT {
+    } else if network == Network::YouTube && length > YOUTUBE_UNVERIFIED_LIMIT {
         gates.push(Gate::LongForUnverified);
     }
     if encoder_works == Some(false) {
@@ -209,7 +222,25 @@ pub struct Render {
     /// (`crate::cut_timing`), to line its post's retention curve up with
     /// the cut; `None` for a file rendered before it was recorded.
     pub timing: Option<String>,
+    /// What the file shows that its posts credit, and the attribution card
+    /// it ends on (#442).
+    pub credits: RenderedCredits,
     pub rendered_at: SystemTime,
+}
+
+/// What a rendered file shows that its posts credit (#442): the files of
+/// the cut, and the attribution card it ends on, if any. A file rendered
+/// before attribution has none: nothing found or declared could reach a
+/// cut then.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RenderedCredits {
+    /// The files it shows, each once, in the order they first appear.
+    pub files: Vec<String>,
+    /// The fingerprint of the attribution block its card shows
+    /// (`crate::block_fingerprint`); `None` when it ends on no card.
+    pub card: Option<String>,
+    /// How long its card runs; zero without one.
+    pub card_length: Duration,
 }
 
 impl Render {

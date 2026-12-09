@@ -6812,3 +6812,8 @@ body = "Pexels e Pixabay pedem uma chave gratuita sua. Salvar a chave liga o ace
 [tour.media-banks.sent]
 title = "O que uma busca envia"
 body = "Os termos de mídia da busca, o nome do Bardo e a sua chave. Nada de um vídeo."
+
+[attribution.file]
+heading = "Créditos (todo post deste vídeo precisa levá-los)"
+in_text = "Eles estão no texto acima; mantenha-os ao postar."
+on_card = "O vídeo termina num cartão de créditos que os mostra; o texto avisa."

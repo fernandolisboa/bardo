@@ -111,6 +111,7 @@ fn short_plan() -> RenderPlan {
         ],
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -514,6 +515,7 @@ fn music_plan() -> RenderPlan {
         }],
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -720,6 +722,7 @@ fn rough_cut_plan() -> RenderPlan {
         }],
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -784,6 +787,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
             }],
         }),
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -980,6 +984,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     };
     let ffmpeg = ffmpeg();
     let destination = scratch("framing").join("framed.mp4");
@@ -1069,6 +1074,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -1185,6 +1191,7 @@ fn panning_plan() -> RenderPlan {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -1343,6 +1350,7 @@ fn a_slowed_clip_plays_over_its_whole_length_and_repeats_no_frame() {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     };
     let frames = |plan: &RenderPlan, from: Duration| -> Vec<Vec<u8>> {
         ffmpeg()
@@ -1457,6 +1465,7 @@ fn a_slowed_clip_crossfades_with_stills_and_plain_clips() {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     };
     for rate in [(30, 1), (30_000, 1_001)] {
         let frames = ffmpeg()
