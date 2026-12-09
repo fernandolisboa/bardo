@@ -196,9 +196,9 @@ impl MediaBank for Pexels {
         let mut found = Vec::new();
         for kind in &query.kinds {
             self.pace.wait()?;
-            let answer = self
-                .fetcher
-                .json(BankCode::Pexels, &Self::address(query, *kind), Some(&key));
+            let answer =
+                self.fetcher
+                    .json(BankCode::Pexels, &Self::address(query, *kind), Some(&key));
             self.pace.note(&answer);
             let answer = answer?;
             found.extend(match kind {
@@ -226,8 +226,15 @@ impl MediaBank for Pexels {
         progress: &mut dyn FnMut(u64),
     ) -> Result<Downloaded, BankError> {
         // Files are on Pexels's file hosts, which take no key.
-        self.fetcher
-            .download(BankCode::Pexels, &files.file, None, files.kind, to, stop, progress)
+        self.fetcher.download(
+            BankCode::Pexels,
+            &files.file,
+            None,
+            files.kind,
+            to,
+            stop,
+            progress,
+        )
     }
 }
 
@@ -248,7 +255,10 @@ mod tests {
         assert_eq!(found.len(), 2);
         assert_eq!(found[0].author, "Lukas Rodriguez");
         assert!(found[0].file.ends_with("pexels-photo-3573351.png"));
-        assert_eq!(found[0].stated, vec![LicenceReading::Known(LicenceCode::Pexels)]);
+        assert_eq!(
+            found[0].stated,
+            vec![LicenceReading::Known(LicenceCode::Pexels)]
+        );
         let sifted = sift(found, false, &[]);
         // The second photographer's page is on Instagram.
         assert_eq!(sifted.left_out.networks, 1);
@@ -279,13 +289,27 @@ mod tests {
             &Pexels::address(&query, FoundKind::Footage),
             Canned::status(401),
         );
-        assert_eq!(pexels.search(&query, Some(&key)).unwrap_err(), BankError::KeyRefused);
+        assert_eq!(
+            pexels.search(&query, Some(&key)).unwrap_err(),
+            BankError::KeyRefused
+        );
         let sent = wire.sent();
-        assert_eq!(sent[0].0, "https://api.pexels.com/v1/search?query=forest&page=1&per_page=20");
-        assert_eq!(sent[1].0, "https://api.pexels.com/v1/videos/search?query=forest&page=1&per_page=20");
-        assert!(sent.iter().all(|(_, headers)| headers
-            .iter()
-            .any(|(name, value)| name == "authorization" && value == "pexels-secret-key")));
-        assert!(sent.iter().all(|(url, _)| !url.contains("pexels-secret-key")));
+        assert_eq!(
+            sent[0].0,
+            "https://api.pexels.com/v1/search?query=forest&page=1&per_page=20"
+        );
+        assert_eq!(
+            sent[1].0,
+            "https://api.pexels.com/v1/videos/search?query=forest&page=1&per_page=20"
+        );
+        assert!(sent.iter().all(|(_, headers)| {
+            headers
+                .iter()
+                .any(|(name, value)| name == "authorization" && value == "pexels-secret-key")
+        }));
+        assert!(
+            sent.iter()
+                .all(|(url, _)| !url.contains("pexels-secret-key"))
+        );
     }
 }

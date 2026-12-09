@@ -157,9 +157,8 @@ impl MediaBank for FakeBank {
             .get(&files.file)
             .cloned()
             .ok_or(BankError::Gone)?;
-        let format = FileFormat::sniff(&bytes).ok_or(BankError::Refused(
-            bardo_domain::FetchRefusal::Format,
-        ))?;
+        let format = FileFormat::sniff(&bytes)
+            .ok_or(BankError::Refused(bardo_domain::FetchRefusal::Format))?;
         to.write_all(&bytes)
             .map_err(|error| BankError::Write(error.to_string()))?;
         progress(bytes.len() as u64);

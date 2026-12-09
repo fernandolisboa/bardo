@@ -230,11 +230,7 @@ impl Fetcher {
                     url = next;
                 }
                 status => {
-                    return Err(status_error(
-                        status,
-                        answer.header("retry-after"),
-                        keyed,
-                    ));
+                    return Err(status_error(status, answer.header("retry-after"), keyed));
                 }
             }
         }
@@ -284,6 +280,7 @@ impl Fetcher {
     /// Streams a file of `kind` into `to`: its format read from its first
     /// bytes before anything is written, its size held to the kind's limit,
     /// its SHA-256 taken as it goes. `stop` is asked between chunks.
+    #[allow(clippy::too_many_arguments)]
     pub fn download(
         &self,
         bank: BankCode,
@@ -490,7 +487,10 @@ impl Wire for UreqWire {
                     .headers()
                     .iter()
                     .filter_map(|(name, value)| {
-                        Some((name.as_str().to_ascii_lowercase(), value.to_str().ok()?.to_owned()))
+                        Some((
+                            name.as_str().to_ascii_lowercase(),
+                            value.to_str().ok()?.to_owned(),
+                        ))
                     })
                     .collect();
                 let body = response.into_body().into_reader();
@@ -550,6 +550,7 @@ pub(crate) mod testing {
     pub(crate) struct TableWire {
         pub answers: Mutex<HashMap<String, Canned>>,
         /// Every request: its address and headers.
+        #[allow(clippy::type_complexity)]
         pub sent: Mutex<Vec<(String, Vec<(String, String)>)>>,
         /// Hosts that resolve to a private address.
         pub private: Vec<String>,
@@ -623,14 +624,39 @@ mod tests {
     #[test]
     fn private_loopback_and_link_local_addresses_are_not_public() {
         for ip in [
-            "127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "0.0.0.0",
-            "100.64.0.1", "192.0.0.8", "198.18.0.1", "224.0.0.1", "255.255.255.255", "240.0.0.1",
-            "::1", "::", "fc00::1", "fd12::1", "fe80::1", "fec0::1", "2001:db8::1", "ff02::1",
-            "::ffff:127.0.0.1", "::ffff:10.0.0.1", "::127.0.0.1", "64:ff9b::7f00:1",
+            "127.0.0.1",
+            "10.1.2.3",
+            "172.16.0.1",
+            "192.168.1.1",
+            "169.254.169.254",
+            "0.0.0.0",
+            "100.64.0.1",
+            "192.0.0.8",
+            "198.18.0.1",
+            "224.0.0.1",
+            "255.255.255.255",
+            "240.0.0.1",
+            "::1",
+            "::",
+            "fc00::1",
+            "fd12::1",
+            "fe80::1",
+            "fec0::1",
+            "2001:db8::1",
+            "ff02::1",
+            "::ffff:127.0.0.1",
+            "::ffff:10.0.0.1",
+            "::127.0.0.1",
+            "64:ff9b::7f00:1",
         ] {
             assert!(!is_public(ip.parse().unwrap()), "{ip}");
         }
-        for ip in ["8.8.8.8", "208.80.154.224", "2620:0:861:ed1a::1", "::ffff:8.8.8.8"] {
+        for ip in [
+            "8.8.8.8",
+            "208.80.154.224",
+            "2620:0:861:ed1a::1",
+            "::ffff:8.8.8.8",
+        ] {
             assert!(is_public(ip.parse().unwrap()), "{ip}");
         }
         assert!(is_public(IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1))));
@@ -642,7 +668,10 @@ mod tests {
         let (wire, fetcher) = fetcher();
         let bank = BankCode::Nasa;
         for (url, refusal) in [
-            ("http://images-assets.nasa.gov/a.jpg", FetchRefusal::NotHttps),
+            (
+                "http://images-assets.nasa.gov/a.jpg",
+                FetchRefusal::NotHttps,
+            ),
             ("https://127.0.0.1/a.jpg", FetchRefusal::IpLiteral),
             ("https://[::1]/a.jpg", FetchRefusal::IpLiteral),
             ("https://2130706433/a.jpg", FetchRefusal::IpLiteral),
@@ -658,7 +687,12 @@ mod tests {
         assert!(wire.sent().is_empty(), "nothing refused reached the wire");
         assert_eq!(
             fetcher
-                .bytes(BankCode::Commons, "https://upload.wikimedia.org/a.jpg", None, 100)
+                .bytes(
+                    BankCode::Commons,
+                    "https://upload.wikimedia.org/a.jpg",
+                    None,
+                    100
+                )
                 .unwrap_err(),
             BankError::Refused(FetchRefusal::NotPublic)
         );
@@ -685,11 +719,18 @@ mod tests {
         );
         let sent = wire.sent();
         assert_eq!(sent.len(), 2);
-        assert!(sent[0].1.iter().any(|(name, value)| name == "authorization" && value == "secret-key"));
+        assert!(
+            sent[0]
+                .1
+                .iter()
+                .any(|(name, value)| name == "authorization" && value == "secret-key")
+        );
         assert!(sent[1].1.iter().all(|(name, _)| name != "authorization"));
-        assert!(sent.iter().all(|(_, headers)| headers
-            .iter()
-            .any(|(name, value)| name == "user-agent" && value.starts_with("Bardo/"))));
+        assert!(sent.iter().all(|(_, headers)| {
+            headers
+                .iter()
+                .any(|(name, value)| name == "user-agent" && value.starts_with("Bardo/"))
+        }));
 
         for location in [
             "https://evil.example/x",
@@ -732,22 +773,35 @@ mod tests {
             value: "k".into(),
         };
         wire.answer("https://api.pexels.com/401", Canned::status(401));
-        wire.answer("https://api.pexels.com/429", Canned::status(429).with("retry-after", "30"));
+        wire.answer(
+            "https://api.pexels.com/429",
+            Canned::status(429).with("retry-after", "30"),
+        );
         wire.answer("https://api.pexels.com/500", Canned::status(500));
         assert_eq!(
-            fetcher.json(BankCode::Pexels, "https://api.pexels.com/401", Some(&key)).unwrap_err(),
+            fetcher
+                .json(BankCode::Pexels, "https://api.pexels.com/401", Some(&key))
+                .unwrap_err(),
             BankError::KeyRefused
         );
         assert_eq!(
-            fetcher.json(BankCode::Pexels, "https://api.pexels.com/429", Some(&key)).unwrap_err(),
-            BankError::Limit { wait: Some(Duration::from_secs(30)) }
+            fetcher
+                .json(BankCode::Pexels, "https://api.pexels.com/429", Some(&key))
+                .unwrap_err(),
+            BankError::Limit {
+                wait: Some(Duration::from_secs(30))
+            }
         );
         assert_eq!(
-            fetcher.json(BankCode::Pexels, "https://api.pexels.com/404", None).unwrap_err(),
+            fetcher
+                .json(BankCode::Pexels, "https://api.pexels.com/404", None)
+                .unwrap_err(),
             BankError::Gone
         );
         assert!(matches!(
-            fetcher.json(BankCode::Pexels, "https://api.pexels.com/500", None).unwrap_err(),
+            fetcher
+                .json(BankCode::Pexels, "https://api.pexels.com/500", None)
+                .unwrap_err(),
             BankError::Answer(_)
         ));
     }
@@ -757,7 +811,9 @@ mod tests {
         let (wire, fetcher) = fetcher();
         wire.answer("https://api.pexels.com/big", Canned::ok(vec![b' '; 101]));
         assert_eq!(
-            fetcher.bytes(BankCode::Pexels, "https://api.pexels.com/big", None, 100).unwrap_err(),
+            fetcher
+                .bytes(BankCode::Pexels, "https://api.pexels.com/big", None, 100)
+                .unwrap_err(),
             BankError::Refused(FetchRefusal::TooLarge)
         );
         wire.answer(
@@ -765,7 +821,9 @@ mod tests {
             Canned::ok("{}").with("content-length", "999999999"),
         );
         assert_eq!(
-            fetcher.bytes(BankCode::Pexels, "https://api.pexels.com/said", None, 100).unwrap_err(),
+            fetcher
+                .bytes(BankCode::Pexels, "https://api.pexels.com/said", None, 100)
+                .unwrap_err(),
             BankError::Refused(FetchRefusal::TooLarge)
         );
     }
@@ -792,7 +850,10 @@ mod tests {
         assert_eq!(seen, file.len() as u64);
         assert_eq!(downloaded.format, FileFormat::Png);
         assert_eq!(downloaded.size, file.len() as u64);
-        let expected: String = Sha256::digest(&file).iter().map(|b| format!("{b:02x}")).collect();
+        let expected: String = Sha256::digest(&file)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
         assert_eq!(downloaded.checksum, expected);
 
         // Footage asked for, a picture came: refused before writing.
@@ -812,7 +873,10 @@ mod tests {
             BankError::Refused(FetchRefusal::Format)
         );
         assert!(nothing.is_empty());
-        for refused in [&b"<svg xmlns='http://www.w3.org/2000/svg'/>"[..], b"%PDF-1.4 hello world"] {
+        for refused in [
+            &b"<svg xmlns='http://www.w3.org/2000/svg'/>"[..],
+            b"%PDF-1.4 hello world",
+        ] {
             wire.answer("https://images.pexels.com/x", Canned::ok(refused.to_vec()));
             assert_eq!(
                 fetcher
@@ -862,16 +926,29 @@ mod tests {
         file.splice(33..33, chunk);
         wire.answer("https://images.pexels.com/p.png", Canned::ok(file));
         let thumb = fetcher
-            .picture(BankCode::Pexels, "https://images.pexels.com/p.png", 2 << 20, 512)
+            .picture(
+                BankCode::Pexels,
+                "https://images.pexels.com/p.png",
+                2 << 20,
+                512,
+            )
             .unwrap();
         assert_eq!(FileFormat::sniff(&thumb), Some(FileFormat::Jpeg));
         let decoded = image::load_from_memory(&thumb).unwrap();
         assert_eq!((decoded.width(), decoded.height()), (512, 256));
         assert!(!thumb.windows(6).any(|window| window == b"secret"));
-        wire.answer("https://images.pexels.com/s.svg", Canned::ok(&b"<svg/>"[..]));
+        wire.answer(
+            "https://images.pexels.com/s.svg",
+            Canned::ok(&b"<svg/>"[..]),
+        );
         assert_eq!(
             fetcher
-                .picture(BankCode::Pexels, "https://images.pexels.com/s.svg", 2 << 20, 512)
+                .picture(
+                    BankCode::Pexels,
+                    "https://images.pexels.com/s.svg",
+                    2 << 20,
+                    512
+                )
                 .unwrap_err(),
             BankError::Refused(FetchRefusal::Format)
         );
@@ -879,6 +956,9 @@ mod tests {
 
     #[test]
     fn errors_never_show_a_query() {
-        assert_eq!(redacted("https://pixabay.com/api/?key=SECRET&q=x"), "https://pixabay.com/api/");
+        assert_eq!(
+            redacted("https://pixabay.com/api/?key=SECRET&q=x"),
+            "https://pixabay.com/api/"
+        );
     }
 }

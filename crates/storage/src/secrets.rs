@@ -6,8 +6,9 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use bardo_domain::{
-    ApiKey, AppCredentials, BankCode, BankKey, BankKeys, ConnectionSecrets, Network, NetworkAccountId, PlanSession, ProfileId,
-    ProjectId, Provider, SecretStore, SecretStoreError, TokenSet,
+    ApiKey, AppCredentials, BankCode, BankKey, BankKeys, ConnectionSecrets, Network,
+    NetworkAccountId, PlanSession, ProfileId, ProjectId, Provider, SecretStore, SecretStoreError,
+    TokenSet,
 };
 use zeroize::Zeroizing;
 

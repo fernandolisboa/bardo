@@ -2,7 +2,8 @@
 //! with the basis the user declared, its credit line and its notice, and
 //! the footage imported in the editor, with *Declare another basis*. Rules
 //! and storage live in `bardo_app`; this file maps them to the screen.
-//! Searching media banks joins this tab in a later slice.
+//! The media terms and the pool the banks' results wait in (#440) sit at
+//! the top, in [`MediaPoolPanel`].
 
 use std::path::PathBuf;
 
@@ -24,6 +25,7 @@ use gpui_kit::{
 
 use crate::guide;
 use crate::kit::{self, Tone};
+use crate::media_pool::MediaPoolPanel;
 use crate::shell::tr;
 
 /// What the declaration form is for, while open.
@@ -59,6 +61,8 @@ pub struct DossierMediaPanel {
     asking_remove: Option<MediaAssetId>,
     /// A file being copied and read.
     importing: Option<Task<()>>,
+    /// The media terms, the bank search and the pool.
+    pool: Entity<MediaPoolPanel>,
 }
 
 impl DossierMediaPanel {
@@ -70,6 +74,7 @@ impl DossierMediaPanel {
                 tr(bardo, Text::DeclaredNoticePlaceholder),
             )
         };
+        let pool = cx.new(|cx| MediaPoolPanel::new(bardo.clone(), window, cx));
         Self {
             bardo,
             video: None,
@@ -83,6 +88,7 @@ impl DossierMediaPanel {
             said: None,
             asking_remove: None,
             importing: None,
+            pool,
         }
     }
 
@@ -101,6 +107,8 @@ impl DossierMediaPanel {
             self.importing = None;
             self.close_form(window, cx);
         }
+        self.pool
+            .update(cx, |pool, cx| pool.show(video, window, cx));
         self.reload(cx);
     }
 
@@ -685,6 +693,7 @@ impl Render for DossierMediaPanel {
         v_flex()
             .gap_4()
             .children(said)
+            .child(self.pool.clone())
             .child(declare)
             .child(kit::anchor(
                 TourAnchor::Control(Control::DossierOwnFootage),

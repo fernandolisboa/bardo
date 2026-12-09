@@ -1882,7 +1882,8 @@ mod tests {
         // The pool comes along too (#440): the downloaded candidate with its
         // asset's copy, the waiting one as it is.
         let pool_result = |n| {
-            let result = crate::media_pool::testing::result(bardo_domain::BankCode::Nasa, n, "us-gov");
+            let result =
+                crate::media_pool::testing::result(bardo_domain::BankCode::Nasa, n, "us-gov");
             (result, licence, vec![licence])
         };
         let mut downloaded =
@@ -1927,7 +1928,10 @@ mod tests {
         assert_eq!(copy.asset, Some(new_found.id));
         assert_eq!(copy.state, bardo_domain::CandidateState::Approved);
         let copy = pool.iter().find(|c| c.page == waiting.page).unwrap();
-        assert_eq!((copy.asset, copy.state), (None, bardo_domain::CandidateState::Waiting));
+        assert_eq!(
+            (copy.asset, copy.state),
+            (None, bardo_domain::CandidateState::Waiting)
+        );
         // The source keeps its own.
         let kept = h.db.media_rights(source.id).unwrap().licences;
         assert_eq!(

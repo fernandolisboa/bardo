@@ -232,6 +232,7 @@ impl CatalogPlace {
                 | SettingsTab::Appearance
                 | SettingsTab::Metrics
                 | SettingsTab::Dossier
+                | SettingsTab::MediaBanks
                 | SettingsTab::Storage
                 | SettingsTab::Backup
                 | SettingsTab::About => PlaceNeed::Nothing,
@@ -338,6 +339,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
         SettingsTab::Appearance => Text::SettingsAppearanceTab,
         SettingsTab::Metrics => Text::MetricsSettingsTab,
         SettingsTab::Dossier => Text::SettingsDossierTab,
+        SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
         SettingsTab::Storage => Text::SettingsStorageTab,
         SettingsTab::Project => Text::SettingsProjectTab,
         SettingsTab::Backup => Text::SettingsBackupTab,
@@ -346,7 +348,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 203] = [
+    pub const ALL: [Control; 209] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -374,10 +376,16 @@ impl Control {
         Control::DossierDeclare,
         Control::DossierDeclared,
         Control::DossierOwnFootage,
+        Control::DossierMediaTerms,
+        Control::DossierBankSearch,
+        Control::DossierPool,
         Control::SettingsResearchDepth,
         Control::SettingsDossierChannels,
         Control::SettingsDossierSent,
         Control::SettingsLicences,
+        Control::SettingsMediaBanks,
+        Control::SettingsBankKey,
+        Control::SettingsBankSent,
         Control::BriefAngle,
         Control::BriefClaims,
         Control::BriefWords,
@@ -584,10 +592,16 @@ impl Control {
             Control::DossierDeclare => "dossier-declare",
             Control::DossierDeclared => "dossier-declared",
             Control::DossierOwnFootage => "dossier-own-footage",
+            Control::DossierMediaTerms => "dossier-media-terms",
+            Control::DossierBankSearch => "dossier-bank-search",
+            Control::DossierPool => "dossier-pool",
             Control::SettingsResearchDepth => "settings-research-depth",
             Control::SettingsDossierChannels => "settings-dossier-channels",
             Control::SettingsDossierSent => "settings-dossier-sent",
             Control::SettingsLicences => "settings-licences",
+            Control::SettingsMediaBanks => "settings-media-banks",
+            Control::SettingsBankKey => "settings-bank-key",
+            Control::SettingsBankSent => "settings-bank-sent",
             Control::BriefAngle => "brief-angle",
             Control::BriefClaims => "brief-claims",
             Control::BriefWords => "brief-words",
@@ -950,6 +964,7 @@ mod tests {
             ("settings/appearance", Nothing),
             ("settings/metrics", Nothing),
             ("settings/dossier", Nothing),
+            ("settings/media-banks", Nothing),
             ("settings/storage", Nothing),
             ("settings/project", Project),
             ("settings/backup", Nothing),

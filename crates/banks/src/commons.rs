@@ -94,7 +94,11 @@ pub(crate) fn results(answer: &Value) -> Result<Vec<BankResult>, BankError> {
         .ok_or_else(|| BankError::Answer("pages".into()))?
         .iter()
         .collect();
-    pages.sort_by_key(|page| page.get("index").and_then(Value::as_u64).unwrap_or(u64::MAX));
+    pages.sort_by_key(|page| {
+        page.get("index")
+            .and_then(Value::as_u64)
+            .unwrap_or(u64::MAX)
+    });
     let mut results = Vec::new();
     for page in pages {
         let Some(info) = page
@@ -137,9 +141,13 @@ pub(crate) fn results(answer: &Value) -> Result<Vec<BankResult>, BankError> {
                     .map_or(name, |(stem, _)| stem)
                     .to_owned()
             });
-        let preview = thumbnail
-            .contains(&format!("/{GRID_WIDTH}px-"))
-            .then(|| thumbnail.replacen(&format!("/{GRID_WIDTH}px-"), &format!("/{PREVIEW_WIDTH}px-"), 1));
+        let preview = thumbnail.contains(&format!("/{GRID_WIDTH}px-")).then(|| {
+            thumbnail.replacen(
+                &format!("/{GRID_WIDTH}px-"),
+                &format!("/{PREVIEW_WIDTH}px-"),
+                1,
+            )
+        });
         results.push(BankResult {
             bank: BankCode::Commons,
             id: page
@@ -252,15 +260,34 @@ mod tests {
         assert!(found[0].thumbnail.contains("/500px-"));
         assert!(found[0].preview.as_deref().unwrap().contains("/1280px-"));
         assert!(found[0].file.starts_with("https://upload.wikimedia.org/"));
-        assert!(found[0].page.starts_with("https://commons.wikimedia.org/wiki/File:"));
+        assert!(
+            found[0]
+                .page
+                .starts_with("https://commons.wikimedia.org/wiki/File:")
+        );
         // Ported licences are unknown.
-        let ported = found.iter().find(|r| r.title.starts_with("Osmussaar")).unwrap();
+        let ported = found
+            .iter()
+            .find(|r| r.title.starts_with("Osmussaar"))
+            .unwrap();
         assert_eq!(ported.stated, vec![LicenceReading::Unknown]);
         assert!(ported.raw_licence.contains("cc-by-sa-3.0-ee"));
-        let storm = found.iter().find(|r| r.title.starts_with("Port and")).unwrap();
-        assert_eq!(storm.origins, vec!["https://www.youtube.com/watch?v=abc123".to_owned()]);
-        let reyes = found.iter().find(|r| r.title.starts_with("Point Reyes")).unwrap();
-        assert_eq!(reyes.restrictions, vec!["personality".to_owned(), "trademarked".to_owned()]);
+        let storm = found
+            .iter()
+            .find(|r| r.title.starts_with("Port and"))
+            .unwrap();
+        assert_eq!(
+            storm.origins,
+            vec!["https://www.youtube.com/watch?v=abc123".to_owned()]
+        );
+        let reyes = found
+            .iter()
+            .find(|r| r.title.starts_with("Point Reyes"))
+            .unwrap();
+        assert_eq!(
+            reyes.restrictions,
+            vec!["personality".to_owned(), "trademarked".to_owned()]
+        );
 
         let sifted = sift(found.clone(), false, &[]);
         // ShareAlike (4), ported (1) left out for their licence; the storm
@@ -303,7 +330,11 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].title, "C");
         assert_eq!(found[0].stated, vec![LicenceReading::Unknown]);
-        assert!(results(&serde_json::json!({"batchcomplete": true})).unwrap().is_empty());
+        assert!(
+            results(&serde_json::json!({"batchcomplete": true}))
+                .unwrap()
+                .is_empty()
+        );
         assert!(results(&serde_json::json!({"error": {"code": "badvalue"}})).is_err());
     }
 
@@ -331,10 +362,16 @@ mod tests {
             &Commons::address(&other, FoundKind::Picture),
             Canned::status(429).with("retry-after", "120"),
         );
-        assert!(matches!(commons.search(&other, None), Err(BankError::Limit { .. })));
+        assert!(matches!(
+            commons.search(&other, None),
+            Err(BankError::Limit { .. })
+        ));
         // Limited: the next search fails without a request.
         let before = wire.sent().len();
-        assert!(matches!(commons.search(&query, None), Err(BankError::Limit { .. })));
+        assert!(matches!(
+            commons.search(&query, None),
+            Err(BankError::Limit { .. })
+        ));
         assert_eq!(wire.sent().len(), before);
     }
 }

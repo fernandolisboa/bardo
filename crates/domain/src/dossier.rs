@@ -637,7 +637,9 @@ pub enum DossierError {
     /// A media term with nothing left once web addresses are taken out.
     #[error("a media term needs text")]
     TermEmpty,
-    #[error("a media term holds at most {MEDIA_TERM_MAX} characters, and what it shows {MEDIA_TERM_SHOWS_MAX}")]
+    #[error(
+        "a media term holds at most {MEDIA_TERM_MAX} characters, and what it shows {MEDIA_TERM_SHOWS_MAX}"
+    )]
     TermTooLong,
     #[error("the dossier holds {MAX_MEDIA_TERMS} media terms")]
     TermsFull,

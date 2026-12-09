@@ -680,7 +680,10 @@ mod tests {
         );
         dossier.remove_media_term(0).unwrap();
         assert_eq!(dossier.media_terms()[0].shows, "a stick");
-        assert_eq!(dossier.remove_media_term(1), Err(DossierError::TermNotFound));
+        assert_eq!(
+            dossier.remove_media_term(1),
+            Err(DossierError::TermNotFound)
+        );
         for n in 0..MAX_MEDIA_TERMS - 1 {
             dossier.add_media_term(&format!("term {n}"), "").unwrap();
         }

@@ -112,9 +112,31 @@ Entries a model writes arrive **Waiting** and reach no prompt until you confirm 
 <a id="media"></a>
 ## Media
 
-The **Media** tab holds the pictures and footage the video may use beyond what is drawn for it, each with where it came from. Today that is the [declared imports](#declared-imports) and the [footage imported in the editor](#own-footage); searching media banks for pictures under an open license comes in a later version of Bardo, under the [licenses](dossier-settings.md#licences) listed in Settings › Dossier.
+The **Media** tab holds the pictures and footage the video may use beyond what is drawn for it, each with where it came from: the [media terms](#media-terms) the media banks are searched with, the [candidates](#media-pool) a search found, the [declared imports](#declared-imports) and the [footage imported in the editor](#own-footage). Found media comes only under the [licenses](dossier-settings.md#licences) listed in Settings › Dossier, from the banks switched on in [Settings › Media banks](media-banks.md).
 
-Until credits reach every post, a declared import other than **My own** stays out of the [editor's Media tab](editor.md) and the timeline, and so does every picture, your own included: pictures reach the timeline in a later version. The editor refuses an edit that would bring one onto the cut, an undo included.
+Until credits reach every post, found media and every declared import other than **My own** stay out of the [editor's Media tab](editor.md) and the timeline, and so does every picture, your own included: pictures reach the timeline in a later version. The editor refuses an edit that would bring one onto the cut, an undo included.
+
+<a id="media-terms"></a>
+## Media terms
+
+The words the banks are searched with, each with what it should show, such as *Apollo 11 launch* showing *the rocket leaving the pad*. A [research run](#research) writes some; add your own with **Add term**, change one with **Edit**, or **Remove** it. A dossier holds up to 60 terms of at most 80 characters, with at most 200 for what it shows; web addresses are taken out, and a term the dossier already holds is refused. Terms wait while a research run writes to the dossier.
+
+<a id="media-pool"></a>
+## Searching the media banks
+
+**Search the banks** searches every bank switched on with every media term, or only the ticked ones, and keeps what it finds as **candidates**. It is free: it runs in [Jobs](jobs.md) as *Media bank search*, can be stopped, and picks up where it stopped when resumed. Each bank gives up to 20 results a term. When it ends, the tab says how many candidates it added and how many results it left out: those under a license Bardo does not offer, those that point at a social network, those whose file is not on the bank's own hosts, and those already among the candidates. A bank that fails (no key, a refused key, too many requests, no connection, an answer Bardo cannot use) sits out the rest of the search, and the tab says which and why.
+
+Each candidate shows a thumbnail, its title and author, its bank, its license and whether it is a picture or footage (with its length), and the restrictions its bank names. Thumbnails are kept on this computer for seven days and fetched again when the tab opens after that. Where Pexels or Pixabay results appear, the tab names them with a link, as they ask.
+
+<a id="choosing"></a>
+## Approving and rejecting candidates
+
+- **Preview** fetches a larger picture from the bank and shows it under the grid, without keeping it. For footage it is the bank's still; approve it to play the file in the editor.
+- **Open its page** opens the result on the bank's site.
+- **Approve** downloads the file into the video's folder in the background (*Found media download* in [Jobs](jobs.md)), reads it, and keeps it as found media with its license record and credit line. A picture is a JPEG, PNG or WebP of at most 12,000 pixels on a side; footage is a file Bardo can play. A file that is not what its bank said is removed, the download shows **Download failed**, and **Download again** retries it. A file the project already holds is kept once.
+- **Reject** sets the candidate aside: a later search does not bring it back, and **Show _n_ rejected** lists it again. Rejecting a candidate while it downloads stops the download. A candidate whose file is in the project is not rejected.
+
+ShareAlike candidates are hidden unless **Allow ShareAlike licenses** is on in [Settings › Dossier](dossier-settings.md#share-alike). Pixabay pictures wait for the media review, which comes in a later version of Bardo, before they can be approved.
 
 <a id="declared-imports"></a>
 ## Declared imports
@@ -154,4 +176,4 @@ A person marked fact or myth is a **real person**. A real person is never named 
 <a id="travel"></a>
 ## Versions, packages and backups
 
-A version in another language gets a copy of the dossier, with its entries still linked to the World items they were saved as. A project package and a backup carry it, and deleting a video deletes its dossier. Declared imports and their declarations, found media with their license records, and the links of clips made from found pictures travel the same way: a version copies them under its own ids, and a package and a backup carry them.
+A version in another language gets a copy of the dossier, with its entries still linked to the World items they were saved as. A project package and a backup carry it, and deleting a video deletes its dossier. Declared imports and their declarations, found media with their license records, the candidates, and the links of clips made from found pictures travel the same way: a version copies them under its own ids, and a package and a backup carry them. Thumbnails stay on this computer.

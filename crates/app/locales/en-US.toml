@@ -6,6 +6,7 @@ tagline = "Create and run faceless channels, with AI assisting every step."
 details = "Details"
 
 [settings]
+media_banks_tab = "Media banks"
 dossier_channels_title = "Channels with their own depth"
 dossier_channels_hint = "These channels research their videos at another depth. Change one under Channels."
 dossier_channels_none = "No channel has a depth of its own: every channel follows this one."
@@ -352,8 +353,8 @@ retry = "Retry"
 waits_until = "Waits until {when}"
 
 [job.kind]
-media_search = "Media bank search"  # #440
-media_download = "Found media download"  # #440
+media_search = "Media bank search"
+media_download = "Found media download"
 world_picture = "Reference picture"
 move_media = "Media move"
 pack_media = "Media compression"
@@ -6331,11 +6332,11 @@ filter_all_kinds = "All kinds"
 prompt_real_person = "Names {name}, a real person of the video's dossier: it is not sent until the name is gone. Show the person by role, era and setting instead."
 
 [dossier.error]
-term_empty = "A media term needs words, and web addresses are taken out."  # #440
-term_too_long = "A media term holds at most 80 characters, and what it shows 200."  # #440
-terms_full = "The dossier holds 60 media terms. Remove one first."  # #440
-term_known = "The dossier has that media term already."  # #440
-term_not_found = "That media term is no longer in the dossier."  # #440
+term_empty = "A media term needs words, and web addresses are taken out."
+term_too_long = "A media term holds at most 80 characters, and what it shows 200."
+terms_full = "The dossier holds 60 media terms. Remove one first."
+term_known = "The dossier has that media term already."
+term_not_found = "That media term is no longer in the dossier."
 question_empty = "Type the question first."
 question_too_long = "Use at most 200 characters for a question."
 questions_full = "The dossier holds 30 questions. Remove one first."
@@ -6612,7 +6613,6 @@ pixabay = "Pixabay content license"
 "adaptation-uncertain" = "Whether placing it in a video makes the video an adaptation is not settled."
 "technological-measures" = "The license forbids technological measures that restrict what it allows; how that meets the networks' own copy protection is not settled."
 
-# --- #440 begin ---
 [pool.error]
 not_found = "That candidate is no longer in the pool."
 already_approved = "That candidate is approved already."
@@ -6629,4 +6629,118 @@ not_saved = "The change could not be saved. Try again."
 needs_key = "This bank needs its free key before it can be switched on."
 key_invalid = "That does not look like a key: 8 to 200 characters, no spaces."
 not_saved = "The setting could not be saved. Try again."
-# --- #440 end ---
+
+[pool]
+terms_title = "Media terms"
+terms_hint = "The words the media banks are searched with, each with what it should show. Research writes some; add, edit or remove them here. Tick terms to search only those."
+terms_no_dossier = "Start the dossier first: media terms are kept in it."
+terms_none = "No media term yet."
+term_placeholder = "Term, e.g. Apollo 11 launch"
+shows_placeholder = "What it should show (optional)"
+term_add = "Add term"
+term_remove = "Remove"
+title = "Search the media banks"
+hint = "Bardo searches the media banks switched on with your media terms and keeps what comes under a license it accepts as candidates. Nothing reaches the video until you approve it."
+no_banks_on = "No media bank is switched on."
+open_banks = "Open Settings › Media banks"
+banks_on = "Searches: {banks}"
+search = "Search the banks"
+search_ticked = "Search the banks for {count} ticked terms"
+free = "Free"
+searching_now = "Searching… {percent}%"
+tally_added = "The last search added {count} candidates."
+left_licence = "{count} left out for their license."
+left_networks = "{count} left out because they point at a social network."
+left_hosts = "{count} left out because their file is not on the bank's own hosts."
+left_known = "{count} already among the candidates."
+candidates_title = "Candidates"
+none = "No candidate yet. Search the banks to find some."
+hidden = "{count} ShareAlike candidates are hidden: allow ShareAlike licenses in Settings › Dossier to see them."
+credit_pexels = "Photos and videos provided by Pexels"
+credit_pixabay = "Pictures and videos from Pixabay"
+no_thumbnail = "No thumbnail"
+untitled = "Untitled"
+by = "by {author}"
+footage_length = "Footage, {length}"
+restrictions = "Restrictions: {restrictions}"
+in_project = "In the project"
+downloading_now = "Downloading"
+download_failed = "Download failed"
+approved_state = "Approved"
+rejected_state = "Rejected"
+waits_review = "Waits for the media review"
+approve = "Approve"
+download_again = "Download again"
+reject = "Reject"
+preview = "Preview"
+open_page = "Open its page"
+approved = "Approved: its file is being downloaded into the project."
+rejected = "Rejected. A later search will not bring it back."
+preview_loading = "Fetching the preview…"
+preview_close = "Close"
+preview_still = "The bank's still of this footage. Approve it to play the file in the editor."
+show_rejected = "Show {count} rejected"
+hide_rejected = "Hide the rejected"
+
+[banks]
+title = "Media banks"
+hint = "Where a dossier's media is searched. Each bank switched on is searched when you select Search the banks on a video's dossier Media tab. Searching is free."
+not_read = "The media bank settings could not be read."
+on = "On"
+off = "Off"
+search_this = "Search this bank"
+key_label = "Free key"
+key_hint = "This bank asks for a free key of your own. Bardo keeps it in Windows Credential Manager and sends it only to this bank."
+key_placeholder = "Paste the key"
+key_saved = "Key saved"
+key_none = "No key"
+key_save = "Save key"
+key_remove = "Remove key"
+key_get = "Get a free key"
+test = "Test search"
+testing = "Searching…"
+test_found = "It answered: {count} results for “{term}”."
+open_site = "Open the bank's site"
+sent_title = "What a search sends"
+sent_body = "Each bank switched on gets the media terms you search with, Bardo's name and version and, for Pexels and Pixabay, your key. Like any site, the banks and the hosts of their files see your computer's IP address. Nothing of a video, a script or your files is sent."
+
+[banks.about]
+"wikimedia-commons" = "Pictures and footage under public domain, CC0, CC BY and CC BY-SA. No key. Bardo names itself to it and keeps to at most two requests a second."
+openverse = "Pictures from open collections such as Flickr and Commons, under public domain, CC0, CC BY and CC BY-SA. No key; without one it answers a limited number of searches a day."
+nasa = "Pictures and footage from NASA, US federal government works. No key. NASA's logos and insignia are not offered for use, and people shown may not be used to endorse."
+pexels = "Photos and footage under the Pexels license. Needs a free key; 200 requests an hour. Results show Pexels's credit with a link."
+pixabay = "Pictures and footage under the Pixabay content license. Needs a free key; at most 100 requests a minute, answers kept for a day. Its pictures wait for the media review before they can be approved."
+
+[pool.failure]
+"no-key" = "{bank} was not searched: its key is not saved."
+"key-refused" = "{bank} refused its key. Check it in Settings › Media banks."
+limit = "{bank} asked Bardo to slow down. Try again later."
+unreachable = "{bank} could not be reached. Check the connection."
+answer = "{bank} gave an answer Bardo could not use."
+
+[tour.dossier-media.terms]
+title = "Media terms"
+body = "The words the media banks are searched with. Research writes some; add your own, and tick the ones to search."
+
+[tour.dossier-media.search]
+title = "Search the banks"
+body = "Searches every bank switched on, for free, and says what it found and what it left out."
+
+[tour.dossier-media.pool]
+title = "Candidates"
+body = "Each candidate shows its bank and license. Approve one to download its file into the project with its credit; reject the rest."
+
+[tour.media-banks]
+name = "Media banks tour"
+
+[tour.media-banks.banks]
+title = "The media banks"
+body = "Switch on the banks a dossier's media is searched in. Test search checks that a bank answers."
+
+[tour.media-banks.key]
+title = "Free keys"
+body = "Pexels and Pixabay ask for a free key of your own. Saving it switches the bank on."
+
+[tour.media-banks.sent]
+title = "What a search sends"
+body = "The media terms you search with, Bardo's name and your key. Nothing of a video."

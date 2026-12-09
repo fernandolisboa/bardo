@@ -54,7 +54,9 @@ fn licence(name: &str, version: &str) -> LicenceReading {
     match name {
         "cc0" => LicenceReading::Known(LicenceCode::Cc0),
         "pdm" => LicenceReading::Known(LicenceCode::PublicDomain),
-        _ if !name.is_empty() && !version.is_empty() => read_licence(&format!("cc-{name}-{version}")),
+        _ if !name.is_empty() && !version.is_empty() => {
+            read_licence(&format!("cc-{name}-{version}"))
+        }
         _ => LicenceReading::Unknown,
     }
 }
@@ -175,14 +177,24 @@ mod tests {
             found[0].stated,
             vec![LicenceReading::Known(LicenceCode::CcBySa(CcVersion::V2_0))]
         );
-        assert_eq!(found[1].stated, vec![LicenceReading::Known(LicenceCode::PublicDomain)]);
+        assert_eq!(
+            found[1].stated,
+            vec![LicenceReading::Known(LicenceCode::PublicDomain)]
+        );
         assert_eq!(
             found[2].stated,
             vec![LicenceReading::Known(LicenceCode::CcBy(CcVersion::V2_0))]
         );
-        assert_eq!(found[4].stated, vec![LicenceReading::Refused(Refusal::NonCommercial)]);
+        assert_eq!(
+            found[4].stated,
+            vec![LicenceReading::Refused(Refusal::NonCommercial)]
+        );
         assert_eq!(found[5].stated, vec![LicenceReading::Unknown]);
-        assert!(found.iter().all(|r| r.thumbnail.starts_with("https://api.openverse.org/")));
+        assert!(
+            found
+                .iter()
+                .all(|r| r.thumbnail.starts_with("https://api.openverse.org/"))
+        );
 
         let sifted = sift(found, false, &[]);
         // BY-SA (off), NC and sampling+ out; PDM, BY and PDM kept.
@@ -216,7 +228,9 @@ mod tests {
         );
         assert_eq!(
             bank.search(&query, None).unwrap_err(),
-            BankError::Limit { wait: Some(std::time::Duration::from_secs(292)) }
+            BankError::Limit {
+                wait: Some(std::time::Duration::from_secs(292))
+            }
         );
         let footage = SearchQuery {
             kinds: vec![FoundKind::Footage],

@@ -31,11 +31,11 @@ mod media;
 mod media_pool;
 mod media_rights;
 mod migrations;
-mod pool_thumbnails;
 mod narration;
 mod network_account;
 mod package;
 mod persona;
+mod pool_thumbnails;
 mod product;
 mod product_sheet;
 mod profile;
@@ -97,7 +97,8 @@ pub use project_folders::{LocalProjectFolders, MemoryProjectFolders, folder_plac
 pub use secrets::CredentialManager;
 pub use secrets::{
     MemorySecretStore, app_credentials_target, bank_target, credential_target, plan_target,
-    platform_bank_keys, platform_connection_secrets, platform_secret_store, project_credential_target, tokens_target,
+    platform_bank_keys, platform_connection_secrets, platform_secret_store,
+    project_credential_target, tokens_target,
 };
 pub use setup_choices::{
     SETUP_CHOICES_FILE, SetupChoices, SetupChoicesError, default_setup_choices_path,

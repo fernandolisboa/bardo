@@ -16,12 +16,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AssetSource, BankCode, BankError, BankFailure, BankKey, BankKeys, CandidateFiles,
-    CandidateId, CandidateState, FileFormat, FoundKind, Job, JobFailure, JobFailureKind, JobId,
-    JobKind, KeyNeed, LeftOutCount, LicenceRecord, LicenceRecordId, MediaAsset, MediaAssetId,
+    AssetSource, BankCode, BankError, BankFailure, BankKey, BankKeys, CandidateFiles, CandidateId,
+    CandidateState, FileFormat, FoundKind, Job, JobFailure, JobFailureKind, JobId, JobKind,
+    KeyNeed, LeftOutCount, LicenceRecord, LicenceRecordId, MediaAsset, MediaAssetId,
     MediaAssetRepository, MediaBank, MediaCandidate, MediaKind, MediaPoolRepository,
-    MediaRightsRepository, PictureSize, PoolError, PoolThumbnails, ProfileId, ProjectFiles,
-    Progress, RepositoryError, SearchQuery, SearchTally, Stop, ThemeRepository, VideoProjectId,
+    MediaRightsRepository, PictureSize, PoolError, PoolThumbnails, ProfileId, Progress,
+    ProjectFiles, RepositoryError, SearchQuery, SearchTally, Stop, ThemeRepository, VideoProjectId,
     candidate_of, found_credit_line, frame_time, sift,
 };
 use bardo_media::MediaEngine;
@@ -251,9 +251,7 @@ impl SearchCheckpoint {
             failed: self
                 .failed
                 .iter()
-                .filter_map(|(bank, why)| {
-                    Some((bank.parse().ok()?, BankFailure::from_code(why)?))
-                })
+                .filter_map(|(bank, why)| Some((bank.parse().ok()?, BankFailure::from_code(why)?)))
                 .collect(),
             finished_at: Some(finished_at),
         }
@@ -302,9 +300,8 @@ impl JobHandler for MediaSearchHandler {
                 // A bank that failed sits the rest of this search out.
                 let mut added = Vec::new();
                 if !state.failed(code) {
-                    let searched = key_for(&*self.keys, self.owner, code).and_then(|key| {
-                        bank.search(&SearchQuery::first(term, code), key.as_ref())
-                    });
+                    let searched = key_for(&*self.keys, self.owner, code)
+                        .and_then(|key| bank.search(&SearchQuery::first(term, code), key.as_ref()));
                     match searched {
                         Ok(results) => {
                             let pool = self.pool.candidates(project).map_err(unexpected)?;
@@ -533,7 +530,13 @@ impl JobHandler for MediaDownloadHandler {
                 let mut file = std::io::BufWriter::new(file);
                 let stop = Stop::when(cx.stopping());
                 let downloaded = bank
-                    .download(&candidate.files(), key.as_ref(), &mut file, &stop, &mut |_| {})
+                    .download(
+                        &candidate.files(),
+                        key.as_ref(),
+                        &mut file,
+                        &stop,
+                        &mut |_| {},
+                    )
                     .map_err(|error| download_failure(candidate.bank, error))?;
                 std::io::Write::flush(&mut file)
                     .map_err(|error| JobFailure::new(JobFailureKind::Files, error.to_string()))?;
@@ -550,11 +553,7 @@ impl JobHandler for MediaDownloadHandler {
             }
         };
         // Named by its checksum: the same file is never kept twice.
-        let file = format!(
-            "{}.{}",
-            downloaded.checksum,
-            downloaded.format.extension()
-        );
+        let file = format!("{}.{}", downloaded.checksum, downloaded.format.extension());
         let held = self
             .assets
             .media_assets(project)
@@ -932,7 +931,13 @@ impl Bardo {
             .shown
             .iter()
             .filter(|item| item.thumbnail.is_none())
-            .map(|item| (item.candidate.id, item.candidate.bank, item.candidate.files()))
+            .map(|item| {
+                (
+                    item.candidate.id,
+                    item.candidate.bank,
+                    item.candidate.files(),
+                )
+            })
             .collect();
         Ok((!wanted.is_empty()).then(|| ThumbnailFetch {
             wanted,
@@ -970,8 +975,7 @@ impl Bardo {
                         .bank_keys
                         .bank_key(self.profile.id, bank)
                         .is_ok_and(|key| key.is_some());
-                let on = switched_on(&switches, bank)
-                    && (bank.key() == KeyNeed::None || key_saved);
+                let on = switched_on(&switches, bank) && (bank.key() == KeyNeed::None || key_saved);
                 BankSetting {
                     bank,
                     on,
@@ -990,9 +994,7 @@ impl Bardo {
         {
             return Err(BankSettingError::NeedsKey);
         }
-        Ok(self
-            .media_pool
-            .set_bank_switch(self.profile.id, bank, on)?)
+        Ok(self.media_pool.set_bank_switch(self.profile.id, bank, on)?)
     }
 
     /// Keeps `text` as `bank`'s key and switches the bank on.

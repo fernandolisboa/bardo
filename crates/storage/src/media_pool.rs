@@ -354,12 +354,19 @@ mod tests {
         footage.kind = FoundKind::Footage;
         footage.seconds = Some(12.5);
         footage.preview = Some("https://thumb.wikimedia.org/2/1280px-2.jpg".into());
-        db.add_candidates(&[first.clone(), footage.clone()]).unwrap();
-        assert_eq!(db.candidates(project.id).unwrap(), vec![first.clone(), footage]);
+        db.add_candidates(&[first.clone(), footage.clone()])
+            .unwrap();
+        assert_eq!(
+            db.candidates(project.id).unwrap(),
+            vec![first.clone(), footage]
+        );
 
         first.state = CandidateState::Rejected;
         db.update_candidate(&first).unwrap();
-        assert_eq!(db.candidates(project.id).unwrap()[0].state, CandidateState::Rejected);
+        assert_eq!(
+            db.candidates(project.id).unwrap()[0].state,
+            CandidateState::Rejected
+        );
 
         // A found asset made from it; removing the asset forgets it.
         let asset = MediaAsset {
@@ -428,9 +435,12 @@ mod tests {
         assert_eq!(db.search_tally(project.id).unwrap(), tally);
 
         assert!(db.bank_switches(project.owner).unwrap().is_empty());
-        db.set_bank_switch(project.owner, BankCode::Nasa, false).unwrap();
-        db.set_bank_switch(project.owner, BankCode::Pexels, true).unwrap();
-        db.set_bank_switch(project.owner, BankCode::Nasa, true).unwrap();
+        db.set_bank_switch(project.owner, BankCode::Nasa, false)
+            .unwrap();
+        db.set_bank_switch(project.owner, BankCode::Pexels, true)
+            .unwrap();
+        db.set_bank_switch(project.owner, BankCode::Nasa, true)
+            .unwrap();
         assert_eq!(
             db.bank_switches(project.owner).unwrap(),
             vec![(BankCode::Nasa, true), (BankCode::Pexels, true)]

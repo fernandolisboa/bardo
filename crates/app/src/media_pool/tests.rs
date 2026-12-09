@@ -94,7 +94,10 @@ fn a_search_keeps_offered_results_counts_the_rest_and_keeps_thumbnails() {
     let pool = searched(&app, video.id);
     assert_eq!(pool.shown.len(), 1);
     let item = &pool.shown[0];
-    assert_eq!(item.candidate.licence, LicenceCode::CcBy(bardo_domain::CcVersion::V4_0));
+    assert_eq!(
+        item.candidate.licence,
+        LicenceCode::CcBy(bardo_domain::CcVersion::V4_0)
+    );
     // Credit text holds no markup, mention or tag.
     assert_eq!(item.candidate.title, "Moon 1");
     assert_eq!(item.candidate.author, "someone space");
@@ -163,7 +166,11 @@ fn a_bank_that_fails_sits_the_search_out_and_the_others_go_on() {
     banks[1].answer("lander", vec![result(BankCode::Nasa, 1, "us-gov")]);
 
     let pool = searched(&app, video.id);
-    assert_eq!(banks[0].searches(), ["moon"], "not asked again once limited");
+    assert_eq!(
+        banks[0].searches(),
+        ["moon"],
+        "not asked again once limited"
+    );
     assert_eq!(banks[1].searches(), ["moon", "lander"]);
     assert_eq!(pool.shown.len(), 1);
     assert_eq!(pool.tally.failed, [(BankCode::Commons, BankFailure::Limit)]);
@@ -181,7 +188,12 @@ fn keyed_banks_are_off_until_their_key_is_saved_and_search_with_it() {
         .unwrap();
     assert_eq!((pexels.on, pexels.key_saved), (false, false));
     // Keyless banks are on by default.
-    assert!(app.media_banks().unwrap().iter().any(|s| s.bank == BankCode::Commons && s.on));
+    assert!(
+        app.media_banks()
+            .unwrap()
+            .iter()
+            .any(|s| s.bank == BankCode::Commons && s.on)
+    );
     assert!(matches!(
         app.set_media_bank_on(BankCode::Pexels, true),
         Err(BankSettingError::NeedsKey)
@@ -194,7 +206,8 @@ fn keyed_banks_are_off_until_their_key_is_saved_and_search_with_it() {
         app.save_bank_key(BankCode::Commons, "abcdefgh12345"),
         Err(BankSettingError::TakesNoKey)
     ));
-    app.save_bank_key(BankCode::Pexels, "pexels-key-123456").unwrap();
+    app.save_bank_key(BankCode::Pexels, "pexels-key-123456")
+        .unwrap();
     let pexels = app
         .media_banks()
         .unwrap()
@@ -203,7 +216,11 @@ fn keyed_banks_are_off_until_their_key_is_saved_and_search_with_it() {
         .unwrap();
     assert_eq!((pexels.on, pexels.key_saved), (true, true));
     // The key is masked wherever Bardo writes text out.
-    assert!(!app.redactor().redact("pexels-key-123456").contains("pexels-key"));
+    assert!(
+        !app.redactor()
+            .redact("pexels-key-123456")
+            .contains("pexels-key")
+    );
 
     for bank in [BankCode::Commons, BankCode::Openverse, BankCode::Nasa] {
         app.set_media_bank_on(bank, false).unwrap();
@@ -215,15 +232,26 @@ fn keyed_banks_are_off_until_their_key_is_saved_and_search_with_it() {
     assert_eq!(pool.banks_on, [BankCode::Pexels]);
     assert!(pool.shows(BankCode::Pexels));
     let sent = banks[0].searched.lock().unwrap().clone();
-    assert_eq!(sent, [("moon".to_owned(), Some("pexels-key-123456".to_owned()))]);
+    assert_eq!(
+        sent,
+        [("moon".to_owned(), Some("pexels-key-123456".to_owned()))]
+    );
 
     // Test search, with the key.
-    assert_eq!(app.bank_test(BankCode::Pexels).unwrap().unwrap().run(), Ok(1));
+    assert_eq!(
+        app.bank_test(BankCode::Pexels).unwrap().unwrap().run(),
+        Ok(1)
+    );
     assert_eq!(banks[0].searches().last().unwrap(), TEST_TERM);
 
     // Without its key, it is off again and cannot be tested.
     app.remove_bank_key(BankCode::Pexels).unwrap();
-    assert!(!app.media_banks().unwrap().iter().any(|s| s.bank == BankCode::Pexels && s.on));
+    assert!(
+        !app.media_banks()
+            .unwrap()
+            .iter()
+            .any(|s| s.bank == BankCode::Pexels && s.on)
+    );
     assert!(matches!(
         app.bank_test(BankCode::Pexels),
         Err(BankSettingError::NeedsKey)
@@ -234,7 +262,8 @@ fn keyed_banks_are_off_until_their_key_is_saved_and_search_with_it() {
 fn a_keyed_bank_whose_key_went_says_so_in_the_tally() {
     let (h, banks) = with_banks(&[BankCode::Pixabay]);
     let app = h.start();
-    app.save_bank_key(BankCode::Pixabay, "pixabay-key-123456").unwrap();
+    app.save_bank_key(BankCode::Pixabay, "pixabay-key-123456")
+        .unwrap();
     for bank in [BankCode::Commons, BankCode::Openverse, BankCode::Nasa] {
         app.set_media_bank_on(bank, false).unwrap();
     }
@@ -274,13 +303,12 @@ fn approving_downloads_the_file_into_found_media_with_its_record() {
     assert_eq!(item.candidate.state, CandidateState::Approved);
     assert_eq!(item.download, Download::Done);
     let asset_id = item.candidate.asset.unwrap();
-    let asset = h
-        .db
-        .media_assets(video.id)
-        .unwrap()
-        .into_iter()
-        .find(|asset| asset.id == asset_id)
-        .unwrap();
+    let asset =
+        h.db.media_assets(video.id)
+            .unwrap()
+            .into_iter()
+            .find(|asset| asset.id == asset_id)
+            .unwrap();
     assert_eq!(asset.source, AssetSource::Found);
     assert_eq!(asset.kind, MediaKind::Picture);
     assert_eq!(asset.duration, Duration::ZERO);
@@ -302,7 +330,10 @@ fn approving_downloads_the_file_into_found_media_with_its_record() {
     assert_eq!(record.licence, LicenceCode::UsGov);
     assert_eq!(record.checksum, checksum);
     assert_eq!(record.size, bytes.len() as u64);
-    assert_eq!(record.credit_line, "Moon 1 by someone space (US government work, via NASA Image and Video Library)");
+    assert_eq!(
+        record.credit_line,
+        "Moon 1 by someone space (US government work, via NASA Image and Video Library)"
+    );
     assert_eq!(record.conditions, LicenceCode::UsGov.conditions());
     // Found media waits for attribution, out of the media bin.
     assert!(!reaches_the_bin(&asset, None));
@@ -336,17 +367,19 @@ fn the_same_file_is_kept_once() {
     banks[0].give(&second, &bytes);
     let pool = searched(&app, video.id);
     for item in &pool.shown {
-        done(&app, app.approve_candidate(video.id, item.candidate.id).unwrap());
+        done(
+            &app,
+            app.approve_candidate(video.id, item.candidate.id).unwrap(),
+        );
     }
     let pool = app.media_pool(video.id).unwrap();
     assert_eq!(pool.shown[0].candidate.asset, pool.shown[1].candidate.asset);
-    let found: Vec<_> = h
-        .db
-        .media_assets(video.id)
-        .unwrap()
-        .into_iter()
-        .filter(|asset| asset.source == AssetSource::Found)
-        .collect();
+    let found: Vec<_> =
+        h.db.media_assets(video.id)
+            .unwrap()
+            .into_iter()
+            .filter(|asset| asset.source == AssetSource::Found)
+            .collect();
     assert_eq!(found.len(), 1);
 }
 
@@ -380,9 +413,8 @@ fn a_bank_that_refuses_the_file_fails_the_download_and_it_can_be_asked_again() {
     banks[0].answer("moon", vec![found.clone()]);
     file_of(&h, &banks[0], &found, picture(800, 600));
     let candidate = searched(&app, video.id).shown[0].candidate.id;
-    *banks[0].download_failing.lock().unwrap() = Some(BankError::Refused(
-        bardo_domain::FetchRefusal::TooLarge,
-    ));
+    *banks[0].download_failing.lock().unwrap() =
+        Some(BankError::Refused(bardo_domain::FetchRefusal::TooLarge));
 
     let job = wait_done(&app, app.approve_candidate(video.id, candidate).unwrap());
     assert_eq!(job.state(), JobState::Failed);
@@ -392,7 +424,10 @@ fn a_bank_that_refuses_the_file_fails_the_download_and_it_can_be_asked_again() {
 
     *banks[0].download_failing.lock().unwrap() = None;
     done(&app, app.download_candidate(video.id, candidate).unwrap());
-    assert_eq!(app.media_pool(video.id).unwrap().shown[0].download, Download::Done);
+    assert_eq!(
+        app.media_pool(video.id).unwrap().shown[0].download,
+        Download::Done
+    );
     assert_eq!(banks[0].downloads.load(Ordering::SeqCst), 2);
 }
 

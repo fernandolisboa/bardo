@@ -150,9 +150,7 @@ impl BankCode {
     /// The licences its results may come under, as Settings lists them.
     pub fn licences(self) -> &'static str {
         match self {
-            BankCode::Commons | BankCode::Openverse => {
-                "public domain, CC0, CC BY, CC BY-SA"
-            }
+            BankCode::Commons | BankCode::Openverse => "public domain, CC0, CC BY, CC BY-SA",
             BankCode::Nasa => "US federal government work",
             BankCode::Pexels => "Pexels licence",
             BankCode::Pixabay => "Pixabay content licence",
@@ -1096,7 +1094,10 @@ pub fn found_credit_line(candidate: &MediaCandidate) -> String {
     } else {
         &candidate.author
     };
-    format!("{title} by {author} ({licence}, via {})", candidate.bank.name())
+    format!(
+        "{title} by {author} ({licence}, via {})",
+        candidate.bank.name()
+    )
 }
 
 fn licence_name(code: LicenceCode) -> &'static str {
@@ -1163,9 +1164,7 @@ impl BankFailure {
     }
 
     pub fn from_code(code: &str) -> Option<BankFailure> {
-        Self::ALL
-            .into_iter()
-            .find(|failure| failure.code() == code)
+        Self::ALL.into_iter().find(|failure| failure.code() == code)
     }
 }
 
@@ -1224,7 +1223,9 @@ mod tests {
         let (file, thumb) = match bank {
             BankCode::Commons => (
                 format!("https://upload.wikimedia.org/wikipedia/commons/a/ab/F{n}.jpg"),
-                format!("https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/F{n}.jpg/500px-F{n}.jpg"),
+                format!(
+                    "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/F{n}.jpg/500px-F{n}.jpg"
+                ),
             ),
             BankCode::Pexels => (
                 format!("https://images.pexels.com/photos/{n}/a.jpeg"),
@@ -1258,8 +1259,14 @@ mod tests {
 
     #[test]
     fn hosts_are_read_from_addresses() {
-        assert_eq!(host_of("https://Upload.Wikimedia.org/x").as_deref(), Some("upload.wikimedia.org"));
-        assert_eq!(host_of("https://user:pw@host.example:443/a").as_deref(), Some("host.example"));
+        assert_eq!(
+            host_of("https://Upload.Wikimedia.org/x").as_deref(),
+            Some("upload.wikimedia.org")
+        );
+        assert_eq!(
+            host_of("https://user:pw@host.example:443/a").as_deref(),
+            Some("host.example")
+        );
         assert_eq!(host_of("http://[::1]:80/").as_deref(), Some("::1"));
         assert_eq!(host_of("HTTPS://x.example./").as_deref(), Some("x.example"));
         assert_eq!(host_of("ftp://x.example/"), None);
@@ -1320,13 +1327,21 @@ mod tests {
     #[test]
     fn credit_text_holds_no_markup_mention_or_tag() {
         assert_eq!(
-            clean_credit(r#"<a href="//commons.wikimedia.org/wiki/User:X" title="User:X">Michel &amp; <b>Co</b></a>"#),
+            clean_credit(
+                r#"<a href="//commons.wikimedia.org/wiki/User:X" title="User:X">Michel &amp; <b>Co</b></a>"#
+            ),
             "Michel & Co"
         );
-        assert_eq!(clean_credit("@someone #tag <script>x</script>"), "someone tag x");
+        assert_eq!(
+            clean_credit("@someone #tag <script>x</script>"),
+            "someone tag x"
+        );
         assert_eq!(clean_credit("&lt;b&gt;bold&lt;/b&gt;"), "bbold/b");
         assert_eq!(clean_credit("a\n\n  b\t c"), "a b c");
-        assert_eq!(clean_credit("<b>sky</b>, clouds<br>sea."), "sky, clouds sea.");
+        assert_eq!(
+            clean_credit("<b>sky</b>, clouds<br>sea."),
+            "sky, clouds sea."
+        );
         assert_eq!(clean_credit("caf&#233; &#x41;"), "café A");
         assert_eq!(clean_credit("R&D &unknown; x"), "R&D &unknown; x");
         let long = "é".repeat(300);
@@ -1338,11 +1353,26 @@ mod tests {
 
     #[test]
     fn formats_are_read_from_bytes() {
-        assert_eq!(FileFormat::sniff(&[0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0]), Some(FileFormat::Jpeg));
-        assert_eq!(FileFormat::sniff(b"\x89PNG\r\n\x1a\n\0\0\0\0"), Some(FileFormat::Png));
-        assert_eq!(FileFormat::sniff(b"RIFF\0\0\0\0WEBPVP8 "), Some(FileFormat::Webp));
-        assert_eq!(FileFormat::sniff(b"\0\0\0\x18ftypmp42"), Some(FileFormat::Mp4));
-        assert_eq!(FileFormat::sniff(b"\x1A\x45\xDF\xA3\x01\0\0\0"), Some(FileFormat::Webm));
+        assert_eq!(
+            FileFormat::sniff(&[0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0]),
+            Some(FileFormat::Jpeg)
+        );
+        assert_eq!(
+            FileFormat::sniff(b"\x89PNG\r\n\x1a\n\0\0\0\0"),
+            Some(FileFormat::Png)
+        );
+        assert_eq!(
+            FileFormat::sniff(b"RIFF\0\0\0\0WEBPVP8 "),
+            Some(FileFormat::Webp)
+        );
+        assert_eq!(
+            FileFormat::sniff(b"\0\0\0\x18ftypmp42"),
+            Some(FileFormat::Mp4)
+        );
+        assert_eq!(
+            FileFormat::sniff(b"\x1A\x45\xDF\xA3\x01\0\0\0"),
+            Some(FileFormat::Webm)
+        );
         assert_eq!(FileFormat::sniff(b"OggS\0\x02\0\0"), Some(FileFormat::Ogg));
         for refused in [
             &b"<?xml version=\"1.0\"?><svg"[..],
@@ -1416,7 +1446,11 @@ mod tests {
     #[test]
     fn what_the_pool_holds_in_any_state_is_not_added_again() {
         let project = VideoProjectId::new();
-        let first = sift(vec![result(BankCode::Commons, 1), result(BankCode::Commons, 2)], false, &[]);
+        let first = sift(
+            vec![result(BankCode::Commons, 1), result(BankCode::Commons, 2)],
+            false,
+            &[],
+        );
         let mut pool: Vec<MediaCandidate> = first
             .kept
             .iter()
@@ -1429,7 +1463,12 @@ mod tests {
         let mut twice = result(BankCode::Commons, 3);
         twice.file = result(BankCode::Commons, 2).file;
         let again = sift(
-            vec![same_page, twice, result(BankCode::Commons, 4), result(BankCode::Commons, 4)],
+            vec![
+                same_page,
+                twice,
+                result(BankCode::Commons, 4),
+                result(BankCode::Commons, 4),
+            ],
             false,
             &pool,
         );
@@ -1444,10 +1483,18 @@ mod tests {
         dirty.author = r#"<a href="https://commons.wikimedia.org/wiki/User:A">@A #b</a>"#.into();
         dirty.title = "<i>Moon</i> &amp; Sun".into();
         let sifted = sift(vec![dirty], false, &[]);
-        let candidate = candidate_of(VideoProjectId::new(), "moon", &sifted.kept[0], SystemTime::UNIX_EPOCH);
+        let candidate = candidate_of(
+            VideoProjectId::new(),
+            "moon",
+            &sifted.kept[0],
+            SystemTime::UNIX_EPOCH,
+        );
         assert_eq!(candidate.author, "A b");
         assert_eq!(candidate.title, "Moon & Sun");
-        assert_eq!(found_credit_line(&candidate), "Moon & Sun by A b (CC BY 4.0, via Wikimedia Commons)");
+        assert_eq!(
+            found_credit_line(&candidate),
+            "Moon & Sun by A b (CC BY 4.0, via Wikimedia Commons)"
+        );
     }
 
     #[test]
@@ -1490,7 +1537,10 @@ mod tests {
     fn bank_keys_are_checked_and_never_shown() {
         assert_eq!(BankKey::parse(" "), Err(BankKeyError::Required));
         assert_eq!(BankKey::parse("short"), Err(BankKeyError::TooShort));
-        assert_eq!(BankKey::parse("has space inside"), Err(BankKeyError::Characters));
+        assert_eq!(
+            BankKey::parse("has space inside"),
+            Err(BankKeyError::Characters)
+        );
         let key = BankKey::parse(" 12345678-abcdef ").unwrap();
         assert_eq!(key.expose(), "12345678-abcdef");
         assert_eq!(format!("{key:?}"), "BankKey(…)");

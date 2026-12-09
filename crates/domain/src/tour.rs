@@ -98,14 +98,17 @@ pub enum TourId {
     /// Dossier, part 2: researching the topic, its questions and runs
     /// (#436).
     DossierResearch,
-    /// Dossier, part 3: the Media tab's declared imports (#439).
+    /// Dossier, part 3: the Media tab's declared imports (#439), media
+    /// terms and pool (#440).
     DossierMedia,
+    /// Settings › Media banks (#440).
+    MediaBanks,
     /// Settings › This project: the open project's own keys and budgets.
     ProjectKeys,
 }
 
 impl TourId {
-    pub const ALL: [TourId; 42] = [
+    pub const ALL: [TourId; 43] = [
         TourId::Welcome,
         TourId::Overview,
         TourId::Library,
@@ -148,6 +151,7 @@ impl TourId {
         TourId::DossierSettings,
         TourId::DossierResearch,
         TourId::DossierMedia,
+        TourId::MediaBanks,
     ];
 
     pub fn code(self) -> &'static str {
@@ -194,6 +198,7 @@ impl TourId {
             TourId::DossierSettings => "dossier-settings",
             TourId::DossierResearch => "dossier-research",
             TourId::DossierMedia => "dossier-media",
+            TourId::MediaBanks => "media-banks",
         }
     }
 

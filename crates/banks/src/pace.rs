@@ -32,7 +32,10 @@ impl Pace {
     /// Waits for the next request's turn, or fails at once while the bank
     /// said its limit is reached.
     pub(crate) fn wait(&self) -> Result<(), BankError> {
-        let mut state = self.state.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let now = Instant::now();
         if let Some(until) = state.limited_until {
             if until > now {
@@ -55,7 +58,10 @@ impl Pace {
     /// Notes what an answer says about the limit.
     pub(crate) fn note<T>(&self, result: &Result<T, BankError>) {
         if let Err(BankError::Limit { wait }) = result {
-            let mut state = self.state.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut state = self
+                .state
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             state.limited_until = Some(Instant::now() + wait.unwrap_or(Duration::from_secs(60)));
         }
     }

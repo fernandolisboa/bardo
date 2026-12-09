@@ -22,12 +22,13 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, AppCredentials, BankCode, BankKey, Budget, CaptionHighlight, ChannelDraft, ChatPlacement, ClipFit,
-    ClipModelRef, ConnectedIdentity, ConnectionStatus, DecisionEngineId, LayoutId, Meter,
-    MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount, NetworkAccountDraft,
-    NetworkConnection, Persona, Product, ProductBrief, ProductDraft, ProductKind, ProductOwnership,
-    ProductionMode, Provider, Rate, Resolution, Score, StretchLimit, StyleChoice, ThumbnailLook,
-    TokenSet, Transition, UiLanguage, UiThemePreference, VideoFormat, VoiceFlag,
+    ApiKey, AppCredentials, BankCode, BankKey, Budget, CaptionHighlight, ChannelDraft,
+    ChatPlacement, ClipFit, ClipModelRef, ConnectedIdentity, ConnectionStatus, DecisionEngineId,
+    LayoutId, Meter, MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount,
+    NetworkAccountDraft, NetworkConnection, Persona, Product, ProductBrief, ProductDraft,
+    ProductKind, ProductOwnership, ProductionMode, Provider, Rate, Resolution, Score, StretchLimit,
+    StyleChoice, ThumbnailLook, TokenSet, Transition, UiLanguage, UiThemePreference, VideoFormat,
+    VoiceFlag,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};

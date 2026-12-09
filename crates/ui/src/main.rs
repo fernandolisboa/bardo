@@ -22,6 +22,8 @@ mod jobs;
 mod kit;
 mod layout;
 mod library;
+mod media_banks;
+mod media_pool;
 mod metrics;
 mod missed;
 mod model_picker;

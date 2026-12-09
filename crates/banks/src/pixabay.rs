@@ -127,7 +127,8 @@ fn licence() -> (Vec<LicenceReading>, String) {
 fn author_page(hit: &Value) -> Option<String> {
     let user = text(hit, "user");
     let id = text(hit, "user_id");
-    (!user.is_empty() && !id.is_empty()).then(|| format!("https://pixabay.com/users/{}-{id}/", encoded(&user)))
+    (!user.is_empty() && !id.is_empty())
+        .then(|| format!("https://pixabay.com/users/{}-{id}/", encoded(&user)))
 }
 
 pub(crate) fn results(answer: &Value, kind: FoundKind) -> Result<Vec<BankResult>, BankError> {
@@ -147,7 +148,13 @@ pub(crate) fn results(answer: &Value, kind: FoundKind) -> Result<Vec<BankResult>
                     continue;
                 };
                 let preview = some_text(hit, "largeImageURL");
-                (file, thumbnail, preview, number(hit, "imageWidth"), number(hit, "imageHeight"))
+                (
+                    file,
+                    thumbnail,
+                    preview,
+                    number(hit, "imageWidth"),
+                    number(hit, "imageHeight"),
+                )
             }
             FoundKind::Footage => {
                 let videos = hit.get("videos").cloned().unwrap_or(Value::Null);
@@ -240,8 +247,15 @@ impl MediaBank for Pixabay {
         // The addresses a search gave expire after a day: ask for the
         // result again by its id, then take the same rendition.
         let file = fresh_file(self, files, key)?;
-        self.fetcher
-            .download(BankCode::Pixabay, &file, None, files.kind, to, stop, progress)
+        self.fetcher.download(
+            BankCode::Pixabay,
+            &file,
+            None,
+            files.kind,
+            to,
+            stop,
+            progress,
+        )
     }
 }
 
@@ -253,7 +267,11 @@ fn fresh_file(bank: &Pixabay, files: &CandidateFiles, key: &BankKey) -> Result<S
     };
     // Never from the cache: the point is a fresh address.
     bank.pace.wait()?;
-    let keyed = format!("{}&key={}", Pixabay::by_id(id, files.kind), encoded(key.expose()));
+    let keyed = format!(
+        "{}&key={}",
+        Pixabay::by_id(id, files.kind),
+        encoded(key.expose())
+    );
     let answer = bank.fetcher.json(BankCode::Pixabay, &keyed, None);
     bank.pace.note(&answer);
     let answer = answer.map_err(|error| match error {
@@ -288,8 +306,14 @@ mod tests {
         assert_eq!(found.len(), 2);
         assert!(found[0].file.ends_with("_1280.jpg"));
         assert!(found[0].thumbnail.ends_with("_640.jpg"));
-        assert_eq!(found[0].author_page.as_deref(), Some("https://pixabay.com/users/Josch13-48777/"));
-        assert_eq!(found[0].stated, vec![LicenceReading::Known(LicenceCode::Pixabay)]);
+        assert_eq!(
+            found[0].author_page.as_deref(),
+            Some("https://pixabay.com/users/Josch13-48777/")
+        );
+        assert_eq!(
+            found[0].stated,
+            vec![LicenceReading::Known(LicenceCode::Pixabay)]
+        );
         let sifted = sift(found, false, &[]);
         assert_eq!(sifted.kept.len(), 2);
         assert_eq!(sifted.kept[1].0.title, "sky, clouds, blue");
@@ -305,13 +329,19 @@ mod tests {
     fn answers_are_cached_for_a_day_and_the_key_stays_out_of_errors() {
         let dir = tempfile::tempdir().unwrap();
         let wire = Arc::new(TableWire::default());
-        let bank = Pixabay::new(Fetcher::new(Arc::clone(&wire) as _), Some(dir.path().into()));
+        let bank = Pixabay::new(
+            Fetcher::new(Arc::clone(&wire) as _),
+            Some(dir.path().into()),
+        );
         let key = BankKey::parse("pixabay-secret").unwrap();
         let query = SearchQuery {
             kinds: vec![FoundKind::Picture],
             ..SearchQuery::first("flower", BankCode::Pixabay)
         };
-        let keyed = format!("{}&key=pixabay-secret", Pixabay::address(&query, FoundKind::Picture));
+        let keyed = format!(
+            "{}&key=pixabay-secret",
+            Pixabay::address(&query, FoundKind::Picture)
+        );
         assert_eq!(
             keyed,
             "https://pixabay.com/api/?q=flower&page=1&per_page=20&safesearch=true&image_type=photo&key=pixabay-secret"
@@ -319,16 +349,29 @@ mod tests {
         wire.answer(&keyed, Canned::ok(fixtures::read("pixabay-images.json")));
         assert_eq!(bank.search(&query, Some(&key)).unwrap().len(), 2);
         assert_eq!(bank.search(&query, Some(&key)).unwrap().len(), 2);
-        assert_eq!(wire.sent().len(), 1, "the second answer came from the cache");
+        assert_eq!(
+            wire.sent().len(),
+            1,
+            "the second answer came from the cache"
+        );
         for entry in std::fs::read_dir(dir.path()).unwrap() {
             let cached = std::fs::read_to_string(entry.unwrap().path()).unwrap();
             assert!(!cached.contains("pixabay-secret"));
         }
 
-        let other = SearchQuery { term: "x".into(), ..query };
-        let keyed = format!("{}&key=pixabay-secret", Pixabay::address(&other, FoundKind::Picture));
+        let other = SearchQuery {
+            term: "x".into(),
+            ..query
+        };
+        let keyed = format!(
+            "{}&key=pixabay-secret",
+            Pixabay::address(&other, FoundKind::Picture)
+        );
         wire.answer(&keyed, Canned::status(400));
-        assert_eq!(bank.search(&other, Some(&key)).unwrap_err(), BankError::KeyRefused);
+        assert_eq!(
+            bank.search(&other, Some(&key)).unwrap_err(),
+            BankError::KeyRefused
+        );
         wire.answer(&keyed, Canned::status(500));
         let error = bank.search(&other, Some(&key)).unwrap_err();
         assert!(!format!("{error:?} {error}").contains("pixabay-secret"));
@@ -352,7 +395,11 @@ mod tests {
         );
         wire.answer(
             "https://pixabay.com/get/new_1280.jpg",
-            Canned::ok(&[0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12][..]),
+            Canned::ok(
+                &[
+                    0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+                ][..],
+            ),
         );
         let files = CandidateFiles {
             kind: FoundKind::Picture,
@@ -361,9 +408,18 @@ mod tests {
             preview: None,
         };
         let downloaded = bank
-            .download(&files, Some(&key), &mut Vec::new(), &Stop::never(), &mut |_| {})
+            .download(
+                &files,
+                Some(&key),
+                &mut Vec::new(),
+                &Stop::never(),
+                &mut |_| {},
+            )
             .unwrap();
         assert_eq!(downloaded.size, 16);
-        assert_eq!(wire.sent().last().unwrap().0, "https://pixabay.com/get/new_1280.jpg");
+        assert_eq!(
+            wire.sent().last().unwrap().0,
+            "https://pixabay.com/get/new_1280.jpg"
+        );
     }
 }

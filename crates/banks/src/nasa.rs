@@ -28,8 +28,22 @@ const ASSETS: &str = "https://images-assets.nasa.gov/";
 
 /// Who, credited with NASA, makes a result someone else's.
 const NOT_NASA: [&str; 16] = [
-    "jpl", "caltech", "esa", "jaxa", "csa", "stsci", "aura", "swri", "jhuapl", "apl", "msss",
-    "university", "univ.", "institute", "getty", "reuters",
+    "jpl",
+    "caltech",
+    "esa",
+    "jaxa",
+    "csa",
+    "stsci",
+    "aura",
+    "swri",
+    "jhuapl",
+    "apl",
+    "msss",
+    "university",
+    "univ.",
+    "institute",
+    "getty",
+    "reuters",
 ];
 
 pub struct Nasa {
@@ -84,8 +98,19 @@ impl Nasa {
             })
             .collect();
         let mut files = Vec::new();
-        for rendition in ["~orig.mp4", "~large.mp4", "~medium.mp4", "~small.mp4", "~mobile.mp4"] {
-            files.extend(hrefs.iter().filter(|href| href.ends_with(rendition)).cloned());
+        for rendition in [
+            "~orig.mp4",
+            "~large.mp4",
+            "~medium.mp4",
+            "~small.mp4",
+            "~mobile.mp4",
+        ] {
+            files.extend(
+                hrefs
+                    .iter()
+                    .filter(|href| href.ends_with(rendition))
+                    .cloned(),
+            );
         }
         if files.is_empty() {
             return Err(BankError::Gone);
@@ -167,7 +192,12 @@ pub(crate) fn results(answer: &Value) -> Result<Vec<BankResult>, BankError> {
             .skip(1)
             .map(|credit| {
                 let credit = credit.split(['\n', ';']).next().unwrap_or_default();
-                credit.split(". ").next().unwrap_or_default().trim().to_owned()
+                credit
+                    .split(". ")
+                    .next()
+                    .unwrap_or_default()
+                    .trim()
+                    .to_owned()
             })
             .any(|credit| !nasa_only(&credit));
         let stated = if credits.iter().all(|credit| nasa_only(credit)) && !credited_elsewhere {
@@ -225,7 +255,9 @@ impl MediaBank for Nasa {
             return Ok(Vec::new());
         }
         self.pace.wait()?;
-        let answer = self.fetcher.json(BankCode::Nasa, &Self::address(query), None);
+        let answer = self
+            .fetcher
+            .json(BankCode::Nasa, &Self::address(query), None);
         self.pace.note(&answer);
         results(&answer?)
     }
@@ -249,8 +281,15 @@ impl MediaBank for Nasa {
         match files.kind {
             FoundKind::Picture => {
                 self.pace.wait()?;
-                self.fetcher
-                    .download(BankCode::Nasa, &files.file, None, files.kind, to, stop, progress)
+                self.fetcher.download(
+                    BankCode::Nasa,
+                    &files.file,
+                    None,
+                    files.kind,
+                    to,
+                    stop,
+                    progress,
+                )
             }
             FoundKind::Footage => {
                 // The first rendition within the size limit: a refusal for
@@ -258,10 +297,15 @@ impl MediaBank for Nasa {
                 let mut last = BankError::Gone;
                 for file in self.footage_files(&files.file)? {
                     self.pace.wait()?;
-                    match self
-                        .fetcher
-                        .download(BankCode::Nasa, &file, None, files.kind, to, stop, progress)
-                    {
+                    match self.fetcher.download(
+                        BankCode::Nasa,
+                        &file,
+                        None,
+                        files.kind,
+                        to,
+                        stop,
+                        progress,
+                    ) {
                         Err(BankError::Refused(FetchRefusal::TooLarge)) => {
                             last = BankError::Refused(FetchRefusal::TooLarge);
                         }
@@ -291,13 +335,19 @@ mod tests {
         assert_eq!(found.len(), 6);
         let jpl = found.iter().find(|r| r.id == "PIA09879").unwrap();
         assert_eq!(jpl.stated, vec![LicenceReading::Unknown]);
-        let ksc = found.iter().find(|r| r.id == "KSC-20200827-PH-JBS01_0035").unwrap();
+        let ksc = found
+            .iter()
+            .find(|r| r.id == "KSC-20200827-PH-JBS01_0035")
+            .unwrap();
         assert_eq!(ksc.stated, vec![LicenceReading::Known(LicenceCode::UsGov)]);
         assert_eq!(ksc.author, "NASA/Ben Smegelsky");
         assert!(ksc.file.ends_with("~orig.jpg"));
         assert!(ksc.thumbnail.ends_with("~thumb.jpg"));
         assert!(ksc.preview.as_deref().unwrap().ends_with("~large.jpg"));
-        assert_eq!(ksc.page, "https://images.nasa.gov/details/KSC-20200827-PH-JBS01_0035");
+        assert_eq!(
+            ksc.page,
+            "https://images.nasa.gov/details/KSC-20200827-PH-JBS01_0035"
+        );
         let sifted = sift(found, false, &[]);
         assert_eq!(sifted.left_out.licence, 1);
         assert_eq!(sifted.kept.len(), 5);
@@ -305,7 +355,11 @@ mod tests {
 
     #[test]
     fn credits_are_read_for_nasa_alone() {
-        for credit in ["NASA", "NASA/Bill Ingalls", "NASA or National Aeronautics and Space Administration"] {
+        for credit in [
+            "NASA",
+            "NASA/Bill Ingalls",
+            "NASA or National Aeronautics and Space Administration",
+        ] {
             assert!(nasa_only(credit), "{credit}");
         }
         for credit in [
@@ -324,7 +378,10 @@ mod tests {
             "links": [{"rel": "preview", "href": "https://images-assets.nasa.gov/image/x1/x1~thumb.jpg"},
                       {"rel": "canonical", "href": "https://images-assets.nasa.gov/image/x1/x1~orig.jpg"}]
         }]}});
-        assert_eq!(results(&answer).unwrap()[0].stated, vec![LicenceReading::Unknown]);
+        assert_eq!(
+            results(&answer).unwrap()[0].stated,
+            vec![LicenceReading::Unknown]
+        );
     }
 
     #[test]
@@ -335,13 +392,29 @@ mod tests {
         let found = results(&answer).unwrap();
         let footage = &found[0];
         assert_eq!(footage.kind, FoundKind::Footage);
-        assert_eq!(footage.stated, vec![LicenceReading::Known(LicenceCode::UsGov)]);
-        assert_eq!(footage.file, "https://images-api.nasa.gov/asset/ksc_021706_lighthouse");
-        wire.answer(&footage.file, Canned::ok(fixtures::read("nasa-asset-video.json")));
+        assert_eq!(
+            footage.stated,
+            vec![LicenceReading::Known(LicenceCode::UsGov)]
+        );
+        assert_eq!(
+            footage.file,
+            "https://images-api.nasa.gov/asset/ksc_021706_lighthouse"
+        );
+        wire.answer(
+            &footage.file,
+            Canned::ok(fixtures::read("nasa-asset-video.json")),
+        );
         let orig = "https://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~orig.mp4";
-        wire.answer(orig, Canned::ok(&b"\0\0\0\x18ftypmp42\0\0\0\0isommp42"[..]).with("content-length", "99999999999"));
+        wire.answer(
+            orig,
+            Canned::ok(&b"\0\0\0\x18ftypmp42\0\0\0\0isommp42"[..])
+                .with("content-length", "99999999999"),
+        );
         let large = "https://images-assets.nasa.gov/video/ksc_021706_lighthouse/ksc_021706_lighthouse~small.mp4";
-        wire.answer(large, Canned::ok(&b"\0\0\0\x18ftypmp42\0\0\0\0isommp42"[..]));
+        wire.answer(
+            large,
+            Canned::ok(&b"\0\0\0\x18ftypmp42\0\0\0\0isommp42"[..]),
+        );
         let files = CandidateFiles {
             kind: FoundKind::Footage,
             file: footage.file.clone(),
@@ -355,7 +428,10 @@ mod tests {
         assert_eq!(downloaded.format, bardo_domain::FileFormat::Mp4);
         let sent: Vec<String> = wire.sent().into_iter().map(|(url, _)| url).collect();
         assert!(sent.iter().all(|url| url.starts_with("https://")));
-        assert!(sent.contains(&orig.to_owned()), "the original is tried first");
+        assert!(
+            sent.contains(&orig.to_owned()),
+            "the original is tried first"
+        );
         assert_eq!(sent.last().unwrap(), large);
     }
 }

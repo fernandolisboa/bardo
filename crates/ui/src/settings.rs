@@ -284,6 +284,8 @@ pub struct SettingsScreen {
     backup: Entity<crate::backup::BackupPanel>,
     /// The Storage tab: the base folder.
     storage: Entity<crate::storage::StoragePanel>,
+    /// The Media banks tab: switches, keys and *Test search* (#440).
+    media_banks: Entity<crate::media_banks::MediaBanksPanel>,
     /// The This project tab: the open project's own keys and budgets.
     project_keys: Entity<crate::project_keys::ProjectKeysPanel>,
     /// Inside the Backup tab; the import offer opens it.
@@ -475,6 +477,10 @@ impl SettingsScreen {
             let (bardo, scroll) = (bardo.clone(), scroll.clone());
             cx.new(|cx| crate::storage::StoragePanel::new(bardo, scroll, cx))
         };
+        let media_banks = {
+            let (bardo, scroll) = (bardo.clone(), scroll.clone());
+            cx.new(|cx| crate::media_banks::MediaBanksPanel::new(bardo, scroll, window, cx))
+        };
         let project_keys = {
             let (bardo, scroll) = (bardo.clone(), scroll.clone());
             cx.new(|cx| crate::project_keys::ProjectKeysPanel::new(bardo, scroll, window, cx))
@@ -510,6 +516,7 @@ impl SettingsScreen {
             updates,
             privacy,
             storage,
+            media_banks,
             project_keys,
             _subscriptions: subscriptions,
         };
@@ -1874,6 +1881,7 @@ impl SettingsScreen {
             SettingsTab::Appearance => self.render_appearance(cx),
             SettingsTab::Metrics => self.render_metrics(cx),
             SettingsTab::Dossier => self.render_dossier(cx),
+            SettingsTab::MediaBanks => self.media_banks.clone().into_any_element(),
             SettingsTab::Storage => self.storage.clone().into_any_element(),
             SettingsTab::Project => self.project_keys.clone().into_any_element(),
             SettingsTab::Backup => self.backup.clone().into_any_element(),
@@ -3265,6 +3273,7 @@ impl Render for SettingsScreen {
             .child(Tab::new().label(tr(bardo, Text::SettingsAppearanceTab)))
             .child(Tab::new().label(tr(bardo, Text::MetricsSettingsTab)))
             .child(Tab::new().label(tr(bardo, Text::SettingsDossierTab)))
+            .child(Tab::new().label(tr(bardo, Text::SettingsMediaBanksTab)))
             .child(Tab::new().label(tr(bardo, Text::SettingsStorageTab)))
             .child(Tab::new().label(tr(bardo, Text::SettingsProjectTab)))
             .child(Tab::new().label(tr(bardo, Text::SettingsBackupTab)))
