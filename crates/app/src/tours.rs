@@ -1548,9 +1548,9 @@ pub const PUBLISH: Tour = {
                 .learn(PAGE, "thumbnail"),
             // Credits and the synthetic-content reminder, what every post
             // must say. No found media or declared import on the render:
-            // the reminder stands in, else the card shows in the middle.
+            // the upload stands in, whose review says both.
             at_stage(AT, "credits", control(Control::PublishCredits))
-                .missing(WhenMissing::LightPart(control(Control::PublishDisclosure)))
+                .missing(WhenMissing::LightPart(control(Control::PublishUpload)))
                 .learn(PAGE, "credits"),
             // Kick: exported only, so the card says it in the middle.
             at_stage(AT, "upload", control(Control::PublishUpload)).learn(PAGE, "review"),
@@ -3585,7 +3585,8 @@ mod tests {
         // Another network or a Short: no thumbnail card, so the inspector.
         assert_eq!(run.spot(|anchor| anchor == inspector), Spot::Lit(inspector));
         let upload = control(Control::PublishUpload);
-        // No realistic voice: the upload, where the review asks.
+        // Nothing to credit: the upload, whose review says where the
+        // credits go and asks for the synthetic-content label.
         run.next();
         assert_eq!(run.spot(|anchor| anchor == upload), Spot::Lit(upload));
         // X or Kick: nothing to upload, so the card says it in the middle.
