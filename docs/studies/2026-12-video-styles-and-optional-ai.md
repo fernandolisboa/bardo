@@ -196,7 +196,9 @@ When no design fits, the model writes the scene as one HTML page with CSS animat
 
 ### Run ahead
 
-An option per video, off unless turned on, with a warning where it is set: Bardo carries the video through its stages by itself up to the stage the user marks. Three rules hold whatever is marked: it never publishes or schedules; it stops when the next step would pass the video's budget; and everything it accepted on the user's behalf (a script, entries, pictures) is marked *not reviewed* and listed, so the user can review it afterwards. What a model writes still passes every check that exists (the dossier check, the claims check, quality gates); a failed check stops the run. This changes the principle "AI-assisted, never automatic" stated in the specs, so it comes with a spec and an ADR of its own.
+An option per video, off unless turned on: Bardo carries the video through its stages by itself up to the stage the user marks, the last one included. How far it goes is the user's choice and the user's responsibility. Turning it on states plainly what may happen (money spent on steps nobody looked at; with Publish marked, a post nobody watched) and takes a ticked *I accept these risks*, kept with its time; marking Publish takes a tick of its own.
+
+What stays is information and the user's own limits, not supervision: a run stops when the next step would pass the budget the user set for the video; what a model writes still passes the checks that exist (the dossier check, the claims check, quality gates), and a failed check stops the run where the same failure would stop the user; and everything accepted on the user's behalf is marked *not reviewed* and listed, so it can be reviewed afterwards. This changes the principle "AI-assisted, never automatic" stated in the specs to "automatic only where the user asked for it", so it comes with a spec and an ADR of its own.
 
 ### Spike: depth motion on stills
 
@@ -319,7 +321,7 @@ Further tickets, each sized after its spike or spec:
 | 14 | Posed characters | The `character` design, the sheet's review and storage, the mouth on word timings. Slices named in the composed scenes spec's amendment. | Opus 5.5, medium; design review on Fable 5.2, medium |
 | 15 | Spike: 3D scenes through Blender | As described above; a report with the three numbers. No app code. | Opus 5.5, medium |
 | 16 | Spike: free scenes written as HTML | As described above; a report. No app code. | Opus 5.5, medium |
-| 17 | Spec and ADR: run ahead | The option, its stops, the *not reviewed* mark and list, what each stage accepts by itself. | Fable 5.2, medium |
+| 17 | Spec and ADR: run ahead | The option, how far it may be marked (Publish included), the warning and the accepted risks, the budget stop, the *not reviewed* mark and list, what each stage accepts by itself. | Fable 5.2, medium |
 
 A note for #443, not a ticket: ship example bank descriptions for the open archives whose API fits the format, and say in the guide which do not.
 
