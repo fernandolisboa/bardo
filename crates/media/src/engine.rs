@@ -21,6 +21,11 @@ pub trait MediaEngine: Send + Sync {
     /// that is not media ffmpeg reads.
     fn probe(&self, path: &Path) -> Result<MediaInfo, MediaError>;
 
+    /// What a file downloaded from a media bank holds, read through the
+    /// `file` protocol alone with `demuxer` forced (docs/spec/dossier.md
+    /// *The fetcher*).
+    fn probe_downloaded(&self, path: &Path, demuxer: &str) -> Result<MediaInfo, MediaError>;
+
     /// A 540-line proxy of a video file (ADR-0007).
     fn build_proxy(
         &self,
@@ -235,6 +240,10 @@ impl BundledFfmpeg {
 impl MediaEngine for BundledFfmpeg {
     fn probe(&self, path: &Path) -> Result<MediaInfo, MediaError> {
         self.ffmpeg()?.probe(path)
+    }
+
+    fn probe_downloaded(&self, path: &Path, demuxer: &str) -> Result<MediaInfo, MediaError> {
+        self.ffmpeg()?.probe_downloaded(path, demuxer)
     }
 
     fn build_proxy(

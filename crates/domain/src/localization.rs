@@ -708,6 +708,8 @@ pub struct NewVersion {
     /// The licence records, declarations and derived links of the copied
     /// media (#439), under the version's ids.
     pub rights: crate::MediaRights,
+    /// The source's media pool (#440), under the version's ids.
+    pub pool: Vec<crate::MediaCandidate>,
     pub localization: Localization,
 }
 

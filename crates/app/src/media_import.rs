@@ -242,6 +242,7 @@ mod tests {
                 analytics: Vec::new(),
                 post_insights: Vec::new(),
                 releases: Arc::new(crate::updates::testing::FakeReleases::default()),
+                banks: Vec::new(),
             };
             Bardo::start_with(
                 Repositories::shared_with_files(

@@ -231,7 +231,7 @@ Known uncertainties, written into the conditions shown before publishing rather 
 
 ### Searching
 
-**Search the banks** runs the media terms (all, or the ones the user ticks) on every bank switched on, at most 20 results per term and bank. It is free and says so; it needs no Claude key. Results are deduplicated by page and file address. Left out and counted (*12 left out for their licence*, *3 from social networks*):
+**Search the banks** runs the media terms (all, or the ones the user ticks) on every bank switched on, at most 20 results per term, kind and bank. It is free and says so; it needs no Claude key. Results are deduplicated by page and file address. Left out and counted (*12 left out for their licence*, *3 from social networks*):
 
 - a result whose licence is refused or unknown;
 - a result any of whose addresses (page, file, thumbnail, author's page) is on a social network's host, or whose bank metadata names one as where the file came from (Commons files copied from a network keep that in their source).
@@ -259,6 +259,18 @@ Settled in the fifth slice (#439):
 - A licence record is written once with its found asset and never changed; it goes when the asset goes. A derived-clip link is keyed by the clip's file and the record, and blocks deleting the found asset alone while it stands; deleting the video takes them all.
 - Settings › Dossier shows the catalog (what each licence asks, its conditions and whether it is offered) and *Allow ShareAlike licences*, which the settings file carries.
 - A version in another language copies records, declarations and derived links under the new media's ids, in the same transaction as its media; a project package and a backup carry them with their tables.
+
+Settled in the sixth slice (#440):
+
+- The media bank port, the candidate and its sifting (licence, networks, hosts, already held) live in `domain`; the fetcher and the five adapters in a crate of their own, `bardo-banks`, which only `app` uses. Each adapter's module states the bank's documentation as checked on 2026-12-09 and its etiquette, and keeps to it with a pace per bank (Commons 120 requests a minute, Pixabay 90, Openverse, NASA and Pexels 60) that a 429 or 503 stops for as long as the answer says, or a minute. Openverse is searched anonymously for now; a client token can come with a later slice. Pixabay's search answers are cached on the computer for 24 hours, keyed by the address without the key, and a download asks for the result again by its id first, since its addresses expire.
+- A result whose file, thumbnail or preview address is not on its bank's own hosts is left out and counted as a third left-out count (*left out because their file is not on the bank's own hosts*), beside licence and networks; results the pool already holds are counted too.
+- Settings › Media banks lists the five banks with what they offer and their etiquette, a switch, *Test search* (three results for one fixed word, nothing kept), and for Pexels and Pixabay the key (Credential Manager, redacted like every key, *Get a free key*). Banks with no key are on unless switched off; Pexels and Pixabay are off until their key is saved, saving a key switches the bank on and removing it switches it off. The switches travel in the settings file's preferences, the keys as ticked keys.
+- Media terms are edited on the Media tab (add, edit, remove; 60 at most, a term 80 characters and what it shows 200, web addresses taken out, a term the dossier holds refused, nothing while a research run writes).
+- The search is one free job (*Media bank search*), checkpointed after each term and bank, so a job taken up again never asks a bank twice; a bank that fails sits out the rest of the search, and the tally names it with why (no key, key refused, limit, unreachable, an answer Bardo cannot use). One search per video at a time. Thumbnails are fetched after the candidates are saved; missing ones (the cache keeps them seven days) are fetched again when the tab opens.
+- The download (*Found media download*) streams to a temporary file, names the copy by its checksum and links a file the project already holds rather than copying it twice. The media sidecar reads it with the `file` protocol alone and the demuxer its first bytes name; a file that is not the kind its bank said, a picture over 12,000 pixels a side or footage shorter than a frame is removed and the candidate waits again. Rejecting a candidate stops its download; a candidate whose file is in the project is not rejected.
+- A file the sidecar refuses puts its candidate back to waiting, so *Approve* downloads it again; a download that fails otherwise keeps it approved with *Download again*. A stored row (a package may carry any) is checked again before its download: approved, not downloaded, its licence offered and not waiting for the review; its credit text is cleaned again, and a page opens only over `https` and off the networks.
+- *Preview* of footage shows the bank's still: playing footage inside Bardo before it is downloaded is left for a later slice. Pixabay pictures show *Waits for the media review* until #441.
+- A version in another language copies the pool under its own ids, pointing at its own found media; a project package and a backup carry it with its table. The privacy policy (version 8) names the banks, what a search sends and what the banks and file hosts see.
 
 ### Credit text from banks
 

@@ -163,6 +163,11 @@ pub mod refs {
     pub const DOSSIER_DECLARED: GuideRef = at("dossier", "declared-imports");
     pub const DOSSIER_BASIS: GuideRef = at("dossier", "basis");
     pub const DOSSIER_OWN_FOOTAGE: GuideRef = at("dossier", "own-footage");
+    pub const DOSSIER_MEDIA_TERMS: GuideRef = at("dossier", "media-terms");
+    pub const DOSSIER_MEDIA_POOL: GuideRef = at("dossier", "media-pool");
+    pub const MEDIA_BANKS: GuideRef = at("media-banks", "banks");
+    pub const MEDIA_BANKS_KEYS: GuideRef = at("media-banks", "keys");
+    pub const MEDIA_BANKS_SENT: GuideRef = at("media-banks", "sent");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
     pub const BRIEF_WORDS: GuideRef = at("brief", "words");
@@ -313,7 +318,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 156] = [
+    pub const ALL: [GuideRef; 161] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -342,6 +347,11 @@ pub mod refs {
         DOSSIER_DECLARED,
         DOSSIER_BASIS,
         DOSSIER_OWN_FOOTAGE,
+        DOSSIER_MEDIA_TERMS,
+        DOSSIER_MEDIA_POOL,
+        MEDIA_BANKS,
+        MEDIA_BANKS_KEYS,
+        MEDIA_BANKS_SENT,
         PRIVACY_SHARED,
         DOSSIER_SETTINGS_CHANNELS,
         DOSSIER_SETTINGS_LICENCES,

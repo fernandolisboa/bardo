@@ -80,6 +80,7 @@ mod localization;
 mod loose;
 mod market;
 mod media;
+mod media_bank;
 mod media_rights;
 mod metadata;
 mod mix;
@@ -316,6 +317,15 @@ pub use market::{
 pub use media::{
     AssetSource, MediaAsset, MediaAssetId, MediaAssetRepository, MediaKind, UnknownAssetSource,
     UnknownMediaKind,
+};
+pub use media_bank::{
+    BankCode, BankError, BankFailure, BankKey, BankKeyError, BankKeys, BankResult,
+    CREDIT_FIELD_MAX, CandidateFiles, CandidateId, CandidateState, Downloaded, FetchRefusal,
+    FileFormat, FoundKind, KeyNeed, LeftOutCount, MediaBank, MediaCandidate, MediaPoolRepository,
+    NETWORK_HOSTS, Orientation, PREVIEW_SIDE, PoolError, PoolThumbnails, RESULTS_PER_TERM,
+    SearchQuery, SearchTally, Sifted, THUMBNAIL_CACHE_DAYS, THUMBNAIL_SIDE, UnknownBank,
+    addresses_in, candidate_of, clean_credit, copied_pool, fetch_limits, found_credit_line,
+    host_of, is_https, is_ip_literal, is_network_host, on_a_network, sift,
 };
 pub use media_rights::{
     BASIS_DETAIL_MAX, Basis, BasisDetail, BasisKind, CREDIT_LINE_MAX, Declaration,

@@ -523,6 +523,41 @@ fn found_media_their_records_declarations_and_derived_links_come_along() {
     from.media_rights
         .save_declared_import(&kit, &declaration)
         .unwrap();
+    // The pool comes along too: the approved candidate still points at
+    // its found asset, the rejected one stays rejected.
+    let candidate = |state: bardo_domain::CandidateState, asset: Option<MediaAssetId>| {
+        bardo_domain::MediaCandidate {
+            id: bardo_domain::CandidateId::new(),
+            project: video.id,
+            bank: bardo_domain::BankCode::Openverse,
+            result_id: format!("{state:?}"),
+            kind: bardo_domain::FoundKind::Picture,
+            page: "https://api.openverse.org/page".into(),
+            file: "https://live.staticflickr.com/file.jpg".into(),
+            thumbnail: "https://api.openverse.org/thumb.jpg".into(),
+            preview: None,
+            title: "Loaf".into(),
+            author: "Baker".into(),
+            author_page: None,
+            width: Some(800),
+            height: Some(600),
+            seconds: None,
+            licence,
+            stated: vec![licence],
+            raw_licence: "cc0 1.0".into(),
+            restrictions: Vec::new(),
+            term: "loaf".into(),
+            state,
+            found_at: SystemTime::now(),
+            asset,
+        }
+    };
+    from.media_pool
+        .add_candidates(&[
+            candidate(bardo_domain::CandidateState::Approved, Some(found.id)),
+            candidate(bardo_domain::CandidateState::Rejected, None),
+        ])
+        .unwrap();
     let package = dir.path().join("bakery.bardo-project");
     exported(&from, bakery.id, &package);
 
@@ -555,4 +590,10 @@ fn found_media_their_records_declarations_and_derived_links_come_along() {
         .find(|asset| asset.source == AssetSource::Imported)
         .unwrap();
     assert_eq!(rights.declarations[0].asset, new_kit.id);
+    let mut pool = to.media_pool.candidates(copy.id).unwrap();
+    pool.sort_by_key(|candidate| candidate.result_id.clone());
+    assert_eq!(pool.len(), 2);
+    assert_eq!(pool[0].state, bardo_domain::CandidateState::Approved);
+    assert_eq!(pool[0].asset, Some(new_found.id));
+    assert_eq!(pool[1].state, bardo_domain::CandidateState::Rejected);
 }

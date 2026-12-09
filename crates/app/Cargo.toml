@@ -16,6 +16,7 @@ base64.workspace = true
 bardo-domain.workspace = true
 bardo-media.workspace = true
 bardo-ai.workspace = true
+bardo-banks.workspace = true
 bardo-publish.workspace = true
 bardo-storage.workspace = true
 bardo-vision.workspace = true

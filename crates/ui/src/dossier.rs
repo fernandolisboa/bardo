@@ -585,7 +585,12 @@ impl DossierPanel {
         }
         self.guided = anchor;
         if let Some(TourAnchor::Control(
-            Control::DossierDeclare | Control::DossierDeclared | Control::DossierOwnFootage,
+            Control::DossierDeclare
+            | Control::DossierDeclared
+            | Control::DossierOwnFootage
+            | Control::DossierMediaTerms
+            | Control::DossierBankSearch
+            | Control::DossierPool,
         )) = anchor
         {
             self.tab = DossierTab::Media;

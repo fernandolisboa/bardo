@@ -3382,6 +3382,8 @@ pub(crate) mod tests {
         /// Downloaded updates' installers, kept across starts.
         pub(crate) installers: Arc<dyn bardo_domain::InstallerStore>,
         pub(crate) installer_runner: Arc<dyn bardo_domain::InstallerRunner>,
+        /// The media banks (#440); none unless a test adds one.
+        pub(crate) banks: Vec<Arc<dyn bardo_domain::MediaBank>>,
     }
 
     impl Harness {
@@ -3422,6 +3424,7 @@ pub(crate) mod tests {
                 installers: Arc::new(bardo_storage::MemoryInstallers::default()),
                 world_files: Arc::default(),
                 installer_runner: Arc::new(bardo_storage::MemoryInstallerRunner::default()),
+                banks: Vec::new(),
             }
         }
 
@@ -3581,6 +3584,7 @@ pub(crate) mod tests {
                     Arc::clone(&self.tiktok_insights) as _,
                 ],
                 releases: Arc::clone(&self.releases) as _,
+                banks: self.banks.clone(),
             }
         }
 

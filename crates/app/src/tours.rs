@@ -121,6 +121,15 @@ pub enum Control {
     /// Dossier › Media: footage imported in the editor, with *Declare
     /// another basis* (#439).
     DossierOwnFootage,
+    /// Dossier › Media: the media terms the banks are searched with
+    /// (#440).
+    DossierMediaTerms,
+    /// Dossier › Media: *Search the banks* and what the last search found
+    /// and left out (#440).
+    DossierBankSearch,
+    /// Dossier › Media: the candidates, approved, waiting or rejected
+    /// (#440).
+    DossierPool,
     /// Settings › Dossier: the default research depth (#436).
     SettingsResearchDepth,
     /// Settings › Dossier: the channels with a depth of their own.
@@ -130,6 +139,13 @@ pub enum Control {
     /// Settings › Dossier: the licences of found media and *Allow
     /// ShareAlike licences* (#439).
     SettingsLicences,
+    /// Settings › Media banks: each bank, its switch and *Test search*
+    /// (#440).
+    SettingsMediaBanks,
+    /// Settings › Media banks: a bank's key (Pexels's).
+    SettingsBankKey,
+    /// Settings › Media banks: what a search sends, and to whom.
+    SettingsBankSent,
     /// Brief: the product and the angle the ad project was approved from.
     BriefAngle,
     /// Brief: the claims the video uses, each switchable off.
@@ -1925,9 +1941,18 @@ pub const DOSSIER_MEDIA: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierMedia,
-        version: 1,
+        version: 2,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
+            at_stage(AT, "terms", control(Control::DossierMediaTerms))
+                .missing(PAGE_PART)
+                .learn(PAGE, "media-terms"),
+            at_stage(AT, "search", control(Control::DossierBankSearch))
+                .missing(PAGE_PART)
+                .learn(PAGE, "media-pool"),
+            at_stage(AT, "pool", control(Control::DossierPool))
+                .missing(PAGE_PART)
+                .learn(PAGE, "choosing"),
             at_stage(AT, "declare", control(Control::DossierDeclare))
                 .missing(PAGE_PART)
                 .learn(PAGE, "declared-imports"),
@@ -1937,6 +1962,33 @@ pub const DOSSIER_MEDIA: Tour = {
             at_stage(AT, "own-footage", control(Control::DossierOwnFootage))
                 .missing(PAGE_PART)
                 .learn(PAGE, "own-footage"),
+        ],
+    }
+};
+
+/// Settings › Media banks: the banks, their keys and what a search sends
+/// (#440).
+pub const MEDIA_BANKS: Tour = {
+    const AT: TourPlace = TourPlace::Settings(SettingsTab::MediaBanks);
+    const PAGE: &str = "media-banks";
+    const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::MediaBanks,
+        version: 1,
+        place: Some(AT),
+        steps: &[
+            TourStep::at("banks", control(Control::SettingsMediaBanks))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "banks"),
+            TourStep::at("key", control(Control::SettingsBankKey))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "keys"),
+            TourStep::at("sent", control(Control::SettingsBankSent))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "sent"),
         ],
     }
 };
@@ -1968,7 +2020,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 42] = [
+    pub const ALL: [&'static Tour; 43] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -2011,6 +2063,7 @@ impl Tour {
         &PROJECT_KEYS,
         &DOSSIER_SETTINGS,
         &DOSSIER_MEDIA,
+        &MEDIA_BANKS,
     ];
 
     pub fn get(id: TourId) -> &'static Tour {
@@ -2057,6 +2110,7 @@ impl Tour {
             TourId::DossierSettings => &DOSSIER_SETTINGS,
             TourId::DossierResearch => &DOSSIER_RESEARCH,
             TourId::DossierMedia => &DOSSIER_MEDIA,
+            TourId::MediaBanks => &MEDIA_BANKS,
         }
     }
 
@@ -3157,6 +3211,7 @@ mod tests {
             (SettingsTab::Storage, TourId::Storage),
             (SettingsTab::Project, TourId::ProjectKeys),
             (SettingsTab::Dossier, TourId::DossierSettings),
+            (SettingsTab::MediaBanks, TourId::MediaBanks),
         ];
         for (tab, tour) in tabs {
             assert_eq!(Tour::of(TourPlace::Settings(tab)).map(|t| t.id), Some(tour));

@@ -175,6 +175,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     }
     world(&db, profile, &space, &probe, &ffmpeg, now)?;
     declared_imports(bardo, &probe, &ffmpeg)?;
+    media_pool(&db, &probe, &ffmpeg, now)?;
     styles(&db, profile, &space, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
@@ -552,10 +553,17 @@ fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Res
             "Why did the probe go silent three days before orbit?".to_owned(),
             "Who kept the last telemetry tapes?".to_owned(),
         ],
-        &[(
-            "1990s space probe".to_owned(),
-            "A probe being prepared in a clean room".to_owned(),
-        )],
+        &[
+            (
+                "1990s space probe".to_owned(),
+                "A probe being prepared in a clean room".to_owned(),
+            ),
+            (
+                "deep space antenna".to_owned(),
+                "A large dish antenna pointed at the night sky".to_owned(),
+            ),
+            ("rocket launch at night".to_owned(), String::new()),
+        ],
     );
     dossier.mark_question_done("Why did the probe go silent three days before orbit?");
     db.save_dossier(&dossier)?;
@@ -677,6 +685,165 @@ fn declared_imports(bardo: &Bardo, project: &VideoProject, ffmpeg: &Path) -> any
         .media_import(project.id)
         .and_then(|import| import.run(&own))
         .map_err(|error| anyhow!("{}: {error:?}", own.display()))?;
+    let _ = std::fs::remove_dir_all(&dir);
+    Ok(())
+}
+
+/// The dossier's media pool (#440): candidates a search found in four
+/// banks, with their thumbnails in this computer's cache, a Pixabay picture
+/// that waits for the media review, one rejected, and the last search's
+/// tally.
+fn media_pool(
+    db: &Database,
+    project: &VideoProject,
+    ffmpeg: &Path,
+    at: SystemTime,
+) -> anyhow::Result<()> {
+    let thumbnails = bardo_storage::LocalPoolThumbnails::new(bardo_storage::pool_thumbnails_dir(
+        &bardo_storage::data_home().local()?,
+    ));
+    let dir = std::env::temp_dir().join(format!("bardo-seed-pool-{}", project.id));
+    std::fs::create_dir_all(&dir)?;
+    let by_cc = LicenceCode::CcBy(CcVersion::V4_0);
+    // Bank, kind, title, author, licence, length, the thumbnail's source
+    // and state.
+    type Seeded = (
+        BankCode,
+        FoundKind,
+        &'static str,
+        &'static str,
+        LicenceCode,
+        Option<f64>,
+        &'static str,
+        CandidateState,
+    );
+    let kept: [Seeded; 6] = [
+        (
+            BankCode::Nasa,
+            FoundKind::Footage,
+            "Launch pad at dawn",
+            "NASA",
+            LicenceCode::UsGov,
+            Some(42.0),
+            "testsrc2=s=512x341",
+            CandidateState::Waiting,
+        ),
+        (
+            BankCode::Commons,
+            FoundKind::Picture,
+            "Deep space antenna, Goldstone",
+            "J. Rivera",
+            by_cc,
+            None,
+            "mandelbrot=s=512x341",
+            CandidateState::Waiting,
+        ),
+        (
+            BankCode::Openverse,
+            FoundKind::Picture,
+            "Clean room, 1992",
+            "Archive volunteer",
+            LicenceCode::Cc0,
+            None,
+            "smptebars=s=512x341",
+            CandidateState::Waiting,
+        ),
+        (
+            BankCode::Pexels,
+            FoundKind::Picture,
+            "Night sky over the dish",
+            "Mara Lind",
+            LicenceCode::Pexels,
+            None,
+            "gradients=s=512x341",
+            CandidateState::Waiting,
+        ),
+        (
+            BankCode::Pixabay,
+            FoundKind::Picture,
+            "Rocket at night",
+            "skyfan",
+            LicenceCode::Pixabay,
+            None,
+            "cellauto=s=512x341",
+            CandidateState::Waiting,
+        ),
+        (
+            BankCode::Commons,
+            FoundKind::Picture,
+            "Antenna control room",
+            "Station staff",
+            by_cc,
+            None,
+            "rgbtestsrc=s=512x341",
+            CandidateState::Rejected,
+        ),
+    ];
+    let mut candidates = Vec::new();
+    for (n, (bank, kind, title, author, licence, seconds, source, state)) in
+        kept.into_iter().enumerate()
+    {
+        let host = bank.hosts().last().copied().unwrap_or_default();
+        let candidate = MediaCandidate {
+            id: CandidateId::new(),
+            project: project.id,
+            bank,
+            result_id: format!("seed-{n}"),
+            kind,
+            page: format!("{}seed/{n}", bank.home()),
+            file: format!(
+                "https://{host}/seed/{n}.{}",
+                if kind == FoundKind::Footage {
+                    "mp4"
+                } else {
+                    "jpg"
+                }
+            ),
+            thumbnail: format!("https://{host}/seed/{n}-thumb.jpg"),
+            preview: None,
+            title: title.into(),
+            author: author.into(),
+            author_page: None,
+            width: Some(1920),
+            height: Some(1280),
+            seconds,
+            licence,
+            stated: vec![licence],
+            raw_licence: licence.code(),
+            restrictions: if bank == BankCode::Nasa {
+                vec!["No NASA insignia as branding".into()]
+            } else {
+                Vec::new()
+            },
+            term: "deep space antenna".into(),
+            state,
+            found_at: at,
+            asset: None,
+        };
+        let jpeg = dir.join(format!("{n}.jpg"));
+        make(
+            ffmpeg,
+            &["-f", "lavfi", "-i", source, "-frames:v", "1", "-q:v", "4"],
+            &jpeg,
+        )?;
+        thumbnails.keep(candidate.id, &std::fs::read(&jpeg)?)?;
+        candidates.push(candidate);
+    }
+    db.add_candidates(&candidates)?;
+    db.save_search_tally(
+        project.id,
+        &SearchTally {
+            added: candidates.len(),
+            left_out: LeftOutCount {
+                licence: 7,
+                networks: 1,
+                hosts: 0,
+                known: 0,
+            },
+            failed: Vec::new(),
+            finished_at: Some(at),
+        },
+    )?;
     let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }

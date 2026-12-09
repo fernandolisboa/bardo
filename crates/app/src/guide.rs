@@ -85,6 +85,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("about"),
     page!("storage"),
     page!("dossier-settings"),
+    page!("media-banks"),
     page!("project-keys"),
     page!("backup"),
     page!("data-and-keys"),

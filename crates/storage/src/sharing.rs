@@ -471,13 +471,15 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// chat placement's (#371), and so do the saved help questions and the
 /// help model (#421), and the dossier's tables and research depths
 /// (#435, #436, #437) and its checks (#438), and the found media's
-/// tables and the ShareAlike setting (#439); the media table's rebuild
+/// tables and the ShareAlike setting (#439), and the media pool's (#440);
+/// the media table's rebuild
 /// stays, as an older database's rows all fit it.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "DROP TABLE derived_clip; DROP TABLE declared_import; DROP TABLE licence_record;
+        "DROP TABLE media_bank_switch; DROP TABLE media_search_tally; DROP TABLE media_candidate;
+         DROP TABLE derived_clip; DROP TABLE declared_import; DROP TABLE licence_record;
          ALTER TABLE user_profile DROP COLUMN allow_share_alike;
          DROP TABLE dossier_check_statement; DROP TABLE dossier_check;
          ALTER TABLE dossier_entry DROP COLUMN world_item_id;

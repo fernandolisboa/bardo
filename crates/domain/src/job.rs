@@ -255,10 +255,20 @@ pub enum JobKind {
     /// follows a script written with a dossier runs in the script job. A
     /// check saved by the job is not paid for again.
     DossierCheck,
+    /// Runs a video's media terms on the media banks switched on (#440):
+    /// free. Each term and bank it searched is kept in the checkpoint, and
+    /// what it found is in the pool already, so a resumed search asks no
+    /// bank twice.
+    MediaSearch,
+    /// Downloads an approved candidate's file through the fetcher (#440)
+    /// and keeps it as found media with its licence record: free. A
+    /// stopped download starts over; the file is named by its checksum,
+    /// so it is never kept twice.
+    MediaDownload,
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 53] = [
+    pub const ALL: [JobKind; 55] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -312,6 +322,8 @@ impl JobKind {
         JobKind::HelpQuestion,
         JobKind::DossierResearch,
         JobKind::DossierCheck,
+        JobKind::MediaSearch,
+        JobKind::MediaDownload,
     ];
 
     /// Stable name stored in the database.
@@ -370,6 +382,8 @@ impl JobKind {
             JobKind::HelpQuestion => "help_question",
             JobKind::DossierResearch => "dossier_research",
             JobKind::DossierCheck => "dossier_check",
+            JobKind::MediaSearch => "media_search",
+            JobKind::MediaDownload => "media_download",
         }
     }
 }

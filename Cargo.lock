@@ -617,6 +617,7 @@ version = "0.5.1"
 dependencies = [
  "argon2",
  "bardo-ai",
+ "bardo-banks",
  "bardo-domain",
  "bardo-media",
  "bardo-publish",
@@ -640,6 +641,20 @@ dependencies = [
  "windows-version",
  "zeroize",
  "zip",
+]
+
+[[package]]
+name = "bardo-banks"
+version = "0.5.1"
+dependencies = [
+ "bardo-domain",
+ "form_urlencoded",
+ "image",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "tracing",
+ "ureq",
 ]
 
 [[package]]
