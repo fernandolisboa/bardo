@@ -524,6 +524,16 @@ pub trait MediaBank: Send + Sync {
         key: Option<&BankKey>,
     ) -> Result<Vec<BankResult>, BankError>;
 
+    /// Result `id` of `kind` as the bank gives it now, or `None` when the
+    /// bank no longer offers it. Free: the re-check of a found asset's page
+    /// before publishing asks it (#442).
+    fn look_up(
+        &self,
+        id: &str,
+        kind: FoundKind,
+        key: Option<&BankKey>,
+    ) -> Result<Option<BankResult>, BankError>;
+
     /// A candidate's thumbnail, encoded again as a JPEG of
     /// [`THUMBNAIL_SIDE`] pixels on its long side.
     fn thumbnail(&self, files: &CandidateFiles) -> Result<Vec<u8>, BankError>;

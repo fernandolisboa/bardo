@@ -10,6 +10,7 @@ mod ads;
 mod agent;
 mod appearance;
 mod attribution;
+pub use attribution::{PageCheck, PageCheckItem, PageRecheck};
 mod backup;
 mod bridges;
 mod captures;
@@ -177,7 +178,8 @@ pub use cut_suggestions::{
     CHUNK_LIMITS, CutSuggestionError, SuggestionState, SuggestionView, SuggestionsView,
 };
 pub use declared_imports::{
-    DeclaredImport, DeclaredImportError, DeclaredItem, DossierMedia, OwnFootage, PICTURE_SIDE_MAX,
+    CreditItem, DeclaredImport, DeclaredImportError, DeclaredItem, DossierMedia, OwnFootage,
+    PICTURE_SIDE_MAX,
     declaration_message,
 };
 pub use diagnostics::{

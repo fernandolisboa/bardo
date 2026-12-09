@@ -70,6 +70,9 @@ fn state_chip(bardo: &Bardo, target: &ExportTarget, cx: &App) -> AnyElement {
         Some(ExportBlock::NoMetadata) => {
             kit::status(Tone::Neutral, tr(bardo, Text::ExportStateNoMetadata), cx)
         }
+        Some(ExportBlock::Credits) => {
+            kit::status(Tone::Danger, tr(bardo, Text::ExportStateCredits), cx)
+        }
         Some(ExportBlock::Problems) => kit::status(
             Tone::Danger,
             bardo.text_with(
@@ -218,7 +221,7 @@ impl ProjectsScreen {
     }
 
     /// The fields as the user typed them.
-    fn metadata_draft(&self, cx: &App) -> VideoMetadataDraft {
+    pub(super) fn metadata_draft(&self, cx: &App) -> VideoMetadataDraft {
         VideoMetadataDraft {
             title: self.metadata_title.read(cx).value().to_string(),
             description: self.metadata_description.read(cx).value().to_string(),
@@ -945,7 +948,10 @@ impl ProjectsScreen {
                 .into_iter()
                 .collect();
             tile.attention = target.last.is_some() && !target.last_current;
-            tile.failed = target.block() == Some(ExportBlock::Problems);
+            tile.failed = matches!(
+                target.block(),
+                Some(ExportBlock::Problems | ExportBlock::Credits)
+            );
             tiles.push(tile);
         }
         let bardo = self.bardo.read(cx);
@@ -1027,15 +1033,15 @@ impl ProjectsScreen {
 
         if target.metadata.is_some() {
             let draft = self.metadata_draft(cx);
-            let chapters =
-                fitting_chapters(network, &draft, target.chapters.as_deref(), &target.footer);
-            let post = compose_with(network, &draft, chapters, &target.footer, target.visibility);
-            let problems = self.bardo.read(cx).metadata_draft_problems(
-                network,
-                &draft,
-                chapters,
-                &target.footer,
-            );
+            // The account's footer, then the credits or the line pointing
+            // at the card, as the text being typed leaves room for (#442).
+            let footer = target.footer_for(&draft);
+            let chapters = fitting_chapters(network, &draft, target.chapters.as_deref(), &footer);
+            let post = compose_with(network, &draft, chapters, &footer, target.visibility);
+            let problems =
+                self.bardo
+                    .read(cx)
+                    .metadata_draft_problems(network, &draft, chapters, &footer);
             let count = |text: &str| text.chars().count();
             let text_count = |text: &str| text_length(network, text);
             if let (Some(limit), Some(title)) = (rules.title, post.title.as_ref()) {
@@ -1106,7 +1112,7 @@ impl ProjectsScreen {
             if chapters.is_some() {
                 notes.push(tr(bardo, Text::MetadataChaptersNote));
             }
-            if !target.footer.trim().is_empty() && rules.text.is_some() {
+            if !footer.trim().is_empty() && rules.text.is_some() {
                 notes.push(tr(bardo, Text::MetadataFooterNote));
             }
             if rules.tags == TagPlacement::Hashtags && rules.text.is_some() {
@@ -1242,6 +1248,8 @@ impl ProjectsScreen {
                 .children(render)
                 .into_any_element(),
         );
+        body.extend(self.credits_section(view.project, target, cx));
+        let bardo = self.bardo.read(cx);
 
         // Its last export.
         let mut last = vec![

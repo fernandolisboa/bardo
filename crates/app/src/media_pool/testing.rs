@@ -20,6 +20,8 @@ pub(crate) struct FakeBank {
     pub(crate) failing: Mutex<Option<BankError>>,
     /// Every search: its term and the key it came with.
     pub(crate) searched: Mutex<Vec<(String, Option<String>)>>,
+    /// Ids asked for by a page re-check.
+    pub(crate) looked_up: Mutex<Vec<String>>,
     /// When set, every thumbnail fails with it.
     pub(crate) thumbnail_failing: Mutex<Option<BankError>>,
     pub(crate) thumbnails: AtomicUsize,
@@ -37,6 +39,7 @@ impl FakeBank {
             results: Mutex::default(),
             failing: Mutex::default(),
             searched: Mutex::default(),
+            looked_up: Mutex::default(),
             thumbnail_failing: Mutex::default(),
             thumbnails: AtomicUsize::new(0),
             files: Mutex::default(),
@@ -121,6 +124,26 @@ impl MediaBank for FakeBank {
             .get(&query.term)
             .cloned()
             .unwrap_or_default())
+    }
+
+    fn look_up(
+        &self,
+        id: &str,
+        kind: bardo_domain::FoundKind,
+        _key: Option<&BankKey>,
+    ) -> Result<Option<BankResult>, BankError> {
+        self.looked_up.lock().unwrap().push(id.to_owned());
+        if let Some(error) = self.failing.lock().unwrap().clone() {
+            return Err(error);
+        }
+        Ok(self
+            .results
+            .lock()
+            .unwrap()
+            .values()
+            .flatten()
+            .find(|result| result.id == id && result.kind == kind)
+            .cloned())
     }
 
     fn thumbnail(&self, files: &CandidateFiles) -> Result<Vec<u8>, BankError> {

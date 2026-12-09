@@ -348,7 +348,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 211] = [
+    pub const ALL: [Control; 213] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -376,6 +376,7 @@ impl Control {
         Control::DossierDeclare,
         Control::DossierDeclared,
         Control::DossierOwnFootage,
+        Control::DossierCreditsOnScreen,
         Control::DossierMediaTerms,
         Control::DossierBankSearch,
         Control::DossierPool,
@@ -496,6 +497,7 @@ impl Control {
         Control::CredentialsState,
         Control::PublishMetadata,
         Control::PublishDisclosure,
+        Control::PublishCredits,
         Control::PublishThumbnail,
         Control::PublishChapters,
         Control::PublishUpload,
@@ -594,6 +596,7 @@ impl Control {
             Control::DossierDeclare => "dossier-declare",
             Control::DossierDeclared => "dossier-declared",
             Control::DossierOwnFootage => "dossier-own-footage",
+            Control::DossierCreditsOnScreen => "dossier-credits-on-screen",
             Control::DossierMediaTerms => "dossier-media-terms",
             Control::DossierBankSearch => "dossier-bank-search",
             Control::DossierPool => "dossier-pool",
@@ -714,6 +717,7 @@ impl Control {
             Control::CredentialsState => "credentials-state",
             Control::PublishMetadata => "publish-metadata",
             Control::PublishDisclosure => "publish-disclosure",
+            Control::PublishCredits => "publish-credits",
             Control::PublishThumbnail => "publish-thumbnail",
             Control::PublishChapters => "publish-chapters",
             Control::PublishUpload => "publish-upload",

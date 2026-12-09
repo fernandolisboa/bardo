@@ -163,6 +163,7 @@ pub mod refs {
     pub const DOSSIER_DECLARED: GuideRef = at("dossier", "declared-imports");
     pub const DOSSIER_BASIS: GuideRef = at("dossier", "basis");
     pub const DOSSIER_OWN_FOOTAGE: GuideRef = at("dossier", "own-footage");
+    pub const DOSSIER_CREDITS_ON_SCREEN: GuideRef = at("dossier", "credits-on-screen");
     pub const DOSSIER_MEDIA_TERMS: GuideRef = at("dossier", "media-terms");
     pub const DOSSIER_MEDIA_POOL: GuideRef = at("dossier", "media-pool");
     pub const DOSSIER_MEDIA_REVIEW: GuideRef = at("dossier", "media-review");
@@ -288,6 +289,8 @@ pub mod refs {
     pub const UPLOAD_STATES: GuideRef = at("uploading", "states");
     pub const YOUTUBE_KEPT_PRIVATE: GuideRef = at("platform-audits", "youtube-private");
     pub const UPLOADING_POST: GuideRef = at("uploading", "post");
+    pub const UPLOADING_CREDITS: GuideRef = at("uploading", "credits");
+    pub const UPLOADING_PAGE_RECHECK: GuideRef = at("uploading", "page-recheck");
     pub const EXPORTING_OUTDATED: GuideRef = at("exporting", "outdated");
     pub const EXPORTING_ADS: GuideRef = at("exporting", "ads");
     pub const YOUTUBE_UPLOAD: GuideRef = at("connect-youtube", "upload");

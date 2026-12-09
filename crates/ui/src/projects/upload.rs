@@ -919,6 +919,29 @@ impl ProjectsScreen {
                 card = card.child(row(Text::MetadataFieldTags, text(post.tags.join(", "))));
             }
         }
+        // Where the credits go (#442): the text above already ends with
+        // them, or with the line pointing at the card.
+        let credits = match review.placement {
+            bardo_app::bardo_domain::Placement::Text => Some(tr(bardo, Text::CreditsInText)),
+            bardo_app::bardo_domain::Placement::Card => {
+                let seconds = review
+                    .render
+                    .as_ref()
+                    .map(|render| render.credits.card_length.as_secs())
+                    .unwrap_or_default()
+                    .to_string();
+                Some(
+                    bardo
+                        .text_with(Text::CreditsOnCard, &[("seconds", &seconds)])
+                        .into(),
+                )
+            }
+            bardo_app::bardo_domain::Placement::Missing => Some(tr(bardo, Text::CreditsMissing)),
+            bardo_app::bardo_domain::Placement::None => None,
+        };
+        if let Some(credits) = credits {
+            card = card.child(row(Text::CreditsTitle, text(credits.to_string())));
+        }
 
         let visibility = ButtonGroup::new("upload-visibility")
             .outline()

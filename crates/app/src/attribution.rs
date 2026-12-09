@@ -12,12 +12,15 @@
 //! corner while it plays (*Credit on screen while it plays*).
 
 use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use bardo_domain::{
-    AspectRatio, CardPage, ContentLanguage, Credit, MediaAsset, MediaAssetId, MediaRights,
-    RepositoryError, VideoProject, RenderAttribution, block_fingerprint, card_length, card_pages,
-    creditable, first_appearances,
+    AspectRatio, BankCode, BankError, BankKeys, CardPage, ContentLanguage, Credit, FoundKind,
+    KeyNeed, LicenceRecord, MediaAsset, MediaAssetId, MediaBank, MediaKind, MediaRights,
+    PageChange, ProfileId, RenderAttribution, RepositoryError, VideoProject, VideoProjectId,
+    block_fingerprint, card_length, card_pages, first_appearances, page_change,
 };
 use bardo_media::ffmpeg::{ClipSource, CreditPlace, CreditText, Framing, RenderPlan, VideoClip};
 use serde::{Deserialize, Serialize};
@@ -111,11 +114,6 @@ impl AttributionSource {
         plan.credits.extend(credits);
         plan
     }
-
-    /// Whether `asset` has a credit it could show on screen.
-    pub(crate) fn creditable(&self, asset: &MediaAsset) -> bool {
-        creditable(asset, &self.rights)
-    }
 }
 
 /// The attribution card a render ends on: its pages, and the fingerprint
@@ -197,7 +195,142 @@ impl CardOrder {
     }
 }
 
+/// What re-reading a found asset's page found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PageCheck {
+    /// The bank still offers it under the licence recorded.
+    Same,
+    /// It is gone from the bank, or the bank states another licence now.
+    Changed(PageChange),
+    /// The bank could not be asked (no key, its limit, no connection, or
+    /// a bank Bardo cannot ask by id): nothing is known.
+    NotChecked,
+}
+
+/// One found asset's page, re-read before publishing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PageCheckItem {
+    pub asset: MediaAssetId,
+    pub title: String,
+    pub page: String,
+    pub check: PageCheck,
+}
+
+/// Re-reads the pages of the found assets a video's renders show, free,
+/// before publishing (#442). It never blocks an upload or an export: the
+/// reviews show what changed and the user decides. It holds no UI state,
+/// so the Publish stage runs it off the UI thread.
+#[derive(Clone)]
+pub struct PageRecheck {
+    owner: ProfileId,
+    wanted: Vec<(LicenceRecord, FoundKind)>,
+    banks: Vec<Arc<dyn MediaBank>>,
+    keys: Arc<dyn BankKeys>,
+}
+
+impl PageRecheck {
+    /// How many pages it re-reads.
+    pub fn len(&self) -> usize {
+        self.wanted.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.wanted.is_empty()
+    }
+
+    /// Asks each record's bank for its result again until `stop` is set;
+    /// a bank that cannot be asked is not asked again in this run. Blocks:
+    /// call it off the UI thread.
+    pub fn run(&self, stop: &AtomicBool) -> Vec<PageCheckItem> {
+        let mut failed: Vec<BankCode> = Vec::new();
+        let mut checked = Vec::new();
+        for (record, kind) in &self.wanted {
+            let check = if stop.load(Ordering::Relaxed) {
+                PageCheck::NotChecked
+            } else {
+                self.check(record, *kind, &mut failed)
+            };
+            checked.push(PageCheckItem {
+                asset: record.asset,
+                title: record.title.clone(),
+                page: record.page.clone(),
+                check,
+            });
+        }
+        checked
+    }
+
+    fn check(&self, record: &LicenceRecord, kind: FoundKind, failed: &mut Vec<BankCode>) -> PageCheck {
+        let Ok(code) = record.bank.parse::<BankCode>() else {
+            return PageCheck::NotChecked;
+        };
+        if failed.contains(&code) {
+            return PageCheck::NotChecked;
+        }
+        let Some(bank) = self.banks.iter().find(|bank| bank.code() == code) else {
+            return PageCheck::NotChecked;
+        };
+        let key = if code.key() == KeyNeed::None {
+            None
+        } else {
+            match self.keys.bank_key(self.owner, code) {
+                Ok(Some(key)) => Some(key),
+                _ => {
+                    failed.push(code);
+                    return PageCheck::NotChecked;
+                }
+            }
+        };
+        match bank.look_up(&record.result_id, kind, key.as_ref()) {
+            Ok(now) => page_change(record, now.as_ref()).map_or(PageCheck::Same, PageCheck::Changed),
+            Err(BankError::Gone) => PageCheck::Changed(PageChange::Gone),
+            Err(error) => {
+                tracing::info!("a found asset's page was not re-read: {error}");
+                failed.push(code);
+                PageCheck::NotChecked
+            }
+        }
+    }
+}
+
 impl Bardo {
+    /// What re-reads the pages of the found assets `video`'s renders show,
+    /// or `None` when they show none. Nothing is paid.
+    pub fn page_recheck(&self, video: VideoProjectId) -> Result<Option<PageRecheck>, RepositoryError> {
+        let assets = self.media_assets.media_assets(video)?;
+        let rights = self.media_rights.media_rights(video)?;
+        let shown: Vec<String> = first_appearances(
+            self.renders
+                .renders(video)?
+                .iter()
+                .flat_map(|render| render.credits.files.iter().map(String::as_str)),
+        );
+        // The records the renders credit, adapted clips' sources included.
+        let wanted: Vec<(LicenceRecord, FoundKind)> =
+            RenderAttribution::of(&shown, &assets, &rights, false)
+                .credits
+                .iter()
+                .filter_map(Credit::record)
+                .map(|record| {
+                    let picture = assets
+                        .iter()
+                        .any(|asset| asset.id == record.asset && asset.kind == MediaKind::Picture);
+                    let kind = if picture {
+                        FoundKind::Picture
+                    } else {
+                        FoundKind::Footage
+                    };
+                    (record.clone(), kind)
+                })
+                .collect();
+        Ok((!wanted.is_empty()).then(|| PageRecheck {
+            owner: self.profile.id,
+            wanted,
+            banks: self.banks.clone(),
+            keys: Arc::clone(&self.bank_keys),
+        }))
+    }
+
     /// What `project`'s attribution is read from, as stored now.
     pub(crate) fn attribution_source(
         &self,

@@ -101,9 +101,10 @@ pub enum EditorError {
     /// The edit was made but could not be saved; the cut is as it was.
     #[error("the edit could not be saved: {0}")]
     NotSaved(RepositoryError),
-    /// The edit would bring found media or a declared import other than
-    /// the user's own onto the cut before attribution (#439).
-    #[error("the edit would bring a file waiting for credits onto the cut")]
+    /// The edit would bring a file that waits outside the bin (a picture,
+    /// until found scenes turn it into footage) or one removed from the
+    /// video onto the cut.
+    #[error("the edit would bring a file waiting outside the media bin onto the cut")]
     HeldBack,
     #[error(transparent)]
     Repository(#[from] RepositoryError),
@@ -1733,8 +1734,8 @@ impl Bardo {
         let tracks = self.music_tracks.music_tracks(project.id)?;
         let mut assets = self.media_assets.media_assets(project.id)?;
         assets.retain(|asset| !tracks.holds_back(asset.id));
-        // Found media and declared imports other than the user's own wait
-        // for attribution (#442), and pictures for found scenes (#444).
+        // Found footage and declared imports join the bin now that credits
+        // reach every post; pictures wait for found scenes (#444).
         let held_back = crate::declared_imports::held_back_files(
             &assets,
             &self.media_rights.media_rights(project.id)?,
@@ -2136,8 +2137,8 @@ impl Bardo {
                 return Err(error.into());
             }
         };
-        // Nothing that waits for attribution reaches the cut, not even
-        // by undoing its removal (#439).
+        // Nothing that waits outside the bin reaches the cut, not even by
+        // undoing its removal.
         let before: Vec<&str> = editor
             .view
             .timeline

@@ -22,3 +22,8 @@ was used and nothing was paid.
   (checked 2026-12-09), since recording them needs a key. The second Pexels
   photo's photographer links to Instagram, and the second Pixabay picture's
   tags hold markup, a mention and a tag.
+- `openverse-image.json`, `nasa-none.json`: Openverse's `/v1/images/{id}/`
+  and the NASA library's `/search?nasa_id=` for an id it does not have,
+  recorded 2026-12-09 as they came, for the page re-check before publishing
+  (#442). `commons-missing.json` is written from the MediaWiki API's
+  documentation: a page id with no page answers as `missing`.

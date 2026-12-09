@@ -11,6 +11,8 @@
 //! - Openverse indexes other collections: a result is kept only when its
 //!   file sits on Flickr's or Commons's file host; thumbnails come from
 //!   Openverse itself.
+//! - Look-up: `GET https://api.openverse.org/v1/images/{id}/` answers one
+//!   result as a search lists it, or a 404 once it is gone.
 //! - Licences: `license` with `license_version` (`by` 2.0 is
 //!   `cc-by-2.0`, `pdm` is the public domain mark, `cc0`); NonCommercial
 //!   and NoDerivatives are refused, anything else is unknown.
@@ -130,6 +132,25 @@ impl MediaBank for Openverse {
         results(&answer?)
     }
 
+    fn look_up(
+        &self,
+        id: &str,
+        kind: FoundKind,
+        _key: Option<&BankKey>,
+    ) -> Result<Option<BankResult>, BankError> {
+        if kind != FoundKind::Picture {
+            return Ok(None);
+        }
+        self.pace.wait()?;
+        let answer = self.fetcher.json(
+            BankCode::Openverse,
+            &format!("{API}{}/", encoded(id)),
+            None,
+        );
+        self.pace.note(&answer);
+        crate::looked_up(answer.and_then(|one| results(&serde_json::json!({ "results": [one] }))))
+    }
+
     fn thumbnail(&self, files: &CandidateFiles) -> Result<Vec<u8>, BankError> {
         crate::thumbnail(&self.fetcher, BankCode::Openverse, files)
     }
@@ -238,5 +259,34 @@ mod tests {
         };
         assert!(bank.search(&footage, None).unwrap().is_empty());
         assert_eq!(wire.sent().len(), 1);
+    }
+
+    #[test]
+    fn a_result_is_looked_up_by_its_id_and_a_gone_one_is_none() {
+        let wire = Arc::new(TableWire::default());
+        let bank = Openverse::new(Fetcher::new(Arc::clone(&wire) as _));
+        let id = "79725d88-81f9-41e8-8f6c-b7dc0bbfcbea";
+        wire.answer(
+            &format!("https://api.openverse.org/v1/images/{id}/"),
+            Canned::ok(fixtures::read("openverse-image.json")),
+        );
+        let found = bank
+            .look_up(id, FoundKind::Picture, None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.id, id);
+        assert_eq!(found.page, "https://www.flickr.com/photos/54060879@N02/6803749855");
+        assert_eq!(
+            found.stated,
+            vec![LicenceReading::Known(LicenceCode::CcBy(CcVersion::V2_0))]
+        );
+        wire.answer(
+            "https://api.openverse.org/v1/images/gone/",
+            Canned::status(404),
+        );
+        assert_eq!(bank.look_up("gone", FoundKind::Picture, None).unwrap(), None);
+        // Openverse lists pictures only.
+        assert_eq!(bank.look_up(id, FoundKind::Footage, None).unwrap(), None);
+        assert_eq!(wire.sent().len(), 2);
     }
 }

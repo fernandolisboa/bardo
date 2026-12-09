@@ -12,6 +12,8 @@
 //!   they expire after 24 hours a download asks for the result again by its
 //!   id first. Without approved full access the largest picture the plain
 //!   key offers is the 1280-pixel one.
+//! - Look-up: the same address with `id` in place of `q`; an id it no
+//!   longer has answers with no hits.
 //! - Licence: the Pixabay content licence. A Pixabay picture is approved
 //!   only once the media review read it and found no logo or brand (#441).
 
@@ -227,6 +229,30 @@ impl MediaBank for Pixabay {
         Ok(found)
     }
 
+    fn look_up(
+        &self,
+        id: &str,
+        kind: FoundKind,
+        key: Option<&BankKey>,
+    ) -> Result<Option<BankResult>, BankError> {
+        let key = key.ok_or(BankError::NoKey)?;
+        // The cache keeps answers a day, as the terms ask; a page re-check
+        // reads the same answer a download would.
+        let found = self.get(&Self::by_id(id, kind), key).and_then(|answer| {
+            results(&answer, kind).map(|results| {
+                results
+                    .into_iter()
+                    .filter(|result| result.id == id)
+                    .map(|mut result| {
+                        with_id(&mut result);
+                        result
+                    })
+                    .collect()
+            })
+        });
+        crate::looked_up(found)
+    }
+
     fn thumbnail(&self, files: &CandidateFiles) -> Result<Vec<u8>, BankError> {
         crate::thumbnail(&self.fetcher, BankCode::Pixabay, files)
     }
@@ -420,6 +446,42 @@ mod tests {
         assert_eq!(
             wire.sent().last().unwrap().0,
             "https://pixabay.com/get/new_1280.jpg"
+        );
+    }
+
+    #[test]
+    fn a_result_is_looked_up_by_its_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let wire = Arc::new(TableWire::default());
+        let bank = Pixabay::new(
+            Fetcher::new(Arc::clone(&wire) as _),
+            Some(dir.path().into()),
+        );
+        let key = BankKey::parse("pixabay-secret").unwrap();
+        let mut answer: Value =
+            serde_json::from_str(&fixtures::read("pixabay-images.json")).unwrap();
+        answer["hits"].as_array_mut().unwrap().truncate(1);
+        wire.answer(
+            "https://pixabay.com/api/?id=195893&key=pixabay-secret",
+            Canned::ok(answer.to_string()),
+        );
+        let found = bank
+            .look_up("195893", FoundKind::Picture, Some(&key))
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.id, "195893");
+        assert!(found.file.ends_with("#id=195893"));
+        wire.answer(
+            "https://pixabay.com/api/?id=1&key=pixabay-secret",
+            Canned::ok(r#"{"total":0,"totalHits":0,"hits":[]}"#),
+        );
+        assert_eq!(
+            bank.look_up("1", FoundKind::Picture, Some(&key)).unwrap(),
+            None
+        );
+        assert_eq!(
+            bank.look_up("1", FoundKind::Picture, None).unwrap_err(),
+            BankError::NoKey
         );
     }
 }

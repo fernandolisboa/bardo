@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use bardo_domain::MediaBank;
-use bardo_domain::{BankCode, BankError, CandidateFiles, FoundKind, PREVIEW_SIDE, THUMBNAIL_SIDE};
+use bardo_domain::{BankCode, BankError, BankResult, CandidateFiles, FoundKind, PREVIEW_SIDE, THUMBNAIL_SIDE};
 pub use commons::Commons;
 pub use fetcher::{
     Fetcher, KeyHeader, UreqWire, Wire, WireAnswer, WireError, is_public, redacted, reencode,
@@ -82,6 +82,18 @@ pub(crate) fn preview(
             PREVIEW_SIDE,
         ),
         other => other,
+    }
+}
+
+/// What a look-up answers: the result, or `None` when the bank says it is
+/// gone (a 404 or 410, or an answer naming nothing).
+pub(crate) fn looked_up(
+    answer: Result<Vec<BankResult>, BankError>,
+) -> Result<Option<BankResult>, BankError> {
+    match answer {
+        Ok(results) => Ok(results.into_iter().next()),
+        Err(BankError::Gone) => Ok(None),
+        Err(error) => Err(error),
     }
 }
 

@@ -1757,6 +1757,7 @@ pub(crate) mod tests {
             audio: Vec::new(),
             captions: None,
             skipped: Duration::ZERO,
+            credits: Vec::new(),
         };
         assert_eq!(fingerprint(&plan), fingerprint(&plan.clone()));
         assert_eq!(fingerprint(&plan).len(), 16);
@@ -1799,6 +1800,7 @@ pub(crate) mod tests {
             }],
             captions: None,
             skipped: Duration::ZERO,
+            credits: Vec::new(),
         };
         assert_eq!(
             fingerprint(&plan("/home/a/Bardo/projects/p", "scene-1.png")),
@@ -1822,6 +1824,13 @@ pub(crate) mod tests {
             bitrate_kbps: 6_000,
             max_duration_secs: 140,
             loudness_tenths: -140,
+            card: Some(CardOrder {
+                block: "0123456789abcdef".into(),
+                pages: vec![crate::attribution::CardPageOrder {
+                    lines: vec!["Credits:".into(), "Launch, NASA".into()],
+                    millis: 3_000,
+                }],
+            }),
         };
         assert_eq!(
             order.preset().unwrap(),
@@ -1831,6 +1840,7 @@ pub(crate) mod tests {
             project: VideoProjectId::new().to_string(),
             outputs: vec![order],
             plans: Vec::new(),
+            credited: vec!["media-launch.mp4".into()],
         };
         let back: RenderPayload = parse(&to_json(&payload)).unwrap();
         assert_eq!(back, payload);

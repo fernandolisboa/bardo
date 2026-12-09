@@ -262,6 +262,28 @@ impl MediaBank for Nasa {
         results(&answer?)
     }
 
+    fn look_up(
+        &self,
+        id: &str,
+        kind: FoundKind,
+        _key: Option<&BankKey>,
+    ) -> Result<Option<BankResult>, BankError> {
+        self.pace.wait()?;
+        let answer = self.fetcher.json(
+            BankCode::Nasa,
+            &format!("{API}/search?nasa_id={}", encoded(id)),
+            None,
+        );
+        self.pace.note(&answer);
+        let found = answer.and_then(|answer| results(&answer)).map(|results| {
+            results
+                .into_iter()
+                .filter(|result| result.id == id && result.kind == kind)
+                .collect()
+        });
+        crate::looked_up(found)
+    }
+
     fn thumbnail(&self, files: &CandidateFiles) -> Result<Vec<u8>, BankError> {
         crate::thumbnail(&self.fetcher, BankCode::Nasa, files)
     }
@@ -455,5 +477,34 @@ mod tests {
             "the original is tried first"
         );
         assert_eq!(sent.last().unwrap(), large);
+    }
+
+    #[test]
+    fn a_result_is_looked_up_by_its_nasa_id() {
+        let wire = Arc::new(TableWire::default());
+        let bank = Nasa::new(Fetcher::new(Arc::clone(&wire) as _));
+        wire.answer(
+            "https://images-api.nasa.gov/search?nasa_id=PIA09879",
+            Canned::ok(fixtures::read("nasa-search.json")),
+        );
+        let found = bank
+            .look_up("PIA09879", FoundKind::Picture, None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.id, "PIA09879");
+        // Asked as footage, the picture is not it.
+        assert_eq!(
+            bank.look_up("PIA09879", FoundKind::Footage, None).unwrap(),
+            None
+        );
+        wire.answer(
+            "https://images-api.nasa.gov/search?nasa_id=nope-not-there",
+            Canned::ok(fixtures::read("nasa-none.json")),
+        );
+        assert_eq!(
+            bank.look_up("nope-not-there", FoundKind::Picture, None)
+                .unwrap(),
+            None
+        );
     }
 }

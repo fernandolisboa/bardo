@@ -1988,7 +1988,7 @@ no_sound = "Sem dispositivo de som: a pré-visualização toca sem áudio."
 nothing_to_cut = "Nada para cortar aí: coloque o cursor dentro de um clipe ou selecione um."
 cannot_edit = "Essa edição não cabe aí."
 edit_not_saved = "Não foi possível salvar a edição, então o corte continua como estava."
-held_back = "Este arquivo não está na aba Mídia do editor (espera os créditos chegarem a todos os posts, ou foi removido), então não pode entrar no corte."
+held_back = "Este arquivo não está na aba Mídia do editor (imagens esperam uma versão futura do Bardo, ou ele foi removido), então não pode entrar no corte."
 caption_text = "A legenda precisa de texto, com até 200 caracteres."
 performed_not_heard = "O corte deixa de fora o trecho da narração desta tomada, então o clipe não tem onde entrar. Volte com essa narração para a A1 primeiro."
 
@@ -2347,6 +2347,7 @@ check_failed = "O Bardo não conseguiu verificar este corte com o ffmpeg. Verifi
 not_loaded = "Não foi possível carregar a revisão do render. Tente de novo."
 
 [render]
+card_note = "Termina num cartão de créditos ({seconds} s)."
 checking = "Verificando codificadores e loudness…"
 no_accounts = "Nada para renderizar."
 info = "O render faz um arquivo por rede marcada: quadro, tamanho, codec, bitrate, duração máxima e loudness vêm do preset da rede, das mudanças da conta quando o canal tem conta nela, e por fim dos ajustes deste vídeo. Uma rede sem conta também renderiza um arquivo para baixar, compartilhar ou publicar você mesmo; só o envio precisa de conta. O render leva um tempo e substitui o último arquivo da rede, então só começa depois que você revisa as verificações e confirma. Uma verificação que bloqueia deixa a rede de fora; um aviso deixa você seguir."
@@ -2480,6 +2481,7 @@ cost = "Custo dos metadados"
 networks = "{n} de {total}"
 
 [export.state]
+credits = "Créditos não cabem"
 ready = "Pronta"
 no_render = "Sem render"
 no_metadata = "Sem metadados"
@@ -3012,6 +3014,7 @@ credits = "O X recusou o post: o seu app do X ficou sem créditos ou atingiu o l
 answer_lost = "O {network} não respondeu depois que o Bardo enviou o post, então o post pode estar no ar. O Bardo não enviou de novo sozinho e somou o preço do post em Custos. Confira a conta no {network}. Tentar de novo procura o post lá primeiro e só posta outra vez se ele não estiver."
 
 [upload.block]
+credits = "Os créditos não cabem no texto do post nem no cartão de créditos deste render. Encurte o texto ou renderize de novo."
 not_offered = "O Bardo ainda não envia para esta rede. Exporte o arquivo e publique manualmente."
 not_connected = "Conecte esta conta em Contas para enviar daqui."
 reconnect_needed = "A rede recusou o login desta conta. Reconecte-a em Contas."
@@ -3724,6 +3727,10 @@ body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos
 [tour.publish.disclosure]
 title = "Conteúdo sintético"
 body = "Quando a voz do narrador é sintética e realista, cada rede pede que você declare isso. O Bardo lembra você aqui e marca a declaração na revisão do envio."
+
+[tour.publish.credits]
+title = "Créditos"
+body = "O que o render mostra e não é seu recebe crédito em todo post: no fim do texto quando cabe, senão num cartão de créditos no fim do vídeo, para o qual o texto aponta. Um post sem espaço para nenhum dos dois não pode ser enviado nem exportado. Checar as páginas de novo pergunta aos bancos, de graça, se eles ainda oferecem cada arquivo sob a mesma licença."
 
 [tour.publish.upload]
 title = "A revisão do envio"
@@ -6517,16 +6524,24 @@ body = "Uma imagem ou filmagem que nenhum acervo oferece, como gameplay ou um ki
 
 [tour.dossier-media.declared]
 title = "Importações declaradas"
-body = "Cada uma mostra a base, o crédito e o aviso. Até os créditos chegarem a todos os posts, as que não são suas ficam fora da aba Mídia do editor e da linha do tempo."
+body = "Cada uma mostra a base, o crédito e o aviso. Filmagens declaradas entram na aba Mídia do editor, e o crédito e o aviso chegam a todo post que as usa."
 
 [tour.dossier-media.own-footage]
 title = "Filmagens importadas no editor"
 body = "As filmagens que você importa no editor são suas. Declare outra base para as que não forem."
 
+[tour.dossier-media.credits-on-screen]
+title = "Créditos na tela"
+body = "Todo crédito já chega a cada post. Ligue Crédito na tela enquanto passa para mostrar um também no canto da filmagem."
+
 [dossier.media]
+credits_title = "Créditos na tela"
+credits_hint = "Todo crédito chega ao texto de cada post ou ao cartão de créditos. Você também pode mostrar um no canto enquanto a filmagem passa."
+on_screen = "Crédito na tela enquanto passa"
+credits_none = "Ainda não há filmagens achadas ou importações declaradas para creditar."
 declared_title = "Importações declaradas"
 declared_hint = "Imagens e filmagens que nenhum acervo oferece, como gameplay, um kit de imprensa ou o trailer de uma editora, entram com a base que você declarar. O Bardo guarda a sua declaração e quando você a fez, e mostra o que ela pede; ele não a julga."
-held_note = "Até os créditos chegarem a todos os posts, uma importação declarada que não seja Própria fica fora da aba Mídia do editor e da linha do tempo, e as imagens também."
+held_note = "Filmagens declaradas entram na aba Mídia do editor, e a linha de crédito e o aviso chegam a todo post que as usa. Imagens esperam uma versão futura do Bardo."
 add = "Adicionar importação declarada"
 choose_file = "Escolha uma imagem ou filmagem para declarar"
 form_new = "Declarar {name}"
@@ -6548,7 +6563,6 @@ kind_picture = "Imagem"
 kind_footage = "Filmagem"
 credit_shown = "Crédito: {credit}"
 notice_shown = "Aviso: {notice}"
-waiting = "Esperando os créditos: ainda fora da aba Mídia do editor."
 picture_waits = "As imagens chegam à linha do tempo numa próxima versão do Bardo."
 in_bin = "Na aba Mídia do editor."
 change = "Mudar a base"
@@ -6561,13 +6575,11 @@ removed = "Removido."
 own_title = "Filmagens importadas no editor"
 own_hint = "As filmagens que você importa no editor são suas. Declare outra base para as que não forem."
 own_none = "Nenhuma filmagem importada no editor."
-own_on_cut = "No corte: tire do corte no editor antes de declarar outra base."
 declare_another = "Declarar outra base"
 
 [dossier.media.error]
 not_declarable = "Só imagens e filmagens que você trouxe podem ter uma base declarada."
 remove_on_cut = "Este arquivo está no corte. Tire do corte no editor antes de removê-lo."
-on_the_cut = "Este arquivo está no corte. Tire do corte no editor primeiro: até os créditos chegarem a todos os posts, só material seu entra no corte."
 unsupported = "Não é uma imagem ou filmagem que o Bardo consiga usar. Imagens precisam ser JPEG, PNG ou WebP."
 too_large = "A imagem tem mais de 12.000 pixels num dos lados."
 not_confirmed = "Marque que você pode usar este arquivo com esta base."
@@ -6817,3 +6829,21 @@ body = "Os termos de mídia da busca, o nome do Bardo e a sua chave. Nada de um 
 heading = "Créditos (todo post deste vídeo precisa levá-los)"
 in_text = "Eles estão no texto acima; mantenha-os ao postar."
 on_card = "O vídeo termina num cartão de créditos que os mostra; o texto avisa."
+
+[attribution.review]
+title = "Créditos"
+hint = "O que o render mostra e não é seu recebe crédito em todo post: no fim do texto do post quando cabe, senão num cartão de créditos no fim do vídeo. Kick e TikTok sempre recebem o cartão."
+in_text = "No fim do texto do post."
+on_card = "No cartão de créditos do fim do vídeo ({seconds} s). O texto do post aponta para ele."
+missing = "Os créditos não cabem no texto do post nem num cartão de créditos. Encurte o texto ou renderize de novo para o vídeo terminar num cartão."
+show = "Os créditos"
+
+[attribution.recheck]
+button = "Checar as páginas de novo"
+hint = "Grátis: pergunta a cada banco de mídia se ele ainda oferece o arquivo sob a licença que o Bardo registrou. Nunca impede a publicação."
+running = "Checando as páginas…"
+same = "{title}: sem mudança."
+gone = "{title}: o banco não oferece mais."
+relicensed = "{title}: a página agora informa outra licença. Abra-a antes de publicar."
+not_checked = "{title}: não deu para checar agora."
+open = "Abrir a página"

@@ -121,6 +121,9 @@ pub enum Control {
     /// Dossier › Media: footage imported in the editor, with *Declare
     /// another basis* (#439).
     DossierOwnFootage,
+    /// Dossier › Media: footage whose credit can show on screen while it
+    /// plays (#442).
+    DossierCreditsOnScreen,
     /// Dossier › Media: the media terms the banks are searched with
     /// (#440).
     DossierMediaTerms,
@@ -385,6 +388,9 @@ pub enum Control {
     PublishMetadata,
     /// Publish: the synthetic-content disclosure reminder.
     PublishDisclosure,
+    /// Publish: where the picked network's credits go, their block and the
+    /// free page re-check (#442).
+    PublishCredits,
     /// Publish: a long video's YouTube thumbnail.
     PublishThumbnail,
     /// Publish: a long video's YouTube chapters.
@@ -1529,7 +1535,7 @@ pub const PUBLISH: Tour = {
     const NETWORK: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Publish,
-        version: 5,
+        version: 6,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "networks", TourAnchor::Collection).learn(PAGE, "networks"),
@@ -1544,6 +1550,11 @@ pub const PUBLISH: Tour = {
             at_stage(AT, "disclosure", control(Control::PublishDisclosure))
                 .missing(WhenMissing::LightPart(control(Control::PublishUpload)))
                 .learn(PAGE, "disclosure"),
+            // No found media or declared import on it: the inspector
+            // stands in.
+            at_stage(AT, "credits", control(Control::PublishCredits))
+                .missing(NETWORK)
+                .learn(PAGE, "credits"),
             // Kick: exported only, so the card says it in the middle.
             at_stage(AT, "upload", control(Control::PublishUpload)).learn(PAGE, "review"),
             at_stage(AT, "export", TourAnchor::Toolbar).learn(PAGE, "export"),
@@ -1953,7 +1964,7 @@ pub const DOSSIER_MEDIA: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierMedia,
-        version: 3,
+        version: 4,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "terms", control(Control::DossierMediaTerms))
@@ -1977,6 +1988,9 @@ pub const DOSSIER_MEDIA: Tour = {
             at_stage(AT, "own-footage", control(Control::DossierOwnFootage))
                 .missing(PAGE_PART)
                 .learn(PAGE, "own-footage"),
+            at_stage(AT, "credits-on-screen", control(Control::DossierCreditsOnScreen))
+                .missing(PAGE_PART)
+                .learn(PAGE, "credits-on-screen"),
         ],
     }
 };
