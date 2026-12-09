@@ -61,6 +61,7 @@ mod ad_review;
 mod brief;
 mod capture;
 mod claims;
+mod credits;
 mod dossier_check;
 mod end_card;
 mod export;
@@ -354,6 +355,11 @@ pub struct ProjectsScreen {
     /// Linking a post was refused because it replaces an upload: the
     /// inspector asks first.
     post_confirm_replace: bool,
+    /// The last page re-check of the shown video's found media (#442),
+    /// kept until another video is shown.
+    page_checks: Option<credits::PageChecks>,
+    /// A page re-check running off the UI thread.
+    page_checking: Option<credits::PageChecking>,
     /// The upload review of the shown network as stored now, when Bardo
     /// uploads to it.
     upload_now: Option<UploadReview>,
@@ -786,6 +792,8 @@ impl ProjectsScreen {
             post_confirm_remove: false,
             post_error: None,
             post_confirm_replace: false,
+            page_checks: None,
+            page_checking: None,
             upload_now: None,
             upload_draft: None,
             upload_error: None,

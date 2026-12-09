@@ -6,10 +6,11 @@
 //! and shows what it asks; it does not judge it.
 //!
 //! Footage imported in the editor is the user's own; the Media tab lists
-//! it with *Declare another basis*. Until attribution reaches every post
-//! (#442), a declared import other than *my own* stays out of the media
-//! bin and the timeline: declaring one for footage on the cut is refused,
-//! and the editor refuses an edit that would bring one onto it.
+//! it with *Declare another basis*. Declared footage reaches the media bin
+//! and the timeline whatever its basis, and its credit line and notice
+//! reach every post that uses it (#442); pictures wait for found scenes
+//! (#444), and the editor refuses an edit that would bring one onto the
+//! cut.
 //!
 //! Copying and reading a file takes a while, so the Media tab runs it off
 //! the UI thread with a [`DeclaredImport`], as the editor runs a
@@ -22,8 +23,8 @@ use std::time::SystemTime;
 use bardo_domain::{
     AssetSource, Declaration, DeclarationDraft, DeclarationError, MediaAsset, MediaAssetId,
     MediaAssetRepository, MediaKind, MediaRightsRepository, Picture, PictureSize, ProfileId,
-    ProjectFiles, RepositoryError, SavedTimeline, TimelineRepository, VideoProjectId, declarable,
-    frame_time, reaches_the_bin,
+    ProjectFiles, RenderAttribution, RepositoryError, SavedTimeline, TimelineRepository,
+    VideoProjectId, creditable, declarable, frame_time, reaches_the_bin,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::MediaError;
@@ -49,10 +50,6 @@ pub enum DeclaredImportError {
     NotDeclarable,
     #[error(transparent)]
     Declaration(#[from] DeclarationError),
-    /// The file is on the cut: a basis other than *my own* would bring a
-    /// declared import onto it before attribution.
-    #[error("the file is on the cut")]
-    OnTheCut,
     /// The file is on the cut: removing it would leave the cut without it.
     #[error("the file is still on the cut")]
     StillOnTheCut,
@@ -80,7 +77,6 @@ impl DeclaredImportError {
                 Text::DeclaredNotDeclarable
             }
             DeclaredImportError::Declaration(error) => declaration_message(*error),
-            DeclaredImportError::OnTheCut => Text::DeclaredOnTheCut,
             DeclaredImportError::StillOnTheCut => Text::DeclaredRemoveOnCut,
             DeclaredImportError::Unreadable => Text::MediaImportUnreadable,
             DeclaredImportError::Unsupported(_) => Text::DeclaredUnsupported,
@@ -117,7 +113,8 @@ pub struct DeclaredItem {
 }
 
 impl DeclaredItem {
-    /// It waits for attribution, out of the media bin and the timeline.
+    /// It waits out of the media bin and the timeline (a picture, until
+    /// found scenes).
     pub fn held_back(&self) -> bool {
         !reaches_the_bin(&self.asset, Some(&self.declaration))
     }
@@ -128,8 +125,19 @@ impl DeclaredItem {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OwnFootage {
     pub asset: MediaAsset,
-    /// On the cut: another basis is refused until it is taken off.
+    /// On the cut.
     pub on_cut: bool,
+}
+
+/// Footage with a credit that can show in its corner while it plays (#442,
+/// *Credit on screen while it plays*): found footage and declared imports
+/// other than the user's own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreditItem {
+    pub asset: MediaAsset,
+    /// The line the corner shows, in the video's language.
+    pub line: String,
+    pub on_screen: bool,
 }
 
 /// The Media tab of a video's dossier.
@@ -139,6 +147,8 @@ pub struct DossierMedia {
     pub declared: Vec<DeclaredItem>,
     /// Footage imported in the editor with no declaration, oldest first.
     pub own_footage: Vec<OwnFootage>,
+    /// Footage whose credit can show on screen, in the bin's order.
+    pub credits: Vec<CreditItem>,
 }
 
 /// Whether `file` is on `saved`, on any track.
@@ -157,8 +167,8 @@ fn on_cut(saved: Option<&SavedTimeline>, file: &str) -> bool {
     })
 }
 
-/// The files of `project` that wait for attribution or for found scenes:
-/// found media, declared imports other than *my own*, and pictures.
+/// The files of `project` that wait out of the media bin: pictures, until
+/// found scenes turn them into footage (#444).
 pub(crate) fn held_back_files(
     assets: &[MediaAsset],
     rights: &bardo_domain::MediaRights,
@@ -334,10 +344,59 @@ impl Bardo {
                 asset: asset.clone(),
             })
             .collect();
+        let language = self
+            .themes
+            .project(video)?
+            .map(|project| self.video_details(&project))
+            .transpose()?
+            .flatten()
+            .map(|details| details.language())
+            .unwrap_or_default();
+        let credits = assets
+            .iter()
+            .filter(|asset| asset.kind == MediaKind::Video && creditable(asset, &rights))
+            .filter_map(|asset| {
+                let attribution = RenderAttribution::of(
+                    std::slice::from_ref(&asset.file),
+                    &assets,
+                    &rights,
+                    false,
+                );
+                let credit = attribution.credits.first()?;
+                Some(CreditItem {
+                    line: RenderAttribution::on_screen_line(credit, language),
+                    on_screen: rights.on_screen.contains(&asset.id),
+                    asset: asset.clone(),
+                })
+            })
+            .collect();
         Ok(DossierMedia {
             declared,
             own_footage,
+            credits,
         })
+    }
+
+    /// Turns *Credit on screen while it plays* on or off for footage
+    /// `asset` of `video`. Renders made before keep what they showed; the
+    /// next render follows.
+    pub fn set_credit_on_screen(
+        &self,
+        video: VideoProjectId,
+        asset: MediaAssetId,
+        on: bool,
+    ) -> Result<(), DeclaredImportError> {
+        let video = self.own_video(video)?;
+        let assets = self.media_assets.media_assets(video)?;
+        let rights = self.media_rights.media_rights(video)?;
+        let asset = assets
+            .iter()
+            .find(|found| found.id == asset)
+            .filter(|found| found.kind == MediaKind::Video && creditable(found, &rights))
+            .ok_or(DeclaredImportError::AssetNotFound)?;
+        self.media_rights
+            .set_credit_on_screen(video, asset.id, on)?;
+        Ok(())
     }
 
     /// The imported asset `asset` of `video`, if a basis can be declared
@@ -360,8 +419,8 @@ impl Bardo {
     }
 
     /// Declares `draft`'s basis for imported asset `asset` of `video`, in
-    /// place of any before it, with the time it was confirmed. A basis
-    /// other than *my own* is refused while the file is on the cut.
+    /// place of any before it, with the time it was confirmed. Footage on
+    /// the cut keeps its place: its credit follows the new basis.
     pub fn declare_basis(
         &self,
         video: VideoProjectId,
@@ -371,11 +430,6 @@ impl Bardo {
         let video = self.own_video(video)?;
         let asset = self.declarable_asset(video, asset)?;
         let declaration = Declaration::new(asset.id, video, draft, SystemTime::now())?;
-        if !reaches_the_bin(&asset, Some(&declaration))
-            && on_cut(self.timelines.saved_timeline(video)?.as_ref(), &asset.file)
-        {
-            return Err(DeclaredImportError::OnTheCut);
-        }
         self.media_rights.declare(&declaration)?;
         Ok(declaration)
     }

@@ -57,6 +57,8 @@ Each check is marked **Blocks** or **Warning**.
 - In an ad, an [end card](scenes.md#end-card) not yet composed with its current design, brief offer and logo keeps the whole video from rendering. Compose it on Scenes: it is free.
 - **Warning** lets it render as it is: captions off, clips with no media (they render black), a silent mix, a mix far from the network's loudness (the render changes it that much), peaks the render has to limit, or a YouTube video over 15 minutes, which YouTube takes only from a [verified account](https://www.youtube.com/verify). When the cut's frame differs from the network's, a 9:16 file takes each clip through its crop window, and a 16:9 file shows each picture whole, a tall one with bars at the sides.
 
+A network whose credits go on a card ([Credits](uploading.md#credits)) reads **Ends on a credits card (n s)** in the inspector: the file ends on it, and the card counts against the network's length limit.
+
 A network's state sums it up: **Ready**, **n to check** (warnings), **Blocked**, or **Checking** while the checks run.
 
 <a id="render"></a>
@@ -67,4 +69,4 @@ A network's state sums it up: **Ready**, **n to check** (warnings), **Blocked**,
 <a id="last"></a>
 ## The last file
 
-Each network keeps its last rendered file. **Rendered** means it matches the cut and preset as they are; **Out of date** means the cut or the preset changed after it was made, so the next render ticks it again; **Not rendered** means there is none yet. The inspector shows its size, loudness (and whether it hit the target) and encoder, and **Show in folder** opens it. The Publish stage exports these files, and uploads those with an account behind them.
+Each network keeps its last rendered file. **Rendered** means it matches the cut and preset as they are; **Out of date** means the cut or the preset changed after it was made, a [credit on screen](dossier.md#credits-on-screen) was turned on or off, or the [credits card](uploading.md#credits) it ends on no longer shows the credits the cut needs, so the next render ticks it again; **Not rendered** means there is none yet. The inspector shows its size, loudness (and whether it hit the target) and encoder, and **Show in folder** opens it. The Publish stage exports these files, and uploads those with an account behind them.

@@ -588,6 +588,7 @@ impl DossierPanel {
             Control::DossierDeclare
             | Control::DossierDeclared
             | Control::DossierOwnFootage
+            | Control::DossierCreditsOnScreen
             | Control::DossierMediaTerms
             | Control::DossierBankSearch
             | Control::DossierPool

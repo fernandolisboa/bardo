@@ -255,7 +255,7 @@ fn plain_chars(text: &str) -> String {
 }
 
 /// Whether `c` is a format character that shows nothing.
-fn invisible(c: char) -> bool {
+pub(crate) fn invisible(c: char) -> bool {
     matches!(
         c,
         '\u{00AD}'

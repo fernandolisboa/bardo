@@ -4,6 +4,9 @@
 //!   `GET https://api.pexels.com/v1/videos/search` for videos, with
 //!   `query`, `page` and `per_page`; the key goes in the `Authorization`
 //!   header, to `api.pexels.com` only.
+//! - Look-up: `GET https://api.pexels.com/v1/photos/{id}` and
+//!   `GET https://api.pexels.com/v1/videos/videos/{id}` answer one result
+//!   as a search lists it, or a 404 once it is gone.
 //! - Etiquette: 200 requests an hour and 20,000 a month by default; a 429
 //!   stops the bank. Where its results appear the app shows a link to
 //!   Pexels, and every photographer is credited with a link to the photo's
@@ -209,6 +212,37 @@ impl MediaBank for Pexels {
         Ok(found)
     }
 
+    fn look_up(
+        &self,
+        id: &str,
+        kind: FoundKind,
+        key: Option<&BankKey>,
+    ) -> Result<Option<BankResult>, BankError> {
+        let key = Self::key(key)?;
+        if !crate::digits(id) {
+            return Err(crate::odd_id());
+        }
+        let (path, list) = match kind {
+            FoundKind::Picture => ("photos", "photos"),
+            FoundKind::Footage => ("videos/videos", "videos"),
+        };
+        self.pace.wait()?;
+        let answer = self.fetcher.json(
+            BankCode::Pexels,
+            &format!("{API}/{path}/{}", encoded(id)),
+            Some(&key),
+        );
+        self.pace.note(&answer);
+        crate::looked_up(answer.and_then(|one| {
+            let wrapped = serde_json::json!({ list: [one] });
+            match kind {
+                FoundKind::Picture => photos(&wrapped),
+                FoundKind::Footage => videos(&wrapped),
+            }
+            .map(|found| found.into_iter().filter(|result| result.id == id).collect())
+        }))
+    }
+
     fn thumbnail(&self, files: &CandidateFiles) -> Result<Vec<u8>, BankError> {
         crate::thumbnail(&self.fetcher, BankCode::Pexels, files)
     }
@@ -310,6 +344,52 @@ mod tests {
         assert!(
             sent.iter()
                 .all(|(url, _)| !url.contains("pexels-secret-key"))
+        );
+    }
+
+    #[test]
+    fn a_photo_or_video_is_looked_up_by_its_id_with_the_key() {
+        let wire = Arc::new(TableWire::default());
+        let bank = Pexels::new(Fetcher::new(Arc::clone(&wire) as _));
+        let key = BankKey::parse("pexels-secret").unwrap();
+        let photos: Value = serde_json::from_str(&fixtures::read("pexels-photos.json")).unwrap();
+        wire.answer(
+            "https://api.pexels.com/v1/photos/3573351",
+            Canned::ok(photos["photos"][0].to_string()),
+        );
+        let found = bank
+            .look_up("3573351", FoundKind::Picture, Some(&key))
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.id, "3573351");
+        assert_eq!(
+            found.stated,
+            vec![LicenceReading::Known(LicenceCode::Pexels)]
+        );
+        let videos: Value = serde_json::from_str(&fixtures::read("pexels-videos.json")).unwrap();
+        let video_id = videos["videos"][0]["id"].to_string();
+        wire.answer(
+            &format!("https://api.pexels.com/v1/videos/videos/{video_id}"),
+            Canned::ok(videos["videos"][0].to_string()),
+        );
+        let found = bank
+            .look_up(&video_id, FoundKind::Footage, Some(&key))
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.kind, FoundKind::Footage);
+        wire.answer("https://api.pexels.com/v1/photos/1", Canned::status(404));
+        assert_eq!(
+            bank.look_up("1", FoundKind::Picture, Some(&key)).unwrap(),
+            None
+        );
+        assert_eq!(
+            bank.look_up("1", FoundKind::Picture, None).unwrap_err(),
+            BankError::NoKey
+        );
+        assert!(
+            wire.sent()
+                .iter()
+                .all(|(_, headers)| headers.iter().any(|(name, _)| name == "authorization"))
         );
     }
 }

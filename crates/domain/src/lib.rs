@@ -46,6 +46,7 @@ mod ad_framework;
 mod ad_review;
 mod agent_task;
 mod appearance;
+mod attribution;
 mod backup;
 mod bridge;
 mod budget;
@@ -173,6 +174,12 @@ pub use agent_task::{AgentTask, AgentTaskError};
 pub use appearance::{
     ChatPlacement, LayoutId, ThemeFamily, ThemeMode, UiTheme, UiThemePreference,
     UnknownChatPlacement, UnknownLayout, UnknownUiTheme, UnknownUiThemePreference,
+};
+pub use attribution::{
+    CARD_ADVANCE, CARD_LINE_HEIGHT, CARD_PAGE_LEAST, CARD_SIDE, CARD_TEXT, CARD_TOP, CardPage,
+    Credit, Notice, PageChange, Placement, RenderAttribution, block_fingerprint, block_fits,
+    card_always, card_length, card_pages, card_pointer, clean_post_text, first_appearances,
+    footer_for, footer_with, needs_card, page_change, placement, short_address,
 };
 pub use backup::{
     AUTOMATIC_BACKUP_EVERY, AUTOMATIC_BACKUPS_KEPT, BackupError, BackupInfo, BackupOptions,
@@ -337,7 +344,7 @@ pub use media_rights::{
     BASIS_DETAIL_MAX, Basis, BasisDetail, BasisKind, CREDIT_LINE_MAX, Declaration,
     DeclarationDraft, DeclarationError, DerivedLink, LicenceMapping, LicenceRecord,
     LicenceRecordError, LicenceRecordId, MediaRights, MediaRightsRepository, NOTICE_MAX,
-    declarable, reaches_the_bin,
+    creditable, declarable, reaches_the_bin,
 };
 pub use metadata::{
     DisclosureLabel, Export, ExportFiles, ExportRepository, METADATA_FILE, MetadataProblem,
@@ -468,7 +475,8 @@ pub use removal::{
 };
 pub use render::{
     CutFacts, Gate, GateLevel, LOUDNESS_GAIN_WARNING, LOUDNESS_TOLERANCE, MeasuredLoudness, Render,
-    RenderId, RenderRepository, SILENCE, TRUE_PEAK_CEILING, cut_gates, output_gates,
+    RenderId, RenderRepository, RenderedCredits, SILENCE, TRUE_PEAK_CEILING, cut_gates,
+    output_gates, output_gates_with_card,
 };
 pub use repository::RepositoryError;
 pub use research::{

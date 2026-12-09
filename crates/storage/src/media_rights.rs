@@ -121,7 +121,39 @@ pub(crate) fn insert_rights(
     for link in &rights.derived {
         insert_derived(conn, link)?;
     }
+    for asset in &rights.on_screen {
+        insert_on_screen(conn, *asset)?;
+    }
     Ok(())
+}
+
+/// Turns *Credit on screen while it plays* on for `asset`, in its own
+/// project.
+fn insert_on_screen(conn: &Connection, asset: MediaAssetId) -> Result<(), RepositoryError> {
+    conn.execute(
+        "INSERT OR IGNORE INTO credit_on_screen (asset_id, project_id)
+         SELECT id, project_id FROM media_asset WHERE id = ?1",
+        [asset.to_string()],
+    )
+    .map_err(boxed)?;
+    Ok(())
+}
+
+fn on_screen(
+    conn: &Connection,
+    project: VideoProjectId,
+) -> Result<Vec<MediaAssetId>, RepositoryError> {
+    let mut statement = conn
+        .prepare("SELECT asset_id FROM credit_on_screen WHERE project_id = ?1 ORDER BY asset_id")
+        .map_err(boxed)?;
+    let rows = statement
+        .query_map([project.to_string()], |row| row.get::<_, String>(0))
+        .map_err(boxed)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(boxed)?;
+    rows.iter()
+        .map(|asset| Ok(MediaAssetId::from(uuid(asset)?)))
+        .collect()
 }
 
 fn codes<T>(text: &str, read: impl Fn(&str) -> Option<T>) -> Result<Vec<T>, RepositoryError> {
@@ -307,6 +339,7 @@ impl MediaRightsRepository for Database {
             licences: licence_records(&conn, project)?,
             declarations: declarations(&conn, project)?,
             derived: derived_links(&conn, project)?,
+            on_screen: on_screen(&conn, project)?,
         })
     }
 
@@ -371,6 +404,30 @@ impl MediaRightsRepository for Database {
             )?;
         }
         tx.commit().map_err(boxed)
+    }
+
+    fn set_credit_on_screen(
+        &self,
+        project: VideoProjectId,
+        asset: MediaAssetId,
+        on: bool,
+    ) -> Result<(), RepositoryError> {
+        let conn = self.conn();
+        if on {
+            conn.execute(
+                "INSERT OR IGNORE INTO credit_on_screen (asset_id, project_id)
+                 SELECT id, project_id FROM media_asset WHERE id = ?1 AND project_id = ?2",
+                params![asset.to_string(), project.to_string()],
+            )
+            .map_err(boxed)?;
+        } else {
+            conn.execute(
+                "DELETE FROM credit_on_screen WHERE asset_id = ?1 AND project_id = ?2",
+                params![asset.to_string(), project.to_string()],
+            )
+            .map_err(boxed)?;
+        }
+        Ok(())
     }
 }
 
@@ -569,5 +626,48 @@ mod tests {
             .unwrap();
         let rights = db.media_rights(video.id).unwrap();
         assert!(rights.licences.is_empty() && rights.derived.is_empty());
+    }
+
+    #[test]
+    fn a_credit_shows_on_screen_only_where_turned_on() {
+        let db = Database::open_in_memory().unwrap();
+        let video = project(&db);
+        let found = asset(&video, MediaKind::Video, AssetSource::Found);
+        db.save_found_asset(&found, &record(&found)).unwrap();
+        assert!(db.media_rights(video.id).unwrap().on_screen.is_empty());
+        // Another project's id turns nothing on.
+        db.set_credit_on_screen(VideoProjectId::new(), found.id, true)
+            .unwrap();
+        assert!(db.media_rights(video.id).unwrap().on_screen.is_empty());
+        // Nor can a row name another project than its asset's.
+        let other = project(&db);
+        assert!(
+            db.conn()
+                .execute(
+                    "INSERT INTO credit_on_screen (asset_id, project_id) VALUES (?1, ?2)",
+                    params![found.id.to_string(), other.id.to_string()],
+                )
+                .is_err()
+        );
+        db.set_credit_on_screen(video.id, found.id, true).unwrap();
+        db.set_credit_on_screen(video.id, found.id, true).unwrap();
+        assert_eq!(db.media_rights(video.id).unwrap().on_screen, [found.id]);
+        db.set_credit_on_screen(video.id, found.id, false).unwrap();
+        assert!(db.media_rights(video.id).unwrap().on_screen.is_empty());
+        // It goes with its asset.
+        db.set_credit_on_screen(video.id, found.id, true).unwrap();
+        db.conn()
+            .execute(
+                "DELETE FROM video_project WHERE id = ?1",
+                [video.id.to_string()],
+            )
+            .unwrap();
+        let left: i64 = db
+            .conn()
+            .query_row("SELECT COUNT(*) FROM credit_on_screen", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(left, 0);
     }
 }

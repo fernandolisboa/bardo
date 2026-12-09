@@ -22,15 +22,16 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AdPostReview, AdRepository, AdTexts, ApiKey, CaptureVoice, CommercialDisclosure, Cost,
-    CostPurpose, Export, ExportFiles, ExportRepository, Generation, GenerationId, Job, JobFailure,
-    JobFailureKind, JobId, JobKind, METADATA_FILE, MetadataProblem, NarrationSource, Network,
-    NetworkAccount, NetworkAccountId, Post, ProfileId, Progress, ProjectFiles, Provider, Render,
-    RenderId, RenderRepository, RenderedPrompt, RepositoryError, SecretStore, Stop, TagPlacement,
-    TemplateKind, TemplateUsed, TemplateValues, TemplateVariable, TemplateVersion,
-    TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest, UiLanguage,
-    VideoMetadata, VideoMetadataDraft, VideoProject, VideoProjectId, Visibility, package_folder,
-    problems_with, unacknowledged, video_file_name,
+    AdPostReview, AdRepository, AdTexts, ApiKey, CaptureVoice, CommercialDisclosure,
+    ContentLanguage, Cost, CostPurpose, Credit, Export, ExportFiles, ExportRepository, Generation,
+    GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind, LicenceCondition, METADATA_FILE,
+    MetadataProblem, NarrationSource, Network, NetworkAccount, NetworkAccountId, Placement, Post,
+    ProfileId, Progress, ProjectFiles, Provider, Render, RenderId, RenderRepository,
+    RenderedPrompt, RepositoryError, SecretStore, Stop, TagPlacement, TemplateKind, TemplateUsed,
+    TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat,
+    TextGenerator, TextRequest, UiLanguage, VideoMetadata, VideoMetadataDraft, VideoProject,
+    VideoProjectId, Visibility, footer_for, package_folder, placement, problems_with,
+    unacknowledged, video_file_name,
 };
 use serde::{Deserialize, Serialize};
 
@@ -185,6 +186,10 @@ pub enum ExportBlock {
     NoMetadata,
     /// The metadata breaks the network's rules.
     Problems,
+    /// The render shows what its posts must credit, and neither ends on an
+    /// attribution card for it nor has room in the text (#442): the text is
+    /// shortened, or the network rendered again.
+    Credits,
 }
 
 /// One network account of the channel at the Publishing stage.
@@ -220,13 +225,72 @@ pub struct ExportTarget {
     pub last_current: bool,
     /// The post the user linked for this network, with its metrics.
     pub posted: Option<PublishedPost>,
+    /// What the render shows that the post credits (#442): the attribution
+    /// block in the video's language; empty when there is nothing to
+    /// credit or say.
+    pub credits: String,
+    /// The fingerprint of the block the render's attribution card shows,
+    /// if it ends on one.
+    pub card: Option<String>,
+    /// The video's language, which the credits are written in.
+    pub language: ContentLanguage,
+    /// The conditions of the licences of what the render shows, shown
+    /// before publishing.
+    pub conditions: Vec<LicenceCondition>,
+    /// The render shows a file credited when it was rendered that has no
+    /// credit now (its declared import was removed): no post can carry
+    /// it, so it renders again first.
+    pub lost_credit: bool,
 }
 
 impl ExportTarget {
+    /// Where the credits go with the post as `draft` writes it.
+    pub fn placement_for(&self, draft: &VideoMetadataDraft) -> Placement {
+        if self.lost_credit {
+            return Placement::Missing;
+        }
+        placement(
+            self.network,
+            Some(draft),
+            &self.footer,
+            &self.credits,
+            self.card.as_deref(),
+        )
+    }
+
+    /// Where the credits go with the post as it is now.
+    pub fn placement(&self) -> Placement {
+        match &self.metadata {
+            Some(metadata) => self.placement_for(&metadata.draft()),
+            None if self.lost_credit => Placement::Missing,
+            None => placement(
+                self.network,
+                None,
+                &self.footer,
+                &self.credits,
+                self.card.as_deref(),
+            ),
+        }
+    }
+
+    /// The footer a post written as `draft` is composed with: the
+    /// account's, then the credits or the line that points at the card.
+    pub fn footer_for(&self, draft: &VideoMetadataDraft) -> String {
+        footer_for(
+            self.network,
+            draft,
+            &self.footer,
+            &self.credits,
+            &self.placement_for(draft),
+            self.language,
+        )
+    }
+
     /// The post as the network would take it now.
     pub fn post(&self) -> Option<Post> {
         self.metadata.as_ref().map(|metadata| {
-            metadata.post_with(self.chapters.as_deref(), &self.footer, self.visibility)
+            let footer = self.footer_for(&metadata.draft());
+            metadata.post_with(self.chapters.as_deref(), &footer, self.visibility)
         })
     }
 
@@ -238,6 +302,8 @@ impl ExportTarget {
             Some(ExportBlock::NoMetadata)
         } else if !self.problems.is_empty() {
             Some(ExportBlock::Problems)
+        } else if self.placement() == Placement::Missing {
+            Some(ExportBlock::Credits)
         } else {
             None
         }
@@ -1150,6 +1216,7 @@ impl Bardo {
         let metadata = self.exports.video_metadata(project.id)?;
         let exports = self.exports.exports(project.id)?;
         let disclosure = self.needs_disclosure(project.id)?;
+        let credits = self.attribution_source(&project)?;
         let ad = self.ad_publishing(&project)?;
         let youtube = accounts
             .iter()
@@ -1190,13 +1257,59 @@ impl Bardo {
                     .iter()
                     .find(|metadata| metadata.network == account.network)
                     .cloned();
+                // What the render shows, credited as the rights are now.
+                let shown = render
+                    .as_ref()
+                    .map(|render| render.credits.files.clone())
+                    .unwrap_or_default();
+                let attribution = credits.of(&shown);
+                let credit_block = attribution.block(credits.language);
+                let lost_credit = credits.lost_credit(&shown);
+                let card = render
+                    .as_ref()
+                    .and_then(|render| render.credits.card.clone());
+                let mut conditions: Vec<LicenceCondition> = Vec::new();
+                for record in attribution.credits.iter().filter_map(Credit::record) {
+                    for condition in &record.conditions {
+                        if !conditions.contains(condition) {
+                            conditions.push(*condition);
+                        }
+                    }
+                }
+                let post_footer = |draft: &VideoMetadataDraft| {
+                    let placement = if lost_credit {
+                        Placement::Missing
+                    } else {
+                        placement(
+                            account.network,
+                            Some(draft),
+                            &footer,
+                            &credit_block,
+                            card.as_deref(),
+                        )
+                    };
+                    footer_for(
+                        account.network,
+                        draft,
+                        &footer,
+                        &credit_block,
+                        &placement,
+                        credits.language,
+                    )
+                };
                 let problems = metadata
                     .as_ref()
-                    .map(|metadata| metadata.problems_with(chapters.as_deref(), &footer))
+                    .map(|metadata| {
+                        metadata.problems_with(chapters.as_deref(), &post_footer(&metadata.draft()))
+                    })
                     .unwrap_or_default();
-                let post = metadata
-                    .as_ref()
-                    .map(|metadata| metadata.post_with(chapters.as_deref(), &footer, visibility));
+                let post = metadata.as_ref().map(|metadata| {
+                    metadata.post_with(
+                        chapters.as_deref(),
+                        &post_footer(&metadata.draft()),
+                        visibility,
+                    )
+                });
                 let last = exports
                     .iter()
                     .find(|export| export.network == account.network)
@@ -1232,6 +1345,11 @@ impl Bardo {
                         .position(|post| post.publication.network() == account.network)
                         .filter(|_| !account.is_file_target())
                         .map(|at| posted.remove(at)),
+                    credits: credit_block,
+                    card,
+                    language: credits.language,
+                    conditions,
+                    lost_credit,
                 }
             })
             .collect::<Vec<_>>();
@@ -1513,6 +1631,18 @@ impl Bardo {
         if disclosure {
             blocks.push(self.disclosure_text(target.network));
         }
+        // The whole attribution block, always (#442), and where it went.
+        if !target.credits.is_empty() {
+            let placement = self.text(match target.placement() {
+                Placement::Card => Text::AttributionFileOnCard,
+                _ => Text::AttributionFileInText,
+            });
+            blocks.push(format!(
+                "{}\n{placement}\n{}",
+                self.text(Text::AttributionFileHeading),
+                target.credits
+            ));
+        }
         if let Some(ad) = ad {
             if ad.disclosure != CommercialDisclosure::None {
                 blocks.push(self.commercial_reminder(target.network, ad.disclosure));
@@ -1716,7 +1846,7 @@ pub(crate) mod tests {
     pub(crate) struct Setup {
         pub(crate) h: Harness,
         pub(crate) app: Bardo,
-        exports: Arc<MemoryExportFiles>,
+        pub(crate) exports: Arc<MemoryExportFiles>,
         held: Arc<HeldExports>,
         pub(crate) project: VideoProject,
     }
@@ -1768,7 +1898,18 @@ pub(crate) mod tests {
 
     /// `rendered`, with accounts on `more` networks too.
     pub(crate) fn rendered_with(more: &[Network]) -> Setup {
-        let h = Harness::new();
+        let s = unrendered_with(more);
+        render_all(&s.app, s.project.id);
+        s
+    }
+
+    /// `rendered_with`, before anything is rendered.
+    pub(crate) fn unrendered_with(more: &[Network]) -> Setup {
+        unrendered_in(Harness::new(), more)
+    }
+
+    /// `unrendered_with`, on harness `h`.
+    pub(crate) fn unrendered_in(h: Harness, more: &[Network]) -> Setup {
         let held: Arc<HeldExports> = Arc::default();
         let exports = Arc::clone(&held.inner);
         let mut app = h.start_with_exports(Arc::clone(&held) as _);
@@ -1793,7 +1934,6 @@ pub(crate) mod tests {
         for network in more {
             add_account(&app, &project, *network, NetworkAccountDraft::default());
         }
-        render_all(&app, project.id);
         Setup {
             h,
             app,

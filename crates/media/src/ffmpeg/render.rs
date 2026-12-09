@@ -17,6 +17,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use super::captions::{CaptionFiles, CaptionTrack, escape_graph, escape_option, path_option};
+use super::credits::CreditText;
 use super::frames::{FrameSize, FrameStream};
 use super::process::{self, Span};
 use super::{
@@ -37,6 +38,11 @@ pub struct RenderPlan {
     pub audio: Vec<AudioTrack>,
     /// Burned in over the picture, when there are any.
     pub captions: Option<CaptionTrack>,
+    /// Credits drawn over the picture (#442): the attribution card's pages
+    /// and clips' credits while they play. Left out of a plan with none,
+    /// so plans from before read the same.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub credits: Vec<CreditText>,
     /// How much picture the video makes before the plan's start, left out
     /// of what it shows: a plan starting inside a transition makes its
     /// video from where the transition starts, so the transition plays on
@@ -419,6 +425,7 @@ impl RenderPlan {
                 .captions
                 .as_ref()
                 .map(|captions| captions.starting_at(from)),
+            credits: super::credits::starting_at(&self.credits, from),
             skipped: made_from - video_from,
         }
     }
@@ -957,7 +964,7 @@ impl Ffmpeg {
         // Silence has no loudness to bring anywhere: it renders as it is.
         let normalize = measured.filter(|(_, measured)| !measured.is_silent());
 
-        let captions = CaptionFiles::write(plan.captions.as_ref(), output.size)?;
+        let captions = CaptionFiles::write(plan.captions.as_ref(), &plan.credits, output.size)?;
         let overlay = captions.as_ref().map(CaptionFiles::filter);
         let (mut inputs, video) =
             video_graph(plan, output.size, output.fps, "yuv420p", overlay.as_deref());
@@ -1020,7 +1027,7 @@ impl Ffmpeg {
     ) -> Result<FrameStream, MediaError> {
         let plan = plan.starting_at(from);
         plan.check()?;
-        let captions = CaptionFiles::write(plan.captions.as_ref(), size)?;
+        let captions = CaptionFiles::write(plan.captions.as_ref(), &plan.credits, size)?;
         let overlay = captions.as_ref().map(CaptionFiles::filter);
         let (inputs, video) = video_graph(&plan, size, fps, "bgra", overlay.as_deref());
         let mut command = self.ffmpeg();
@@ -1134,6 +1141,7 @@ mod tests {
             ],
             captions: None,
             skipped: Duration::ZERO,
+            credits: Vec::new(),
         }
     }
 

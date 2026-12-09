@@ -121,6 +121,9 @@ pub enum Control {
     /// Dossier › Media: footage imported in the editor, with *Declare
     /// another basis* (#439).
     DossierOwnFootage,
+    /// Dossier › Media: footage whose credit can show on screen while it
+    /// plays (#442).
+    DossierCreditsOnScreen,
     /// Dossier › Media: the media terms the banks are searched with
     /// (#440).
     DossierMediaTerms,
@@ -385,6 +388,9 @@ pub enum Control {
     PublishMetadata,
     /// Publish: the synthetic-content disclosure reminder.
     PublishDisclosure,
+    /// Publish: where the picked network's credits go, their block and the
+    /// free page re-check (#442).
+    PublishCredits,
     /// Publish: a long video's YouTube thumbnail.
     PublishThumbnail,
     /// Publish: a long video's YouTube chapters.
@@ -1519,7 +1525,7 @@ pub const NETWORKS: Tour = {
 };
 
 /// Publish: the networks, each one's metadata and limits, a long video's
-/// YouTube thumbnail and chapters, the synthetic content disclosure, the
+/// YouTube thumbnail and chapters, what every post must say (credits and the synthetic-content disclosure), the
 /// upload review and when it goes (an ad's with its commercial disclosure
 /// and acknowledgements), export, and the post. Its steps only
 /// explain: nothing is uploaded, exported or linked.
@@ -1529,7 +1535,7 @@ pub const PUBLISH: Tour = {
     const NETWORK: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Publish,
-        version: 5,
+        version: 6,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "networks", TourAnchor::Collection).learn(PAGE, "networks"),
@@ -1540,10 +1546,12 @@ pub const PUBLISH: Tour = {
             at_stage(AT, "youtube", control(Control::PublishThumbnail))
                 .missing(NETWORK)
                 .learn(PAGE, "thumbnail"),
-            // No realistic voice: the review's disclosure stands in.
-            at_stage(AT, "disclosure", control(Control::PublishDisclosure))
+            // Credits and the synthetic-content reminder, what every post
+            // must say. No found media or declared import on the render:
+            // the upload stands in, whose review says both.
+            at_stage(AT, "credits", control(Control::PublishCredits))
                 .missing(WhenMissing::LightPart(control(Control::PublishUpload)))
-                .learn(PAGE, "disclosure"),
+                .learn(PAGE, "credits"),
             // Kick: exported only, so the card says it in the middle.
             at_stage(AT, "upload", control(Control::PublishUpload)).learn(PAGE, "review"),
             at_stage(AT, "export", TourAnchor::Toolbar).learn(PAGE, "export"),
@@ -1953,12 +1961,10 @@ pub const DOSSIER_MEDIA: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierMedia,
-        version: 3,
+        version: 4,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
-            at_stage(AT, "terms", control(Control::DossierMediaTerms))
-                .missing(PAGE_PART)
-                .learn(PAGE, "media-terms"),
+            // The media terms sit right above the search they feed.
             at_stage(AT, "search", control(Control::DossierBankSearch))
                 .missing(PAGE_PART)
                 .learn(PAGE, "media-pool"),
@@ -1977,6 +1983,13 @@ pub const DOSSIER_MEDIA: Tour = {
             at_stage(AT, "own-footage", control(Control::DossierOwnFootage))
                 .missing(PAGE_PART)
                 .learn(PAGE, "own-footage"),
+            at_stage(
+                AT,
+                "credits-on-screen",
+                control(Control::DossierCreditsOnScreen),
+            )
+            .missing(PAGE_PART)
+            .learn(PAGE, "credits-on-screen"),
         ],
     }
 };
@@ -3572,7 +3585,8 @@ mod tests {
         // Another network or a Short: no thumbnail card, so the inspector.
         assert_eq!(run.spot(|anchor| anchor == inspector), Spot::Lit(inspector));
         let upload = control(Control::PublishUpload);
-        // No realistic voice: the upload, where the review asks.
+        // Nothing to credit: the upload, whose review says where the
+        // credits go and asks for the synthetic-content label.
         run.next();
         assert_eq!(run.spot(|anchor| anchor == upload), Spot::Lit(upload));
         // X or Kick: nothing to upload, so the card says it in the middle.

@@ -1988,7 +1988,7 @@ no_sound = "No sound device: the preview plays muted."
 nothing_to_cut = "Nothing to cut there: put the playhead inside a clip, or select one."
 cannot_edit = "That edit does not fit there."
 edit_not_saved = "Could not save the edit, so the cut is as it was."
-held_back = "This file is not in the editor's Media tab (it waits for credits to reach every post, or it was removed), so it cannot go on the cut."
+held_back = "This file is not in the editor's Media tab (pictures wait for a later version of Bardo, or it was removed), so it cannot go on the cut."
 caption_text = "A caption needs some text, up to 200 characters."
 performed_not_heard = "The cut leaves out where this take is narrated, so the clip has nowhere to go. Put that narration back on A1 first."
 
@@ -2347,6 +2347,7 @@ check_failed = "Bardo couldn't check this cut with ffmpeg. Check again, or see D
 not_loaded = "Couldn't load the render review. Try again."
 
 [render]
+card_note = "Ends on a credits card ({seconds} s)."
 checking = "Checking encoders and loudness…"
 no_accounts = "Nothing to render for."
 info = "Render makes one file per network you tick: frame, size, codec, bitrate, length limit and loudness come from the network's preset, the account's changes when the channel has an account there, then this video's own settings. A network with no account still renders a file to download, share or post yourself; only uploading needs an account. Rendering takes a while and replaces the network's last file, so it starts only after you review the checks and confirm. A blocking check keeps that network out; a warning lets you go on."
@@ -2480,6 +2481,7 @@ cost = "Metadata cost"
 networks = "{n} of {total}"
 
 [export.state]
+credits = "Credits don't fit"
 ready = "Ready"
 no_render = "Not rendered"
 no_metadata = "No metadata"
@@ -3012,6 +3014,7 @@ credits = "X refused the post: your X app is out of credits or reached its spend
 answer_lost = "{network} did not answer after Bardo sent the post, so the post may be live. Bardo did not send it again by itself and added its price to Costs. Check the account on {network}. Retry looks for the post there first and only posts again when it is not there."
 
 [upload.block]
+credits = "The credits fit neither the post's text nor this render's credits card. Shorten the text, or render again."
 not_offered = "Bardo doesn't upload to this network yet. Export the file and post it by hand."
 not_connected = "Connect this account in Accounts to upload from here."
 reconnect_needed = "The network refused this account's sign-in. Reconnect it in Accounts."
@@ -3721,9 +3724,9 @@ body = "Write metadata has Claude write each network's title, description and ta
 title = "Thumbnail and chapters"
 body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt; pick a background, place the text and save the picture. Write chapters splits the narration into named parts of the progress bar."
 
-[tour.publish.disclosure]
-title = "Synthetic content"
-body = "When the narrator's voice is a realistic synthetic one, each network asks you to say so. Bardo reminds you here and ticks the disclosure in the upload review."
+[tour.publish.credits]
+title = "What every post must say"
+body = "Whatever the render shows that is not your own is credited in every post: at the end of the text when it fits, otherwise on a credits card the video ends on; a post with room for neither cannot go. Check the pages again asks the banks, for free, whether they still offer each file under the same license. A realistic synthetic voice must be disclosed too: Bardo reminds you and ticks it in the upload review."
 
 [tour.publish.upload]
 title = "The upload review"
@@ -6517,16 +6520,24 @@ body = "A picture or footage no media bank offers, such as gameplay or a press k
 
 [tour.dossier-media.declared]
 title = "Declared imports"
-body = "Each one shows its basis, credit and notice. Until credits reach every post, those that are not your own stay out of the editor's Media tab and the timeline."
+body = "Each one shows its basis, credit and notice. Declared footage joins the editor's Media tab, and its credit and notice reach every post that uses it."
 
 [tour.dossier-media.own-footage]
 title = "Footage imported in the editor"
 body = "Footage you import in the editor is your own. Declare another basis for any that is not."
 
+[tour.dossier-media.credits-on-screen]
+title = "Credits on screen"
+body = "Every credit already reaches each post. Turn on Credit on screen while it plays to also show one in the top-left corner of its footage."
+
 [dossier.media]
+credits_title = "Credits on screen"
+credits_hint = "Every credit reaches each post's text or the credits card. You can also show one in the top-left corner while its footage plays."
+on_screen = "Credit on screen while it plays"
+credits_none = "No found footage or declared imports to credit yet."
 declared_title = "Declared imports"
 declared_hint = "Pictures and footage no media bank offers, such as gameplay, a press kit or a publisher's trailer, come in with the basis you declare. Bardo keeps your declaration and when you made it, and shows what it asks for; it does not judge it."
-held_note = "Until credits reach every post, a declared import other than My own stays out of the editor's Media tab and the timeline, and so do pictures."
+held_note = "Declared footage joins the editor's Media tab, and its credit line and notice reach every post that uses it. Pictures wait for a later version of Bardo."
 add = "Add a declared import"
 choose_file = "Choose a picture or footage to declare"
 form_new = "Declare {name}"
@@ -6548,7 +6559,6 @@ kind_picture = "Picture"
 kind_footage = "Footage"
 credit_shown = "Credit: {credit}"
 notice_shown = "Notice: {notice}"
-waiting = "Waiting for credits: not in the editor's Media tab yet."
 picture_waits = "Pictures reach the timeline in a later version of Bardo."
 in_bin = "In the editor's Media tab."
 change = "Change the basis"
@@ -6561,13 +6571,11 @@ removed = "Removed."
 own_title = "Footage imported in the editor"
 own_hint = "Footage you import in the editor is your own. Declare another basis for any that is not."
 own_none = "No footage imported in the editor."
-own_on_cut = "On the cut: take it off in the editor before declaring another basis."
 declare_another = "Declare another basis"
 
 [dossier.media.error]
 not_declarable = "Only pictures and footage you brought in can have a declared basis."
 remove_on_cut = "This file is on the cut. Take it off in the editor before removing it."
-on_the_cut = "This file is on the cut. Take it off in the editor first: until credits reach every post, only your own material goes on the cut."
 unsupported = "Not a picture or footage Bardo can use. Pictures must be JPEG, PNG or WebP."
 too_large = "The picture is larger than 12,000 pixels on a side."
 not_confirmed = "Tick that you may use this file on this basis."
@@ -6782,13 +6790,9 @@ limit = "{bank} asked Bardo to slow down. Try again later."
 unreachable = "{bank} could not be reached. Check the connection."
 answer = "{bank} gave an answer Bardo could not use."
 
-[tour.dossier-media.terms]
-title = "Media terms"
-body = "The words the media banks are searched with. Research writes some; add your own, and tick the ones to search."
-
 [tour.dossier-media.search]
 title = "Search the banks"
-body = "Searches every bank switched on, for free, and says what it found and what it left out."
+body = "Searches every bank switched on, for free, with the media terms you tick (research writes some; add your own), and says what it found and what it left out."
 
 [tour.dossier-media.review]
 title = "Review the candidates"
@@ -6812,3 +6816,27 @@ body = "Pexels and Pixabay ask for a free key of your own. Saving it switches th
 [tour.media-banks.sent]
 title = "What a search sends"
 body = "The media terms you search with, Bardo's name and your key. Nothing of a video."
+
+[attribution.file]
+heading = "Credits (every post of this video must carry them)"
+in_text = "They are in the text above; keep them when you post."
+on_card = "The video ends on a credits card that shows them."
+
+[attribution.review]
+title = "Credits"
+hint = "What the render shows that is not your own is credited in every post: at the end of the post's text when it fits, otherwise on a credits card the video ends on. Kick and TikTok always get the card."
+in_text = "At the end of the post's text."
+on_card = "On the credits card the video ends on ({seconds} s). The post's text points to it when there is room."
+missing = "The credits fit neither the post's text nor a credits card. Shorten the text, or render again so the video ends on a card."
+
+[attribution.recheck]
+unoffered = "a license Bardo does not offer"
+nothing = "No found media to check: the renders show none from a media bank that is switched on."
+button = "Check the pages again"
+hint = "Free: asks each media bank whether it still offers the file under the license Bardo recorded. It never blocks publishing."
+running = "Checking the pages…"
+same = "{title}: unchanged."
+gone = "{title}: the bank no longer offers it."
+relicensed = "{title}: the page now states another license ({licence}). Open it before publishing."
+not_checked = "{title}: could not be checked now."
+open = "Open the page"

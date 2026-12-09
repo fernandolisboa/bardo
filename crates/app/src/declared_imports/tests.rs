@@ -1,6 +1,6 @@
-//! Declared imports (#439): imported with a declaration, kept out of the
-//! media bin and the cut until attribution, declared for footage imported
-//! before, removed, and copied into a version.
+//! Declared imports (#439): imported with a declaration, footage in the
+//! media bin and pictures out of it until found scenes, declared for
+//! footage imported before, removed, and copied into a version.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -128,7 +128,7 @@ fn a_declared_picture_is_kept_with_its_declaration_and_waits_for_credits() {
     assert!(media.own_footage.is_empty());
 
     let editor = app.open_editor(project.id).unwrap();
-    assert!(!in_bin(&editor, asset.id), "not in the bin before credits");
+    assert!(!in_bin(&editor, asset.id), "pictures wait for found scenes");
 }
 
 #[test]
@@ -241,7 +241,8 @@ fn footage_imported_before_is_the_users_own_until_another_basis_is_declared() {
     let mut editor = app.open_editor(project.id).unwrap();
     assert!(in_bin(&editor, gameplay.id));
 
-    // On the cut, it may be declared the user's own, never another basis.
+    // On the cut, another basis keeps it there and in the bin: its credit
+    // line follows the declaration into every post (#442).
     settle(&app, &mut editor);
     app.edit(
         &mut editor,
@@ -253,22 +254,6 @@ fn footage_imported_before_is_the_users_own_until_another_basis_is_declared() {
     .unwrap();
     assert!(app.dossier_media(project.id).unwrap().own_footage[0].on_cut);
     let publisher = draft(BasisKind::PublisherRules, "https://example.com/rules");
-    assert!(matches!(
-        app.declare_basis(project.id, gameplay.id, &publisher),
-        Err(DeclaredImportError::OnTheCut)
-    ));
-    let own = app
-        .declare_basis(project.id, gameplay.id, &draft(BasisKind::MyOwn, ""))
-        .unwrap();
-    assert!(own.basis.is_my_own());
-    assert!(matches!(
-        app.remove_declared_import(project.id, gameplay.id),
-        Err(DeclaredImportError::StillOnTheCut)
-    ));
-
-    // Taken off the cut, another basis takes it out of the bin, and
-    // undoing the removal cannot bring it back.
-    app.edit(&mut editor, EditAction::Undo).unwrap();
     let declared = app
         .declare_basis(project.id, gameplay.id, &publisher)
         .unwrap();
@@ -276,26 +261,19 @@ fn footage_imported_before_is_the_users_own_until_another_basis_is_declared() {
     let media = app.dossier_media(project.id).unwrap();
     assert!(media.own_footage.is_empty());
     assert_eq!(media.declared.len(), 1);
-    assert!(media.declared[0].held_back());
+    assert!(!media.declared[0].held_back() && media.declared[0].on_cut);
     app.refresh_editor(&mut editor).unwrap();
-    assert!(!in_bin(&editor, gameplay.id));
+    assert!(in_bin(&editor, gameplay.id));
     assert!(matches!(
-        app.edit(&mut editor, EditAction::Redo),
-        Err(EditorError::HeldBack)
+        app.remove_declared_import(project.id, gameplay.id),
+        Err(DeclaredImportError::StillOnTheCut)
     ));
-    assert_eq!(EditorError::HeldBack.message(), Text::EditorHeldBack);
-    let saved = h.db.saved_timeline(project.id).unwrap().unwrap();
-    assert!(
-        saved
-            .video
-            .iter()
-            .all(|item| item.picture != bardo_domain::Picture::Footage(gameplay.file.clone())),
-        "the cut never holds it"
-    );
 
-    // Declared its own again, it is back in the bin.
-    app.declare_basis(project.id, gameplay.id, &draft(BasisKind::MyOwn, ""))
+    // Declared its own again, it is footage imported in the editor once more.
+    let own = app
+        .declare_basis(project.id, gameplay.id, &draft(BasisKind::MyOwn, ""))
         .unwrap();
+    assert!(own.basis.is_my_own());
     app.refresh_editor(&mut editor).unwrap();
     assert!(in_bin(&editor, gameplay.id));
 }
@@ -406,7 +384,7 @@ fn undoing_after_a_removal_never_puts_the_removed_footage_back() {
 }
 
 #[test]
-fn found_media_never_reach_the_bin() {
+fn found_footage_reaches_the_bin_but_is_never_the_users_own() {
     let h = Harness::new();
     let app = h.start();
     let (project, _) = h.drawn_project(&app);
@@ -447,9 +425,10 @@ fn found_media_never_reach_the_bin() {
     };
     record.check(&found).unwrap();
     h.db.save_found_asset(&found, &record).unwrap();
+    // Its credit reaches every post (#442), so it waits no longer.
     let editor = app.open_editor(project.id).unwrap();
-    assert!(!in_bin(&editor, id));
-    // Nor is a found file the user's own footage to declare.
+    assert!(in_bin(&editor, id));
+    // A found file is not the user's own footage to declare.
     assert!(
         app.dossier_media(project.id)
             .unwrap()

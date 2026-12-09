@@ -7,10 +7,10 @@ use std::time::Duration;
 
 use bardo_domain::{CaptionHighlight, CaptionStyle, TransitionKind, VideoCodec};
 use bardo_media::ffmpeg::{
-    AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, ControlOutput, Dip, Duck, Ffmpeg,
-    FrameSize, Framing, LoudnessTarget, MIN_VERSION, MediaError, Monitor, Motion, Output,
-    ProxyCodec, ProxySettings, RenderPlan, Slowed, ThumbnailSpec, Transition, VideoClip,
-    VideoEncoder, View, VoiceCut,
+    AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, ControlOutput, CreditPlace,
+    CreditText, Dip, Duck, Ffmpeg, FrameSize, Framing, LoudnessTarget, MIN_VERSION, MediaError,
+    Monitor, Motion, Output, ProxyCodec, ProxySettings, RenderPlan, Slowed, ThumbnailSpec,
+    Transition, VideoClip, VideoEncoder, View, VoiceCut,
 };
 
 fn ffmpeg() -> Ffmpeg {
@@ -111,6 +111,7 @@ fn short_plan() -> RenderPlan {
         ],
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -514,6 +515,7 @@ fn music_plan() -> RenderPlan {
         }],
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -720,6 +722,7 @@ fn rough_cut_plan() -> RenderPlan {
         }],
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -784,6 +787,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
             }],
         }),
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -825,6 +829,98 @@ fn renders_captions_burned_in_while_they_show() {
         .frame_at(&destination, secs(1.0), output.size)
         .unwrap();
     assert_eq!(bright_pixels(&frame.bgra), 0, "captions off");
+}
+
+/// Bright pixels in the frame's top-left quarter and in the rest.
+fn bright_by_quarter(bgra: &[u8], size: FrameSize) -> (usize, usize) {
+    let width = size.width as usize;
+    let height = size.height as usize;
+    let mut corner = 0;
+    let mut rest = 0;
+    for (index, pixel) in bgra.chunks(4).enumerate() {
+        if !pixel[..3].iter().any(|channel| *channel > 160) {
+            continue;
+        }
+        let (x, y) = (index % width, index / width);
+        if x < width / 2 && y < height / 4 {
+            corner += 1;
+        } else {
+            rest += 1;
+        }
+    }
+    (corner, rest)
+}
+
+#[test]
+fn renders_the_credits_card_and_a_corner_credit_while_they_show() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("credits");
+    let output = vertical(VideoEncoder::OpenH264);
+    let mut plan = captioned_plan(CaptionStyle::Clean);
+    plan.captions = None;
+    plan.credits = vec![
+        CreditText {
+            lines: vec!["Credits:".into(), "Launch · NASA · changed".into()],
+            at: secs(0.2),
+            duration: secs(0.6),
+            place: CreditPlace::Corner,
+        },
+        CreditText {
+            lines: vec![
+                "Credits:".into(),
+                "Launch · NASA".into(),
+                "No endorsement implied.".into(),
+            ],
+            at: secs(1.0),
+            duration: secs(0.8),
+            place: CreditPlace::Page,
+        },
+    ];
+    let destination = dir.join("credits.mp4");
+    ffmpeg
+        .render(&plan, &output, None, &destination, &())
+        .unwrap();
+    let frame = |at: f64| {
+        let frame = ffmpeg
+            .frame_at(&destination, secs(at), output.size)
+            .unwrap();
+        bright_by_quarter(&frame.bgra, output.size)
+    };
+    let (corner, rest) = frame(0.5);
+    assert!(corner > 50 && rest == 0, "corner: {corner}, rest: {rest}");
+    assert_eq!(frame(0.9), (0, 0), "between");
+    let (corner, rest) = frame(1.4);
+    assert!(corner + rest > 200, "the card's page: {corner} + {rest}");
+    assert_eq!(frame(1.9), (0, 0), "after");
+
+    // Started from a later point, the credits keep their place in time.
+    let stream = ffmpeg
+        .preview(&plan, secs(1.0), output.size, (30, 1))
+        .unwrap();
+    let frames: Vec<_> = stream.collect();
+    let (corner, rest) = bright_by_quarter(&frames[10].bgra, output.size);
+    assert!(corner + rest > 200, "preview at 1.33 s: {corner} + {rest}");
+
+    // Captions and a corner credit at once: two scripts, one filter chain.
+    let mut both = captioned_plan(CaptionStyle::Clean);
+    both.credits = vec![CreditText {
+        lines: vec!["Launch · NASA".into()],
+        at: secs(0.5),
+        duration: secs(1.0),
+        place: CreditPlace::Corner,
+    }];
+    let destination = dir.join("both.mp4");
+    ffmpeg
+        .render(&both, &output, None, &destination, &())
+        .unwrap();
+    let frame = ffmpeg
+        .frame_at(&destination, secs(1.0), output.size)
+        .unwrap();
+    let (corner, rest) = bright_by_quarter(&frame.bgra, output.size);
+    assert!(
+        corner > 20 && rest > 200,
+        "corner: {corner}, captions: {rest}"
+    );
 }
 
 #[test]
@@ -980,6 +1076,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     };
     let ffmpeg = ffmpeg();
     let destination = scratch("framing").join("framed.mp4");
@@ -1069,6 +1166,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -1185,6 +1283,7 @@ fn panning_plan() -> RenderPlan {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -1343,6 +1442,7 @@ fn a_slowed_clip_plays_over_its_whole_length_and_repeats_no_frame() {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     };
     let frames = |plan: &RenderPlan, from: Duration| -> Vec<Vec<u8>> {
         ffmpeg()
@@ -1457,6 +1557,7 @@ fn a_slowed_clip_crossfades_with_stills_and_plain_clips() {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     };
     for rate in [(30, 1), (30_000, 1_001)] {
         let frames = ffmpeg()

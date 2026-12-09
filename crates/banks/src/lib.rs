@@ -19,7 +19,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use bardo_domain::MediaBank;
-use bardo_domain::{BankCode, BankError, CandidateFiles, FoundKind, PREVIEW_SIDE, THUMBNAIL_SIDE};
+use bardo_domain::{
+    BankCode, BankError, BankResult, CandidateFiles, FoundKind, PREVIEW_SIDE, THUMBNAIL_SIDE,
+};
 pub use commons::Commons;
 pub use fetcher::{
     Fetcher, KeyHeader, UreqWire, Wire, WireAnswer, WireError, is_public, redacted, reencode,
@@ -82,6 +84,29 @@ pub(crate) fn preview(
             PREVIEW_SIDE,
         ),
         other => other,
+    }
+}
+
+/// A result id a look-up refuses to send: one not in the form its bank
+/// gives (a package may carry any text).
+pub(crate) fn odd_id() -> BankError {
+    BankError::Answer("result id".into())
+}
+
+/// Whether `id` is made of ASCII digits only.
+pub(crate) fn digits(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 20 && id.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// What a look-up answers: the result, or `None` when the bank says it is
+/// gone (a 404 or 410, or an answer naming nothing).
+pub(crate) fn looked_up(
+    answer: Result<Vec<BankResult>, BankError>,
+) -> Result<Option<BankResult>, BankError> {
+    match answer {
+        Ok(results) => Ok(results.into_iter().next()),
+        Err(BankError::Gone) => Ok(None),
+        Err(error) => Err(error),
     }
 }
 

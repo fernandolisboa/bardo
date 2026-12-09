@@ -11,7 +11,7 @@ Uma exportação é um pacote pronto para postar: para cada rede, o arquivo rend
 <a id="choose"></a>
 ## Escolher as redes
 
-As redes listadas são as contas do canal e toda rede sem conta que já tem um arquivo renderizado ([Redes e presets](render.md#targets)): um arquivo que você publica por conta própria, então a linha dela diz que ele nunca é enviado. A linha de cada rede tem uma caixa: marque as redes a exportar. Redes ainda não exportadas, ou cuja última exportação está desatualizada, já vêm marcadas. Uma rede pode ser exportada quando tem um arquivo renderizado e os metadados escritos e dentro dos limites da rede ([Metadados e seus limites](uploading.md#metadata)); até lá, a linha dela diz o que ainda falta, e salvar ou reverter edições não salvas vem antes.
+As redes listadas são as contas do canal e toda rede sem conta que já tem um arquivo renderizado ([Redes e presets](render.md#targets)): um arquivo que você publica por conta própria, então a linha dela diz que ele nunca é enviado. A linha de cada rede tem uma caixa: marque as redes a exportar. Redes ainda não exportadas, ou cuja última exportação está desatualizada, já vêm marcadas. Uma rede pode ser exportada quando tem um arquivo renderizado, os metadados escritos e dentro dos limites da rede ([Metadados e seus limites](uploading.md#metadata)) e os [créditos](uploading.md#credits) cabem no texto ou no cartão em que o arquivo termina; até lá, a linha dela diz o que ainda falta, e salvar ou reverter edições não salvas vem antes.
 
 <a id="export"></a>
 ## Exportar
@@ -24,7 +24,7 @@ As redes listadas são as contas do canal e toda rede sem conta que já tem um a
 A exportação de cada projeto tem uma pasta, com uma pasta por rede dentro, com o nome da rede. Cada uma tem:
 
 - o vídeo renderizado, no preset da rede;
-- o `metadata.txt`, no idioma da interface: o título, a descrição ou legenda e as tags para colar em cada campo, a visibilidade a escolher e, quando a voz é sintética, onde ativar o rótulo da rede; num anúncio, a divulgação comercial e o que ativar ao publicar, e os itens que você confirmou antes de exportar ([Antes de um anúncio ir ao ar](uploading.md#ad-review));
+- o `metadata.txt`, no idioma da interface: o título, a descrição ou legenda e as tags para colar em cada campo, a visibilidade a escolher e, quando a voz é sintética, onde ativar o rótulo da rede; num anúncio, a divulgação comercial e o que ativar ao publicar, e os itens que você confirmou antes de exportar ([Antes de um anúncio ir ao ar](uploading.md#ad-review)); por último, os créditos, no idioma do vídeo, e se estão no texto ou no cartão do fim do vídeo ([Créditos](uploading.md#credits));
 - na pasta do YouTube, o `thumbnail.jpg` quando o projeto tem uma [miniatura](uploading.md#thumbnail) salva, para aplicar no YouTube Studio.
 
 **Mostrar na pasta** abre a pasta, e **Detalhes** mostra o caminho dela. O inspetor também tem **Copiar** ao lado de cada campo, para colar direto do Bardo.

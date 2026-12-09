@@ -10,7 +10,9 @@ use std::path::PathBuf;
 use bardo_app::bardo_domain::{
     BasisDetail, BasisKind, DeclarationDraft, MediaAssetId, MediaKind, VideoProjectId,
 };
-use bardo_app::{Bardo, Control, DeclaredItem, DossierMedia, OwnFootage, Text, TourAnchor};
+use bardo_app::{
+    Bardo, Control, CreditItem, DeclaredItem, DossierMedia, OwnFootage, Text, TourAnchor,
+};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState};
@@ -270,6 +272,45 @@ impl DossierMediaPanel {
         self.reload(cx);
     }
 
+    /// Turns *Credit on screen while it plays* on or off for `asset`.
+    fn set_on_screen(&mut self, asset: MediaAssetId, on: bool, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        if let Err(error) = self.bardo.read(cx).set_credit_on_screen(video, asset, on) {
+            self.said = Some(Said::Error(error.message()));
+        }
+        self.reload(cx);
+    }
+
+    /// One footage's credit, with *Credit on screen while it plays*.
+    fn render_credit(&self, item: &CreditItem, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let asset = item.asset.id;
+        let panel = cx.entity().downgrade();
+        v_flex()
+            .gap_1()
+            .py_2()
+            .child(div().text_sm().min_w_0().child(item.asset.name.clone()))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(theme.muted_foreground)
+                    .child(item.line.clone()),
+            )
+            .child(
+                Checkbox::new(("credit-on-screen", item_ix(asset)))
+                    .checked(item.on_screen)
+                    .label(tr(bardo, Text::CreditOnScreen))
+                    .on_click(move |checked: &bool, _, cx| {
+                        let on = *checked;
+                        let _ = panel.update(cx, |this, cx| this.set_on_screen(asset, on, cx));
+                    }),
+            )
+            .into_any_element()
+    }
+
     fn render_said(&self, cx: &App) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         self.said.map(|said| {
@@ -427,11 +468,7 @@ impl DossierMediaPanel {
                 .child(text)
         };
         let state = if item.held_back() {
-            if item.asset.kind == MediaKind::Picture && declaration.basis.is_my_own() {
-                (Tone::Neutral, Text::DeclaredPictureWaits)
-            } else {
-                (Tone::Warning, Text::DeclaredWaiting)
-            }
+            (Tone::Neutral, Text::DeclaredPictureWaits)
         } else {
             (Tone::Success, Text::DeclaredInBin)
         };
@@ -554,14 +591,6 @@ impl DossierMediaPanel {
                             .child(tr(bardo, Text::DeclaredBasisName(BasisKind::MyOwn))),
                     ),
             )
-            .when(footage.on_cut, |row| {
-                row.child(
-                    div()
-                        .text_xs()
-                        .text_color(theme.muted_foreground)
-                        .child(tr(bardo, Text::OwnFootageOnCut)),
-                )
-            })
             .child(
                 h_flex().child(
                     Button::new(("own-footage-declare", item_ix(asset)))
@@ -617,6 +646,11 @@ impl Render for DossierMediaPanel {
                 }
                 shown
             })
+            .collect();
+        let credits: Vec<AnyElement> = media
+            .credits
+            .iter()
+            .map(|item| self.render_credit(item, cx))
             .collect();
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
@@ -690,6 +724,26 @@ impl Render for DossierMediaPanel {
                 card.child(muted(Text::OwnFootageNone))
             })
             .children(own);
+        let credits_card = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::CreditsOnScreenTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "credits-on-screen-info",
+                        tr(bardo, Text::CreditsOnScreenHint),
+                        guide::refs::DOSSIER_CREDITS_ON_SCREEN,
+                    )),
+            )
+            .child(muted(Text::CreditsOnScreenHint))
+            .when(media.credits.is_empty(), |card| {
+                card.child(muted(Text::CreditsOnScreenNone))
+            })
+            .children(credits);
         v_flex()
             .gap_4()
             .children(said)
@@ -698,6 +752,10 @@ impl Render for DossierMediaPanel {
             .child(kit::anchor(
                 TourAnchor::Control(Control::DossierOwnFootage),
                 own_card,
+            ))
+            .child(kit::anchor(
+                TourAnchor::Control(Control::DossierCreditsOnScreen),
+                credits_card,
             ))
     }
 }

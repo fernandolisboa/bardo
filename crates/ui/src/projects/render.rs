@@ -723,6 +723,20 @@ impl ProjectsScreen {
             (true, None) => "—".to_owned(),
         };
         body.push(section(Text::RenderEncoder, vec![text(encoder)]));
+        // The credits card the file ends on (#442), counted in its length.
+        if let Some(card) = &target.card {
+            body.push(
+                kit::notice(
+                    Tone::Info,
+                    bardo.text_with(
+                        Text::RenderCardNote,
+                        &[("seconds", &card.length.as_secs().to_string())],
+                    ),
+                    cx,
+                )
+                .into_any_element(),
+            );
+        }
         if review.is_checked() {
             let checks = if target.gates.is_empty() {
                 vec![

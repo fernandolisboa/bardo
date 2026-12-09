@@ -14,9 +14,10 @@
 //!   from a found frame) keeps a [`DerivedLink`] to each licence record it
 //!   came from.
 //!
-//! Until attribution reaches every post (#442), found assets and declared
-//! imports other than *my own* stay out of the media bin and the timeline
-//! ([`reaches_the_bin`]).
+//! Since attribution reaches every post (#442), found footage and declared
+//! imports join the media bin; pictures stay out of it until found scenes
+//! give stills a place on the cut (#444) ([`reaches_the_bin`]). An asset
+//! may also carry its credit on screen while it plays.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -377,15 +378,22 @@ pub fn declarable(kind: MediaKind) -> bool {
     matches!(kind, MediaKind::Picture | MediaKind::Video)
 }
 
-/// Whether `asset` may be in the media bin and on the timeline now: not a
-/// found asset or a declared import other than the user's own, which wait
-/// for attribution to reach every post (#442), and not a picture, which
-/// waits for found scenes (#444). `declaration` is the asset's, if it has
-/// one.
-pub fn reaches_the_bin(asset: &MediaAsset, declaration: Option<&Declaration>) -> bool {
-    asset.source != AssetSource::Found
-        && asset.kind != MediaKind::Picture
-        && declaration.is_none_or(|declaration| declaration.basis.is_my_own())
+/// Whether `asset` may be in the media bin and on the timeline now: any
+/// footage or sound, found and declared included, since every post credits
+/// it (#442); not a picture, which waits for found scenes (#444).
+/// `declaration` is the asset's, if it has one: it no longer decides.
+pub fn reaches_the_bin(asset: &MediaAsset, _declaration: Option<&Declaration>) -> bool {
+    asset.kind != MediaKind::Picture
+}
+
+/// Whether `asset` has a credit to show on screen while it plays: a found
+/// asset, or a declared import other than the user's own.
+pub fn creditable(asset: &MediaAsset, rights: &MediaRights) -> bool {
+    asset.source == AssetSource::Found
+        || rights
+            .declarations
+            .iter()
+            .any(|declaration| declaration.asset == asset.id && !declaration.basis.is_my_own())
 }
 
 /// A derived clip's link to a licence record it came from. A clip is
@@ -405,6 +413,9 @@ pub struct MediaRights {
     pub licences: Vec<LicenceRecord>,
     pub declarations: Vec<Declaration>,
     pub derived: Vec<DerivedLink>,
+    /// The assets whose credit shows on screen while they play (#442,
+    /// *Credit on screen while it plays*), off unless listed.
+    pub on_screen: Vec<MediaAssetId>,
 }
 
 impl MediaRights {
@@ -455,10 +466,16 @@ impl MediaRights {
                 })
             })
             .collect();
+        let on_screen = self
+            .on_screen
+            .iter()
+            .filter_map(|asset| ids.get(asset).copied())
+            .collect();
         MediaRights {
             licences,
             declarations,
             derived,
+            on_screen,
         }
     }
 }
@@ -500,6 +517,15 @@ pub trait MediaRightsRepository: Send + Sync {
         project: VideoProjectId,
         file: &str,
         records: &[LicenceRecordId],
+    ) -> Result<(), RepositoryError>;
+
+    /// Turns *Credit on screen while it plays* on or off for `asset` of
+    /// `project`.
+    fn set_credit_on_screen(
+        &self,
+        project: VideoProjectId,
+        asset: MediaAssetId,
+        on: bool,
     ) -> Result<(), RepositoryError>;
 }
 
@@ -543,6 +569,15 @@ impl<T: MediaRightsRepository + ?Sized> MediaRightsRepository for Arc<T> {
         records: &[LicenceRecordId],
     ) -> Result<(), RepositoryError> {
         (**self).link_derived_clip(project, file, records)
+    }
+
+    fn set_credit_on_screen(
+        &self,
+        project: VideoProjectId,
+        asset: MediaAssetId,
+        on: bool,
+    ) -> Result<(), RepositoryError> {
+        (**self).set_credit_on_screen(project, asset, on)
     }
 }
 
@@ -743,7 +778,7 @@ mod tests {
     }
 
     #[test]
-    fn found_media_and_declared_imports_wait_for_attribution() {
+    fn found_footage_and_declared_imports_reach_the_bin_pictures_wait() {
         let footage = asset(MediaKind::Video, AssetSource::Imported);
         assert!(reaches_the_bin(&footage, None));
         let own = Declaration::new(
@@ -761,12 +796,24 @@ mod tests {
             SystemTime::UNIX_EPOCH,
         )
         .unwrap();
-        assert!(!reaches_the_bin(&footage, Some(&kit)));
-
-        assert!(!reaches_the_bin(
-            &asset(MediaKind::Video, AssetSource::Found),
-            None
-        ));
+        // Every post credits them now (#442).
+        assert!(reaches_the_bin(&footage, Some(&kit)));
+        let found = asset(MediaKind::Video, AssetSource::Found);
+        assert!(reaches_the_bin(&found, None));
+        let rights = MediaRights {
+            declarations: vec![own.clone()],
+            ..MediaRights::default()
+        };
+        assert!(creditable(&found, &rights));
+        assert!(
+            !creditable(&footage, &rights),
+            "the user's own has no credit"
+        );
+        let rights = MediaRights {
+            declarations: vec![kit.clone()],
+            ..MediaRights::default()
+        };
+        assert!(creditable(&footage, &rights));
         assert!(!reaches_the_bin(
             &asset(MediaKind::Picture, AssetSource::Found),
             None
@@ -812,11 +859,13 @@ mod tests {
                     record: dropped.id,
                 },
             ],
+            on_screen: vec![footage.id, left.id],
         };
         let version = VideoProjectId::new();
         let (new_found, new_footage) = (MediaAssetId::new(), MediaAssetId::new());
         let ids = HashMap::from([(found.id, new_found), (footage.id, new_footage)]);
         let copy = rights.copied(version, &ids);
+        assert_eq!(copy.on_screen, [new_footage], "only what the version keeps");
 
         assert_eq!(copy.licences.len(), 1);
         let record = &copy.licences[0];

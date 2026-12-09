@@ -9,6 +9,8 @@
 //!   minute (an unidentified one 10), and Bardo keeps under that; a 429 or
 //!   503 with `Retry-After` stops the bank for that long. Thumbnails only
 //!   at the standard widths (500 for the grid, 1280 for a preview).
+//! - Look-up: the same `action=query` with `pageids` (a result's id is
+//!   its page id); a deleted file answers as a missing page.
 //! - Licences: the machine-readable `License` of the file's metadata, read
 //!   exactly (`pd`, `cc0`, `cc-by-4.0`, `cc-by-sa-3.0`…); a ported licence
 //!   (`cc-by-sa-3.0-de`) or any other value is unknown. Restrictions
@@ -59,6 +61,20 @@ impl Commons {
              Copyrighted%7CArtist%7CCredit%7CObjectName%7CRestrictions",
             encoded(&format!("{} {filter}", query.term)),
             (query.page.max(1) - 1) * per_page,
+        )
+    }
+}
+
+impl Commons {
+    /// The same file information a search gives, for one page id.
+    fn by_page_id(id: &str) -> String {
+        format!(
+            "{API}?action=query&format=json&formatversion=2&pageids={}\
+             &prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth={GRID_WIDTH}\
+             &iiextmetadatalanguage=en&iiextmetadatafilter=\
+             License%7CLicenseShortName%7CLicenseUrl%7CUsageTerms%7CAttributionRequired%7C\
+             Copyrighted%7CArtist%7CCredit%7CObjectName%7CRestrictions",
+            encoded(id),
         )
     }
 }
@@ -205,6 +221,31 @@ impl MediaBank for Commons {
             found.extend(results(&answer?)?);
         }
         Ok(found)
+    }
+
+    fn look_up(
+        &self,
+        id: &str,
+        kind: FoundKind,
+        _key: Option<&BankKey>,
+    ) -> Result<Option<BankResult>, BankError> {
+        // A result's id is its page id; a deleted file's page answers as
+        // missing, with no imageinfo, which reads as no result.
+        if !crate::digits(id) {
+            return Err(crate::odd_id());
+        }
+        self.pace.wait()?;
+        let answer = self
+            .fetcher
+            .json(BankCode::Commons, &Self::by_page_id(id), None);
+        self.pace.note(&answer);
+        let found = answer.and_then(|answer| results(&answer)).map(|results| {
+            results
+                .into_iter()
+                .filter(|result| result.kind == kind)
+                .collect()
+        });
+        crate::looked_up(found)
     }
 
     fn thumbnail(&self, files: &CandidateFiles) -> Result<Vec<u8>, BankError> {
@@ -373,5 +414,31 @@ mod tests {
             Err(BankError::Limit { .. })
         ));
         assert_eq!(wire.sent().len(), before);
+    }
+
+    #[test]
+    fn a_file_is_looked_up_by_its_page_id_and_a_deleted_one_is_none() {
+        let wire = Arc::new(TableWire::default());
+        let bank = Commons::new(Fetcher::new(Arc::clone(&wire) as _));
+        wire.answer(
+            &Commons::by_page_id("46794124"),
+            Canned::ok(fixtures::read("commons-pictures.json")),
+        );
+        let found = bank
+            .look_up("46794124", FoundKind::Picture, None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.id, "46794124");
+        wire.answer(
+            &Commons::by_page_id("1"),
+            Canned::ok(fixtures::read("commons-missing.json")),
+        );
+        assert_eq!(bank.look_up("1", FoundKind::Picture, None).unwrap(), None);
+        // A title is not a page id: nothing is asked, and nothing is known.
+        assert!(
+            bank.look_up("File:A.jpg", FoundKind::Picture, None)
+                .is_err()
+        );
+        assert_eq!(wire.sent().len(), 2);
     }
 }

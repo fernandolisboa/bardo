@@ -112,9 +112,9 @@ As entradas que um modelo escreve chegam **Aguardando** e não vão a nenhum pro
 <a id="media"></a>
 ## Mídia
 
-A aba **Mídia** guarda as imagens e filmagens que o vídeo pode usar além do que é desenhado para ele, cada uma com a sua origem: os [termos de mídia](#media-terms) usados na busca nos acervos de mídia, os [candidatos](#media-pool) que uma busca encontrou, as [importações declaradas](#declared-imports) e as [filmagens importadas no editor](#own-footage). A mídia encontrada só vem sob as [licenças](dossier-settings.md#licences) listadas em Configurações › Dossiê, dos acervos ligados em [Configurações › Acervos de mídia](media-banks.md).
+A aba **Mídia** guarda as imagens e filmagens que o vídeo pode usar além do que é desenhado para ele, cada uma com a sua origem: os [termos de mídia](#media-terms) usados na busca nos acervos de mídia, os [candidatos](#media-pool) que uma busca encontrou, as [importações declaradas](#declared-imports), as [filmagens importadas no editor](#own-footage) e os [créditos na tela](#credits-on-screen). A mídia encontrada só vem sob as [licenças](dossier-settings.md#licences) listadas em Configurações › Dossiê, dos acervos ligados em [Configurações › Acervos de mídia](media-banks.md).
 
-Até os créditos chegarem a todos os posts, a mídia encontrada e toda importação declarada que não seja **Própria** ficam fora da [aba Mídia do editor](editor.md) e da linha do tempo, e toda imagem também, inclusive as suas: as imagens chegam à linha do tempo numa próxima versão. O editor recusa uma edição que traria uma delas para o corte, inclusive ao desfazer.
+As filmagens encontradas e as importações declaradas entram na [aba Mídia do editor](editor.md) e na linha do tempo, e os créditos delas chegam a todo post que as mostra ([Créditos](uploading.md#credits)). As imagens, inclusive as suas, ficam fora por enquanto: chegam à linha do tempo numa próxima versão. O editor recusa uma edição que traria uma delas para o corte, inclusive ao desfazer.
 
 <a id="media-terms"></a>
 ## Termos de mídia
@@ -157,7 +157,7 @@ Os candidatos CompartilhaIgual ficam ocultos a menos que **Permitir licenças Co
 
 O que nenhum acervo oferece, como gameplay, um kit de imprensa ou o trailer de uma editora, entra como uma **importação declarada**: **Adicionar importação declarada** pede o arquivo e depois a [base](#basis), uma **linha de crédito** (até 200 caracteres, obrigatória a menos que a base seja Própria) e um **aviso** (opcional, até 300 caracteres, como *Sem endosso de Nome do Estúdio*). Marque **Declaro que posso usar este arquivo com esta base** e **Declarar**: o Bardo copia o arquivo para a pasta do vídeo, guarda a sua declaração e quando você a fez, e mostra o que ela pede. Ele não a julga.
 
-Uma importação declarada é uma imagem JPEG, PNG ou WebP de no máximo 12.000 pixels por lado, ou uma filmagem que o Bardo consiga tocar; áudio não é declarado. Cada uma aparece com o tipo, a base e o que você digitou ao lado dela, o crédito e o aviso, e se está na aba Mídia do editor. **Mudar a base** abre o formulário de novo, para confirmar de novo; uma base que não seja Própria é recusada enquanto o arquivo está no corte. **Remover** pergunta antes e depois remove o arquivo e a declaração; uma que esteja no corte sai do corte no editor primeiro.
+Uma importação declarada é uma imagem JPEG, PNG ou WebP de no máximo 12.000 pixels por lado, ou uma filmagem que o Bardo consiga tocar; áudio não é declarado. Cada uma aparece com o tipo, a base e o que você digitou ao lado dela, o crédito e o aviso, e se está na aba Mídia do editor. **Mudar a base** abre o formulário de novo, para confirmar de novo; uma filmagem no corte continua nele, e o crédito segue a nova base. **Remover** pergunta antes e depois remove o arquivo e a declaração; uma que esteja no corte sai do corte no editor primeiro.
 
 <a id="basis"></a>
 ## Bases
@@ -168,12 +168,17 @@ Uma importação declarada é uma imagem JPEG, PNG ou WebP de no máximo 12.000 
 - **Própria**: você fez ou detém os direitos. Só material seu pode depois ser alterado por um modelo.
 - **Outra**: qualquer outra base; digite qual é.
 
-O Bardo nunca presume uso aceitável (fair use): a base é a sua declaração, e a linha de crédito e o aviso vão para todo post que mostrar o arquivo quando os créditos chegarem aos posts.
+O Bardo nunca presume uso aceitável (fair use): a base é a sua declaração, e a linha de crédito e o aviso vão para todo post que mostrar o arquivo ([Créditos](uploading.md#credits)).
 
 <a id="own-footage"></a>
 ## Filmagens importadas no editor
 
-As filmagens que você importa no [editor](editor.md) são suas. A aba Mídia lista as filmagens do vídeo sem declaração com **Declarar outra base**, para as que não forem suas: declarada, ela passa para as importações declaradas e, com uma base que não seja Própria, sai da aba Mídia do editor. Uma filmagem no corte sai do corte no editor primeiro.
+As filmagens que você importa no [editor](editor.md) são suas. A aba Mídia lista as filmagens do vídeo sem declaração com **Declarar outra base**, para as que não forem suas: declarada, ela passa para as importações declaradas e continua na aba Mídia do editor, agora com crédito em todo post que a mostra.
+
+<a id="credits-on-screen"></a>
+## Créditos na tela
+
+Todo crédito já chega a cada post que mostra o arquivo, no texto do post ou no cartão de créditos ([Créditos](uploading.md#credits)). **Créditos na tela** lista as filmagens encontradas e as importações declaradas que não sejam Própria, cada uma com o crédito como o canto o mostra; marque **Crédito na tela enquanto passa** para mostrá-lo também no canto superior esquerdo da imagem enquanto a filmagem passa. Fica desligado até você marcar, e o próximo render segue a escolha: arquivos renderizados antes continuam como estão.
 
 <a id="prompts"></a>
 ## O que chega ao roteiro e ao plano de cenas
