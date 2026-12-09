@@ -112,7 +112,7 @@ One user can go from "which niche?" to a published Short on YouTube, TikTok and 
 - Storage: SQLite with versioned migrations; project media in a user-chosen folder.
 - Secrets: API keys and OAuth tokens in Windows Credential Manager only; redacted from logs and errors.
 - Job queue: persistent, with progress, cancel, retry with backoff and resume after restart.
-- Generation cost: every generation records its cost (as reported by the provider, else estimated from the published rate). Spend is shown per video, per channel and per month. The user sets a monthly budget per provider: a warning at 80%, and at 100% new jobs for that provider need explicit confirmation instead of starting.
+- Generation cost: every generation records its cost (as reported by the provider, else estimated from the published rate). Spend is shown per video, per channel and per month. The user sets a monthly budget per provider: a warning at 80%, and at 100% new jobs for that provider need explicit confirmation instead of starting. Settled with #462: a paid action shows one cost line (the usual cost, then the ceiling where one is known); the budgets from 80% on are named once per screen (a video's header, the top of a screen elsewhere), never under every button; under a button a budget shows only when that action is the first to pass it, saying that pressing asks; once a budget is reached, each cost line it pays ends in "asks first".
 - ffmpeg bundled with the app as sidecar executables (LGPL build, version and checksum pinned in `crates/media/ffmpeg.toml`), per ADR-0007.
 - i18n: pt-BR and en-US resource files; no hard-coded UI strings.
 - Dependency lint: only `ui` depends on GPUI.

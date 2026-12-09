@@ -1285,18 +1285,17 @@ impl Render for ThemesScreen {
             parts.content = vec![muted(cx, tr(bardo, Text::ThemesNoChannels))];
             return layout::screen(parts, cx);
         }
-        parts.notices = self
-            .started
-            .as_ref()
-            .map(|title| {
+        // The month's budgets past 80%, once for the screen (#462).
+        parts.notices = crate::spend::budget_notice(bardo, cx)
+            .into_iter()
+            .chain(self.started.as_ref().map(|title| {
                 kit::notice(
                     Tone::Success,
                     bardo.text_with(Text::ProjectStarted, &[("title", title)]),
                     cx,
                 )
                 .into_any_element()
-            })
-            .into_iter()
+            }))
             .collect();
         // The video just started: who appears in it, before its scenes.
         if self.started.is_some() {

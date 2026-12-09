@@ -81,4 +81,4 @@ Depois de salva, uma chave nunca mais aparece: o cartão dela diz **Chave salva,
 
 Cada geração registra quanto custou, pelo valor que o provedor informou ou estimado pela tabela de preços dele. Em [Custos](bardo:go/costs) você vê quanto gastou no mês, por provedor, por canal e por vídeo.
 
-Defina um **orçamento** mensal para cada provedor na tela Custos. A partir de 80% a estimativa de uma geração avisa, e quando um orçamento é atingido, cada tarefa nova desse provedor pergunta antes de começar. Nada é interrompido no meio. Veja [Custos e orçamentos](costs.md#budgets).
+Defina um **orçamento** mensal para cada provedor na tela Custos. A partir de 80% as telas onde você gera avisam uma vez, e quando um orçamento é atingido, cada tarefa nova desse provedor pergunta antes de começar. Nada é interrompido no meio. Veja [Custos e orçamentos](costs.md#budgets).

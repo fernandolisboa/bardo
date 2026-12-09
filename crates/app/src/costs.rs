@@ -23,7 +23,7 @@ use bardo_domain::{
     RateTable, RepositoryError, Spend, TextRequest, ThemeRepository, VideoProjectId,
 };
 
-use crate::{Bardo, ProjectFilter, Text};
+use crate::{Bardo, BudgetAlert, ProjectFilter, Text};
 
 /// The built-in prices.
 const DEFAULT_RATES: &str = include_str!("../data/rates.toml");
@@ -1371,6 +1371,47 @@ impl Bardo {
         } else {
             Ok(())
         })
+    }
+
+    /// The budgets past 80% or reached this month, the reached ones first:
+    /// what a screen with paid actions says once (#462). They are the
+    /// budgets work on screen can count against: the open project's own
+    /// keys' where it has its own keys, and the app's, which pays the
+    /// rest and whatever belongs to no project (a global narrator's look
+    /// drawn while a project is open).
+    pub fn budget_alerts(&self) -> Result<Vec<BudgetAlert>, RepositoryError> {
+        let project = self.open_project_id()?;
+        let book = &self.cost_book;
+        let budgets = book.budgets()?;
+        if budgets.app.is_empty() && budgets.projects.is_empty() {
+            return Ok(Vec::new());
+        }
+        let spend = book.month_spend(self.current_month())?;
+        let mut alerts: Vec<BudgetAlert> = Provider::paid()
+            .flat_map(|provider| {
+                let own =
+                    Some(self.payer_for(project, provider)).filter(|own| *own != KeyPayer::App);
+                own.into_iter()
+                    .chain([KeyPayer::App])
+                    .map(move |paid_by| (provider, paid_by))
+            })
+            .filter_map(|(provider, paid_by)| {
+                let monthly = budgets.of(paid_by, provider)?;
+                let budget = Budget { provider, monthly };
+                let spent = spend.paid_by(paid_by, provider);
+                let level = budget.level(spent, Money::ZERO);
+                (level != BudgetLevel::Under).then_some(BudgetAlert {
+                    provider,
+                    paid_by,
+                    spent,
+                    budget: monthly,
+                    level,
+                    percent: budget.percent_used(spent),
+                })
+            })
+            .collect();
+        alerts.sort_by_key(|alert| std::cmp::Reverse(alert.level));
+        Ok(alerts)
     }
 
     /// What a video project cost so far.

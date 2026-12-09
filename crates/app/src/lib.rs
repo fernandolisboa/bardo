@@ -20,6 +20,7 @@ mod claims_check;
 mod clips;
 mod connections;
 mod control_videos;
+mod cost_lines;
 mod costs;
 mod cut_suggestions;
 mod decision_engines;
@@ -170,6 +171,7 @@ pub use connections::{
 pub use control_videos::{
     ControlPlayer, ControlStatus, ControlVideoView, SetChoice, SetPicture, SetScene,
 };
+pub use cost_lines::{BudgetAlert, CostAmount, CostLine, Crossing};
 pub use costs::{
     BudgetConsent, CapReached, CostError, CostsView, ProjectKeySpend, ProjectSpendRow,
     ProviderEstimate, ProviderSpend, RateRow, SpendEstimate, SpendRow, SpendSummary,

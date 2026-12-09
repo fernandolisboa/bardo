@@ -34,7 +34,7 @@ use gpui_kit::{
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_note};
+use crate::spend::{budget_question, ceiling_note, estimate_note};
 
 /// How often a run in progress is checked.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -814,18 +814,7 @@ impl SheetSection {
             .when(!has_link, |column| {
                 column.child(hint(tr(bardo, Text::SheetResearchNoLink)))
             })
-            .children(estimate_note(
-                bardo,
-                &view.research,
-                Text::SheetResearchCost,
-                cx,
-            ))
-            .children(view.research_usual.map(|usual| {
-                hint(SharedString::from(bardo.text_with(
-                    Text::SheetResearchUsual,
-                    &[("amount", &bardo.money(usual))],
-                )))
-            }));
+            .children(ceiling_note(bardo, &view.research, view.research_usual, cx));
         let from_brief = v_flex()
             .gap_1()
             .child(
@@ -844,7 +833,7 @@ impl SheetSection {
             .children(estimate_note(
                 bardo,
                 &view.from_brief,
-                Text::SheetFromBriefCost,
+                Text::EstimateCost,
                 cx,
             ));
         let by_hand = view.sheet.is_none().then(|| {

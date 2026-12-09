@@ -48,7 +48,7 @@ O que uma passada lê é o título, o ângulo, o nicho, o idioma e as notas do c
 
 **Pesquisar de novo** executa outra vez, com uma instrução nova se você digitar uma. Enquanto uma execução trabalha, o dossiê não pode ser editado; **Parar** encerra a execução e desiste do pedido que estava em andamento; tentada de novo em [Tarefas](jobs.md), ela mantém cada passada, planejamento e escrita já pagos. Uma execução que falhou é tentada de novo em [Tarefas](jobs.md) e mantém as passadas que já pagou.
 
-Abaixo do botão, a aba Tema mostra o máximo que uma execução da profundidade escolhida pode custar, com cada passada, busca e página no limite, e quanto uma execução assim costuma custar. Uma execução que passaria de um [orçamento](costs.md#budgets) ou do teto do vídeo nesse máximo pergunta antes. Cada chamada de uma execução fica registrada em [Custos](costs.md) no vídeo, e a execução mostra o total em [Execuções](#runs).
+Abaixo do botão, uma linha mostra quanto uma execução da profundidade escolhida costuma custar e, depois, o máximo que pode custar, com cada passada, busca e página no limite. Uma execução que passaria de um [orçamento](costs.md#budgets) ou do teto do vídeo nesse máximo pergunta antes. Cada chamada de uma execução fica registrada em [Custos](costs.md) no vídeo, e a execução mostra o total em [Execuções](#runs).
 
 <a id="research-depth"></a>
 ## Profundidade da pesquisa
@@ -75,7 +75,7 @@ O que a chamada lê é o título, o ângulo, o nicho, o idioma e as notas do can
 
 O Bardo recebe as entradas como as de uma pesquisa: uma que o dossiê já tem, em qualquer estado, não é adicionada de novo, uma com um campo acima do limite fica de fora, e passadas as 200 entradas o resto conta como não coube. Nada que o dossiê tem muda, então **Escrever mais da bíblia da história** acrescenta a ela. Toda pessoa que ela escreve é inventada: uma pessoa marcada Ficção nunca é uma [pessoa real](#real-people).
 
-Abaixo do botão, o cartão mostra o máximo que a chamada pode custar, com o desejo mais longo e todo o espaço para escrever, e quanto uma bíblia da história costuma custar; acima de um [orçamento](costs.md#budgets) ou do teto do vídeo, ela pergunta antes. Ela roda como uma pesquisa: uma de cada vez, o dossiê não pode ser editado enquanto isso, **Parar** a encerra, e tentar de novo em [Tarefas](jobs.md) não paga de novo por uma resposta já guardada. O custo fica em [Custos](costs.md) como *Bíblia da história*, no vídeo.
+Abaixo do botão, uma linha mostra quanto uma bíblia da história costuma custar e, depois, o máximo que a chamada pode custar, com o desejo mais longo e todo o espaço para escrever; acima de um [orçamento](costs.md#budgets) ou do teto do vídeo, ela pergunta antes. Ela roda como uma pesquisa: uma de cada vez, o dossiê não pode ser editado enquanto isso, **Parar** a encerra, e tentar de novo em [Tarefas](jobs.md) não paga de novo por uma resposta já guardada. O custo fica em [Custos](costs.md) como *Bíblia da história*, no vídeo.
 
 <a id="save-to-the-world"></a>
 ## Salvar ficção no Mundo

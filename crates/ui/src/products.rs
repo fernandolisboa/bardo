@@ -2192,6 +2192,8 @@ impl Render for ProductsScreen {
         );
         header.actions = actions;
         let mut parts = ScreenParts::new(header);
+        // The month's budgets past 80%, once for the screen (#462).
+        parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
         parts.inspector = Some(Inspector::new(vec![form]));
         parts.scroll = Some(self.form_scroll.clone());

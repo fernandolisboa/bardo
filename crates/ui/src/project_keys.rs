@@ -184,6 +184,8 @@ impl ProjectKeysPanel {
             cx.notify();
             result
         });
+        // The budgets every screen names once follow at once (#462).
+        crate::spend::refresh_budgets(&self.bardo, cx);
         let row = self.row_mut(provider);
         match result {
             Ok(()) => {
@@ -242,6 +244,8 @@ impl ProjectKeysPanel {
             cx.notify();
             result
         });
+        // The budgets every screen names once follow at once (#462).
+        crate::spend::refresh_budgets(&self.bardo, cx);
         if self.editing_budget == Some(provider) {
             self.editing_budget = None;
         }
@@ -309,6 +313,8 @@ impl ProjectKeysPanel {
             cx.notify();
             result
         });
+        // The budgets every screen names once follow at once (#462).
+        crate::spend::refresh_budgets(&self.bardo, cx);
         match result {
             Ok(()) => {
                 self.editing_budget = None;
@@ -325,6 +331,8 @@ impl ProjectKeysPanel {
             cx.notify();
             result
         });
+        // The budgets every screen names once follow at once (#462).
+        crate::spend::refresh_budgets(&self.bardo, cx);
         self.editing_budget = None;
         self.budget_error = result.err().map(|error| error.message());
         cx.notify();

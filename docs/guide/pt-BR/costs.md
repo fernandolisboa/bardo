@@ -34,13 +34,20 @@ A **escrita de estilo** que vem depois é paga ao Claude por tokens: uma chamada
 
 Uma pergunta ao [Pergunte ao Bardo](ask-bardo.md) é paga ao Claude com a chave do app, nunca com a de um projeto, e registrada sem projeto e sem canal, então o limite de gasto de um vídeo não a conta. A linha dela mostra o máximo que a pergunta pode custar antes de você perguntar, o orçamento do Claude do app é conferido com esse valor, e a resposta mostra o que foi cobrado.
 
+<a id="cost-line"></a>
+## O custo ao lado de um passo pago
+
+Nas etapas de um vídeo e em Temas, Mundo, Estilos, Narradores e Produtos, um botão que paga um provedor tem uma linha ao lado, do mesmo formato em toda parte: quanto o passo costuma custar e, depois, o máximo que pode custar quando o Bardo sabe esse máximo (*Custo estimado: cerca de US$ 1,63, no máximo US$ 7,41*). Um passo sem máximo conhecido mostra só a estimativa, e um de que o Bardo só sabe o máximo mostra só *no máximo*. O teto do vídeo é conferido quando você clica: um vídeo acima dele avisa no cabeçalho, e um passo que passaria dele pergunta antes.
+
+O orçamento não se repete embaixo de cada botão. Os orçamentos do mês a partir de 80% são ditos uma vez por tela: em um vídeo, no cabeçalho, junto do aviso do teto; em Temas, Mundo, Estilos, Narradores e Produtos, no topo da tela; no editor, embaixo de **Sugerir cortes**. Embaixo de um botão, o orçamento só aparece quando aquele passo seria o primeiro a passar dele, e a linha diz o que acontece ao clicar: o Bardo pergunta antes. Depois que um orçamento é atingido, a linha de custo de cada passo pago por ele termina em *pergunta antes*.
+
 <a id="budgets"></a>
 ## Orçamentos
 
 **Orçamentos** ([mostrar](bardo:show/costs#costs-budgets)) lista cada provedor pago: quanto foi usado, quanto foi gasto e o orçamento dele. **Definir orçamento** dá ao provedor um limite mensal em dólares; **Alterar** e **Remover** mudam esse limite.
 
-- **A partir de 80%**: antes de uma geração que levaria o provedor a 80% do orçamento ou mais, a estimativa avisa, e o provedor aparece como **Perto do orçamento**.
-- **Em 100%**: uma geração que atingiria o orçamento, ou qualquer uma depois que ele foi atingido, pergunta **Gerar mesmo assim?** antes de começar. Nada começa além de um orçamento sem a sua confirmação, e nada em andamento é interrompido no meio.
+- **A partir de 80%**: o provedor aparece aqui como **Perto do orçamento**, e as telas onde você gera o citam uma vez ([O custo ao lado de um passo pago](#cost-line)).
+- **Em 100%**: uma geração que atingiria o orçamento, ou qualquer uma depois que ele foi atingido, avisa ao lado do botão e pergunta **Gerar mesmo assim?** antes de começar. Nada começa além de um orçamento sem a sua confirmação, e nada em andamento é interrompido no meio.
 
 Provedores gratuitos, como a YouTube Data API, têm uma cota diária em vez de preço, então não têm orçamento. O orçamento é mensal; o mês seguinte começa do zero.
 

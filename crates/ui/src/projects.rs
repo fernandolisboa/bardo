@@ -2406,11 +2406,16 @@ impl ProjectsScreen {
             cx,
         );
         // The summary under the title, then what the cap has to say: a
-        // warning shows with the summary collapsed too (#366).
+        // warning shows with the summary collapsed too (#366). With it,
+        // once for every stage, the month's budgets past 80% (#462).
+        let budgets = self
+            .project
+            .and_then(|_| crate::spend::budget_notice(bardo, cx));
         let bar: Vec<AnyElement> = summary_line
             .filter(|_| shown)
             .into_iter()
             .chain(cap_notices)
+            .chain(budgets)
             .collect();
         header.bar =
             (!bar.is_empty()).then(|| v_flex().w_full().gap_1p5().children(bar).into_any_element());
