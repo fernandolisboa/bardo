@@ -128,6 +128,10 @@ pub struct UserProfile {
     /// Whether media under a ShareAlike licence are offered (#439): off
     /// until the user turns it on in Settings › Dossier.
     pub allow_share_alike: bool,
+    /// Which model reads a dossier's candidates in the media review
+    /// (#441): the quick one until the user picks the main one in
+    /// Settings › Dossier.
+    pub media_review_model: crate::ReviewModel,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -153,6 +157,7 @@ impl UserProfile {
             help_model: HelpModel::default(),
             research_depth: crate::ResearchDepth::default(),
             allow_share_alike: false,
+            media_review_model: crate::ReviewModel::default(),
             privacy: None,
         }
     }

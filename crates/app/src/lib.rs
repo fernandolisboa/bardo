@@ -45,6 +45,7 @@ mod look_framing;
 mod loose;
 mod media_import;
 mod media_pool;
+mod media_review;
 mod music_prompts;
 mod music_tracks;
 mod narration_import;
@@ -222,6 +223,7 @@ pub use media_pool::{
     BankSetting, BankSettingError, BankTest, CandidatePreview, Download, MediaPool, MediaPoolError,
     PoolItem, TEST_TERM, ThumbnailFetch,
 };
+pub use media_review::{LOOK_LINE_MAX, MediaReviewError, MediaReviewPlan};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
 pub use music_tracks::{GeneratedTrack, MusicTrackError, MusicTrackPlayer, MusicTracksView};
 pub use narration_import::{MAX_RECORDING_BYTES, Recording};
@@ -1562,6 +1564,17 @@ impl Bardo {
                         keys: Arc::clone(&bank_keys),
                         banks: providers.banks.clone(),
                         downloads: std::env::temp_dir().join("Bardo").join("downloads"),
+                    },
+                    media_review: crate::media_review::MediaReviewHandler {
+                        owner: profile.id,
+                        themes: Arc::clone(&themes),
+                        dossiers: Arc::clone(&dossiers),
+                        pool: Arc::clone(&media_pool),
+                        thumbnails: Arc::clone(&pool_thumbnails),
+                        banks: providers.banks.clone(),
+                        text: Arc::clone(&providers.text),
+                        secrets: Arc::clone(&secrets),
+                        costs: cost_book.clone(),
                     },
                 }),
                 &cost_book,

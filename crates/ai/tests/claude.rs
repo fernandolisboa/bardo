@@ -182,12 +182,42 @@ fn prose_requests_have_no_format() {
 }
 
 #[test]
+fn a_labelled_picture_follows_its_label() {
+    let claude = generator(&["messages-themes"]);
+    let mut asked = request(TextFormat::Prose);
+    asked.images = (1..=2)
+        .map(|n| TextImage {
+            bytes: vec![0xFF, 0xD8, 0xFF, 0xE0],
+            format: ImageFormat::Jpeg,
+            label: Some(format!("Thumbnail {n}:")),
+        })
+        .collect();
+    claude.generate(&key(), &asked).unwrap();
+    let body = &claude.transport().sent()[0].body;
+    let picture = json!({
+        "type": "image",
+        "source": { "type": "base64", "media_type": "image/jpeg", "data": "/9j/4A==" },
+    });
+    assert_eq!(
+        body["messages"][0]["content"],
+        json!([
+            { "type": "text", "text": "Thumbnail 1:" },
+            picture,
+            { "type": "text", "text": "Thumbnail 2:" },
+            picture,
+            { "type": "text", "text": "Propose three themes about space history." },
+        ])
+    );
+}
+
+#[test]
 fn pictures_go_before_the_task_as_base64_blocks() {
     let claude = generator(&["messages-themes"]);
     let mut asked = request(TextFormat::Prose);
     asked.images = vec![TextImage {
         bytes: vec![0xFF, 0xD8, 0xFF, 0xE0],
         format: ImageFormat::Jpeg,
+        label: None,
     }];
     claude.generate(&key(), &asked).unwrap();
     let body = &claude.transport().sent()[0].body;

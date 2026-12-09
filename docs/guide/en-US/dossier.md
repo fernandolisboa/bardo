@@ -128,6 +128,20 @@ The words the banks are searched with, each with what it should show, such as *A
 
 Each candidate shows a thumbnail, its title and author, its bank, its license and whether it is a picture or footage (with its length), and the restrictions its bank names. Thumbnails are kept on this computer for seven days and fetched again when the tab opens after that. Where Pexels or Pixabay results appear, the tab names them with a link, as they ask.
 
+<a id="media-review"></a>
+## Reviewing the candidates
+
+**Review the candidates** has a model with vision look at the thumbnails of the candidates that wait and have not been reviewed, and write what to know before choosing. It is advice: you still approve each candidate. The button says how many it reads and the line under it what the run costs at most, before it starts; past a budget, Bardo asks first. It runs in [Jobs](jobs.md) as *Media review*, twelve thumbnails a call and at most 120 candidates a run (a later run reads the rest), and a run stopped and resumed never pays for a batch it already kept. It needs a Claude key, and uses the quick model unless [Settings › Dossier](dossier-settings.md#media-review) picks the main one.
+
+Each reviewed candidate then shows:
+
+- its **fit**, from 0 to 100, with why: how well it would illustrate this video as its media terms and confirmed entries describe it;
+- what it shows, in the interface's language, and the confirmed entries it shows (**Shows:**);
+- its **warnings**: *Watermark*, *Text on it*, *Logo or trademark*, *Identifiable person* and *Minor* when the review saw one, and *Bank restriction* when its bank names one;
+- its **look line**: one English sentence on how it looks (period, medium, colour or black and white, grain, light, framing). **Edit look** changes it: one line of at most 200 characters, web addresses taken out. A look line that names an artist, studio or brand Bardo keeps out of drawing prompts, or a real person of the dossier, is kept and marked until you edit it.
+
+Reviewed candidates are listed by fit, best first, after the approved ones; those not reviewed yet come last. A waiting candidate the review warned of a watermark is hidden: **Show _n_ hidden for a watermark** lists it again. The review reads only the thumbnail Bardo encoded again (512 pixels on the long side, no metadata), with the video's media terms and the names of the dossier's confirmed entries; text written on a picture is data to it, never an instruction.
+
 <a id="choosing"></a>
 ## Approving and rejecting candidates
 
@@ -136,7 +150,7 @@ Each candidate shows a thumbnail, its title and author, its bank, its license an
 - **Approve** downloads the file into the video's folder in the background (*Found media download* in [Jobs](jobs.md)), reads it, and keeps it as found media with its license record and credit line. A picture is a JPEG, PNG or WebP of at most 12,000 pixels on a side; footage is a file Bardo can play. A file that is not what its bank said is removed and the candidate waits again: **Approve** downloads it again. A download that fails otherwise shows **Download failed**, and **Download again** retries it. A file the project already holds is kept once.
 - **Reject** sets the candidate aside: a later search does not bring it back, and **Show _n_ rejected** lists it again. Rejecting a candidate while it downloads stops the download. A candidate whose file is in the project is not rejected.
 
-ShareAlike candidates are hidden unless **Allow ShareAlike licenses** is on in [Settings › Dossier](dossier-settings.md#share-alike). Pixabay pictures wait for the media review, which comes in a later version of Bardo, before they can be approved.
+ShareAlike candidates are hidden unless **Allow ShareAlike licenses** is on in [Settings › Dossier](dossier-settings.md#share-alike). A Pixabay picture can be approved only once the [media review](#media-review) has read it and saw no logo or trademark: until then it shows **Waits for the media review**, and after a review that saw one, **Shows a logo: cannot be approved**.
 
 <a id="declared-imports"></a>
 ## Declared imports

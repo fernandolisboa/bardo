@@ -36,7 +36,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 8: the policy says what searching the media banks sends to each
 /// bank switched on, what the banks and their file hosts see, and that
 /// nothing of a video goes to them (#440).
-pub const PRIVACY_POLICY_VERSION: u32 = 8;
+/// Version 9: the policy says what the media review sends to Anthropic:
+/// the re-encoded thumbnails, the media terms and the confirmed entries'
+/// names (#441).
+pub const PRIVACY_POLICY_VERSION: u32 = 9;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

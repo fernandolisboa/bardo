@@ -140,6 +140,7 @@ fn pictures_go_before_the_task() {
     asked.images = vec![TextImage {
         bytes: vec![0xFF, 0xD8, 0xFF, 0xE0],
         format: ImageFormat::Jpeg,
+        label: None,
     }];
     claude.research(&key(), &asked).unwrap();
     assert_eq!(

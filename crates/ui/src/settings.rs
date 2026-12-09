@@ -18,8 +18,8 @@ use std::path::PathBuf;
 use bardo_app::bardo_domain::{
     AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
     BytePlusFieldError, ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId,
-    LicenceCode, MetricsSyncOnStart, Network, Provider, ResearchDepth, ThemeFamily, ThemeMode,
-    UiLanguage, UiTheme, UiThemePreference,
+    LicenceCode, MetricsSyncOnStart, Network, Provider, ResearchDepth, ReviewModel, ThemeFamily,
+    ThemeMode, UiLanguage, UiTheme, UiThemePreference,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
@@ -258,6 +258,8 @@ pub struct SettingsScreen {
     depth_error: Option<Text>,
     /// Why *Allow ShareAlike licences* could not be saved (#439).
     share_alike_error: Option<Text>,
+    /// Why the media review model was not saved (#441).
+    review_model_error: Option<Text>,
     /// Which engine ranks themes and scores cut points.
     decision_engine: EngineSelect,
     /// Why the last decision engine choice was not saved.
@@ -500,6 +502,7 @@ impl SettingsScreen {
             metrics_error: None,
             depth_error: None,
             share_alike_error: None,
+            review_model_error: None,
             decision_engine,
             engine_error: None,
             analysis_limit,
@@ -2806,6 +2809,77 @@ impl SettingsScreen {
                 self.render_licences(cx),
                 Some(&self.scroll),
             ))
+            .child(kit::anchor_in(
+                TourAnchor::Control(Control::SettingsReviewModel),
+                self.render_review_model(cx),
+                Some(&self.scroll),
+            ))
+            .into_any_element()
+    }
+
+    /// Settings › Dossier: which model the media review reads thumbnails
+    /// with (#441).
+    fn render_review_model(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let tokens = look(cx).tokens;
+        let chosen = bardo.media_review_model();
+        kit::card(cx)
+            .p_4()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::ReviewModelTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "settings-review-model-info",
+                        tr(bardo, Text::ReviewModelHint),
+                        guide::refs::DOSSIER_SETTINGS_REVIEW_MODEL,
+                    )),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::ReviewModelHint)),
+            )
+            .children(
+                self.review_model_error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+            )
+            .child(
+                h_flex().flex_wrap().child(
+                    ButtonGroup::new("review-model")
+                        .outline()
+                        .children(ReviewModel::ALL.map(|choice| {
+                            Button::new(choice.code())
+                                .label(tr(bardo, Text::ReviewModelName(choice)))
+                                .selected(choice == chosen)
+                        }))
+                        .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
+                            if let Some(choice) =
+                                clicked.first().and_then(|&i| ReviewModel::ALL.get(i))
+                            {
+                                let choice = *choice;
+                                let saved = this.bardo.update(cx, |bardo, cx| {
+                                    let saved = bardo.set_media_review_model(choice);
+                                    cx.notify();
+                                    saved
+                                });
+                                this.review_model_error =
+                                    saved.err().map(|_| Text::ReviewModelNotSaved);
+                                cx.notify();
+                            }
+                        })),
+                ),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::ReviewModelDescription(chosen))),
+            )
             .into_any_element()
     }
 

@@ -165,6 +165,7 @@ pub mod refs {
     pub const DOSSIER_OWN_FOOTAGE: GuideRef = at("dossier", "own-footage");
     pub const DOSSIER_MEDIA_TERMS: GuideRef = at("dossier", "media-terms");
     pub const DOSSIER_MEDIA_POOL: GuideRef = at("dossier", "media-pool");
+    pub const DOSSIER_MEDIA_REVIEW: GuideRef = at("dossier", "media-review");
     pub const MEDIA_BANKS: GuideRef = at("media-banks", "banks");
     pub const MEDIA_BANKS_KEYS: GuideRef = at("media-banks", "keys");
     pub const MEDIA_BANKS_SENT: GuideRef = at("media-banks", "sent");
@@ -312,13 +313,14 @@ pub mod refs {
     pub const PRIVACY_SHARED: GuideRef = at("privacy", "shared");
     pub const DOSSIER_SETTINGS_CHANNELS: GuideRef = at("dossier-settings", "channels");
     pub const DOSSIER_SETTINGS_LICENCES: GuideRef = at("dossier-settings", "licences");
+    pub const DOSSIER_SETTINGS_REVIEW_MODEL: GuideRef = at("dossier-settings", "media-review");
     pub const DOSSIER_SHARE_ALIKE: GuideRef = at("dossier-settings", "share-alike");
     pub const PROJECT_KEYS: GuideRef = at("project-keys", "own-keys");
     pub const PROJECT_BUDGETS: GuideRef = at("project-keys", "budgets");
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 161] = [
+    pub const ALL: [GuideRef; 163] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -349,12 +351,14 @@ pub mod refs {
         DOSSIER_OWN_FOOTAGE,
         DOSSIER_MEDIA_TERMS,
         DOSSIER_MEDIA_POOL,
+        DOSSIER_MEDIA_REVIEW,
         MEDIA_BANKS,
         MEDIA_BANKS_KEYS,
         MEDIA_BANKS_SENT,
         PRIVACY_SHARED,
         DOSSIER_SETTINGS_CHANNELS,
         DOSSIER_SETTINGS_LICENCES,
+        DOSSIER_SETTINGS_REVIEW_MODEL,
         DOSSIER_SHARE_ALIKE,
         BRIEF_ANGLE,
         BRIEF_CLAIMS,

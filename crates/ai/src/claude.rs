@@ -143,21 +143,22 @@ pub fn message_request(
     let content = if request.images.is_empty() {
         json!(request.prompt)
     } else {
-        // Pictures first, then the task about them.
-        let mut blocks: Vec<Value> = request
-            .images
-            .iter()
-            .map(|image| {
-                json!({
-                    "type": "image",
-                    "source": {
-                        "type": "base64",
-                        "media_type": image.format.mime(),
-                        "data": base64::engine::general_purpose::STANDARD.encode(&image.bytes),
-                    },
-                })
-            })
-            .collect();
+        // Pictures first, each after its label when it has one, then the
+        // task about them.
+        let mut blocks: Vec<Value> = Vec::new();
+        for image in &request.images {
+            if let Some(label) = &image.label {
+                blocks.push(json!({ "type": "text", "text": label }));
+            }
+            blocks.push(json!({
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": image.format.mime(),
+                    "data": base64::engine::general_purpose::STANDARD.encode(&image.bytes),
+                },
+            }));
+        }
         blocks.push(json!({ "type": "text", "text": request.prompt }));
         Value::Array(blocks)
     };

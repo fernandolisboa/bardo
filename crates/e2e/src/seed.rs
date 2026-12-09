@@ -690,9 +690,10 @@ fn declared_imports(bardo: &Bardo, project: &VideoProject, ffmpeg: &Path) -> any
 }
 
 /// The dossier's media pool (#440): candidates a search found in four
-/// banks, with their thumbnails in this computer's cache, a Pixabay picture
-/// that waits for the media review, one rejected, and the last search's
-/// tally.
+/// banks, with their thumbnails in this computer's cache, one rejected, and
+/// the last search's tally. The media review (#441) read three, ranked by
+/// fit, and warned the Pixabay picture of a logo; the NASA footage waits
+/// for a review.
 fn media_pool(
     db: &Database,
     project: &VideoProject,
@@ -779,6 +780,44 @@ fn media_pool(
             CandidateState::Rejected,
         ),
     ];
+    // Fit, summary, reason, look line and warnings, by position.
+    let reviewed = |n: usize| -> Option<CandidateReview> {
+        let (fit, summary, reason, look, warnings): (u8, &str, &str, &str, Vec<Warning>) =
+            match n {
+                1 => (
+                    88,
+                    "A large dish antenna pointing up, against a pale sky.",
+                    "Shows the antenna the video is about, from the ground.",
+                    "Recent colour photograph, daylight, low angle, sharp, centred framing.",
+                    Vec::new(),
+                ),
+                2 => (
+                    61,
+                    "Technicians in white suits around a satellite in a clean room.",
+                    "The right period and work, but no antenna in sight.",
+                    "1990s colour photograph, fluorescent light, slight grain, wide shot.",
+                    vec![Warning::Text, Warning::Person],
+                ),
+                4 => (
+                    40,
+                    "A rocket lit on the pad at night, a brand painted on its side.",
+                    "A launch, not the antenna; the brand cannot go on screen.",
+                    "Digital colour photograph, night, long exposure, vertical framing.",
+                    vec![Warning::Logo],
+                ),
+                _ => return None,
+            };
+        Some(CandidateReview {
+            summary: summary.into(),
+            look: look.into(),
+            fit,
+            reason: reason.into(),
+            illustrates: Vec::new(),
+            warnings,
+            reviewed_at: at,
+            model: "claude-haiku-5-5".into(),
+        })
+    };
     let mut candidates = Vec::new();
     for (n, (bank, kind, title, author, licence, seconds, source, state)) in
         kept.into_iter().enumerate()
@@ -819,6 +858,7 @@ fn media_pool(
             state,
             found_at: at,
             asset: None,
+            review: reviewed(n),
         };
         let jpeg = dir.join(format!("{n}.jpg"));
         make(

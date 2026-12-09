@@ -265,10 +265,15 @@ pub enum JobKind {
     /// stopped download starts over; the file is named by its checksum,
     /// so it is never kept twice.
     MediaDownload,
+    /// Reads a video's waiting candidates' thumbnails with a model that has
+    /// vision (#441): paid, a batch of 12 a call. Each batch's reviews are
+    /// saved and counted in the checkpoint before the next is sent, so a
+    /// resumed review pays for no batch twice.
+    MediaReview,
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 55] = [
+    pub const ALL: [JobKind; 56] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -324,6 +329,7 @@ impl JobKind {
         JobKind::DossierCheck,
         JobKind::MediaSearch,
         JobKind::MediaDownload,
+        JobKind::MediaReview,
     ];
 
     /// Stable name stored in the database.
@@ -384,6 +390,7 @@ impl JobKind {
             JobKind::DossierCheck => "dossier_check",
             JobKind::MediaSearch => "media_search",
             JobKind::MediaDownload => "media_download",
+            JobKind::MediaReview => "media_review",
         }
     }
 }

@@ -530,6 +530,7 @@ fn chat_image(
         return Ok(TextImage {
             bytes,
             format: ImageFormat::Jpeg,
+            label: None,
         });
     }
     let format = crate::scenes::saved_format(file).ok_or_else(|| {
@@ -544,7 +545,11 @@ fn chat_image(
             format!("the scene's image will not read: {error}"),
         )
     })?;
-    Ok(TextImage { bytes, format })
+    Ok(TextImage {
+        bytes,
+        format,
+        label: None,
+    })
 }
 
 /// The most bytes a clip frame sent to Claude may take.
@@ -587,6 +592,7 @@ fn clip_frames(
             Some(TextImage {
                 bytes,
                 format: ImageFormat::Jpeg,
+                label: None,
             })
         })
         .collect()

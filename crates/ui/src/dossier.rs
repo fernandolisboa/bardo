@@ -590,7 +590,8 @@ impl DossierPanel {
             | Control::DossierOwnFootage
             | Control::DossierMediaTerms
             | Control::DossierBankSearch
-            | Control::DossierPool,
+            | Control::DossierPool
+            | Control::DossierMediaReview,
         )) = anchor
         {
             self.tab = DossierTab::Media;

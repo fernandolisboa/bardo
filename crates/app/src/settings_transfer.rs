@@ -412,6 +412,11 @@ struct PreferencesEntry {
     /// older files: the current switches stay.
     #[serde(default)]
     bank_switches: Option<BTreeMap<String, bool>>,
+    /// Which model reads a dossier's candidates in the media review
+    /// (#441). Missing from older files: the current setting stays; a
+    /// value this copy does not know reads as the quick model.
+    #[serde(default)]
+    media_review_model: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -1037,6 +1042,7 @@ impl Bardo {
                 help_model: Some(profile.help_model.code().to_owned()),
                 research_depth: Some(profile.research_depth.code().to_owned()),
                 allow_share_alike: Some(profile.allow_share_alike),
+                media_review_model: Some(profile.media_review_model.code().to_owned()),
                 bank_switches: self.media_banks().ok().map(|banks| {
                     banks
                         .into_iter()
@@ -1529,6 +1535,10 @@ impl Bardo {
         if let Some(on) = entry.allow_share_alike {
             self.set_allow_share_alike(on).map_err(failed)?;
         }
+        if let Some(model) = &entry.media_review_model {
+            self.set_media_review_model(bardo_domain::ReviewModel::from_code_or_default(model))
+                .map_err(failed)?;
+        }
         // A bank this copy does not know is skipped; one that needs a key
         // it does not have stays off.
         for (code, on) in entry.bank_switches.iter().flatten() {
@@ -1865,6 +1875,8 @@ mod tests {
         app.set_research_depth(bardo_domain::ResearchDepth::Exhaustive)
             .unwrap();
         app.set_allow_share_alike(true).unwrap();
+        app.set_media_review_model(bardo_domain::ReviewModel::Main)
+            .unwrap();
         // The media banks' switches and keys (#440).
         app.save_bank_key(BankCode::Pexels, "pexels-key-from-a-file-01")
             .unwrap();
@@ -2227,6 +2239,7 @@ mod tests {
         assert_eq!(other.chat_placement(), ChatPlacement::Floating);
         assert_eq!(other.analysis_limit().minutes(), 25);
         assert!(other.allow_share_alike());
+        assert_eq!(other.media_review_model(), bardo_domain::ReviewModel::Main);
         let banks = other.media_banks().unwrap();
         let bank = |code: BankCode| *banks.iter().find(|setting| setting.bank == code).unwrap();
         assert!(!bank(BankCode::Nasa).on);

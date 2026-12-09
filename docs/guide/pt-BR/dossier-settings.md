@@ -8,7 +8,7 @@ tour: dossier-settings
 
 # Configurações do dossiê
 
-[Configurações › Dossiê](bardo:go/settings/dossier) guarda como o [dossiê](dossier.md) de um vídeo é pesquisado e quais licenças a mídia encontrada dele pode ter. [Mostre a aba](bardo:tour/dossier-settings).
+[Configurações › Dossiê](bardo:go/settings/dossier) guarda como o [dossiê](dossier.md) de um vídeo é pesquisado, quais licenças a mídia encontrada dele pode ter e qual modelo revisa os candidatos. [Mostre a aba](bardo:tour/dossier-settings).
 
 <a id="research-depth"></a>
 ## Profundidade da pesquisa
@@ -42,3 +42,13 @@ Nunca oferecidas: qualquer licença NãoComercial ou SemDerivações (um canal m
 ## Permitir licenças CompartilhaIgual
 
 Desligado a menos que você ligue. Ligado, imagens e filmagens CC BY-SA também são oferecidas: uma imagem alterada passa a ser compartilhada sob a mesma licença, e o vídeo inteiro pode ter de ser também. A configuração vai junto no [arquivo de configurações](backup.md#settings-file).
+
+<a id="media-review"></a>
+## Revisão de mídia
+
+Qual modelo lê as miniaturas dos candidatos quando você seleciona [Revisar os candidatos](dossier.md#media-review) na aba Mídia de um dossiê:
+
+- **Modelo rápido** (o padrão): Claude Haiku 5.5, cerca de um centavo de dólar por chamada de doze miniaturas.
+- **Modelo principal**: o modelo com que o Bardo escreve todo o resto. Lê com mais atenção, por várias vezes o preço.
+
+Cada revisão mostra o preço antes de começar, e a escolha vale a partir da próxima revisão. Ela vai junto no [arquivo de configurações](backup.md#settings-file).

@@ -128,6 +128,20 @@ As palavras usadas na busca nos acervos, cada uma com o que deve mostrar, como *
 
 Cada candidato mostra uma miniatura, o título e o autor, o acervo, a licença e se é imagem ou filmagem (com a duração), e as restrições que o acervo informa. As miniaturas ficam neste computador por sete dias e são buscadas de novo quando a aba abre depois disso. Onde aparecem resultados do Pexels ou do Pixabay, a aba os cita com um link, como eles pedem.
 
+<a id="media-review"></a>
+## Revisar os candidatos
+
+**Revisar os candidatos** faz um modelo com visão olhar as miniaturas dos candidatos que aguardam e ainda não foram revisados, e escrever o que saber antes de escolher. É um conselho: você ainda aprova cada candidato. O botão diz quantos ele lê e a linha abaixo dele quanto a revisão custa no máximo, antes de começar; acima de um orçamento, o Bardo pergunta antes. Roda em [Tarefas](jobs.md) como *Revisão de mídia*, doze miniaturas por chamada e no máximo 120 candidatos por revisão (uma próxima lê o resto), e uma revisão parada e retomada nunca paga de novo um lote que já guardou. Precisa de uma chave do Claude e usa o modelo rápido, a menos que [Configurações › Dossiê](dossier-settings.md#media-review) escolha o principal.
+
+Cada candidato revisado passa a mostrar:
+
+- a **adequação**, de 0 a 100, com o motivo: o quanto ele ilustraria este vídeo como os termos de mídia e as entradas confirmadas o descrevem;
+- o que mostra, no idioma da interface, e as entradas confirmadas que mostra (**Mostra:**);
+- os **avisos**: *Marca d'água*, *Texto na imagem*, *Logotipo ou marca*, *Pessoa identificável* e *Menor de idade* quando a revisão viu um, e *Restrição do acervo* quando o acervo informa uma;
+- a **aparência**: uma frase em inglês sobre como ele é (época, técnica, cor ou preto e branco, granulação, luz, enquadramento). **Editar aparência** a muda: uma linha de no máximo 200 caracteres, sem endereços da web. Uma aparência que cita um artista, estúdio ou marca que o Bardo mantém fora dos prompts de desenho, ou uma pessoa real do dossiê, é guardada e marcada até você editar.
+
+Os candidatos revisados aparecem pela adequação, do melhor para o pior, depois dos aprovados; os ainda não revisados vêm por último. Um candidato que aguarda e em que a revisão viu marca d'água fica oculto: **Mostrar _n_ ocultos por marca d'água** o lista de novo. A revisão lê só a miniatura que o Bardo codificou de novo (512 pixels no lado maior, sem metadados), com os termos de mídia do vídeo e os nomes das entradas confirmadas do dossiê; um texto escrito numa imagem é dado para ela, nunca uma instrução.
+
 <a id="choosing"></a>
 ## Aprovar e rejeitar candidatos
 
@@ -136,7 +150,7 @@ Cada candidato mostra uma miniatura, o título e o autor, o acervo, a licença e
 - **Aprovar** baixa o arquivo para a pasta do vídeo em segundo plano (*Download de mídia encontrada* em [Tarefas](jobs.md)), lê o arquivo e o guarda como mídia encontrada, com o registro de licença e a linha de crédito. Uma imagem é um JPEG, PNG ou WebP de no máximo 12.000 pixels por lado; uma filmagem é um arquivo que o Bardo consiga reproduzir. Um arquivo que não é o que o acervo disse é removido e o candidato volta a aguardar: **Aprovar** baixa de novo. Um download que falha por outro motivo mostra **O download falhou**, e **Baixar de novo** tenta outra vez. Um arquivo que o projeto já tem é guardado uma vez só.
 - **Rejeitar** deixa o candidato de lado: uma próxima busca não o traz de volta, e **Mostrar _n_ rejeitados** o lista de novo. Rejeitar um candidato durante o download interrompe o download. Um candidato cujo arquivo está no projeto não é rejeitado.
 
-Os candidatos CompartilhaIgual ficam ocultos a menos que **Permitir licenças CompartilhaIgual** esteja ligado em [Configurações › Dossiê](dossier-settings.md#share-alike). As imagens do Pixabay aguardam a revisão de mídia, que chega numa próxima versão do Bardo, antes de poderem ser aprovadas.
+Os candidatos CompartilhaIgual ficam ocultos a menos que **Permitir licenças CompartilhaIgual** esteja ligado em [Configurações › Dossiê](dossier-settings.md#share-alike). Uma imagem do Pixabay só pode ser aprovada depois que a [revisão de mídia](#media-review) a leu e não viu logotipo nem marca: até lá ela mostra **Aguarda a revisão de mídia** e, depois de uma revisão que viu um, **Mostra um logotipo: não pode ser aprovado**.
 
 <a id="declared-imports"></a>
 ## Importações declaradas

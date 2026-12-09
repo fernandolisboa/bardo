@@ -618,6 +618,9 @@ pub enum CostPurpose {
     /// Claude checking a video's script against the confirmed entries of
     /// its dossier (#438), under the video.
     DossierCheck,
+    /// A model with vision reading a batch of a dossier's media
+    /// candidates' thumbnails (#441), under the video.
+    MediaReview,
 }
 
 /// The rate-table model of a post X bills without a link in its text.
@@ -668,7 +671,7 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    pub const ALL: [CostPurpose; 43] = [
+    pub const ALL: [CostPurpose; 44] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,
         CostPurpose::Script,
@@ -712,6 +715,7 @@ impl CostPurpose {
         CostPurpose::DossierWriting,
         CostPurpose::StoryBible,
         CostPurpose::DossierCheck,
+        CostPurpose::MediaReview,
     ];
 
     /// Stable identifier for storage. Never change one.
@@ -760,6 +764,7 @@ impl CostPurpose {
             CostPurpose::DossierWriting => "dossier_writing",
             CostPurpose::StoryBible => "story_bible",
             CostPurpose::DossierCheck => "dossier_check",
+            CostPurpose::MediaReview => "media_review",
         }
     }
 }
