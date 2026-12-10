@@ -1,0 +1,98 @@
+name: Depth motion spike
+
+# Issue #470: runs depth-motion-probe on the twenty test stills on Linux and
+# on the Windows runner's CPU, with the pinned ffmpeg and the pinned depth
+# model, and keeps the times and a few clips. Runs when the spike changes,
+# or by hand.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - spikes/depth-motion-probe/**
+      - .github/workflows/depth-motion-spike.yml
+
+concurrency:
+  group: depth-motion-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  probe:
+    name: Probe (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      P: spikes/depth-motion-probe/target/release/depth-motion-probe
+    steps:
+      - uses: actions/checkout@v4
+      # 1.99, not stable, as in ci.yml: under Rust 1.100's build-dir layout
+      # the pinned `ort-sys` (2.0.0-rc.12, ADR-0024) cannot copy
+      # onnxruntime's DLLs on Windows.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            spikes/depth-motion-probe
+      - name: Fetch the pinned ffmpeg and vision models
+        run: |
+          cargo xtask fetch-ffmpeg
+          cargo xtask fetch-models
+      - name: Build depth-motion-probe
+        working-directory: spikes/depth-motion-probe
+        run: |
+          cargo fmt --check
+          cargo clippy --release --all-targets --locked -- -D warnings
+          cargo test --release --locked
+          cargo build --release --locked
+      - name: Say which CPU this runner has
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name" | tee cpu-${{ runner.os }}.txt
+          else
+            grep -m1 'model name' /proc/cpuinfo | tee cpu-${{ runner.os }}.txt
+          fi
+          nproc | tee -a cpu-${{ runner.os }}.txt
+      - name: The pinned ffmpeg has the filters the spike uses
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then FF=.ffmpeg/bin/ffmpeg.exe; else FF=.ffmpeg/bin/ffmpeg; fi
+          $FF -hide_banner -filters > filters.txt
+          for f in displace xfade mergeplanes zoompan loop; do grep -E " $f +" filters.txt || { echo "no $f"; exit 1; }; done
+      - name: Every still, zoom in and pan right, the three methods (CPU)
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then FF=.ffmpeg/bin/ffmpeg.exe; else FF=.ffmpeg/bin/ffmpeg; fi
+          $P --models .models --stills spikes/depth-motion-probe/stills --ffmpeg $FF --cpu \
+            --out clips --report report-${{ runner.os }}.json
+      - name: The settings the report recommends (depth dilated and blurred, less parallax)
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then FF=.ffmpeg/bin/ffmpeg.exe; else FF=.ffmpeg/bin/ffmpeg; fi
+          $P --models .models --stills spikes/depth-motion-probe/stills --ffmpeg $FF --cpu \
+            --parallax 0.04 --dilate 6 --blur 2 \
+            --methods displace,mesh --out clips-final --report report-final-${{ runner.os }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: depth-motion-results-${{ runner.os }}
+          path: |
+            report-*.json
+            cpu-*.txt
+            clips/photo-iceland-*
+            clips/oil-harvesters-*
+            clips-final/photo-iceland-*
+          retention-days: 30

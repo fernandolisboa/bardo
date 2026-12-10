@@ -1,0 +1,205 @@
+# The twenty test stills: where each comes from, its licence, the style
+# of Bardo's catalog (ADR-0032) it stands in for, and the crop that takes
+# off mounts, margins, captions and watermarks (fractions of the width and
+# height: left, top, right, bottom). `tools/stills.py` downloads them and
+# writes them to `stills/` at 1280 pixels on the longer side.
+
+[[still]]
+file = "photo-iceland.jpg"
+style = "photo"
+title = "Artemis II crew geology training in Iceland (jsc2024e055124)"
+source = "NASA Image and Video Library"
+url = "https://images-assets.nasa.gov/image/jsc2024e055124/jsc2024e055124~large.jpg"
+page = "https://images.nasa.gov/details/jsc2024e055124"
+licence = "Public domain (NASA media guidelines)"
+crop = [0.0, 0.0, 1.0, 1.0]
+
+[[still]]
+file = "vintage-film-lava-cave.jpg"
+style = "vintage-film"
+title = "Apollo astronaut geology training in Iceland, 1967 (S67-37714)"
+source = "NASA Image and Video Library"
+url = "https://images-assets.nasa.gov/image/S67-37714/S67-37714~large.jpg"
+page = "https://images.nasa.gov/details/S67-37714"
+licence = "Public domain (NASA media guidelines)"
+crop = [0.0, 0.0, 1.0, 1.0]
+
+[[still]]
+file = "documentary-pea-pickers.jpg"
+style = "documentary"
+title = "Pea Pickers Line Up on Edge of Field at Weigh Scale, Dorothea Lange, 1939"
+source = "The Metropolitan Museum of Art, Open Access (object 260388)"
+url = "https://images.metmuseum.org/CRDImages/ph/original/DP-14185-001.jpg"
+page = "https://www.metmuseum.org/art/collection/search/260388"
+licence = "CC0 (Met Open Access)"
+crop = [0.035, 0.035, 0.965, 0.955]
+
+[[still]]
+file = "noir-abandoned-farm.jpg"
+style = "noir"
+title = "Abandoned Farm in the Dustbowl, Dorothea Lange, 1938"
+source = "The Metropolitan Museum of Art, Open Access (object 260387)"
+url = "https://images.metmuseum.org/CRDImages/ph/original/DP237328.jpg"
+page = "https://www.metmuseum.org/art/collection/search/260387"
+licence = "CC0 (Met Open Access)"
+crop = [0.04, 0.04, 0.96, 0.96]
+
+[[still]]
+file = "oil-harvesters.jpg"
+style = "oil"
+title = "The Harvesters, Pieter Bruegel the Elder, 1565"
+source = "The Metropolitan Museum of Art, Open Access (object 435809)"
+url = "https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg"
+page = "https://www.metmuseum.org/art/collection/search/435809"
+licence = "CC0 (Met Open Access)"
+crop = [0.0, 0.0, 1.0, 1.0]
+
+[[still]]
+file = "oil-interior.jpg"
+style = "cinematic"
+title = "Don Quixote and Sancho Panza Entertained by Basil and Quiteria, Gustave Doré"
+source = "The Metropolitan Museum of Art, Open Access (object 436207)"
+url = "https://images.metmuseum.org/CRDImages/ep/original/DP318275.jpg"
+page = "https://www.metmuseum.org/art/collection/search/436207"
+licence = "CC0 (Met Open Access)"
+crop = [0.02, 0.02, 0.98, 0.98]
+
+[[still]]
+file = "watercolor-dory.jpg"
+style = "watercolor"
+title = "Boys in a Dory, Winslow Homer, 1873"
+source = "The Metropolitan Museum of Art, Open Access (object 17053)"
+url = "https://images.metmuseum.org/CRDImages/ad/original/DT5026.jpg"
+page = "https://www.metmuseum.org/art/collection/search/17053"
+licence = "CC0 (Met Open Access)"
+crop = [0.0, 0.0, 1.0, 0.97]
+
+[[still]]
+file = "watercolor-street.jpg"
+style = "watercolor"
+title = "Street Scene in Ikao, Japan, Robert Frederick Blum"
+source = "The Metropolitan Museum of Art, Open Access (object 10189)"
+url = "https://images.metmuseum.org/CRDImages/ad/original/DT210801.jpg"
+page = "https://www.metmuseum.org/art/collection/search/10189"
+licence = "CC0 (Met Open Access)"
+crop = [0.015, 0.015, 0.985, 0.985]
+
+[[still]]
+file = "woodblock-shower.jpg"
+style = "woodblock"
+title = "Sudden Shower at Shōno, Utagawa Hiroshige, 1834–35"
+source = "The Metropolitan Museum of Art, Open Access (object 36521)"
+url = "https://images.metmuseum.org/CRDImages/as/original/DP122216.jpg"
+page = "https://www.metmuseum.org/art/collection/search/36521"
+licence = "CC0 (Met Open Access)"
+crop = [0.02, 0.04, 0.98, 0.97]
+
+[[still]]
+file = "woodblock-snow.jpg"
+style = "woodblock"
+title = "A Snowy Evening at Kanbara Station, Utagawa Hiroshige, ca. 1833–34"
+source = "The Metropolitan Museum of Art, Open Access (object 36937)"
+url = "https://images.metmuseum.org/CRDImages/as/original/DP122189.jpg"
+page = "https://www.metmuseum.org/art/collection/search/36937"
+licence = "CC0 (Met Open Access)"
+crop = [0.02, 0.04, 0.98, 0.97]
+
+[[still]]
+file = "ink-river.jpg"
+style = "ink"
+title = "Landscape with River and Three Figures, Jan van Goyen"
+source = "The Metropolitan Museum of Art, Open Access (object 335555)"
+url = "https://images.metmuseum.org/CRDImages/dp/original/DP800374.jpg"
+page = "https://www.metmuseum.org/art/collection/search/335555"
+licence = "CC0 (Met Open Access)"
+crop = [0.02, 0.03, 0.98, 0.97]
+
+[[still]]
+file = "ink-engraving-harvest.jpg"
+style = "pencil"
+title = "Summer (Aestas), from The Seasons, Pieter van der Heyden, 1570"
+source = "The Metropolitan Museum of Art, Open Access (object 338696)"
+url = "https://images.metmuseum.org/CRDImages/dp/original/DP818325.jpg"
+page = "https://www.metmuseum.org/art/collection/search/338696"
+licence = "CC0 (Met Open Access)"
+crop = [0.015, 0.015, 0.985, 0.89]
+
+[[still]]
+file = "dark-fantasy-engraving.jpg"
+style = "dark-fantasy"
+title = "La Sainte Bible, plate, Gustave Doré, 1866"
+source = "The Metropolitan Museum of Art, Open Access (object 335465)"
+url = "https://images.metmuseum.org/CRDImages/dp/original/DP-38777-003.jpg"
+page = "https://www.metmuseum.org/art/collection/search/335465"
+licence = "CC0 (Met Open Access)"
+crop = [0.10, 0.20, 0.72, 0.73]
+
+[[still]]
+file = "storybook-dinner.jpg"
+style = "storybook"
+title = "Gleanings, from The Graphic, Randolph Caldecott, 1889"
+source = "The Metropolitan Museum of Art, Open Access (object 347030)"
+url = "https://images.metmuseum.org/CRDImages/dp/original/MM6382.jpg"
+page = "https://www.metmuseum.org/art/collection/search/347030"
+licence = "CC0 (Met Open Access)"
+crop = [0.13, 0.21, 0.86, 0.70]
+
+[[still]]
+file = "paper-cutout-silhouette.jpg"
+style = "paper-cutout"
+title = "Silhouette of Miss Donath, Montague Abrahams, 1877"
+source = "The Metropolitan Museum of Art, Open Access (object 826262)"
+url = "https://images.metmuseum.org/CRDImages/dp/original/DP887342.jpg"
+page = "https://www.metmuseum.org/art/collection/search/826262"
+licence = "CC0 (Met Open Access)"
+crop = [0.06, 0.04, 0.94, 0.96]
+
+[[still]]
+file = "pixel-art-platformer.png"
+style = "pixel-art"
+title = "Pixel Platformer, sample scene"
+source = "Kenney"
+url = "https://kenney.nl/media/pages/assets/pixel-platformer/b6a81e5558-1696667866/sampleb.png"
+page = "https://kenney.nl/assets/pixel-platformer"
+licence = "CC0"
+crop = [0.0, 0.0, 1.0, 0.86]
+
+[[still]]
+file = "flat-vector-platformer.png"
+style = "flat-vector"
+title = "New Platformer Pack, sample scene"
+source = "Kenney"
+url = "https://kenney.nl/media/pages/assets/new-platformer-pack/85e6d78737-1746559490/sample-a.png"
+page = "https://kenney.nl/assets/new-platformer-pack"
+licence = "CC0"
+crop = [0.0, 0.0, 1.0, 0.86]
+
+[[still]]
+file = "low-poly-island.png"
+style = "low-poly"
+title = "Nature Kit, sample scene"
+source = "Kenney"
+url = "https://kenney.nl/media/pages/assets/nature-kit/656a90532f-1677698896/sample.png"
+page = "https://kenney.nl/assets/nature-kit"
+licence = "CC0"
+crop = [0.0, 0.0, 1.0, 0.86]
+
+[[still]]
+file = "isometric-suburb.png"
+style = "isometric"
+title = "City Kit (Suburban), sample scene"
+source = "Kenney"
+url = "https://kenney.nl/media/pages/assets/city-kit-suburban/8c3d4e93a3-1745479402/sample.png"
+page = "https://kenney.nl/assets/city-kit-suburban"
+licence = "CC0"
+crop = [0.0, 0.0, 1.0, 0.86]
+
+[[still]]
+file = "3d-animation-castle.png"
+style = "3d-animation"
+title = "Castle Kit, sample scene"
+source = "Kenney"
+url = "https://kenney.nl/media/pages/assets/castle-kit/b047abca12-1711543631/sample.png"
+page = "https://kenney.nl/assets/castle-kit"
+licence = "CC0"
+crop = [0.0, 0.0, 1.0, 0.86]
