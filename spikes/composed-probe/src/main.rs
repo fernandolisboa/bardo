@@ -141,6 +141,11 @@ fn options(args: &[String]) -> anyhow::Result<Options> {
             _ => bail!("unknown flag {flag}"),
         }
     }
+    // Commands run in a work folder, so a relative path to ffmpeg would
+    // be read from there.
+    if o.ffmpeg.components().count() > 1 {
+        o.ffmpeg = std::path::absolute(&o.ffmpeg)?;
+    }
     Ok(o)
 }
 
