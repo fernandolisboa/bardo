@@ -27,3 +27,9 @@ was used and nothing was paid.
   recorded 2026-12-09 as they came, for the page re-check before publishing
   (#442). `commons-missing.json` is written from the MediaWiki API's
   documentation: a page id with no page answers as `missing`.
+- `custom-archive.json`: written for the custom bank adapter (#443) in the
+  layout of the bank description example in `docs/spec/dossier.md`: a
+  result under CC BY 4.0 with markup in its title, one stating two licences
+  (one unmapped), one whose files are on a host the description does not
+  list, one under a licence the description does not map, and one with no
+  id. No real bank is described.

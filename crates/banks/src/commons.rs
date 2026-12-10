@@ -330,13 +330,13 @@ mod tests {
             vec!["personality".to_owned(), "trademarked".to_owned()]
         );
 
-        let sifted = sift(found.clone(), false, &[]);
+        let sifted = sift(found.clone(), false, &[], None);
         // ShareAlike (4), ported (1) left out for their licence; the storm
         // (CC BY 2.0) came from YouTube.
         assert_eq!(sifted.left_out.licence, 5);
         assert_eq!(sifted.left_out.networks, 1);
         assert!(sifted.kept.is_empty());
-        let with_sa = sift(found, true, &[]);
+        let with_sa = sift(found, true, &[], None);
         assert_eq!(with_sa.kept.len(), 4);
         assert!(with_sa.kept.iter().all(|(r, _, _)| !r.author.contains('<')));
     }

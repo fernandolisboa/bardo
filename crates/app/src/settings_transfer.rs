@@ -417,6 +417,34 @@ struct PreferencesEntry {
     /// value this copy does not know reads as the quick model.
     #[serde(default)]
     media_review_model: Option<String>,
+    /// The custom media banks' descriptions (#443), as Bardo writes them.
+    /// They come in switched off and untested. Missing from older files:
+    /// the current ones stay.
+    #[serde(default)]
+    custom_banks: Option<Vec<CustomBankEntry>>,
+}
+
+/// A custom bank in the settings file: its id, so a key ticked with it
+/// finds it, and its description in YAML.
+#[derive(Serialize, Deserialize)]
+struct CustomBankEntry {
+    id: String,
+    description: String,
+}
+
+impl CustomBankEntry {
+    fn read(&self) -> Option<(bardo_domain::CustomBankId, bardo_domain::BankDescription)> {
+        let id = match format!("{}{}", bardo_domain::CUSTOM_BANK_PREFIX, self.id).parse() {
+            Ok(BankCode::Custom(id)) => id,
+            _ => return None,
+        };
+        let description = bardo_domain::BankDescription::read(
+            self.description.as_bytes(),
+            bardo_domain::DescriptionSyntax::Yaml,
+        )
+        .ok()?;
+        Some((id, description))
+    }
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -898,6 +926,14 @@ impl Bardo {
                 );
             }
         }
+        for setting in self.custom_banks().unwrap_or_default() {
+            if setting.key_saved {
+                push(
+                    SettingsItem::BankKey(setting.code()),
+                    setting.description.name.clone(),
+                );
+            }
+        }
         for status in self.app_credentials() {
             if matches!(status.state, KeyState::Saved { .. }) {
                 push(
@@ -1003,12 +1039,18 @@ impl Bardo {
                 });
             }
         }
-        for bank in BankCode::ALL {
+        let custom: Vec<BankCode> = self
+            .custom_banks()
+            .unwrap_or_default()
+            .iter()
+            .map(|setting| setting.code())
+            .collect();
+        for bank in BankCode::ALL.into_iter().chain(custom) {
             if has(SettingsItem::BankKey(bank))
                 && let Ok(Some(key)) = self.bank_keys.bank_key(self.profile.id, bank)
             {
                 contents.bank_keys.push(BankKeyEntry {
-                    bank: bank.code().to_owned(),
+                    bank: bank.code().into_owned(),
                     key: key.expose().to_owned(),
                 });
             }
@@ -1046,7 +1088,16 @@ impl Bardo {
                 bank_switches: self.media_banks().ok().map(|banks| {
                     banks
                         .into_iter()
-                        .map(|setting| (setting.bank.code().to_owned(), setting.on))
+                        .map(|setting| (setting.bank.code().into_owned(), setting.on))
+                        .collect()
+                }),
+                custom_banks: self.custom_banks().ok().map(|banks| {
+                    banks
+                        .into_iter()
+                        .map(|setting| CustomBankEntry {
+                            id: setting.id.to_string(),
+                            description: setting.description.to_yaml(),
+                        })
                         .collect()
                 }),
             });
@@ -1220,16 +1271,27 @@ impl Bardo {
             }
         }
         for entry in &contents.bank_keys {
-            if let Ok(bank) = entry.bank.parse::<BankCode>()
-                && bank.key() == bardo_domain::KeyNeed::Required
-            {
+            let Ok(bank) = entry.bank.parse::<BankCode>() else {
+                continue;
+            };
+            // A custom bank's key is offered with its description, here
+            // or in the file.
+            let named = match bank.custom() {
+                Some(id) => self
+                    .custom_bank_described(contents, id)
+                    .filter(|description| description.needs_key())
+                    .map(|description| description.name),
+                None => (bank.key() == bardo_domain::KeyNeed::Required)
+                    .then(|| bank.name().to_owned()),
+            };
+            if let Some(name) = named {
                 let here = self
                     .bank_keys
                     .bank_key(self.profile.id, bank)
                     .is_ok_and(|key| key.is_some());
                 push(
                     SettingsItem::BankKey(bank),
-                    bank.name().to_owned(),
+                    name,
                     replaces(here),
                     BankKey::parse(&entry.key)
                         .err()
@@ -1539,12 +1601,29 @@ impl Bardo {
             self.set_media_review_model(bardo_domain::ReviewModel::from_code_or_default(model))
                 .map_err(failed)?;
         }
+        // Custom banks come in switched off and untested, to be tried
+        // again before use (#443); one this copy does not read is skipped.
+        for (id, description) in entry
+            .custom_banks
+            .iter()
+            .flatten()
+            .filter_map(CustomBankEntry::read)
+        {
+            if let Err(error) = self.add_custom_bank(description, Some(id)) {
+                tracing::info!("a custom bank of the settings file was not added: {error}");
+            }
+        }
         // A bank this copy does not know is skipped; one that needs a key
         // it does not have stays off.
         for (code, on) in entry.bank_switches.iter().flatten() {
             if let Ok(bank) = code.parse::<BankCode>() {
                 match self.set_media_bank_on(bank, *on) {
-                    Ok(()) | Err(crate::BankSettingError::NeedsKey) => {}
+                    Ok(())
+                    | Err(
+                        crate::BankSettingError::NeedsKey
+                        | crate::BankSettingError::NotTested
+                        | crate::BankSettingError::NoSuchBank,
+                    ) => {}
                     Err(_) => return Err(Text::SettingsFileItemFailed),
                 }
             }
@@ -1622,8 +1701,55 @@ impl Bardo {
             .iter()
             .find(|entry| entry.bank.parse::<BankCode>().ok() == Some(bank))
             .ok_or(Text::SettingsFileItemFailed)?;
+        // A custom bank's key comes with its description, which the file
+        // brings in (switched off) when this copy does not have it yet.
+        let bank = match bank.custom() {
+            Some(id) => BankCode::Custom(
+                self.bring_custom_bank(contents, id)
+                    .ok_or(Text::SettingsFileItemFailed)?,
+            ),
+            None => bank,
+        };
         self.save_bank_key(bank, &entry.key)
             .map_err(|_| Text::SettingsFileItemFailed)
+    }
+
+    /// Custom bank `id`'s description: this copy's, else the file's.
+    fn custom_bank_described(
+        &self,
+        contents: &Contents,
+        id: bardo_domain::CustomBankId,
+    ) -> Option<bardo_domain::BankDescription> {
+        self.banks
+            .custom_bank(id)
+            .map(|held| held.description)
+            .or_else(|| {
+                contents
+                    .preferences
+                    .as_ref()?
+                    .custom_banks
+                    .iter()
+                    .flatten()
+                    .filter_map(CustomBankEntry::read)
+                    .find(|(held, _)| *held == id)
+                    .map(|(_, description)| description)
+            })
+    }
+
+    /// The id custom bank `id` of the file has here: its own when this copy
+    /// has it, else the one it is added (or matched by name) under.
+    fn bring_custom_bank(
+        &self,
+        contents: &Contents,
+        id: bardo_domain::CustomBankId,
+    ) -> Option<bardo_domain::CustomBankId> {
+        if self.banks.custom_bank(id).is_some() {
+            return Some(id);
+        }
+        let description = self.custom_bank_described(contents, id)?;
+        self.add_custom_bank(description, Some(id))
+            .ok()
+            .map(|added| added.id())
     }
 
     fn bring_app_credentials(&mut self, contents: &Contents, network: Network) -> Result<(), Text> {
@@ -1841,7 +1967,7 @@ impl Bardo {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use bardo_domain::{
         ConnectionSecrets as _, ContentLanguage, GenerationPresets, NetworkConnectionRepository,
         PersonaDraft, SecretStore as _, UiTheme, VoiceRef,
@@ -2059,6 +2185,16 @@ mod tests {
         app.open_settings_file(path.to_owned(), password())
             .run()
             .unwrap()
+    }
+
+    /// Exports what `from` ticks into a file and brings into `to` what it
+    /// ticks there, as a person who accepts both lists would.
+    pub(crate) fn carry(from: &Bardo, to: &mut Bardo) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = export(from, &ticked(&from.settings_to_export()), dir.path());
+        let file = open(to, &path);
+        let outcome = to.import_settings(&file, &ticked(&to.settings_to_import(&file)));
+        assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
     }
 
     fn sign_in_of(app: &Bardo) -> Option<(NetworkConnection, TokenSet)> {

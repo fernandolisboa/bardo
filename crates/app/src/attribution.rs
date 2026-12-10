@@ -364,8 +364,11 @@ impl Bardo {
         Ok((!wanted.is_empty()).then(|| PageRecheck {
             owner: self.profile.id,
             wanted,
+            // A custom bank's description has no look-up: its results are
+            // not checked (#443).
             banks: self
                 .banks
+                .built_in()
                 .iter()
                 .filter(|bank| on.contains(&bank.code()))
                 .cloned()

@@ -176,6 +176,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     world(&db, profile, &space, &probe, &ffmpeg, now)?;
     declared_imports(bardo, &probe, &ffmpeg)?;
     media_pool(&db, &probe, &ffmpeg, now)?;
+    custom_bank(&db, profile, now)?;
     styles(&db, profile, &space, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
@@ -686,6 +687,26 @@ fn declared_imports(bardo: &Bardo, project: &VideoProject, ffmpeg: &Path) -> any
         .and_then(|import| import.run(&own))
         .map_err(|error| anyhow!("{}: {error:?}", own.display()))?;
     let _ = std::fs::remove_dir_all(&dir);
+    Ok(())
+}
+
+/// A custom media bank (#443) under Settings › Media banks: the guide's
+/// example description, added and not tested yet, so its card shows the
+/// *Not tested* mark and the switch that waits for a test.
+fn custom_bank(db: &Database, owner: bardo_domain::ProfileId, at: SystemTime) -> anyhow::Result<()> {
+    use bardo_domain::CustomBankRepository as _;
+    let description = bardo_domain::BankDescription::read(
+        include_str!("../../domain/src/bank_description/example.yaml").as_bytes(),
+        bardo_domain::DescriptionSyntax::Yaml,
+    )
+    .map_err(|error| anyhow!("the example description: {error:?}"))?;
+    db.save_custom_bank(&bardo_domain::CustomBank {
+        id: bardo_domain::CustomBankId::new(),
+        owner,
+        description,
+        tested: false,
+        added_at: at,
+    })?;
     Ok(())
 }
 

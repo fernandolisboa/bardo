@@ -27,6 +27,7 @@ use bardo_domain::{
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
 
+use crate::custom_banks::BankBook;
 use crate::declared_imports::PICTURE_SIDE_MAX;
 use crate::jobs::{JobContext, JobHandler};
 use crate::scenes::{id, parse, to_json, unexpected};
@@ -239,6 +240,16 @@ pub enum BankSettingError {
     /// The bank needs no key.
     #[error("the bank takes no key")]
     TakesNoKey,
+    /// A custom bank's test search has not found results since its
+    /// description was added (#443).
+    #[error("the bank's test search has not found results yet")]
+    NotTested,
+    /// Another custom bank has that name.
+    #[error("another bank has that name")]
+    NameTaken,
+    /// No such custom bank.
+    #[error("the bank is not there")]
+    NoSuchBank,
     #[error(transparent)]
     Key(#[from] bardo_domain::BankKeyError),
     #[error("the key could not be kept: {0}")]
@@ -252,6 +263,9 @@ impl BankSettingError {
         match self {
             BankSettingError::NeedsKey => Text::BanksNeedsKey,
             BankSettingError::TakesNoKey => Text::BanksTakesNoKey,
+            BankSettingError::NotTested => Text::CustomBankNotTested,
+            BankSettingError::NameTaken => Text::CustomBankNameTaken,
+            BankSettingError::NoSuchBank => Text::BanksNotSaved,
             BankSettingError::Key(_) => Text::BanksKeyInvalid,
             BankSettingError::Secret(_) | BankSettingError::Repository(_) => Text::BanksNotSaved,
         }
@@ -272,8 +286,9 @@ fn key_for(
     keys: &dyn BankKeys,
     owner: ProfileId,
     bank: BankCode,
+    needs_key: bool,
 ) -> Result<Option<BankKey>, BankError> {
-    if bank.key() == KeyNeed::None {
+    if !needs_key {
         return Ok(None);
     }
     match keys.bank_key(owner, bank) {
@@ -310,11 +325,11 @@ impl SearchCheckpoint {
     fn did(&self, term: usize, bank: BankCode) -> bool {
         self.done
             .iter()
-            .any(|(at, code)| *at == term && code == bank.code())
+            .any(|(at, code)| *at == term && *code == bank.code())
     }
 
     fn failed(&self, bank: BankCode) -> bool {
-        self.failed.iter().any(|(code, _)| code == bank.code())
+        self.failed.iter().any(|(code, _)| *code == bank.code())
     }
 
     fn count(&mut self, left_out: LeftOutCount) {
@@ -351,7 +366,7 @@ pub(crate) struct MediaSearchHandler {
     pub(crate) pool: Arc<dyn MediaPoolRepository>,
     pub(crate) thumbnails: Arc<dyn PoolThumbnails>,
     pub(crate) keys: Arc<dyn BankKeys>,
-    pub(crate) banks: Vec<Arc<dyn MediaBank>>,
+    pub(crate) banks: BankBook,
 }
 
 impl JobHandler for MediaSearchHandler {
@@ -362,11 +377,20 @@ impl JobHandler for MediaSearchHandler {
             // Deleted meanwhile: nothing to search for.
             return Ok(());
         }
-        let banks: Vec<&Arc<dyn MediaBank>> = payload
+        // Each bank with the description a custom one is held to, read
+        // once for the run.
+        let banks: Vec<(Arc<dyn MediaBank>, Option<bardo_domain::BankDescription>)> = payload
             .banks
             .iter()
             .filter_map(|code| code.parse::<BankCode>().ok())
-            .filter_map(|code| self.banks.iter().find(|bank| bank.code() == code))
+            .filter_map(|code| {
+                let description = self.banks.description(code);
+                if code.custom().is_some() && description.is_none() {
+                    // Removed meanwhile.
+                    return None;
+                }
+                Some((self.banks.bank(code)?, description))
+            })
             .collect();
         let mut state: SearchCheckpoint = match cx.checkpoint() {
             Some(checkpoint) => parse(checkpoint)?,
@@ -374,8 +398,12 @@ impl JobHandler for MediaSearchHandler {
         };
         let total = (payload.terms.len() * banks.len()) as u64;
         for (at, term) in payload.terms.iter().enumerate() {
-            for bank in &banks {
+            for (bank, description) in &banks {
                 let code = bank.code();
+                let needs_key = match description {
+                    Some(description) => description.needs_key(),
+                    None => code.key() == KeyNeed::Required,
+                };
                 if state.did(at, code) {
                     continue;
                 }
@@ -385,12 +413,13 @@ impl JobHandler for MediaSearchHandler {
                 // A bank that failed sits the rest of this search out.
                 let mut added = Vec::new();
                 if !state.failed(code) {
-                    let searched = key_for(&*self.keys, self.owner, code)
+                    let searched = key_for(&*self.keys, self.owner, code, needs_key)
                         .and_then(|key| bank.search(&SearchQuery::first(term, code), key.as_ref()));
                     match searched {
                         Ok(results) => {
                             let pool = self.pool.candidates(project).map_err(unexpected)?;
-                            let sifted = sift(results, payload.share_alike, &pool);
+                            let sifted =
+                                sift(results, payload.share_alike, &pool, description.as_ref());
                             let now = SystemTime::now();
                             added = sifted
                                 .kept
@@ -403,14 +432,14 @@ impl JobHandler for MediaSearchHandler {
                         }
                         Err(BankError::Stopped) => return Ok(()),
                         Err(error) => {
-                            tracing::info!("{} did not answer a search: {error}", code.name());
+                            tracing::info!("{code} did not answer a search: {error}");
                             if let Some(why) = BankFailure::of(&error) {
-                                state.failed.push((code.code().into(), why.code().into()));
+                                state.failed.push((code.code().into_owned(), why.code().into()));
                             }
                         }
                     }
                 }
-                state.done.push((at, code.code().into()));
+                state.done.push((at, code.code().into_owned()));
                 let progress = Progress::of(state.done.len() as u64, total);
                 cx.save_checkpoint(to_json(&state), progress)
                     .map_err(unexpected)?;
@@ -460,7 +489,7 @@ fn download_failure(bank: BankCode, error: BankError) -> JobFailure {
         BankError::Write(_) => JobFailureKind::Files,
         BankError::Stopped => JobFailureKind::CutShort,
     };
-    JobFailure::new(kind, format!("{}: {error}", bank.name()))
+    JobFailure::new(kind, format!("{bank}: {error}"))
 }
 
 /// Downloads an approved candidate's file (`JobKind::MediaDownload`).
@@ -472,7 +501,7 @@ pub(crate) struct MediaDownloadHandler {
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) media: Arc<dyn MediaEngine>,
     pub(crate) keys: Arc<dyn BankKeys>,
-    pub(crate) banks: Vec<Arc<dyn MediaBank>>,
+    pub(crate) banks: BankBook,
     /// Where a file is written while it downloads, outside the project.
     pub(crate) downloads: PathBuf,
 }
@@ -562,11 +591,20 @@ fn record_of(
     size: u64,
     checksum: &str,
 ) -> LicenceRecord {
+    // A custom bank's licence is its description's claim, kept with the
+    // raw value and the description's name and version (#443).
+    let claim = candidate
+        .bank
+        .custom()
+        .and_then(|_| bardo_domain::read_claim(&candidate.raw_licence));
     LicenceRecord {
         id: LicenceRecordId::new(),
         project: candidate.project,
         asset: asset.id,
-        bank: candidate.bank.code().to_owned(),
+        bank: match &claim {
+            Some((name, _)) => name.clone(),
+            None => candidate.bank.code().into_owned(),
+        },
         result_id: candidate.result_id.clone(),
         page: candidate.page.clone(),
         raw_licence: candidate.raw_licence.clone(),
@@ -575,7 +613,7 @@ fn record_of(
         author_page: candidate.author_page.clone(),
         licence: candidate.licence,
         stated: candidate.stated.clone(),
-        mapping: None,
+        mapping: claim.map(|(_, mapping)| mapping),
         credit_line: found_credit_line(candidate),
         conditions: candidate.licence.conditions(),
         found_at: candidate.found_at,
@@ -601,11 +639,15 @@ impl JobHandler for MediaDownloadHandler {
         let mut candidate = candidate.cleaned();
         let bank = self
             .banks
-            .iter()
-            .find(|bank| bank.code() == candidate.bank)
-            .ok_or_else(|| unexpected(format!("{} is not available", candidate.bank.name())))?;
-        let key = key_for(&*self.keys, self.owner, candidate.bank)
-            .map_err(|error| download_failure(candidate.bank, error))?;
+            .bank(candidate.bank)
+            .ok_or_else(|| unexpected(format!("{} is not available", candidate.bank)))?;
+        let key = key_for(
+            &*self.keys,
+            self.owner,
+            candidate.bank,
+            self.banks.needs_key(candidate.bank),
+        )
+        .map_err(|error| download_failure(candidate.bank, error))?;
         if cx.should_stop() {
             return Ok(());
         }
@@ -750,7 +792,7 @@ impl MediaDownloadHandler {
 #[derive(Clone)]
 pub struct ThumbnailFetch {
     wanted: Vec<(CandidateId, BankCode, CandidateFiles)>,
-    banks: Vec<Arc<dyn MediaBank>>,
+    banks: BankBook,
     thumbnails: Arc<dyn PoolThumbnails>,
 }
 
@@ -768,7 +810,7 @@ impl ThumbnailFetch {
             if failed.contains(code) {
                 continue;
             }
-            let Some(bank) = self.banks.iter().find(|bank| bank.code() == *code) else {
+            let Some(bank) = self.banks.bank(*code) else {
                 continue;
             };
             match bank.thumbnail(files) {
@@ -812,20 +854,65 @@ impl CandidatePreview {
 pub struct BankTest {
     bank: Arc<dyn MediaBank>,
     key: Option<BankKey>,
+    /// A custom bank's description, which its test is of (#443).
+    description: Option<bardo_domain::BankDescription>,
+}
+
+/// One result a *Test search* found, as Settings lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestResult {
+    pub title: String,
+    /// The licence Bardo would offer it under, if any (ShareAlike counted
+    /// as offered: the test shows how the bank's values are read).
+    pub licence: Option<bardo_domain::LicenceCode>,
+}
+
+/// What a *Test search* found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestFound {
+    pub count: usize,
+    /// The first results with their licences.
+    pub first: Vec<TestResult>,
 }
 
 impl BankTest {
-    /// How many results the bank gave for [`TEST_TERM`]. Blocks: call it
-    /// off the UI thread.
-    pub fn run(&self) -> Result<usize, BankFailure> {
+    /// The custom bank's description the test is of, if a custom bank.
+    pub fn description(&self) -> Option<&bardo_domain::BankDescription> {
+        self.description.as_ref()
+    }
+
+    /// What the bank gave for [`TEST_TERM`]. Blocks: call it off the UI
+    /// thread.
+    pub fn run(&self) -> Result<TestFound, BankFailure> {
         let query = SearchQuery {
             per_page: 3,
             ..SearchQuery::first(TEST_TERM, self.bank.code())
         };
-        self.bank
+        let mut results = self
+            .bank
             .search(&query, self.key.as_ref())
-            .map(|results| results.len())
-            .map_err(|error| BankFailure::of(&error).unwrap_or(BankFailure::Answer))
+            .map_err(|error| BankFailure::of(&error).unwrap_or(BankFailure::Answer))?;
+        // A custom bank's result counts only when a search would keep it:
+        // the addresses Bardo fetches on the hosts its description lists.
+        if let Some(description) = &self.description {
+            results.retain(|result| {
+                [Some(&result.file), Some(&result.thumbnail), result.preview.as_ref()]
+                    .into_iter()
+                    .flatten()
+                    .all(|address| description.allows(address))
+            });
+        }
+        Ok(TestFound {
+            count: results.len(),
+            first: results
+                .iter()
+                .take(3)
+                .map(|result| TestResult {
+                    title: bardo_domain::clean_credit(&result.title),
+                    licence: bardo_domain::pick_licence(&result.stated, true).ok(),
+                })
+                .collect(),
+        })
     }
 }
 
@@ -917,12 +1004,7 @@ impl Bardo {
                 .into_iter()
                 .find(|job| job.state().is_active())
                 .map(|job| job.progress()),
-            banks_on: self
-                .media_banks()?
-                .into_iter()
-                .filter(|setting| setting.on)
-                .map(|setting| setting.bank)
-                .collect(),
+            banks_on: self.banks_switched_on()?,
             ..MediaPool::default()
         };
         let dossier = self.dossiers.dossier(video)?;
@@ -1008,10 +1090,9 @@ impl Bardo {
             return Err(MediaPoolError::NoTerms);
         }
         let banks: Vec<String> = self
-            .media_banks()?
+            .banks_switched_on()?
             .into_iter()
-            .filter(|setting| setting.on)
-            .map(|setting| setting.bank.code().to_owned())
+            .map(|bank| bank.code().into_owned())
             .collect();
         if banks.is_empty() {
             return Err(MediaPoolError::NoBanks);
@@ -1135,14 +1216,10 @@ impl Bardo {
     ) -> Result<Option<CandidatePreview>, MediaPoolError> {
         let video = self.pool_video(video)?;
         let held = self.pool_candidate(video, candidate)?;
-        Ok(self
-            .banks
-            .iter()
-            .find(|bank| bank.code() == held.bank)
-            .map(|bank| CandidatePreview {
-                bank: Arc::clone(bank),
-                files: held.files(),
-            }))
+        Ok(self.banks.bank(held.bank).map(|bank| CandidatePreview {
+            bank,
+            files: held.files(),
+        }))
     }
 
     /// The built-in media banks, each with its switch and key.
@@ -1167,28 +1244,65 @@ impl Bardo {
             .collect())
     }
 
-    /// Switches `bank` on or off for every search from now on.
+    /// Every bank switched on, built-in and custom: the banks a search
+    /// asks.
+    pub fn banks_switched_on(&self) -> Result<Vec<BankCode>, RepositoryError> {
+        let mut on: Vec<BankCode> = self
+            .media_banks()?
+            .into_iter()
+            .filter(|setting| setting.on)
+            .map(|setting| setting.bank)
+            .collect();
+        on.extend(
+            self.custom_banks()?
+                .into_iter()
+                .filter(|setting| setting.on)
+                .map(|setting| setting.code()),
+        );
+        Ok(on)
+    }
+
+    /// Whether `bank` is searched with a key, and for a custom bank
+    /// whether its test search found results; `None` for a custom bank
+    /// the profile does not have.
+    fn bank_needs(&self, bank: BankCode) -> Option<(bool, bool)> {
+        match bank.custom() {
+            Some(id) => self
+                .banks
+                .custom_bank(id)
+                .map(|held| (held.description.needs_key(), held.tested)),
+            None => Some((bank.key() == KeyNeed::Required, true)),
+        }
+    }
+
+    /// Switches `bank` on or off for every search from now on. A custom
+    /// bank is switched on only once its test search found results.
     pub fn set_media_bank_on(&self, bank: BankCode, on: bool) -> Result<(), BankSettingError> {
-        if on
-            && bank.key() == KeyNeed::Required
-            && self.bank_keys.bank_key(self.profile.id, bank)?.is_none()
-        {
+        let (needs_key, tested) = self.bank_needs(bank).ok_or(BankSettingError::NoSuchBank)?;
+        if on && !tested {
+            return Err(BankSettingError::NotTested);
+        }
+        if on && needs_key && self.bank_keys.bank_key(self.profile.id, bank)?.is_none() {
             return Err(BankSettingError::NeedsKey);
         }
         Ok(self.media_pool.set_bank_switch(self.profile.id, bank, on)?)
     }
 
-    /// Keeps `text` as `bank`'s key and switches the bank on.
+    /// Keeps `text` as `bank`'s key and switches the bank on (a custom
+    /// bank only once its test search found results).
     pub fn save_bank_key(&self, bank: BankCode, text: &str) -> Result<(), BankSettingError> {
-        if bank.key() == KeyNeed::None {
+        let (needs_key, tested) = self.bank_needs(bank).ok_or(BankSettingError::NoSuchBank)?;
+        if !needs_key {
             return Err(BankSettingError::TakesNoKey);
         }
         let key = BankKey::parse(text)?;
         self.bank_keys.set_bank_key(self.profile.id, bank, &key)?;
         self.redactor().add_parts(&[key.expose()]);
-        Ok(self
-            .media_pool
-            .set_bank_switch(self.profile.id, bank, true)?)
+        if tested {
+            self.media_pool
+                .set_bank_switch(self.profile.id, bank, true)?;
+        }
+        Ok(())
     }
 
     /// Removes `bank`'s key and switches the bank off.
@@ -1201,22 +1315,21 @@ impl Bardo {
 
     /// What runs `bank`'s *Test search*, to run off the UI thread.
     pub fn bank_test(&self, bank: BankCode) -> Result<Option<BankTest>, BankSettingError> {
-        let key = match bank.key() {
-            KeyNeed::None => None,
-            KeyNeed::Required => Some(
+        let (needs_key, _) = self.bank_needs(bank).ok_or(BankSettingError::NoSuchBank)?;
+        let key = if needs_key {
+            Some(
                 self.bank_keys
                     .bank_key(self.profile.id, bank)?
                     .ok_or(BankSettingError::NeedsKey)?,
-            ),
+            )
+        } else {
+            None
         };
-        Ok(self
-            .banks
-            .iter()
-            .find(|held| held.code() == bank)
-            .map(|held| BankTest {
-                bank: Arc::clone(held),
-                key,
-            }))
+        Ok(self.banks.bank(bank).map(|held| BankTest {
+            bank: held,
+            key,
+            description: self.banks.description(bank),
+        }))
     }
 }
 

@@ -17,6 +17,7 @@
 //! its licence record (#439); a rejected one stays rejected across
 //! searches.
 
+use std::borrow::Cow;
 use std::fmt;
 use std::str::FromStr;
 use std::time::{Duration, SystemTime};
@@ -24,8 +25,8 @@ use std::time::{Duration, SystemTime};
 use zeroize::Zeroize;
 
 use crate::{
-    CandidateReview, LicenceCode, LicenceReading, MediaAssetId, ProfileId, RepositoryError, Stop,
-    VideoProjectId, Warning, pick_licence,
+    BankDescription, CandidateReview, CustomBankId, LicenceCode, LicenceReading, MediaAssetId,
+    ProfileId, RepositoryError, Stop, VideoProjectId, Warning, pick_licence,
 };
 
 uuid_id!(
@@ -70,7 +71,13 @@ pub enum BankCode {
     Nasa,
     Pexels,
     Pixabay,
+    /// A bank a profile described in a file (#443): what it is lives in
+    /// its [`crate::BankDescription`], which the app looks up by its id.
+    Custom(CustomBankId),
 }
+
+/// The prefix of a custom bank's code: `custom-` and its id.
+pub const CUSTOM_BANK_PREFIX: &str = "custom-";
 
 /// Whether a bank needs a key the user saves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,20 +97,32 @@ impl BankCode {
     ];
 
     /// Stable identifier for storage, licence records and credential
-    /// names. Never change one.
-    pub fn code(self) -> &'static str {
+    /// names. Never change one. A custom bank's is `custom-` and its id.
+    pub fn code(self) -> Cow<'static, str> {
         match self {
-            BankCode::Commons => "wikimedia-commons",
-            BankCode::Openverse => "openverse",
-            BankCode::Nasa => "nasa",
-            BankCode::Pexels => "pexels",
-            BankCode::Pixabay => "pixabay",
+            BankCode::Commons => "wikimedia-commons".into(),
+            BankCode::Openverse => "openverse".into(),
+            BankCode::Nasa => "nasa".into(),
+            BankCode::Pexels => "pexels".into(),
+            BankCode::Pixabay => "pixabay".into(),
+            BankCode::Custom(id) => format!("{CUSTOM_BANK_PREFIX}{id}").into(),
         }
     }
 
-    /// The bank's own name, the same in every language.
+    /// The custom bank's id, for a custom bank.
+    pub fn custom(self) -> Option<CustomBankId> {
+        match self {
+            BankCode::Custom(id) => Some(id),
+            _ => None,
+        }
+    }
+
+    /// A built-in bank's own name, the same in every language. A custom
+    /// bank's name is its description's: this says only *Custom bank*,
+    /// for where the description is gone.
     pub fn name(self) -> &'static str {
         match self {
+            BankCode::Custom(_) => "Custom bank",
             BankCode::Commons => "Wikimedia Commons",
             BankCode::Openverse => "Openverse",
             BankCode::Nasa => "NASA Image and Video Library",
@@ -120,16 +139,22 @@ impl BankCode {
         }
     }
 
+    /// Whether a built-in bank needs a key; a custom bank's description
+    /// says whether it does, so this says none.
     pub fn key(self) -> KeyNeed {
         match self {
             BankCode::Pexels | BankCode::Pixabay => KeyNeed::Required,
-            BankCode::Commons | BankCode::Openverse | BankCode::Nasa => KeyNeed::None,
+            BankCode::Commons | BankCode::Openverse | BankCode::Nasa | BankCode::Custom(_) => {
+                KeyNeed::None
+            }
         }
     }
 
-    /// The bank's home page, shown where its results appear.
+    /// A built-in bank's home page, shown where its results appear (a
+    /// custom bank's is in its description).
     pub fn home(self) -> &'static str {
         match self {
+            BankCode::Custom(_) => "",
             BankCode::Commons => "https://commons.wikimedia.org/",
             BankCode::Openverse => "https://openverse.org/",
             BankCode::Nasa => "https://images.nasa.gov/",
@@ -154,6 +179,7 @@ impl BankCode {
             BankCode::Nasa => "US federal government work",
             BankCode::Pexels => "Pexels licence",
             BankCode::Pixabay => "Pixabay content licence",
+            BankCode::Custom(_) => "",
         }
     }
 
@@ -186,6 +212,8 @@ impl BankCode {
                 "vod-progressive.akamaized.net",
             ],
             BankCode::Pixabay => &["pixabay.com", "cdn.pixabay.com"],
+            // A custom bank's hosts are its description's.
+            BankCode::Custom(_) => &[],
         }
     }
 
@@ -197,7 +225,7 @@ impl BankCode {
 
 impl fmt::Display for BankCode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.code())
+        f.write_str(&self.code())
     }
 }
 
@@ -209,6 +237,13 @@ impl FromStr for BankCode {
     type Err = UnknownBank;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
+        if let Some(id) = s.strip_prefix(CUSTOM_BANK_PREFIX) {
+            return uuid::Uuid::parse_str(id)
+                .ok()
+                .filter(|uuid| uuid.hyphenated().to_string() == id)
+                .map(|uuid| BankCode::Custom(CustomBankId::from(uuid)))
+                .ok_or_else(|| UnknownBank(s.to_owned()));
+        }
         BankCode::ALL
             .into_iter()
             .find(|bank| bank.code() == s)
@@ -1086,7 +1121,19 @@ pub struct Sifted {
 /// address; when no licence it states is offered (`allow_share_alike`
 /// deciding ShareAlike); or when `pool` (or an earlier result) holds the
 /// same page or file. What is kept has its credit text cleaned.
-pub fn sift(results: Vec<BankResult>, allow_share_alike: bool, pool: &[MediaCandidate]) -> Sifted {
+///
+/// A custom bank's results are held to `custom`, its description: a result
+/// of a custom bank searched without it is left out.
+pub fn sift(
+    results: Vec<BankResult>,
+    allow_share_alike: bool,
+    pool: &[MediaCandidate],
+    custom: Option<&BankDescription>,
+) -> Sifted {
+    let allows = |bank: BankCode, address: &str| match bank {
+        BankCode::Custom(_) => custom.is_some_and(|description| description.allows(address)),
+        _ => bank.allows(address),
+    };
     let mut sifted = Sifted::default();
     for mut result in results {
         let addresses = [
@@ -1110,7 +1157,7 @@ pub fn sift(results: Vec<BankResult>, allow_share_alike: bool, pool: &[MediaCand
         if fetched
             .into_iter()
             .flatten()
-            .any(|address| !is_https(address) || !result.bank.allows(address))
+            .any(|address| !is_https(address) || !allows(result.bank, address))
             || host_of(&result.page).is_none()
         {
             sifted.left_out.hosts += 1;
@@ -1557,7 +1604,12 @@ mod tests {
         let mut ip = result(BankCode::Pexels, 5);
         ip.preview = Some("https://127.0.0.1/x.jpg".into());
         let kept = result(BankCode::Commons, 6);
-        let sifted = sift(vec![network, author, host, http, ip, kept], false, &[]);
+        let sifted = sift(
+            vec![network, author, host, http, ip, kept],
+            false,
+            &[],
+            None,
+        );
         assert_eq!(sifted.left_out.networks, 2);
         assert_eq!(sifted.left_out.hosts, 3);
         assert_eq!(sifted.kept.len(), 1);
@@ -1580,7 +1632,7 @@ mod tests {
             LicenceReading::Known(LicenceCode::CcBy(CcVersion::V3_0)),
         ];
         let results = vec![nc, unknown, none, sa.clone(), dual];
-        let off = sift(results.clone(), false, &[]);
+        let off = sift(results.clone(), false, &[], None);
         assert_eq!(off.left_out.licence, 4);
         assert_eq!(off.kept.len(), 1);
         assert_eq!(off.kept[0].1, LicenceCode::CcBy(CcVersion::V3_0));
@@ -1591,7 +1643,7 @@ mod tests {
                 LicenceCode::CcBySa(CcVersion::V3_0)
             ]
         );
-        let on = sift(results, true, &[]);
+        let on = sift(results, true, &[], None);
         assert_eq!(on.left_out.licence, 3);
         assert_eq!(on.kept.len(), 2);
     }
@@ -1603,6 +1655,7 @@ mod tests {
             vec![result(BankCode::Commons, 1), result(BankCode::Commons, 2)],
             false,
             &[],
+            None,
         );
         let mut pool: Vec<MediaCandidate> = first
             .kept
@@ -1624,6 +1677,7 @@ mod tests {
             ],
             false,
             &pool,
+            None,
         );
         assert_eq!(again.left_out.known, 3);
         assert_eq!(again.kept.len(), 1);
@@ -1635,7 +1689,7 @@ mod tests {
         let mut dirty = result(BankCode::Commons, 1);
         dirty.author = r#"<a href="https://commons.wikimedia.org/wiki/User:A">@A #b</a>"#.into();
         dirty.title = "<i>Moon</i> &amp; Sun".into();
-        let sifted = sift(vec![dirty], false, &[]);
+        let sifted = sift(vec![dirty], false, &[], None);
         let candidate = candidate_of(
             VideoProjectId::new(),
             "moon",
@@ -1653,7 +1707,7 @@ mod tests {
     #[test]
     fn approving_follows_the_licence() {
         let project = VideoProjectId::new();
-        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[]);
+        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[], None);
         let mut candidate = candidate_of(project, "t", &sifted.kept[0], SystemTime::UNIX_EPOCH);
         candidate.licence = LicenceCode::CcBySa(CcVersion::V4_0);
         assert_eq!(candidate.approve(false), Err(PoolError::NotOffered));
@@ -1697,7 +1751,7 @@ mod tests {
     #[test]
     fn a_pixabay_picture_is_approved_only_once_reviewed_and_not_warned_of_a_logo() {
         let project = VideoProjectId::new();
-        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[]);
+        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[], None);
         let mut candidate = candidate_of(project, "t", &sifted.kept[0], SystemTime::UNIX_EPOCH);
         candidate.licence = LicenceCode::Pixabay;
         assert_eq!(candidate.approvable(false), Err(PoolError::NeedsReview));
@@ -1717,7 +1771,7 @@ mod tests {
     #[test]
     fn an_unreviewed_candidate_counts_as_warned_and_shows_only_its_banks_restriction() {
         let project = VideoProjectId::new();
-        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[]);
+        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[], None);
         let mut candidate = candidate_of(project, "t", &sifted.kept[0], SystemTime::UNIX_EPOCH);
         for warning in Warning::OF_THE_REVIEW {
             assert!(candidate.warned(warning), "{warning}");
@@ -1740,7 +1794,7 @@ mod tests {
     #[test]
     fn only_a_waiting_candidate_reviewed_with_a_watermark_is_hidden() {
         let project = VideoProjectId::new();
-        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[]);
+        let sifted = sift(vec![result(BankCode::Commons, 1)], true, &[], None);
         let mut candidate = candidate_of(project, "t", &sifted.kept[0], SystemTime::UNIX_EPOCH);
         assert!(candidate.reviewable(false));
         candidate.review = Some(reviewed(&[Warning::Watermark], 70));
@@ -1783,5 +1837,56 @@ mod tests {
         let key = BankKey::parse(" 12345678-abcdef ").unwrap();
         assert_eq!(key.expose(), "12345678-abcdef");
         assert_eq!(format!("{key:?}"), "BankKey(…)");
+    }
+
+    #[test]
+    fn a_custom_banks_code_names_its_id_and_reads_back() {
+        let id = CustomBankId::new();
+        let bank = BankCode::Custom(id);
+        assert_eq!(bank.code(), format!("custom-{id}"));
+        assert_eq!(bank.code().parse::<BankCode>(), Ok(bank));
+        assert_eq!(bank.custom(), Some(id));
+        assert!(bank.hosts().is_empty());
+        assert!(!bank.allows("https://anything.example.org/a.jpg"));
+        for odd in ["custom-", "custom-nope", "custom-{id}x"] {
+            assert!(
+                odd.replace("{id}", &id.to_string())
+                    .parse::<BankCode>()
+                    .is_err()
+            );
+        }
+        // Only the hyphenated lowercase form a code is written in.
+        let upper = format!("custom-{}", id.to_string().to_uppercase());
+        assert!(upper.parse::<BankCode>().is_err());
+    }
+
+    #[test]
+    fn a_custom_banks_results_are_held_to_its_description() {
+        let description = crate::BankDescription::read(
+            crate::bank_description::tests::EXAMPLE.as_bytes(),
+            crate::DescriptionSyntax::Yaml,
+        )
+        .unwrap();
+        let bank = BankCode::Custom(CustomBankId::new());
+        let on_its_hosts = BankResult {
+            file: "https://files.archive.example.org/1.jpg".into(),
+            thumbnail: "https://files.archive.example.org/1-small.jpg".into(),
+            ..result(bank, 1)
+        };
+        let elsewhere = BankResult {
+            file: "https://cdn.other.example/2.jpg".into(),
+            ..on_its_hosts.clone()
+        };
+        let sifted = sift(
+            vec![on_its_hosts.clone(), elsewhere],
+            false,
+            &[],
+            Some(&description),
+        );
+        assert_eq!(sifted.kept.len(), 1);
+        assert_eq!(sifted.left_out.hosts, 1);
+        // Without its description, nothing of it is kept.
+        let blind = sift(vec![on_its_hosts], false, &[], None);
+        assert!(blind.kept.is_empty());
     }
 }

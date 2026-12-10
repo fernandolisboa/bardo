@@ -47,6 +47,7 @@ pub mod logging;
 mod look_framing;
 mod loose;
 mod media_import;
+mod custom_banks;
 mod media_pool;
 mod media_review;
 mod music_prompts;
@@ -199,7 +200,8 @@ pub use editor::{
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
 pub use export::{
-    ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, export_job_networks,
+    ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, LicenceClaim,
+    export_job_networks,
 };
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
 pub use guide::{
@@ -225,9 +227,12 @@ pub use localization::{
 };
 pub use loose::{LooseError, LooseVideoDraft};
 pub use media_import::{MediaImport, MediaImportError};
+pub use custom_banks::{
+    CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
+};
 pub use media_pool::{
     BankSetting, BankSettingError, BankTest, CandidatePreview, Download, MediaPool, MediaPoolError,
-    PoolItem, Standing, TEST_TERM, ThumbnailFetch,
+    PoolItem, Standing, TEST_TERM, TestFound, TestResult, ThumbnailFetch,
 };
 pub use media_review::{LOOK_LINE_MAX, MediaReviewError, MediaReviewPlan};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
@@ -412,6 +417,8 @@ pub struct Repositories {
     /// Each dossier's media pool and the media banks' switches (#440).
     /// Shared with the job queue.
     pub media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
+    /// A profile's custom media banks (#443). Shared with the job queue.
+    pub custom_banks: Arc<dyn bardo_domain::CustomBankRepository>,
     /// The candidates' thumbnails, kept on this computer for a week.
     /// Shared with the job queue.
     pub pool_thumbnails: Arc<dyn bardo_domain::PoolThumbnails>,
@@ -599,6 +606,7 @@ impl Repositories {
             media_assets: Arc::clone(&db) as _,
             media_rights: Arc::clone(&db) as _,
             media_pool: Arc::clone(&db) as _,
+            custom_banks: Arc::clone(&db) as _,
             pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
             bank_keys: Arc::new(MemorySecretStore::default()),
             bridges: Arc::clone(&db) as _,
@@ -731,12 +739,19 @@ pub struct Providers {
     pub vision: Arc<dyn VisionModels>,
     /// The built-in media banks (#440), each through the one fetcher.
     pub banks: Vec<Arc<dyn bardo_domain::MediaBank>>,
+    /// Makes a custom bank's adapter from its description (#443).
+    pub custom_banks: CustomBankMaker,
 }
 
 impl Providers {
     /// The real providers, over HTTPS.
     pub fn live() -> Self {
         let higgsfield_plan = Arc::new(bardo_ai::HiggsfieldPlan::new());
+        let fetcher = bardo_banks::Fetcher::https();
+        let bank_cache = bardo_storage::data_home()
+            .local()
+            .ok()
+            .map(|local| bardo_storage::bank_cache_dir(&local));
         Self {
             key_checker: Arc::new(bardo_ai::HttpKeyChecker::new()),
             market_data: Arc::new(bardo_ai::YouTubeMarketData::new()),
@@ -788,13 +803,15 @@ impl Providers {
             ],
             releases: Arc::new(live_releases()),
             vision: Arc::new(bardo_vision::OnnxVision::installed()),
-            banks: bardo_banks::built_in(
-                &bardo_banks::Fetcher::https(),
-                bardo_storage::data_home()
-                    .local()
-                    .ok()
-                    .map(|local| bardo_storage::bank_cache_dir(&local)),
-            ),
+            banks: bardo_banks::built_in(&fetcher, bank_cache.clone()),
+            custom_banks: Arc::new(move |id, description| {
+                Arc::new(bardo_banks::Described::new(
+                    &fetcher,
+                    id,
+                    description,
+                    bank_cache.clone(),
+                ))
+            }),
         }
     }
 }
@@ -853,8 +870,8 @@ pub struct Bardo {
     media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
     pool_thumbnails: Arc<dyn bardo_domain::PoolThumbnails>,
     bank_keys: Arc<dyn bardo_domain::BankKeys>,
-    /// The built-in media banks.
-    banks: Vec<Arc<dyn bardo_domain::MediaBank>>,
+    /// The media banks, built-in and custom (#443).
+    banks: crate::custom_banks::BankBook,
     bridges: Arc<dyn bardo_domain::BridgeRepository>,
     music_prompts: Arc<dyn MusicPromptRepository>,
     music_tracks: Arc<dyn MusicTrackRepository>,
@@ -996,6 +1013,7 @@ impl Bardo {
             media_assets,
             media_rights,
             media_pool,
+            custom_banks,
             pool_thumbnails,
             bank_keys,
             bridges,
@@ -1067,6 +1085,12 @@ impl Bardo {
                 redactor.add_parts(&[key.expose()]);
             }
         }
+        let bank_book = crate::custom_banks::BankBook::new(
+            profile.id,
+            providers.banks.clone(),
+            custom_banks,
+            Arc::clone(&providers.custom_banks),
+        );
         let cost_book = CostBook {
             owner: profile.id,
             costs,
@@ -1558,7 +1582,7 @@ impl Bardo {
                         pool: Arc::clone(&media_pool),
                         thumbnails: Arc::clone(&pool_thumbnails),
                         keys: Arc::clone(&bank_keys),
-                        banks: providers.banks.clone(),
+                        banks: bank_book.clone(),
                     },
                     media_download: crate::media_pool::MediaDownloadHandler {
                         owner: profile.id,
@@ -1568,7 +1592,7 @@ impl Bardo {
                         files: Arc::clone(&files),
                         media: Arc::clone(&providers.media),
                         keys: Arc::clone(&bank_keys),
-                        banks: providers.banks.clone(),
+                        banks: bank_book.clone(),
                         downloads: std::env::temp_dir().join("Bardo").join("downloads"),
                     },
                     media_review: crate::media_review::MediaReviewHandler {
@@ -1576,7 +1600,7 @@ impl Bardo {
                         themes: Arc::clone(&themes),
                         pool: Arc::clone(&media_pool),
                         thumbnails: Arc::clone(&pool_thumbnails),
-                        banks: providers.banks.clone(),
+                        banks: bank_book.clone(),
                         text: Arc::clone(&providers.text),
                         secrets: Arc::clone(&secrets),
                         costs: cost_book.clone(),
@@ -1617,7 +1641,7 @@ impl Bardo {
             media_pool,
             pool_thumbnails,
             bank_keys,
-            banks: providers.banks.clone(),
+            banks: bank_book,
             bridges,
             music_prompts,
             music_tracks,
@@ -4200,6 +4224,7 @@ pub(crate) mod testing {
             post_insights: Vec::new(),
             releases: Arc::new(crate::updates::testing::FakeReleases::default()),
             banks: Vec::new(),
+            custom_banks: crate::custom_banks::testing::none(),
         }
     }
 }
@@ -4361,6 +4386,7 @@ mod tests {
             media_assets: Arc::clone(&db) as _,
             media_rights: Arc::clone(&db) as _,
             media_pool: Arc::clone(&db) as _,
+            custom_banks: Arc::clone(&db) as _,
             pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
             bank_keys: Arc::new(MemorySecretStore::default()),
             bridges: Arc::clone(&db) as _,

@@ -708,8 +708,13 @@ impl MediaPoolPanel {
     fn render_search(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let pool = self.pool.as_ref();
-        let banks: Vec<&str> = pool
-            .map(|pool| pool.banks_on.iter().map(|bank| bank.name()).collect())
+        let banks: Vec<String> = pool
+            .map(|pool| {
+                pool.banks_on
+                    .iter()
+                    .map(|bank| bardo.bank_name(*bank))
+                    .collect()
+            })
             .unwrap_or_default();
         let info = guide::info(
             bardo,
@@ -877,7 +882,7 @@ impl MediaPoolPanel {
         lines.extend(tally.failed.iter().map(|(bank, why)| {
             kit::notice(
                 Tone::Warning,
-                bardo.text_with(Text::PoolBankFailed(*why), &[("bank", bank.name())]),
+                bardo.text_with(Text::PoolBankFailed(*why), &[("bank", &bardo.bank_name(*bank))]),
                 cx,
             )
             .text_xs()
@@ -1188,7 +1193,7 @@ impl MediaPoolPanel {
         };
         let source = format!(
             "{} · {} · {kind}",
-            candidate.bank.name(),
+            bardo.bank_name(candidate.bank),
             bardo.text(Text::LicenceName(candidate.licence)),
         );
         // The bank's restrictions have a line of their own.
@@ -1288,11 +1293,11 @@ impl MediaPoolPanel {
                     BankFailure::NoKey | BankFailure::KeyRefused | BankFailure::Limit => bardo
                         .text_with(
                             Text::PoolBankFailed(*why),
-                            &[("bank", item.candidate.bank.name())],
+                            &[("bank", &bardo.bank_name(item.candidate.bank))],
                         ),
                     BankFailure::Unreachable | BankFailure::Answer => bardo.text_with(
                         Text::PoolPreviewFailed,
-                        &[("bank", item.candidate.bank.name())],
+                        &[("bank", &bardo.bank_name(item.candidate.bank))],
                     ),
                 },
                 cx,
@@ -1401,7 +1406,7 @@ impl MediaPoolPanel {
                 } else {
                     Text::PoolCreditPixabay
                 };
-                Button::new(("pool-bank-credit", bank as usize))
+                Button::new(("pool-bank-credit", usize::from(bank == BankCode::Pixabay)))
                     .xsmall()
                     .link()
                     .label(tr(bardo, text))

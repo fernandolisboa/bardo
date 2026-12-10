@@ -19,8 +19,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bardo_domain::{
-    BankCode, BankError, Downloaded, FetchRefusal, FileFormat, FoundKind, Stop, host_of, is_https,
-    is_ip_literal,
+    BankCode, BankError, CustomBankId, Downloaded, FetchRefusal, FileFormat, FoundKind, Stop,
+    host_of, is_https, is_ip_literal,
 };
 use sha2::{Digest, Sha256};
 
@@ -126,8 +126,8 @@ fn read_limited(mut body: impl Read, limit: u64) -> Result<Vec<u8>, BankError> {
 /// A key and the one host it may be sent to.
 #[derive(Clone)]
 pub struct KeyHeader {
-    pub host: &'static str,
-    pub name: &'static str,
+    pub host: String,
+    pub name: String,
     pub value: String,
 }
 
@@ -163,6 +163,10 @@ const MAX_WAIT_SECONDS: u64 = 60 * 60;
 pub struct Fetcher {
     wire: Arc<dyn Wire>,
     user_agent: String,
+    /// The one custom bank this fetcher may fetch for, and its
+    /// description's hosts (#443): a built-in bank's hosts are fixed, a
+    /// custom bank's come only from its own description.
+    custom: Option<(CustomBankId, Arc<[String]>)>,
 }
 
 impl Fetcher {
@@ -170,6 +174,26 @@ impl Fetcher {
         Self {
             wire,
             user_agent: user_agent(),
+            custom: None,
+        }
+    }
+
+    /// This fetcher, allowed to fetch for custom bank `id` from `hosts`
+    /// (its description's) and for no other custom bank.
+    pub fn for_custom(&self, id: CustomBankId, hosts: &[String]) -> Self {
+        Self {
+            custom: Some((id, hosts.to_vec().into())),
+            ..self.clone()
+        }
+    }
+
+    /// Whether `url`'s host is one `bank` uses.
+    fn allows(&self, bank: BankCode, url: &str) -> bool {
+        match bank {
+            BankCode::Custom(id) => self.custom.as_ref().is_some_and(|(held, hosts)| {
+                *held == id && host_of(url).is_some_and(|host| hosts.contains(&host))
+            }),
+            _ => bank.allows(url),
         }
     }
 
@@ -180,7 +204,7 @@ impl Fetcher {
     }
 
     /// Checks `url` before it is fetched for `bank`.
-    fn check(bank: BankCode, url: &str) -> Result<(), BankError> {
+    fn check(&self, bank: BankCode, url: &str) -> Result<(), BankError> {
         if !is_https(url) {
             return Err(BankError::Refused(FetchRefusal::NotHttps));
         }
@@ -188,7 +212,7 @@ impl Fetcher {
         if is_ip_literal(&host) {
             return Err(BankError::Refused(FetchRefusal::IpLiteral));
         }
-        if !bank.allows(url) {
+        if !self.allows(bank, url) {
             return Err(BankError::Refused(FetchRefusal::Host));
         }
         Ok(())
@@ -203,14 +227,14 @@ impl Fetcher {
         url: &str,
         key: Option<&KeyHeader>,
     ) -> Result<WireAnswer, BankError> {
-        Self::check(bank, url)?;
+        self.check(bank, url)?;
         let mut url = url.to_owned();
         for _ in 0..=MAX_REDIRECTS {
             let host = host_of(&url).unwrap_or_default();
             let mut headers: Vec<(&str, String)> = vec![("user-agent", self.user_agent.clone())];
             let keyed = key.is_some_and(|key| key.host == host);
             if let Some(key) = key.filter(|_| keyed) {
-                headers.push((key.name, key.value.clone()));
+                headers.push((key.name.as_str(), key.value.clone()));
             }
             let answer = self.wire.get(&url, &headers).map_err(|error| match error {
                 WireError::NotPublic => BankError::Refused(FetchRefusal::NotPublic),
@@ -227,7 +251,7 @@ impl Fetcher {
                         .ok_or(BankError::Refused(FetchRefusal::Redirect))?;
                     let next = absolute(&url, location)
                         .ok_or(BankError::Refused(FetchRefusal::Redirect))?;
-                    Self::check(bank, &next)
+                    self.check(bank, &next)
                         .map_err(|_| BankError::Refused(FetchRefusal::Redirect))?;
                     url = next;
                 }
@@ -733,8 +757,8 @@ mod tests {
     fn redirects_are_checked_against_the_banks_hosts_and_drop_the_key() {
         let (wire, fetcher) = fetcher();
         let key = KeyHeader {
-            host: "api.pexels.com",
-            name: "authorization",
+            host: "api.pexels.com".into(),
+            name: "authorization".into(),
             value: "secret-key".into(),
         };
         wire.answer(
@@ -799,8 +823,8 @@ mod tests {
     fn statuses_read_as_the_banks_answers() {
         let (wire, fetcher) = fetcher();
         let key = KeyHeader {
-            host: "api.pexels.com",
-            name: "authorization",
+            host: "api.pexels.com".into(),
+            name: "authorization".into(),
             value: "k".into(),
         };
         wire.answer("https://api.pexels.com/401", Canned::status(401));

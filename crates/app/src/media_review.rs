@@ -29,7 +29,7 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, CandidateId, CostPurpose, Dossier, DossierEntryId, EntryState, ImageFormat, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, MediaBank, MediaCandidate, MediaPoolRepository,
+    JobFailure, JobFailureKind, JobId, JobKind, MediaCandidate, MediaPoolRepository,
     Metered, PoolThumbnails, ProfileId, Progress, Provider, REVIEW_BATCH, REVIEW_NAMES_MAX,
     REVIEW_RUN_MAX, REVIEW_TEXT_MAX, RepositoryError, ReviewModel, SecretStore, TextEffort,
     TextFormat, TextGenerator, TextImage, TextRequest, ThemeRepository, UiLanguage, VideoProjectId,
@@ -283,7 +283,7 @@ pub(crate) struct MediaReviewHandler {
     pub(crate) themes: Arc<dyn ThemeRepository>,
     pub(crate) pool: Arc<dyn MediaPoolRepository>,
     pub(crate) thumbnails: Arc<dyn PoolThumbnails>,
-    pub(crate) banks: Vec<Arc<dyn MediaBank>>,
+    pub(crate) banks: crate::custom_banks::BankBook,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
@@ -309,10 +309,7 @@ impl MediaReviewHandler {
         if let Some(jpeg) = self.thumbnails.bytes(candidate.id) {
             return Some(jpeg);
         }
-        let bank = self
-            .banks
-            .iter()
-            .find(|bank| bank.code() == candidate.bank)?;
+        let bank = self.banks.bank(candidate.bank)?;
         match bank.thumbnail(&candidate.files()) {
             Ok(jpeg) => {
                 if let Err(error) = self.thumbnails.keep(candidate.id, &jpeg) {

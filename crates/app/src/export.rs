@@ -237,10 +237,26 @@ pub struct ExportTarget {
     /// The conditions of the licences of what the render shows, shown
     /// before publishing.
     pub conditions: Vec<LicenceCondition>,
+    /// What a custom bank's description read each licence the render
+    /// shows as (#443), shown before publishing so a wrong mapping is
+    /// caught before the post.
+    pub claims: Vec<LicenceClaim>,
     /// The render shows a file credited when it was rendered that has no
     /// credit now (its declared import was removed): no post can carry
     /// it, so it renders again first.
     pub lost_credit: bool,
+}
+
+/// A licence a custom bank's description mapped (#443): the asset's
+/// title, the description that read it, the bank's own value and the
+/// licence Bardo took it as.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LicenceClaim {
+    pub title: String,
+    pub description: String,
+    pub version: String,
+    pub value: String,
+    pub licence: bardo_domain::LicenceCode,
 }
 
 impl ExportTarget {
@@ -1269,10 +1285,23 @@ impl Bardo {
                     .as_ref()
                     .and_then(|render| render.credits.card.clone());
                 let mut conditions: Vec<LicenceCondition> = Vec::new();
+                let mut claims: Vec<LicenceClaim> = Vec::new();
                 for record in attribution.credits.iter().filter_map(Credit::record) {
                     for condition in &record.conditions {
                         if !conditions.contains(condition) {
                             conditions.push(*condition);
+                        }
+                    }
+                    if let Some(mapping) = &record.mapping {
+                        let claim = LicenceClaim {
+                            title: record.title.clone(),
+                            description: mapping.description.clone(),
+                            version: mapping.version.clone(),
+                            value: mapping.raw_value.clone(),
+                            licence: record.licence,
+                        };
+                        if !claims.contains(&claim) {
+                            claims.push(claim);
                         }
                     }
                 }
@@ -1349,6 +1378,7 @@ impl Bardo {
                     card,
                     language: credits.language,
                     conditions,
+                    claims,
                     lost_credit,
                 }
             })

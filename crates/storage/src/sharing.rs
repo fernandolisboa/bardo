@@ -473,14 +473,15 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// (#435, #436, #437) and its checks (#438), and the found media's
 /// tables and the ShareAlike setting (#439), and the media pool's (#440)
 /// with the media review's model (#441), and attribution's columns and
-/// table (#442);
+/// table (#442), and the custom banks' table (#443);
 /// the media table's rebuild
 /// stays, as an older database's rows all fit it.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "DROP TABLE credit_on_screen;
+        "DROP TABLE custom_bank;
+         DROP TABLE credit_on_screen;
          ALTER TABLE render DROP COLUMN card_length_ns; ALTER TABLE render DROP COLUMN card;
          ALTER TABLE render DROP COLUMN credited_files;
          ALTER TABLE user_profile DROP COLUMN media_review_model;

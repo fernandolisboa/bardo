@@ -48,6 +48,7 @@ mod agent_task;
 mod appearance;
 mod attribution;
 mod backup;
+mod bank_description;
 mod bridge;
 mod budget;
 mod byteplus;
@@ -184,6 +185,13 @@ pub use attribution::{
 pub use backup::{
     AUTOMATIC_BACKUP_EVERY, AUTOMATIC_BACKUPS_KEPT, BackupError, BackupInfo, BackupOptions,
     BackupStore, MediaSize, ProgressReport, RestoreOutcome, SavedBackup,
+};
+pub use bank_description::{
+    BankDescription, CACHE_HOURS_MAX, CustomBank, CustomBankId, CustomBankRepository,
+    DESCRIPTION_FORMAT, DESCRIPTION_HOSTS_MAX, DESCRIPTION_MAX_BYTES, DESCRIPTION_NAME_MAX,
+    DescriptionError, DescriptionSyntax, HostRefusal, KeyPlace, KeySpot, PLACEHOLDERS,
+    REQUESTS_PER_MINUTE_DEFAULT, REQUESTS_PER_MINUTE_MAX, ResultFields, SearchTemplate,
+    YamlFeature, claim_json, host_refusal, placeholders, read_claim,
 };
 pub use bridge::{
     BRIDGE_NOTE_MAX_CHARS, BRIDGE_PROMPT, Bridge, BridgeCut, BridgeId, BridgeRefusal,
@@ -328,7 +336,7 @@ pub use media::{
 };
 pub use media_bank::{
     BankCode, BankError, BankFailure, BankKey, BankKeyError, BankKeys, BankResult,
-    CREDIT_FIELD_MAX, CandidateFiles, CandidateId, CandidateState, Downloaded, FetchRefusal,
+    CREDIT_FIELD_MAX, CUSTOM_BANK_PREFIX, CandidateFiles, CandidateId, CandidateState, Downloaded, FetchRefusal,
     FileFormat, FoundKind, KeyNeed, LeftOutCount, MediaBank, MediaCandidate, MediaPoolRepository,
     NETWORK_HOSTS, Orientation, PREVIEW_SIDE, PoolError, PoolThumbnails, RESULTS_PER_TERM,
     SearchQuery, SearchTally, Sifted, THUMBNAIL_CACHE_DAYS, THUMBNAIL_SIDE, UnknownBank,

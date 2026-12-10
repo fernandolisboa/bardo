@@ -451,3 +451,62 @@ fn the_pages_of_found_media_are_checked_again_for_free() {
     );
     assert_eq!(bank.looked_up.lock().unwrap().len(), 1);
 }
+
+#[test]
+fn a_custom_banks_reading_of_a_licence_is_shown_before_publishing() {
+    let (s, _, _) = credited();
+    render_all(&s.app, s.project.id);
+    let asset_id = MediaAssetId::new();
+    let asset = MediaAsset {
+        id: asset_id,
+        project: s.project.id,
+        owner: s.project.owner,
+        kind: bardo_domain::MediaKind::Video,
+        source: bardo_domain::AssetSource::Found,
+        file: MediaAsset::file_name(asset_id, "moon.mp4"),
+        name: "moon".into(),
+        duration: Duration::from_secs(4),
+        picture: Some(bardo_domain::PictureSize::new(1920, 1080)),
+        imported_at: std::time::SystemTime::now(),
+    };
+    let licence = LicenceCode::CcBy(bardo_domain::CcVersion::V4_0);
+    let record = bardo_domain::LicenceRecord {
+        id: bardo_domain::LicenceRecordId::new(),
+        project: s.project.id,
+        asset: asset_id,
+        bank: "Example Archive".into(),
+        result_id: "1".into(),
+        page: "https://archive.example.org/item/1".into(),
+        raw_licence: "{}".into(),
+        title: "Moon".into(),
+        author: "Author".into(),
+        author_page: None,
+        licence,
+        stated: vec![licence],
+        mapping: Some(bardo_domain::LicenceMapping {
+            description: "Example Archive".into(),
+            version: "3".into(),
+            raw_value: "CC BY 4.0".into(),
+        }),
+        credit_line: "Moon, Author".into(),
+        conditions: licence.conditions(),
+        found_at: std::time::SystemTime::now(),
+        downloaded_at: std::time::SystemTime::now(),
+        size: 10,
+        checksum: "c".repeat(64),
+    };
+    s.h.db.save_found_asset(&asset, &record).unwrap();
+    let mut render = render_of(&s, Network::YouTube);
+    render.credits.files.push(asset.file.clone());
+    RenderRepository::save_render(&*s.h.db, &render).unwrap();
+
+    let view = s.app.export_view(s.project.id).unwrap();
+    let youtube = target(&view, Network::YouTube);
+    assert_eq!(youtube.claims.len(), 1);
+    assert_eq!(
+        s.app.licence_claim(&youtube.claims[0]),
+        "“Moon”: Example Archive (version 3) read “CC BY 4.0” as CC BY 4.0."
+    );
+    // A built-in bank's licence was read by Bardo itself: no claim.
+    assert!(target(&view, Network::TikTok).claims.is_empty());
+}

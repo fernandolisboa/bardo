@@ -14,6 +14,7 @@ mod capture;
 mod channel;
 mod connection;
 mod cost;
+mod custom_banks;
 mod cut_suggestion;
 mod data_home;
 mod dossier;

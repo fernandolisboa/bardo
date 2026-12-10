@@ -28,6 +28,65 @@ Os acervos que não pedem chave ficam ligados até você desligá-los; Pexels e 
 
 Pexels e Pixabay pedem uma chave gratuita sua: **Obter uma chave gratuita** abre a página onde você se cadastra para ter uma. Cole a chave e selecione **Salvar chave**: o Bardo a guarda no Gerenciador de Credenciais do Windows, liga o acervo e envia a chave só para ele. **Remover chave** apaga a chave e desliga o acervo. Uma chave nunca é mostrada de novo, escrita num log ou guardada num projeto; ela vai no [arquivo de configurações](backup.md#settings-file) só quando você a marca.
 
+<a id="custom"></a>
+## Acervos próprios
+
+Um acervo sem adaptador no Bardo pode ser descrito num arquivo e adicionado em **Acervos próprios**: **Adicionar um acervo de um arquivo** aceita um arquivo YAML (`.yaml` ou `.yml`) ou JSON (`.json`) com o mesmo formato. O arquivo diz como buscar no acervo, onde vai a chave, onde fica cada parte de um resultado na resposta do acervo, como ler os valores de licença e quais servidores ele usa:
+
+```yaml
+format: 1
+name: Example Archive
+version: 1          # raise it when the description changes
+home: https://archive.example.org
+kinds: [picture, footage]
+
+search:
+  url: https://api.archive.example.org/search?q={query}&page={page}&per_page={per_page}&type={kind}
+  kind_values:
+    picture: image
+    footage: video
+  key:              # optional; the key itself is typed in Settings
+    in: header      # or: query
+    name: Authorization
+    prefix: "Key "
+
+results: /items     # where the list of results is in the response
+fields:
+  id: /id
+  title: /title
+  author: /creator/name
+  author_page: /creator/url
+  page: /url
+  thumbnail: /preview/small
+  file: /files/original
+  width: /width
+  height: /height
+  seconds: /duration
+  licence: /license
+
+licences:           # the bank's value: Bardo's code
+  cc0: cc0
+  by-4.0: cc-by-4.0
+  pdm: public-domain
+
+hosts:
+  - api.archive.example.org
+  - files.archive.example.org
+requests_per_minute: 30
+cache_hours: 24
+```
+
+- `format` é sempre `1`. `version` é sua: aumente quando mudar a descrição. `kinds` tem `picture` (imagens), `footage` (filmagens) ou os dois; um acervo que oferece os dois precisa de `{kind}` no endereço de busca e de uma palavra para cada tipo em `kind_values`.
+- O endereço de busca é `https`, tem `{query}` onde entra o termo e pode ter `{page}`, `{per_page}` e `{kind}`. O servidor dele e cada servidor em que ficam os arquivos e miniaturas de um resultado precisam estar em `hosts`: um endereço IP, `localhost`, um nome local, um curinga ou o servidor de uma rede social nunca é aceito, e nada é buscado num servidor que o arquivo não lista.
+- `results` e `fields` são JSON Pointers na resposta do acervo, que precisa ser JSON. `id`, `page`, `thumbnail`, `file` e `licence` são obrigatórios.
+- `key` é opcional: `in: header` envia a chave no cabeçalho `name` (com `prefix` antes), `in: query` acrescenta a chave ao endereço de busca como `name`. A chave em si nunca vai no arquivo: você digita no cartão do acervo, e o Bardo a guarda no Gerenciador de Credenciais do Windows e só a envia nas buscas desse acervo. Um cabeçalho como `Host`, `Cookie` ou `User-Agent` é recusado, e também um endereço de busca com valor para um parâmetro cujo nome lembra chave, token, segredo, assinatura ou autenticação (key, token, secret, signature, auth).
+- `licences` liga os valores do próprio acervo às licenças do Bardo, comparados sem diferenciar maiúsculas e sem espaços nas pontas: `public-domain`, `cc0`, `cc-by-4.0` (ou outra versão CC BY), `cc-by-sa-4.0`. Um valor que o arquivo não liga é desconhecido e o resultado nunca aparece; uma licença que o Bardo recusa, ou a licença própria de um acervo como a do Pexels, é recusada ao adicionar o arquivo.
+- `requests_per_minute` é opcional (30 quando falta, no máximo 600). `cache_hours` guarda as respostas do acervo neste computador por essa quantidade de horas (nenhuma quando falta, no máximo uma semana).
+
+Um arquivo que não segue isso é recusado com o motivo e, quando dá para saber, a linha. Chaves desconhecidas ou repetidas, âncoras, aliases e tags do YAML, vários documentos num arquivo e arquivos acima de 64 KB são recusados, para que um arquivo signifique uma coisa só.
+
+Um acervo adicionado fica desligado e marcado **Não testado**. O cartão mostra a versão, o que ele oferece em quais servidores e os valores de licença que liga; selecione **Testar busca**, que mostra os primeiros resultados com a licença em que cada um seria oferecido, e quando o teste encontra resultados **Buscar neste acervo** pode ser ligado. Essas licenças são a afirmação da descrição, não a palavra de um acervo conferida pelo Bardo: cada candidato guarda o valor que o acervo deu com o nome e a versão da descrição, e as revisões de publicação e de envio mostram como cada valor foi lido. Adicionar um arquivo com o mesmo `name` de um acervo próprio o substitui: a nova versão fica desligada e é testada de novo, e a chave continua. Um acervo embutido não pode ser substituído. **Remover acervo** apaga a descrição e a chave; o que já foi aprovado mantém o registro de licença. Os acervos próprios não são consultados por **Verificar as páginas de novo**. Uma descrição vai no [arquivo de configurações](backup.md#settings-file) desligada, e a chave só quando você a marca.
+
 <a id="sent"></a>
 ## O que uma busca envia
 

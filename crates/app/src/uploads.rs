@@ -226,6 +226,8 @@ pub struct UploadReview {
     pub placement: Placement,
     /// The conditions of the licences of what the render shows.
     pub conditions: Vec<bardo_domain::LicenceCondition>,
+    /// What a custom bank's description read each licence as (#443).
+    pub claims: Vec<crate::LicenceClaim>,
 }
 
 /// What the user picked in an ad's upload review (#282), beside
@@ -2342,6 +2344,7 @@ impl Bardo {
             placement,
             credits: target.credits,
             conditions: target.conditions,
+            claims: target.claims,
         })
     }
 
