@@ -101,7 +101,7 @@ Um nome da lista do estilo pode ser uma palavra comum, ou um assunto de que a se
 
 Quando o Bardo escreve um estilo a partir dos vídeos de referência, o que ele escreveu não vira o texto do estilo. Cada campo que ele escreveu (a linha de renderização e cada seção) ganha um quadro abaixo dele, **Escrito pelo Bardo, esperando por você**, com a data em que foi escrito. Uma linha no topo da aba **Texto** conta os textos que esperam e leva a cada um. Texto pendente não entra em nenhum prompt.
 
-Quando o campo já tem texto, o quadro diz **o que muda no texto do campo**, frase por frase: o que ele **acrescenta** e o que ele **tira**, ou que traz as mesmas frases em outra ordem. Quando o campo está vazio, ele diz que tudo é novo. Um campo que o Bardo escreveu exatamente como já está não ganha quadro.
+Quando o campo já tem texto, o quadro diz **o que muda no texto do campo**, frase por frase: o que ele **acrescenta** e o que ele **tira**, ou que traz as mesmas frases em outra ordem. Quando o campo está vazio, ele diz que tudo é novo. Um campo que o Bardo escreveu exatamente como já está, a não ser por maiúsculas e espaços, não ganha quadro novo.
 
 Em cada quadro você pode editar o texto e depois:
 

@@ -737,8 +737,7 @@ impl StyleLearningHandler {
     /// (`run_videos`) is analysed, or `again` (*Write again*). A writing
     /// the job holds from the same analyses is never paid for again nor
     /// put back; one from fewer is written again from all. A field
-    /// written as it already reads gets no pending text, and an older
-    /// one of it goes: it is out of date.
+    /// written as it already reads gets no pending text.
     fn write(
         &self,
         style: LearnedStyleId,
@@ -815,10 +814,9 @@ impl StyleLearningHandler {
             .unwrap_or(stored);
         for pending in written.pending(now) {
             let change = PendingChange::between(current.text.field(pending.field), &pending.text);
+            // Nothing to accept. An older pending text of the field stays:
+            // the user may be editing it, and nothing newer replaces it.
             if change == PendingChange::Same {
-                self.styles
-                    .discard_pending_text(style, pending.field)
-                    .map_err(unexpected)?;
                 continue;
             }
             self.styles
@@ -1809,8 +1807,19 @@ impl Bardo {
             .and_then(|payload| payload.language.parse::<UiLanguage>().ok())
             .unwrap_or(self.profile.ui_language);
         // A new analysis means a new writing from all; else one is left
-        // unless the job holds it.
-        let writes = !lengths.is_empty() || (held.written.is_none() && !held.taken);
+        // unless the job holds it from the analyses the style holds now
+        // (a reference video may have been removed since).
+        let mut basis: Vec<String> = self
+            .reference_videos
+            .reference_videos(style)
+            .ok()?
+            .iter()
+            .filter(|video| video.is_analysed())
+            .map(|video| video.id.to_string())
+            .collect();
+        basis.sort();
+        let held_writing = (held.written.is_some() || held.taken) && held.basis == basis;
+        let writes = !lengths.is_empty() || !held_writing;
         let mut calls = self.analysis_calls(lengths);
         if writes {
             let style = self.styles.style(style).ok().flatten();

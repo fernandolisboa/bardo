@@ -164,7 +164,7 @@ The first version covers narrated videos. Ad projects keep their own script and 
 ### Settled with #388 (adding reference videos)
 
 - A field's pending text shows **what it changes** in the field's saved text, sentence by sentence: the sentences it adds and the ones it drops, or that it holds the same sentences in another order; for an empty field, that all of it is new. Sentences end at `.`, `!`, `?` or `;` followed by a space, or at a line break; they are compared ignoring case and spacing.
-- A writing whose text for a field reads as the field's saved text already puts no pending text there, and discards the older pending text of that field, which is out of date.
+- A writing whose text for a field reads as the field's saved text already (ignoring case and spacing) puts no pending text there; an older pending text of that field stays, since nothing newer replaces it and the user may be editing it. Sentences are counted, so one said once more is added. A full stop after an initial or a common abbreviation (*e.g.*, *Dr.*, *aprox.*, *p. ex.*) ends no sentence; closing quotes and brackets stay with theirs.
 - *Write again* is a **Style learning** job whose payload names no video (`again`): it pays for one writing, needs a Claude key and no Gemini key, and is offered on the Reference videos tab under the list, with its ceiling, while the style is its own (not a linked copy), not being learned and holds an analysis.
 - Removing a reference video changes neither the style's text nor its pending text, and its names stay on the list. Boards go with it once they exist (#389).
 

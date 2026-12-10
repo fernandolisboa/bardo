@@ -2089,3 +2089,46 @@ fn an_unlinked_copy_learns_from_none_until_one_is_added() {
     done(&app, add(&app, copy, &files.file(&h, "b.mp4", 60)));
     assert!(app.style_learning(copy).unwrap().rewrite.is_some());
 }
+
+#[test]
+fn write_again_asks_before_it_passes_claudes_budget_and_waits_for_a_running_learning() {
+    let h = Harness::new();
+    let mut app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    done(&app, add(&app, style.id, &files.file(&h, "a.mp4", 60)));
+
+    app.set_budget(Provider::Claude, "0.0001").unwrap();
+    let estimate = match app.write_style_again(style.id, BudgetConsent::Ask) {
+        Err(LearningError::OverBudget(estimate)) => estimate,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        estimate.total(),
+        app.style_learning(style.id)
+            .unwrap()
+            .rewrite
+            .unwrap()
+            .total()
+    );
+    assert_eq!(writings(&h).len(), 1, "nothing sent before the answer");
+
+    // While it runs, nothing else starts and no video is removed.
+    h.text.hold();
+    let job = app
+        .write_style_again(style.id, BudgetConsent::Confirmed)
+        .unwrap();
+    assert!(matches!(
+        app.write_style_again(style.id, BudgetConsent::Confirmed),
+        Err(LearningError::Busy)
+    ));
+    let video = videos(&app, style.id).remove(0).video.id;
+    assert!(matches!(
+        app.remove_reference_video(video),
+        Err(LearningError::Busy)
+    ));
+    h.text.let_go();
+    done(&app, job);
+    assert_eq!(writings(&h).len(), 2);
+    assert_eq!(h.analyst.requests().len(), 1);
+}

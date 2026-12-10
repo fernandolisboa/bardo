@@ -101,7 +101,7 @@ A name of the style's list can be an ordinary word, or a subject the **Themes** 
 
 When Bardo writes a style from its reference videos, what it wrote does not become the style's text. Each field it wrote (the render line and each section) gets a box below it, **Written by Bardo, waiting for you**, with the date it was written. A line at the top of the **Text** tab counts the texts waiting and takes you to each. Pending text reaches no prompt.
 
-When the field already has text, the box says **what it changes in the field's text**, sentence by sentence: what it **adds** and what it **drops**, or that it holds the same sentences in another order. When the field is empty, it says that all of it is new. A field Bardo wrote just as it already reads gets no box.
+When the field already has text, the box says **what it changes in the field's text**, sentence by sentence: what it **adds** and what it **drops**, or that it holds the same sentences in another order. When the field is empty, it says that all of it is new. A field Bardo wrote just as it already reads, but for case and spacing, gets no new box.
 
 In each box you can edit the text, then:
 
