@@ -16,7 +16,7 @@ use bardo_app::bardo_domain::{
     Sharing, split_facts,
 };
 use bardo_app::{
-    Bardo, Control, Destination, LibraryUse, ProductError, SaveBlock, Text, TourAnchor,
+    Bardo, Control, Destination, LibraryUse, MainSave, ProductError, SaveBlock, Text, TourAnchor,
 };
 use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
@@ -874,15 +874,18 @@ impl ProductsScreen {
 
     /// The uses of the edited global product before its save, or *Bring
     /// into the project* (its button, or its form once open).
-    fn render_library(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut parts = Vec::new();
+    /// The uses of a global item waiting for *Save anyway*, and *Bring
+    /// into the project* (its button, or its form once open).
+    fn render_library(&self, cx: &mut Context<Self>) -> (Option<AnyElement>, Option<AnyElement>) {
+        let mut confirm = None;
+        let mut bring = None;
         let bardo = self.bardo.read(cx);
         if let Some(uses) = &self.confirm {
             let title = SharedString::from(
                 bardo.text_with(Text::LibraryUsesTitle, &[("n", &uses.len().to_string())]),
             );
             let lines = uses.iter().map(library::use_line).collect();
-            parts.push(library::confirm_uses(
+            confirm = Some(library::confirm_uses(
                 "product-save",
                 &self.bardo,
                 (title, lines),
@@ -899,7 +902,7 @@ impl ProductsScreen {
         let bardo = self.bardo.read(cx);
         let global = self.edited_product().filter(|product| product.is_global());
         if let (Some(_), Some((_, project))) = (global, library::open_project(bardo)) {
-            parts.push(match &self.bring {
+            bring = Some(match &self.bring {
                 Some(form) => library::render_bring(
                     "product-bring",
                     &self.bardo,
@@ -919,7 +922,7 @@ impl ProductsScreen {
                 ),
             });
         }
-        parts
+        (confirm, bring)
     }
 
     fn show_error(&mut self, error: &ProductError) {
@@ -1837,7 +1840,7 @@ impl ProductsScreen {
         let facts = self.render_facts(cx);
         let pictures = self.render_pictures(cx);
         let delete = self.confirm_delete.then(|| self.render_delete(cx));
-        let library_parts = self.render_library(cx);
+        let (confirm_uses, bring) = self.render_library(cx);
         let linked = self.sharing.read(cx).is_linked();
         let has_sharing = self.sharing.read(cx).has_content();
         let global_note = self
@@ -1912,37 +1915,37 @@ impl ProductsScreen {
             kit::notice(tone, text, cx)
         });
 
-        let block = SaveBlock::of(
-            self.no_project,
-            self.editing.is_some(),
-            linked,
-            self.confirm.is_some(),
+        // With no project open, the main button creates in the global
+        // library and the top of the form says so (#464).
+        let main = MainSave::of(
+            SaveBlock::of(
+                self.no_project,
+                self.editing.is_some(),
+                linked,
+                self.confirm.is_some(),
+            ),
+            true,
         );
+        let block = main.blocked();
         let actions = h_flex()
             .flex_wrap()
             .gap_3()
             .child(
                 Button::new("save-product")
                     .primary()
-                    .label(tr(bardo, action))
+                    .label(tr(bardo, main.label(action)))
                     .disabled(self.confirm.is_some() || block.is_some())
                     .when_some(block, |button, block| {
                         button.tooltip(tr(bardo, block.reason()))
                     })
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.save(window, cx);
+                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        if main == MainSave::CreateGlobal {
+                            this.create_global(window, cx);
+                        } else {
+                            this.save(window, cx);
+                        }
                     })),
             )
-            .when(block.is_some_and(SaveBlock::offers_global), |row| {
-                row.child(
-                    Button::new("create-product-global")
-                        .outline()
-                        .label(tr(bardo, Text::LibraryCreateGlobal))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.create_global(window, cx)
-                        })),
-                )
-            })
             .when(self.editing.is_some(), |row| {
                 row.child(
                     Button::new("duplicate-product")
@@ -2010,8 +2013,9 @@ impl ProductsScreen {
                             )
                             .children(global_note),
                     )
-                    .child(self.import.clone())
-                    .children(library_parts)
+                    .children(library::main_save_notice(bardo, main, cx))
+                    .child(library::import_row(self.import.clone(), bring))
+                    .children(confirm_uses)
                     .child(
                         kit::card(cx)
                             .p_4()
@@ -2183,7 +2187,6 @@ impl Render for ProductsScreen {
                     .small()
                     .primary()
                     .label(tr(bardo, Text::NewProduct))
-                    .disabled(self.no_project)
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
                     ),

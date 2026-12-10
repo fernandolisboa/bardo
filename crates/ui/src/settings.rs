@@ -31,7 +31,6 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::text::{TextView, TextViewStyle};
 use gpui_kit::component::{
     Disableable as _, Icon, IconName, IndexPath, Selectable as _, Sizable as _, StyledExt as _,
@@ -3333,35 +3332,31 @@ impl Render for SettingsScreen {
             (tab, _) => self.render_tab(tab, cx),
         };
         let bardo = self.bardo.read(cx);
-        let tabs = TabBar::new("settings-tabs")
-            .underline()
-            .selected_index(
-                SettingsTab::ALL
-                    .iter()
-                    .position(|tab| *tab == self.tab)
-                    .unwrap_or(0),
-            )
-            .child(Tab::new().label(tr(bardo, Text::SettingsKeysTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsNetworksTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsPublishingTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsAppearanceTab)))
-            .child(Tab::new().label(tr(bardo, Text::MetricsSettingsTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsDossierTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsMediaBanksTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsStorageTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsProjectTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsBackupTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsAboutTab)))
-            .on_click(cx.listener(|this, index: &usize, _, cx| {
-                if let Some(tab) = SettingsTab::ALL.get(*index) {
-                    this.show_tab(*tab, cx);
+        // Eleven tabs: the row wraps rather than cut the last ones (#464).
+        let labels = SettingsTab::ALL
+            .iter()
+            .map(|tab| tr(bardo, tab.label()))
+            .collect();
+        let this = cx.entity().downgrade();
+        let tabs = kit::wrapping_tabs(
+            "settings-tabs",
+            labels,
+            SettingsTab::ALL
+                .iter()
+                .position(|tab| *tab == self.tab)
+                .unwrap_or(0),
+            move |index, _, cx| {
+                if let Some(tab) = SettingsTab::ALL.get(index) {
+                    let _ = this.update(cx, |this, cx| this.show_tab(*tab, cx));
                 }
-            }));
+            },
+            cx,
+        );
 
         let mut header = Header::place(bardo, Destination::Settings, cx);
         header.info = guide::place_info(bardo, TourPlace::Settings(self.tab), None, cx);
         let mut parts = ScreenParts::new(header);
-        parts.toolbar = Some(tabs.into_any_element());
+        parts.toolbar = Some(tabs);
         parts.content = vec![body];
         parts.scroll = Some(self.scroll.clone());
         layout::screen(parts, cx)

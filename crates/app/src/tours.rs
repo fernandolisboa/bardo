@@ -724,7 +724,7 @@ pub const LIBRARY: Tour = {
     const PAGE: &str = "global-library";
     Tour {
         id: TourId::Library,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "tabs", control(Control::LibraryTabs))

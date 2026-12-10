@@ -3161,7 +3161,7 @@ body = "The open project's places. Overview shows each video in progress with it
 
 [tour.welcome.library]
 title = "Global library"
-body = "Narrators, products and templates every project can use. For now they are the same ones the project shows; later each project can keep its own."
+body = "Characters, places, objects, styles, narrators, products and templates every project can use. A project keeps its own on its entries."
 
 [tour.welcome.settings]
 title = "Start with your keys"
@@ -5429,7 +5429,7 @@ post = "upload it or link the post"
 review_dossier = "review the dossier's waiting entries ({n})"
 
 [library]
-hint = "Narrators, products and templates every project can use. A project's own are on its entries."
+hint = "World, styles, narrators, products and templates every project can use. A project's own are on its entries."
 global_source = "Global"
 global_tag = "Global"
 global_note = "From the global library: this project uses it by reference, so editing it changes it everywhere it is used. Bring it into the project to change it here only."
@@ -5445,6 +5445,7 @@ brought = "{name} is now in {project}."
 no_project = "Open a project to see its items. The global library is under Global library."
 save_needs_project = "No project is open: open one in the switcher by the logo to save here, or create it in the global library, which every project can use."
 create_global = "Create in the global library"
+creates_global = "No project is open, so this is created in the global library, which every project can use. To create it in a project instead, open one in the switcher by the logo."
 
 [sharing]
 not_found = "This item is no longer there."
@@ -5528,16 +5529,16 @@ body = "The project's channels, what its work spent this month and the narrators
 name = "Global library tour"
 
 [tour.library.tabs]
-title = "Four libraries"
-body = "Characters, narrators, products and templates, each under its tab. Switch tabs here; the project's own entries in the navigation open the same screens, except World, which keeps the project's own characters."
+title = "Five libraries"
+body = "World, Styles, Narrators, Products and Templates, each under its tab. Switch tabs here; the project's own entries in the navigation open the same screens with the project's own items."
 
 [tour.library.items]
 title = "What each holds"
-body = "The characters any project's videos can pick, the narrators that speak your videos, the products your ads show and the instructions Claude writes from. Create and edit them as before."
+body = "The characters, places and objects any project's videos can pick, the visual and learned styles, the narrators that speak your videos, the products your ads show and the instructions Claude writes from. Create and edit them as before."
 
 [tour.library.projects]
 title = "Global and the project's own"
-body = "Narrators, products and templates are shared by every project today. Characters can be the project's own, on World, or global, here."
+body = "What is here, every project can use. A project's own items stay on its entries, where the global ones it uses are tagged Global; Bring into the project makes a copy of its own."
 
 [project_folder]
 not_found = "Folder not found"

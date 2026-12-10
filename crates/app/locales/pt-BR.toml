@@ -3161,7 +3161,7 @@ body = "Os lugares do projeto aberto. A Visão geral mostra cada vídeo em andam
 
 [tour.welcome.library]
 title = "Biblioteca global"
-body = "Narradores, produtos e modelos que todo projeto pode usar. Por enquanto são os mesmos que o projeto mostra; depois cada projeto poderá ter os seus."
+body = "Personagens, lugares, objetos, estilos, narradores, produtos e modelos que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
 
 [tour.welcome.settings]
 title = "Comece pelas chaves"
@@ -5429,7 +5429,7 @@ post = "enviar o vídeo ou vincular a publicação"
 review_dossier = "revisar as entradas do dossiê que aguardam ({n})"
 
 [library]
-hint = "Narradores, produtos e modelos que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
+hint = "Mundo, estilos, narradores, produtos e modelos que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
 global_source = "Global"
 global_tag = "Global"
 global_note = "Da biblioteca global: este projeto usa por referência, então editar muda em todo lugar onde é usado. Traga para o projeto para mudar só aqui."
@@ -5445,6 +5445,7 @@ brought = "{name} agora está em {project}."
 no_project = "Abra um projeto para ver os itens dele. A biblioteca global fica em Biblioteca global."
 save_needs_project = "Nenhum projeto aberto: abra um projeto no seletor ao lado do logo para salvar aqui, ou crie na biblioteca global, que vale para todos os projetos."
 create_global = "Criar na biblioteca global"
+creates_global = "Nenhum projeto aberto: o que você criar aqui vai para a biblioteca global, que vale para todos os projetos. Para criar num projeto, abra um no seletor ao lado do logo."
 
 [sharing]
 not_found = "Este item não está mais aqui."
@@ -5528,16 +5529,16 @@ body = "Os canais do projeto, o que o trabalho dele gastou neste mês e os narra
 name = "Tour da biblioteca global"
 
 [tour.library.tabs]
-title = "Quatro bibliotecas"
-body = "Personagens, narradores, produtos e modelos, cada um na sua aba. Troque de aba aqui; as entradas do projeto na navegação abrem as mesmas telas, menos Mundo, que guarda os personagens do próprio projeto."
+title = "Cinco bibliotecas"
+body = "Mundo, Estilos, Narradores, Produtos e Modelos, cada um na sua aba. Troque de aba aqui; as entradas do projeto na navegação abrem as mesmas telas com os itens do próprio projeto."
 
 [tour.library.items]
 title = "O que cada uma guarda"
-body = "Os personagens que os vídeos de qualquer projeto podem escolher, os narradores que falam nos seus vídeos, os produtos que seus anúncios mostram e as instruções a partir das quais o Claude escreve. Crie e edite como antes."
+body = "Os personagens, lugares e objetos que os vídeos de qualquer projeto podem escolher, os estilos visuais e aprendidos, os narradores que falam nos seus vídeos, os produtos que seus anúncios mostram e as instruções a partir das quais o Claude escreve. Crie e edite como antes."
 
 [tour.library.projects]
 title = "Globais e do projeto"
-body = "Narradores, produtos e modelos são compartilhados por todos os projetos hoje. Personagens podem ser do projeto, em Mundo, ou globais, aqui."
+body = "O que está aqui, todo projeto pode usar. Os itens do próprio projeto ficam nas entradas dele, onde os globais que ele usa levam a marca Global; Trazer para o projeto faz uma cópia dele."
 
 [project_folder]
 not_found = "Pasta não encontrada"

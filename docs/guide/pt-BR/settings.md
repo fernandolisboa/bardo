@@ -13,6 +13,8 @@ tour: appearance
 <a id="tabs"></a>
 ## As abas
 
+As abas ficam no alto da tela e passam para outra linha quando a janela é estreita, cada aba inteira.
+
 - **Chaves de API**: o motor de decisão e uma chave por provedor de IA, guardada no Gerenciador de Credenciais do Windows. Veja [Suas chaves de API](api-keys.md).
 - **Redes**: os apps com que o Bardo entra no YouTube, no Instagram e no TikTok. Veja [Credenciais de app das redes](app-credentials.md).
 - **Publicação**: se os Reels agendados saem com o Bardo fechado. Veja [Publicar com o Bardo fechado](background-agent.md).

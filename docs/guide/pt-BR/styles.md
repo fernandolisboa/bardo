@@ -38,9 +38,9 @@ Sem projeto aberto, na aba da biblioteca global, a lista tem só os estilos glob
 
 **Novo estilo aprendido** abre um formulário vazio; escolher um estilo abre ele para edição. O nome é único entre os estilos do mesmo dono, sem diferenciar maiúsculas de minúsculas: um projeto e a biblioteca global podem ter cada um o seu *Atlas*. Um estilo global é usado por referência: editar ele muda para todos os projetos. **Trazer para o projeto** faz uma cópia que é do projeto em vez disso.
 
-Por enquanto um estilo é guardado, editado e compartilhado. Usar um estilo em um canal ou em um vídeo chega em uma próxima versão.
+Um estilo é usado como padrão de um canal ou como o estilo próprio de um vídeo ([Pôr um estilo em uso](#in-use)).
 
-Sem projeto aberto, a entrada **Estilos** de um projeto não tem onde salvar um estilo novo: **Criar estilo** fica desativado e diz por quê ao lado. **Criar na biblioteca global** salva o que o formulário tem como estilo global e abre ele na aba **Estilos** da Biblioteca global, então nada do que você digitou se perde.
+Sem projeto aberto, a entrada **Estilos** de um projeto cria na biblioteca global: um aviso no topo do formulário diz isso e que um projeto aberto no seletor o recebe em vez disso, e o botão do formulário diz **Criar na biblioteca global**. Ele salva o estilo como global e abre ele na aba **Estilos** da Biblioteca global.
 
 <a id="sections"></a>
 ## Nome e seções

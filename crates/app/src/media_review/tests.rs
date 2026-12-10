@@ -544,3 +544,30 @@ fn a_batch_is_priced_at_the_most_its_request_can_use() {
     assert!(request.instructions.contains("in Brazilian Portuguese"));
     assert_eq!(request.effort, TextEffort::Lowest);
 }
+
+#[test]
+fn a_review_writes_its_summary_and_reason_in_the_interfaces_language_and_its_look_in_english() {
+    let brief = ReviewBrief {
+        terms: vec![("moon".into(), "the Moon's surface".into())],
+        names: Vec::new(),
+    };
+    for (language, name) in [
+        (UiLanguage::PtBr, "Brazilian Portuguese"),
+        (UiLanguage::EnUs, "American English"),
+    ] {
+        let request = brief.request(ReviewModel::Quick, language, vec![vec![0xFF; 4]]);
+        let instructions = &request.instructions;
+        assert!(
+            instructions.contains(&format!(
+                "summary: what it shows, in at most 200 characters, in {name}."
+            )),
+            "{instructions}"
+        );
+        assert!(instructions.contains(&format!(
+            "reason: why, in at most 200 characters, in {name}."
+        )));
+        // The look line goes into drawing prompts, which are English.
+        assert!(instructions.contains("look: one sentence in English"));
+        assert!(!instructions.contains("{language}"));
+    }
+}

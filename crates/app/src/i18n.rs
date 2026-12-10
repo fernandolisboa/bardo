@@ -1682,6 +1682,9 @@ pub enum Text {
     LibrarySaveNeedsProject,
     /// Saves the form in the global library instead.
     LibraryCreateGlobal,
+    /// At the top of a project entry's form with no project open: it
+    /// creates in the global library, or a project is opened (#464).
+    LibraryCreatesGlobal,
     TemplateSourceProject,
     TemplateSourceGlobal,
     TemplateSourceProjectHint,
@@ -7042,6 +7045,7 @@ impl Text {
             Text::LibraryNoProject => "library.no_project",
             Text::LibrarySaveNeedsProject => "library.save_needs_project",
             Text::LibraryCreateGlobal => "library.create_global",
+            Text::LibraryCreatesGlobal => "library.creates_global",
             Text::TemplateSourceProject => "templates.source_project",
             Text::TemplateSourceGlobal => "templates.source_global",
             Text::TemplateSourceProjectHint => "templates.source_project_hint",
@@ -10670,6 +10674,7 @@ mod tests {
             Text::LibraryNoProject,
             Text::LibrarySaveNeedsProject,
             Text::LibraryCreateGlobal,
+            Text::LibraryCreatesGlobal,
             Text::TemplateSourceProject,
             Text::TemplateSourceGlobal,
             Text::TemplateSourceProjectHint,

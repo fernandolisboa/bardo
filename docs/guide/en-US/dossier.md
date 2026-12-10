@@ -138,9 +138,9 @@ Each candidate is a card with a thumbnail, its title and author, one line for it
 Each reviewed candidate then shows:
 
 - its **fit** out of 100, as a number and a bar, with why: how well it would illustrate this video as its media terms and confirmed entries describe it;
-- what it shows, in the interface's language, and the confirmed entries it shows (**Shows:**);
+- what it shows, in the interface's language when the review ran, as is the fit's why (switching the language later does not rewrite them), and the confirmed entries it shows (**Shows:**);
 - its **warnings**, the only chips on a card: *Watermark*, *Text on it*, *Logo or trademark*, *Identifiable person* and *Shows a minor* when the review saw one. The restrictions its bank names stay on a line of their own (**Restrictions:**);
-- its **look line**: one English sentence on how it looks (period, medium, color or black and white, grain, light, framing). **Edit look**, under the card's **⋯** menu, changes it: one line of at most 200 characters, web addresses taken out. A look line that names an artist, studio or brand Bardo keeps out of drawing prompts, or a real person of the dossier, is kept and marked until you edit it.
+- its **look line**: one sentence on how it looks, in English whatever the interface's language, since it can go into a drawing prompt (period, medium, color or black and white, grain, light, framing). **Edit look**, under the card's **⋯** menu, changes it: one line of at most 200 characters, web addresses taken out. A look line that names an artist, studio or brand Bardo keeps out of drawing prompts, or a real person of the dossier, is kept and marked until you edit it.
 
 Reviewed candidates are listed by fit, best first, after the approved ones; those not reviewed yet come last. A waiting candidate the review warned of a watermark is hidden: **Show _n_ hidden for a watermark** lists it again. The review reads only the thumbnail Bardo encoded again (512 pixels on the long side, no metadata), with the video's media terms and the names of the dossier's confirmed entries; text written on a picture is data to it, never an instruction.
 
