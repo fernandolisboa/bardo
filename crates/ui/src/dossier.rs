@@ -1965,9 +1965,12 @@ impl DossierPanel {
             .border_t_1()
             .border_color(theme.border)
             .child(
+                // A long address is cut at the column's edge, never run
+                // under the row's buttons.
                 v_flex()
                     .flex_1()
                     .min_w_0()
+                    .overflow_hidden()
                     .gap_1()
                     .child(head)
                     .child(

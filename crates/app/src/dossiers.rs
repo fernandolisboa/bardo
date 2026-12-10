@@ -755,27 +755,27 @@ mod tests {
         // A confirmed fiction place leads with the World it can go to: a
         // project's video offers the project's, and the library's under
         // the menu; a loose video's only the library's.
-        let place = of("A grey harbour.");
-        if view.has_project_world {
-            assert_eq!(place.lead, Some(SaveToProjectWorld));
-            assert_eq!(place.menu, [Edit, Reject, SaveToLibrary, Delete]);
-        } else {
-            assert_eq!(place.lead, Some(SaveToLibrary));
-            assert_eq!(place.menu, [Edit, Reject, Delete]);
-        }
-        let mut other = view.clone();
-        other.has_project_world = !view.has_project_world;
-        let entry = dossier
+        let harbour = dossier
             .entries()
             .iter()
             .find(|e| e.text == "A grey harbour.")
             .unwrap();
-        assert_ne!(other.entry_actions(entry).lead, place.lead);
+        assert!(view.saveable.contains(&harbour.id));
+        let mut in_project = view.clone();
+        in_project.has_project_world = true;
+        let place = in_project.entry_actions(harbour);
+        assert_eq!(place.lead, Some(SaveToProjectWorld));
+        assert_eq!(place.menu, [Edit, Reject, SaveToLibrary, Delete]);
+        let mut loose = view.clone();
+        loose.has_project_world = false;
+        let place = loose.entry_actions(harbour);
+        assert_eq!(place.lead, Some(SaveToLibrary));
+        assert_eq!(place.menu, [Edit, Reject, Delete]);
         // While a run is at work nothing is saved to the World.
         let mut busy = view.clone();
         busy.busy = true;
-        assert_eq!(busy.entry_actions(entry).lead, None);
-        assert_eq!(busy.entry_actions(entry).menu, [Edit, Reject, Delete]);
+        assert_eq!(busy.entry_actions(harbour).lead, None);
+        assert_eq!(busy.entry_actions(harbour).menu, [Edit, Reject, Delete]);
         // Rejected: Confirm brings it back; Reject is not offered twice.
         let silent = dossier
             .entries()
