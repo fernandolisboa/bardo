@@ -132,6 +132,9 @@ pub struct UserProfile {
     /// (#441): the quick one until the user picks the main one in
     /// Settings › Dossier.
     pub media_review_model: crate::ReviewModel,
+    /// The reuse share above which a video shows the reuse notice (#444):
+    /// 40% until the user changes it in Settings › Dossier.
+    pub reuse_threshold: crate::ReuseThreshold,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -158,6 +161,7 @@ impl UserProfile {
             research_depth: crate::ResearchDepth::default(),
             allow_share_alike: false,
             media_review_model: crate::ReviewModel::default(),
+            reuse_threshold: crate::ReuseThreshold::default(),
             privacy: None,
         }
     }

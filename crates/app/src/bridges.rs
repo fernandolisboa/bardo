@@ -225,6 +225,7 @@ pub(crate) fn bridge_item(file: &str, seconds: u32) -> VideoItem {
             file: file.to_owned(),
             length,
             stretched_from: None,
+            from: Duration::ZERO,
         },
         start: Duration::ZERO,
         at: Duration::ZERO,

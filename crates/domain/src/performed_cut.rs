@@ -56,6 +56,7 @@ impl PerformedPlace {
                 file: self.file.clone(),
                 length: self.length,
                 stretched_from: None,
+                from: Duration::ZERO,
             },
             start: Duration::ZERO,
             at: Duration::ZERO,

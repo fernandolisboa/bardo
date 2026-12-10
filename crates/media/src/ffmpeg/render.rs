@@ -73,6 +73,11 @@ pub struct VideoClip {
     /// black.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slowed: Option<Slowed>,
+    /// Where in the file the clip's own time starts, in the file's time
+    /// (a found scene's in point): `start` and `slowed` count from here.
+    /// Ignored on stills and black.
+    #[serde(default, skip_serializing_if = "Duration::is_zero")]
+    pub offset: Duration,
 }
 
 /// A video played slower than it was made: `recorded` of the source
@@ -637,7 +642,10 @@ fn video_graph<'a>(
                 ClipSource::Still(path) => InputSource::Still(path, fps),
                 ClipSource::Black => InputSource::Black(fps),
             },
-            start: in_source(start),
+            start: match clip.source {
+                ClipSource::Video(_) => clip.offset + in_source(start),
+                ClipSource::Still(_) | ClipSource::Black => in_source(start),
+            },
             // A slowed clip reads a little past its end: the last frame it
             // shows is blended from the one after it, and `trim` cuts what
             // is left over.
@@ -1108,6 +1116,7 @@ mod tests {
             transition: None,
             motion: None,
             slowed: None,
+            offset: std::time::Duration::ZERO,
         }
     }
 

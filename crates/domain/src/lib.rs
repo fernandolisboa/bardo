@@ -115,6 +115,7 @@ mod provider_key;
 mod publication;
 mod redaction;
 mod reel;
+mod reuse;
 mod reference_video;
 mod removal;
 mod render;
@@ -502,7 +503,7 @@ pub use scene::{
     PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft, PlaceRecord,
     PlanDraft, PortraitsUsed, ProductCheckError, ProductChecks, Scene, SceneClip, SceneDraft,
     SceneFieldError, SceneImage, SceneObject, ScenePlan, ScenePlanId, ScenePlanRecord,
-    ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting, Sentence, scene_image_prompt,
+    ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting, Sentence, scene_image_prompt, NEIGHBOUR_LOOK_LEAD,
     sentences,
 };
 pub use scene_chat::{
@@ -510,7 +511,10 @@ pub use scene_chat::{
     ChatOutcome, ChatReply, ChatRequestError, ChatTarget, MAX_CHAT_REQUEST_CHARS, Proposal,
     ProposalError, SceneChatMessage, SceneChatMessageId, SceneChatRepository, Settled,
 };
-pub use scene_kind::{ComposedShot, KindChange, ProductPictures, SceneKind, SceneKindError};
+pub use reuse::{ReuseShare, ReuseThreshold, SyntheticReason, reused_files, synthetic_reasons};
+pub use scene_kind::{
+    ComposedShot, FoundShot, KindChange, ProductPictures, SceneKind, SceneKindError,
+};
 pub use scene_plan_size::ScenePlanSize;
 pub use schedule::{
     DateOrder, LocalTime, Rfc3339, SCHEDULE_GRACE, ScheduleProblem, Zone, check_publish_time,

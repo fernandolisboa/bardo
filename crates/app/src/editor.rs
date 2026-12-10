@@ -1410,6 +1410,7 @@ pub(crate) fn timeline_plan(
                 transition: into.map(media_transition),
                 motion,
                 slowed,
+                offset: item.source.from(),
             }
         })
         .collect();
@@ -1424,6 +1425,7 @@ pub(crate) fn timeline_plan(
             transition: None,
             motion: None,
             slowed: None,
+            offset: Duration::ZERO,
         });
     }
     let mix = timeline.mix();

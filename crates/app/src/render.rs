@@ -1809,6 +1809,7 @@ pub(crate) mod tests {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
             }],
             audio: vec![bardo_media::ffmpeg::AudioTrack {
                 clips: vec![bardo_media::ffmpeg::AudioClip {

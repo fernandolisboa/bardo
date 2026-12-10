@@ -2502,6 +2502,7 @@ mod tests {
                 file: "walk.mp4".into(),
                 length: ms(2_010),
                 stretched_from: None,
+                from: Duration::ZERO,
             }
         );
         assert_eq!(

@@ -87,6 +87,10 @@ pub enum VideoSource {
         /// timeline is in the time it plays; only what reads the file
         /// turns it into the file's.
         stretched_from: Option<Duration>,
+        /// Where in the file the clip's own time starts, in the file's
+        /// time: a found scene's in point (#444); zero for every other
+        /// clip. `length` and `stretched_from` count from here.
+        from: Duration,
     },
     /// A still image in the project folder, shown for the whole stretch.
     Still(String),
@@ -98,8 +102,25 @@ impl VideoSource {
     /// What `scene` shows: its clip, or its still image when it has no clip
     /// or its clip animates an image the scene no longer shows. A scene
     /// Bardo composes from a product image (#278) shows that picture and
-    /// nothing else, whatever drawn image or clip it still holds.
+    /// nothing else, whatever drawn image or clip it still holds; a found
+    /// scene (#444) its found picture, or its footage from the in point,
+    /// slowed within its stretch limit when it is shorter than the scene.
     pub fn of(scene: &Scene) -> VideoSource {
+        if let Some(found) = scene.found().filter(|_| scene.is_found()) {
+            return match found.footage {
+                None => VideoSource::Still(found.file.clone()),
+                Some(_) => {
+                    let left = found.left();
+                    let length = found.played_over(scene.duration());
+                    VideoSource::Clip {
+                        file: found.file.clone(),
+                        length,
+                        stretched_from: (length > left).then_some(left),
+                        from: found.in_point,
+                    }
+                }
+            };
+        }
         if scene.is_composed() {
             return match scene.picture() {
                 Some(file) => VideoSource::Still(file.to_owned()),
@@ -115,10 +136,20 @@ impl VideoSource {
                     file: clip.file.clone(),
                     length,
                     stretched_from: (length > clip.recorded()).then(|| clip.recorded()),
+                    from: Duration::ZERO,
                 }
             }
             (_, Some(image)) => VideoSource::Still(image.file.clone()),
             _ => VideoSource::Missing,
+        }
+    }
+
+    /// Where in the file a clip's own time starts (#444); zero for
+    /// anything else.
+    pub fn from(&self) -> Duration {
+        match self {
+            VideoSource::Clip { from, .. } => *from,
+            _ => Duration::ZERO,
         }
     }
 
@@ -215,6 +246,7 @@ impl VideoItem {
                 file: asset.file.clone(),
                 length: asset.duration,
                 stretched_from: None,
+                from: Duration::ZERO,
             },
             start: Duration::ZERO,
             at: Duration::ZERO,
@@ -540,6 +572,7 @@ impl Timeline {
                             file: footage.file.clone(),
                             length: footage.duration,
                             stretched_from: None,
+                            from: Duration::ZERO,
                         }
                     }
                 };
@@ -1276,6 +1309,7 @@ pub(crate) mod tests {
                 file: "clip-a.mp4".into(),
                 length: Duration::from_secs(5),
                 stretched_from: None,
+                from: Duration::ZERO,
             }
         );
         assert_eq!(
@@ -1315,6 +1349,7 @@ pub(crate) mod tests {
                 // a transition out of it to show.
                 length: ms(7_000),
                 stretched_from: Some(ms(5_000)),
+                from: Duration::ZERO,
             }
         );
         // The handle stays within the limit too.
@@ -1324,6 +1359,7 @@ pub(crate) mod tests {
                 file: "clip.mp4".into(),
                 length: ms(7_000),
                 stretched_from: Some(ms(5_000)),
+                from: Duration::ZERO,
             }
         );
         assert_eq!(
@@ -1332,6 +1368,7 @@ pub(crate) mod tests {
                 file: "clip.mp4".into(),
                 length: ms(5_700),
                 stretched_from: Some(ms(5_000)),
+                from: Duration::ZERO,
             }
         );
     }
@@ -1347,6 +1384,7 @@ pub(crate) mod tests {
                 file: "clip.mp4".into(),
                 length: ms(7_000),
                 stretched_from: Some(ms(5_000)),
+                from: Duration::ZERO,
             }
         );
         let mut wider = animated(0, 9_000, 5, true);
@@ -1357,6 +1395,7 @@ pub(crate) mod tests {
                 file: "clip.mp4".into(),
                 length: ms(9_500),
                 stretched_from: Some(ms(5_000)),
+                from: Duration::ZERO,
             }
         );
     }
@@ -1367,6 +1406,7 @@ pub(crate) mod tests {
             file: "clip.mp4".into(),
             length: ms(5_000),
             stretched_from: None,
+            from: Duration::ZERO,
         };
         // Made to cover its scene and shorter all the same: as before.
         assert_eq!(source_of(animated(0, 6_500, 5, false)), whole);

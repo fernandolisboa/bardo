@@ -1232,6 +1232,7 @@ impl ControlPlayer {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
             }],
             audio: vec![AudioTrack {
                 clips: vec![AudioClip {
