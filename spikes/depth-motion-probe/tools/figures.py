@@ -43,10 +43,13 @@ def edge_spot(depth: Image.Image, motion: str) -> tuple[int, int]:
     gy, gx = np.gradient(d)
     g = np.hypot(gx, gy)
     # Where the end view of the motion sits in the whole picture.
-    vw, vh = w / ZOOM, h / ZOOM
-    ox = (w - vw) * (1.0 if motion == "pan_right" else 0.5)
-    oy = (h - vh) * 0.5
-    half = CROP / 2 / ZOOM
+    zoom = 1.0 if motion == "zoom_out" else ZOOM
+    vw, vh = w / zoom, h / zoom
+    end_x = {"pan_right": 1.0, "pan_left": 0.0}.get(motion, 0.5)
+    end_y = {"pan_down": 1.0, "pan_up": 0.0}.get(motion, 0.5)
+    ox = (w - vw) * end_x
+    oy = (h - vh) * end_y
+    half = CROP / 2 / zoom
     best, spot = -1.0, (w // 2, h // 2)
     integral = g.cumsum(0).cumsum(1)
     step = 8
@@ -57,7 +60,7 @@ def edge_spot(depth: Image.Image, motion: str) -> tuple[int, int]:
             if s > best:
                 best, spot = s, (cx, cy)
     # To the last frame's pixels.
-    return int((spot[0] - ox) * ZOOM), int((spot[1] - oy) * ZOOM)
+    return int((spot[0] - ox) * zoom), int((spot[1] - oy) * zoom)
 
 
 def labelled(image: Image.Image, text: str) -> Image.Image:

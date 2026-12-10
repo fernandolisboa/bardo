@@ -54,7 +54,8 @@ impl Window {
 #[derive(Debug, Clone, Copy)]
 pub struct Parallax {
     pub motion: Motion,
-    /// The lag of the farthest point at the end, in half the window's width.
+    /// The lag of the farthest point at the end, in half the window's size
+    /// along the move (its width for a zoom or a pan across).
     pub amount: f64,
 }
 
@@ -88,7 +89,7 @@ impl Parallax {
             // back along its way.
             kind => {
                 let (ux, uy) = direction(kind);
-                let back = 0.5 * lag * end.width;
+                let back = 0.5 * lag * along(kind, end);
                 (-ux * back, -uy * back)
             }
         }
@@ -113,10 +114,20 @@ impl Parallax {
             }
             kind => {
                 let (ux, uy) = direction(kind);
-                let back = 0.5 * lag * window.width;
+                let back = 0.5 * lag * along(kind, window);
                 (p.0 + ux * back, p.1 + uy * back)
             }
         }
+    }
+}
+
+/// The window's size along a pan's way: its width for a pan across, its
+/// height for a pan up or down, so the lag is the same share of the
+/// travel either way.
+fn along(kind: MotionKind, window: Window) -> f64 {
+    match kind {
+        MotionKind::PanUp | MotionKind::PanDown => window.height,
+        _ => window.width,
     }
 }
 

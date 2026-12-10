@@ -225,6 +225,9 @@ fn main() -> Result<()> {
     std::fs::create_dir_all(&scratch)?;
     let vision = OnnxVision::new(&args.models, args.wanted);
     let frames = (args.seconds * f64::from(args.fps)).round() as u32;
+    if frames < 2 {
+        bail!("a clip needs at least two frames");
+    }
     let mut report = Report {
         os: std::env::consts::OS,
         threads: std::thread::available_parallelism().map_or(1, |n| n.get()),

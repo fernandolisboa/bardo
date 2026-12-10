@@ -10,7 +10,7 @@ The probe ran in a 4-core Linux container with no graphics card (a 2.1 GHz Xeon)
 
 | Question (#470) | Answer |
 | --- | --- |
-| Verdict | **Pass**, with `displace`, a filtered depth map and a small parallax, as an option on the motions Bardo has, offered for 18 of the 26 styles |
+| Verdict | **Pass on edges and cost**, with `displace`, a filtered depth map and a small parallax, as an option on the motions Bardo has, offered for 18 of the 26 styles. The edges were judged on still frames; whether the parallax reads better than today's motion when it plays is judged by eye on the side-by-side clips before #480 turns it on anywhere by default |
 | Method | **ffmpeg's `displace`**. The mesh in tiny-skia looks no better once the depth map is filtered, takes three times as long, and cannot live inside the render's single filter graph |
 | What it takes to look clean | Depth dilated (radius 6 of the model's pixels) then blurred (sigma 2), and the farthest point lagging by at most 4 % of half the visible width by the end of the move. With the raw depth map and 6 %, both methods double or smear the edge of every thin object |
 | Tearing and smearing | With those settings: none to see at viewing size on photographs, paintings, watercolours, woodblock prints, engravings and 3D renders. A thin background gap between two near things (the sky between branches, the field between two arms) is stretched sideways, which shows when a frame is enlarged. Pixel art loses its pixel grid; dense parallel hatching bends |
@@ -25,7 +25,7 @@ No app code. `spikes/depth-motion-probe/` is a standalone crate with its own wor
 
 | Piece | What it does |
 | --- | --- |
-| `src/warp.rs` | The parallax, in the coordinates of the large picture: the nearest point follows the view as today, the farthest lags by `--parallax` of half the window's width at the end. A backward form for `displace` (where a point of the moved picture takes its colour from) and a forward form for the mesh (where a point of the picture goes), each the inverse of the other; unit tests pin that |
+| `src/warp.rs` | The parallax, in the coordinates of the large picture: the nearest point follows the view as today, the farthest lags by `--parallax` of half the window's width at the end. A backward form for `displace` (where a point of the moved picture takes its colour from) and a forward form for the mesh (where a point of the picture goes). They are each other's inverse where depth is even (unit tests pin that); at a depth edge they differ, because the backward form reads the depth where a point lands and the forward form where it starts, which is the edge defect described below |
 | `src/ffmpeg.rs` | Today's motion (Bardo's framing and `zoompan`, as `crates/media/src/ffmpeg/render.rs` writes them), and the same with `displace` in one filter graph (below) |
 | `src/mesh.rs` | A grid over the large picture (cells of 16 of its pixels, 8 of the output's), each corner moved by its own depth, each triangle filled from the picture by its affine map, farthest first |
 | `src/picture.rs` | Framing, the depth map normalized between its 1st and 99th percentiles, and the `--dilate` and `--blur` filters |
@@ -46,11 +46,11 @@ displace=edge=smear → zoompan (Bardo's, one frame out per frame in) → yuv420
 
 The offsets are written once per still and motion, at full strength, as two 8-bit pictures the size of the large picture (128 is no offset). Both motions grow their parallax evenly with the move, so `xfade`'s linear fade from a neutral picture to the maps gives every frame's offsets without a map per frame. `displace` applies a map's planes to the picture's planes, so each map is put into all three planes with `mergeplanes` (a plain format conversion would leave the colour planes unmoved). `eq` would have scaled the maps more simply but is GPL and not in the sidecar.
 
-`displace` takes whole pixels of the large picture, so an offset moves in steps of half an output pixel, the same step `zoompan` has today (ADR-0019). The largest offset at 4 % is about 77 pixels of the large picture (a zoom's corner), inside the filter's ±127.
+`displace` takes whole pixels of the large picture, so an offset moves in steps of half an output pixel, the step `zoompan` has today (ADR-0019). In a zoom the offset also changes across the picture, so within one frame `displace` repeats or skips a column or row of the large picture about every 25 of its pixels at 4 %, a pattern that shifts as the parallax grows. In the clips of fine texture (gravel, hatching) it does not show at viewing size; the golden frames of #480 should still look for it. The largest offset at 4 % is about 77 pixels of the large picture (a zoom's corner), inside the filter's ±127.
 
 ## Test stills
 
-Twenty stills from the Metropolitan Museum of Art's Open Access (CC0), NASA's image library (public domain) and Kenney's game art samples (CC0), committed at 1280 pixels on the longer side with their provenance in `spikes/depth-motion-probe/stills/README.md`. Each stands in for one of ADR-0032's styles: a photograph, a 1967 colour photograph (vintage film), two documentary and noir photographs, two oil paintings (one as the cinematic stand-in), two watercolours, two woodblock prints, a pen landscape, an engraving with dense hatching, a dark engraving, a storybook illustration, a paper silhouette, and five game scenes (pixel art, flat vector, low poly, isometric, a 3D render).
+Twenty stills from the Metropolitan Museum of Art's Open Access (CC0), NASA's image library (public domain) and Kenney's game art samples (CC0, as each sample picture states on itself), committed at 1280 pixels on the longer side (Kenney's at their own 918 × 443) with their provenance in `spikes/depth-motion-probe/stills/README.md`. Each stands in for one of ADR-0032's styles: a photograph, a 1967 colour photograph (vintage film), two documentary and noir photographs, two oil paintings (one as the cinematic stand-in), two watercolours, two woodblock prints, a pen landscape, an engraving with dense hatching, a dark engraving, a storybook illustration, a paper silhouette, and five game scenes (pixel art, flat vector, low poly, isometric, a 3D render).
 
 They are not pictures drawn by Bardo's image model, so nothing was paid for. A drawn scene is usually cleaner than a museum scan (no paper grain, no foxing) and is composed for its frame; the scans are, if anything, harder for the depth model. Clay, anime, cartoon, manga, comic, chalkboard, cyberpunk and synthwave had no public-domain or CC0 stand-in that could be fetched here, so they are judged by the styles nearest them.
 
@@ -100,7 +100,7 @@ The mesh's drawing could use every core (frames are independent), which would br
 
 ## Per style
 
-Judged on the last frame of both motions (zoom in, pan right) with the final settings, at viewing size and in the enlarged crops.
+Judged on the last frame of both motions (zoom in, pan right) with the final settings, at viewing size and in the enlarged crops. The other four motions (zoom out, pan left, up and down) were rendered for three stills (Iceland, the Harvesters, the oil interior) and showed nothing the two did not. A vertical pan's lag is taken from the window's height, so it is the same share of the travel as a pan across.
 
 ![3D castle, zoom in, final settings](depth-motion/final-castle-zoom.jpg)
 
@@ -154,7 +154,7 @@ Medians over the twenty stills, 5 s clips at 1080p, 4 cores:
 | Depth, model loaded and run once | 0.63 s (0.51 to 0.72) |
 | Today's zoom or pan | 2.6 s (1.8 to 2.9) |
 | `displace`, both maps written | 6.8 s (6.1 to 7.6), of which 0.4 s for the maps |
-| Mesh | 21.4 s (19.0 to 25.0) |
+| Mesh | 21.4 s (19.0 to 25.0), framing the still at 2× (about 0.3 s) not included |
 
 `displace` adds about 4.2 s per 5 s still clip, and depth 0.6 s once per still: a 60 s Short of twelve stills renders about a minute longer, a Long video of a hundred stills about eight minutes longer, with every still moving with depth. The depth of a still never changes and can be kept beside it, so it is paid once.
 
@@ -164,7 +164,7 @@ Filled from the workflow's reports when its runs finish; see the pull request.
 
 ### Memory
 
-Not measured separately. A moving still with depth holds, while its clip plays, three more 8-bit pictures at twice the output's size beside the still it holds today (the two maps and the neutral one, 8 MB each for a 1080p output). ADR-0019 already notes that render memory grows with the number of stills; #480 measures a Long render with every still in depth.
+Not measured separately. A moving still with depth holds, while its clip plays, three more 8-bit pictures at twice the output's size beside the still it holds today (the two maps and the neutral one, 8 MB each for a 1080p output), and each frame passes through two faded maps and two three-plane maps of 25 MB each on its way to `displace`. ADR-0019 already notes that render memory grows with the number of stills; #480 measures a Long render with every still in depth.
 
 ## What #480 builds
 
