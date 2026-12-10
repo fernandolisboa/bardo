@@ -13,7 +13,7 @@ tour: dossier-settings
 <a id="research-depth"></a>
 ## Profundidade da pesquisa
 
-A profundidade com que uma [execução de pesquisa](dossier.md#research) começa: **Rápida** (1 passada), **Completa** (3 passadas, o padrão) ou **Exaustiva** (6 passadas). Um [canal](channels.md#defaults) pode trocá-la para os vídeos dele, e a aba Tema de um dossiê pode escolher outra profundidade para uma execução. Mais passadas encontram mais e custam mais; a aba Tema mostra o máximo que uma execução pode custar antes de começar. A profundidade vai junto no [arquivo de configurações](backup.md#settings-file).
+A profundidade com que uma [execução de pesquisa](dossier.md#research) começa: **Rápida** (1 passada), **Completa** (3 passadas, o padrão) ou **Exaustiva** (6 passadas). Um [canal](channels.md#defaults) pode trocá-la para os vídeos dele, e a aba Pesquisa de um dossiê pode escolher outra profundidade para uma execução. Mais passadas encontram mais e custam mais; a aba Pesquisa mostra o máximo que uma execução pode custar antes de começar. A profundidade vai junto no [arquivo de configurações](backup.md#settings-file).
 
 <a id="channels"></a>
 ## Canais com profundidade própria

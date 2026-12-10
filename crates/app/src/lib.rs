@@ -189,7 +189,9 @@ pub use diagnostics::{
 };
 pub use dossier_check::{DossierCheckView, DossierFlagView, NarrationDossier, ScriptDossierCheck};
 pub use dossier_research::DossierRun;
-pub use dossiers::{DossierError, DossierStanding, DossierView};
+pub use dossiers::{
+    DossierError, DossierStanding, DossierView, EntryAction, EntryActions, start_refusal,
+};
 pub use editor::{
     BinScene, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView, CutBasis, EditAction,
     Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE, PREVIEW_PORTRAIT,

@@ -4919,8 +4919,8 @@ title = "Start the dossier"
 body = "A dossier is optional. Tick what the video tells, real facts, myths and legends, fiction or a mix, and start it."
 
 [tour.dossier.tabs]
-title = "Topic, Entries and Media"
-body = "Topic shows the video's title, angle and marks. Entries holds what is known, grouped by mark. Media holds pictures and footage you declare."
+title = "Research, Entries and Media"
+body = "Research shows the video's title and angle, its marks, the research and its runs. Entries holds what is known, grouped by mark. Media holds the pictures and footage found or declared."
 
 [tour.dossier.marks]
 title = "Marks"
@@ -4951,7 +4951,7 @@ body = "Type an event, a person, a place, a work, a thing or a point. An entry y
 
 [tour.dossier.entries]
 title = "The entries"
-body = "Only confirmed entries reach the script and the scene plan. Confirm, reject, edit or delete each one. A real person is never named in a prompt that draws or animates."
+body = "Only confirmed entries reach the script and the scene plan. Confirm stands on each waiting entry; Edit, Reject and Delete are under its ⋯ menu. A real person is never named in a prompt that draws or animates."
 
 [tour.dossier.confirm-all]
 title = "Confirm all waiting"
@@ -6285,13 +6285,10 @@ start_hint = "Tick what this video tells. You add entries once it is started, an
 start = "Start the dossier"
 started = "Dossier started. Add what you know under Entries."
 dramatized = "Facts and fiction together: this video is dramatized."
-tab_topic = "Topic"
+tab_research = "Research"
 tab_entries = "Entries"
 tab_entries_waiting = "Entries ({n} waiting)"
 tab_media = "Media"
-topic_title = "Topic"
-topic_name = "Title"
-topic_angle = "Angle"
 topic_no_angle = "No angle"
 topic_theme_note = "From the video's theme: change it where the theme is."
 topic_loose_note = "The idea typed for this loose video."

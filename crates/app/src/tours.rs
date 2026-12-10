@@ -869,7 +869,7 @@ pub const DOSSIER: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Dossier,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "start", control(Control::DossierStart))
@@ -877,7 +877,7 @@ pub const DOSSIER: Tour = {
                 .learn(PAGE, "start"),
             at_stage(AT, "tabs", control(Control::DossierTabs))
                 .missing(PAGE_PART)
-                .learn(PAGE, "topic"),
+                .learn(PAGE, "research-tab"),
             at_stage(AT, "marks", control(Control::DossierMarks))
                 .missing(PAGE_PART)
                 .learn(PAGE, "marks"),
@@ -1890,7 +1890,7 @@ pub const STORAGE: Tour = {
 };
 
 /// Dossier, part 2: researching the topic, its open questions, the story
-/// bible and the runs, all on the Topic tab of a started dossier.
+/// bible and the runs, all on the Research tab of a started dossier.
 pub const DOSSIER_RESEARCH: Tour = {
     const AT: Stage = Stage::Dossier;
     const PAGE: &str = "dossier";

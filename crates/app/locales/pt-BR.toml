@@ -4919,8 +4919,8 @@ title = "Começar o dossiê"
 body = "O dossiê é opcional. Marque o que o vídeo conta, fatos reais, mitos e lendas, ficção ou uma mistura, e comece."
 
 [tour.dossier.tabs]
-title = "Tema, Entradas e Mídia"
-body = "Tema mostra o título, o ângulo e as marcas do vídeo. Entradas guarda o que se sabe, agrupado por marca. Mídia guarda as imagens e filmagens que você declara."
+title = "Pesquisa, Entradas e Mídia"
+body = "Pesquisa mostra o título e o ângulo do vídeo, as marcas, a pesquisa e as execuções dela. Entradas guarda o que se sabe, agrupado por marca. Mídia guarda as imagens e filmagens encontradas ou declaradas."
 
 [tour.dossier.marks]
 title = "Marcas"
@@ -4951,7 +4951,7 @@ body = "Digite um acontecimento, uma pessoa, um lugar, uma obra, uma coisa ou um
 
 [tour.dossier.entries]
 title = "As entradas"
-body = "Só as entradas confirmadas chegam ao roteiro e ao plano de cenas. Confirme, rejeite, edite ou exclua cada uma. Uma pessoa real nunca é nomeada num prompt que desenha ou anima."
+body = "Só as entradas confirmadas chegam ao roteiro e ao plano de cenas. Confirmar fica em cada entrada que aguarda; Editar, Rejeitar e Excluir ficam no menu ⋯ dela. Uma pessoa real nunca é nomeada num prompt que desenha ou anima."
 
 [tour.dossier.confirm-all]
 title = "Confirmar todas as que aguardam"
@@ -6285,13 +6285,10 @@ start_hint = "Marque o que este vídeo conta. Você adiciona entradas depois de 
 start = "Começar o dossiê"
 started = "Dossiê começado. Adicione o que você sabe em Entradas."
 dramatized = "Fatos e ficção juntos: este vídeo é dramatizado."
-tab_topic = "Tema"
+tab_research = "Pesquisa"
 tab_entries = "Entradas"
 tab_entries_waiting = "Entradas ({n} aguardando)"
 tab_media = "Mídia"
-topic_title = "Tema"
-topic_name = "Título"
-topic_angle = "Ângulo"
 topic_no_angle = "Sem ângulo"
 topic_theme_note = "Do tema do vídeo: altere-o onde o tema está."
 topic_loose_note = "A ideia digitada para este vídeo avulso."

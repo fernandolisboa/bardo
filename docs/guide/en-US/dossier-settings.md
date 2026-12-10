@@ -13,7 +13,7 @@ tour: dossier-settings
 <a id="research-depth"></a>
 ## Research depth
 
-The depth a [research run](dossier.md#research) starts at: **Quick** (1 pass), **Full** (3 passes, the default) or **Exhaustive** (6 passes). A [channel](channels.md#defaults) can override it for its videos, and the Topic tab of a dossier can pick another depth for one run. More passes find more and cost more; the Topic tab shows the most a run can cost before it starts. The depth travels in the [settings file](backup.md#settings-file).
+The depth a [research run](dossier.md#research) starts at: **Quick** (1 pass), **Full** (3 passes, the default) or **Exhaustive** (6 passes). A [channel](channels.md#defaults) can override it for its videos, and the Research tab of a dossier can pick another depth for one run. More passes find more and cost more; the Research tab shows the most a run can cost before it starts. The depth travels in the [settings file](backup.md#settings-file).
 
 <a id="channels"></a>
 ## Channels with their own depth
