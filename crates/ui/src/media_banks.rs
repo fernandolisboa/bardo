@@ -19,8 +19,8 @@ use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString, Task,
-    Window, div,
+    AnyElement, ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString, Task, Window,
+    div,
 };
 
 use crate::appearance::look;
@@ -120,7 +120,11 @@ impl MediaBanksPanel {
                 Ok(Ok(Some(paths))) => paths.into_iter().next(),
                 Ok(Err(_)) => {
                     let _ = this.update(cx, |this, cx| {
-                        let why = this.bardo.read(cx).text(Text::FileDialogFailed).into_owned();
+                        let why = this
+                            .bardo
+                            .read(cx)
+                            .text(Text::FileDialogFailed)
+                            .into_owned();
                         this.added = Some(Added::Refused(why));
                         cx.notify();
                     });
@@ -255,9 +259,18 @@ impl MediaBanksPanel {
                 if let (Ok(found), BankCode::Custom(id), Some(description)) =
                     (&found, bank, &description)
                     && found.count > 0
-                    && this.bardo.read(cx).custom_bank_tested(id, description).is_err()
                 {
-                    this.errors.insert(bank, Text::BanksNotSaved);
+                    match this.bardo.read(cx).custom_bank_tested(id, description) {
+                        Ok(true) => {}
+                        // Replaced while the test ran: this test says
+                        // nothing of the new version.
+                        Ok(false) => {
+                            this.errors.insert(bank, Text::CustomBankTestNotNoted);
+                        }
+                        Err(_) => {
+                            this.errors.insert(bank, Text::BanksNotSaved);
+                        }
+                    }
                 }
                 this.tests.insert(
                     bank,
@@ -285,6 +298,20 @@ impl MediaBanksPanel {
     ) -> Option<AnyElement> {
         let input = self.keys.get(&bank)?;
         let bardo = self.bardo.read(cx);
+        // A custom bank's key is the description's, not a free one.
+        let (label, hint, guide_ref) = if bank.custom().is_some() {
+            (
+                Text::CustomBankKeyLabel,
+                Text::CustomBankKeyHint,
+                guide::refs::MEDIA_BANKS_CUSTOM,
+            )
+        } else {
+            (
+                Text::BanksKeyLabel,
+                Text::BanksKeyHint,
+                guide::refs::MEDIA_BANKS_KEYS,
+            )
+        };
         let state = if key_saved {
             kit::status(Tone::Success, tr(bardo, Text::BanksKeySaved), cx)
         } else {
@@ -296,12 +323,12 @@ impl MediaBanksPanel {
                 h_flex()
                     .gap_1()
                     .items_center()
-                    .child(div().text_sm().child(tr(bardo, Text::BanksKeyLabel)))
+                    .child(div().text_sm().child(tr(bardo, label)))
                     .child(guide::info(
                         bardo,
                         ("bank-key-info", id),
-                        tr(bardo, Text::BanksKeyHint),
-                        guide::refs::MEDIA_BANKS_KEYS,
+                        tr(bardo, hint),
+                        guide_ref,
                     ))
                     .child(state),
             )
@@ -374,7 +401,14 @@ impl MediaBanksPanel {
                 .into_any_element(),
             Test::Found(found) if custom && found.count == 0 => kit::notice(
                 Tone::Warning,
-                bardo.text_with(Text::CustomBankTestNone, &[("term", TEST_TERM)]),
+                if found.left_out > 0 {
+                    bardo.text_with(
+                        Text::CustomBankTestLeftOut,
+                        &[("count", &found.left_out.to_string()), ("term", TEST_TERM)],
+                    )
+                } else {
+                    bardo.text_with(Text::CustomBankTestNone, &[("term", TEST_TERM)])
+                },
                 cx,
             )
             .into_any_element(),

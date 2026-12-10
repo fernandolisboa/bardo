@@ -882,7 +882,10 @@ impl MediaPoolPanel {
         lines.extend(tally.failed.iter().map(|(bank, why)| {
             kit::notice(
                 Tone::Warning,
-                bardo.text_with(Text::PoolBankFailed(*why), &[("bank", &bardo.bank_name(*bank))]),
+                bardo.text_with(
+                    Text::PoolBankFailed(*why),
+                    &[("bank", &bardo.bank_name(*bank))],
+                ),
                 cx,
             )
             .text_xs()

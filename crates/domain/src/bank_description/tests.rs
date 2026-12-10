@@ -197,10 +197,22 @@ fn only_format_1_is_read() {
         yaml(&changed("format: 1", "format: 2")),
         Err(DescriptionError::Format { found: "2".into() })
     );
+    // The right format written as text, or as a decimal, is the wrong
+    // type, not another format.
     assert_eq!(
         yaml(&changed("format: 1", "format: \"1\"")),
-        Err(DescriptionError::Format { found: "1".into() })
+        Err(DescriptionError::Wrong {
+            at: "format".into()
+        })
     );
+    let json_example = |format: &str| {
+        format!(
+            "{{\"format\": {format}, \"name\": \"A\", \"version\": 1, \"home\": \"https://a.example.org\", \"kinds\": [\"picture\"], \"search\": {{\"url\": \"https://a.example.org/s?q={{query}}\"}}, \"results\": \"/items\", \"fields\": {{\"id\": \"/id\", \"page\": \"/page\", \"thumbnail\": \"/t\", \"file\": \"/f\", \"licence\": \"/l\"}}, \"licences\": {{\"cc0\": \"cc0\"}}, \"hosts\": [\"a.example.org\"]}}"
+        )
+    };
+    json(&json_example("1")).unwrap();
+    assert!(json(&json_example("1.0")).is_err());
+    assert!(yaml(&changed("version: 1 ", "version: +1 ")).is_err());
 }
 
 #[test]
@@ -254,6 +266,9 @@ fn every_address_is_https_and_every_host_is_listed() {
     );
     for (host, why) in [
         ("127.0.0.1", HostRefusal::IpLiteral),
+        ("0x7f.0.0.1", HostRefusal::IpLiteral),
+        ("127.0.0.0x1", HostRefusal::IpLiteral),
+        ("files.example.123", HostRefusal::IpLiteral),
         ("[::1]", HostRefusal::IpLiteral),
         ("localhost", HostRefusal::Local),
         ("files.localhost", HostRefusal::Local),
@@ -308,6 +323,15 @@ fn the_template_holds_only_known_placeholders_and_no_literal_key() {
         with("https://api.archive.example.org/s?type={kind}"),
         Err(DescriptionError::NoQuery)
     );
+    // A parameter's name is read as the server reads it.
+    assert!(matches!(
+        with("https://api.archive.example.org/s?q={query}&type={kind}&api%4Bey=abc"),
+        Err(DescriptionError::LiteralKey { .. })
+    ));
+    assert!(matches!(
+        with("https://api.archive.example.org/s?q={query}&type={kind}&password=abc"),
+        Err(DescriptionError::LiteralKey { .. })
+    ));
     assert_eq!(
         with("https://api.archive.example.org/s?q={query}&type={kind}&api_key=abc123"),
         Err(DescriptionError::LiteralKey {
@@ -463,4 +487,14 @@ fn a_claim_keeps_the_description_and_the_raw_value() {
         read_claim(r#"{"license":"Pexels License","url":"https://www.pexels.com/license/"}"#),
         None
     );
+}
+
+#[test]
+fn a_custom_bank_fetches_only_from_its_hosts_on_the_default_port() {
+    let description = yaml(EXAMPLE).unwrap();
+    assert!(description.allows("https://files.archive.example.org/a.jpg"));
+    assert!(description.allows("https://files.archive.example.org:443/a.jpg"));
+    assert!(!description.allows("https://files.archive.example.org:22/a.jpg"));
+    assert!(!description.allows("https://user@files.archive.example.org/a.jpg"));
+    assert!(!description.allows("https://elsewhere.example.org/a.jpg"));
 }

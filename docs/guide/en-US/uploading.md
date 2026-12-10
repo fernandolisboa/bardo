@@ -78,12 +78,14 @@ Whatever a render shows that is not your own (found footage, a clip adapted from
 
 A credit names the title and the author, the license and its address, that it was changed (Bardo crops and scales every file), what a clip made from found media was adapted from, and the page it came from. Then come the conditions (such as a notice, for NASA, Pexels and Pixabay, that the people, brands or agencies shown do not endorse the video), the declared imports' notices, the dramatization notice when the video mixes facts and fiction, and the ShareAlike note when a credit asks for it. The block is in the video's language, and the export's `metadata.txt` carries it too.
 
+A file from a [custom bank](media-banks.md#custom) also lists, under **Licenses a custom bank's description claims**, the value the bank gave and the license its description read it as, with the description's name and version, so a wrong mapping is caught before the post; the upload review lists the same.
+
 If the text grew after the render so that neither the text nor the card carries the credits, the network reads **Credits don't fit**, and the upload review and the export refuse it: shorten the text, or render again so the video ends on a card.
 
 <a id="page-recheck"></a>
 ## Checking the pages again
 
-**Check the pages again** asks each media bank, for free, whether it still offers each found file the renders show under the license Bardo recorded. Each file reads unchanged, no longer offered, now under another license (with **Open the page**), or not checked now (no key, the bank's limit, no connection). It never blocks publishing: the license record keeps what the page said when you approved the file, and the decision is yours.
+**Check the pages again** asks each media bank, for free, whether it still offers each found file the renders show under the license Bardo recorded. Each file reads unchanged, no longer offered, now under another license (with **Open the page**), or not checked now (no key, the bank's limit, no connection). A file from a [custom bank](media-banks.md#custom) is not checked: a description has no way to look one result up. It never blocks publishing: the license record keeps what the page said when you approved the file, and the decision is yours.
 
 <a id="review"></a>
 ## The upload review

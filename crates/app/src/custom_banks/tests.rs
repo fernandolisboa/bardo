@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bardo_domain::{
-    BankCode, BankResult, CandidateState, CustomBankId, DescriptionError, LicenceCode, Mark,
-    Marks, MediaRightsRepository, VideoProject,
+    BankCode, BankResult, CandidateState, CustomBankId, DescriptionError, LicenceCode, Mark, Marks,
+    MediaRightsRepository, VideoProject,
 };
 use bardo_media::ffmpeg::{MediaInfo, VideoStream};
 
@@ -71,7 +71,11 @@ fn an_added_bank_stays_off_until_its_test_search_finds_results() {
     let app = h.start();
     let folder = tempfile::tempdir().unwrap();
     let added = app
-        .add_custom_bank_file(&write(folder.path(), "archive.YML", &yaml("Archive", 1, false)))
+        .add_custom_bank_file(&write(
+            folder.path(),
+            "archive.YML",
+            &yaml("Archive", 1, false),
+        ))
         .unwrap();
     let CustomBankAdded::New(id) = added else {
         panic!("{added:?}");
@@ -139,12 +143,18 @@ fn a_search_holds_a_custom_banks_results_to_its_hosts_and_the_record_keeps_its_c
     bank.answer(crate::TEST_TERM, vec![ours.clone()]);
     assert!(tested(&app, id));
     app.set_media_bank_on(code, true).unwrap();
-    bank.answer("moon", vec![ours.clone(), elsewhere]);
+    // A page elsewhere, which credits would link to, is left out too.
+    let page_elsewhere = BankResult {
+        id: "3".into(),
+        page: "https://pages.elsewhere.test/3".into(),
+        ..ours.clone()
+    };
+    bank.answer("moon", vec![ours.clone(), elsewhere, page_elsewhere]);
     let video = with_terms(&app, &["moon"]);
     done(&app, app.search_media_banks(video.id, &[]).unwrap());
     let pool = app.media_pool(video.id).unwrap();
     assert_eq!(pool.shown.len(), 1);
-    assert_eq!(pool.tally.left_out.hosts, 1);
+    assert_eq!(pool.tally.left_out.hosts, 2, "a file and a page elsewhere");
     assert!(pool.banks_on.contains(&code));
 
     // Downloaded: the record names the description and keeps its claim.
@@ -171,7 +181,10 @@ fn a_search_holds_a_custom_banks_results_to_its_hosts_and_the_record_keeps_its_c
     let rights = h.db.media_rights(video.id).unwrap();
     let record = &rights.licences[0];
     assert_eq!(record.bank, "Archive");
-    assert_eq!(record.licence, LicenceCode::CcBy(bardo_domain::CcVersion::V4_0));
+    assert_eq!(
+        record.licence,
+        LicenceCode::CcBy(bardo_domain::CcVersion::V4_0)
+    );
     let mapping = record.mapping.as_ref().unwrap();
     assert_eq!(mapping.description, "Archive");
     assert_eq!(mapping.version, "3");
@@ -184,7 +197,11 @@ fn a_new_version_is_switched_off_and_tested_again_and_keeps_its_key() {
     let app = h.start();
     let folder = tempfile::tempdir().unwrap();
     let id = app
-        .add_custom_bank_file(&write(folder.path(), "a.json.yaml", &yaml("Archive", 1, true)))
+        .add_custom_bank_file(&write(
+            folder.path(),
+            "a.json.yaml",
+            &yaml("Archive", 1, true),
+        ))
         .unwrap()
         .id();
     let code = BankCode::Custom(id);
@@ -194,7 +211,10 @@ fn a_new_version_is_switched_off_and_tested_again_and_keeps_its_key() {
         Err(BankSettingError::NeedsKey)
     ));
     app.save_bank_key(code, "archive-key-123").unwrap();
-    assert!(!app.custom_banks().unwrap()[0].on, "saving a key does not skip the test");
+    assert!(
+        !app.custom_banks().unwrap()[0].on,
+        "saving a key does not skip the test"
+    );
     let bank = fake(&h, &app, id);
     bank.answer(crate::TEST_TERM, vec![result(code, 1, "cc-by-4.0")]);
     assert!(tested(&app, id));
@@ -212,11 +232,8 @@ fn a_new_version_is_switched_off_and_tested_again_and_keeps_its_key() {
     assert_eq!(held.description.version, 2);
     assert!(!held.on && !held.tested && held.key_saved);
     // A test of the old version notes nothing for the new one.
-    let old = BankDescription::read(
-        yaml("Archive", 1, true).as_bytes(),
-        DescriptionSyntax::Yaml,
-    )
-    .unwrap();
+    let old = BankDescription::read(yaml("Archive", 1, true).as_bytes(), DescriptionSyntax::Yaml)
+        .unwrap();
     assert!(!app.custom_bank_tested(id, &old).unwrap());
 
     app.remove_custom_bank(id).unwrap();
@@ -308,4 +325,82 @@ fn the_guides_example_description_is_one_bardo_accepts() {
             "the guide's YAML example differs from example.yaml"
         );
     }
+}
+
+#[test]
+fn a_new_version_that_sends_the_key_elsewhere_drops_it_and_a_search_skips_it_untested() {
+    let h = Harness::new();
+    let app = h.start();
+    let folder = tempfile::tempdir().unwrap();
+    let id = app
+        .add_custom_bank_file(&write(folder.path(), "a.yaml", &yaml("Archive", 1, true)))
+        .unwrap()
+        .id();
+    let code = BankCode::Custom(id);
+    app.save_bank_key(code, "archive-key-123").unwrap();
+    let bank = fake(&h, &app, id);
+    bank.answer(crate::TEST_TERM, vec![result(code, 1, "cc-by-4.0")]);
+    assert!(tested(&app, id));
+    app.set_media_bank_on(code, true).unwrap();
+    let video = with_terms(&app, &["moon"]);
+    // Asked for while the bank was on, then replaced before it ran.
+    let job = app.search_media_banks(video.id, &[]).unwrap();
+    let moved = yaml("Archive", 2, true)
+        .replace(
+            "https://api.example.org/search",
+            "https://other.example.org/search",
+        )
+        .replace(
+            "[example.org, api.example.org]",
+            "[example.org, other.example.org]",
+        );
+    app.add_custom_bank_file(&write(folder.path(), "b.yaml", &moved))
+        .unwrap();
+    let held = &app.custom_banks().unwrap()[0];
+    assert!(!held.key_saved, "the key is not sent to another host");
+    let asked = bank.searched.lock().unwrap().len();
+    done(&app, job);
+    assert_eq!(
+        bank.searched.lock().unwrap().len(),
+        asked,
+        "an untested version is not searched"
+    );
+}
+
+#[test]
+fn a_custom_banks_key_ticked_alone_brings_its_description() {
+    let h = Harness::new();
+    let app = h.start();
+    let folder = tempfile::tempdir().unwrap();
+    let id = app
+        .add_custom_bank_file(&write(folder.path(), "a.yaml", &yaml("Archive", 1, true)))
+        .unwrap()
+        .id();
+    app.save_bank_key(BankCode::Custom(id), "archive-key-123")
+        .unwrap();
+    let other = Harness::new();
+    let mut there = other.start();
+    crate::settings_transfer::tests::carry_only(&app, &mut there, |item| {
+        matches!(item, crate::SettingsItem::BankKey(BankCode::Custom(_)))
+    });
+    let banks = there.custom_banks().unwrap();
+    assert_eq!(banks.len(), 1);
+    assert!(banks[0].key_saved && !banks[0].on && !banks[0].tested);
+}
+
+#[test]
+fn a_title_that_holds_braces_is_shown_as_written() {
+    let h = Harness::new();
+    let app = h.start();
+    let claim = crate::LicenceClaim {
+        title: "Moon {value} {licence}".into(),
+        description: "Archive".into(),
+        version: "1".into(),
+        value: "by".into(),
+        licence: LicenceCode::Cc0,
+    };
+    assert_eq!(
+        app.licence_claim(&claim),
+        "“Moon {value} {licence}”: Archive (version 1) read “by” as CC0 1.0."
+    );
 }

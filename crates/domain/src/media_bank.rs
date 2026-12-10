@@ -1159,6 +1159,13 @@ pub fn sift(
             .flatten()
             .any(|address| !is_https(address) || !allows(result.bank, address))
             || host_of(&result.page).is_none()
+            // A custom bank's pages, which credits link to, are held to
+            // its description's hosts too.
+            || (result.bank.custom().is_some()
+                && [Some(result.page.as_str()), result.author_page.as_deref()]
+                    .into_iter()
+                    .flatten()
+                    .any(|address| !is_https(address) || !allows(result.bank, address)))
         {
             sifted.left_out.hosts += 1;
             continue;

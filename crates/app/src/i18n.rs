@@ -4128,6 +4128,11 @@ pub enum Text {
     CustomBankTestLine,
     CustomBankTestUnoffered,
     CustomBankUntitled,
+    CustomBankTestLeftOut,
+    CustomBankTestNotNoted,
+    CustomBankKeyLabel,
+    CustomBankKeyHint,
+    DescriptionHostMalformed,
     CreditsClaimsTitle,
     CreditsClaim,
     PoolNotFound,
@@ -4758,6 +4763,11 @@ impl Text {
             Text::CustomBankTestLine => "custom_bank.test_line",
             Text::CustomBankTestUnoffered => "custom_bank.test_unoffered",
             Text::CustomBankUntitled => "custom_bank.untitled",
+            Text::CustomBankTestLeftOut => "custom_bank.test_left_out",
+            Text::CustomBankTestNotNoted => "custom_bank.test_not_noted",
+            Text::CustomBankKeyLabel => "custom_bank.key_label",
+            Text::CustomBankKeyHint => "custom_bank.key_hint",
+            Text::DescriptionHostMalformed => "description.error.host_malformed",
             Text::CreditsClaimsTitle => "attribution.review.claims_title",
             Text::CreditsClaim => "attribution.review.claim",
             Text::PoolNotFound => "pool.error.not_found",
@@ -9263,12 +9273,35 @@ impl Catalog {
         }
     }
 
-    /// The string for `text` with each `{name}` replaced by its value.
+    /// The string for `text` with each `{name}` replaced by its value, in
+    /// one pass: a value that holds `{other}` (a title a bank wrote) is
+    /// shown as it is, never filled in turn.
     pub fn format(&self, text: Text, args: &[(&str, &str)]) -> String {
-        args.iter()
-            .fold(self.get(text).into_owned(), |out, (name, value)| {
-                out.replace(&format!("{{{name}}}"), value)
-            })
+        let template = self.get(text);
+        let mut out = String::with_capacity(template.len());
+        let mut rest: &str = &template;
+        while let Some(open) = rest.find('{') {
+            out.push_str(&rest[..open]);
+            let after = &rest[open + 1..];
+            let filled = after.find('}').and_then(|close| {
+                let name = &after[..close];
+                args.iter()
+                    .find(|(arg, _)| *arg == name)
+                    .map(|(_, value)| (*value, close))
+            });
+            match filled {
+                Some((value, close)) => {
+                    out.push_str(value);
+                    rest = &after[close + 1..];
+                }
+                None => {
+                    out.push('{');
+                    rest = after;
+                }
+            }
+        }
+        out.push_str(rest);
+        out
     }
 
     /// A count in a few characters: `950`, `8.7K`, `48K`, `1.8M` in en-US.
@@ -13427,6 +13460,11 @@ mod tests {
             Text::CustomBankTestLine,
             Text::CustomBankTestUnoffered,
             Text::CustomBankUntitled,
+            Text::CustomBankTestLeftOut,
+            Text::CustomBankTestNotNoted,
+            Text::CustomBankKeyLabel,
+            Text::CustomBankKeyHint,
+            Text::DescriptionHostMalformed,
             Text::CreditsClaimsTitle,
             Text::CreditsClaim,
             Text::PoolNotFound,

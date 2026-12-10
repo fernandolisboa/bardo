@@ -22,6 +22,7 @@ mod connections;
 mod control_videos;
 mod cost_lines;
 mod costs;
+mod custom_banks;
 mod cut_suggestions;
 mod decision_engines;
 mod declared_imports;
@@ -47,7 +48,6 @@ pub mod logging;
 mod look_framing;
 mod loose;
 mod media_import;
-mod custom_banks;
 mod media_pool;
 mod media_review;
 mod music_prompts;
@@ -177,6 +177,9 @@ pub use costs::{
     BudgetConsent, CapReached, CostError, CostsView, ProjectKeySpend, ProjectSpendRow,
     ProviderEstimate, ProviderSpend, RateRow, SpendEstimate, SpendRow, SpendSummary,
 };
+pub use custom_banks::{
+    CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
+};
 pub use cut_suggestions::{
     CHUNK_LIMITS, CutSuggestionError, SuggestionState, SuggestionView, SuggestionsView,
 };
@@ -227,9 +230,6 @@ pub use localization::{
 };
 pub use loose::{LooseError, LooseVideoDraft};
 pub use media_import::{MediaImport, MediaImportError};
-pub use custom_banks::{
-    CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
-};
 pub use media_pool::{
     BankSetting, BankSettingError, BankTest, CandidatePreview, Download, MediaPool, MediaPoolError,
     PoolItem, Standing, TEST_TERM, TestFound, TestResult, ThumbnailFetch,

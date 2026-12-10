@@ -6811,7 +6811,7 @@ body = "Pexels e Pixabay pedem uma chave gratuita sua. Salvar a chave liga o ace
 
 [tour.media-banks.custom]
 title = "Seus próprios acervos"
-body = "Um acervo sem adaptador no Bardo pode ser adicionado de uma descrição em YAML ou JSON. Ele fica desligado até o Testar busca encontrar resultados."
+body = "Um acervo sem adaptador no Bardo pode ser adicionado de uma descrição em YAML ou JSON. Ele fica desligado até que Testar busca encontre resultados."
 
 [tour.media-banks.sent]
 title = "O que uma busca envia"
@@ -6844,7 +6844,7 @@ not_checked = "{title}: não deu para verificar agora."
 open = "Abrir a página"
 
 [custom_bank.error]
-not_tested = "Rode o Testar busca dele antes: um acervo próprio só é ligado depois que o teste encontra resultados."
+not_tested = "Use Testar busca antes: um acervo próprio só é ligado depois que o teste encontra resultados."
 name_taken = "Outro acervo próprio já tem esse nome."
 file_unread = "Não foi possível ler o arquivo."
 
@@ -6865,6 +6865,7 @@ placeholder = "O endereço de busca tem {found}, que não é {query}, {page}, {p
 no_query = "O endereço de busca precisa de {query}, onde entra o termo buscado."
 kind = "Um acervo de imagens e filmagens precisa de {kind} no endereço de busca e de uma palavra para cada tipo em kind_values."
 host_not_listed = "{host} é usado mas não está em hosts."
+host_malformed = "{host} não é um nome de servidor: escreva só o nome, como api.example.org, sem https:// nem caminho."
 host_refused = "{host} não pode estar na lista: endereço IP, localhost ou nome local, curinga ou servidor de rede social nunca são de um acervo."
 key_header = "Uma chave não pode ir no cabeçalho {name}."
 literal_key = "O endereço de busca tem um valor para {name}: chaves são digitadas nas Configurações, nunca escritas no arquivo."
@@ -6874,11 +6875,11 @@ built_in_name = "{name} é um acervo embutido: uma descrição não pode substit
 
 [custom_bank]
 title = "Acervos próprios"
-hint = "Um acervo sem adaptador no Bardo pode ser descrito num arquivo YAML ou JSON: o endereço de busca, onde vai a chave, onde fica cada parte de um resultado na resposta, como ler os valores de licença e os servidores que usa. Um acervo adicionado fica desligado até o Testar busca encontrar resultados."
+hint = "Um acervo sem adaptador no Bardo pode ser descrito num arquivo YAML ou JSON: o endereço de busca, onde vai a chave, onde fica cada parte de um resultado na resposta, como ler os valores de licença e os servidores que usa. Um acervo adicionado fica desligado até que Testar busca encontre resultados."
 add = "Adicionar um acervo de um arquivo"
 none = "Nenhum acervo próprio ainda."
-added = "{name} foi adicionado. Rode o Testar busca para ligá-lo."
-replaced = "{name} foi substituído pela versão {version} e desligado. Rode o Testar busca de novo para ligá-lo."
+added = "{name} foi adicionado. Use Testar busca para ligá-lo."
+replaced = "{name} foi substituído pela versão {version} e desligado. Use Testar busca de novo para ligá-lo."
 badge = "Próprio"
 version = "Versão {version}"
 untested = "Não testado"
@@ -6892,3 +6893,7 @@ test_none = "Respondeu, mas não encontrou nada para “{term}”. Um acervo pr�
 test_line = "{title} · {licence}"
 test_unoffered = "licença não oferecida"
 untitled = "Sem título"
+test_left_out = "Respondeu com {count} resultados para “{term}”, mas uma busca deixaria todos de fora: fora dos servidores que o arquivo lista, ou com um valor de licença que ele não liga a uma licença que o Bardo aceita."
+test_not_noted = "Este teste foi de uma descrição já substituída: use Testar busca de novo."
+key_label = "Chave"
+key_hint = "A descrição envia uma chave a este acervo. O Bardo a guarda no Gerenciador de Credenciais do Windows e só a envia ao endereço de busca do acervo, do jeito que a descrição diz."

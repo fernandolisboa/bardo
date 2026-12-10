@@ -21,7 +21,7 @@ use bardo_domain::{
     RepositoryError,
 };
 
-use crate::{Bardo, BankSettingError, Text};
+use crate::{BankSettingError, Bardo, Text};
 
 /// Makes the adapter of a custom bank from its description.
 pub type CustomBankMaker =
@@ -97,10 +97,7 @@ impl BankBook {
 
     /// Custom bank `id` as stored now.
     pub(crate) fn custom_bank(&self, id: CustomBankId) -> Option<CustomBank> {
-        self.read()
-            .ok()?
-            .into_iter()
-            .find(|bank| bank.id == id)
+        self.read().ok()?.into_iter().find(|bank| bank.id == id)
     }
 
     /// The description of `bank`, for a custom bank.
@@ -117,16 +114,24 @@ impl BankBook {
                 .find(|held| held.code() == bank)
                 .cloned();
         };
-        let description = self.custom_bank(id)?.description;
+        Some(self.described(id)?.0)
+    }
+
+    /// Custom bank `id` and the adapter made from the description it
+    /// holds, read once so the two always agree.
+    pub(crate) fn described(&self, id: CustomBankId) -> Option<(Arc<dyn MediaBank>, CustomBank)> {
+        let bank = self.custom_bank(id)?;
         let mut state = self.state();
         if let Some((made_from, adapter)) = state.made.get(&id)
-            && *made_from == description
+            && *made_from == bank.description
         {
-            return Some(Arc::clone(adapter));
+            return Some((Arc::clone(adapter), bank));
         }
-        let adapter = (self.make)(id, description.clone());
-        state.made.insert(id, (description, Arc::clone(&adapter)));
-        Some(adapter)
+        let adapter = (self.make)(id, bank.description.clone());
+        state
+            .made
+            .insert(id, (bank.description.clone(), Arc::clone(&adapter)));
+        Some((adapter, bank))
     }
 
     /// Whether `bank` is searched with a key.
@@ -254,12 +259,8 @@ impl Bardo {
                         .bank_keys
                         .bank_key(self.profile.id, code)
                         .is_ok_and(|key| key.is_some());
-                let switched = switches
-                    .iter()
-                    .any(|(held, on)| *held == code && *on);
-                let on = switched
-                    && bank.tested
-                    && (!bank.description.needs_key() || key_saved);
+                let switched = switches.iter().any(|(held, on)| *held == code && *on);
+                let on = switched && bank.tested && (!bank.description.needs_key() || key_saved);
                 CustomBankSetting {
                     id: bank.id,
                     description: bank.description,
@@ -290,7 +291,8 @@ impl Bardo {
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default();
         let syntax = DescriptionSyntax::of_file(&name).ok_or(DescriptionError::Extension)?;
-        let file = std::fs::File::open(path).map_err(|error| CustomBankError::File(error.to_string()))?;
+        let file =
+            std::fs::File::open(path).map_err(|error| CustomBankError::File(error.to_string()))?;
         let mut bytes = Vec::new();
         std::io::Read::read_to_end(
             &mut std::io::Read::take(file, DESCRIPTION_MAX_BYTES as u64 + 1),
@@ -301,47 +303,70 @@ impl Bardo {
         self.add_custom_bank(description, None)
     }
 
-    /// Adds `description`, or replaces the profile's bank of the same name
-    /// (in any case) or of id `id`. Either way it is switched off and to be
-    /// tested.
+    /// Adds `description`, or replaces the profile's bank of id `id` or,
+    /// with no such bank, of the same name (in any case). Either way it is
+    /// switched off and to be tested. A replacement keeps the bank's key
+    /// only while the key goes to the same search host the same way: a
+    /// description that would send it elsewhere drops it.
     pub(crate) fn add_custom_bank(
         &self,
         description: BankDescription,
         id: Option<CustomBankId>,
     ) -> Result<CustomBankAdded, CustomBankError> {
         let held = self.banks.read()?;
-        let same = held.iter().find(|bank| {
-            Some(bank.id) == id || bank.description.name.eq_ignore_ascii_case(&description.name)
-        });
+        let same = id
+            .and_then(|id| held.iter().find(|bank| bank.id == id))
+            .or_else(|| {
+                held.iter().find(|bank| {
+                    bank.description
+                        .name
+                        .eq_ignore_ascii_case(&description.name)
+                })
+            });
         let added = match same {
             Some(bank) => CustomBankAdded::Replaced(bank.id),
             None => CustomBankAdded::New(id.unwrap_or_default()),
         };
         // A renamed bank whose new name another bank has.
         if held.iter().any(|bank| {
-            bank.id != added.id() && bank.description.name.eq_ignore_ascii_case(&description.name)
+            bank.id != added.id()
+                && bank
+                    .description
+                    .name
+                    .eq_ignore_ascii_case(&description.name)
         }) {
             return Err(CustomBankError::Setting(BankSettingError::NameTaken));
         }
-        self.custom_bank_repository().save_custom_bank(&CustomBank {
-            id: added.id(),
-            owner: self.profile.id,
-            description,
-            tested: false,
-            added_at: SystemTime::now(),
-        })?;
+        let code = BankCode::Custom(added.id());
+        // Off first: a replacement that fails to save is never left on.
         self.media_pool
-            .set_bank_switch(self.profile.id, BankCode::Custom(added.id()), false)?;
+            .set_bank_switch(self.profile.id, code, false)?;
+        if let Some(old) = same
+            && (old.description.search_host() != description.search_host()
+                || old.description.search.key != description.search.key)
+        {
+            self.bank_keys
+                .delete_bank_key(self.profile.id, code)
+                .map_err(|error| CustomBankError::Setting(error.into()))?;
+        }
+        self.custom_bank_repository()
+            .save_custom_bank(&CustomBank {
+                id: added.id(),
+                owner: self.profile.id,
+                description,
+                tested: false,
+                added_at: SystemTime::now(),
+            })?;
         self.banks.changed();
         Ok(added)
     }
 
     /// Removes custom bank `id`, its switch and its key.
     pub fn remove_custom_bank(&self, id: CustomBankId) -> Result<(), BankSettingError> {
-        self.bank_keys
-            .delete_bank_key(self.profile.id, BankCode::Custom(id))?;
         self.custom_bank_repository()
             .remove_custom_bank(self.profile.id, id)?;
+        self.bank_keys
+            .delete_bank_key(self.profile.id, BankCode::Custom(id))?;
         self.banks.changed();
         Ok(())
     }
@@ -354,9 +379,11 @@ impl Bardo {
         id: CustomBankId,
         description: &BankDescription,
     ) -> Result<bool, RepositoryError> {
-        let marked =
-            self.custom_bank_repository()
-                .mark_custom_bank_tested(self.profile.id, id, description)?;
+        let marked = self.custom_bank_repository().mark_custom_bank_tested(
+            self.profile.id,
+            id,
+            description,
+        )?;
         self.banks.changed();
         Ok(marked)
     }
@@ -376,10 +403,7 @@ pub fn description_problem(bardo: &Bardo, error: &CustomBankError) -> String {
             DescriptionError::NotText => (Text::DescriptionNotText, Vec::new()),
             DescriptionError::Extension => (Text::DescriptionExtension, Vec::new()),
             DescriptionError::Syntax { line } => match line {
-                Some(line) => (
-                    Text::DescriptionSyntaxAt,
-                    vec![("line", line.to_string())],
-                ),
+                Some(line) => (Text::DescriptionSyntaxAt, vec![("line", line.to_string())]),
                 None => (Text::DescriptionSyntax, Vec::new()),
             },
             DescriptionError::Feature(_) => (Text::DescriptionFeature, Vec::new()),
@@ -407,6 +431,10 @@ pub fn description_problem(bardo: &Bardo, error: &CustomBankError) -> String {
             DescriptionError::HostNotListed { host } => {
                 (Text::DescriptionHostNotListed, vec![("host", host.clone())])
             }
+            DescriptionError::HostRefused {
+                host,
+                why: bardo_domain::HostRefusal::Malformed,
+            } => (Text::DescriptionHostMalformed, vec![("host", host.clone())]),
             DescriptionError::HostRefused { host, .. } => {
                 (Text::DescriptionHostRefused, vec![("host", host.clone())])
             }

@@ -315,6 +315,10 @@ struct Contents {
     /// The media banks' keys (#440).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     bank_keys: Vec<BankKeyEntry>,
+    /// The descriptions of the custom banks whose keys are in the file
+    /// (#443), so a key ticked without the preferences finds its bank.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    keyed_banks: Vec<CustomBankEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     app_credentials: Vec<AppEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1039,13 +1043,11 @@ impl Bardo {
                 });
             }
         }
-        let custom: Vec<BankCode> = self
-            .custom_banks()
-            .unwrap_or_default()
-            .iter()
-            .map(|setting| setting.code())
-            .collect();
-        for bank in BankCode::ALL.into_iter().chain(custom) {
+        let custom = self.custom_banks().unwrap_or_default();
+        for bank in BankCode::ALL
+            .into_iter()
+            .chain(custom.iter().map(|setting| setting.code()))
+        {
             if has(SettingsItem::BankKey(bank))
                 && let Ok(Some(key)) = self.bank_keys.bank_key(self.profile.id, bank)
             {
@@ -1053,6 +1055,12 @@ impl Bardo {
                     bank: bank.code().into_owned(),
                     key: key.expose().to_owned(),
                 });
+                if let Some(setting) = custom.iter().find(|setting| setting.code() == bank) {
+                    contents.keyed_banks.push(CustomBankEntry {
+                        id: setting.id.to_string(),
+                        description: setting.description.to_yaml(),
+                    });
+                }
             }
         }
         for network in Network::sign_in_networks() {
@@ -1281,8 +1289,9 @@ impl Bardo {
                     .custom_bank_described(contents, id)
                     .filter(|description| description.needs_key())
                     .map(|description| description.name),
-                None => (bank.key() == bardo_domain::KeyNeed::Required)
-                    .then(|| bank.name().to_owned()),
+                None => {
+                    (bank.key() == bardo_domain::KeyNeed::Required).then(|| bank.name().to_owned())
+                }
             };
             if let Some(name) = named {
                 let here = self
@@ -1602,7 +1611,10 @@ impl Bardo {
                 .map_err(failed)?;
         }
         // Custom banks come in switched off and untested, to be tried
-        // again before use (#443); one this copy does not read is skipped.
+        // again before use (#443); one this copy does not read is skipped,
+        // and one that cannot be added (its name is another bank's here)
+        // fails the preferences once the rest is brought.
+        let mut failed_banks = 0;
         for (id, description) in entry
             .custom_banks
             .iter()
@@ -1611,6 +1623,7 @@ impl Bardo {
         {
             if let Err(error) = self.add_custom_bank(description, Some(id)) {
                 tracing::info!("a custom bank of the settings file was not added: {error}");
+                failed_banks += 1;
             }
         }
         // A bank this copy does not know is skipped; one that needs a key
@@ -1636,6 +1649,9 @@ impl Bardo {
             .filter(|engine| self.decision_engines().contains(engine))
         {
             self.set_decision_engine(engine).map_err(failed)?;
+        }
+        if failed_banks > 0 {
+            return Err(Text::SettingsFileItemFailed);
         }
         Ok(())
     }
@@ -1724,12 +1740,14 @@ impl Bardo {
             .custom_bank(id)
             .map(|held| held.description)
             .or_else(|| {
-                contents
+                let preferences = contents
                     .preferences
-                    .as_ref()?
-                    .custom_banks
+                    .as_ref()
+                    .and_then(|preferences| preferences.custom_banks.as_ref());
+                contents
+                    .keyed_banks
                     .iter()
-                    .flatten()
+                    .chain(preferences.into_iter().flatten())
                     .filter_map(CustomBankEntry::read)
                     .find(|(held, _)| *held == id)
                     .map(|(_, description)| description)
@@ -2190,8 +2208,17 @@ pub(crate) mod tests {
     /// Exports what `from` ticks into a file and brings into `to` what it
     /// ticks there, as a person who accepts both lists would.
     pub(crate) fn carry(from: &Bardo, to: &mut Bardo) {
+        carry_only(from, to, |_| true);
+    }
+
+    /// `carry`, exporting only what `wanted` keeps of what is ticked.
+    pub(crate) fn carry_only(from: &Bardo, to: &mut Bardo, wanted: impl Fn(&SettingsItem) -> bool) {
         let dir = tempfile::tempdir().unwrap();
-        let path = export(from, &ticked(&from.settings_to_export()), dir.path());
+        let items: Vec<SettingsItem> = ticked(&from.settings_to_export())
+            .into_iter()
+            .filter(|item| wanted(item))
+            .collect();
+        let path = export(from, &items, dir.path());
         let file = open(to, &path);
         let outcome = to.import_settings(&file, &ticked(&to.settings_to_import(&file)));
         assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);

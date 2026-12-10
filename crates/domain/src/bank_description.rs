@@ -78,7 +78,15 @@ pub const PLACEHOLDERS: [&str; 4] = ["{query}", "{page}", "{per_page}", "{kind}"
 
 /// What a query parameter's name says when it holds a secret: such a
 /// parameter may not have a literal value in the template.
-const SECRET_WORDS: [&str; 5] = ["key", "token", "secret", "signature", "auth"];
+const SECRET_WORDS: [&str; 7] = [
+    "key",
+    "token",
+    "secret",
+    "sig",
+    "auth",
+    "pass",
+    "credential",
+];
 
 /// Headers a key may not be sent in: they would change where or how the
 /// request goes, or carry what is not the bank's.
@@ -290,8 +298,17 @@ impl BankDescription {
     }
 
     /// Whether a fetch of `address` may go to its host.
+    /// Only the default port, and no user info, is fetched from.
     pub fn allows(&self, address: &str) -> bool {
-        host_of(address).is_some_and(|host| self.hosts.contains(&host))
+        let authority = address
+            .split_once("://")
+            .map(|(_, rest)| rest.split(['/', '?', '#', '\\']).next().unwrap_or_default())
+            .unwrap_or_default();
+        let plain = !authority.contains('@')
+            && authority
+                .rsplit_once(':')
+                .is_none_or(|(_, port)| port == "443");
+        plain && host_of(address).is_some_and(|host| self.hosts.contains(&host))
     }
 
     /// The search request's host.
@@ -424,7 +441,7 @@ impl BankDescription {
             .filter(|pair| !pair.is_empty())
             .map(|pair| {
                 let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
-                (name.to_ascii_lowercase(), value)
+                (percent_decoded(name).to_ascii_lowercase(), value)
             })
             .collect();
         for (name, value) in &parameters {
@@ -617,7 +634,15 @@ pub fn host_refusal(host: &str) -> Option<HostRefusal> {
     if host.contains('*') {
         return Some(HostRefusal::Wildcard);
     }
-    if is_ip_literal(host) {
+    // A name whose last label is a number (`127.0.0.0x1`, `0x7f.1`) is
+    // read as an IPv4 address by browsers and by `getaddrinfo`.
+    let last = host.rsplit('.').next().unwrap_or_default();
+    let numeric = !last.is_empty()
+        && (last.bytes().all(|b| b.is_ascii_digit())
+            || last
+                .strip_prefix("0x")
+                .is_some_and(|hex| hex.bytes().all(|b| b.is_ascii_hexdigit())));
+    if is_ip_literal(host) || numeric {
         return Some(HostRefusal::IpLiteral);
     }
     let well_formed = !host.is_empty()
@@ -646,6 +671,31 @@ pub fn host_refusal(host: &str) -> Option<HostRefusal> {
         return Some(HostRefusal::Network);
     }
     None
+}
+
+/// `text` with each `%XX` read as the byte it stands for, as a server
+/// reads a parameter's name.
+fn percent_decoded(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut at = 0;
+    while at < bytes.len() {
+        let hex = bytes
+            .get(at + 1..at + 3)
+            .and_then(|pair| std::str::from_utf8(pair).ok())
+            .and_then(|pair| u8::from_str_radix(pair, 16).ok());
+        match (bytes[at], hex) {
+            (b'%', Some(byte)) => {
+                out.push(byte);
+                at += 3;
+            }
+            (byte, _) => {
+                out.push(if byte == b'+' { b' ' } else { byte });
+                at += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// Whether `pointer` is a JSON Pointer: empty, or `/` parts with `~`
@@ -977,8 +1027,9 @@ impl<'de> Visitor<'de> for JsonSeed<'_> {
     }
 
     fn visit_f64<E>(self, value: f64) -> Result<Node, E> {
+        // `1.0` stays `1.0`, so a number with a point is never a whole one.
         Ok(Node::Scalar {
-            text: value.to_string(),
+            text: format!("{value:?}"),
             plain: true,
         })
     }
@@ -1119,7 +1170,7 @@ impl<'a> Entries<'a> {
             return Ok(None);
         };
         match node {
-            Node::Scalar { text, plain: true } => text
+            Node::Scalar { text, plain: true } if text.bytes().all(|b| b.is_ascii_digit()) => text
                 .parse::<u32>()
                 .map(Some)
                 .map_err(|_| wrong(&self.path(key))),
@@ -1158,6 +1209,8 @@ fn typed(tree: &Node) -> Result<BankDescription, DescriptionError> {
     let format = top.need("format")?;
     match format {
         Node::Scalar { text, plain: true } if text == "1" => {}
+        // `"1"`: the right format written as text.
+        Node::Scalar { text, .. } if text == "1" => return Err(wrong("format")),
         Node::Scalar { text, .. } => {
             return Err(DescriptionError::Format {
                 found: text.chars().take(20).collect(),

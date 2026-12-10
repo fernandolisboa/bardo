@@ -378,18 +378,21 @@ impl JobHandler for MediaSearchHandler {
             return Ok(());
         }
         // Each bank with the description a custom one is held to, read
-        // once for the run.
+        // once for the run. A custom bank removed, replaced (so untested)
+        // or switched off since the search was asked for is left out: a
+        // description is only searched once its test found results.
+        let switches = self.pool.bank_switches(self.owner).map_err(unexpected)?;
         let banks: Vec<(Arc<dyn MediaBank>, Option<bardo_domain::BankDescription>)> = payload
             .banks
             .iter()
             .filter_map(|code| code.parse::<BankCode>().ok())
-            .filter_map(|code| {
-                let description = self.banks.description(code);
-                if code.custom().is_some() && description.is_none() {
-                    // Removed meanwhile.
-                    return None;
+            .filter_map(|code| match code.custom() {
+                Some(id) => {
+                    let (adapter, bank) = self.banks.described(id)?;
+                    let on = switches.iter().any(|(held, on)| *held == code && *on);
+                    (bank.tested && on).then_some((adapter, Some(bank.description)))
                 }
-                Some((self.banks.bank(code)?, description))
+                None => Some((self.banks.bank(code)?, None)),
             })
             .collect();
         let mut state: SearchCheckpoint = match cx.checkpoint() {
@@ -434,7 +437,9 @@ impl JobHandler for MediaSearchHandler {
                         Err(error) => {
                             tracing::info!("{code} did not answer a search: {error}");
                             if let Some(why) = BankFailure::of(&error) {
-                                state.failed.push((code.code().into_owned(), why.code().into()));
+                                state
+                                    .failed
+                                    .push((code.code().into_owned(), why.code().into()));
                             }
                         }
                     }
@@ -640,7 +645,13 @@ impl JobHandler for MediaDownloadHandler {
         let bank = self
             .banks
             .bank(candidate.bank)
-            .ok_or_else(|| unexpected(format!("{} is not available", candidate.bank)))?;
+            // A custom bank removed since its candidate was found.
+            .ok_or_else(|| {
+                JobFailure::new(
+                    JobFailureKind::RequestFailed,
+                    format!("{}: the bank was removed", candidate.bank),
+                )
+            })?;
         let key = key_for(
             &*self.keys,
             self.owner,
@@ -871,6 +882,10 @@ pub struct TestResult {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TestFound {
     pub count: usize,
+    /// A custom bank's results a search would leave out: off its
+    /// description's hosts, or under a licence it does not map to one
+    /// Bardo offers.
+    pub left_out: usize,
     /// The first results with their licences.
     pub first: Vec<TestResult>,
 }
@@ -893,17 +908,18 @@ impl BankTest {
             .search(&query, self.key.as_ref())
             .map_err(|error| BankFailure::of(&error).unwrap_or(BankFailure::Answer))?;
         // A custom bank's result counts only when a search would keep it:
-        // the addresses Bardo fetches on the hosts its description lists.
+        // its addresses on the hosts its description lists, its licence
+        // one Bardo offers.
+        let mut left_out = 0;
         if let Some(description) = &self.description {
-            results.retain(|result| {
-                [Some(&result.file), Some(&result.thumbnail), result.preview.as_ref()]
-                    .into_iter()
-                    .flatten()
-                    .all(|address| description.allows(address))
-            });
+            let sifted = bardo_domain::sift(results, true, &[], Some(description));
+            let tally = &sifted.left_out;
+            left_out = tally.hosts + tally.licence + tally.networks;
+            results = sifted.kept.into_iter().map(|(result, ..)| result).collect();
         }
         Ok(TestFound {
             count: results.len(),
+            left_out,
             first: results
                 .iter()
                 .take(3)
@@ -1325,11 +1341,18 @@ impl Bardo {
         } else {
             None
         };
-        Ok(self.banks.bank(bank).map(|held| BankTest {
-            bank: held,
-            key,
-            description: self.banks.description(bank),
-        }))
+        Ok(match bank.custom() {
+            Some(id) => self.banks.described(id).map(|(held, custom)| BankTest {
+                bank: held,
+                key,
+                description: Some(custom.description),
+            }),
+            None => self.banks.bank(bank).map(|held| BankTest {
+                bank: held,
+                key,
+                description: None,
+            }),
+        })
     }
 }
 

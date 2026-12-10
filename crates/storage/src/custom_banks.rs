@@ -53,7 +53,7 @@ impl CustomBankRepository for Database {
             .execute(
                 "INSERT INTO custom_bank (id, profile_id, name, description, tested, added_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-                 ON CONFLICT (id) DO UPDATE SET name = ?3, description = ?4, tested = ?5,
+                 ON CONFLICT (profile_id, id) DO UPDATE SET name = ?3, description = ?4, tested = ?5,
                      added_at = ?6
                  WHERE profile_id = ?2",
                 params![

@@ -78,12 +78,14 @@ O que um render mostra e não é seu (filmagem encontrada, um clipe adaptado del
 
 Um crédito traz o título e o autor, a licença e o endereço dela, que ele foi alterado (o Bardo recorta e redimensiona todo arquivo), de onde foi adaptado um clipe feito de mídia encontrada, e a página de origem. Depois vêm as condições (como um aviso, para NASA, Pexels e Pixabay, de que as pessoas, marcas ou agências mostradas não endossam o vídeo), os avisos das importações declaradas, o aviso de dramatização quando o vídeo mistura fatos e ficção, e a nota de CompartilhaIgual quando um crédito pede. O bloco fica no idioma do vídeo, e o `metadata.txt` da exportação também o leva.
 
+Um arquivo de um [acervo próprio](media-banks.md#custom) também aparece em **Licenças afirmadas pela descrição de um acervo próprio**, com o valor que o acervo deu e a licença em que a descrição o leu, com o nome e a versão da descrição, para que uma ligação errada seja vista antes do post; a revisão do envio mostra o mesmo.
+
 Se o texto cresceu depois do render e nem o texto nem o cartão comportam os créditos, a rede aparece como **Créditos não cabem**, e a revisão do envio e a exportação a recusam: encurte o texto ou renderize de novo para o vídeo terminar num cartão.
 
 <a id="page-recheck"></a>
 ## Checando as páginas de novo
 
-**Verificar as páginas de novo** pergunta a cada acervo de mídia, de graça, se ele ainda oferece cada arquivo encontrado que os renders mostram sob a licença que o Bardo registrou. Cada arquivo aparece como sem mudança, não oferecido mais, agora sob outra licença (com **Abrir a página**), ou não verificado agora (sem chave, limite do acervo, sem conexão). Nunca impede a publicação: o registro de licença guarda o que a página dizia quando você aprovou o arquivo, e a decisão é sua.
+**Verificar as páginas de novo** pergunta a cada acervo de mídia, de graça, se ele ainda oferece cada arquivo encontrado que os renders mostram sob a licença que o Bardo registrou. Cada arquivo aparece como sem mudança, não oferecido mais, agora sob outra licença (com **Abrir a página**), ou não verificado agora (sem chave, limite do acervo, sem conexão). Um arquivo de um [acervo próprio](media-banks.md#custom) não é verificado: uma descrição não tem como consultar um resultado. Nunca impede a publicação: o registro de licença guarda o que a página dizia quando você aprovou o arquivo, e a decisão é sua.
 
 <a id="review"></a>
 ## A revisão do envio

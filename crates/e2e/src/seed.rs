@@ -693,7 +693,11 @@ fn declared_imports(bardo: &Bardo, project: &VideoProject, ffmpeg: &Path) -> any
 /// A custom media bank (#443) under Settings › Media banks: the guide's
 /// example description, added and not tested yet, so its card shows the
 /// *Not tested* mark and the switch that waits for a test.
-fn custom_bank(db: &Database, owner: bardo_domain::ProfileId, at: SystemTime) -> anyhow::Result<()> {
+fn custom_bank(
+    db: &Database,
+    owner: bardo_domain::ProfileId,
+    at: SystemTime,
+) -> anyhow::Result<()> {
     use bardo_domain::CustomBankRepository as _;
     let description = bardo_domain::BankDescription::read(
         include_str!("../../domain/src/bank_description/example.yaml").as_bytes(),
