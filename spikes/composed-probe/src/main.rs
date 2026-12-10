@@ -74,7 +74,8 @@ struct Measure {
     shape: Shape,
     frames: usize,
     /// Drawing every frame into memory, one thread (way 2: ffmpeg drawing
-    /// the script over the ground, to a null output).
+    /// the script over the ground, decoded once, to a null output; ffmpeg's
+    /// own threads and start included).
     draw_s: f64,
     draw_fps: f64,
     /// vello_cpu's own worker threads (way 3 only), drawing alone.
@@ -82,6 +83,8 @@ struct Measure {
     /// The finished clip: drawing, piping and encoding, one drawing thread.
     clip_s: f64,
     clip_fps: f64,
+    /// Drawing alone with frames on `threads` threads (ways 1, 3).
+    draw_parallel_s: Option<f64>,
     /// The finished clip with frames drawn on `threads` threads (ways 1, 3).
     clip_parallel_s: Option<f64>,
     threads: usize,
@@ -95,8 +98,8 @@ struct Report {
     encoder: String,
     seconds: f64,
     fps: u32,
-    /// Encoding a still ground for the same length: what the encoder alone
-    /// costs, per shape.
+    /// Piping one plain frame `frames` times to ffmpeg and encoding it:
+    /// what the pipe and the encoder cost without any drawing, per shape.
     encode_only_s: BTreeMap<String, f64>,
     runs: Vec<Measure>,
 }
@@ -218,27 +221,20 @@ fn bench(o: Options) -> anyhow::Result<()> {
             work.join(format!("ground-{}.png", shape.name())),
             ass::ground_png(size)?,
         )?;
+        // The pipe and the encoder alone: one plain frame written 120 times.
+        let plain = vec![40u8; (size.0 * size.1 * 4) as usize];
         let start = Instant::now();
-        encode::run(
-            Command::new(&o.ffmpeg)
-                .current_dir(&work)
-                .args([
-                    "-hide_banner",
-                    "-y",
-                    "-loop",
-                    "1",
-                    "-framerate",
-                    &o.fps.to_string(),
-                ])
-                .args([
-                    "-t",
-                    &o.seconds.to_string(),
-                    "-i",
-                    &format!("ground-{}.png", shape.name()),
-                ])
-                .args(encode::encode_args(&encoder))
-                .arg("encode-only.mp4"),
+        let mut pipe = encode::Pipe::start(
+            &o.ffmpeg,
+            size,
+            o.fps,
+            &encoder,
+            Some(&work.join("encode-only.mp4")),
         )?;
+        for _ in 0..frames {
+            pipe.write(&plain)?;
+        }
+        pipe.finish()?;
         report
             .encode_only_s
             .insert(shape.name().into(), start.elapsed().as_secs_f64());
@@ -317,11 +313,23 @@ fn bench_frames(
     }
     pipe.finish()?;
     let clip_s = start.elapsed().as_secs_f64();
+    // Drawing alone, frames on several threads.
+    let start = Instant::now();
+    parallel_frames(way, &sample, size, o.fps, frames, o.threads, None)?;
+    let draw_parallel_s = start.elapsed().as_secs_f64();
     // The clip, frames drawn on several threads and written in order.
     let parallel = o.out.join("work").join(format!("{name}-parallel.mp4"));
     let start = Instant::now();
     let mut pipe = encode::Pipe::start(&o.ffmpeg, size, o.fps, encoder, Some(&parallel))?;
-    parallel_frames(way, &sample, size, o.fps, frames, o.threads, &mut pipe)?;
+    parallel_frames(
+        way,
+        &sample,
+        size,
+        o.fps,
+        frames,
+        o.threads,
+        Some(&mut pipe),
+    )?;
     pipe.finish()?;
     let clip_parallel_s = start.elapsed().as_secs_f64();
     Ok(Measure {
@@ -334,6 +342,7 @@ fn bench_frames(
         draw_mt_s,
         clip_s,
         clip_fps: frames as f64 / clip_s,
+        draw_parallel_s: Some(draw_parallel_s),
         clip_parallel_s: Some(clip_parallel_s),
         threads: o.threads,
         clip_bytes: std::fs::metadata(&clip)?.len(),
@@ -347,7 +356,7 @@ fn parallel_frames(
     fps: u32,
     frames: usize,
     threads: usize,
-    pipe: &mut encode::Pipe,
+    mut pipe: Option<&mut encode::Pipe>,
 ) -> anyhow::Result<()> {
     let threads = threads.max(1);
     std::thread::scope(|s| -> anyhow::Result<()> {
@@ -372,7 +381,9 @@ fn parallel_frames(
         for (i, bytes) in rx {
             pending.insert(i, bytes);
             while let Some(bytes) = pending.remove(&next) {
-                pipe.write(&bytes)?;
+                if let Some(pipe) = pipe.as_deref_mut() {
+                    pipe.write(&bytes)?;
+                }
                 next += 1;
             }
         }
@@ -394,19 +405,15 @@ fn bench_ass(
     let ground = format!("ground-{}.png", shape.name());
     let input = |cmd: &mut Command, script: &str| {
         cmd.current_dir(work)
-            .args([
-                "-hide_banner",
-                "-y",
-                "-loop",
-                "1",
-                "-framerate",
-                &o.fps.to_string(),
-            ])
-            .args(["-t", &o.seconds.to_string(), "-i", &ground])
+            .args(["-hide_banner", "-y", "-i", &ground])
             .args([
                 "-vf",
-                &format!("subtitles=filename={script}:fontsdir=fonts"),
-            ]);
+                &format!(
+                    "{}subtitles=filename={script}:fontsdir=fonts",
+                    still(frames, o.fps)
+                ),
+            ])
+            .args(["-frames:v", &frames.to_string()]);
     };
     for lang in [Lang::PtBr, Lang::EnUs] {
         let sample = scene::sample(design, lang, o.seconds);
@@ -423,18 +430,13 @@ fn bench_ass(
             .join("+");
         let mut cmd = Command::new(&o.ffmpeg);
         cmd.current_dir(work)
-            .args([
-                "-hide_banner",
-                "-y",
-                "-loop",
-                "1",
-                "-framerate",
-                &o.fps.to_string(),
-            ])
-            .args(["-t", &o.seconds.to_string(), "-i", &ground])
+            .args(["-hide_banner", "-y", "-i", &ground])
             .args([
                 "-vf",
-                &format!("subtitles=filename={script}:fontsdir=fonts,select='{select}'"),
+                &format!(
+                    "{}subtitles=filename={script}:fontsdir=fonts,select='{select}'",
+                    still(frames, o.fps)
+                ),
             ])
             .args(["-fps_mode", "passthrough", "pick-%d.png"]);
         encode::run(&mut cmd)?;
@@ -483,8 +485,18 @@ fn bench_ass(
         draw_mt_s: None,
         clip_s,
         clip_fps: frames as f64 / clip_s,
+        draw_parallel_s: None,
         clip_parallel_s: None,
         threads: 1,
         clip_bytes: std::fs::metadata(&clip)?.len(),
     })
+}
+
+/// The filter that turns the still ground, decoded once, into `frames`
+/// frames at `fps`.
+fn still(frames: usize, fps: u32) -> String {
+    format!(
+        "loop=loop={}:size=1:start=0,setpts=N/{fps}/TB,",
+        frames.saturating_sub(1)
+    )
 }

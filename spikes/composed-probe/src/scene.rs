@@ -368,6 +368,14 @@ pub fn ease_out(t: f64, start: f64, span: f64) -> f64 {
     1.0 - (1.0 - x).powi(3)
 }
 
+/// 0 before `start`, 1 after `start + span`, past 1 (about 10%) on the
+/// way: an ease-out-back.
+pub fn back_out(t: f64, start: f64, span: f64) -> f64 {
+    let x = ((t - start) / span).clamp(0.0, 1.0);
+    let (c1, c3) = (1.701_58, 2.701_58);
+    (1.0 + c3 * (x - 1.0).powi(3) + c1 * (x - 1.0).powi(2)).max(0.0)
+}
+
 /// Formats a number as the language writes it, with one decimal.
 pub fn number(value: f64, lang: Lang) -> String {
     let text = format!("{value:.1}");
@@ -710,12 +718,9 @@ pub fn frame(m: &mut dyn Measure, sample: &Sample, size: (u32, u32), t: f64) -> 
                 if enter <= 0.0 {
                     continue;
                 }
-                // The dot overshoots a little as it pops in.
-                let pop = if enter < 1.0 {
-                    enter * (1.0 + 0.35 * (1.0 - enter))
-                } else {
-                    1.0
-                };
+                // The dot overshoots a little as it pops in (ease-out-back
+                // on the raw progress).
+                let pop = back_out(t, start, ENTER) as f32;
                 ops.push(Op::Circle {
                     cx: stop.cx,
                     cy: stop.cy,
@@ -806,6 +811,16 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_dot_overshoots_and_settles() {
+        let most = (0..=100)
+            .map(|i| back_out(i as f64 / 100.0, 0.0, 1.0))
+            .fold(0.0, f64::max);
+        assert!(most > 1.05 && most < 1.15, "{most}");
+        assert_eq!(back_out(1.0, 0.0, 1.0), 1.0);
+        assert!(back_out(0.0, 0.0, 1.0).abs() < 1e-9);
     }
 
     #[test]

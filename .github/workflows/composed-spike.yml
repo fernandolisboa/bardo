@@ -66,7 +66,8 @@ jobs:
         working-directory: spikes/composed-probe
         run: |
           exe=composed-probe; [ "$RUNNER_OS" = Windows ] && exe=composed-probe.exe
-          size() { cargo build --profile size --locked --no-default-features $1 >/dev/null 2>&1; stat -c %s target/size/$exe 2>/dev/null || wc -c < target/size/$exe; }
+          # A failed build stops the step (bash -e), so no size is ever empty.
+          size() { cargo build --profile size --locked --no-default-features $1 >&2 && wc -c < target/size/$exe | tr -d ' '; }
           base=$(size "")
           skia_rb=$(size "--features skia,rustybuzz")
           skia_hr=$(size "--features skia,harfrust")
