@@ -126,9 +126,6 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // The Scenes tour holds its seven steps; a found scene's choice is
     // named by pointers on its own (#444).
     (GuidePlace::Stage(Stage::Scenes), Control::SceneFound),
-    // Both editor tours hold their seven steps; the finish is named by
-    // pointers on its own (#445).
-    (GuidePlace::Stage(Stage::Edit), Control::EditorFinish),
 ];
 
 /// The pointer-only controls, each once: their names and what they do

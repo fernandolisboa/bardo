@@ -1320,31 +1320,46 @@ impl EditorScreen {
                 Side::Below,
                 None,
             );
-        // The cut's finish: pressing it clears the selection, so the
-        // inspector shows the finishes to pick from (#445).
+        // The cut's finish, by name beside its icon (narrow enough for a
+        // 640 px window): pressing it clears the selection and puts the
+        // inspector back in place of the retention and the suggestions, so
+        // it shows the finishes to pick from (#445).
         let finish = editor
             .and_then(|editor| editor.view().timeline.as_ref())
             .map(|timeline| timeline.finish());
-        let finish_button = tool_button("finish", has_cut, false)
-            .h(px(24.))
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(
-                Icon::new(Lucide::Palette)
-                    .size_4()
-                    .text_color(color(TEXT_2)),
-            )
-            .child(bardo.text_with(
+        let finish_tip: SharedString = bardo
+            .text_with(
                 Text::EditorFinishButton,
                 &[(
                     "finish",
                     &bardo.text(Text::FinishName(finish.unwrap_or_default())),
                 )],
-            ))
+            )
+            .into();
+        let finish_button = tool_button("finish", has_cut, false)
+            .h(px(24.))
+            .border_1()
+            .border_color(color(OUTLINE))
+            .whitespace_nowrap()
+            .child(
+                Icon::new(Lucide::Palette)
+                    .size_4()
+                    .text_color(color(TEXT_2)),
+            )
+            .child(tr(bardo, Text::FinishName(finish.unwrap_or_default())))
+            .tooltip(move |window, cx| {
+                gpui_kit::component::tooltip::Tooltip::new(finish_tip.clone()).build(window, cx)
+            })
             .when(has_cut, |button| {
                 button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     if let Some(editor) = this.editor.as_mut() {
                         editor.select(None);
+                    }
+                    if this.retention.on {
+                        this.toggle_retention(cx);
+                    }
+                    if this.cuts.on {
+                        this.toggle_cuts(cx);
                     }
                     cx.notify();
                 }))
@@ -2386,9 +2401,6 @@ impl EditorScreen {
         )
     }
 
-    /// The transition into a selected clip from the one before: a cut or
-    /// one of the kinds, its length, and putting it on every cut. The first
-    /// clip only says why it has none.
     /// The cut's finish, with nothing selected: one chip per finish and
     /// what the one in use does (#445).
     fn render_finish_controls(&self, cx: &Context<Self>) -> Option<AnyElement> {
@@ -2429,14 +2441,16 @@ impl EditorScreen {
     }
 
     /// *Keep as it is* for a selected clip, while the cut has a finish
-    /// that grades (#445): the clip is then only conformed.
+    /// that grades (#445): the clip is then only conformed. A clip kept
+    /// shows it under any finish, so it can be turned off: two pieces of a
+    /// split clip join only when both are kept the same way.
     fn render_kept_as_is(&self, index: usize, cx: &Context<Self>) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let timeline = self.editor.as_ref()?.view().timeline.as_ref()?;
-        if !timeline.finish().grades() {
+        let kept = timeline.video().get(index)?.kept_as_is;
+        if !timeline.finish().grades() && !kept {
             return None;
         }
-        let kept = timeline.video().get(index)?.kept_as_is;
         let click: Click = Rc::new(move |this: &mut Self, cx: &mut Context<Self>| {
             this.edit(EditAction::SetKeptAsIs { index, kept: !kept }, cx);
         });
@@ -2460,6 +2474,9 @@ impl EditorScreen {
         )
     }
 
+    /// The transition into a selected clip from the one before: a cut or
+    /// one of the kinds, its length, and putting it on every cut. The first
+    /// clip only says why it has none.
     fn render_transition_controls(&self, index: usize, cx: &Context<Self>) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let editor = self.editor.as_ref()?;

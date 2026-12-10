@@ -4047,7 +4047,6 @@ analysis_limit = "Analysis limit"
 script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
 scene_found = "What it shows"
-editor_finish = "Finish"
 
 [pointer_body]
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
@@ -4056,7 +4055,6 @@ analysis_limit = "The most minutes of one reference video Bardo analyses when it
 script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
 scene_found = "On a picked scene of a video that is no ad: drawn, or found media from the dossier's approved media and declared imports, shown as it is and never drawn or animated. For found footage, where it plays from."
-editor_finish = "How every picture of the cut is graded in the preview and the render, drawn and found alike: None, Neutral (conformed only), Documentary, Aged, Cinematic or Vivid. A new cut takes its channel's; a selected clip can be kept as it is."
 
 [pointer_card]
 got_it = "Got it"
@@ -6961,17 +6959,17 @@ vivid = "Vivid"
 
 [finish.hint]
 none = "Every picture plays as it is, as cuts did before finishes."
-neutral = "Every picture is fitted to the frame, deinterlaced and given square pixels, with no grade."
-documentary = "Fitted to the frame, with a light lift of contrast and fine grain."
-aged = "Fitted to the frame, with less colour, grain, a light vignette and a soft focus."
-cinematic = "Fitted to the frame, with more contrast and a warm and cool split."
-vivid = "Fitted to the frame, with more colour and contrast."
+neutral = "Every picture is deinterlaced and given square pixels, with no grade."
+documentary = "Deinterlaced and given square pixels, with a light lift of contrast and fine grain."
+aged = "Deinterlaced and given square pixels, with less color, grain, a light vignette and a soft focus."
+cinematic = "Deinterlaced and given square pixels, with more contrast and a warm and cool split."
+vivid = "Deinterlaced and given square pixels, with more color and contrast."
 
 [editor.finish]
 button = "Finish: {finish}"
 title = "Finish of the cut"
 keep = "Keep as it is"
-keep_hint = "This clip is only fitted to the frame: the cut's finish leaves it as it is."
+keep_hint = "This clip is only deinterlaced and given square pixels: the cut's grade leaves it as it is."
 
 [dossier.finish]
 suggestion = "This video's scene plan has found scenes. The {finish} finish grades drawn and found clips alike, so they read as one video. You decide; the editor can change it at any time."

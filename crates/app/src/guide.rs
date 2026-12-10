@@ -53,7 +53,6 @@ macro_rules! page {
 /// example.
 pub(crate) const GUIDE_PICTURES: &[(&str, &[u8])] = &[
     picture!("finish-none.jpg"),
-    picture!("finish-neutral.jpg"),
     picture!("finish-documentary.jpg"),
     picture!("finish-aged.jpg"),
     picture!("finish-cinematic.jpg"),
@@ -63,6 +62,22 @@ pub(crate) const GUIDE_PICTURES: &[(&str, &[u8])] = &[
 /// Where a page's link names a picture of the guide, next to the
 /// languages' folders.
 const PICTURES_AT: &str = "../images/";
+
+/// The guide's pictures as `data:` addresses, encoded once.
+fn picture_addresses() -> &'static std::collections::HashMap<&'static str, String> {
+    use base64::Engine as _;
+    static ADDRESSES: std::sync::OnceLock<std::collections::HashMap<&'static str, String>> =
+        std::sync::OnceLock::new();
+    ADDRESSES.get_or_init(|| {
+        GUIDE_PICTURES
+            .iter()
+            .map(|(name, bytes)| {
+                let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+                (*name, format!("data:image/jpeg;base64,{encoded}"))
+            })
+            .collect()
+    })
+}
 
 /// The picture a page's link names, if the guide has it.
 fn picture_of(url: &str) -> Option<&'static [u8]> {
@@ -78,7 +93,6 @@ fn picture_of(url: &str) -> Option<&'static [u8]> {
 /// the site): the pictures need no file beside the app. Search, excerpts
 /// and what Ask Bardo sends keep the short link.
 pub fn with_pictures(markdown: &str) -> std::borrow::Cow<'_, str> {
-    use base64::Engine as _;
     if !markdown.contains(PICTURES_AT) {
         return std::borrow::Cow::Borrowed(markdown);
     }
@@ -89,11 +103,12 @@ pub fn with_pictures(markdown: &str) -> std::borrow::Cow<'_, str> {
         out.push_str(before);
         let end = after.find(')').unwrap_or(after.len());
         let url = &after[..end];
-        match picture_of(url.trim()) {
-            Some(bytes) => {
-                out.push_str("data:image/jpeg;base64,");
-                out.push_str(&base64::engine::general_purpose::STANDARD.encode(bytes));
-            }
+        let address = url
+            .trim()
+            .strip_prefix(PICTURES_AT)
+            .and_then(|name| picture_addresses().get(name));
+        match address {
+            Some(address) => out.push_str(address),
             None => out.push_str(url),
         }
         rest = &after[end..];
@@ -1216,7 +1231,11 @@ Text of the **first** part.
         for guide in [en, pt] {
             let editor = guide.page("editor").unwrap();
             let links = editor.links();
-            for finish in bardo_domain::Finish::ALL {
+            // Neutral draws as None on the card: one picture shows both.
+            for finish in bardo_domain::Finish::ALL
+                .into_iter()
+                .filter(|finish| *finish != bardo_domain::Finish::Neutral)
+            {
                 let picture = format!("../images/finish-{}.jpg", finish.code());
                 assert!(picture_of(&picture).is_some(), "{picture} is carried");
                 assert!(links.contains(&picture), "{picture} on the editor page");

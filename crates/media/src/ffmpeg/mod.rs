@@ -36,7 +36,7 @@ pub use captions::{CaptionLine, CaptionLook, CaptionTrack, caption_look, highlig
 pub use control::{ControlOutput, FrameSink, VoiceCut};
 pub use credits::{CreditPlace, CreditText};
 pub use encoders::{Encoders, VideoEncoder};
-pub use finish::{TEST_CARD, grade as finish_grade};
+pub use finish::TEST_CARD;
 pub use frames::{FramePoll, FrameSize, FrameStream, VideoFrame};
 pub use probe::{AudioStream, MediaInfo, VideoStream};
 pub use proxy::{ProxyCodec, ProxySettings};

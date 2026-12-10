@@ -75,7 +75,7 @@ PT = "Portugal"
 
 [channels]
 finish = "Acabamento"
-finish_hint = "Como as imagens dos cortes novos deste canal são tratadas, desenhadas ou encontradas. Cada vídeo pode escolher outro no editor."
+finish_hint = "Como as imagens dos cortes novos deste canal são tratadas, sejam desenhadas ou encontradas. Cada vídeo pode escolher outro no editor."
 research_depth = "Profundidade da pesquisa do dossiê"
 research_depth_hint = "Até onde os dossiês deste canal são pesquisados. Uma execução ainda pode mudar isso."
 research_depth_as_settings = "Como em Configurações"
@@ -4047,7 +4047,6 @@ analysis_limit = "Limite de análise"
 script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
 scene_found = "O que mostra"
-editor_finish = "Acabamento"
 
 [pointer_body]
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
@@ -4056,7 +4055,6 @@ analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo a
 script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
 scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada, ou mídia encontrada entre as mídias aprovadas do dossiê e as importações declaradas, mostrada como é e nunca desenhada nem animada. Para filmagem encontrada, de onde ela toca."
-editor_finish = "Como cada imagem do corte é tratada na prévia e na renderização, desenhada ou encontrada: Nenhum, Neutro (só ajustado ao quadro), Documental, Envelhecido, Cinematográfico ou Vívido. Um corte novo usa o do canal; um clipe selecionado pode ficar como está."
 
 [pointer_card]
 got_it = "Entendi"
@@ -6960,18 +6958,18 @@ cinematic = "Cinematográfico"
 vivid = "Vívido"
 
 [finish.hint]
-none = "Cada imagem toca como é, como os cortes antes dos acabamentos."
-neutral = "Cada imagem é ajustada ao quadro, desentrelaçada e recebe pixels quadrados, sem tratamento de cor."
-documentary = "Ajustada ao quadro, com um leve aumento de contraste e granulação fina."
-aged = "Ajustada ao quadro, com menos cor, granulação, uma vinheta leve e foco suave."
-cinematic = "Ajustada ao quadro, com mais contraste e uma divisão entre tons quentes e frios."
-vivid = "Ajustada ao quadro, com mais cor e contraste."
+none = "Cada imagem passa como é, como antes de existirem acabamentos."
+neutral = "Cada imagem é desentrelaçada e fica com pixels quadrados, sem tratamento de cor."
+documentary = "Desentrelaçada e com pixels quadrados, com um leve aumento de contraste e granulação fina."
+aged = "Desentrelaçada e com pixels quadrados, com menos cor, granulação, uma vinheta leve e foco suave."
+cinematic = "Desentrelaçada e com pixels quadrados, com mais contraste e uma divisão entre tons quentes e frios."
+vivid = "Desentrelaçada e com pixels quadrados, com mais cor e contraste."
 
 [editor.finish]
 button = "Acabamento: {finish}"
 title = "Acabamento do corte"
 keep = "Manter como está"
-keep_hint = "Este clipe só é ajustado ao quadro: o acabamento do corte o deixa como está."
+keep_hint = "Este clipe só é desentrelaçado e fica com pixels quadrados: o tratamento de cor do corte o deixa como está."
 
 [dossier.finish]
 suggestion = "O plano de cenas deste vídeo tem cenas encontradas. O acabamento {finish} trata clipes desenhados e encontrados do mesmo jeito, para que pareçam um só vídeo. Você decide; o editor pode mudá-lo a qualquer momento."

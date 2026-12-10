@@ -659,11 +659,11 @@ fn video_graph<'a>(
         let (conform, grade) = match clip.source {
             ClipSource::Video(_) => (
                 finish::conform_video(clip.finish),
-                finish::grade(clip.finish),
+                finish::grade(clip.finish, width.min(height)),
             ),
             ClipSource::Still(_) => (
                 finish::conform_still(clip.finish).map(str::to_owned),
-                finish::grade(clip.finish),
+                finish::grade(clip.finish, width.min(height)),
             ),
             ClipSource::Black => (None, None),
         };
@@ -1281,7 +1281,7 @@ mod tests {
         let (_, graph) = video_graph(&plan, FrameSize::new(1080, 1920), (30, 1), "yuv420p", None);
         let chains: Vec<&str> = graph.split(';').collect();
         let conform = finish::conform_video(Finish::Aged).unwrap();
-        let aged = finish::grade(Finish::Aged).unwrap();
+        let aged = finish::grade(Finish::Aged, 1080).unwrap();
         assert!(
             chains[0].starts_with(&format!("[0:v:0]{conform},settb=AVTB,")),
             "{}",
@@ -1309,7 +1309,7 @@ mod tests {
         let (_, graph) = video_graph(&plan, FrameSize::new(960, 540), (30, 1), "yuv420p", None);
         let chains: Vec<&str> = graph.split(';').collect();
         let square = finish::conform_still(Finish::Vivid).unwrap();
-        let vivid = finish::grade(Finish::Vivid).unwrap();
+        let vivid = finish::grade(Finish::Vivid, 540).unwrap();
         assert!(chains[0].starts_with(&format!("[0:v:0]{square},settb=AVTB,")));
         assert!(chains[0].ends_with(&format!("setsar=1,{vivid},format=yuv420p[v0]")));
         assert!(chains[1].starts_with("[1:v:0]settb=AVTB,"));

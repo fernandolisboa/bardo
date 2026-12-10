@@ -138,29 +138,42 @@ No 9:16, um clipe cuja imagem é 16:9 é recortado dela. Selecione um clipe e de
 <a id="finish"></a>
 ## Acabamento
 
-O acabamento trata cada imagem do corte do mesmo jeito, desenhada, encontrada, importada ou atuada, para que imagens de origens diferentes pareçam um só vídeo. Vale na prévia e em todo render. **Acabamento** sobre a prévia mostra o acabamento do corte; ao clicar, a seleção é limpa e o inspetor lista os seis para escolher, com o que o atual faz. Trocar é uma edição que dá para desfazer. Um corte novo usa o [acabamento do canal](channels.md#finish); os canais começam com **Nenhum**, e os cortes feitos antes dos acabamentos ficam com **Nenhum**.
+O acabamento trata cada imagem do corte do mesmo jeito, desenhada, encontrada, importada ou atuada, para que imagens de origens diferentes pareçam um só vídeo. Vale na prévia e em todo render. O botão com a paleta sobre a prévia mostra o nome do acabamento do corte; ao clicar, a seleção é limpa e o inspetor lista os seis para escolher, com o que o atual faz. Trocar é uma edição que dá para desfazer. Um corte novo usa o [acabamento do canal](channels.md#finish); os canais começam com **Nenhum**, e os cortes feitos antes dos acabamentos ficam com **Nenhum**.
 
-Todo acabamento menos **Nenhum** primeiro **ajusta** cada clipe: desentrelaça quando a origem é entrelaçada, deixa os pixels quadrados e então escala e recorta para o quadro conforme o [enquadramento](#framing), nos 30 quadros por segundo do corte. O tratamento de cor vem depois, sobre a imagem já enquadrada.
+Todo acabamento menos **Nenhum** primeiro **padroniza** cada clipe: desentrelaça quando a origem é entrelaçada, deixa os pixels quadrados e então escala e recorta para o quadro conforme o [enquadramento](#framing), nos 30 quadros por segundo do corte. O tratamento de cor vem depois, sobre a imagem já enquadrada.
 
 | Acabamento | O que faz | Filtros (FFmpeg) |
 |---|---|---|
 | **Nenhum** | Toca cada imagem como é, como os cortes antes dos acabamentos. | nenhum |
-| **Neutro** | Só ajusta. | nenhum depois do ajuste |
+| **Neutro** | Só padroniza: desentrelaça e deixa os pixels quadrados. | nenhum depois da padronização |
 | **Documental** | Aumenta um pouco o contraste e põe granulação fina. | `curves` (0,25→0,23, 0,75→0,77), `noise` 7 |
-| **Envelhecido** | Tira cor, põe granulação e uma vinheta leve, suaviza o foco. | `hue` saturação 0,6, `gblur` 0,7, `noise` 10, `vignette` π/10 |
+| **Envelhecido** | Reduz a cor, põe granulação e uma vinheta leve, suaviza o foco. | `hue` saturação 0,6, `gblur` 0,7 num quadro de 1080 linhas (proporcional ao quadro), `noise` 10, `vignette` π/10 |
 | **Cinematográfico** | Aumenta o contraste e divide tons: sombras frias, luzes quentes. | `curves` (0,25→0,21, 0,75→0,79), `colorbalance` |
 | **Vívido** | Aumenta saturação e contraste. | `curves` (0,25→0,22, 0,75→0,78), `hue` saturação 1,3 |
 
-O cartão de teste mostra cada acabamento num quadro 16:9 e num 9:16:
+O cartão de teste mostra cada acabamento num quadro 16:9 e num 9:16. **Neutro** fica igual a **Nenhum** nele, porque o cartão não é entrelaçado nem tem pixels não quadrados.
+
+**Nenhum** e **Neutro**
 
 ![Nenhum: o cartão de teste como é](../images/finish-none.jpg)
-![Neutro: o mesmo, só ajustado](../images/finish-neutral.jpg)
+
+**Documental**
+
 ![Documental](../images/finish-documentary.jpg)
+
+**Envelhecido**
+
 ![Envelhecido](../images/finish-aged.jpg)
+
+**Cinematográfico**
+
 ![Cinematográfico](../images/finish-cinematic.jpg)
+
+**Vívido**
+
 ![Vívido](../images/finish-vivid.jpg)
 
-Para deixar um clipe de fora, selecione-o e ligue **Manter como está** no inspetor, que aparece enquanto o acabamento trata a cor: esse clipe só é ajustado, como em **Neutro**. Cada pedaço de um clipe dividido mantém a chave, e dois pedaços só se juntam de novo quando os dois estão iguais. O preto depois do último clipe e o cartão de créditos nunca são tratados.
+Para deixar um clipe de fora, selecione-o e ligue **Manter como está** no inspetor, que aparece enquanto o acabamento trata a cor ou o clipe está mantido: esse clipe só é padronizado, como em **Neutro**. Cada pedaço de um clipe dividido mantém a chave, e dois pedaços só se juntam de novo quando os dois estão iguais. O preto depois do último clipe, o cartão final de um anúncio e o cartão de créditos nunca são tratados.
 
 A prévia toca a partir de proxies, que são sempre desentrelaçados; por isso, em **Nenhum**, um arquivo entrelaçado só mostra o serrilhado no render.
 

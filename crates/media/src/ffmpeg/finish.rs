@@ -9,12 +9,17 @@
 //! crops what the viewer sees. The framing then scales and crops it to the
 //! frame at the cut's frame rate, as for every clip. The finish's
 //! **grade** comes after the framing, at the output's size, so its grain
-//! and vignette are the same on every clip whatever its source.
+//! and vignette are the same on every clip whatever its source. Its
+//! softening is measured on the frame's short side, so a 540-line preview
+//! softens as much of the picture as a 1080-line render; the grain stays
+//! one pixel fine at every size.
 //!
 //! The grades use only filters of the LGPL sidecar (`eq` is GPL-only):
 //! `curves` for contrast, `hue` for saturation, `colorbalance` for the
 //! split, `noise` for the grain (on the luma alone, changing every frame,
-//! from ffmpeg's fixed seed), `gblur` to soften and `vignette`.
+//! from ffmpeg's fixed seed; `curves` and `colorbalance` work in RGB, so the
+//! picture is brought back to YUV first), `gblur` to soften and
+//! `vignette`.
 
 use std::path::Path;
 
@@ -27,17 +32,20 @@ use super::{Ffmpeg, MediaError, partial_path, path_arg, remove_partial};
 pub(super) const DEINTERLACE: &str = "bwdif=mode=send_frame:parity=auto:deint=interlaced";
 
 /// Scales a picture of non-square pixels up to square ones, on the side
-/// they are short of, to even sizes. A picture with no aspect ratio of its
-/// own (`sar` 0) reads as square.
-const SQUARE_PIXELS: &str = "scale=w='trunc(iw*max(sar,1)/2)*2':h='trunc(ih/min(sar,1)/2)*2':\
-     flags=bicubic,setsar=1";
+/// they are short of, to even sizes; a picture of square pixels keeps its
+/// size. A picture with no aspect ratio of its own reads as square (the
+/// `scale` filter's `sar` is 1 then).
+const SQUARE_PIXELS: &str = "scale=w='if(eq(sar,1),iw,trunc(iw*max(sar,1)/2)*2)':\
+     h='if(eq(sar,1),ih,trunc(ih/min(sar,1)/2)*2)':flags=bicubic,setsar=1";
 
 /// A light lift of contrast: shadows a little deeper, highlights a little
 /// brighter.
 const LIGHT_CONTRAST: &str = "curves=all='0/0 0.25/0.23 0.75/0.77 1/1'";
 
-/// Fine grain on the luma, changing every frame.
-const FINE_GRAIN: &str = "noise=c0s=7:c0f=t";
+/// Fine grain on the luma, changing every frame. `noise` also takes RGB,
+/// where its first plane is green: the picture is made YUV first, so the
+/// grain stays grey.
+const FINE_GRAIN: &str = "format=yuv420p,noise=c0s=7:c0f=t";
 
 /// The conform's filters for a clip read from a video file, before its
 /// framing; `None` when `finish` does not conform.
@@ -53,14 +61,20 @@ pub(super) fn conform_still(finish: Finish) -> Option<&'static str> {
     finish.conforms().then_some(SQUARE_PIXELS)
 }
 
-/// The grade of `finish`, after the framing; `None` for a finish that
-/// does not grade.
-pub fn grade(finish: Finish) -> Option<String> {
+/// The grade of `finish`, after the framing, for a frame whose short side
+/// is `short_side` pixels; `None` for a finish that does not grade.
+pub(super) fn grade(finish: Finish, short_side: u32) -> Option<String> {
     match finish {
         Finish::None | Finish::Neutral => None,
         Finish::Documentary => Some(format!("{LIGHT_CONTRAST},{FINE_GRAIN}")),
         Finish::Aged => {
-            Some("hue=s=0.6,gblur=sigma=0.7,noise=c0s=10:c0f=t,vignette=angle=PI/10".to_owned())
+            // 0.7 pixels on a 1080-line frame, the same share of a smaller
+            // one; never so little it does nothing.
+            let sigma = (0.7 * f64::from(short_side) / 1080.0).max(0.2);
+            Some(format!(
+                "hue=s=0.6,gblur=sigma={sigma:.2},format=yuv420p,noise=c0s=10:c0f=t,\
+                 vignette=angle=PI/10"
+            ))
         }
         Finish::Cinematic => Some(
             "curves=all='0/0 0.25/0.21 0.75/0.79 1/1',\
@@ -141,14 +155,28 @@ mod tests {
     #[test]
     fn only_finishes_that_grade_have_a_grade() {
         for finish in Finish::ALL {
-            assert_eq!(grade(finish).is_some(), finish.grades(), "{finish}");
+            assert_eq!(grade(finish, 1080).is_some(), finish.grades(), "{finish}");
         }
+    }
+
+    #[test]
+    fn grain_is_added_in_yuv_and_softening_follows_the_frame() {
+        for finish in Finish::ALL {
+            let filters = grade(finish, 1080).unwrap_or_default();
+            if let Some(at) = filters.find("noise=") {
+                assert!(filters[..at].ends_with("format=yuv420p,"), "{filters}");
+            }
+        }
+        let aged = |short| grade(Finish::Aged, short).unwrap();
+        assert!(aged(1080).contains("gblur=sigma=0.70,"), "{}", aged(1080));
+        assert!(aged(540).contains("gblur=sigma=0.35,"), "{}", aged(540));
+        assert!(aged(100).contains("gblur=sigma=0.20,"), "{}", aged(100));
     }
 
     #[test]
     fn the_grades_keep_to_the_lgpl_sidecar() {
         for finish in Finish::ALL {
-            let filters = grade(finish).unwrap_or_default();
+            let filters = grade(finish, 1080).unwrap_or_default();
             assert!(!filters.contains("eq="), "{finish}: eq is GPL-only");
         }
     }

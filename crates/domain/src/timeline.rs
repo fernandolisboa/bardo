@@ -734,12 +734,23 @@ impl Timeline {
         &self.captions
     }
 
-    /// The shape of the frame the cut is made for.
     /// How every picture of the cut is graded.
     pub fn finish(&self) -> Finish {
         self.finish
     }
 
+    /// How the video item at `index` plays (#445): in the cut's finish,
+    /// conformed only when kept as it is, and an ad's end card, a design
+    /// of text, the same way.
+    pub fn clip_finish(&self, index: usize) -> Finish {
+        let Some(item) = self.video.get(index) else {
+            return Finish::None;
+        };
+        let card = self.card.is_some() && item.scene() == self.card;
+        self.finish.for_clip(item.kept_as_is || card)
+    }
+
+    /// The shape of the frame the cut is made for.
     pub fn aspect(&self) -> AspectRatio {
         self.aspect
     }
@@ -2254,6 +2265,20 @@ pub(crate) mod tests {
         // With no end card the cut ends with the narration.
         let cut = ad_cut(4_000, false);
         assert_eq!(cut.duration(), ms(4_200));
+    }
+
+    #[test]
+    fn an_end_card_and_a_kept_clip_are_only_conformed() {
+        let cut = ad_cut(4_000, true).with_finish(Finish::Aged);
+        assert_eq!(cut.clip_finish(0), Finish::Aged);
+        assert_eq!(cut.clip_finish(1), Finish::Neutral, "the end card");
+        assert_eq!(cut.clip_finish(9), Finish::None);
+        let mut kept = ad_cut(4_000, false).with_finish(Finish::Vivid);
+        kept.video[0].kept_as_is = true;
+        assert_eq!(kept.clip_finish(0), Finish::Neutral);
+        assert_eq!(kept.clip_finish(1), Finish::Vivid);
+        let plain = ad_cut(4_000, true);
+        assert_eq!(plain.clip_finish(1), Finish::None);
     }
 
     #[test]

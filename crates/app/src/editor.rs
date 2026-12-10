@@ -1425,7 +1425,7 @@ pub(crate) fn timeline_plan(
                 motion,
                 slowed,
                 offset: item.source.from(),
-                finish: timeline.finish().for_clip(item.kept_as_is),
+                finish: timeline.clip_finish(index),
             }
         })
         .collect();
@@ -2103,17 +2103,28 @@ impl Bardo {
     /// editor: the Dossier stage's suggestion (#445). The cut the editor
     /// would open is the one changed, so a cut never saved is saved now;
     /// an open editor picks the change up on its next refresh, and the
-    /// user changes it back in the editor as any finish. A video with no
-    /// cut yet (no scene plan or narration) changes nothing.
+    /// user changes it back in the editor as any finish. A saved cut that
+    /// no longer fits its plan or narration only has its finish changed:
+    /// opening the editor starts it over, keeping the finish, and says so.
+    /// A video with no cut yet (no scene plan or narration) changes
+    /// nothing.
     pub fn apply_finish(&self, project: VideoProjectId, finish: Finish) -> Result<(), EditorError> {
         let view = self.editor_view(project)?;
+        if view.cut_outdated {
+            if let Some(mut saved) = self.timelines.saved_timeline(project)?
+                && saved.finish != finish
+            {
+                saved.finish = finish;
+                self.timelines.save_timeline(&saved)?;
+            }
+            return Ok(());
+        }
         let (Some(mut timeline), Some(basis)) = (view.timeline, view.basis) else {
             return Ok(());
         };
         match timeline.apply(&Edit::SetFinish(finish)) {
             Ok(_) => {}
-            Err(EditError::NoChange) if !view.cut_outdated => return Ok(()),
-            Err(EditError::NoChange) => {}
+            Err(EditError::NoChange) => return Ok(()),
             Err(error) => return Err(error.into()),
         }
         self.save_cut(project, &timeline, basis)?;
@@ -4583,6 +4594,30 @@ mod tests {
         assert!(
             !app.open_editor(project.id).unwrap().cut_reset(),
             "said once"
+        );
+    }
+
+    #[test]
+    fn a_finish_applied_from_outside_to_a_cut_that_starts_over_still_says_so() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, mut editor) = opened(&h, &app);
+        editor.select(Some(ItemRef::video(0)));
+        app.edit(&mut editor, EditAction::DeleteSelection).unwrap();
+        h.answer(crate::scenes::tests::plan_answer());
+        done(
+            &app,
+            app.plan_scenes(project.id, true, BudgetConsent::Ask)
+                .unwrap(),
+        );
+
+        app.apply_finish(project.id, Finish::Documentary).unwrap();
+        let editor = app.open_editor(project.id).unwrap();
+        assert!(editor.cut_reset(), "the cut started over and says so");
+        assert_eq!(
+            editor.view().timeline.as_ref().unwrap().finish(),
+            Finish::Documentary,
+            "keeping the finish"
         );
     }
 

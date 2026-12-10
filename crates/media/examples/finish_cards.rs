@@ -66,7 +66,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir_all(&work)?;
     let card = work.join("card.png");
     ffmpeg.draw_test_card(&card)?;
-    for finish in Finish::ALL {
+    // Neutral draws as None on a progressive card of square pixels: one
+    // picture shows both.
+    for finish in Finish::ALL.into_iter().filter(|f| *f != Finish::Neutral) {
         let width = GAP * 3 + WIDE.width + TALL.width;
         let height = GAP * 2 + WIDE.height;
         let mut sheet: RgbImage = ImageBuffer::from_pixel(width, height, GROUND);
