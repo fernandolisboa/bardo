@@ -2093,7 +2093,7 @@ fn an_unlinked_copy_learns_from_none_until_one_is_added() {
 #[test]
 fn write_again_asks_before_it_passes_claudes_budget_and_waits_for_a_running_learning() {
     let h = Harness::new();
-    let mut app = h.start();
+    let app = h.start();
     let files = Videos::new();
     let style = style(&app);
     done(&app, add(&app, style.id, &files.file(&h, "a.mp4", 60)));
