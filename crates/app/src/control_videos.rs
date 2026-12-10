@@ -981,7 +981,7 @@ impl Bardo {
             .iter()
             .enumerate()
             .filter_map(|(index, scene)| {
-                let image = scene.image().filter(|_| !scene.is_composed())?;
+                let image = scene.image().filter(|_| !scene.is_undrawn())?;
                 self.files.exists(project, &image.file).then(|| SetScene {
                     number: index + 1,
                     file: image.file.clone(),

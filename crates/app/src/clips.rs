@@ -1507,9 +1507,10 @@ impl ClipJob<'_> {
             .as_ref()
             .is_some_and(|had| animated_since(scene, self.job, had));
         // Nor is a clip made for a scene that became a composed one since
-        // (#278): it shows the product's own image, which is never
-        // animated, and the drawing it still holds is not shown.
-        if (left || scene.is_composed()) && !unanswered {
+        // (#278), or a found one (#444): it shows a picture no model drew,
+        // which is never animated, and the drawing it still holds is not
+        // shown.
+        if (left || scene.is_undrawn()) && !unanswered {
             return Ok(Step::Left);
         }
         // The product in use is animated only once the user checked the
@@ -1602,7 +1603,7 @@ impl ClipJob<'_> {
             .had
             .as_ref()
             .is_some_and(|had| animated_since(scene, self.job, had));
-        if (left || scene.is_composed()) && !unanswered {
+        if (left || scene.is_undrawn()) && !unanswered {
             return Ok(Step::Left);
         }
         // The product in use is never edited (ADR-0049): its new clip is
@@ -1991,8 +1992,9 @@ impl Bardo {
             .filter_map(|order| {
                 let scene = plan.scene(order.scene).ok()?;
                 scene.image()?;
-                // A scene composed since is left alone when run again.
-                if scene.is_composed() {
+                // A scene composed or found since is left alone when run
+                // again.
+                if scene.is_undrawn() {
                     return None;
                 }
                 let out = state

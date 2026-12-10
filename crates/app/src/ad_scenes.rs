@@ -215,6 +215,8 @@ pub(crate) fn kind_lines(pictures: &ProductPictures) -> String {
                 SceneKind::EndCard => {
                     "the ad's last picture and only the last scene, over the call to action."
                 }
+                // An ad never shows found media (#444).
+                SceneKind::Found => "found media, shown as it is.",
             };
             format!("- {}: {what}", kind.code())
         })

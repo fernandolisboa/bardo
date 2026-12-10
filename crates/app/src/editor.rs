@@ -1816,9 +1816,9 @@ impl Bardo {
                         .source
                         .file()
                         .map(|file| self.files.path(project.id, file)),
-                    // A composed picture came from no model.
+                    // A composed or found picture came from no model.
                     image: scene
-                        .filter(|scene| !scene.is_composed())
+                        .filter(|scene| !scene.is_undrawn())
                         .and_then(|scene| scene.image().map(|image| image.generation.clone())),
                     composed: scene.is_some_and(Scene::is_composed),
                     clip: scene

@@ -3774,6 +3774,10 @@ pub enum Text {
     NarrationDossierNotChecked,
     /// A scene cannot be of the kind asked for (#278).
     SceneKindNotAllowed,
+    /// A found scene takes no request (#444).
+    SceneChatFound,
+    /// The found media picked for a scene is not among the video's (#444).
+    FoundNotInPool,
     SceneKindLabel,
     SceneKindHint,
     SceneProductImage,
@@ -9130,6 +9134,8 @@ impl Text {
             Text::NarrationDossierOpenOne => "narration.dossier.open_one",
             Text::NarrationDossierNotChecked => "narration.dossier.not_checked",
             Text::SceneKindNotAllowed => "scenes.error.kind_not_allowed",
+            Text::SceneChatFound => "scenes.chat.error.found",
+            Text::FoundNotInPool => "scenes.found.not_in_pool",
             Text::SceneKindLabel => "scenes.kind.label",
             Text::SceneKindHint => "scenes.kind.hint",
             Text::SceneProductImage => "scenes.kind.image",
@@ -9145,6 +9151,7 @@ impl Text {
                 SceneKind::ProductInUse => "scenes.kind.name.product_in_use",
                 SceneKind::ProductShot => "scenes.kind.name.product_shot",
                 SceneKind::EndCard => "scenes.kind.name.end_card",
+                SceneKind::Found => "scenes.kind.name.found",
             },
             Text::SceneCardToCompose => "scenes.card.to_compose",
             Text::EditorSourceComposed => "editor.inspector.source_composed",
@@ -12228,6 +12235,8 @@ mod tests {
         texts.push(Text::NarrationDossierOpenOne);
         texts.push(Text::NarrationDossierNotChecked);
         texts.push(Text::SceneKindNotAllowed);
+        texts.push(Text::SceneChatFound);
+        texts.push(Text::FoundNotInPool);
         texts.push(Text::SceneKindLabel);
         texts.push(Text::SceneKindHint);
         texts.push(Text::SceneProductImage);

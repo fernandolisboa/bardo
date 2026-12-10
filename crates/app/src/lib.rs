@@ -35,6 +35,7 @@ mod end_cards;
 mod export;
 mod folders;
 mod formats;
+mod found_scenes;
 mod guide;
 mod guide_site;
 pub mod help;
@@ -230,6 +231,7 @@ pub use localization::{
 };
 pub use loose::{LooseError, LooseVideoDraft};
 pub use media_import::{MediaImport, MediaImportError};
+pub use found_scenes::FoundMedia;
 pub use media_pool::{
     BankSetting, BankSettingError, BankTest, CandidatePreview, Download, MediaPool, MediaPoolError,
     PoolItem, Standing, TEST_TERM, TestFound, TestResult, ThumbnailFetch,
@@ -1273,6 +1275,7 @@ impl Bardo {
         };
         let scene_handler = SceneHandler {
             owner: profile.id,
+            media_pool: Arc::clone(&media_pool),
             dossiers: Arc::clone(&dossiers),
             world: world_book.clone(),
             plans: Arc::clone(&scene_plans),

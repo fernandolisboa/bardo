@@ -2717,6 +2717,21 @@ impl ScenePlan {
         Ok(true)
     }
 
+    /// Makes found scene `index` drawn again (#444): it goes back to the
+    /// drawing it had, and keeps its found media for when it turns found
+    /// again. Returns whether it changed; a scene that is not found stays
+    /// as it is.
+    pub fn set_scene_drawn(&mut self, index: usize, now: SystemTime) -> Result<bool, NoSuchScene> {
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        if scene.kind != SceneKind::Found {
+            return Ok(false);
+        }
+        scene.kind = SceneKind::Drawn;
+        scene.failure = None;
+        self.updated_at = now;
+        Ok(true)
+    }
+
     /// Moves the in point of found footage scene `index` to `at`, on a
     /// frame and within the footage. Returns whether it moved.
     pub fn set_found_in_point(
@@ -5700,6 +5715,11 @@ mod tests {
         assert!(!plan.set_reconstruction(0, true, now).unwrap());
         assert!(plan.set_matches_neighbour(0, false, now).unwrap());
         assert!(!plan.scenes()[0].matches_neighbour());
+        // Drawn again from the stage.
+        assert!(plan.set_scene_drawn(0, now).unwrap());
+        assert!(!plan.set_scene_drawn(0, now).unwrap(), "a drawn scene stays");
+        assert_eq!(plan.scenes()[0].picture(), Some("drawn.png"));
+        assert!(plan.scenes()[0].found().is_some());
     }
 
     #[test]

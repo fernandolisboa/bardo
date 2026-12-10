@@ -1204,6 +1204,7 @@ no_clip = "Anime esta cena primeiro; o chat ajusta o clipe."
 pending_clip = "Um novo clipe espera revisão. Use-o ou mantenha o atual antes."
 product_scene = "Esta cena mostra o produto: edite a imagem no chat da imagem, confira-a com o produto e depois peça um novo clipe."
 clip_not_editable = "Editar este clipe precisa de uma chave do Gemini e de um clipe legível de 3 a 15 segundos, no formato 16:9 ou 9:16. Aplique Novo clipe."
+found = "Esta cena mostra mídia encontrada, que nunca vai para um modelo que desenha. Torne-a uma cena desenhada para ajustar a imagem."
 
 [scenes.pending]
 title = "Nova imagem para revisar"
@@ -5072,6 +5073,7 @@ drawn = "Desenhada"
 product_in_use = "Produto em uso"
 product_shot = "Foto do produto"
 end_card = "Cartão final"
+found = "Mídia encontrada"
 
 [scenes.look]
 backdrop_gone = "Esse fundo não existe mais. Escolha outro."
@@ -6897,3 +6899,6 @@ test_left_out = "Respondeu com {count} resultados para “{term}”, mas uma bus
 test_not_noted = "Este teste foi de uma descrição já substituída: use Testar busca de novo."
 key_label = "Chave"
 key_hint = "A descrição envia uma chave a este acervo. O Bardo a guarda no Gerenciador de Credenciais do Windows e só a envia ao endereço de busca do acervo, do jeito que a descrição diz."
+
+[scenes.found]
+not_in_pool = "Essa mídia não está mais entre as mídias encontradas deste vídeo. Escolha outra, ou desenhe a cena."

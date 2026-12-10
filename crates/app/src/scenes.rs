@@ -145,6 +145,10 @@ pub enum SceneError {
     /// end card.
     #[error(transparent)]
     Kind(#[from] SceneKindError),
+    /// The found media picked for a scene is not among those the video's
+    /// scenes may show (#444).
+    #[error("the media is not in the video's found media")]
+    NotInPool,
     /// A product check that does not apply (#279).
     #[error(transparent)]
     ProductCheck(#[from] bardo_domain::ProductCheckError),
@@ -207,6 +211,7 @@ impl SceneError {
             SceneError::ClipNotEditable => Text::SceneClipNotEditable,
             SceneError::Kind(SceneKindError::NoSuchScene(_)) => Text::SceneNotFound,
             SceneError::Kind(_) => Text::SceneKindNotAllowed,
+            SceneError::NotInPool => Text::FoundNotInPool,
             SceneError::ProductCheck(_) => Text::ProductCheckRefused,
             SceneError::ProductUnchecked => Text::ProductUncheckedClip,
             SceneError::NoSuchBackdrop => Text::ShotBackdropGone,
@@ -486,6 +491,13 @@ struct PlannedScene {
     /// rather than losing a paid answer.
     #[serde(default)]
     product_image: Option<serde_json::Value>,
+    /// The found media it shows (#444), by its number from 1; 0 or
+    /// anything else draws it.
+    #[serde(default)]
+    found: Option<serde_json::Value>,
+    /// Whether it shows a real event or person as it happened (#444).
+    #[serde(default)]
+    reconstruction: bool,
 }
 
 /// The scene plan job's payload: the rendered prompt, where it came from,
@@ -521,6 +533,18 @@ struct PlanPayload {
     /// its own picture, and is not drawn a second time (#361).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     fixed_object_names: Vec<String>,
+    /// The found media the request listed (#444), in its order: a scene's
+    /// `found` number is a position in it, from 1.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    found: Vec<crate::found_scenes::PlanFound>,
+    /// The channel's stretch limit for found footage when the plan was
+    /// asked for, in percent; absent under *cover*.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    found_stretch: Option<u32>,
+    /// Whether the request asked to mark reconstructions: the dossier
+    /// uses *Real facts* (#444).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    reconstructions: bool,
 }
 
 /// A character of the fixed cast, or a fixed place, as the plan's request
@@ -881,6 +905,9 @@ pub(crate) fn out_of_date(what: &str) -> JobFailure {
 #[derive(Clone)]
 pub(crate) struct SceneHandler {
     pub(crate) owner: ProfileId,
+    /// The dossier's media pool (#444): a drawn scene next to found
+    /// footage is drawn with that footage's look line.
+    pub(crate) media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
     /// The video's dossier, whose real people no prompt may name (#435).
     pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
     pub(crate) plans: Arc<dyn ScenePlanRepository>,
@@ -916,6 +943,41 @@ impl JobHandler for SceneHandler {
 }
 
 impl SceneHandler {
+    /// The look line drawn scene `index` of `plan` is drawn with: that of
+    /// the found media right before it, else right after it, when its
+    /// review wrote one that may reach a prompt (#444).
+    fn neighbour_look(
+        &self,
+        project: VideoProjectId,
+        plan: &ScenePlan,
+        index: usize,
+    ) -> Option<String> {
+        let neighbours = plan.found_neighbours(index);
+        if neighbours.is_empty() {
+            return None;
+        }
+        let candidates = self
+            .media_pool
+            .candidates(project)
+            .inspect_err(|error| tracing::warn!("could not read the media pool: {error}"))
+            .ok()?;
+        let people = self
+            .dossiers
+            .dossier(project)
+            .ok()
+            .flatten()
+            .map(|dossier| dossier.real_people())
+            .unwrap_or_default();
+        neighbours.iter().find_map(|asset| {
+            candidates
+                .iter()
+                .find(|candidate| candidate.asset == Some(*asset))
+                .and_then(|candidate| candidate.review.as_ref())
+                .and_then(|review| review.usable_look(&people))
+                .map(str::to_owned)
+        })
+    }
+
     fn key(&self, provider: Provider) -> Result<ApiKey, JobFailure> {
         self.secrets
             .get(self.owner, provider)
@@ -1136,6 +1198,8 @@ impl SceneHandler {
                         .product_image
                         .and_then(|image| image.as_u64())
                         .and_then(|image| usize::try_from(image).ok()),
+                    found: crate::found_scenes::found_number(scene.found.as_ref()),
+                    reconstruction: payload.reconstructions && scene.reconstruction,
                     objects: {
                         let mut shown: Vec<bardo_domain::WorldItemId> = Vec::new();
                         // A prop that is a picked object shows that object.
@@ -1185,6 +1249,17 @@ impl SceneHandler {
             // Only an ad's scenes have kinds, read against the images the
             // request listed.
             product: ad.as_ref().map(AdPlan::pictures),
+            // The found media by the request's numbers (#444).
+            found: {
+                let stretch = payload
+                    .found_stretch
+                    .map(|percent| bardo_domain::StretchLimit::new(percent));
+                payload
+                    .found
+                    .iter()
+                    .map(|found| found.shot(stretch))
+                    .collect()
+            },
         };
         let plan = ScenePlan::from_draft(generation, narration, draft, now)
             .map_err(|error| not_usable(error.to_string()))?;
@@ -1242,7 +1317,11 @@ impl SceneHandler {
             prompt: payload.prompt.clone(),
             images: Vec::new(),
             format: TextFormat::Json {
-                schema: crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
+                schema: crate::found_scenes::plan_schema(
+                    crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
+                    !payload.found.is_empty(),
+                    payload.reconstructions,
+                ),
             },
         };
         // One that was lost is recorded as a plan of this length, as it was
@@ -1430,9 +1509,9 @@ impl SceneHandler {
             if state.drawn.contains(&index) {
                 continue;
             }
-            // The scene became a composed one since the job was started:
-            // a drawing would be paid for and never shown.
-            if scene.is_composed() {
+            // The scene became a composed or found one since the job was
+            // started: a drawing would be paid for and never shown.
+            if scene.is_undrawn() {
                 step(&mut cx, &mut done, total)?;
                 continue;
             }
@@ -1681,7 +1760,14 @@ impl SceneHandler {
                 })
                 .map(|(_, shot)| shot)
                 .collect();
+            // The look line of the found media next to it (#444), as the
+            // pool's review reads now; none while editing an image.
+            let neighbour_look = match editing {
+                Some(_) => None,
+                None => self.neighbour_look(project, &plan, index),
+            };
             let setting = SceneSetting {
+                neighbour_look: neighbour_look.as_deref(),
                 place: plan
                     .scene_place(index)
                     .and_then(|place| plan.place(place).ok()),
@@ -2537,6 +2623,34 @@ impl Bardo {
         narration: &Narration,
         template: &TemplateVersion,
     ) -> Result<(RenderedPrompt, Option<AdScenes>), SceneError> {
+        let (found, reconstructions) = self.plan_found(project)?;
+        self.render_plan_with(project, narration, template, &found, reconstructions)
+    }
+
+    /// The found media a plan of `project` may show, as its request lists
+    /// them (#444), and whether it asks to mark reconstructions.
+    fn plan_found(
+        &self,
+        project: &VideoProject,
+    ) -> Result<(Vec<crate::found_scenes::FoundMedia>, bool), SceneError> {
+        if project.is_ad() {
+            return Ok((Vec::new(), false));
+        }
+        let mut found = self.found_media_of(project)?;
+        found.truncate(crate::found_scenes::PLAN_POOL_MAX);
+        Ok((found, self.real_facts(project.id)?))
+    }
+
+    /// [`Bardo::render_plan`] with `found` listed and reconstructions
+    /// asked for when `reconstructions`.
+    fn render_plan_with(
+        &self,
+        project: &VideoProject,
+        narration: &Narration,
+        template: &TemplateVersion,
+        found: &[crate::found_scenes::FoundMedia],
+        reconstructions: bool,
+    ) -> Result<(RenderedPrompt, Option<AdScenes>), SceneError> {
         let mut values = self.script_values(project).map_err(|error| match error {
             ScriptError::Repository(error) => SceneError::Repository(error),
             _ => SceneError::ProjectNotFound,
@@ -2630,6 +2744,9 @@ impl Bardo {
             &template.body,
             dossier.as_deref(),
         );
+        // Then the found media a scene may show, and the reconstructions
+        // to mark (#444): with neither, the request is as it always was.
+        crate::found_scenes::add_to_request(&mut rendered.prompt, found, reconstructions);
         Ok((rendered, ad))
     }
 
@@ -2680,8 +2797,16 @@ impl Bardo {
         }
         self.require_key(Provider::Claude)?;
         let template = self.scene_plan_template(&project)?;
-        let (rendered, ad) = self.render_plan(&project, &narration, &template)?;
+        let (found, reconstructions) = self.plan_found(&project)?;
+        let (rendered, ad) =
+            self.render_plan_with(&project, &narration, &template, &found, reconstructions)?;
         let call = plan_call(&rendered, &narration, ad.is_some());
+        let found_stretch = match found.is_empty() {
+            true => None,
+            false => self
+                .channel_clip_stretch(&project)?
+                .map(|limit| u32::from(limit.percent())),
+        };
         let ad = match ad {
             Some(ad) => Some(AdPlan::of(
                 ad.product,
@@ -2720,6 +2845,12 @@ impl Bardo {
             fixed_places,
             fixed_objects,
             fixed_object_names,
+            found: found
+                .iter()
+                .map(crate::found_scenes::PlanFound::of)
+                .collect(),
+            found_stretch,
+            reconstructions,
         });
         // The same plan was asked for and answered, and is not the
         // project's plan (its job was cancelled as the answer arrived, or
@@ -2865,7 +2996,7 @@ impl Bardo {
                 };
                 !state.drawn.contains(&index)
                     && plan.scene(index).is_ok_and(|scene| {
-                        !scene.is_composed() && !drawn_by(scene, job.id()) && !left(scene)
+                        !scene.is_undrawn() && !drawn_by(scene, job.id()) && !left(scene)
                     })
             })
             .map(|(_, &index)| index)
@@ -2981,7 +3112,7 @@ impl Bardo {
             .ok_or(SceneError::ProjectNotFound)?;
         let scenes: Vec<usize> = scenes
             .into_iter()
-            .filter(|&index| !plan.scene(index).is_ok_and(|scene| scene.is_composed()))
+            .filter(|&index| !plan.scene(index).is_ok_and(|scene| scene.is_undrawn()))
             .collect();
         if scenes.is_empty() && portraits.is_empty() {
             if shots.is_empty() {

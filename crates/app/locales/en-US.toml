@@ -1204,6 +1204,7 @@ no_clip = "Animate this scene first; the chat adjusts its clip."
 pending_clip = "A new clip waits for review. Use it or keep the current one first."
 product_scene = "This scene shows the product: edit its image in the image chat, check it against the product, then ask for a new clip."
 clip_not_editable = "Editing this clip needs a Gemini key and a readable clip of 3 to 15 seconds, framed 16:9 or 9:16. Apply New clip instead."
+found = "This scene shows found media, which never goes to a model that draws. Turn it into a drawn scene to adjust its picture."
 
 [scenes.pending]
 title = "New image to review"
@@ -5072,6 +5073,7 @@ drawn = "Drawn"
 product_in_use = "Product in use"
 product_shot = "Product shot"
 end_card = "End card"
+found = "Found media"
 
 [scenes.look]
 backdrop_gone = "That backdrop is gone. Pick another one."
@@ -6897,3 +6899,6 @@ test_left_out = "It answered with {count} results for “{term}”, but a search
 test_not_noted = "This test was of a description since replaced: run Test search again."
 key_label = "Key"
 key_hint = "The description sends a key to this bank. Bardo keeps it in Windows Credential Manager and sends it only to the bank’s search address, the way the description says."
+
+[scenes.found]
+not_in_pool = "That media is no longer among this video's found media. Pick another piece, or draw the scene."
