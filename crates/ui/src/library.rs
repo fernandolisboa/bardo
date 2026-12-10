@@ -16,6 +16,7 @@ use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Win
 
 use crate::appearance::look;
 use crate::kit::{self, Tone};
+use crate::sharing::ImportPanel;
 use crate::shell::tr;
 
 /// Whose items a library screen shows.
@@ -65,14 +66,23 @@ pub fn main_save_notice(bardo: &Bardo, main: MainSave, cx: &App) -> Option<AnyEl
 /// The import panel's buttons (*Import from another project*, *Open item
 /// file…*) and *Bring into the project* on one row, at one size (#464).
 /// The bring form, once open, takes a line of its own below them.
-pub fn import_row(import: impl IntoElement, bring: Option<AnyElement>) -> AnyElement {
-    h_flex()
+pub fn import_row(
+    import: &Entity<ImportPanel>,
+    bring: Option<AnyElement>,
+    cx: &App,
+) -> Option<AnyElement> {
+    let import = import.read(cx).usable().then(|| import.clone());
+    if import.is_none() && bring.is_none() {
+        return None;
+    }
+    let row = h_flex()
         .flex_wrap()
         .items_start()
         .gap_2()
-        .child(import)
+        .children(import)
         .children(bring)
-        .into_any_element()
+        .into_any_element();
+    Some(row)
 }
 
 /// The open project's id and name, when one is open: where *Bring into

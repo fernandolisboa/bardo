@@ -1505,7 +1505,9 @@ impl StylesScreen {
                     .children(library::main_save_notice(bardo, main, cx))
                     // Importing needs a project to import into.
                     .children(
-                        (!self.no_project).then(|| library::import_row(self.import.clone(), bring)),
+                        (!self.no_project)
+                            .then(|| library::import_row(&self.import, bring, cx))
+                            .flatten(),
                     )
                     .child(kit::anchor_in(
                         TourAnchor::Control(Control::StyleSections),

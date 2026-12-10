@@ -1788,7 +1788,7 @@ impl PersonasScreen {
                         .children(global_note),
                 )
                 .children(library::main_save_notice(bardo, main, cx))
-                .child(library::import_row(self.import.clone(), bring))
+                .children(library::import_row(&self.import, bring, cx))
                 .children(flag)
                 .child(
                     kit::card(cx)
