@@ -49,7 +49,7 @@ pub enum BoardView {
     /// No still could be taken from the file.
     NoStills,
     Moments(Vec<MomentLink>),
-    /// The style arrived without it (a copy, an item file or a package).
+    /// The style arrived without it (a copy or a project package).
     LeftBehind,
 }
 
@@ -71,20 +71,45 @@ pub(crate) fn make_board(
     if !video.board || !video.is_analysed() || videos.board(video.id)?.is_some() {
         return Ok(());
     }
+    let folder = world.boards_folder(owner);
     let mut stills = Vec::new();
     if !video.is_link() {
         match source.filter(|source| source.is_file()) {
-            Some(source) => stills = take_stills(media, world, owner, video, source),
+            Some(source) => {
+                // A folder out of reach fails the job, to be tried again,
+                // rather than keep a board without stills for good.
+                if !world.files.reachable(&folder) {
+                    return Err(bardo_domain::RepositoryError(
+                        "the boards folder cannot be reached".into(),
+                    ));
+                }
+                stills = take_stills(media, world, &folder, video, source);
+            }
             None => tracing::warn!("a board's file is gone: it gets no stills"),
         }
     }
-    videos.save_board(
+    let saved = videos.save_board(
         video.id,
         &Board {
             made_at: now,
-            stills,
+            stills: stills.clone(),
         },
-    )
+    );
+    if saved.is_err() {
+        // A retry takes them again under new names.
+        remove_stills(world, &folder, &stills);
+    }
+    saved
+}
+
+/// Removes `stills`' files from `folder`. A file that will not go only
+/// costs disk space.
+fn remove_stills(world: &WorldBook, folder: &std::path::Path, stills: &[BoardStill]) {
+    for still in stills {
+        if let Err(error) = world.files.remove(folder, &still.file) {
+            tracing::warn!(%error, "a board still stays on disk");
+        }
+    }
 }
 
 /// The stills of `video`'s moments, taken from `source` and written to
@@ -92,11 +117,10 @@ pub(crate) fn make_board(
 fn take_stills(
     media: &dyn MediaEngine,
     world: &WorldBook,
-    owner: Option<ProjectId>,
+    folder: &std::path::Path,
     video: &ReferenceVideo,
     source: &std::path::Path,
 ) -> Vec<BoardStill> {
-    let folder = world.boards_folder(owner);
     let scratch = match tempfile::Builder::new().prefix("bardo-board-").tempdir() {
         Ok(scratch) => scratch,
         Err(error) => {
@@ -115,7 +139,7 @@ fn take_stills(
             .and_then(|bytes| {
                 world
                     .files
-                    .write(&folder, &still.file, &bytes)
+                    .write(folder, &still.file, &bytes)
                     .map_err(|error| error.to_string())
             });
         match kept {
@@ -174,18 +198,26 @@ impl Bardo {
         }
     }
 
-    /// Removes the files of `video`'s board from `owner`'s boards folder.
-    /// A file that will not go only costs disk space.
-    pub(crate) fn drop_board_files(&self, owner: Option<ProjectId>, video: ReferenceVideoId) {
-        let Ok(Some(board)) = self.reference_videos.board(video) else {
-            return;
-        };
-        let folder = self.world_book.boards_folder(owner);
-        for still in &board.stills {
-            if let Err(error) = self.world_book.files.remove(&folder, &still.file) {
-                tracing::warn!(%error, "a board still stays on disk");
+    /// The stills of `video`'s board, read before its rows go so their
+    /// files can follow ([`Bardo::remove_board_files`]).
+    pub(crate) fn board_stills(&self, video: ReferenceVideoId) -> Vec<BoardStill> {
+        match self.reference_videos.board(video) {
+            Ok(board) => board.map(|board| board.stills).unwrap_or_default(),
+            Err(error) => {
+                tracing::warn!(%error, "could not read a board");
+                Vec::new()
             }
         }
+    }
+
+    /// Removes `stills`' files from `owner`'s boards folder, once their
+    /// rows are gone.
+    pub(crate) fn remove_board_files(&self, owner: Option<ProjectId>, stills: &[BoardStill]) {
+        remove_stills(
+            &self.world_book,
+            &self.world_book.boards_folder(owner),
+            stills,
+        );
     }
 
     /// Copies the files of `style`'s boards from `from`'s boards folder to
@@ -209,26 +241,31 @@ impl Bardo {
         if !files.reachable(&source) {
             return Err(());
         }
+        let mut copied = Vec::new();
         for still in &stills {
             let bytes = match files.read(&source, &still.file) {
                 Ok(bytes) => bytes,
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                Err(_) => return Err(()),
+                Err(_) => {
+                    remove_stills(&self.world_book, &target, &copied);
+                    return Err(());
+                }
             };
-            files.write(&target, &still.file, &bytes).map_err(|_| ())?;
+            if files.write(&target, &still.file, &bytes).is_err() {
+                remove_stills(&self.world_book, &target, &copied);
+                return Err(());
+            }
+            copied.push(still.clone());
         }
         Ok(())
     }
 
     /// Removes the files of `style`'s boards from `owner`'s boards folder.
     pub(crate) fn forget_board_files(&self, style: &LearnedStyle, owner: Option<ProjectId>) {
-        let folder = self.world_book.boards_folder(owner);
-        for still in self.board_stills_of(style) {
-            let _ = self.world_book.files.remove(&folder, &still.file);
-        }
+        self.remove_board_files(owner, &self.board_stills_of(style));
     }
 
-    fn board_stills_of(&self, style: &LearnedStyle) -> Vec<BoardStill> {
+    pub(crate) fn board_stills_of(&self, style: &LearnedStyle) -> Vec<BoardStill> {
         self.reference_videos
             .reference_videos(style.id)
             .unwrap_or_default()

@@ -1828,7 +1828,15 @@ fn a_board_still_is_a_small_jpeg_of_the_frame_never_scaled_up() {
     // A 1280 × 720 video, as a reference video often is.
     let source = dir.join("wide.mp4");
     let made = std::process::Command::new(ffmpeg.ffmpeg_path())
-        .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i"])
+        .args([
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+        ])
         .arg("testsrc=size=1280x720:rate=10:duration=3")
         .args(["-pix_fmt", "yuv420p"])
         .arg(&source)

@@ -87,9 +87,13 @@ impl BoardState {
         if !video.board {
             return Self::NotAsked;
         }
+        if !video.is_analysed() {
+            // A board kept before an analysis that was then not saved
+            // waits with the video.
+            return Self::Waiting;
+        }
         match kept {
-            None if video.is_analysed() => Self::LeftBehind,
-            None => Self::Waiting,
+            None => Self::LeftBehind,
             Some(_) if video.is_link() => Self::Moments(video.board_moments()),
             Some(board) if board.stills.is_empty() => Self::NoStills,
             Some(board) => Self::Frames(board.stills.clone()),

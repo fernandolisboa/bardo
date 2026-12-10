@@ -1804,8 +1804,9 @@ impl Bardo {
             .styles
             .style(video.style)?
             .and_then(|style| style.owner_project);
-        self.drop_board_files(owner, video.id);
+        let stills = self.board_stills(video.id);
         self.reference_videos.delete_reference_video(video.id)?;
+        self.remove_board_files(owner, &stills);
         tracing::info!("removed a reference video");
         Ok(())
     }

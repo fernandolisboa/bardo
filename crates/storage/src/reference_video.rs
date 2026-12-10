@@ -6,9 +6,10 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use bardo_domain::{
-    Analysed, Board, BoardStill, BoardStillId, Excerpt, LearnedStyleId, ProfileId, ProjectId, Provider, ProviderFile,
-    ProviderFileRepository, ReferenceVideo, ReferenceVideoId, ReferenceVideoRepository,
-    RepositoryError, StagedSource, VideoAnalysis, VideoMeasures, YouTubeVideo,
+    Analysed, Board, BoardStill, BoardStillId, Excerpt, LearnedStyleId, ProfileId, ProjectId,
+    Provider, ProviderFile, ProviderFileRepository, ReferenceVideo, ReferenceVideoId,
+    ReferenceVideoRepository, RepositoryError, StagedSource, VideoAnalysis, VideoMeasures,
+    YouTubeVideo,
 };
 use rusqlite::{OptionalExtension, Row, params};
 use uuid::Uuid;
@@ -681,7 +682,9 @@ mod tests {
         assert_eq!(db.board(one.id).unwrap(), None);
         let count = |table: &str| -> i64 {
             db.conn()
-                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| row.get(0))
+                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+                    row.get(0)
+                })
                 .unwrap()
         };
         assert_eq!((count("reference_board"), count("board_still")), (1, 1));

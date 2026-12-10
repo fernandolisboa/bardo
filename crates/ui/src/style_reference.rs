@@ -988,11 +988,25 @@ impl ReferenceSection {
                                     .rounded_md()
                                     .overflow_hidden()
                                     .bg(theme.muted)
-                                    .child(
+                                    .child({
+                                        // A still gone from the folder, as
+                                        // after a backup kept without media.
+                                        let missing: SharedString =
+                                            tr(bardo, Text::ReferenceVideoBoardStillMissing);
+                                        let color = theme.muted_foreground;
                                         img(still.path.clone())
                                             .size_full()
-                                            .object_fit(ObjectFit::Contain),
-                                    ),
+                                            .object_fit(ObjectFit::Contain)
+                                            .with_fallback(move || {
+                                                div()
+                                                    .size_full()
+                                                    .p_1()
+                                                    .text_xs()
+                                                    .text_color(color)
+                                                    .child(missing.clone())
+                                                    .into_any_element()
+                                            })
+                                    }),
                             )
                             .child(Self::small(
                                 bardo.text_with(

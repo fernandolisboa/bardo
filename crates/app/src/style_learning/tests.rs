@@ -2195,10 +2195,18 @@ fn a_ticked_file_gets_small_stills_at_its_moments_in_its_owners_boards_folder() 
     assert!(boards.ends_with(bardo_domain::BOARDS_DIR));
     let names = h.world_files.names(&boards);
     assert_eq!(names.len(), 2);
-    assert!(h.world_files.names(&app.world_book.folder(Some(space))).is_empty());
+    assert!(
+        h.world_files
+            .names(&app.world_book.folder(Some(space)))
+            .is_empty()
+    );
     let paths = still_paths(&shown.board);
     assert_eq!(paths.len(), 2);
-    assert!(paths.iter().all(|path| path.parent() == Some(boards.as_path())));
+    assert!(
+        paths
+            .iter()
+            .all(|path| path.parent() == Some(boards.as_path()))
+    );
     assert_eq!(style.owner_project, Some(space));
 }
 
@@ -2263,7 +2271,11 @@ fn a_link_board_opens_only_the_rebuilt_address_at_its_moments() {
     );
     // No still is taken from a link, and nothing of it is written.
     assert!(h.media.board_stills.lock().unwrap().is_empty());
-    assert!(h.world_files.names(&app.world_book.boards_folder(None)).is_empty());
+    assert!(
+        h.world_files
+            .names(&app.world_book.boards_folder(None))
+            .is_empty()
+    );
     // The analysis was asked of the address alone, with no time in it.
     let [request] = &h.analyst.requests()[..] else {
         panic!("one analysis");
@@ -2315,7 +2327,11 @@ fn a_style_made_global_takes_its_boards_and_copies_arrive_without_them() {
     assert_eq!(copied.len(), 1);
     assert!(copied[0].video.board);
     assert_eq!(copied[0].board, BoardView::LeftBehind);
-    assert!(h.world_files.names(&app.world_book.boards_folder(Some(sea))).is_empty());
+    assert!(
+        h.world_files
+            .names(&app.world_book.boards_folder(Some(sea)))
+            .is_empty()
+    );
 
     // Made global, its stills move to the global library's folder.
     app.make_item_global(item, None, true).unwrap();
@@ -2327,7 +2343,11 @@ fn a_style_made_global_takes_its_boards_and_copies_arrive_without_them() {
     let global = app.world_book.boards_folder(None);
     assert_eq!(h.world_files.names(&global).len(), 2);
     let paths = still_paths(&videos(&app, style.id)[0].board);
-    assert!(paths.iter().all(|path| path.parent() == Some(global.as_path())));
+    assert!(
+        paths
+            .iter()
+            .all(|path| path.parent() == Some(global.as_path()))
+    );
 
     // An item file holds none of them, and opens without a board.
     let text = app.item_file(item).unwrap();
@@ -2335,7 +2355,10 @@ fn a_style_made_global_takes_its_boards_and_copies_arrive_without_them() {
     let LibraryItem::Style(opened) = app.open_item_text(&text, Some(sea), true).unwrap() else {
         panic!("a style");
     };
-    assert!(videos(&app, opened).is_empty(), "an item file has no reference videos");
+    assert!(
+        videos(&app, opened).is_empty(),
+        "an item file has no reference videos"
+    );
 }
 
 #[test]
@@ -2393,4 +2416,39 @@ fn no_still_of_a_board_reaches_a_picker_or_a_model_that_draws() {
             assert!(!listed.contains(&name), "{name} is offered");
         }
     }
+}
+
+#[test]
+fn a_boards_folder_out_of_reach_fails_the_job_and_a_retry_takes_the_stills() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let space = project(&app, "Space");
+    let style = app
+        .create_learned_style(Some(space), style_draft("Quiet explainer"))
+        .unwrap();
+    let boards = app.world_book.boards_folder(Some(space));
+    h.world_files.unplug(&boards);
+    let path = files.file(&h, "holiday-in-lisbon.mp4", 95);
+    let job = app
+        .add_reference_video(style.id, &board_draft(&path), BudgetConsent::Ask)
+        .unwrap();
+    assert_eq!(wait_done(&app, job).state(), JobState::Failed);
+    // No board without stills is kept for good.
+    assert!(
+        app.reference_videos
+            .board(videos(&app, style.id)[0].video.id)
+            .unwrap()
+            .is_none()
+    );
+
+    h.world_files.plug(&boards);
+    app.retry_job(job).unwrap();
+    done(&app, job);
+    assert_eq!(still_paths(&videos(&app, style.id)[0].board).len(), 2);
+    assert_eq!(
+        h.analyst.requests().len(),
+        1,
+        "the analysis is not paid again"
+    );
 }
