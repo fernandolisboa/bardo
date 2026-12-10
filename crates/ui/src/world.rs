@@ -1604,8 +1604,9 @@ impl WorldScreen {
     }
 
     fn render_form(&self, cx: &mut Context<Self>) -> AnyElement {
+        // The list already says to open a project; once is enough (#464).
         if self.no_project {
-            return Self::muted(tr(self.bardo.read(cx), Text::WorldNoProject), cx);
+            return div().into_any_element();
         }
         let pictures = self.render_pictures(cx);
         let uses = self.render_uses(cx);

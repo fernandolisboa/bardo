@@ -50,6 +50,54 @@ impl SaveBlock {
     }
 }
 
+/// What a library form's main button does (#464).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MainSave {
+    /// Saves where the form belongs: the open project, or the owner of
+    /// the item shown.
+    Save,
+    /// No project is open: the button creates the item in the global
+    /// library, and a notice at the top of the form says so and how to
+    /// create it in a project instead.
+    CreateGlobal,
+    /// The button is disabled, and this says why beside it.
+    Blocked(SaveBlock),
+}
+
+impl MainSave {
+    /// The main button for a form `block` stops, on a screen that can
+    /// create its items in the global library when `global` holds
+    /// (Narrators, Products, Styles; Templates cannot).
+    pub fn of(block: Option<SaveBlock>, global: bool) -> Self {
+        match block {
+            None => MainSave::Save,
+            Some(block) if global && block.offers_global() => MainSave::CreateGlobal,
+            Some(block) => MainSave::Blocked(block),
+        }
+    }
+
+    /// The reason shown beside a disabled button.
+    pub fn blocked(self) -> Option<SaveBlock> {
+        match self {
+            MainSave::Blocked(block) => Some(block),
+            _ => None,
+        }
+    }
+
+    /// The button's label, given what it says when it saves.
+    pub fn label(self, save: Text) -> Text {
+        match self {
+            MainSave::CreateGlobal => Text::LibraryCreateGlobal,
+            _ => save,
+        }
+    }
+
+    /// The notice at the top of the form, when there is one.
+    pub fn notice(self) -> Option<Text> {
+        (self == MainSave::CreateGlobal).then_some(Text::LibraryCreatesGlobal)
+    }
+}
+
 /// One place a library item is used: a channel's default (no video), or
 /// one video.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,6 +107,23 @@ pub struct LibraryUse {
     pub channel: String,
     /// The video's title, when the use is a video's own pick.
     pub video: Option<String>,
+}
+
+impl LibraryUse {
+    /// The use as one line, `Project › Channel › Video`, leaving out a
+    /// part that is empty: a loose video has no channel (#464).
+    pub fn line(&self) -> String {
+        [
+            Some(self.project.as_str()),
+            Some(self.channel.as_str()),
+            self.video.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+        .filter(|part| !part.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join(" › ")
+    }
 }
 
 /// Whether an item owned by `item` (`None`: global) may be used by work
@@ -156,6 +221,54 @@ mod tests {
     #[test]
     fn a_project_open_and_nothing_linked_saves() {
         assert_eq!(SaveBlock::of(false, false, false, false), None);
+    }
+
+    #[test]
+    fn with_no_project_open_the_main_button_creates_in_the_global_library() {
+        let main = MainSave::of(SaveBlock::of(true, false, false, false), true);
+        assert_eq!(main, MainSave::CreateGlobal);
+        assert_eq!(main.label(Text::CreatePersona), Text::LibraryCreateGlobal);
+        assert_eq!(main.notice(), Some(Text::LibraryCreatesGlobal));
+        assert_eq!(main.blocked(), None);
+    }
+
+    #[test]
+    fn a_screen_that_cannot_create_globally_keeps_the_button_disabled() {
+        let main = MainSave::of(SaveBlock::of(true, false, false, false), false);
+        assert_eq!(main, MainSave::Blocked(SaveBlock::NoProject));
+        assert_eq!(main.notice(), None);
+        assert_eq!(main.label(Text::CreatePersona), Text::CreatePersona);
+    }
+
+    #[test]
+    fn a_linked_copy_stays_blocked_even_where_global_creation_is_offered() {
+        let main = MainSave::of(SaveBlock::of(false, true, true, false), true);
+        assert_eq!(main.blocked(), Some(SaveBlock::Linked));
+        assert_eq!(main.notice(), None);
+    }
+
+    #[test]
+    fn an_open_project_saves_with_the_forms_own_label() {
+        let main = MainSave::of(SaveBlock::of(false, false, false, false), true);
+        assert_eq!(main, MainSave::Save);
+        assert_eq!(main.label(Text::SavePersona), Text::SavePersona);
+        assert_eq!(main.notice(), None);
+    }
+
+    #[test]
+    fn a_use_leaves_out_an_empty_channel() {
+        let loose = LibraryUse {
+            project: "No project".into(),
+            channel: String::new(),
+            video: Some("Why the Moon drifts away".into()),
+        };
+        assert_eq!(loose.line(), "No project › Why the Moon drifts away");
+        let channel = LibraryUse {
+            project: "Space".into(),
+            channel: "Space Archives".into(),
+            video: None,
+        };
+        assert_eq!(channel.line(), "Space › Space Archives");
     }
 
     fn start() -> Bardo {

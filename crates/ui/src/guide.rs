@@ -36,7 +36,9 @@ use crate::tour::{Motion, Ring, Spotlight};
 const PRIORITY: usize = 10_000;
 const CARD_WIDTH: f32 = 360.;
 const OFFER_WIDTH: f32 = 420.;
-const MENU_WIDTH: f32 = 260.;
+/// Wide enough for the longest row, "Tour this screen" with its *New*
+/// mark and Shift+F1 in Portuguese (#464).
+const MENU_WIDTH: f32 = 300.;
 const SHORTCUTS_WIDTH: f32 = 560.;
 
 /// What the user asked of the Guide; the shell runs it.
@@ -1355,9 +1357,12 @@ impl Guide {
                     .text_sm()
                     .when(ix == row, |row| row.bg(t.hover))
                     .hover(|row| row.bg(t.hover))
-                    .child(label)
+                    // The label gives way, never the mark or the key, so
+                    // nothing runs past the menu's edge (#464).
+                    .child(div().flex_1().min_w_0().truncate().child(label))
                     .child(
                         h_flex()
+                            .flex_none()
                             .gap_1()
                             .items_center()
                             .when(new, |side| {

@@ -34,7 +34,7 @@ Um vídeo que usa fatos e ficção juntos é **dramatizado**, e a aba avisa. Uma
 <a id="research"></a>
 ## Pesquisar o tema
 
-**Pesquisar**, na aba Pesquisa, faz o Claude pesquisar o tema na web, em **passadas**. Cada passada tem um foco e faz no máximo 8 buscas e lê no máximo 5 páginas: primeiro a **instrução** que você digitou para esta execução, se houver (até 300 caracteres, como *o que mudou depois de 2020*), depois uma **visão geral** do tema, depois as **lendas** dele quando o vídeo usa Mitos e lendas, e então cada [pergunta em aberto](#questions), em ordem. Uma execução faz quantas passadas a [profundidade](#research-depth) permite e termina antes quando não resta foco. Depois da primeira passada, o Claude planeja até cinco perguntas para as passadas seguintes e até doze termos de busca de imagens e vídeos, que ficam guardados para uma versão futura do Bardo; endereços da web são tirados dos dois.
+**Pesquisar**, na aba Pesquisa, faz o Claude pesquisar o tema na web, em **passadas**. Cada passada tem um foco e faz no máximo 8 buscas e lê no máximo 5 páginas: primeiro a **instrução** que você digitou para esta execução, se houver (até 300 caracteres, como *o que mudou depois de 2020*), depois uma **visão geral** do tema, depois as **lendas** dele quando o vídeo usa Mitos e lendas, e então cada [pergunta em aberto](#questions), em ordem. Uma execução faz quantas passadas a [profundidade](#research-depth) permite e termina antes quando não resta foco. Depois da primeira passada, o Claude planeja até cinco perguntas para as passadas seguintes e até doze termos de busca de imagens e vídeos, que a [busca de mídia](#media) e a [revisão de mídia](#media-review) usam; endereços da web são tirados dos dois.
 
 Depois, o Claude escreve as entradas a partir das notas de todas as passadas, e o Bardo as recebe:
 
@@ -138,9 +138,9 @@ Cada candidato é um cartão com uma miniatura, o título e o autor, uma linha c
 Cada candidato revisado passa a mostrar:
 
 - a **adequação**, de 100, em número e numa barra, com o motivo: o quanto ele ilustraria este vídeo como os termos de mídia e as entradas confirmadas o descrevem;
-- o que mostra, no idioma da interface, e as entradas confirmadas que mostra (**Mostra:**);
+- o que mostra, no idioma da interface quando a revisão rodou, como o motivo da adequação (trocar o idioma depois não os reescreve), e as entradas confirmadas que mostra (**Mostra:**);
 - os **avisos**, os únicos selos de um cartão: *Marca d'água*, *Texto na imagem*, *Logotipo ou marca*, *Pessoa identificável* e *Mostra menor de idade* quando a revisão viu um. As restrições que o acervo informa ficam numa linha própria (**Restrições:**);
-- a **aparência**: uma frase em inglês sobre como ele é (época, técnica, cor ou preto e branco, granulação, luz, enquadramento). **Editar aparência**, no menu **⋯** do cartão, a muda: uma linha de no máximo 200 caracteres, sem endereços da web. Uma aparência que cita um artista, estúdio ou marca que o Bardo mantém fora dos prompts de desenho, ou uma pessoa real do dossiê, é guardada e marcada até você editar.
+- a **aparência**: uma frase sobre como ele é, em inglês qualquer que seja o idioma da interface, porque pode entrar num prompt de desenho (época, técnica, cor ou preto e branco, granulação, luz, enquadramento). **Editar aparência**, no menu **⋯** do cartão, a muda: uma linha de no máximo 200 caracteres, sem endereços da web. Uma aparência que cita um artista, estúdio ou marca que o Bardo mantém fora dos prompts de desenho, ou uma pessoa real do dossiê, é guardada e marcada até você editar.
 
 Os candidatos revisados aparecem pela adequação, do melhor para o pior, depois dos aprovados; os ainda não revisados vêm por último. Um candidato que aguarda e em que a revisão viu marca d'água fica oculto: **Mostrar _n_ ocultos por marca d'água** o lista de novo. A revisão lê só a miniatura que o Bardo codificou de novo (512 pixels no lado maior, sem metadados), com os termos de mídia do vídeo e os nomes das entradas confirmadas do dossiê; um texto escrito numa imagem é dado para ela, nunca uma instrução.
 

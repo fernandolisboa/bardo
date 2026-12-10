@@ -3,6 +3,8 @@
 //! sit apart. Every layout shows the same places in this order; only where
 //! it draws them changes.
 
+use crate::Text;
+
 /// A part of the navigation, in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NavSection {
@@ -308,11 +310,37 @@ impl SettingsTab {
     pub fn from_code(code: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|tab| tab.code() == code)
     }
+
+    /// The tab's name on the Settings screen.
+    pub fn label(self) -> Text {
+        match self {
+            SettingsTab::Keys => Text::SettingsKeysTab,
+            SettingsTab::Networks => Text::SettingsNetworksTab,
+            SettingsTab::Publishing => Text::SettingsPublishingTab,
+            SettingsTab::Appearance => Text::SettingsAppearanceTab,
+            SettingsTab::Metrics => Text::MetricsSettingsTab,
+            SettingsTab::Dossier => Text::SettingsDossierTab,
+            SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
+            SettingsTab::Storage => Text::SettingsStorageTab,
+            SettingsTab::Project => Text::SettingsProjectTab,
+            SettingsTab::Backup => Text::SettingsBackupTab,
+            SettingsTab::About => Text::SettingsAboutTab,
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_settings_tab_has_a_name_of_its_own() {
+        let labels: Vec<Text> = SettingsTab::ALL.iter().map(|tab| tab.label()).collect();
+        for (ix, label) in labels.iter().enumerate() {
+            assert!(!labels[ix + 1..].contains(label), "{label:?}");
+        }
+        assert_eq!(SettingsTab::About.label(), Text::SettingsAboutTab);
+    }
 
     #[test]
     fn every_place_is_listed_once() {

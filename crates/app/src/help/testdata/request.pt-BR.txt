@@ -36,7 +36,7 @@ The places a step may point at: the code, the name, what it needs, and its ancho
 <places>
 app: Todas as telas; needs nothing; anchors: open-project: Seus projetos; nav-section-project: Seu projeto; nav-section-library: Biblioteca global; nav-settings: Comece pelas chaves; nav-jobs: Tarefas; nav-costs: Custos e orçamentos; nav-guide: Guia e tours
 products: Produtos; needs an open project, and none is open now; anchors: collection: Seus produtos; product-brief: O briefing; product-facts: Fatos; product-ownership: De quem é o produto; product-actions: Salvar e organizar; product-pictures: Imagens; product-logo: Logo; product-sheet: Briefing e ficha; product-research: Preencher a ficha; product-claims: Afirmações; product-angles: Proponha ângulos de anúncio; product-angle-review: O que um ângulo diz; product-angle-actions: Aprove, edite ou descarte; new-product: Novo produto
-library/products: Biblioteca global › Produtos; needs nothing; anchors: library-tabs: Quatro bibliotecas; collection: O que cada uma guarda; header: Globais e do projeto; new-product: Novo produto
+library/products: Biblioteca global › Produtos; needs nothing; anchors: library-tabs: Cinco bibliotecas; collection: O que cada uma guarda; header: Globais e do projeto; new-product: Novo produto
 </places>
 
 The guide's map: every page (id: title) and its sections (page#section: heading):

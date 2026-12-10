@@ -820,7 +820,9 @@ impl ImportPanel {
         self.confirmed = false;
     }
 
-    fn usable(&self) -> bool {
+    /// Whether the panel draws anything: in a project's entry it needs an
+    /// open project to import into.
+    pub fn usable(&self) -> bool {
         !self.project_scope || self.into.is_some()
     }
 
