@@ -48,6 +48,7 @@ mod agent_task;
 mod appearance;
 mod attribution;
 mod backup;
+mod bank_description;
 mod bridge;
 mod budget;
 mod byteplus;
@@ -184,6 +185,13 @@ pub use attribution::{
 pub use backup::{
     AUTOMATIC_BACKUP_EVERY, AUTOMATIC_BACKUPS_KEPT, BackupError, BackupInfo, BackupOptions,
     BackupStore, MediaSize, ProgressReport, RestoreOutcome, SavedBackup,
+};
+pub use bank_description::{
+    BankDescription, CACHE_HOURS_MAX, CustomBank, CustomBankId, CustomBankRepository,
+    DESCRIPTION_FORMAT, DESCRIPTION_HOSTS_MAX, DESCRIPTION_MAX_BYTES, DESCRIPTION_NAME_MAX,
+    DescriptionError, DescriptionSyntax, HostRefusal, KeyPlace, KeySpot, PLACEHOLDERS,
+    REQUESTS_PER_MINUTE_DEFAULT, REQUESTS_PER_MINUTE_MAX, ResultFields, SearchTemplate,
+    YamlFeature, claim_json, host_refusal, placeholders, read_claim,
 };
 pub use bridge::{
     BRIDGE_NOTE_MAX_CHARS, BRIDGE_PROMPT, Bridge, BridgeCut, BridgeId, BridgeRefusal,
@@ -328,12 +336,12 @@ pub use media::{
 };
 pub use media_bank::{
     BankCode, BankError, BankFailure, BankKey, BankKeyError, BankKeys, BankResult,
-    CREDIT_FIELD_MAX, CandidateFiles, CandidateId, CandidateState, Downloaded, FetchRefusal,
-    FileFormat, FoundKind, KeyNeed, LeftOutCount, MediaBank, MediaCandidate, MediaPoolRepository,
-    NETWORK_HOSTS, Orientation, PREVIEW_SIDE, PoolError, PoolThumbnails, RESULTS_PER_TERM,
-    SearchQuery, SearchTally, Sifted, THUMBNAIL_CACHE_DAYS, THUMBNAIL_SIDE, UnknownBank,
-    addresses_in, candidate_of, clean_credit, copied_pool, fetch_limits, found_credit_line,
-    host_of, is_https, is_ip_literal, is_network_host, on_a_network, sift,
+    CREDIT_FIELD_MAX, CUSTOM_BANK_PREFIX, CandidateFiles, CandidateId, CandidateState, Downloaded,
+    FetchRefusal, FileFormat, FoundKind, KeyNeed, LeftOutCount, MediaBank, MediaCandidate,
+    MediaPoolRepository, NETWORK_HOSTS, Orientation, PREVIEW_SIDE, PoolError, PoolThumbnails,
+    RESULTS_PER_TERM, SearchQuery, SearchTally, Sifted, THUMBNAIL_CACHE_DAYS, THUMBNAIL_SIDE,
+    UnknownBank, addresses_in, candidate_of, clean_credit, copied_pool, fetch_limits,
+    found_credit_line, host_of, is_https, is_ip_literal, is_network_host, on_a_network, sift,
 };
 pub use media_review::{
     CandidateReview, LookLineError, LookProblem, MediaReviewAnswerError, REVIEW_BATCH,

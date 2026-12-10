@@ -343,7 +343,7 @@ mod tests {
             found[0].stated,
             vec![LicenceReading::Known(LicenceCode::Pixabay)]
         );
-        let sifted = sift(found, false, &[]);
+        let sifted = sift(found, false, &[], None);
         assert_eq!(sifted.kept.len(), 2);
         assert_eq!(sifted.kept[1].0.title, "sky, clouds, blue");
 

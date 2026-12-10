@@ -3384,6 +3384,9 @@ pub(crate) mod tests {
         pub(crate) installer_runner: Arc<dyn bardo_domain::InstallerRunner>,
         /// The media banks (#440); none unless a test adds one.
         pub(crate) banks: Vec<Arc<dyn bardo_domain::MediaBank>>,
+        /// The custom banks' fakes, made as their descriptions are added
+        /// (#443).
+        pub(crate) custom_fakes: crate::custom_banks::testing::Made,
     }
 
     impl Harness {
@@ -3425,6 +3428,7 @@ pub(crate) mod tests {
                 world_files: Arc::default(),
                 installer_runner: Arc::new(bardo_storage::MemoryInstallerRunner::default()),
                 banks: Vec::new(),
+                custom_fakes: Default::default(),
             }
         }
 
@@ -3585,6 +3589,7 @@ pub(crate) mod tests {
                 ],
                 releases: Arc::clone(&self.releases) as _,
                 banks: self.banks.clone(),
+                custom_banks: crate::custom_banks::testing::fakes(&self.custom_fakes),
             }
         }
 

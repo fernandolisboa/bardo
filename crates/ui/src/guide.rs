@@ -171,6 +171,7 @@ pub mod refs {
     pub const DOSSIER_MEDIA_REVIEW: GuideRef = at("dossier", "media-review");
     pub const MEDIA_BANKS: GuideRef = at("media-banks", "banks");
     pub const MEDIA_BANKS_KEYS: GuideRef = at("media-banks", "keys");
+    pub const MEDIA_BANKS_CUSTOM: GuideRef = at("media-banks", "custom");
     pub const MEDIA_BANKS_SENT: GuideRef = at("media-banks", "sent");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
@@ -325,7 +326,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 163] = [
+    pub const ALL: [GuideRef; 164] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -359,6 +360,7 @@ pub mod refs {
         DOSSIER_MEDIA_REVIEW,
         MEDIA_BANKS,
         MEDIA_BANKS_KEYS,
+        MEDIA_BANKS_CUSTOM,
         MEDIA_BANKS_SENT,
         PRIVACY_SHARED,
         DOSSIER_SETTINGS_CHANNELS,

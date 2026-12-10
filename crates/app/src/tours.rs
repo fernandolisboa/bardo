@@ -153,6 +153,9 @@ pub enum Control {
     SettingsMediaBanks,
     /// Settings › Media banks: a bank's key (Pexels's).
     SettingsBankKey,
+    /// Settings › Media banks: the custom banks added from a description
+    /// file, and *Add a bank from a file* (#443).
+    SettingsCustomBanks,
     /// Settings › Media banks: what a search sends, and to whom.
     SettingsBankSent,
     /// Brief: the product and the angle the ad project was approved from.
@@ -2004,7 +2007,7 @@ pub const MEDIA_BANKS: Tour = {
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::MediaBanks,
-        version: 1,
+        version: 2,
         place: Some(AT),
         steps: &[
             TourStep::at("banks", control(Control::SettingsMediaBanks))
@@ -2015,6 +2018,10 @@ pub const MEDIA_BANKS: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "keys"),
+            TourStep::at("custom", control(Control::SettingsCustomBanks))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "custom"),
             TourStep::at("sent", control(Control::SettingsBankSent))
                 .on(AT)
                 .missing(TAB)

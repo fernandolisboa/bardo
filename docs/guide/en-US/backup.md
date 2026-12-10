@@ -35,8 +35,8 @@ A settings file takes your keys, preferences, personas, products and channels to
 
 **Export settings…** lists what this copy has, all ticked but the sign-ins:
 
-- **API keys** and **App credentials**, each saved one by name. A project's [own keys](project-keys.md) never go in a settings file.
-- **Preferences and costs**: the interface language, theme and layout, whether Bardo offers tours, backs up every week and checks for updates, how post numbers sync, the lowest score of the cut suggestions shown, the [research depth](dossier-settings.md#research-depth), whether [ShareAlike licenses](dossier-settings.md#share-alike) are allowed, your budgets and the prices you changed.
+- **API keys** and **App credentials**, each saved one by name; a custom bank's key is listed by its description's name and brings that description with it. A project's [own keys](project-keys.md) never go in a settings file.
+- **Preferences and costs**: the interface language, theme and layout, whether Bardo offers tours, backs up every week and checks for updates, how post numbers sync, the lowest score of the cut suggestions shown, the [research depth](dossier-settings.md#research-depth), whether [ShareAlike licenses](dossier-settings.md#share-alike) are allowed, which media banks are on, the [custom banks'](media-banks.md#custom) descriptions (they arrive switched off and untested, and replace a custom bank of the same name here), your budgets and the prices you changed.
 - **Personas** (without their looks: a drawn look travels in the persona's own package) and **Channels**, each channel with its network accounts.
 - **Products**: each product's brief, without its images and logo.
 - **Sign-ins**: an account's sign-in, which goes only with its channel. Usually leave these off and sign in again in the other copy. Some networks, X among them, keep only one copy signed in: the first copy to renew its sign-in signs the other out.

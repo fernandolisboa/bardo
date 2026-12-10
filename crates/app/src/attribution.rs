@@ -337,11 +337,14 @@ impl Bardo {
                 .flat_map(|render| render.credits.files.iter().map(String::as_str)),
         );
         // The records the renders credit, adapted clips' sources included.
+        // A custom bank's (its licence mapped by a description) is left
+        // out: a description has no look-up (#443).
         let wanted: Vec<(LicenceRecord, FoundKind)> =
             RenderAttribution::of(&shown, &assets, &rights, false)
                 .credits
                 .iter()
                 .filter_map(Credit::record)
+                .filter(|record| record.mapping.is_none())
                 .map(|record| {
                     let picture = assets
                         .iter()
@@ -364,8 +367,11 @@ impl Bardo {
         Ok((!wanted.is_empty()).then(|| PageRecheck {
             owner: self.profile.id,
             wanted,
+            // A custom bank's description has no look-up: its results are
+            // not checked (#443).
             banks: self
                 .banks
+                .built_in()
                 .iter()
                 .filter(|bank| on.contains(&bank.code()))
                 .cloned()

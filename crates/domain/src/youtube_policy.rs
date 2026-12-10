@@ -42,7 +42,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 10: the policy says what the free re-check of found media's
 /// pages sends to each bank: the ids of the results the renders show
 /// (#442).
-pub const PRIVACY_POLICY_VERSION: u32 = 10;
+/// Version 11: the policy says what a custom bank added from a
+/// description file is sent: the same as a built-in bank, at the address
+/// and with the key the user's description names (#443).
+pub const PRIVACY_POLICY_VERSION: u32 = 11;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

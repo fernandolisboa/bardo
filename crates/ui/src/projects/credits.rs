@@ -133,12 +133,30 @@ impl ProjectsScreen {
                     bardo.text(Text::LicenceConditionText(*condition))
                 )))
         });
+        // What a custom bank's description read each licence as (#443).
+        let claims = (!target.claims.is_empty()).then(|| {
+            v_flex()
+                .gap_1()
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .child(tr(bardo, Text::CreditsClaimsTitle)),
+                )
+                .children(target.claims.iter().map(|claim| {
+                    div()
+                        .text_xs()
+                        .text_color(look(cx).tokens.text2)
+                        .child(SharedString::from(bardo.licence_claim(claim)))
+                }))
+        });
         let section = v_flex()
             .gap_2()
             .child(heading)
             .children(place.map(IntoElement::into_any_element))
             .child(block)
             .children(conditions)
+            .children(claims)
             .child(self.page_recheck(video, cx));
         Some(
             kit::anchor_in(

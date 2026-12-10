@@ -402,7 +402,7 @@ mod tests {
             ksc.page,
             "https://images.nasa.gov/details/KSC-20200827-PH-JBS01_0035"
         );
-        let sifted = sift(found, false, &[]);
+        let sifted = sift(found, false, &[], None);
         assert_eq!(sifted.left_out.licence, 1);
         assert_eq!(sifted.kept.len(), 5);
     }

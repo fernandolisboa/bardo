@@ -4083,6 +4083,58 @@ pub enum Text {
     PoolHiddenOne,
     BanksTestFoundOne,
     PoolPreviewFailed,
+    // Custom media banks (#443).
+    CustomBankNotTested,
+    CustomBankNameTaken,
+    CustomBankFileUnread,
+    DescriptionTooLarge,
+    DescriptionNotText,
+    DescriptionExtension,
+    DescriptionSyntax,
+    DescriptionSyntaxAt,
+    DescriptionFeature,
+    DescriptionDuplicate,
+    DescriptionUnknown,
+    DescriptionMissing,
+    DescriptionWrong,
+    DescriptionFormat,
+    DescriptionNotHttps,
+    DescriptionPlaceholder,
+    DescriptionNoQuery,
+    DescriptionKind,
+    DescriptionHostNotListed,
+    DescriptionHostRefused,
+    DescriptionKeyHeader,
+    DescriptionLiteralKey,
+    DescriptionLicenceUnknown,
+    DescriptionLicenceRefused,
+    DescriptionBuiltInName,
+    CustomBanksTitle,
+    CustomBanksHint,
+    CustomBanksAdd,
+    CustomBanksNone,
+    CustomBankAddedNew,
+    CustomBankReplaced,
+    CustomBankBadge,
+    CustomBankVersion,
+    CustomBankUntested,
+    CustomBankOffers,
+    CustomBankPictures,
+    CustomBankFootage,
+    CustomBankLicences,
+    CustomBankClaim,
+    CustomBankRemove,
+    CustomBankTestNone,
+    CustomBankTestLine,
+    CustomBankTestUnoffered,
+    CustomBankUntitled,
+    CustomBankTestLeftOut,
+    CustomBankTestNotNoted,
+    CustomBankKeyLabel,
+    CustomBankKeyHint,
+    DescriptionHostMalformed,
+    CreditsClaimsTitle,
+    CreditsClaim,
     PoolNotFound,
     PoolAlreadyApproved,
     PoolNotOffered,
@@ -4667,6 +4719,57 @@ impl Text {
             Text::PoolHiddenOne => "pool.hidden_one",
             Text::BanksTestFoundOne => "banks.test_found_one",
             Text::PoolPreviewFailed => "pool.preview_failed",
+            Text::CustomBankNotTested => "custom_bank.error.not_tested",
+            Text::CustomBankNameTaken => "custom_bank.error.name_taken",
+            Text::CustomBankFileUnread => "custom_bank.error.file_unread",
+            Text::DescriptionTooLarge => "description.error.too_large",
+            Text::DescriptionNotText => "description.error.not_text",
+            Text::DescriptionExtension => "description.error.extension",
+            Text::DescriptionSyntax => "description.error.syntax",
+            Text::DescriptionSyntaxAt => "description.error.syntax_at",
+            Text::DescriptionFeature => "description.error.feature",
+            Text::DescriptionDuplicate => "description.error.duplicate",
+            Text::DescriptionUnknown => "description.error.unknown",
+            Text::DescriptionMissing => "description.error.missing",
+            Text::DescriptionWrong => "description.error.wrong",
+            Text::DescriptionFormat => "description.error.format",
+            Text::DescriptionNotHttps => "description.error.not_https",
+            Text::DescriptionPlaceholder => "description.error.placeholder",
+            Text::DescriptionNoQuery => "description.error.no_query",
+            Text::DescriptionKind => "description.error.kind",
+            Text::DescriptionHostNotListed => "description.error.host_not_listed",
+            Text::DescriptionHostRefused => "description.error.host_refused",
+            Text::DescriptionKeyHeader => "description.error.key_header",
+            Text::DescriptionLiteralKey => "description.error.literal_key",
+            Text::DescriptionLicenceUnknown => "description.error.licence_unknown",
+            Text::DescriptionLicenceRefused => "description.error.licence_refused",
+            Text::DescriptionBuiltInName => "description.error.built_in_name",
+            Text::CustomBanksTitle => "custom_bank.title",
+            Text::CustomBanksHint => "custom_bank.hint",
+            Text::CustomBanksAdd => "custom_bank.add",
+            Text::CustomBanksNone => "custom_bank.none",
+            Text::CustomBankAddedNew => "custom_bank.added",
+            Text::CustomBankReplaced => "custom_bank.replaced",
+            Text::CustomBankBadge => "custom_bank.badge",
+            Text::CustomBankVersion => "custom_bank.version",
+            Text::CustomBankUntested => "custom_bank.untested",
+            Text::CustomBankOffers => "custom_bank.offers",
+            Text::CustomBankPictures => "custom_bank.pictures",
+            Text::CustomBankFootage => "custom_bank.footage",
+            Text::CustomBankLicences => "custom_bank.licences",
+            Text::CustomBankClaim => "custom_bank.claim",
+            Text::CustomBankRemove => "custom_bank.remove",
+            Text::CustomBankTestNone => "custom_bank.test_none",
+            Text::CustomBankTestLine => "custom_bank.test_line",
+            Text::CustomBankTestUnoffered => "custom_bank.test_unoffered",
+            Text::CustomBankUntitled => "custom_bank.untitled",
+            Text::CustomBankTestLeftOut => "custom_bank.test_left_out",
+            Text::CustomBankTestNotNoted => "custom_bank.test_not_noted",
+            Text::CustomBankKeyLabel => "custom_bank.key_label",
+            Text::CustomBankKeyHint => "custom_bank.key_hint",
+            Text::DescriptionHostMalformed => "description.error.host_malformed",
+            Text::CreditsClaimsTitle => "attribution.review.claims_title",
+            Text::CreditsClaim => "attribution.review.claim",
             Text::PoolNotFound => "pool.error.not_found",
             Text::PoolAlreadyApproved => "pool.error.already_approved",
             Text::PoolNotOffered => "pool.error.not_offered",
@@ -9170,12 +9273,35 @@ impl Catalog {
         }
     }
 
-    /// The string for `text` with each `{name}` replaced by its value.
+    /// The string for `text` with each `{name}` replaced by its value, in
+    /// one pass: a value that holds `{other}` (a title a bank wrote) is
+    /// shown as it is, never filled in turn.
     pub fn format(&self, text: Text, args: &[(&str, &str)]) -> String {
-        args.iter()
-            .fold(self.get(text).into_owned(), |out, (name, value)| {
-                out.replace(&format!("{{{name}}}"), value)
-            })
+        let template = self.get(text);
+        let mut out = String::with_capacity(template.len());
+        let mut rest: &str = &template;
+        while let Some(open) = rest.find('{') {
+            out.push_str(&rest[..open]);
+            let after = &rest[open + 1..];
+            let filled = after.find('}').and_then(|close| {
+                let name = &after[..close];
+                args.iter()
+                    .find(|(arg, _)| *arg == name)
+                    .map(|(_, value)| (*value, close))
+            });
+            match filled {
+                Some((value, close)) => {
+                    out.push_str(value);
+                    rest = &after[close + 1..];
+                }
+                None => {
+                    out.push('{');
+                    rest = after;
+                }
+            }
+        }
+        out.push_str(rest);
+        out
     }
 
     /// A count in a few characters: `950`, `8.7K`, `48K`, `1.8M` in en-US.
@@ -13290,6 +13416,57 @@ mod tests {
             Text::PoolHiddenOne,
             Text::BanksTestFoundOne,
             Text::PoolPreviewFailed,
+            Text::CustomBankNotTested,
+            Text::CustomBankNameTaken,
+            Text::CustomBankFileUnread,
+            Text::DescriptionTooLarge,
+            Text::DescriptionNotText,
+            Text::DescriptionExtension,
+            Text::DescriptionSyntax,
+            Text::DescriptionSyntaxAt,
+            Text::DescriptionFeature,
+            Text::DescriptionDuplicate,
+            Text::DescriptionUnknown,
+            Text::DescriptionMissing,
+            Text::DescriptionWrong,
+            Text::DescriptionFormat,
+            Text::DescriptionNotHttps,
+            Text::DescriptionPlaceholder,
+            Text::DescriptionNoQuery,
+            Text::DescriptionKind,
+            Text::DescriptionHostNotListed,
+            Text::DescriptionHostRefused,
+            Text::DescriptionKeyHeader,
+            Text::DescriptionLiteralKey,
+            Text::DescriptionLicenceUnknown,
+            Text::DescriptionLicenceRefused,
+            Text::DescriptionBuiltInName,
+            Text::CustomBanksTitle,
+            Text::CustomBanksHint,
+            Text::CustomBanksAdd,
+            Text::CustomBanksNone,
+            Text::CustomBankAddedNew,
+            Text::CustomBankReplaced,
+            Text::CustomBankBadge,
+            Text::CustomBankVersion,
+            Text::CustomBankUntested,
+            Text::CustomBankOffers,
+            Text::CustomBankPictures,
+            Text::CustomBankFootage,
+            Text::CustomBankLicences,
+            Text::CustomBankClaim,
+            Text::CustomBankRemove,
+            Text::CustomBankTestNone,
+            Text::CustomBankTestLine,
+            Text::CustomBankTestUnoffered,
+            Text::CustomBankUntitled,
+            Text::CustomBankTestLeftOut,
+            Text::CustomBankTestNotNoted,
+            Text::CustomBankKeyLabel,
+            Text::CustomBankKeyHint,
+            Text::DescriptionHostMalformed,
+            Text::CreditsClaimsTitle,
+            Text::CreditsClaim,
             Text::PoolNotFound,
             Text::PoolAlreadyApproved,
             Text::PoolNotOffered,

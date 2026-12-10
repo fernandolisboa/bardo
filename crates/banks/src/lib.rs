@@ -7,6 +7,7 @@
 //! [`Fetcher`]; no other crate knows a bank's protocol.
 
 mod commons;
+mod described;
 mod fetcher;
 mod nasa;
 mod openverse;
@@ -23,6 +24,7 @@ use bardo_domain::{
     BankCode, BankError, BankResult, CandidateFiles, FoundKind, PREVIEW_SIDE, THUMBNAIL_SIDE,
 };
 pub use commons::Commons;
+pub use described::Described;
 pub use fetcher::{
     Fetcher, KeyHeader, UreqWire, Wire, WireAnswer, WireError, is_public, redacted, reencode,
     user_agent,

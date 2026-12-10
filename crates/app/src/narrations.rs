@@ -1097,6 +1097,7 @@ pub(crate) mod tests {
                 post_insights: Vec::new(),
                 releases: Arc::new(crate::updates::testing::FakeReleases::default()),
                 banks: Vec::new(),
+                custom_banks: crate::custom_banks::testing::none(),
             };
             let mut app = Bardo::start_with(
                 Repositories::shared_with_files(

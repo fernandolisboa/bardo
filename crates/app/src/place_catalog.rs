@@ -348,7 +348,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 213] = [
+    pub const ALL: [Control; 214] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -388,6 +388,7 @@ impl Control {
         Control::SettingsReviewModel,
         Control::SettingsMediaBanks,
         Control::SettingsBankKey,
+        Control::SettingsCustomBanks,
         Control::SettingsBankSent,
         Control::BriefAngle,
         Control::BriefClaims,
@@ -608,6 +609,7 @@ impl Control {
             Control::SettingsReviewModel => "settings-review-model",
             Control::SettingsMediaBanks => "settings-media-banks",
             Control::SettingsBankKey => "settings-bank-key",
+            Control::SettingsCustomBanks => "settings-custom-banks",
             Control::SettingsBankSent => "settings-bank-sent",
             Control::BriefAngle => "brief-angle",
             Control::BriefClaims => "brief-claims",

@@ -239,7 +239,11 @@ fn keyed_banks_are_off_until_their_key_is_saved_and_search_with_it() {
 
     // Test search, with the key.
     assert_eq!(
-        app.bank_test(BankCode::Pexels).unwrap().unwrap().run(),
+        app.bank_test(BankCode::Pexels)
+            .unwrap()
+            .unwrap()
+            .run()
+            .map(|found| found.count),
         Ok(1)
     );
     assert_eq!(banks[0].searches().last().unwrap(), TEST_TERM);

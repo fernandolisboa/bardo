@@ -227,7 +227,7 @@ mod tests {
                 .all(|r| r.thumbnail.starts_with("https://api.openverse.org/"))
         );
 
-        let sifted = sift(found, false, &[]);
+        let sifted = sift(found, false, &[], None);
         // BY-SA (off), NC and sampling+ out; PDM, BY and PDM kept.
         assert_eq!(sifted.left_out.licence, 3);
         assert_eq!(sifted.kept.len(), 3);
@@ -239,7 +239,7 @@ mod tests {
         let mut found = results(&answer).unwrap();
         found[1].file = "https://example-museum.org/a.jpg".into();
         found[1].preview = Some(found[1].file.clone());
-        let sifted = sift(found, false, &[]);
+        let sifted = sift(found, false, &[], None);
         assert_eq!(sifted.left_out.hosts, 1);
         assert_eq!(sifted.kept.len(), 2);
     }

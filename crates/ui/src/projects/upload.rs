@@ -942,6 +942,16 @@ impl ProjectsScreen {
         if let Some(credits) = credits {
             card = card.child(row(Text::CreditsTitle, text(credits.to_string())));
         }
+        // What a custom bank's description read each licence as (#443).
+        if !review.claims.is_empty() {
+            let claims = review
+                .claims
+                .iter()
+                .map(|claim| bardo.licence_claim(claim))
+                .collect::<Vec<_>>()
+                .join("\n");
+            card = card.child(row(Text::CreditsClaimsTitle, text(claims)));
+        }
 
         let visibility = ButtonGroup::new("upload-visibility")
             .outline()

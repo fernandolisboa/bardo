@@ -57,8 +57,8 @@ impl Pexels {
     fn key(key: Option<&BankKey>) -> Result<KeyHeader, BankError> {
         let key = key.ok_or(BankError::NoKey)?;
         Ok(KeyHeader {
-            host: API_HOST,
-            name: "authorization",
+            host: API_HOST.into(),
+            name: "authorization".into(),
             value: key.expose().to_owned(),
         })
     }
@@ -293,7 +293,7 @@ mod tests {
             found[0].stated,
             vec![LicenceReading::Known(LicenceCode::Pexels)]
         );
-        let sifted = sift(found, false, &[]);
+        let sifted = sift(found, false, &[], None);
         // The second photographer's page is on Instagram.
         assert_eq!(sifted.left_out.networks, 1);
         assert_eq!(sifted.kept.len(), 1);
@@ -305,7 +305,7 @@ mod tests {
         assert_eq!(found[0].seconds, Some(32.0));
         assert_eq!(found[0].title, "video of forest");
         assert!(found[0].thumbnail.contains("/pictures/preview-0.jpg"));
-        assert_eq!(sift(found, false, &[]).kept.len(), 1);
+        assert_eq!(sift(found, false, &[], None).kept.len(), 1);
     }
 
     #[test]
