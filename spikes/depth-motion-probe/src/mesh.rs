@@ -27,10 +27,12 @@ impl Mesh {
         let mut texture = Pixmap::new(w, h).ok_or_else(|| anyhow!("texture of {w}×{h}"))?;
         for (px, rgb) in texture
             .data_mut()
-            .chunks_exact_mut(4)
-            .zip(large_picture.as_raw().chunks_exact(3))
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(large_picture.as_raw().as_chunks::<3>().0)
         {
-            px.copy_from_slice(&[rgb[0], rgb[1], rgb[2], 255]);
+            *px = [rgb[0], rgb[1], rgb[2], 255];
         }
         let large = Large {
             width: f64::from(w),
