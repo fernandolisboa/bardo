@@ -296,6 +296,12 @@ pub struct ScenesView {
     /// the scenes without an image pays for: those with none for the
     /// video's look yet.
     pub missing_world_pictures: usize,
+    /// The found media a scene may show instead of a drawing (#444), in
+    /// the order the plan's request numbers them; empty for an ad.
+    pub found: Vec<crate::FoundMedia>,
+    /// The video's dossier uses *Real facts*: a drawn scene may be marked
+    /// as a reconstruction (#444).
+    pub real_facts: bool,
 }
 
 /// Claude's call that plans the scenes of a narration of `size`. What the
@@ -1251,9 +1257,7 @@ impl SceneHandler {
             product: ad.as_ref().map(AdPlan::pictures),
             // The found media by the request's numbers (#444).
             found: {
-                let stretch = payload
-                    .found_stretch
-                    .map(|percent| bardo_domain::StretchLimit::new(percent));
+                let stretch = payload.found_stretch.map(bardo_domain::StretchLimit::new);
                 payload
                     .found
                     .iter()
@@ -2560,6 +2564,8 @@ impl Bardo {
                 .as_ref()
                 .zip(narration.as_ref())
                 .is_some_and(|(plan, narration)| plan.reads(narration.text.as_str()));
+        let found = self.found_media_of(&project)?;
+        let real_facts = !project.is_ad() && self.real_facts(project.id)?;
         Ok(ScenesView {
             clips,
             version,
@@ -2595,6 +2601,8 @@ impl Bardo {
             missing_world_pictures,
             kinds,
             missing_shots,
+            found,
+            real_facts,
         })
     }
 

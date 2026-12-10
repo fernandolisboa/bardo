@@ -158,6 +158,10 @@ pub struct DossierView {
     /// world as well as to the global library's; a loose video's only to
     /// the global library's.
     pub has_project_world: bool,
+    /// *Real facts* is ticked and the video's look reads as a photograph:
+    /// the stage suggests a style that does not, for reconstructions. The
+    /// user decides (#444).
+    pub suggests_drawn_look: bool,
 }
 
 /// What an entry's row offers.
@@ -269,7 +273,12 @@ impl Bardo {
                 }
             }
         }
+        let suggests_drawn_look = dossier
+            .as_ref()
+            .is_some_and(|dossier| dossier.marks().uses(bardo_domain::Mark::Fact))
+            && self.photographic_look(&project)?;
         Ok(DossierView {
+            suggests_drawn_look,
             depth: self.default_research_depth(&project),
             runs: self.dossier_runs(project.id)?,
             busy: self.dossier_is_busy(project.id),
@@ -814,6 +823,18 @@ mod tests {
         assert_eq!(view.summary(), ("The probe", Some("What went wrong")));
     }
 
+    /// `requests` with the scene plan asked to mark reconstructions, as in
+    /// a video of real facts (#444).
+    fn with_reconstructions(requests: [RenderedPrompt; 2]) -> [RenderedPrompt; 2] {
+        let [script, mut plan] = requests;
+        plan.prompt = format!(
+            "{}\n\n{}",
+            plan.prompt.trim_end(),
+            crate::found_scenes::RECONSTRUCTION_RULE
+        );
+        [script, plan]
+    }
+
     #[test]
     fn a_video_without_a_dossier_or_a_confirmed_entry_sends_what_it_sent() {
         let h = Harness::new();
@@ -823,6 +844,9 @@ mod tests {
         assert!(!before[0].prompt.contains("<dossier>"));
 
         app.start_dossier(video.id, facts()).unwrap();
+        // A video of real facts asks the plan to mark reconstructions
+        // (#444); nothing else changes.
+        let before = with_reconstructions(before);
         assert_eq!(requests(&app, &video), before);
         // Waiting and rejected entries reach no prompt, and fiction no rule.
         suggest(
@@ -902,7 +926,11 @@ mod tests {
         assert_eq!(dossier_script.instructions, script.instructions);
         assert_eq!(
             dossier_plan.prompt,
-            format!("{}{heading}{entries}\n</dossier>", plan.prompt.trim_end())
+            format!(
+                "{}{heading}{entries}\n</dossier>\n\n{}",
+                plan.prompt.trim_end(),
+                crate::found_scenes::RECONSTRUCTION_RULE
+            )
         );
 
         // A real person: the planner is told how real people are shown,
@@ -958,11 +986,12 @@ mod tests {
             "Theme: The probe that never came home\n\
              Known: [Facts: state these as fact:\n- Point: It launched at dawn.]"
         );
-        // The scene plan's template was not edited: it gets it added.
-        assert!(
-            plan.prompt
-                .ends_with("- Point: It launched at dawn.\n</dossier>")
-        );
+        // The scene plan's template was not edited: it gets it added,
+        // before the rule on reconstructions (#444).
+        assert!(plan.prompt.contains(&format!(
+            "- Point: It launched at dawn.\n</dossier>\n\n{}",
+            crate::found_scenes::RECONSTRUCTION_RULE
+        )));
     }
 
     #[test]

@@ -20,9 +20,8 @@ use std::time::{Duration, SystemTime};
 use crate::{
     AspectRatio, BackdropId, ClipModelRef, ComposedShot, FoundShot, Generation, GenerationId,
     JobFailureKind, KindChange, MediaAssetId, Narration, NarrationId, ProductImageId,
-    ProductPictures, ProfileId,
-    RepositoryError, SceneKind, SceneKindError, ShotBackdropDrawing, ShotLook, StretchLimit,
-    StyleChoice, VideoProjectId, WorldItemId, spoken_words,
+    ProductPictures, ProfileId, RepositoryError, SceneKind, SceneKindError, ShotBackdropDrawing,
+    ShotLook, StretchLimit, StyleChoice, VideoProjectId, WorldItemId, spoken_words,
 };
 
 uuid_id!(
@@ -596,7 +595,11 @@ pub fn scene_image_prompt(
             text.push_str(&format!("\n{}: {}", object.name, object.description));
         }
     }
-    if let Some(look) = setting.neighbour_look.map(str::trim).filter(|look| !look.is_empty()) {
+    if let Some(look) = setting
+        .neighbour_look
+        .map(str::trim)
+        .filter(|look| !look.is_empty())
+    {
         text.push_str(&format!("\n\n{NEIGHBOUR_LOOK_LEAD} {look}"));
     }
     if let Some(style) = setting.style.line() {
@@ -2242,10 +2245,7 @@ impl ScenePlan {
         // A composed scene shows a product image and a found one found
         // media (#444), never a drawing: whatever drawn image it still
         // holds is no reference for another scene.
-        let scene = self
-            .scenes
-            .get(index)
-            .filter(|scene| !scene.is_undrawn())?;
+        let scene = self.scenes.get(index).filter(|scene| !scene.is_undrawn())?;
         let fits = |image: &SceneImage, portraits: Option<&PortraitsUsed>| {
             style.drew(&image.generation.prompt)
                 && !self.shows_old_portrait(index, image, portraits)
@@ -5616,7 +5616,11 @@ mod tests {
             "Scene 0.",
             "a found scene keeps its prompt, to be drawn instead"
         );
-        assert_eq!(plan.missing_images(), [1, 2], "a found scene is never drawn");
+        assert_eq!(
+            plan.missing_images(),
+            [1, 2],
+            "a found scene is never drawn"
+        );
         assert_eq!(
             plan.found_neighbours(1),
             [footage.asset],
@@ -5627,10 +5631,16 @@ mod tests {
             [picture.asset],
             "the found scene after it"
         );
-        assert!(plan.found_neighbours(0).is_empty(), "a found scene is not drawn");
+        assert!(
+            plan.found_neighbours(0).is_empty(),
+            "a found scene is not drawn"
+        );
         assert!(plan.shows_found(picture.asset));
         assert!(!plan.shows_found(MediaAssetId::new()));
-        assert!(plan.files().next().is_none(), "found files are not the plan's");
+        assert!(
+            plan.files().next().is_none(),
+            "found files are not the plan's"
+        );
     }
 
     #[test]
@@ -5672,7 +5682,10 @@ mod tests {
         );
         assert!(plan.set_scene_found(0, footage.clone(), now).unwrap());
         assert!(!plan.set_scene_found(0, footage.clone(), now).unwrap());
-        assert!(plan.set_found_in_point(0, Duration::from_secs(3), now).unwrap());
+        assert!(
+            plan.set_found_in_point(0, Duration::from_secs(3), now)
+                .unwrap()
+        );
         assert_eq!(plan.scenes()[0].picture(), None);
         assert!(!plan.scenes()[0].can_animate());
         assert!(plan.missing_images().is_empty());
@@ -5717,7 +5730,10 @@ mod tests {
         assert!(!plan.scenes()[0].matches_neighbour());
         // Drawn again from the stage.
         assert!(plan.set_scene_drawn(0, now).unwrap());
-        assert!(!plan.set_scene_drawn(0, now).unwrap(), "a drawn scene stays");
+        assert!(
+            !plan.set_scene_drawn(0, now).unwrap(),
+            "a drawn scene stays"
+        );
         assert_eq!(plan.scenes()[0].picture(), Some("drawn.png"));
         assert!(plan.scenes()[0].found().is_some());
     }
@@ -5744,17 +5760,26 @@ mod tests {
         let mut plan = found_plan(
             &n,
             Vec::new(),
-            vec![showing(0, None, false), showing(1, None, false), showing(2, None, false)],
+            vec![
+                showing(0, None, false),
+                showing(1, None, false),
+                showing(2, None, false),
+            ],
         );
         let now = SystemTime::UNIX_EPOCH;
         let mut matched = image(&n, "matched.png");
-        matched.generation.prompt = format!("A street. {NEIGHBOUR_LOOK_LEAD} grainy black and white");
+        matched.generation.prompt =
+            format!("A street. {NEIGHBOUR_LOOK_LEAD} grainy black and white");
         plan.scene_mut(0, now).unwrap().add_image(matched);
         plan.scene_mut(1, now)
             .unwrap()
             .add_image(image(&n, "own.png"));
         let refs = plan.reference_shots(2, StyleChoice::FromNotes);
-        assert_eq!(refs, [(1, OtherShot::Look)], "the matched drawing is skipped");
+        assert_eq!(
+            refs,
+            [(1, OtherShot::Look)],
+            "the matched drawing is skipped"
+        );
 
         let prompt = scene_image_prompt(
             "A street.",

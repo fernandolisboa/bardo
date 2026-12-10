@@ -71,7 +71,10 @@ impl Bardo {
     /// Whether `project`'s look reads as a photograph, for its drawn
     /// scenes: a catalog style that is photographic, a learned look, or a
     /// look from the channel's notes, which Bardo cannot tell.
-    pub(crate) fn photographic_look(&self, project: &VideoProject) -> Result<bool, RepositoryError> {
+    pub(crate) fn photographic_look(
+        &self,
+        project: &VideoProject,
+    ) -> Result<bool, RepositoryError> {
         if self.style_section(project, StyleSection::Visual)?.is_some() {
             return Ok(true);
         }
@@ -111,19 +114,5 @@ impl Bardo {
             self.photographic_look(project)?,
             &derived,
         ))
-    }
-
-    /// Whether the Dossier stage suggests a style that does not read as a
-    /// photograph for reconstructions: *Real facts* is ticked and the look
-    /// is photographic. The user decides.
-    pub fn suggests_drawn_look(&self, video: VideoProjectId) -> Result<bool, RepositoryError> {
-        let Some(project) = self.themes.project(video)? else {
-            return Ok(false);
-        };
-        let real_facts = self
-            .dossiers
-            .dossier(video)?
-            .is_some_and(|dossier| dossier.marks().uses(Mark::Fact));
-        Ok(real_facts && !project.is_ad() && self.photographic_look(&project)?)
     }
 }

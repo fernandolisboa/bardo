@@ -8,8 +8,8 @@
 use std::time::Duration;
 
 use crate::{
-    AspectRatio, MediaAssetId, ProductImage, ProductImageId, ProductImageKind, ShotColor,
-    ShotLook, StretchLimit, frame_time, min_length,
+    AspectRatio, MediaAssetId, ProductImage, ProductImageId, ProductImageKind, ShotColor, ShotLook,
+    StretchLimit, frame_time, min_length,
 };
 
 /// What one scene of an ad is.
@@ -198,10 +198,9 @@ impl FoundShot {
 
     /// The latest in point: a frame before the footage's end.
     pub fn last_in_point(&self) -> Duration {
-        self.footage
-            .map_or(Duration::ZERO, |length| {
-                frame_time(crate::frame_at(length)).saturating_sub(min_length())
-            })
+        self.footage.map_or(Duration::ZERO, |length| {
+            frame_time(crate::frame_at(length)).saturating_sub(min_length())
+        })
     }
 
     /// The shot with its in point at `at`, on a frame and within the
@@ -217,7 +216,9 @@ impl FoundShot {
     /// How much of the footage is left from its in point.
     pub fn left(&self) -> Duration {
         self.footage
-            .map_or(Duration::ZERO, |length| length.saturating_sub(self.in_point))
+            .map_or(Duration::ZERO, |length| {
+                length.saturating_sub(self.in_point)
+            })
             .max(min_length())
     }
 
@@ -320,7 +321,11 @@ mod tests {
         );
 
         let mixed = pictures(&[ProductImageKind::Screen, ProductImageKind::Photo]);
-        assert_eq!(mixed.allowed(), SceneKind::ALL[..4], "an ad has no found scene");
+        assert_eq!(
+            mixed.allowed(),
+            SceneKind::ALL[..4],
+            "an ad has no found scene"
+        );
         assert_eq!(mixed.first(), mixed.at(0));
         assert!(mixed.has(mixed.at(1).unwrap()));
         assert!(!mixed.has(ProductImageId::new()));
@@ -332,11 +337,18 @@ mod tests {
         let ms = Duration::from_millis;
         let asset = MediaAssetId::new();
         let picture = FoundShot::picture(asset, "a.jpg").with_in_point(ms(2_000));
-        assert_eq!(picture.in_point, Duration::ZERO, "a picture has no in point");
+        assert_eq!(
+            picture.in_point,
+            Duration::ZERO,
+            "a picture has no in point"
+        );
         assert!(!picture.holds_over(ms(9_000)));
 
         let footage = FoundShot::footage(asset, "a.mp4", ms(10_000), None);
-        assert_eq!(footage.clone().with_in_point(ms(4_010)).in_point, frame_time(120));
+        assert_eq!(
+            footage.clone().with_in_point(ms(4_010)).in_point,
+            frame_time(120)
+        );
         assert_eq!(
             footage.clone().with_in_point(ms(60_000)).in_point,
             footage.last_in_point(),

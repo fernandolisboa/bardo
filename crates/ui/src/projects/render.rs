@@ -500,6 +500,15 @@ impl ProjectsScreen {
             );
         }
         notices.extend(review.gates.iter().map(|gate| gate_line(bardo, gate, cx)));
+        notices.extend(super::found_scenes::reuse_notice(
+            bardo,
+            review.reuse.as_ref(),
+            cx,
+        ));
+        notices.extend(super::found_scenes::synthetic_reasons(
+            bardo,
+            &review.synthetic_reasons,
+        ));
         if review.targets.is_empty() {
             notices.push(muted(cx, tr(bardo, Text::RenderNoAccounts)));
         }

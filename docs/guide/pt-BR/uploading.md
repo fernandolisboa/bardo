@@ -68,6 +68,8 @@ Quando a voz do narrador está marcada como clone ou voz sintética realista, ou
 
 O arquivo de metadados de uma exportação diz onde ativar o rótulo em cada rede.
 
+Num vídeo cujo [dossiê](dossier.md#marks) usa *Fatos reais*, o aviso também vem ligado, com o motivo listado ao lado, quando o corte mostra uma [reconstituição](scenes.md#found) (uma cena desenhada de um acontecimento ou pessoa real), cenas desenhadas num visual que parece fotografia (um estilo do catálogo fotográfico, um visual aprendido ou um visual das notas do canal) ou um clipe que um modelo de vídeo fez a partir de mídia encontrada. Você pode desligá-lo; a revisão continua dizendo por que ele estava ligado. As revisões do envio e da exportação também mostram o [material de terceiros](editor.md#reuse) no corte.
+
 <a id="credits"></a>
 ## Créditos
 

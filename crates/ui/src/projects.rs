@@ -65,6 +65,7 @@ mod credits;
 mod dossier_check;
 mod end_card;
 mod export;
+pub(crate) mod found_scenes;
 mod loose;
 mod music;
 mod narration_ask;
@@ -214,6 +215,9 @@ pub struct ProjectsScreen {
     /// The scene prompt open in `scene_editor`: which scene, and whether
     /// its image or motion prompt.
     editing_scene: Option<(ScenePlanId, usize, scenes::ScenePromptField)>,
+    /// The in point scrubber of the found footage the inspector shows
+    /// (#444).
+    found_slider: Option<found_scenes::InPointSlider>,
     scene_editor: Entity<TextareaState>,
     scene_field_error: Option<SceneFieldError>,
     /// The picked scene's chat, while open (#368).
@@ -715,6 +719,7 @@ impl ProjectsScreen {
             scenes: None,
             scenes_error: None,
             editing_scene: None,
+            found_slider: None,
             scene_editor,
             scene_field_error: None,
             scene_chat: scene_chat::SceneChat::new(),
@@ -4107,7 +4112,10 @@ impl Render for ProjectsScreen {
                 parts.content = self.capture_page(cx);
                 parts.scroll = Some(self.page_scroll.clone());
             }
-            Stage::Scenes | Stage::Clips => self.scene_parts(current, &mut parts, cx),
+            Stage::Scenes | Stage::Clips => {
+                self.prepare_found_slider(current, window, cx);
+                self.scene_parts(current, &mut parts, cx)
+            }
             Stage::Render => self.render_parts(&mut parts, cx),
             Stage::Publish => self.export_parts(&mut parts, cx),
             Stage::Edit => {}

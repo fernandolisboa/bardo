@@ -8,7 +8,8 @@ use bardo_domain::{
     AssetSource, BankCode, CandidateId, CandidateReview, CandidateState, CcVersion, FoundKind,
     LicenceCode, LicenceRecord, LicenceRecordId, Mark, Marks, MediaAsset, MediaAssetId,
     MediaCandidate, MediaKind, MediaPoolRepository, MediaRightsRepository, NEIGHBOUR_LOOK_LEAD,
-    PictureSize, SceneKind, StretchLimit, SyntheticReason, TextFormat, VideoProject, Warning,
+    PictureSize, SceneKind, StretchLimit, StyleChoice, SyntheticReason, TextFormat, VideoProject,
+    VisualStyle, Warning,
 };
 
 use super::*;
@@ -87,7 +88,8 @@ fn found_footage(
         asset: Some(asset.id),
         review: None,
     };
-    h.db.add_candidates(std::slice::from_ref(&candidate)).unwrap();
+    h.db.add_candidates(std::slice::from_ref(&candidate))
+        .unwrap();
     h.db.update_candidate(&candidate).unwrap();
     if reviewed {
         let review = CandidateReview {
@@ -107,7 +109,11 @@ fn found_footage(
 
 /// A narrated project of *Real facts* with found footage, planned from
 /// `answer`.
-fn planned_with_found(h: &Harness, app: &Bardo, answer: serde_json::Value) -> (VideoProject, MediaAsset) {
+fn planned_with_found(
+    h: &Harness,
+    app: &Bardo,
+    answer: serde_json::Value,
+) -> (VideoProject, MediaAsset) {
     let project = h.narrated_project(app);
     app.start_dossier(project.id, Marks::of(&[Mark::Fact]))
         .unwrap();
@@ -133,8 +139,7 @@ fn answer(found: [i64; 3], reconstruction: [bool; 3]) -> serde_json::Value {
 fn the_plan_lists_the_found_media_and_a_scene_shows_the_number_it_gives() {
     let h = Harness::new();
     let app = h.start();
-    let (project, footage) =
-        planned_with_found(&h, &app, answer([1, 0, 7], [false, true, true]));
+    let (project, footage) = planned_with_found(&h, &app, answer([1, 0, 7], [false, true, true]));
 
     let request = h
         .text
@@ -162,7 +167,11 @@ fn the_plan_lists_the_found_media_and_a_scene_shows_the_number_it_gives() {
     let shot = first.found().unwrap();
     assert_eq!(shot.asset, footage.id);
     assert_eq!(shot.footage, Some(Duration::from_secs(12)));
-    assert_eq!(shot.stretch, Some(StretchLimit::DEFAULT), "the channel stretches");
+    assert_eq!(
+        shot.stretch,
+        Some(StretchLimit::DEFAULT),
+        "the channel stretches"
+    );
     assert!(!first.can_animate());
     assert!(!plan.scenes()[1].is_found());
     assert!(plan.scenes()[1].is_reconstruction());
@@ -212,12 +221,18 @@ fn a_drawn_neighbour_takes_the_footages_look_and_the_found_scene_is_not_drawn() 
         .iter()
         .find(|prompt| prompt.contains("drifting"))
         .unwrap();
-    assert!(neighbour.contains(&format!("{NEIGHBOUR_LOOK_LEAD} {LOOK}")), "{neighbour}");
+    assert!(
+        neighbour.contains(&format!("{NEIGHBOUR_LOOK_LEAD} {LOOK}")),
+        "{neighbour}"
+    );
     let far = scenes
         .iter()
         .find(|prompt| prompt.contains("control room"))
         .unwrap();
-    assert!(!far.contains(NEIGHBOUR_LOOK_LEAD), "only the scene next to it");
+    assert!(
+        !far.contains(NEIGHBOUR_LOOK_LEAD),
+        "only the scene next to it"
+    );
 
     // Turned off on the scene, the next drawing goes without it.
     app.set_matches_neighbour(project.id, 1, false).unwrap();
@@ -226,7 +241,13 @@ fn a_drawn_neighbour_takes_the_footages_look_and_the_found_scene_is_not_drawn() 
         app.regenerate_scene_image(project.id, 1, BudgetConsent::Ask)
             .unwrap(),
     );
-    assert!(!h.images.prompts().last().unwrap().contains(NEIGHBOUR_LOOK_LEAD));
+    assert!(
+        !h.images
+            .prompts()
+            .last()
+            .unwrap()
+            .contains(NEIGHBOUR_LOOK_LEAD)
+    );
 }
 
 #[test]
@@ -259,7 +280,10 @@ fn a_scene_turns_found_and_drawn_again_from_the_stage() {
 
     let plan = app.set_scene_drawn(project.id, 0).unwrap();
     assert!(!plan.scenes()[0].is_found());
-    assert!(plan.scenes()[0].image().is_some(), "its drawing shows again");
+    assert!(
+        plan.scenes()[0].image().is_some(),
+        "its drawing shows again"
+    );
     let plan = app.set_reconstruction(project.id, 0, true).unwrap();
     assert!(plan.scenes()[0].is_reconstruction());
 }
@@ -303,7 +327,10 @@ fn the_reuse_share_and_the_synthetic_reasons_follow_the_cut() {
     let reasons = app
         .synthetic_reasons_of(&video, &timeline, Some(&saved))
         .unwrap();
-    assert!(reasons.contains(&SyntheticReason::Reconstruction), "{reasons:?}");
+    assert!(
+        reasons.contains(&SyntheticReason::Reconstruction),
+        "{reasons:?}"
+    );
 }
 
 #[test]
@@ -333,5 +360,49 @@ fn a_found_frame_reaches_a_bridge_only_reviewed_and_not_warned() {
     // A found picture or frame never goes to the scene chat's model.
     app.set_scene_found(project.id, 0, fine.id).unwrap();
     let plan = app.scenes(project.id).unwrap().plan.unwrap();
-    assert!(plan.reference_shots(1, app.video_style(&project).unwrap()).iter().all(|(other, _)| *other != 0));
+    assert!(
+        plan.reference_shots(1, app.video_style(&project).unwrap())
+            .iter()
+            .all(|(other, _)| *other != 0)
+    );
+}
+
+#[test]
+fn a_photographic_look_in_a_real_facts_video_is_flagged_and_a_drawn_one_is_not() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let photo = Some(StyleChoice::Catalog(VisualStyle::Photorealistic));
+    let drawn = Some(StyleChoice::Catalog(VisualStyle::Watercolor));
+    app.set_project_style(project.id, photo).unwrap();
+    app.start_dossier(project.id, Marks::of(&[Mark::Myth]))
+        .unwrap();
+    assert!(
+        !app.dossier_view(project.id).unwrap().suggests_drawn_look,
+        "no real facts, no suggestion"
+    );
+    app.set_dossier_marks(project.id, Marks::of(&[Mark::Fact, Mark::Myth]))
+        .unwrap();
+    assert!(app.dossier_view(project.id).unwrap().suggests_drawn_look);
+    let video = app.themes.project(project.id).unwrap().unwrap();
+    let timeline = app.editor_view(project.id).unwrap().timeline.unwrap();
+    let plan = app.scenes(project.id).unwrap().plan;
+    let reasons = app
+        .synthetic_reasons_of(&video, &timeline, plan.as_ref())
+        .unwrap();
+    assert!(
+        reasons.contains(&SyntheticReason::PhotographicLook),
+        "{reasons:?}"
+    );
+
+    app.set_project_style(project.id, drawn).unwrap();
+    assert!(!app.dossier_view(project.id).unwrap().suggests_drawn_look);
+    let video = app.themes.project(project.id).unwrap().unwrap();
+    let reasons = app
+        .synthetic_reasons_of(&video, &timeline, plan.as_ref())
+        .unwrap();
+    assert!(
+        !reasons.contains(&SyntheticReason::PhotographicLook),
+        "{reasons:?}"
+    );
 }

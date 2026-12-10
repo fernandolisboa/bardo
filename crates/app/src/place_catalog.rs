@@ -123,6 +123,9 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Stage(Stage::Script),
         Control::ScriptDossierCheck,
     ),
+    // The Scenes tour holds its seven steps; a found scene's choice is
+    // named by pointers on its own (#444).
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneFound),
 ];
 
 /// The pointer-only controls, each once: their names and what they do
@@ -348,7 +351,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 214] = [
+    pub const ALL: [Control; 215] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -421,6 +424,7 @@ impl Control {
         Control::WhoAppears,
         Control::ScenesPlace,
         Control::SceneRedraw,
+        Control::SceneFound,
         Control::SceneChat,
         Control::ShotLook,
         Control::EndCard,
@@ -642,6 +646,7 @@ impl Control {
             Control::WhoAppears => "who-appears",
             Control::ScenesPlace => "scenes-place",
             Control::SceneRedraw => "scene-redraw",
+            Control::SceneFound => "scene-found",
             Control::SceneChat => "scene-chat",
             Control::ShotLook => "shot-look",
             Control::EndCard => "end-card",

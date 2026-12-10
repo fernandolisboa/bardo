@@ -1081,7 +1081,11 @@ pub(crate) mod ad_tests {
         let (_, project, images) = narrated_ad(&h, &app, &A_SCREEN_AND_A_PHOTO);
         let view = app.scenes(project.id).unwrap();
         assert_eq!(view.template.body.kind(), TemplateKind::AdScenePlan);
-        assert_eq!(view.kinds.allowed, SceneKind::ALL);
+        assert_eq!(
+            view.kinds.allowed,
+            SceneKind::ALL[..4],
+            "an ad has no found scene"
+        );
         assert!(view.plan_estimate.unwrap().providers[0].amount.is_some());
 
         let plan = plan_with(&h, &app, &project, usual());

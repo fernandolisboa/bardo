@@ -1170,7 +1170,16 @@ impl ProjectsScreen {
                 )
                 .when(review.synthetic, |column| {
                     column.child(muted(cx, tr(bardo, Text::UploadSyntheticOn)))
-                }),
+                })
+                .children(super::found_scenes::synthetic_reasons(
+                    bardo,
+                    &review.synthetic_reasons,
+                ))
+                .children(super::found_scenes::reuse_notice(
+                    bardo,
+                    review.reuse.as_ref(),
+                    cx,
+                )),
         );
 
         if let Some(replaced) = &review.replaces {

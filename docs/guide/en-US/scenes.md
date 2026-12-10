@@ -38,6 +38,19 @@ The scenes appear in order, each with its time, its image and where it stands: *
 
 The picked scene shows the narration it covers, its image and its **image prompt**. **Edit prompt** changes what the next drawing shows (up to 4,000 characters); a scene whose prompt you changed is marked **Edited**. **Generation details** says which model drew the image, with how many tokens and which template version.
 
+<a id="found"></a>
+## Found media in the plan
+
+When a video's [dossier](dossier.md#media-pool) has approved pictures or footage, or [declared imports](dossier.md#declared-imports), **Plan scenes** sends Claude a numbered list of them (up to 60: what each shows as the media review wrote it, or its title at the bank before a review, a picture or footage, its length and size, and the entries it illustrates) and asks it to show a piece where it shows what the scene's words tell, and to draw the rest. Without such media, the plan is asked exactly as before. A scene of found media shows that file as it is: it is never drawn, never [animated](clips.md#animate), never a reference for drawing another scene, and it costs nothing, so the [estimate](projects.md#mode) counts it as free.
+
+**What it shows**, in a picked scene of a video that is no ad, switches it between **Drawn** and **Found media**. **Pick the media it shows** lists the video's found media and declared imports; switching keeps what each had, so a scene drawn again shows its drawing, and found media again shows its media. A piece removed from the dossier no longer shows: the scene reads as drawn until you pick another piece.
+
+- **Footage** plays without its sound for the scene's length, from its in point: **Plays from** is a scrubber over the footage. When the footage left after the in point is shorter than the scene, the cut slows it within the channel's [stretch limit](clips.md#stretch) and, past that, holds its last frame; the scene says which. Move its start earlier, or pick longer footage.
+- **Match the look of the neighbouring footage**, on a drawn scene next to found media, tells its next drawing how that media looks (the line the [media review](dossier.md#media-review) wrote of it), so the cut does not jump. The video's style still applies, and such a drawing is never used as a look reference for other scenes.
+- **Reconstruction**, in a video whose dossier uses *Real facts*, marks a drawn scene that shows a real event or a real person as it happened. The plan marks such scenes itself; you can change it. It turns the [synthetic-content disclosure](uploading.md#disclosure) on, with the reason.
+
+A found scene has no [chat](#chat) and no clip on the [Clips](clips.md) stage. An [AI bridge](editor.md#bridge) next to it is made only from found media whose licence allows changes and that the media review read with no warning of an identifiable person or a minor, never from a declared import that is not your own; the bridge is then credited as an adapted work of that media.
+
 <a id="ad"></a>
 ## The scenes of an ad
 

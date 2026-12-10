@@ -9,9 +9,7 @@
 
 use std::collections::HashSet;
 
-use crate::{
-    AssetSource, LicenceRecordId, MediaAsset, MediaCandidate, MediaRights, Warning,
-};
+use crate::{AssetSource, LicenceRecordId, MediaAsset, MediaCandidate, MediaRights, Warning};
 
 /// Why a frame of a file may not go to a video model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -89,9 +87,11 @@ impl FrameRights<'_> {
                 Some(_) => None,
             };
         }
-        let declared_other = self.rights.declarations.iter().any(|declaration| {
-            declaration.asset == asset.id && !declaration.basis.is_my_own()
-        });
+        let declared_other = self
+            .rights
+            .declarations
+            .iter()
+            .any(|declaration| declaration.asset == asset.id && !declaration.basis.is_my_own());
         declared_other.then_some(FrameRefusal::DeclaredImport)
     }
 
@@ -292,7 +292,11 @@ mod tests {
             Some(FrameRefusal::DeclaredImport)
         );
         assert_eq!(check(&candidates, "scene-1.png"), None, "a drawing");
-        assert_eq!(check(&candidates, "bridge.mp4"), None, "derived under CC BY");
+        assert_eq!(
+            check(&candidates, "bridge.mp4"),
+            None,
+            "derived under CC BY"
+        );
 
         let rights_of = FrameRights {
             assets: &assets,

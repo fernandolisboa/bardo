@@ -2,10 +2,11 @@ use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, BackdropId, CastMember, CastRecord, ComposedShot, FoundShot, GenerationId,
-    JobFailureKind, JobId, MediaAssetId, NarrationId, Place, PlaceRecord, PortraitsUsed, ProductChecks, ProductImageId,
-    ProfileId, Provider, RepositoryError, Scene, SceneClip, SceneImage, SceneKind, ScenePlan,
-    ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord,
-    ShotBackdropDrawing, ShotColor, ShotLook, StretchLimit, VideoProjectId, WorldItemId,
+    JobFailureKind, JobId, MediaAssetId, NarrationId, Place, PlaceRecord, PortraitsUsed,
+    ProductChecks, ProductImageId, ProfileId, Provider, RepositoryError, Scene, SceneClip,
+    SceneImage, SceneKind, ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository,
+    ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor, ShotLook, StretchLimit,
+    VideoProjectId, WorldItemId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -1650,7 +1651,10 @@ mod tests {
 
         // The picture's asset goes: its scene is a drawn one again.
         s.db.conn()
-            .execute("DELETE FROM media_asset WHERE id = ?1", [picture.id.to_string()])
+            .execute(
+                "DELETE FROM media_asset WHERE id = ?1",
+                [picture.id.to_string()],
+            )
             .unwrap();
         let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
         assert_eq!(stored.scenes()[1].kind(), SceneKind::Drawn);

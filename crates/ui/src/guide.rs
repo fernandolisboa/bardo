@@ -215,6 +215,7 @@ pub mod refs {
     pub const SCENES_REPLAN: GuideRef = at("scenes", "replan");
     pub const SCENES_PLACE: GuideRef = at("scenes", "place");
     pub const SCENES_AD: GuideRef = at("scenes", "ad");
+    pub const SCENES_FOUND: GuideRef = at("scenes", "found");
     pub const SCENES_SHOT_LOOK: GuideRef = at("scenes", "shot-look");
     pub const SCENES_END_CARD: GuideRef = at("scenes", "end-card");
     pub const SCENES_PRODUCT_CHECK: GuideRef = at("scenes", "product-check");
@@ -321,12 +322,14 @@ pub mod refs {
     pub const DOSSIER_SETTINGS_LICENCES: GuideRef = at("dossier-settings", "licences");
     pub const DOSSIER_SETTINGS_REVIEW_MODEL: GuideRef = at("dossier-settings", "media-review");
     pub const DOSSIER_SHARE_ALIKE: GuideRef = at("dossier-settings", "share-alike");
+    pub const DOSSIER_SETTINGS_REUSE: GuideRef = at("dossier-settings", "reuse-threshold");
+    pub const EDITOR_REUSE: GuideRef = at("editor", "reuse");
     pub const PROJECT_KEYS: GuideRef = at("project-keys", "own-keys");
     pub const PROJECT_BUDGETS: GuideRef = at("project-keys", "budgets");
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 164] = [
+    pub const ALL: [GuideRef; 167] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -403,6 +406,9 @@ pub mod refs {
         SCENES_REDRAW,
         SCENES_CHAT,
         SCENES_AD,
+        SCENES_FOUND,
+        DOSSIER_SETTINGS_REUSE,
+        EDITOR_REUSE,
         SCENES_SHOT_LOOK,
         SCENES_END_CARD,
         SCENES_PRODUCT_CHECK,

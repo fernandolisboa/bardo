@@ -45,7 +45,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 11: the policy says what a custom bank added from a
 /// description file is sent: the same as a built-in bank, at the address
 /// and with the key the user's description names (#443).
-pub const PRIVACY_POLICY_VERSION: u32 = 11;
+/// Version 12: the policy says what the scene plan is sent of found media,
+/// the look line a drawn neighbour's image request carries, and the found
+/// frames an AI bridge sends to a video model (#444).
+pub const PRIVACY_POLICY_VERSION: u32 = 12;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

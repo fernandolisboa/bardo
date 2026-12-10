@@ -1003,7 +1003,14 @@ impl DossierPanel {
                     )),
             )
             .child(muted(cx, tr(bardo, Text::DossierMarksHint)))
-            .child(boxes);
+            .child(boxes)
+            .when(view.suggests_drawn_look, |card| {
+                card.child(kit::notice(
+                    Tone::Info,
+                    tr(bardo, Text::DossierDrawnLookSuggestion),
+                    cx,
+                ))
+            });
         let mut cards = vec![
             topic.into_any_element(),
             kit::anchor(TourAnchor::Control(Control::DossierMarks), marks).into_any_element(),

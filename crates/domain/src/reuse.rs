@@ -14,9 +14,7 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
-use crate::{
-    AssetSource, MediaAsset, MediaRights, Picture, ScenePlan, Timeline, VideoSource,
-};
+use crate::{AssetSource, MediaAsset, MediaRights, Picture, ScenePlan, Timeline, VideoSource};
 
 /// The reuse share above which Bardo shows its notice, in percent: within
 /// [`ReuseThreshold::MIN`] and [`ReuseThreshold::MAX`], on a step of
@@ -106,7 +104,8 @@ impl ReuseShare {
         if self.total.is_zero() {
             return 0;
         }
-        let share = (self.reused.as_nanos() * 100 + self.total.as_nanos() / 2) / self.total.as_nanos();
+        let share =
+            (self.reused.as_nanos() * 100 + self.total.as_nanos() / 2) / self.total.as_nanos();
         share.min(100) as u8
     }
 
@@ -126,6 +125,14 @@ pub enum SyntheticReason {
     PhotographicLook,
     /// The cut shows a clip a video model made from a found frame.
     DerivedClip,
+}
+
+impl SyntheticReason {
+    pub const ALL: [SyntheticReason; 3] = [
+        SyntheticReason::Reconstruction,
+        SyntheticReason::PhotographicLook,
+        SyntheticReason::DerivedClip,
+    ];
 }
 
 /// Why `timeline`, on `plan`, turns the synthetic-content disclosure on
@@ -148,7 +155,11 @@ pub fn synthetic_reasons(
         if matches!(item.source, VideoSource::Missing) {
             continue;
         }
-        if item.source.file().is_some_and(|file| derived.contains(file)) {
+        if item
+            .source
+            .file()
+            .is_some_and(|file| derived.contains(file))
+        {
             reasons.push(SyntheticReason::DerivedClip);
         }
         let Picture::Scene(index) = item.picture else {
@@ -191,7 +202,9 @@ mod tests {
         assert_eq!(ReuseThreshold::new(0).percent(), ReuseThreshold::MIN);
         assert_eq!(ReuseThreshold::new(-5).percent(), ReuseThreshold::MIN);
         assert_eq!(ReuseThreshold::new(250).percent(), ReuseThreshold::MAX);
-        let choices: Vec<u8> = ReuseThreshold::choices().map(ReuseThreshold::percent).collect();
+        let choices: Vec<u8> = ReuseThreshold::choices()
+            .map(ReuseThreshold::percent)
+            .collect();
         assert_eq!(choices.first(), Some(&10));
         assert_eq!(choices.last(), Some(&90));
         assert!(choices.contains(&40));
@@ -283,12 +296,19 @@ mod tests {
     fn found_footage_plays_from_its_in_point_on_the_rough_cut() {
         let mut plan = plan(vec![scene(0, 3_000), scene(3_000, 6_000)]);
         let now = std::time::SystemTime::UNIX_EPOCH;
-        let footage =
-            FoundShot::footage(MediaAssetId::new(), "found.mp4", ms(4_000), Some(StretchLimit::new(40)));
+        let footage = FoundShot::footage(
+            MediaAssetId::new(),
+            "found.mp4",
+            ms(4_000),
+            Some(StretchLimit::new(40)),
+        );
         plan.set_scene_found(1, footage, now).unwrap();
         assert!(!plan.scenes()[1].footage_holds(), "4 s cover the 3 s scene");
         assert!(plan.set_found_in_point(1, ms(2_000), now).unwrap());
-        assert!(!plan.set_found_in_point(1, ms(2_010), now).unwrap(), "the same frame");
+        assert!(
+            !plan.set_found_in_point(1, ms(2_010), now).unwrap(),
+            "the same frame"
+        );
         assert_eq!(
             plan.set_found_in_point(0, ms(1_000), now),
             Err(crate::SceneKindError::NotFootage)

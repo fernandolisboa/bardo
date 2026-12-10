@@ -788,6 +788,15 @@ impl ProjectsScreen {
                     .into_any_element(),
             );
         }
+        notices.extend(super::found_scenes::synthetic_reasons(
+            bardo,
+            &view.synthetic_reasons,
+        ));
+        notices.extend(super::found_scenes::reuse_notice(
+            bardo,
+            view.reuse.as_ref(),
+            cx,
+        ));
         if view.generation().is_none()
             && !view.targets.is_empty()
             && !is_running(view.metadata_job.as_ref())

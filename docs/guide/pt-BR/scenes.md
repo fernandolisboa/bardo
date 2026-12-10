@@ -38,6 +38,19 @@ As cenas aparecem em ordem, cada uma com o tempo, a imagem e como está: **A ger
 
 A cena escolhida mostra o trecho da narração que ela cobre, a imagem e o **prompt de imagem**. **Editar prompt** muda o que o próximo desenho mostra (até 4.000 caracteres); uma cena cujo prompt você mudou ganha a marca **Editado**. **Detalhes da geração** diz qual modelo de IA desenhou a imagem, com quantos tokens e qual versão do modelo de prompts.
 
+<a id="found"></a>
+## Mídia encontrada no plano
+
+Quando o [dossiê](dossier.md#media-pool) de um vídeo tem imagens ou filmagens aprovadas, ou [importações declaradas](dossier.md#declared-imports), **Planejar cenas** envia ao Claude uma lista numerada delas (até 60: o que cada uma mostra, como a revisão de mídia escreveu, ou o título no acervo antes de uma revisão; se é imagem ou filmagem; a duração e o tamanho; e as entradas que ela ilustra) e pede que ele mostre uma peça onde ela mostra o que as palavras da cena dizem, e desenhe o resto. Sem essa mídia, o plano é pedido exatamente como antes. Uma cena de mídia encontrada mostra aquele arquivo como ele é: nunca é desenhada, nunca é [animada](clips.md#animate), nunca serve de referência para desenhar outra cena e não custa nada, então a [estimativa](projects.md#mode) a conta como gratuita.
+
+**O que mostra**, na cena escolhida de um vídeo que não é anúncio, alterna entre **Desenhada** e **Mídia encontrada**. **Escolha a mídia que ela mostra** lista a mídia encontrada e as importações declaradas do vídeo; trocar mantém o que cada uma tinha, então uma cena desenhada de novo mostra o desenho dela, e de mídia encontrada de novo mostra a mídia dela. Uma peça removida do dossiê deixa de aparecer: a cena passa a ser desenhada até você escolher outra peça.
+
+- **Filmagem** toca sem som pelo tempo da cena, a partir do ponto de entrada: **Toca a partir de** é um controle deslizante sobre a filmagem. Quando o que sobra da filmagem depois do ponto de entrada é mais curto que a cena, o corte a desacelera dentro do [limite de esticamento](clips.md#stretch) do canal e, além disso, congela o último quadro; a cena diz qual dos dois. Mova o início para antes, ou escolha uma filmagem mais longa.
+- **Combinar com o visual do vídeo vizinho**, numa cena desenhada ao lado de mídia encontrada, diz ao próximo desenho dela como essa mídia parece (a linha que a [revisão de mídia](dossier.md#media-review) escreveu sobre ela), para o corte não dar um salto. O estilo do vídeo continua valendo, e esse desenho nunca é usado como referência de visual para outras cenas.
+- **Reconstituição**, num vídeo cujo dossiê usa *Fatos reais*, marca uma cena desenhada que mostra um acontecimento real ou uma pessoa real como foi. O plano marca essas cenas sozinho; você pode mudar. Ela liga o [aviso de conteúdo sintético](uploading.md#disclosure), com o motivo.
+
+Uma cena encontrada não tem [chat](#chat) nem clipe na etapa [Clipes](clips.md). Uma [ponte de IA](editor.md#bridge) ao lado dela só é feita a partir de mídia encontrada cuja licença permite alterações e que a revisão de mídia leu sem aviso de pessoa identificável ou menor, nunca de uma importação declarada que não seja sua; a ponte então recebe crédito como obra adaptada dessa mídia.
+
 <a id="ad"></a>
 ## As cenas de um anúncio
 

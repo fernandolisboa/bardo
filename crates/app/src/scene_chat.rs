@@ -1019,9 +1019,7 @@ impl Bardo {
     /// once it has a clip (#369).
     fn clip_chat_availability(&self, plan: &ScenePlan, index: usize) -> ChatAvailability {
         match plan.scene(index) {
-            Ok(scene) if scene.clip().is_none() && !scene.is_undrawn() => {
-                ChatAvailability::NoClip
-            }
+            Ok(scene) if scene.clip().is_none() && !scene.is_undrawn() => ChatAvailability::NoClip,
             _ => self.chat_availability(plan, index),
         }
     }

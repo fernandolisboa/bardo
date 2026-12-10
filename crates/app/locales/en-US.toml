@@ -40,6 +40,9 @@ analysis_limit_hint = "The most minutes of one reference video Bardo analyses wh
 analysis_limit_minutes = "minutes"
 analysis_limit_not_saved = "Could not save the analysis limit."
 analysis_limit_caption = "From 1 to 60. Used when a reference video is added to a learned style."
+reuse_threshold = "Reuse notice above"
+reuse_threshold_hint = "Edit, the render review and the upload and export reviews show how much of a cut is someone else's material, with a notice above this share. 40% is Bardo's rule of thumb, not a network's number. The notice never blocks."
+reuse_threshold_not_saved = "Could not save the reuse threshold."
 
 [language]
 en-US = "English (US)"
@@ -4041,6 +4044,7 @@ style_render_line = "Render line"
 analysis_limit = "Analysis limit"
 script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
+scene_found = "What it shows"
 
 [pointer_body]
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
@@ -4048,6 +4052,7 @@ style_render_line = "What a learned style sets for the render of the videos that
 analysis_limit = "The most minutes of one reference video Bardo analyses when it learns a style. A longer video is analysed as an excerpt of this length."
 script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
+scene_found = "On a picked scene of a video that is no ad: drawn, or found media from the dossier's approved media and declared imports, shown as it is and never drawn or animated. For found footage, where it plays from."
 
 [pointer_card]
 got_it = "Got it"
@@ -6335,6 +6340,7 @@ filter_waiting = "Waiting only"
 filter_all_marks = "All marks"
 filter_all_kinds = "All kinds"
 prompt_real_person = "Names {name}, a real person of the video's dossier: it is not sent until the name is gone. Show the person by role, era and setting instead."
+drawn_look = "This video uses real facts and its look reads as a photograph. A drawn scene of a real event in a photographic look can pass for real footage: consider a style that does not read as a photograph, such as an illustration, for reconstructions. You decide; the upload review turns the synthetic-content disclosure on either way."
 
 [dossier.error]
 term_empty = "A media term needs words, and web addresses are taken out."
@@ -6902,9 +6908,41 @@ key_hint = "The description sends a key to this bank. Bardo keeps it in Windows 
 
 [scenes.found]
 not_in_pool = "That media is no longer among this video's found media. Pick another piece, or draw the scene."
+label = "What it shows"
+hint = "A drawn scene shows a picture the image model draws from its prompt. A scene of found media shows one of the dossier's approved media, or a declared import, as it is: it is never drawn or animated, and it costs nothing. Switching keeps what each had: the drawing comes back when the scene is drawn again, and the media when it shows found media again."
+drawn = "Drawn"
+found = "Found media"
+pick = "Pick the media it shows"
+footage = "Footage, {seconds} s"
+picture = "Picture"
+declared = "declared import"
+none = "No found media yet. Approve media on the dossier's Media tab, or declare an import there, and it can be shown here."
+in_point = "Plays from {time}"
+in_point_hint = "Where the footage starts playing, without its sound, for the scene's length. Drag to move it; the cut plays it from there."
+holds = "Footage shorter than the scene: the cut holds its last frame. Move its start earlier, or pick longer footage."
+slowed = "Slightly shorter than the scene: the cut slows it, within the channel's stretch limit."
+match_neighbour = "Match the look of the neighbouring footage"
+match_neighbour_hint = "Next to found media, this scene's next drawing is told how that media looks (the line its media review wrote), so the cut does not jump. The video's style still applies, and the drawing is never a look reference for other scenes."
+reconstruction = "Reconstruction"
+reconstruction_hint = "This scene shows a real event or a real person as it happened. In a video of real facts, the upload review turns the synthetic-content disclosure on for it, and says why."
+no_clip = "Found media plays as it is: it is never animated."
+card = "Found media"
 
 [editor.bridge.found]
 licence = "A picture on a side of this cut is found media whose licence does not allow changes: a video model would change it. Move the cut, or pick other media."
 declared = "A picture on a side of this cut is a declared import that is not your own: its basis covers showing it, not having a model change it. Move the cut, or use other media."
 not_reviewed = "A picture on a side of this cut is found media the media review has not read yet. Review it on the dossier's Media tab first."
 person = "A picture on a side of this cut is found media the media review warned of an identifiable person or a minor: it never goes to a video model."
+
+[reuse]
+share = "Someone else's material: {percent}% of the picture"
+hint = "The share of the cut's picture time that shows found media, clips made from it, and declared imports that are not your own. The narration, the editing and what changes from one video to the next are what make a video the channel's own."
+over = "{percent}% of this cut's picture is someone else's material, above your {threshold}% threshold. YouTube's reused content policy and its inauthentic content policy (which looks at whole channels of templated, mass-made videos), and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's and how much is made for it. Your narration, your editing and variety between videos are what make it your own; 40% is Bardo's rule of thumb, not a network's number. Nothing is blocked."
+
+[synthetic]
+reasons_title = "On because the cut of this real-facts video shows:"
+
+[synthetic.reason]
+reconstruction = "a reconstruction: a drawn scene of a real event or person"
+photographic = "drawn scenes in a look that reads as a photograph"
+derived = "a clip a video model made from found media"

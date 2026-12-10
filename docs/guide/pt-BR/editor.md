@@ -76,6 +76,13 @@ A ponte vai sobre o corte, metade da duração de cada lado, substituindo esse t
 
 Enquanto é feita, e depois de pronta, a ponte espera na V1 como uma faixa sobre o corte, e nada no corte muda. **Prévia no corte** a toca no lugar, a partir de um segundo antes; **Usar** a coloca sobre o corte numa edição que o **Ctrl+Z** desfaz, e ela entra na aba **Mídia** como ponte de IA; **Descartar** a remove. Uma ponte que o provedor não fez diz isso: **Tentar de novo** pede outra vez, e a que falhou não custa nada. Uma ponte ainda sendo feita é cancelada em **Tarefas**. Se os clipes em volta do corte mudarem depois do pedido (um corte, uma mudança de lugar, um clipe novo), a ponte deixa de caber e só pode ser descartada; descartar uma ainda sendo feita a cancela. Cada corte leva uma ponte, e uma ponte que entraria numa vizinha é recusada.
 
+Uma ponte ao lado de uma [cena encontrada](scenes.md#found) começa ou termina no quadro dessa mídia, então só é oferecida quando a mídia pode ir a um modelo de vídeo: a licença permite alterações, e a revisão de mídia a leu sem aviso de pessoa identificável ou menor; uma importação declarada que não seja sua nunca vai. **Usar** dá à ponte o crédito de obra adaptada dessa mídia, e ela conta como [material de terceiros](#reuse).
+
+<a id="reuse"></a>
+## Material de terceiros
+
+Quando o corte mostra mídia encontrada, clipes feitos a partir dela ou [importações declaradas](dossier.md#declared-imports) que não são suas, a Edição, a [revisão do render](render.md), a [revisão do envio](uploading.md) e a [revisão da exportação](exporting.md) mostram a parte do tempo de imagem do corte que eles ocupam: **Material de terceiros: N% da imagem**. Acima do limite em [Configurações › Dossiê](dossier-settings.md#reuse-threshold) (40% se você não mudar), um aviso diz que a política de conteúdo reutilizado do YouTube e a de conteúdo inautêntico, e a regra do TikTok sobre conteúdo não original no Para Você, pesam quanto de um vídeo é material de terceiros. A sua narração, a sua edição e a variedade entre os seus vídeos é o que os faz seus. O aviso nunca bloqueia nada.
+
 <a id="snapping"></a>
 ## Encaixar nas palavras
 

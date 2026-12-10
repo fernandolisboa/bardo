@@ -76,6 +76,13 @@ The bridge goes over the cut, half its length on each side, replacing that much 
 
 While it is made, and once it is, the bridge waits on V1 as a band over the cut, and nothing on the cut changes. **Preview on the cut** plays it in place from a second before; **Use** lays it over the cut in one edit that **Ctrl+Z** takes back, and it joins the **Media** tab as an AI bridge; **Discard** drops it. A bridge the provider failed says so: **Try again** asks anew, and the failed one costs nothing. A bridge still being made is cancelled from Jobs. If the clips around the cut change after you asked (a trim, a move, a new clip), the bridge no longer fits and can only be discarded; discarding one still being made cancels it. A cut takes one bridge, and a bridge that would reach into a neighboring one is refused.
 
+A bridge next to a [found scene](scenes.md#found) starts or ends on that media's frame, so it is offered only when the media may go to a video model: its licence allows changes, and the media review read it with no warning of an identifiable person or a minor; a declared import that is not your own never goes. **Use** credits the bridge as an adapted work of that media, and it counts as [someone else's material](#reuse).
+
+<a id="reuse"></a>
+## Someone else's material
+
+When the cut shows found media, clips made from it, or [declared imports](dossier.md#declared-imports) that are not your own, Edit, the [render review](render.md), the [upload review](uploading.md) and the [export review](exporting.md) show the share of the cut's picture time they take: **Someone else's material: N% of the picture**. Above the threshold in [Settings › Dossier](dossier-settings.md#reuse-threshold) (40% unless you change it), a notice says that YouTube's reused content policy and its inauthentic content policy, and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's material. Your narration, your editing and the variety between your videos are what make it your own. The notice never blocks anything.
+
 <a id="snapping"></a>
 ## Snapping to words
 

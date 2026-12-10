@@ -319,9 +319,8 @@ impl Bardo {
         let saved = self.timelines.saved_timeline(video)?;
         // A found scene showing it puts it on the cut too (#444).
         let plan = self.scene_plans.scene_plan(video)?;
-        let shown = |asset: &MediaAsset| {
-            plan.as_ref().is_some_and(|plan| plan.shows_found(asset.id))
-        };
+        let shown =
+            |asset: &MediaAsset| plan.as_ref().is_some_and(|plan| plan.shows_found(asset.id));
         let mut declared: Vec<DeclaredItem> = rights
             .declarations
             .iter()

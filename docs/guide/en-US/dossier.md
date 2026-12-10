@@ -31,6 +31,8 @@ Each entry carries one mark, and the script tells it that way:
 
 A video that uses facts and fiction together is **dramatized**, and the tab says so. A mark that entries use stays on until those entries are rejected, deleted or given another mark.
 
+With **Real facts** ticked in a video whose look reads as a photograph (a photographic catalog style, a learned look, or a look from the channel's notes), the marks suggest a style that does not, such as an illustration, for [reconstructions](scenes.md#found): a drawn scene of a real event in a photographic look can pass for real footage. You decide; the upload review turns the [synthetic-content disclosure](uploading.md#disclosure) on either way.
+
 <a id="research"></a>
 ## Researching the topic
 

@@ -18,8 +18,8 @@ use std::path::PathBuf;
 use bardo_app::bardo_domain::{
     AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
     BytePlusFieldError, ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId,
-    LicenceCode, MetricsSyncOnStart, Network, Provider, ResearchDepth, ReviewModel, ThemeFamily,
-    ThemeMode, UiLanguage, UiTheme, UiThemePreference,
+    LicenceCode, MetricsSyncOnStart, Network, Provider, ResearchDepth, ReuseThreshold, ReviewModel,
+    ThemeFamily, ThemeMode, UiLanguage, UiTheme, UiThemePreference,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
@@ -259,6 +259,8 @@ pub struct SettingsScreen {
     share_alike_error: Option<Text>,
     /// Why the media review model was not saved (#441).
     review_model_error: Option<Text>,
+    /// Why the reuse threshold could not be saved (#444).
+    reuse_threshold_error: Option<Text>,
     /// Which engine ranks themes and scores cut points.
     decision_engine: EngineSelect,
     /// Why the last decision engine choice was not saved.
@@ -502,6 +504,7 @@ impl SettingsScreen {
             depth_error: None,
             share_alike_error: None,
             review_model_error: None,
+            reuse_threshold_error: None,
             decision_engine,
             engine_error: None,
             analysis_limit,
@@ -2813,6 +2816,86 @@ impl SettingsScreen {
                 self.render_review_model(cx),
                 Some(&self.scroll),
             ))
+            .child(self.render_reuse_threshold(cx))
+            .into_any_element()
+    }
+
+    fn set_reuse_threshold(&mut self, percent: i64, cx: &mut Context<Self>) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            let saved = bardo.set_reuse_threshold(percent);
+            cx.notify();
+            saved
+        });
+        self.reuse_threshold_error = saved.err().map(|_| Text::SettingsReuseThresholdNotSaved);
+        cx.notify();
+    }
+
+    /// Settings › Dossier: the share of someone else's material above
+    /// which Edit and the reviews show the reuse notice (#444).
+    fn render_reuse_threshold(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let tokens = look(cx).tokens;
+        let threshold = bardo.reuse_threshold();
+        let percent = i64::from(threshold.percent());
+        let step = i64::from(ReuseThreshold::STEP);
+        kit::card(cx)
+            .p_4()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(
+                        bardo,
+                        Text::SettingsReuseThreshold,
+                    )))
+                    .child(guide::info(
+                        bardo,
+                        "settings-reuse-threshold-info",
+                        tr(bardo, Text::SettingsReuseThresholdHint),
+                        guide::refs::DOSSIER_SETTINGS_REUSE,
+                    )),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::SettingsReuseThresholdHint)),
+            )
+            .children(
+                self.reuse_threshold_error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        Button::new("reuse-threshold-less")
+                            .small()
+                            .outline()
+                            .icon(IconName::Minus)
+                            .disabled(threshold.percent() <= ReuseThreshold::MIN)
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.set_reuse_threshold(percent - step, cx)
+                            })),
+                    )
+                    .child(
+                        div()
+                            .font_semibold()
+                            .child(SharedString::from(format!("{percent}%"))),
+                    )
+                    .child(
+                        Button::new("reuse-threshold-more")
+                            .small()
+                            .outline()
+                            .icon(IconName::Plus)
+                            .disabled(threshold.percent() >= ReuseThreshold::MAX)
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.set_reuse_threshold(percent + step, cx)
+                            })),
+                    ),
+            )
             .into_any_element()
     }
 

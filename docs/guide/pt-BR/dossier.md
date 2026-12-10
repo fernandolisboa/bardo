@@ -31,6 +31,8 @@ Cada entrada tem uma marca, e o roteiro a conta desse jeito:
 
 Um vídeo que usa fatos e ficção juntos é **dramatizado**, e a aba avisa. Uma marca usada por entradas continua ligada até que essas entradas sejam rejeitadas, excluídas ou recebam outra marca.
 
+Com **Fatos reais** marcado num vídeo cujo visual parece fotografia (um estilo do catálogo fotográfico, um visual aprendido ou um visual das notas do canal), as marcas sugerem um estilo que não pareça, como uma ilustração, para as [reconstituições](scenes.md#found): uma cena desenhada de um acontecimento real num visual fotográfico pode passar por filmagem real. Você decide; a revisão do envio liga o [aviso de conteúdo sintético](uploading.md#disclosure) de qualquer jeito.
+
 <a id="research"></a>
 ## Pesquisar o tema
 

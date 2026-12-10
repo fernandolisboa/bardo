@@ -167,7 +167,10 @@ pub struct DraftNote {
 
 /// Why a cut turns the synthetic-content disclosure on, and its reuse
 /// share (#444).
-type Originality = (Vec<bardo_domain::SyntheticReason>, Option<crate::ReuseNotice>);
+type Originality = (
+    Vec<bardo_domain::SyntheticReason>,
+    Option<crate::ReuseNotice>,
+);
 
 /// What the upload review shows for one network account.
 #[derive(Debug, Clone, PartialEq)]

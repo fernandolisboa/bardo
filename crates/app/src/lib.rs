@@ -209,6 +209,7 @@ pub use export::{
     export_job_networks,
 };
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
+pub use found_scenes::FoundMedia;
 pub use guide::{
     Guide, GuideExcerpt, GuideGroup, GuideHit, GuideLink, GuidePage, GuidePageError, GuidePlace,
     GuideSection, SetupSteps, SetupTarget,
@@ -232,8 +233,6 @@ pub use localization::{
 };
 pub use loose::{LooseError, LooseVideoDraft};
 pub use media_import::{MediaImport, MediaImportError};
-pub use found_scenes::FoundMedia;
-pub use originality::ReuseNotice;
 pub use media_pool::{
     BankSetting, BankSettingError, BankTest, CandidatePreview, Download, MediaPool, MediaPoolError,
     PoolItem, Standing, TEST_TERM, TestFound, TestResult, ThumbnailFetch,
@@ -247,6 +246,7 @@ pub use narrations::{
 };
 pub use navigation::{Destination, LibraryTab, NavEntry, NavSection, SettingsTab};
 pub use network_accounts::NetworkAccountError;
+pub use originality::ReuseNotice;
 pub use overview::{
     IdeasWaiting, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
     VideoInProgress, next_step,
