@@ -1,0 +1,100 @@
+name: Composed scenes spike
+
+# Issue #469: draws the comparison and timeline designs three ways (tiny-skia
+# frames, ffmpeg + ASS, vello_cpu frames) at both frame shapes, on Linux and
+# Windows, with the app's pinned toolchain and ffmpeg sidecar, and measures
+# speed and the binary size each way adds. Runs when the spike changes, or
+# by hand.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - spikes/composed-probe/**
+      - .github/workflows/composed-spike.yml
+
+concurrency:
+  group: composed-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  probe:
+    name: Probe (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      # The app's pin (#257): the spike must build where the app builds.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            spikes/composed-probe -> target
+      - name: Cache the pinned ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: .ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ hashFiles('crates/media/ffmpeg.toml') }}
+      - name: Fetch the pinned ffmpeg (ADR-0007)
+        run: cargo xtask fetch-ffmpeg
+      - name: Check and test composed-probe
+        working-directory: spikes/composed-probe
+        run: |
+          cargo fmt --check
+          cargo clippy --release --all-targets --locked -- -D warnings
+          cargo test --release --locked
+          cargo clippy --release --all-targets --locked --no-default-features --features skia,vello,rustybuzz -- -D warnings
+          cargo test --release --locked --no-default-features --features skia,vello,rustybuzz
+      - name: Measure what each way adds to the binary
+        working-directory: spikes/composed-probe
+        run: |
+          exe=composed-probe; [ "$RUNNER_OS" = Windows ] && exe=composed-probe.exe
+          size() { cargo build --profile size --locked --no-default-features $1 >/dev/null 2>&1; stat -c %s target/size/$exe 2>/dev/null || wc -c < target/size/$exe; }
+          base=$(size "")
+          skia_rb=$(size "--features skia,rustybuzz")
+          skia_hr=$(size "--features skia,harfrust")
+          vello_hr=$(size "--features vello,harfrust")
+          echo "{\"os\":\"$RUNNER_OS\",\"base\":$base,\"skia_rustybuzz\":$skia_rb,\"skia_harfrust\":$skia_hr,\"vello_harfrust\":$vello_hr}" | tee ../../sizes-${{ runner.os }}.json
+      - name: Say which CPU this runner has
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name" | tee cpu-${{ runner.os }}.txt
+          else
+            grep -m1 'model name' /proc/cpuinfo | tee cpu-${{ runner.os }}.txt
+          fi
+      - name: Draw, time and encode every design, shape and way
+        run: |
+          ff=.ffmpeg/bin/ffmpeg; [ "$RUNNER_OS" = Windows ] && ff=.ffmpeg/bin/ffmpeg.exe
+          cargo build --release --locked --manifest-path spikes/composed-probe/Cargo.toml
+          spikes/composed-probe/target/release/composed-probe bench --out composed --ffmpeg "$ff"
+          # Twice, so a cold first run (disk, caches) shows.
+          spikes/composed-probe/target/release/composed-probe bench --out composed-2 --ffmpeg "$ff"
+          cp composed-2/results-*.json composed/second-$(ls composed-2 | grep results)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: composed-results-${{ runner.os }}
+          path: |
+            sizes-*.json
+            cpu-*.txt
+            composed/*.json
+            composed/frames/*.png
+            composed/clips/*.mp4
+          retention-days: 30
