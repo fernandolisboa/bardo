@@ -401,6 +401,9 @@ impl StyleUsePanel {
     /// Writes the suggestions of the style in effect to the channel or
     /// the video.
     fn apply(&mut self, cx: &mut Context<Self>) {
+        if self.dirty() {
+            return;
+        }
         let (Some(target), Some(style)) = (self.target, self.in_effect().map(|used| used.style))
         else {
             return;
@@ -1007,6 +1010,8 @@ impl StyleUsePanel {
                         .child(SharedString::from(reason.clone()))
                 }))
         });
+        // Apply acts with the style as saved: a pick not saved yet waits.
+        let unsaved = self.dirty();
         let changes = suggestions.changes_anything();
         let (label, hint) = if self.is_channel() {
             (Text::StyleApplyChannel, Text::StyleApplyChannelHint)
@@ -1038,12 +1043,15 @@ impl StyleUsePanel {
                                         .outline()
                                         .small()
                                         .label(tr(bardo, label))
-                                        .disabled(!changes)
+                                        .disabled(!changes || unsaved)
                                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                             this.apply(cx)
                                         })),
                                 )
-                                .when(!changes, |row| row.child(small(Text::StyleApplyNothing))),
+                                .when(unsaved, |row| row.child(small(Text::StyleApplySaveFirst)))
+                                .when(!changes && !unsaved, |row| {
+                                    row.child(small(Text::StyleApplyNothing))
+                                }),
                         ),
                 )
                 .into_any_element(),

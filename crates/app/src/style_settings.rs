@@ -262,11 +262,15 @@ impl Bardo {
         video: VideoProjectId,
         style: LearnedStyleId,
     ) -> Result<OwnCut, StyleUseError> {
-        let (video, details, own, _) = self.video_in_place(video)?;
+        let (video, details, own, format) = self.video_in_place(video)?;
         let style = self.suggesting_style(style, self.video_owner(&video)?)?;
         let applied = style.suggested.own_cut(&details, own);
-        if let Some(format) = style.suggested.format {
-            self.themes.set_project_format(video.id, Some(format))?;
+        // A format the video already has stays as it is held: its own, or
+        // its channel's to follow.
+        if let Some(suggested) = style.suggested.format
+            && suggested != format
+        {
+            self.themes.set_project_format(video.id, Some(suggested))?;
         }
         if applied != own {
             self.themes.set_own_cut(video.id, &applied)?;

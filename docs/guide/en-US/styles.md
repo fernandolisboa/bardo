@@ -125,9 +125,9 @@ Learning or editing a style changes no channel and no video: the settings reach 
 The suggested settings of the style in use show again, each as it is now and as suggested, in a channel's [Default style](channels.md#default-style) and in a video's [Style for this video](projects.md#learned-style):
 
 - **Apply to this channel** writes the format, captions, spoken word, transition and motion to the channel's settings. A transition keeps its length. The channel's videos that hold settings of their own, and every cut already built, stay as they are.
-- **Apply to this video** sets the video's format and gives it captions, a spoken-word colour, a transition and motion of its own; a video with none of its own follows its channel. Its channel and the channel's other videos do not change. A cut already built is not changed either, and the dialog says so: the next rough cut starts with them. **Follow the channel's again** drops the video's own (a [loose video](projects.md#loose-videos) goes back to what it started with); the format stays until you change it.
+- **Apply to this video** sets the video's format and gives it captions, a spoken-word colour, a transition and motion of its own; a video with none of its own follows its channel. Its channel and the channel's other videos do not change. A cut already built is not changed either, and a note says so: the next rough cut starts with them. **Follow the channel's again** drops the video's own (a [loose video](projects.md#loose-videos) goes back to what it started with); the format stays until you change it.
 
-A setting already in place says so, and **Apply** is off while there is nothing to change. Nothing is applied to a narrator: the Narration section's delivery notes stay text. A video's own settings travel with it in a backup, a [project package](your-projects.md) and a move to another project.
+A setting already in place says so and stays as it is held: a video keeps following its channel for it. **Apply** is off while there is nothing to change, and while a style picked there is not saved yet. Nothing is applied to a narrator: the Narration section's delivery notes stay text. A video's own settings travel with it in a backup, a [project package](your-projects.md) and a move to another project.
 
 <a id="in-use"></a>
 ## Putting a style to use

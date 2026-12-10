@@ -81,14 +81,27 @@ impl SuggestedSettings {
                 self.motion_strength.unwrap_or(now.motion().strength),
             )
         });
+        // A suggestion the video already follows from its channel stays
+        // followed: only what changes, or what it holds already, is its own.
+        fn take<T: PartialEq + Copy>(new: Option<T>, now: T, held: Option<T>) -> Option<T> {
+            match new {
+                Some(new) if held.is_some() || new != now => Some(new),
+                _ => held,
+            }
+        }
         OwnCut {
-            caption_style: self.caption_style.or(own.caption_style),
-            caption_highlight: self.caption_highlight.or(own.caption_highlight),
-            transition: self
-                .transition
-                .map(|kind| now.transition().with_kind(kind))
-                .or(own.transition),
-            motion: motion.or(own.motion),
+            caption_style: take(self.caption_style, now.caption_style(), own.caption_style),
+            caption_highlight: take(
+                self.caption_highlight,
+                now.caption_highlight(),
+                own.caption_highlight,
+            ),
+            transition: take(
+                self.transition.map(|kind| now.transition().with_kind(kind)),
+                now.transition(),
+                own.transition,
+            ),
+            motion: take(motion, now.motion(), own.motion),
         }
     }
 
@@ -208,5 +221,12 @@ mod tests {
         );
         // Nothing suggested, nothing changes.
         assert_eq!(SuggestedSettings::default().own_cut(&channel, had), had);
+        // What the video already follows from its channel stays followed.
+        let same = SuggestedSettings {
+            caption_style: Some(channel.caption_style()),
+            transition: Some(channel.transition().kind),
+            ..SuggestedSettings::default()
+        };
+        assert_eq!(same.own_cut(&channel, OwnCut::default()), OwnCut::default());
     }
 }

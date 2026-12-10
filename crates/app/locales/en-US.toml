@@ -6330,6 +6330,7 @@ clear_loose = "Go back to what the video started with"
 cleared = "The video follows its channel's captions, transition and motion again."
 cleared_loose = "The video is back to the captions, transition and motion it started with."
 failed = "The settings were not applied."
+save_first = "Save the style choice first: Apply uses the style as saved."
 change = "{now} → {suggested}"
 same = "{now} · already set"
 

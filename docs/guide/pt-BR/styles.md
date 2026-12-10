@@ -125,9 +125,9 @@ Aprender ou editar um estilo não muda nenhum canal nem vídeo: os ajustes só c
 Os ajustes sugeridos do estilo em uso aparecem de novo, cada um como está agora e como é sugerido, no [Estilo padrão](channels.md#default-style) de um canal e no [Estilo deste vídeo](projects.md#learned-style):
 
 - **Aplicar a este canal** grava o formato, as legendas, a palavra falada, a transição e o movimento nos ajustes do canal. A transição mantém a duração. Os vídeos do canal com ajustes próprios, e todo corte já montado, ficam como estão.
-- **Aplicar a este vídeo** define o formato do vídeo e dá a ele legendas, cor da palavra falada, transição e movimento próprios; um vídeo sem ajustes próprios segue o canal. O canal e os outros vídeos dele não mudam. Um corte já montado também não muda, e a janela avisa: o próximo corte bruto começa com eles. **Seguir o canal de novo** tira os ajustes próprios do vídeo (um [vídeo avulso](projects.md#loose-videos) volta ao que tinha no início); o formato fica até você mudá-lo.
+- **Aplicar a este vídeo** define o formato do vídeo e dá a ele legendas, cor da palavra falada, transição e movimento próprios; um vídeo sem ajustes próprios segue o canal. O canal e os outros vídeos dele não mudam. Um corte já montado também não muda, e uma nota avisa: o próximo corte bruto começa com eles. **Seguir o canal de novo** tira os ajustes próprios do vídeo (um [vídeo avulso](projects.md#loose-videos) volta ao que tinha no início); o formato fica até você mudá-lo.
 
-Um ajuste que já está assim diz isso, e **Aplicar** fica desligado enquanto não há nada a mudar. Nada é aplicado a um narrador: as notas de entrega da seção Narração continuam como texto. Os ajustes próprios de um vídeo vão com ele em um backup, em um [pacote do projeto](your-projects.md) e na mudança para outro projeto.
+Um ajuste que já está assim diz isso e continua como está: o vídeo segue o canal nele. **Aplicar** fica desligado enquanto não há nada a mudar, e enquanto um estilo escolhido ali não foi salvo. Nada é aplicado a um narrador: as notas de entrega da seção Narração continuam como texto. Os ajustes próprios de um vídeo vão com ele em um backup, em um [pacote do projeto](your-projects.md) e na mudança para outro projeto.
 
 <a id="in-use"></a>
 ## Pôr um estilo em uso

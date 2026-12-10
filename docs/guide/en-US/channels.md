@@ -100,7 +100,7 @@ A channel being edited shows **Default style** under the form: the [learned styl
 
 Before you save, Bardo lists the channel's videos in progress that follow the default: they take the change from their next step on. Posted and archived videos are not listed, and nothing already made changes. **Save** here saves the default style alone, apart from the form's own Save.
 
-With a style in use, its [suggested settings](styles.md#apply) show under the sections, each as the channel has it now and as suggested. **Apply to this channel** writes them to the channel's form and saves them; the rest of the form stays as you left it. Nothing is applied until you click it.
+With a style in use, its [suggested settings](styles.md#apply) show under the sections, each as the channel has it now and as suggested. **Apply to this channel** saves them to the channel, and the form's format, captions, transition and motion show what was saved; its other fields stay as you left them. Nothing is applied until you click it.
 
 Every video can still pick another style, other sections or none ([Style for this video](projects.md#learned-style)). A channel being created gets a default style once it exists.
 

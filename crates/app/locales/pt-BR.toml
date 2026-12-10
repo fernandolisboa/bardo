@@ -6330,6 +6330,7 @@ clear_loose = "Voltar ao que o vídeo tinha no início"
 cleared = "O vídeo volta a seguir as legendas, a transição e o movimento do canal."
 cleared_loose = "O vídeo voltou às legendas, à transição e ao movimento que tinha no início."
 failed = "Os ajustes não foram aplicados."
+save_first = "Salve a escolha de estilo primeiro: Aplicar usa o estilo salvo."
 change = "{now} → {suggested}"
 same = "{now} · já está assim"
 
