@@ -16,7 +16,7 @@ The probe ran in a 4-core Linux container with no graphics card (a 2.1 GHz Xeon)
 | Tearing and smearing | With those settings: none to see at viewing size on photographs, paintings, watercolours, woodblock prints, engravings and 3D renders. A thin background gap between two near things (the sky between branches, the field between two arms) is stretched sideways, which shows when a frame is enlarged. Pixel art loses its pixel grid; dense parallel hatching bends |
 | Styles that should never get it by default | Pixel art, flat vector, cartoon, chalkboard, pencil, ink, manga, comic (see *Per style*). The user can still turn it on, with a warning |
 | Time per clip, container | Today's zoom 2.6 s; with `displace` 6.8 s (of which 0.4 s writes the two maps); the mesh 21.4 s. Depth, once per still, 0.6 s with the model loaded fresh |
-| Time per clip, runners | See *Time on the runners* |
+| Time per clip, runners | Displace 5.5 s (Linux) and 7.2 s (Windows) for a 5 s clip, 2.1 to 2.6× today's zoom; see *Time on the runners* |
 | Installer size | **Nothing added.** The depth model (two 49.6 MB files) is already bundled for takes; `displace`, `xfade`, `mergeplanes` and `loop` are in the LGPL ffmpeg 8.1.3 sidecar (the workflow checks it on both runners); no new crate |
 
 ## What was built
@@ -160,7 +160,14 @@ Medians over the twenty stills, 5 s clips at 1080p, 4 cores:
 
 ### Time on the runners
 
-Filled from the workflow's reports when its runs finish; see the pull request.
+Medians over 40 clips (20 stills × zoom in and pan right), 5 s at 30 fps, 4 threads each, from the workflow's reports. The first run uses the raw depth and 6%, the second the final settings; times match within 5%, so the table shows the final run (the zoom row comes from the first).
+
+| Runner (4 cores) | Depth, once per still | Zoom today | Displace | Mesh |
+|---|---|---|---|---|
+| ubuntu-latest, AMD EPYC 9V45 | 0.31 s | 2.1 s | 5.5 s (2.6×) | 13.3 s (6.3×) |
+| windows-latest, Intel Xeon Platinum 8573C | 0.77 s | 3.4 s | 7.2 s (2.1×) | 21.8 s (6.4×) |
+
+The ranking is the same as in the container: displace costs two to three times today's zoom, the mesh six. A 1080p moving still renders in well under its own length on every machine measured.
 
 ### Memory
 
