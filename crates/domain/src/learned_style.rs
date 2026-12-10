@@ -292,6 +292,16 @@ impl LearnedStyleText {
         &self.sections[section.index()]
     }
 
+    /// The text of a field that takes pending text: the render line or a
+    /// section; empty for the name, which takes none.
+    pub fn field(&self, field: StyleField) -> &str {
+        match field {
+            StyleField::Name => "",
+            StyleField::RenderLine => self.render_line(),
+            StyleField::Section(section) => self.section(section),
+        }
+    }
+
     /// Whether two style names would read as the same to the user.
     pub fn same_name(&self, other: &str) -> bool {
         self.name.to_lowercase() == other.trim().to_lowercase()

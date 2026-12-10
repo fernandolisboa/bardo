@@ -419,6 +419,7 @@ mod tests {
                 written_at: SystemTime::UNIX_EPOCH,
             },
             problem: None,
+            change: bardo_domain::PendingChange::New,
         }
     }
 

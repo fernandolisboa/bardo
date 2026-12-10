@@ -5,12 +5,13 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     CopyKind, CostPurpose, CostRepository, JobFailureKind, JobState, LearnedStyle,
     LearnedStyleDraft, LibraryItem, Metered, Money, ProjectColor, ProjectDraft, ProjectId,
-    Provider, ProviderFile, StagedSource, StyleSection, YouTubeVideo,
+    Provider, ProviderFile, StagedSource, StyleField, StyleSection, YouTubeVideo,
 };
 use bardo_media::ffmpeg::{AudioStream, MediaInfo, VideoStream};
 
 use super::testing::FakeAnalyst;
 use super::*;
+use crate::LearnedStyleError;
 use crate::costs::tests::{lost_answer, only_cost};
 use crate::scenes::tests::{Harness, done, wait_done};
 use crate::testing::arriving;
@@ -1835,4 +1836,299 @@ fn learning_from_a_link_sends_one_request_to_the_gemini_api_and_none_to_youtube(
         .filter(|name| name.to_string_lossy().starts_with(COPY_FOLDER_PREFIX))
         .collect();
     assert!(after.is_empty(), "{after:?}");
+}
+
+// Adding reference videos to a style that has text (#388).
+
+/// A writing like the usual one, with `pacing` for its Pacing section.
+fn writing_with_pacing(pacing: &str) -> String {
+    let mut answer = crate::testing::FakeTextGenerator::usual_writing();
+    answer["pacing"] = serde_json::Value::from(pacing);
+    answer.to_string()
+}
+
+fn pacing_review(app: &Bardo, style: LearnedStyleId) -> Option<crate::PendingReview> {
+    app.style_pending_text(style)
+        .unwrap()
+        .into_iter()
+        .find(|review| review.pending.field == StyleField::Section(StyleSection::Pacing))
+}
+
+#[test]
+fn adding_a_reference_video_pays_for_it_and_one_writing_and_never_for_earlier_ones() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    done(&app, add(&app, style.id, &files.file(&h, "a.mp4", 60)));
+    let analyses = || {
+        h.db.recent_costs(app.profile().id, CostPurpose::StyleAnalysis, 10)
+            .unwrap()
+            .len()
+    };
+    assert_eq!((h.analyst.requests().len(), analyses()), (1, 1));
+
+    // What adding one more shows before it starts: its analysis and one
+    // writing, nothing for the video already analysed.
+    let b = files.file(&h, "b.mp4", 60);
+    let plan = app
+        .plan_reference_video(style.id, &b, Duration::ZERO)
+        .unwrap();
+    let only_new = app
+        .learning_estimate(LearningTarget::Style(style.id), &[secs(60)])
+        .unwrap();
+    assert_eq!(plan.estimate.total(), only_new.total());
+    let job = add(&app, style.id, &b);
+    let ended = done(&app, job);
+
+    assert_eq!(h.analyst.requests().len(), 2, "a is not analysed again");
+    assert_eq!(analyses(), 2);
+    let all = writings(&h);
+    assert_eq!(all.len(), 2);
+    assert_eq!(writing_costs(&h, &app).len(), 2);
+    // The writing reads both analyses.
+    assert!(all[1].prompt.contains("<reference_video number=\"2\">"));
+    assert!(app.learning_calls_left(&ended).is_none());
+}
+
+#[test]
+fn an_edited_section_keeps_its_text_until_the_user_accepts_the_pending_one() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    let usual = crate::testing::FakeTextGenerator::usual_writing();
+    done(&app, add(&app, style.id, &files.file(&h, "a.mp4", 60)));
+    // The user writes Pacing their own way and takes Narration as written.
+    let mut draft = LearnedStyleDraft::from(&app.own_learned_style(style.id).unwrap().text);
+    *draft.section_mut(StyleSection::Pacing) = "My own pacing. Long holds.".into();
+    app.edit_learned_style(style.id, draft, false).unwrap();
+    let narration = StyleField::Section(StyleSection::Narration);
+    app.accept_pending_text(
+        style.id,
+        narration,
+        usual["narration"].as_str().unwrap(),
+        false,
+    )
+    .unwrap();
+    let first = pacing_review(&app, style.id).unwrap();
+
+    h.text
+        .writings
+        .lock()
+        .unwrap()
+        .push(writing_with_pacing("My own pacing. Cuts on every beat."));
+    done(&app, add(&app, style.id, &files.file(&h, "b.mp4", 60)));
+
+    // The section's text is the user's; the newer pending text replaced
+    // the older one, and says what it changes.
+    let kept = app.own_learned_style(style.id).unwrap();
+    assert_eq!(
+        kept.text.section(StyleSection::Pacing),
+        "My own pacing. Long holds."
+    );
+    let review = pacing_review(&app, style.id).unwrap();
+    assert_eq!(review.pending.text, "My own pacing. Cuts on every beat.");
+    assert!(review.pending.written_at >= first.pending.written_at);
+    assert_eq!(
+        review.change,
+        bardo_domain::PendingChange::Changed {
+            added: vec!["Cuts on every beat.".to_owned()],
+            dropped: vec!["Long holds.".to_owned()],
+        }
+    );
+    // Narration was written as it already reads: nothing waits for it.
+    let waiting: Vec<StyleField> = app
+        .style_pending_text(style.id)
+        .unwrap()
+        .into_iter()
+        .map(|review| review.pending.field)
+        .collect();
+    assert!(!waiting.contains(&narration), "{waiting:?}");
+    assert_eq!(waiting.len(), 6);
+
+    // Accepted, it becomes the text.
+    app.accept_pending_text(
+        style.id,
+        StyleField::Section(StyleSection::Pacing),
+        &review.pending.text,
+        false,
+    )
+    .unwrap();
+    let kept = app.own_learned_style(style.id).unwrap();
+    assert_eq!(
+        kept.text.section(StyleSection::Pacing),
+        "My own pacing. Cuts on every beat."
+    );
+}
+
+#[test]
+fn write_again_writes_from_every_analysis_and_analyses_nothing() {
+    let h = Harness::new();
+    let mut app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    // Nothing to write from yet.
+    assert!(app.style_learning(style.id).unwrap().rewrite.is_none());
+    let refused = app.write_style_again(style.id, BudgetConsent::Ask);
+    assert!(matches!(refused, Err(LearningError::NothingToWrite)));
+    assert_eq!(refused.unwrap_err().message(), Text::StyleWriteAgainNothing);
+
+    let drafts = [
+        draft(&files.file(&h, "a.mp4", 60)),
+        draft(&files.file(&h, "b.mp4", 60)),
+    ];
+    done(
+        &app,
+        app.add_reference_videos(style.id, &drafts, BudgetConsent::Ask)
+            .unwrap(),
+    );
+    for review in app.style_pending_text(style.id).unwrap() {
+        app.discard_pending_text(style.id, review.pending.field)
+            .unwrap();
+    }
+    let view = app.style_learning(style.id).unwrap();
+    let shown = view
+        .rewrite
+        .expect("offered once the style has an analysis");
+
+    h.text
+        .writings
+        .lock()
+        .unwrap()
+        .push(writing_with_pacing("Cuts on every beat."));
+    let job = app.write_style_again(style.id, BudgetConsent::Ask).unwrap();
+    assert!(app.style_learning(style.id).unwrap().busy);
+    let ended = done(&app, job);
+
+    assert_eq!(h.analyst.requests().len(), 2, "nothing analysed again");
+    let all = writings(&h);
+    assert_eq!(all.len(), 2);
+    assert!(all[1].prompt.contains("<reference_video number=\"2\">"));
+    let review = pacing_review(&app, style.id).unwrap();
+    assert_eq!(review.pending.text, "Cuts on every beat.");
+    let kept = app.own_learned_style(style.id).unwrap();
+    assert_eq!(kept.text, style.text);
+    let costs = writing_costs(&h, &app);
+    let paid = costs
+        .iter()
+        .find(|record| record.job == Some(job))
+        .expect("the writing in Costs, under its job");
+    assert!(paid.cost.amount() <= shown.total());
+    assert!(app.learning_calls_left(&ended).is_none());
+
+    // It needs a Claude key, and no Gemini key.
+    app.remove_provider_key(Provider::Gemini).unwrap();
+    let again = app.write_style_again(style.id, BudgetConsent::Ask).unwrap();
+    done(&app, again);
+    app.remove_provider_key(Provider::Claude).unwrap();
+    assert!(matches!(
+        app.write_style_again(style.id, BudgetConsent::Ask),
+        Err(LearningError::MissingWritingKey)
+    ));
+}
+
+#[test]
+fn removing_a_reference_video_keeps_its_names_refused_and_the_text() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    done(&app, add(&app, style.id, &files.file(&h, "a.mp4", 60)));
+    let before = app.own_learned_style(style.id).unwrap();
+    let waiting = pending(&app, style.id);
+    let [video] = &videos(&app, style.id)[..] else {
+        panic!("one reference video");
+    };
+
+    app.remove_reference_video(video.video.id).unwrap();
+
+    assert!(videos(&app, style.id).is_empty());
+    let after = app.own_learned_style(style.id).unwrap();
+    assert_eq!(after.text, before.text);
+    assert_eq!(after.names.names(), ["Gem Office Supplies"]);
+    assert_eq!(pending(&app, style.id), waiting);
+    // With no analysis left there is nothing to write again from.
+    assert!(app.style_learning(style.id).unwrap().rewrite.is_none());
+    let mut draft = LearnedStyleDraft::from(&after.text);
+    *draft.section_mut(StyleSection::Script) = "Like Gem Office Supplies does.".into();
+    assert!(matches!(
+        app.edit_learned_style(style.id, draft, false),
+        Err(LearnedStyleError::Invalid(_))
+    ));
+}
+
+#[test]
+fn an_unlinked_copy_learns_from_none_until_one_is_added() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let (space, sea) = (project(&app, "Space"), project(&app, "Sea"));
+    let style = app
+        .create_learned_style(Some(space), style_draft("Quiet explainer"))
+        .unwrap();
+    done(&app, add(&app, style.id, &files.file(&h, "a.mp4", 60)));
+    let item = LibraryItem::Style(style.id);
+    app.set_item_shareable(item, true).unwrap();
+    let LibraryItem::Style(copy) = app
+        .import_item_into(item, sea, CopyKind::Linked, None)
+        .unwrap()
+    else {
+        panic!("a style");
+    };
+    assert!(app.style_learning(copy).unwrap().rewrite.is_none());
+    assert!(matches!(
+        app.write_style_again(copy, BudgetConsent::Ask),
+        Err(LearningError::Linked)
+    ));
+
+    app.unlink_item(LibraryItem::Style(copy)).unwrap();
+    let view = app.style_learning(copy).unwrap();
+    assert!(!view.linked && view.can_add && view.videos.is_empty());
+    assert!(view.rewrite.is_none());
+    done(&app, add(&app, copy, &files.file(&h, "b.mp4", 60)));
+    assert!(app.style_learning(copy).unwrap().rewrite.is_some());
+}
+
+#[test]
+fn write_again_asks_before_it_passes_claudes_budget_and_waits_for_a_running_learning() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    done(&app, add(&app, style.id, &files.file(&h, "a.mp4", 60)));
+
+    app.set_budget(Provider::Claude, "0.0001").unwrap();
+    let estimate = match app.write_style_again(style.id, BudgetConsent::Ask) {
+        Err(LearningError::OverBudget(estimate)) => estimate,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        estimate.total(),
+        app.style_learning(style.id)
+            .unwrap()
+            .rewrite
+            .unwrap()
+            .total()
+    );
+    assert_eq!(writings(&h).len(), 1, "nothing sent before the answer");
+
+    // While it runs, nothing else starts and no video is removed.
+    h.text.hold();
+    let job = app
+        .write_style_again(style.id, BudgetConsent::Confirmed)
+        .unwrap();
+    assert!(matches!(
+        app.write_style_again(style.id, BudgetConsent::Confirmed),
+        Err(LearningError::Busy)
+    ));
+    let video = videos(&app, style.id).remove(0).video.id;
+    assert!(matches!(
+        app.remove_reference_video(video),
+        Err(LearningError::Busy)
+    ));
+    h.text.let_go();
+    done(&app, job);
+    assert_eq!(writings(&h).len(), 2);
+    assert_eq!(h.analyst.requests().len(), 1);
 }

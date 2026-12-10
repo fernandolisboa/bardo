@@ -12,8 +12,8 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     CopyKind, LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleText, LibraryItem,
-    NameNotAllowed, PendingText, ProjectId, RepositoryError, StyleField, StyleFieldError,
-    StyleNames, StyleProblem, StyleSection, field_problem,
+    NameNotAllowed, PendingChange, PendingText, ProjectId, RepositoryError, StyleField,
+    StyleFieldError, StyleNames, StyleProblem, StyleSection, field_problem,
 };
 
 use crate::{AppError, Bardo, SharingError, Text};
@@ -105,6 +105,8 @@ pub struct PendingReview {
     /// A name of the floor or of the style's list it holds, or a limit it
     /// passes; `None` when it can be accepted as it is.
     pub problem: Option<StyleProblem>,
+    /// What it changes in the field's saved text (#388), shown beside it.
+    pub change: PendingChange,
 }
 
 /// One place a learned style is used.
@@ -411,6 +413,7 @@ impl Bardo {
             .into_iter()
             .map(|pending| PendingReview {
                 problem: field_problem(pending.field, &pending.text, &style.names),
+                change: PendingChange::between(style.text.field(pending.field), &pending.text),
                 pending,
             })
             .collect())

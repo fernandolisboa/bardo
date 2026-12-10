@@ -18,8 +18,9 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleText, LibraryItem, LibraryKind,
-    MotionPattern, PendingText, ProjectId, ReferenceVideoDraft, Sharing, StyleChoice, StyleField,
-    StyleFieldError, StyleProblem, StyleSection, TourId, VisualStyle, field_problem,
+    MotionPattern, PendingChange, PendingText, ProjectId, ReferenceVideoDraft, Sharing,
+    StyleChoice, StyleField, StyleFieldError, StyleProblem, StyleSection, TourId, VisualStyle,
+    field_problem,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, LearnedStyleError, LearnedStyleUse, LearningError,
@@ -1138,6 +1139,7 @@ impl StylesScreen {
                             )),
                         )),
                 )
+                .children(Self::pending_change(bardo, &review.change, cx))
                 .child(Textarea::new(&self.pending_areas[ix]))
                 .children(problem)
                 .when(unsaved, |well| {
@@ -1173,6 +1175,56 @@ impl StylesScreen {
                 )
                 .into_any_element(),
         )
+    }
+
+    /// What a field's pending text changes in its saved text (#388),
+    /// sentence by sentence; nothing when it changes nothing.
+    fn pending_change(bardo: &Bardo, change: &PendingChange, cx: &App) -> Option<AnyElement> {
+        let theme = cx.theme();
+        let line = |text: SharedString| {
+            div()
+                .text_xs()
+                .text_color(theme.muted_foreground)
+                .child(text)
+                .into_any_element()
+        };
+        match change {
+            PendingChange::Same => None,
+            PendingChange::New => Some(line(tr(bardo, Text::PendingChangeNew))),
+            PendingChange::Changed { added, dropped } if added.is_empty() && dropped.is_empty() => {
+                Some(line(tr(bardo, Text::PendingChangeOrder)))
+            }
+            PendingChange::Changed { added, dropped } => {
+                let list = |label: Text, sentences: &[String]| {
+                    (!sentences.is_empty()).then(|| {
+                        v_flex()
+                            .gap_1()
+                            .child(div().text_xs().font_medium().child(tr(bardo, label)))
+                            .children(sentences.iter().map(|sentence| {
+                                h_flex()
+                                    .gap_1()
+                                    .items_start()
+                                    .text_xs()
+                                    .child(div().text_color(theme.muted_foreground).child("•"))
+                                    .child(div().flex_1().min_w_0().child(sentence.clone()))
+                            }))
+                    })
+                };
+                Some(
+                    v_flex()
+                        .gap_1()
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(theme.muted_foreground)
+                                .child(tr(bardo, Text::PendingChangeTitle)),
+                        )
+                        .children(list(Text::PendingChangeAdds, added))
+                        .children(list(Text::PendingChangeDrops, dropped))
+                        .into_any_element(),
+                )
+            }
+        }
     }
 
     /// The names the style's analyses met, with where each is allowed.

@@ -268,6 +268,132 @@ impl WrittenStyle {
     }
 }
 
+/// What a field's pending text would change in its current text (#388),
+/// sentence by sentence, so the user sees it beside the field before
+/// accepting it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PendingChange {
+    /// The field is empty now: all of it is new.
+    New,
+    /// The same text, but for spaces and case: nothing to accept.
+    Same,
+    /// What it adds and what it drops. Both empty: the same sentences in
+    /// another order.
+    Changed {
+        added: Vec<String>,
+        dropped: Vec<String>,
+    },
+}
+
+impl PendingChange {
+    /// What `pending` changes in `current`. Sentences are counted: one
+    /// that appears once more, or once less, is added or dropped.
+    pub fn between(current: &str, pending: &str) -> Self {
+        let current = sentences(current);
+        if current.is_empty() {
+            return Self::New;
+        }
+        let pending = sentences(pending);
+        let current_keys: Vec<String> = current.iter().map(|s| folded(s)).collect();
+        let pending_keys: Vec<String> = pending.iter().map(|s| folded(s)).collect();
+        if current_keys == pending_keys {
+            return Self::Same;
+        }
+        Self::Changed {
+            added: unmatched(&pending, &pending_keys, &current_keys),
+            dropped: unmatched(&current, &current_keys, &pending_keys),
+        }
+    }
+}
+
+/// The sentences of `of` that `other` does not match, each sentence of
+/// `other` matching at most one.
+fn unmatched(of: &[String], keys: &[String], other: &[String]) -> Vec<String> {
+    let mut left: Vec<&String> = other.iter().collect();
+    of.iter()
+        .zip(keys)
+        .filter(
+            |(_, key)| match left.iter().position(|other| other == key) {
+                Some(at) => {
+                    left.swap_remove(at);
+                    false
+                }
+                None => true,
+            },
+        )
+        .map(|(sentence, _)| sentence.clone())
+        .collect()
+}
+
+/// A sentence as compared: lower case, spaces collapsed.
+fn folded(sentence: &str) -> String {
+    sentence
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// Words a full stop follows without ending a sentence, in the languages
+/// Bardo writes in, compared in lower case without the stop.
+const ABBREVIATIONS: [&str; 22] = [
+    "e.g", "i.e", "etc", "vs", "cf", "approx", "dr", "mr", "mrs", "ms", "st", "no", "sr", "sra",
+    "dra", "srta", "prof", "aprox", "ex", "p", "pág", "obs",
+];
+
+/// Whether the full stop that ends `before` (the text up to it, without
+/// it) ends a sentence: not after a single letter (an initial) or a
+/// known abbreviation.
+fn stop_ends(before: &str) -> bool {
+    let word = before
+        .rsplit(|c: char| c.is_whitespace() || c == '(')
+        .next()
+        .unwrap_or("")
+        .to_lowercase();
+    if word.chars().count() == 1 && word.chars().all(char::is_alphabetic) {
+        return false;
+    }
+    !ABBREVIATIONS.contains(&word.as_str())
+}
+
+/// `text` cut into sentences: after `.`, `!`, `?` or `;` followed by a
+/// space (closing quotes and brackets may come between), and at line
+/// breaks. A full stop after an initial or a known abbreviation ends
+/// nothing. Each is trimmed; empty ones are dropped.
+fn sentences(text: &str) -> Vec<String> {
+    const CLOSING: [char; 7] = ['"', '\'', '”', '’', '»', ')', ']'];
+    let chars: Vec<(usize, char)> = text.char_indices().collect();
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut ix = 0;
+    while ix < chars.len() {
+        let (at, ch) = chars[ix];
+        if ch == '\n' {
+            out.push(text[start..at].trim().to_owned());
+            start = at + 1;
+        } else if matches!(ch, '.' | '!' | '?' | ';') {
+            // Past the closing marks that belong to this sentence.
+            let mut last = ix;
+            while last + 1 < chars.len() && CLOSING.contains(&chars[last + 1].1) {
+                last += 1;
+            }
+            let at_space = chars
+                .get(last + 1)
+                .is_none_or(|(_, next)| next.is_whitespace());
+            if at_space && (ch != '.' || stop_ends(&text[start..at])) {
+                let end = chars[last].0 + chars[last].1.len_utf8();
+                out.push(text[start..end].trim().to_owned());
+                start = end;
+                ix = last;
+            }
+        }
+        ix += 1;
+    }
+    out.push(text[start..].trim().to_owned());
+    out.retain(|sentence| !sentence.is_empty());
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -402,5 +528,86 @@ mod tests {
         assert!(codes.contains(&"crossfade") && codes.contains(&"unsure"));
         assert_eq!(codes.len(), TransitionKind::ALL.len() + 1);
         assert_eq!(schema["required"].as_array().unwrap().len(), 8);
+    }
+    #[test]
+    fn a_pending_text_says_what_it_adds_and_drops_sentence_by_sentence() {
+        assert_eq!(PendingChange::between("", "Calm."), PendingChange::New);
+        assert_eq!(PendingChange::between("  \n", "Calm."), PendingChange::New);
+        assert_eq!(
+            PendingChange::between("Calm, with pauses.  Warm.", "calm, with pauses. warm."),
+            PendingChange::Same
+        );
+        assert_eq!(
+            PendingChange::between(
+                "Scenes of four to six seconds. Slower at the end.",
+                "Scenes of four to six seconds. Quick cuts in the opening; a pause before the answer."
+            ),
+            PendingChange::Changed {
+                added: vec![
+                    "Quick cuts in the opening;".to_owned(),
+                    "a pause before the answer.".to_owned()
+                ],
+                dropped: vec!["Slower at the end.".to_owned()],
+            }
+        );
+        // A full stop inside a number ends nothing.
+        assert_eq!(
+            PendingChange::between(
+                "Shots of 2.5 s on average.",
+                "Shots of 2.5 s on average.\nLonger at the end."
+            ),
+            PendingChange::Changed {
+                added: vec!["Longer at the end.".to_owned()],
+                dropped: Vec::new(),
+            }
+        );
+        assert_eq!(
+            PendingChange::between("One. Two.", "Two. One."),
+            PendingChange::Changed {
+                added: Vec::new(),
+                dropped: Vec::new(),
+            }
+        );
+    }
+    #[test]
+    fn sentences_are_counted_and_abbreviations_quotes_and_portuguese_are_read() {
+        // A sentence said once more is added, not "another order".
+        assert_eq!(
+            PendingChange::between("Calm. Warm.", "Calm. Calm. Warm."),
+            PendingChange::Changed {
+                added: vec!["Calm.".to_owned()],
+                dropped: Vec::new(),
+            }
+        );
+        // An abbreviation or an initial ends no sentence.
+        assert_eq!(
+            sentences("Soft tones, e.g. beige. Dr. Silva style talk. J. R. reads it."),
+            [
+                "Soft tones, e.g. beige.",
+                "Dr. Silva style talk.",
+                "J. R. reads it."
+            ]
+        );
+        assert_eq!(
+            sentences("Cortes de aprox. 3 s, p. ex. no início. Depois, calma!"),
+            ["Cortes de aprox. 3 s, p. ex. no início.", "Depois, calma!"]
+        );
+        // Closing quotes and brackets stay with their sentence.
+        assert_eq!(
+            sentences("It says \u{201c}stop.\u{201d} Then a pause (short.) End"),
+            [
+                "It says \u{201c}stop.\u{201d}",
+                "Then a pause (short.)",
+                "End"
+            ]
+        );
+        assert_eq!(sentences("One.\r\nTwo..."), ["One.", "Two..."]);
+        assert_eq!(
+            PendingChange::between("Calm.", ""),
+            PendingChange::Changed {
+                added: Vec::new(),
+                dropped: vec!["Calm.".to_owned()],
+            }
+        );
     }
 }

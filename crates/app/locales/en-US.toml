@@ -6109,7 +6109,7 @@ hide = "Hide details"
 analyse_waiting = "Analyse the ones without an analysis"
 save_label = "Save label"
 remove = "Remove"
-remove_hint = "Removes the reference video with its analysis and measures. The style's text does not change."
+remove_hint = "Removes the reference video with its analysis and measures. The names it met stay on the style's list, and the style's text does not change."
 added = "Added. Bardo analyses the videos and writes the style in Jobs; the text then waits on the Text tab for your review."
 started = "The analysis and the writing run in Jobs."
 label_saved = "Label saved."
@@ -6133,6 +6133,9 @@ estimates_title = "Estimates"
 estimates_hint = "Bardo measures nothing of a YouTube video: these numbers are the analysis model's estimates from watching it."
 estimated_shots = "About {rate} shots per minute · average shot about {average} s (the model's estimates)"
 failure_reason = "Details: {reason}"
+write_again = "Write again"
+write_again_hint = "Writes the style anew from every analysis it holds, without analysing any video again: one writing by Claude. What it writes waits under each field on the Text tab, with what it changes; no field's text is replaced until you accept it."
+write_again_started = "Bardo writes the style again in Jobs; what it writes then waits on the Text tab for your review."
 
 [styles.reference.block]
 no_video = "Add a video file or a YouTube link first."
@@ -6162,6 +6165,7 @@ not_saved = "Could not save the reference video."
 missing_writing_key = "Bardo writes the style with Claude. Save a Claude key under Settings first."
 not_youtube = "Bardo reads YouTube addresses only."
 link_twice = "This YouTube video is already on the list or among this style's reference videos."
+nothing_to_write = "Bardo writes a style from its analyses: add a reference video and have it analysed first."
 
 [styles.section]
 visual = "Visual"
@@ -6253,7 +6257,7 @@ body = "Save stays at the foot of the Text tab however far you scroll, and comes
 
 [tour.styles.reference]
 title = "Reference videos"
-body = "The Reference videos tab. A learned style can be learned from videos: video files of yours, confirmed as yours to use, or links to public YouTube videos, which Google's Gemini API watches from their address. Say where each excerpt starts: Bardo has the excerpts analysed, keeps what was written about them, never the videos, and writes the style from them as pending text. The price shown before you start is the most it can cost."
+body = "The Reference videos tab. A learned style can be learned from videos: video files of yours, confirmed as yours to use, or links to public YouTube videos, which Google's Gemini API watches from their address. Say where each excerpt starts: Bardo has the excerpts analysed, keeps what was written about them, never the videos, and writes the style from them as pending text. The price shown before you start is the most it can cost. Add more videos later, or press Write again: the new text waits beside each field's own, with what it changes, and replaces nothing until you accept it."
 
 [tour.styles.sharing]
 title = "Use and sharing"
@@ -6275,6 +6279,11 @@ discard = "Discard"
 accepted = "Accepted: it is now this field's text, and you can still edit it."
 discarded = "Pending text discarded. The field's own text did not change."
 unsaved = "Save or undo your changes to this field first: accepting replaces its text."
+change_title = "What it changes in the field's text"
+change_new = "The field has no text yet: all of this is new."
+change_adds = "Adds"
+change_drops = "Drops"
+change_order = "The same sentences as the field's text, in another order."
 
 [styles.names]
 floor = "This name can never be allowed: it is on Bardo's own list of names."
