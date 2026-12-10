@@ -1759,9 +1759,10 @@ pub struct PlanDraft {
     /// all drawn whatever the answer says.
     pub product: Option<ProductPictures>,
     /// The found media the request listed, numbered from 1 (#444): what a
-    /// scene's `found` number shows. Empty for a plan asked without them,
+    /// scene's `found` number shows; `None` for one the project no longer
+    /// holds, whose scene is drawn. Empty for a plan asked without them,
     /// whose scenes are all drawn.
-    pub found: Vec<FoundShot>,
+    pub found: Vec<Option<FoundShot>>,
 }
 
 /// The planner's answer has no usable scene.
@@ -2059,7 +2060,8 @@ impl ScenePlan {
                         .found
                         .and_then(|number| number.checked_sub(1))
                         .and_then(|at| found.get(at))
-                        .cloned(),
+                        .cloned()
+                        .flatten(),
                 };
                 let scene = scene.with_found_marks(true, start.reconstruction);
                 match shown {
@@ -5530,7 +5532,11 @@ mod tests {
     }
 
     /// A plan of `drafts` asked with the found media `pool` (#444).
-    fn found_plan(n: &Narration, pool: Vec<FoundShot>, drafts: Vec<SceneDraft>) -> ScenePlan {
+    fn found_plan(
+        n: &Narration,
+        pool: Vec<Option<FoundShot>>,
+        drafts: Vec<SceneDraft>,
+    ) -> ScenePlan {
         ScenePlan::from_draft(
             generation(n, Provider::Claude, "{}"),
             n,
@@ -5566,10 +5572,10 @@ mod tests {
         );
         let plan = found_plan(
             &n,
-            vec![picture.clone(), footage.clone()],
+            vec![Some(picture.clone()), Some(footage.clone()), None],
             vec![
                 showing(0, Some(2), false),
-                showing(1, Some(9), true),
+                showing(1, Some(3), true),
                 showing(2, Some(0), false),
                 showing(3, Some(1), false),
             ],
@@ -5583,7 +5589,7 @@ mod tests {
                 SceneKind::Drawn,
                 SceneKind::Found
             ],
-            "a number the pool does not hold is a drawn scene"
+            "a number the pool does not hold, or no longer, is a drawn scene"
         );
         assert_eq!(plan.scenes()[0].found(), Some(&footage));
         assert_eq!(plan.scenes()[3].picture(), Some("found.jpg"));
@@ -5625,7 +5631,7 @@ mod tests {
                     ..showing(0, Some(1), false)
                 }],
                 product: Some(pictures(&[Photo])),
-                found: vec![FoundShot::picture(MediaAssetId::new(), "found.jpg")],
+                found: vec![Some(FoundShot::picture(MediaAssetId::new(), "found.jpg"))],
                 ..PlanDraft::default()
             },
             SystemTime::UNIX_EPOCH,
@@ -5701,7 +5707,7 @@ mod tests {
         let n = narration(STORY, 0);
         let plan = found_plan(
             &n,
-            vec![FoundShot::picture(MediaAssetId::new(), "found.jpg")],
+            vec![Some(FoundShot::picture(MediaAssetId::new(), "found.jpg"))],
             vec![showing(0, Some(1), false)],
         );
         let scene = plan.scenes()[0]
