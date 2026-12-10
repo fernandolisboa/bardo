@@ -100,6 +100,8 @@ Um canal em edição mostra **Estilo padrão** abaixo do formulário: o [estilo 
 
 Antes de salvar, o Bardo lista os vídeos em andamento do canal que seguem o padrão: eles passam a usar a mudança na próxima etapa. Vídeos publicados e arquivados não entram na lista, e nada do que já foi feito muda. O **Salvar** daqui salva só o estilo padrão, separado do Salvar do formulário.
 
+Com um estilo em uso, os [ajustes sugeridos](styles.md#apply) dele aparecem abaixo das seções, cada um como o canal tem agora e como é sugerido. **Aplicar a este canal** os grava no formulário do canal e os salva; o resto do formulário fica como você deixou. Nada é aplicado até você clicar.
+
 Cada vídeo ainda pode escolher outro estilo, outras seções ou nenhum ([Estilo deste vídeo](projects.md#learned-style)). Um canal em criação ganha estilo padrão depois de existir.
 
 <a id="finish"></a>

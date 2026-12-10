@@ -29,7 +29,7 @@ use crate::kit::{self, Tone};
 use crate::model_picker::{ModelPicker, OnModel};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
 use crate::shell::tr;
-use crate::style_in_use::{StyleTarget, StyleUsePanel};
+use crate::style_in_use::{StyleTarget, StyleUsePanel, SuggestionsApplied};
 use crate::{guide, layout};
 
 /// One option of a select: a domain value and its translated name.
@@ -407,7 +407,7 @@ impl ChannelsScreen {
             SelectState::new(strengths, selected, window, cx)
         });
 
-        let subscriptions = vec![
+        let mut subscriptions = vec![
             cx.subscribe(&name, |this, _, event, cx| {
                 this.edited(NAME_ERRORS, event, cx)
             }),
@@ -436,6 +436,13 @@ impl ChannelsScreen {
         ];
 
         let default_style = cx.new(|_| StyleUsePanel::new(bardo.clone()));
+        // A style's suggested settings were saved to the channel (#390):
+        // the form shows them, and keeps every other edit not saved yet.
+        subscriptions.push(cx.subscribe_in(
+            &default_style,
+            window,
+            |this, _, _: &SuggestionsApplied, window, cx| this.show_applied(window, cx),
+        ));
         let mut screen = Self {
             bardo,
             channels,
@@ -1017,6 +1024,56 @@ impl ChannelsScreen {
         self.motion_strength.update(cx, |select, cx| {
             select.set_selected_value(&draft.motion.strength, window, cx)
         });
+    }
+
+    /// Shows on the form the settings a style's suggestions wrote to the
+    /// channel being edited: format, captions, spoken word, transition and
+    /// motion. The form's other fields keep what was typed.
+    fn show_applied(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.editing else {
+            return;
+        };
+        let Ok(channels) = self.bardo.read(cx).channels() else {
+            return;
+        };
+        let Some(details) = channels
+            .iter()
+            .find(|channel| channel.id == id)
+            .map(|channel| channel.details.clone())
+        else {
+            return;
+        };
+        let details = &details;
+        let (format, style, highlight) = (
+            details.format(),
+            details.caption_style(),
+            details.caption_highlight(),
+        );
+        let (transition, motion) = (details.transition(), details.motion());
+        self.format.update(cx, |select, cx| {
+            select.set_selected_value(&format, window, cx)
+        });
+        self.caption_style.update(cx, |select, cx| {
+            select.set_selected_value(&style, window, cx)
+        });
+        self.caption_highlight.update(cx, |select, cx| {
+            select.set_selected_value(&highlight, window, cx)
+        });
+        self.transition.update(cx, |select, cx| {
+            select.set_selected_value(&transition.kind, window, cx)
+        });
+        self.transition_length.update(cx, |select, cx| {
+            select.set_selected_value(&transition.frames(), window, cx)
+        });
+        self.motion.update(cx, |select, cx| {
+            select.set_selected_value(&motion.pattern, window, cx)
+        });
+        self.motion_strength.update(cx, |select, cx| {
+            select.set_selected_value(&motion.strength, window, cx)
+        });
+        // The list shows the stored channel.
+        self.channels = channels;
+        cx.notify();
     }
 
     fn draft(&self, cx: &App) -> ChannelDraft {

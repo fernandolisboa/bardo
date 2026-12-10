@@ -74,6 +74,8 @@ The style applies to what is drawn next: the next scene plan, scene images, cast
 
 **Sections in use** lists Visual, Script, Pacing, Music and Narration with the style's text and where each goes. **Visual** shows the render line and the framing notes: on, the video's pictures are drawn in the style's [learned look](styles.md#learned-look) instead of the visual style above, which stays saved for when it is off. Before you save a change of the look, a note says how many videos have images in it. Touch a switch on a video that follows its channel and the video gets its own style, starting from the channel's. **Save** keeps the choice; **Cancel** drops a choice not saved.
 
+Under the sections, the style's [suggested settings](styles.md#apply) show as the video has them now and as suggested. **Apply to this video** sets the video's format and gives it captions, a spoken-word colour, a transition and motion of its own, which its next rough cut starts with; its channel and the channel's other videos do not change. A cut already built is not changed, and a note says so. While the video holds settings of its own, **Follow the channel's again** gives them back to the channel.
+
 Changing it costs nothing and changes nothing already made: the next script, scene plan and music prompt follow it. A [loose video](#loose-videos) picks among the global styles or none, and keeps its choice when it moves into a project. A [version](script.md#versions) in another language starts with the style its source used as its own; its script is adapted from the source's, so Script and Narration do not act on it. An [ad](brief.md) takes no learned style yet.
 
 <a id="mode"></a>

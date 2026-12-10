@@ -99,6 +99,7 @@ mod stages;
 mod style_in_use;
 mod style_learning;
 mod style_screen;
+mod style_settings;
 mod styles;
 mod take_analysis;
 mod templates;
@@ -325,6 +326,9 @@ pub use style_learning::{
     ReferenceVideoView, excerpt_start,
 };
 pub use style_screen::{LearnBlock, LearnForm, NewStyleStep, SaveBar, StyleTab, waiting_fields};
+pub use style_settings::{
+    SuggestionRow, Suggestions, motion_pattern_name, setting_label, suggested_value,
+};
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
 pub use themes::{SUGGESTIONS_PER_RUN, ThemeError, ThemesView};

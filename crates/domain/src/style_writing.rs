@@ -21,10 +21,11 @@ use crate::{
 };
 
 /// The concrete choices a style points to, among the ones Bardo already
-/// has. Shown as text in this slice; applied by the user from a channel's
-/// *Default style* or a video's *Style for this video* later (#390).
+/// has, each with the line of the analyses it comes from. Applied only by
+/// the user, from a channel's *Default style* or a video's *Style for
+/// this video* (#390, [`crate::SuggestedSettings::applied_to`]).
 /// Each is `None` when the style says nothing about it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SuggestedSettings {
     pub format: Option<VideoFormat>,
     pub caption_style: Option<CaptionStyle>,
@@ -32,15 +33,88 @@ pub struct SuggestedSettings {
     pub transition: Option<TransitionKind>,
     pub motion: Option<MotionPattern>,
     pub motion_strength: Option<MotionStrength>,
+    /// Why each one is suggested: one line of what the analyses saw, in
+    /// the order of [`SuggestedSetting::ALL`]; empty when not told.
+    pub reasons: [String; 6],
+}
+
+/// One of the settings a style suggests (#390).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SuggestedSetting {
+    Format,
+    CaptionStyle,
+    CaptionHighlight,
+    Transition,
+    Motion,
+    MotionStrength,
+}
+
+impl SuggestedSetting {
+    pub const ALL: [SuggestedSetting; 6] = [
+        SuggestedSetting::Format,
+        SuggestedSetting::CaptionStyle,
+        SuggestedSetting::CaptionHighlight,
+        SuggestedSetting::Transition,
+        SuggestedSetting::Motion,
+        SuggestedSetting::MotionStrength,
+    ];
+
+    /// Its key in an answer and in what is stored.
+    pub fn code(self) -> &'static str {
+        match self {
+            SuggestedSetting::Format => "format",
+            SuggestedSetting::CaptionStyle => "caption_style",
+            SuggestedSetting::CaptionHighlight => "caption_highlight",
+            SuggestedSetting::Transition => "transition",
+            SuggestedSetting::Motion => "motion",
+            SuggestedSetting::MotionStrength => "motion_strength",
+        }
+    }
+
+    fn index(self) -> usize {
+        Self::ALL
+            .iter()
+            .position(|other| *other == self)
+            .expect("a listed setting")
+    }
 }
 
 /// The word an answer gives for a setting the style says nothing about.
 const NONE: &str = "unsure";
 
 impl SuggestedSettings {
+    /// The longest reason kept, in characters.
+    pub const MAX_REASON_CHARS: usize = 200;
+
     /// Whether it suggests nothing.
     pub fn is_empty(&self) -> bool {
-        *self == Self::default()
+        self.suggests().next().is_none()
+    }
+
+    /// The settings it suggests, in order.
+    pub fn suggests(&self) -> impl Iterator<Item = SuggestedSetting> + '_ {
+        SuggestedSetting::ALL
+            .into_iter()
+            .filter(|setting| self.has(*setting))
+    }
+
+    /// Whether it suggests `setting`.
+    pub fn has(&self, setting: SuggestedSetting) -> bool {
+        match setting {
+            SuggestedSetting::Format => self.format.is_some(),
+            SuggestedSetting::CaptionStyle => self.caption_style.is_some(),
+            SuggestedSetting::CaptionHighlight => self.caption_highlight.is_some(),
+            SuggestedSetting::Transition => self.transition.is_some(),
+            SuggestedSetting::Motion => self.motion.is_some(),
+            SuggestedSetting::MotionStrength => self.motion_strength.is_some(),
+        }
+    }
+
+    /// The line of the analyses `setting` comes from; `None` when it is
+    /// not suggested or no reason was given.
+    pub fn reason(&self, setting: SuggestedSetting) -> Option<&str> {
+        let reason = self.reasons[setting.index()].as_str();
+        (self.has(setting) && !reason.is_empty()).then_some(reason)
     }
 
     /// The JSON Schema of the suggested settings in an answer: each one
@@ -66,10 +140,19 @@ impl SuggestedSettings {
                 "transition": choice(TransitionKind::ALL.map(TransitionKind::code).to_vec()),
                 "motion": choice(motions),
                 "motion_strength": choice(MotionStrength::ALL.map(MotionStrength::code).to_vec()),
+                "why": {
+                    "type": "object",
+                    "properties": SuggestedSetting::ALL
+                        .map(|setting| (setting.code().to_owned(), json!({ "type": "string" })))
+                        .into_iter()
+                        .collect::<serde_json::Map<_, _>>(),
+                    "required": SuggestedSetting::ALL.map(SuggestedSetting::code),
+                    "additionalProperties": false,
+                },
             },
             "required": [
                 "format", "caption_style", "caption_highlight", "transition", "motion",
-                "motion_strength",
+                "motion_strength", "why",
             ],
             "additionalProperties": false,
         })
@@ -81,14 +164,33 @@ impl SuggestedSettings {
         fn code<T: FromStr>(value: &Value, field: &str) -> Option<T> {
             value[field].as_str()?.trim().parse().ok()
         }
-        Self {
+        let mut read = Self {
             format: code(value, "format"),
             caption_style: code(value, "caption_style"),
             caption_highlight: code(value, "caption_highlight"),
             transition: code(value, "transition"),
             motion: code(value, "motion"),
             motion_strength: code(value, "motion_strength"),
+            reasons: Default::default(),
+        };
+        // A reason is one line, without long quotes, kept only beside its
+        // setting.
+        for setting in SuggestedSetting::ALL {
+            if !read.has(setting) {
+                continue;
+            }
+            let reason = value["why"][setting.code()].as_str().unwrap_or_default();
+            let reason = drop_long_quotes(reason)
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            read.reasons[setting.index()] = match reason.char_indices().nth(Self::MAX_REASON_CHARS)
+            {
+                Some((end, _)) => reason[..end].trim_end().to_owned(),
+                None => reason,
+            };
         }
+        read
     }
 
     /// As it is stored; empty for no suggestion at all.
@@ -114,6 +216,16 @@ impl SuggestedSettings {
             "motion_strength",
             self.motion_strength.map(MotionStrength::code),
         );
+        let why: serde_json::Map<String, Value> = self
+            .suggests()
+            .filter_map(|setting| {
+                self.reason(setting)
+                    .map(|reason| (setting.code().to_owned(), Value::from(reason)))
+            })
+            .collect();
+        if !why.is_empty() {
+            stored.insert("why".to_owned(), Value::Object(why));
+        }
         Value::Object(stored).to_string()
     }
 
@@ -414,6 +526,14 @@ mod tests {
                 "transition": "crossfade",
                 "motion": "varied",
                 "motion_strength": "unsure",
+                "why": {
+                    "format": "  Vertical,\n under a minute. ",
+                    "caption_style": "Big bold words, \"one two three four five six seven eight nine\" said.",
+                    "caption_highlight": "",
+                    "transition": "Soft dissolves between scenes.",
+                    "motion": "Slow pushes on every still.",
+                    "motion_strength": "Not told.",
+                },
             },
         })
     }
@@ -444,7 +564,29 @@ mod tests {
                 transition: Some(TransitionKind::Crossfade),
                 motion: Some(MotionPattern::Varied),
                 motion_strength: None,
+                reasons: [
+                    "Vertical, under a minute.".to_owned(),
+                    // A long quote is a line of the video: it goes.
+                    "Big bold words, said.".to_owned(),
+                    String::new(),
+                    "Soft dissolves between scenes.".to_owned(),
+                    "Slow pushes on every still.".to_owned(),
+                    // No reason stays beside a setting not suggested.
+                    String::new(),
+                ],
             }
+        );
+        let suggested = &written.suggested;
+        assert_eq!(
+            suggested.reason(SuggestedSetting::Format),
+            Some("Vertical, under a minute.")
+        );
+        assert_eq!(suggested.reason(SuggestedSetting::CaptionHighlight), None);
+        assert_eq!(suggested.reason(SuggestedSetting::MotionStrength), None);
+        assert_eq!(
+            SuggestedSettings::from_json(&suggested.to_json()),
+            *suggested,
+            "the reasons are kept with the settings"
         );
 
         let mut long = answer();

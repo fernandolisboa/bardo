@@ -3681,7 +3681,7 @@ body = "Shorts are vertical and under a minute, and fit every network. Long vide
 
 [tour.channels.defaults]
 title = "Video model, captions and transitions"
-body = "The model that animates the channel's scene images into clips, picked by provider, model, version and variant, and whether a clip a little shorter than its scene is slowed to fit, and by how much, so you pay for fewer seconds. Then the look of the captions in its new projects and the color their spoken word lights up in, and the transition the editor puts on a cut. Any scene can pick another model, any project other captions, and any cut another transition. Under the form, Default style gives the channel a learned style its videos start with."
+body = "The model that animates the channel's scene images into clips, picked by provider, model, version and variant, and whether a clip a little shorter than its scene is slowed to fit, and by how much, so you pay for fewer seconds. Then the look of the captions in its new projects and the color their spoken word lights up in, and the transition the editor puts on a cut. Any scene can pick another model, any project other captions, and any cut another transition. Under the form, Default style gives the channel a learned style its videos start with, and Apply to this channel writes the style's suggested settings into these."
 
 [tour.channels.accounts]
 title = "Network accounts"
@@ -6276,7 +6276,7 @@ body = "The Use and sharing tab lists where the style is used. Mark a style Shar
 
 [tour.styles.use]
 title = "Put a style to use"
-body = "A style acts only where you switch it on. Under Channels, Default style gives a channel a learned style and the sections in use; in a video's settings, Style for this video follows the channel, picks another style or other sections, or none. With Visual on, the video is drawn in the style's learned look, known by its render line: another line is another look, and Bardo says how many videos it touches before saving one."
+body = "A style acts only where you switch it on. Under Channels, Default style gives a channel a learned style and the sections in use; in a video's settings, Style for this video follows the channel, picks another style or other sections, or none. With Visual on, the video is drawn in the style's learned look, known by its render line: another line is another look, and Bardo says how many videos it touches before saving one. The style's suggested settings reach a channel or a video only with Apply there."
 
 [styles.pending]
 one = "1 text waiting for you"
@@ -6307,13 +6307,31 @@ refuse = "Refuse again"
 
 [styles.suggested]
 title = "Suggested settings"
-hint = "What the reference videos point to among Bardo's own settings. Shown here as text: nothing is applied to a channel or a video."
+hint = "What the reference videos point to among Bardo's own settings, each with what the analyses saw. Nothing reaches a channel or a video until you click Apply in its Default style or in Style for this video."
 format = "Format"
 captions = "Caption style"
 highlight = "Spoken word"
 transition = "Transition"
 motion = "Motion on stills"
 strength = "Motion strength"
+apply_channel = "Apply to this channel"
+apply_video = "Apply to this video"
+apply_channel_hint = "Writes these to the channel's settings. Its videos with settings of their own, and every cut already built, stay as they are."
+apply_video_hint = "Sets the video's format and gives it its own captions, transition and motion. Its channel is not touched."
+cut_built = "This video's cut is already built and is not changed: it keeps what it was built with. A new rough cut starts with these."
+nothing = "Already in place: nothing to apply."
+none = "This style suggests no settings."
+narration = "The Narration section's delivery notes stay text: nothing is applied to a narrator."
+applied_channel = "Applied to the channel."
+applied_video = "Applied to this video."
+own_cut = "This video has captions, a transition or motion of its own."
+clear = "Follow the channel's again"
+clear_loose = "Go back to what the video started with"
+cleared = "The video follows its channel's captions, transition and motion again."
+cleared_loose = "The video is back to the captions, transition and motion it started with."
+failed = "The settings were not applied."
+change = "{now} → {suggested}"
+same = "{now} · already"
 
 [ask]
 row = "Ask Bardo"

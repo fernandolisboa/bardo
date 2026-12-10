@@ -665,6 +665,14 @@ pub trait ThemeRepository: Send + Sync {
     /// Gives a loose video to `channel`; it keeps its settings, and its
     /// media follows by the media move.
     fn move_loose(&self, id: VideoProjectId, channel: ChannelId) -> Result<(), RepositoryError>;
+
+    /// The captions, transition and motion the video holds itself (#390);
+    /// empty for a video that follows its channel, and for one not found.
+    fn own_cut(&self, id: VideoProjectId) -> Result<crate::OwnCut, RepositoryError>;
+
+    /// Saves the video's own cut settings; an empty one follows the
+    /// channel again.
+    fn set_own_cut(&self, id: VideoProjectId, own: &crate::OwnCut) -> Result<(), RepositoryError>;
 }
 
 impl<T: ThemeRepository + ?Sized> ThemeRepository for Arc<T> {
@@ -687,6 +695,14 @@ impl<T: ThemeRepository + ?Sized> ThemeRepository for Arc<T> {
 
     fn move_loose(&self, id: VideoProjectId, channel: ChannelId) -> Result<(), RepositoryError> {
         (**self).move_loose(id, channel)
+    }
+
+    fn own_cut(&self, id: VideoProjectId) -> Result<crate::OwnCut, RepositoryError> {
+        (**self).own_cut(id)
+    }
+
+    fn set_own_cut(&self, id: VideoProjectId, own: &crate::OwnCut) -> Result<(), RepositoryError> {
+        (**self).set_own_cut(id, own)
     }
 
     fn themes(&self, channel: ChannelId) -> Result<Vec<Theme>, RepositoryError> {

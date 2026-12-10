@@ -1,0 +1,212 @@
+//! A learned style's suggested settings applied by the user (#390,
+//! `docs/spec/learned-styles.md`, ADR-0052 decision 14): to a channel, or
+//! to one video as its **own cut settings**. Until this slice only a
+//! channel or a loose video held captions, a transition and motion; a
+//! video with none of its own follows its channel's.
+//!
+//! Nothing here runs by itself: a style's suggestions reach a channel or a
+//! video only through the user's click, and a cut already built keeps what
+//! it was built with.
+
+use crate::{
+    CaptionHighlight, CaptionStyle, ChannelDetails, ChannelDraft, MotionDefault, SuggestedSettings,
+    Transition,
+};
+
+/// The captions, highlight, transition and motion a video holds itself
+/// instead of its channel's (#390). Each is `None` while the video follows
+/// its channel for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct OwnCut {
+    pub caption_style: Option<CaptionStyle>,
+    pub caption_highlight: Option<CaptionHighlight>,
+    pub transition: Option<Transition>,
+    pub motion: Option<MotionDefault>,
+}
+
+impl OwnCut {
+    /// Whether the video follows its channel for all four.
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// `details` (its channel's, or what a loose video holds) with the
+    /// video's own settings in their place.
+    pub fn over(&self, details: &ChannelDetails) -> ChannelDetails {
+        if self.is_empty() {
+            return details.clone();
+        }
+        let mut draft = ChannelDraft::from(details);
+        if let Some(style) = self.caption_style {
+            draft.caption_style = style;
+        }
+        if let Some(highlight) = self.caption_highlight {
+            draft.caption_highlight = highlight;
+        }
+        if let Some(transition) = self.transition {
+            draft.transition = transition;
+        }
+        if let Some(motion) = self.motion {
+            draft.motion = motion;
+        }
+        ChannelDetails::validate(draft).unwrap_or_else(|_| details.clone())
+    }
+}
+
+impl SuggestedSettings {
+    /// `details` with every setting the style suggests written in: the
+    /// format, the caption style and highlight, the transition (keeping
+    /// its length) and the motion and its strength. What it says nothing
+    /// about stays as it is. What *Apply to this channel* saves.
+    pub fn applied_to(&self, details: &ChannelDetails) -> ChannelDetails {
+        let mut draft = ChannelDraft::from(details);
+        if let Some(format) = self.format {
+            draft.format = format;
+        }
+        let own = self.own_cut(details, OwnCut::default());
+        let applied = ChannelDetails::validate(draft).unwrap_or_else(|_| details.clone());
+        own.over(&applied)
+    }
+
+    /// The video's own cut settings once the suggestions are applied:
+    /// `own` with each suggested one written in. A transition keeps the
+    /// length the video has now (`current`), and a motion suggested in
+    /// half (the pattern or the strength) takes the other half from
+    /// `current`. The format is the video's own setting apart.
+    pub fn own_cut(&self, current: &ChannelDetails, own: OwnCut) -> OwnCut {
+        let now = own.over(current);
+        let motion = (self.motion.is_some() || self.motion_strength.is_some()).then(|| {
+            MotionDefault::new(
+                self.motion.unwrap_or(now.motion().pattern),
+                self.motion_strength.unwrap_or(now.motion().strength),
+            )
+        });
+        OwnCut {
+            caption_style: self.caption_style.or(own.caption_style),
+            caption_highlight: self.caption_highlight.or(own.caption_highlight),
+            transition: self
+                .transition
+                .map(|kind| now.transition().with_kind(kind))
+                .or(own.transition),
+            motion: motion.or(own.motion),
+        }
+    }
+
+    /// Whether applying it to `details` would change nothing there.
+    pub fn changes_nothing_in(&self, details: &ChannelDetails) -> bool {
+        self.applied_to(details) == *details
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{MotionKind, MotionPattern, MotionStrength, TransitionKind, VideoFormat};
+
+    fn channel() -> ChannelDetails {
+        ChannelDetails::validate(ChannelDraft {
+            name: "Céu Profundo".into(),
+            format: VideoFormat::Long,
+            caption_style: CaptionStyle::Clean,
+            caption_highlight: CaptionHighlight::Off,
+            transition: Transition::new(TransitionKind::FadeBlack, 24),
+            motion: MotionDefault::new(MotionPattern::None, MotionStrength::Strong),
+            ..ChannelDraft::default()
+        })
+        .unwrap()
+    }
+
+    fn suggested() -> SuggestedSettings {
+        SuggestedSettings {
+            format: Some(VideoFormat::Short),
+            caption_style: Some(CaptionStyle::Punch),
+            caption_highlight: Some(CaptionHighlight::Yellow),
+            transition: Some(TransitionKind::Crossfade),
+            motion: Some(MotionPattern::Varied),
+            motion_strength: None,
+            reasons: Default::default(),
+        }
+    }
+
+    #[test]
+    fn applying_to_a_channel_writes_what_is_suggested_and_keeps_the_rest() {
+        let channel = channel();
+        let applied = suggested().applied_to(&channel);
+        assert_eq!(applied.format(), VideoFormat::Short);
+        assert_eq!(applied.caption_style(), CaptionStyle::Punch);
+        assert_eq!(applied.caption_highlight(), CaptionHighlight::Yellow);
+        // The transition keeps its length.
+        assert_eq!(
+            applied.transition(),
+            Transition::new(TransitionKind::Crossfade, 24)
+        );
+        // The pattern is suggested, the strength is not.
+        assert_eq!(
+            applied.motion(),
+            MotionDefault::new(MotionPattern::Varied, MotionStrength::Strong)
+        );
+        assert_eq!(applied.name(), channel.name());
+        assert_eq!(applied.thumbnail_look(), channel.thumbnail_look());
+        assert!(!suggested().changes_nothing_in(&channel));
+        assert!(suggested().changes_nothing_in(&applied));
+        assert!(SuggestedSettings::default().changes_nothing_in(&channel));
+    }
+
+    #[test]
+    fn a_video_s_own_cut_settings_win_over_its_channel_s_one_by_one() {
+        let channel = channel();
+        assert_eq!(OwnCut::default().over(&channel), channel);
+        let own = OwnCut {
+            caption_style: Some(CaptionStyle::Boxed),
+            motion: Some(MotionDefault::new(
+                MotionPattern::Same(MotionKind::PanLeft),
+                MotionStrength::Subtle,
+            )),
+            ..OwnCut::default()
+        };
+        let details = own.over(&channel);
+        assert_eq!(details.caption_style(), CaptionStyle::Boxed);
+        assert_eq!(details.caption_highlight(), channel.caption_highlight());
+        assert_eq!(details.transition(), channel.transition());
+        assert_eq!(details.motion(), own.motion.unwrap());
+        assert_eq!(details.format(), channel.format());
+    }
+
+    #[test]
+    fn applying_to_a_video_gives_it_its_own_cut_settings_and_keeps_others_it_had() {
+        let channel = channel();
+        let had = OwnCut {
+            transition: Some(Transition::new(TransitionKind::WipeLeft, 30)),
+            motion: Some(MotionDefault::new(
+                MotionPattern::None,
+                MotionStrength::Subtle,
+            )),
+            ..OwnCut::default()
+        };
+        let suggested = SuggestedSettings {
+            caption_style: Some(CaptionStyle::Punch),
+            transition: Some(TransitionKind::Crossfade),
+            motion_strength: Some(MotionStrength::Strong),
+            ..SuggestedSettings::default()
+        };
+        let own = suggested.own_cut(&channel, had);
+        assert_eq!(own.caption_style, Some(CaptionStyle::Punch));
+        // Not suggested, not held: it still follows the channel.
+        assert_eq!(own.caption_highlight, None);
+        // The video's own length stays under the new kind.
+        assert_eq!(
+            own.transition,
+            Some(Transition::new(TransitionKind::Crossfade, 30))
+        );
+        // Only the strength is suggested: the video's own pattern stays.
+        assert_eq!(
+            own.motion,
+            Some(MotionDefault::new(
+                MotionPattern::None,
+                MotionStrength::Strong
+            ))
+        );
+        // Nothing suggested, nothing changes.
+        assert_eq!(SuggestedSettings::default().own_cut(&channel, had), had);
+    }
+}

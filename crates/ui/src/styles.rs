@@ -18,14 +18,13 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleText, LibraryItem, LibraryKind,
-    MotionPattern, PendingChange, PendingText, ProjectId, ReferenceVideoDraft, Sharing,
-    StyleChoice, StyleField, StyleFieldError, StyleProblem, StyleSection, TourId, VisualStyle,
-    field_problem,
+    PendingChange, PendingText, ProjectId, ReferenceVideoDraft, Sharing, StyleChoice, StyleField,
+    StyleFieldError, StyleProblem, StyleSection, TourId, VisualStyle, field_problem,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, LearnedStyleError, LearnedStyleUse, LearningError,
     LookUse, MainSave, NewStyleStep, PendingReview, SaveBar, SaveBlock, SharingError, StyleTab,
-    Text, Tour, TourAnchor, waiting_fields,
+    Text, Tour, TourAnchor, setting_label, suggested_value, waiting_fields,
 };
 use gpui_kit::component::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -1294,53 +1293,45 @@ impl StylesScreen {
         )
     }
 
-    /// The settings the writing suggested, as text: nothing is applied.
+    /// The settings the writing suggested, each with the line of the
+    /// analyses it comes from. Applied only from a channel's *Default
+    /// style* or a video's *Style for this video* (#390).
     fn render_suggested(&self, cx: &App) -> Option<AnyElement> {
         let suggested = &self.edited_style()?.suggested;
         if suggested.is_empty() {
             return None;
         }
         let bardo = self.bardo.read(cx);
-        let rows: Vec<(Text, Option<SharedString>)> = vec![
-            (
-                Text::StyleSuggestedFormat,
-                suggested
-                    .format
-                    .map(|format| tr(bardo, Text::VideoFormatName(format))),
-            ),
-            (
-                Text::StyleSuggestedCaptions,
-                suggested
-                    .caption_style
-                    .map(|style| tr(bardo, Text::CaptionStyleName(style))),
-            ),
-            (
-                Text::StyleSuggestedHighlight,
-                suggested
-                    .caption_highlight
-                    .map(|highlight| tr(bardo, Text::CaptionHighlightName(highlight))),
-            ),
-            (
-                Text::StyleSuggestedTransition,
-                suggested
-                    .transition
-                    .map(|kind| tr(bardo, Text::TransitionName(kind))),
-            ),
-            (
-                Text::StyleSuggestedMotion,
-                suggested.motion.map(|motion| match motion {
-                    MotionPattern::None => tr(bardo, Text::MotionNone),
-                    MotionPattern::Varied => tr(bardo, Text::MotionVaried),
-                    MotionPattern::Same(kind) => tr(bardo, Text::MotionName(kind)),
-                }),
-            ),
-            (
-                Text::StyleSuggestedStrength,
-                suggested
-                    .motion_strength
-                    .map(|strength| tr(bardo, Text::MotionStrengthName(strength))),
-            ),
-        ];
+        let muted = cx.theme().muted_foreground;
+        let rows: Vec<AnyElement> = suggested
+            .suggests()
+            .filter_map(|setting| {
+                let value = suggested_value(suggested, setting)?;
+                Some(
+                    v_flex()
+                        .gap_0p5()
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .text_sm()
+                                .child(
+                                    div()
+                                        .text_color(muted)
+                                        .child(tr(bardo, setting_label(setting))),
+                                )
+                                .child(div().child(tr(bardo, value))),
+                        )
+                        .children(suggested.reason(setting).map(|reason| {
+                            div()
+                                .text_xs()
+                                .italic()
+                                .text_color(muted)
+                                .child(SharedString::from(reason.to_owned()))
+                        }))
+                        .into_any_element(),
+                )
+            })
+            .collect();
         Some(
             kit::card(cx)
                 .p_4()
@@ -1357,20 +1348,7 @@ impl StylesScreen {
                             guide::refs::STYLES_SUGGESTED,
                         )),
                 )
-                .children(rows.into_iter().filter_map(|(label, value)| {
-                    let value = value?;
-                    Some(
-                        h_flex()
-                            .gap_2()
-                            .text_sm()
-                            .child(
-                                div()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child(tr(bardo, label)),
-                            )
-                            .child(div().child(value)),
-                    )
-                }))
+                .children(rows)
                 .into_any_element(),
         )
     }
