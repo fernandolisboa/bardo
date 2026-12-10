@@ -154,7 +154,7 @@ Medians over the twenty stills, 5 s clips at 1080p, 4 cores:
 | Depth, model loaded and run once | 0.63 s (0.51 to 0.72) |
 | Today's zoom or pan | 2.6 s (1.8 to 2.9) |
 | `displace`, both maps written | 6.8 s (6.1 to 7.6), of which 0.4 s for the maps |
-| Mesh | 21.4 s (19.0 to 25.0), framing the still at 2× (about 0.3 s) not included |
+| Mesh | 21.4 s (19.0 to 25.0), framing the still at 2× (0.7 s) not included |
 
 `displace` adds about 4.2 s per 5 s still clip, and depth 0.6 s once per still: a 60 s Short of twelve stills renders about a minute longer, a Long video of a hundred stills about eight minutes longer, with every still moving with depth. The depth of a still never changes and can be kept beside it, so it is paid once.
 
