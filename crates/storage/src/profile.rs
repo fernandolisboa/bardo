@@ -1,7 +1,7 @@
 use bardo_domain::{
     AnalysisLimit, ChatPlacement, DecisionEngineId, HelpModel, LayoutId, MetricsSyncOnStart,
-    PrivacyConsent, ProfileId, ProfileRepository, RepositoryError, ResearchDepth, ReviewModel,
-    Score, UiLanguage, UiThemePreference, UserProfile,
+    PrivacyConsent, ProfileId, ProfileRepository, RepositoryError, ResearchDepth, ReuseThreshold,
+    ReviewModel, Score, UiLanguage, UiThemePreference, UserProfile,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -17,7 +17,8 @@ impl ProfileRepository for Database {
                         offer_screen_tours, background_agent, auto_backup, update_check,
                         privacy_version, privacy_accepted_at, decision_engine,
                         video_summary, chat_placement, help_model, analysis_limit,
-                        research_depth, allow_share_alike, media_review_model
+                        research_depth, allow_share_alike, media_review_model,
+                        reuse_threshold
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -43,6 +44,7 @@ impl ProfileRepository for Database {
                         row.get::<_, String>(17)?,
                         row.get::<_, bool>(18)?,
                         row.get::<_, String>(19)?,
+                        row.get::<_, i64>(20)?,
                     ))
                 },
             )
@@ -70,6 +72,7 @@ impl ProfileRepository for Database {
             research_depth,
             allow_share_alike,
             media_review_model,
+            reuse_threshold,
         )) = row
         else {
             return Ok(None);
@@ -93,6 +96,7 @@ impl ProfileRepository for Database {
             research_depth: ResearchDepth::from_code_or_default(&research_depth),
             allow_share_alike,
             media_review_model: ReviewModel::from_code_or_default(&media_review_model),
+            reuse_threshold: ReuseThreshold::new(reuse_threshold),
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -112,9 +116,10 @@ impl ProfileRepository for Database {
                                            privacy_version, privacy_accepted_at,
                                            decision_engine, video_summary, chat_placement,
                                            help_model, analysis_limit, research_depth,
-                                           allow_share_alike, media_review_model)
+                                           allow_share_alike, media_review_model,
+                                           reuse_threshold)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18, ?19, ?20)
+                         ?17, ?18, ?19, ?20, ?21)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -134,7 +139,8 @@ impl ProfileRepository for Database {
                      analysis_limit = excluded.analysis_limit,
                      research_depth = excluded.research_depth,
                      allow_share_alike = excluded.allow_share_alike,
-                     media_review_model = excluded.media_review_model",
+                     media_review_model = excluded.media_review_model,
+                     reuse_threshold = excluded.reuse_threshold",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -158,6 +164,7 @@ impl ProfileRepository for Database {
                     profile.research_depth.code(),
                     profile.allow_share_alike,
                     profile.media_review_model.code(),
+                    profile.reuse_threshold.percent(),
                 ],
             )
             .map_err(boxed)?;
