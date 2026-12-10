@@ -544,7 +544,7 @@ pub use speech::{
 };
 pub use staging::{StagedUpload, StagingRepository};
 pub use style_use::{StyleInUse, StyleSwitches, VideoStyle, can_act};
-pub use style_writing::{PendingText, SuggestedSettings, WrittenStyle};
+pub use style_writing::{PendingChange, PendingText, SuggestedSettings, WrittenStyle};
 pub use take_analysis::{
     ANALYSIS_CHUNK_FRAMES, AnalysisPart, BLENDSHAPE_NAMES, DEPTH_FAR_PERMILLE, DEPTH_NEAR_PERMILLE,
     DepthEstimator, DepthHistogram, DepthMap, DepthRange, DepthScale, Device, EDGE_MARGIN,

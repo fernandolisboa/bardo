@@ -6109,7 +6109,7 @@ hide = "Ocultar detalhes"
 analyse_waiting = "Analisar os que estão sem análise"
 save_label = "Salvar rótulo"
 remove = "Remover"
-remove_hint = "Remove o vídeo de referência com a análise e as medidas. O texto do estilo não muda."
+remove_hint = "Remove o vídeo de referência com a análise e as medidas. Os nomes que ele encontrou continuam na lista do estilo, e o texto do estilo não muda."
 added = "Adicionado. O Bardo analisa os vídeos e escreve o estilo em Tarefas; depois o texto espera na aba Texto pela sua revisão."
 started = "A análise e a escrita rodam em Tarefas."
 label_saved = "Rótulo salvo."
@@ -6133,6 +6133,9 @@ estimates_title = "Estimativas"
 estimates_hint = "O Bardo não mede nada de um vídeo do YouTube: estes números são estimativas do modelo de análise ao assistir ao vídeo."
 estimated_shots = "Cerca de {rate} planos por minuto · plano médio de cerca de {average} s (estimativas do modelo)"
 failure_reason = "Detalhes: {reason}"
+write_again = "Escrever de novo"
+write_again_hint = "Escreve o estilo outra vez a partir de todas as análises que ele tem, sem analisar nenhum vídeo de novo: uma escrita do Claude. O que ela escrever espera abaixo de cada campo na aba Texto, com o que muda; o texto de nenhum campo é substituído até você aceitar."
+write_again_started = "O Bardo escreve o estilo de novo em Tarefas; o que ele escrever espera depois na aba Texto para você revisar."
 
 [styles.reference.block]
 no_video = "Adicione antes um arquivo de vídeo ou um link do YouTube."
@@ -6162,6 +6165,7 @@ not_saved = "Não foi possível salvar o vídeo de referência."
 missing_writing_key = "O Bardo escreve o estilo com o Claude. Salve uma chave do Claude em Configurações primeiro."
 not_youtube = "O Bardo lê apenas endereços do YouTube."
 link_twice = "Este vídeo do YouTube já está na lista ou entre os vídeos de referência deste estilo."
+nothing_to_write = "O Bardo escreve um estilo a partir das análises: adicione um vídeo de referência e deixe que ele seja analisado primeiro."
 
 [styles.section]
 visual = "Visual"
@@ -6253,7 +6257,7 @@ body = "Salvar fica no rodapé da aba Texto, por mais que você role, e acende q
 
 [tour.styles.reference]
 title = "Vídeos de referência"
-body = "A aba Vídeos de referência. Um estilo aprendido pode ser aprendido com vídeos: arquivos de vídeo seus, confirmados como seus para usar, ou links de vídeos públicos do YouTube, que a API Gemini do Google assiste a partir do endereço. Diga onde cada trecho começa: o Bardo manda analisar os trechos, guarda o que foi escrito sobre eles, nunca os vídeos, e escreve o estilo a partir deles como texto pendente. O preço mostrado antes de começar é o máximo que pode custar."
+body = "A aba Vídeos de referência. Um estilo aprendido pode ser aprendido com vídeos: arquivos de vídeo seus, confirmados como seus para usar, ou links de vídeos públicos do YouTube, que a API Gemini do Google assiste a partir do endereço. Diga onde cada trecho começa: o Bardo manda analisar os trechos, guarda o que foi escrito sobre eles, nunca os vídeos, e escreve o estilo a partir deles como texto pendente. O preço mostrado antes de começar é o máximo que pode custar. Adicione mais vídeos depois, ou clique em Escrever de novo: o texto novo espera ao lado do texto de cada campo, com o que muda, e não substitui nada até você aceitar."
 
 [tour.styles.sharing]
 title = "Uso e compartilhamento"
@@ -6275,6 +6279,11 @@ discard = "Descartar"
 accepted = "Aceito: agora é o texto deste campo, e você ainda pode editá-lo."
 discarded = "Texto pendente descartado. O texto do campo não mudou."
 unsaved = "Salve ou desfaça antes as suas mudanças neste campo: aceitar substitui o texto dele."
+change_title = "O que muda no texto do campo"
+change_new = "O campo ainda não tem texto: tudo isto é novo."
+change_adds = "Acrescenta"
+change_drops = "Tira"
+change_order = "As mesmas frases do texto do campo, em outra ordem."
 
 [styles.names]
 floor = "Este nome nunca pode ser permitido: ele está na lista de nomes do próprio Bardo."

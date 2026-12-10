@@ -268,6 +268,82 @@ impl WrittenStyle {
     }
 }
 
+/// What a field's pending text would change in its current text (#388),
+/// sentence by sentence, so the user sees it beside the field before
+/// accepting it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PendingChange {
+    /// The field is empty now: all of it is new.
+    New,
+    /// The same text, but for spaces and case: nothing to accept.
+    Same,
+    /// What it adds and what it drops. Both empty: the same sentences in
+    /// another order.
+    Changed {
+        added: Vec<String>,
+        dropped: Vec<String>,
+    },
+}
+
+impl PendingChange {
+    /// What `pending` changes in `current`.
+    pub fn between(current: &str, pending: &str) -> Self {
+        let current = sentences(current);
+        if current.is_empty() {
+            return Self::New;
+        }
+        let pending = sentences(pending);
+        let key = |sentence: &String| folded(sentence);
+        let current_keys: Vec<String> = current.iter().map(key).collect();
+        let pending_keys: Vec<String> = pending.iter().map(key).collect();
+        if current_keys == pending_keys {
+            return Self::Same;
+        }
+        let added = pending
+            .iter()
+            .zip(&pending_keys)
+            .filter(|(_, k)| !current_keys.contains(k))
+            .map(|(sentence, _)| sentence.clone())
+            .collect();
+        let dropped = current
+            .iter()
+            .zip(&current_keys)
+            .filter(|(_, k)| !pending_keys.contains(k))
+            .map(|(sentence, _)| sentence.clone())
+            .collect();
+        Self::Changed { added, dropped }
+    }
+}
+
+/// A sentence as compared: lower case, spaces collapsed.
+fn folded(sentence: &str) -> String {
+    sentence
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// `text` cut into sentences: after `.`, `!`, `?` or `;` followed by a
+/// space, and at line breaks. Each is trimmed; empty ones are dropped.
+fn sentences(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut chars = text.char_indices().peekable();
+    while let Some((at, ch)) = chars.next() {
+        let next_is_space = chars.peek().is_none_or(|(_, next)| next.is_whitespace());
+        let ends = ch == '\n' || (matches!(ch, '.' | '!' | '?' | ';') && next_is_space);
+        if ends {
+            let end = at + ch.len_utf8();
+            out.push(text[start..end].trim().to_owned());
+            start = end;
+        }
+    }
+    out.push(text[start..].trim().to_owned());
+    out.retain(|sentence| !sentence.is_empty());
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -402,5 +478,45 @@ mod tests {
         assert!(codes.contains(&"crossfade") && codes.contains(&"unsure"));
         assert_eq!(codes.len(), TransitionKind::ALL.len() + 1);
         assert_eq!(schema["required"].as_array().unwrap().len(), 8);
+    }
+    #[test]
+    fn a_pending_text_says_what_it_adds_and_drops_sentence_by_sentence() {
+        assert_eq!(PendingChange::between("", "Calm."), PendingChange::New);
+        assert_eq!(PendingChange::between("  \n", "Calm."), PendingChange::New);
+        assert_eq!(
+            PendingChange::between("Calm, with pauses.  Warm.", "calm, with pauses. warm."),
+            PendingChange::Same
+        );
+        assert_eq!(
+            PendingChange::between(
+                "Scenes of four to six seconds. Slower at the end.",
+                "Scenes of four to six seconds. Quick cuts in the opening; a pause before the answer."
+            ),
+            PendingChange::Changed {
+                added: vec![
+                    "Quick cuts in the opening;".to_owned(),
+                    "a pause before the answer.".to_owned()
+                ],
+                dropped: vec!["Slower at the end.".to_owned()],
+            }
+        );
+        // A full stop inside a number or an abbreviation ends nothing.
+        assert_eq!(
+            PendingChange::between(
+                "Shots of 2.5 s on average.",
+                "Shots of 2.5 s on average.\nLonger at the end."
+            ),
+            PendingChange::Changed {
+                added: vec!["Longer at the end.".to_owned()],
+                dropped: Vec::new(),
+            }
+        );
+        assert_eq!(
+            PendingChange::between("One. Two.", "Two. One."),
+            PendingChange::Changed {
+                added: Vec::new(),
+                dropped: Vec::new(),
+            }
+        );
     }
 }

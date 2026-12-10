@@ -55,6 +55,8 @@ enum Run {
     New,
     /// Analyse the videos that have no analysis.
     Waiting,
+    /// Write the style again from its analyses (#388).
+    Again,
 }
 
 /// What the section asks of the Styles screen.
@@ -567,6 +569,24 @@ impl ReferenceSection {
                 self.notice = Some(Notice::Done(Text::ReferenceVideoStarted));
             }
             Err(LearningError::OverBudget(estimate)) => self.ask = Some((Run::Waiting, estimate)),
+            Err(error) => self.fail(error),
+        }
+        cx.notify();
+    }
+
+    /// Writes the style again from every analysis it holds (#388).
+    fn write_again(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        let Some(style) = self.style else {
+            return;
+        };
+        self.ask = None;
+        self.notice = None;
+        match self.bardo.read(cx).write_style_again(style, consent) {
+            Ok(_) => {
+                self.load(cx);
+                self.notice = Some(Notice::Done(Text::StyleWriteAgainStarted));
+            }
+            Err(LearningError::OverBudget(estimate)) => self.ask = Some((Run::Again, estimate)),
             Err(error) => self.fail(error),
         }
         cx.notify();
@@ -1357,6 +1377,7 @@ impl Render for ReferenceSection {
                 cx.listener(move |this, _: &ClickEvent, _, cx| match run {
                     Run::Add | Run::New => this.add(BudgetConsent::Confirmed, cx),
                     Run::Waiting => this.analyse(BudgetConsent::Confirmed, cx),
+                    Run::Again => this.write_again(BudgetConsent::Confirmed, cx),
                 }),
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.ask = None;
@@ -1387,37 +1408,64 @@ impl Render for ReferenceSection {
         } else {
             v_flex().gap_3()
         };
-        card =
-            match &view {
-                None if self.load_failed => card.child(kit::notice(
-                    Tone::Danger,
-                    tr(bardo, Text::StylesNotLoaded),
-                    cx,
-                )),
-                None if self.new_for.is_some() => card.children(add_form).children(ask),
-                None => card.child(Self::muted(tr(bardo, Text::ReferenceVideoCreateFirst), cx)),
-                Some(view) if view.linked => {
-                    card.child(Self::muted(tr(bardo, Text::ReferenceVideosLinked), cx))
-                }
-                Some(view) => {
-                    let waiting = view.waiting.as_ref().filter(|_| !busy).map(|estimate| {
-                        v_flex()
-                            .gap_1()
-                            .child(
-                                h_flex().child(
-                                    Button::new("reference-analyse-waiting")
+        card = match &view {
+            None if self.load_failed => card.child(kit::notice(
+                Tone::Danger,
+                tr(bardo, Text::StylesNotLoaded),
+                cx,
+            )),
+            None if self.new_for.is_some() => card.children(add_form).children(ask),
+            None => card.child(Self::muted(tr(bardo, Text::ReferenceVideoCreateFirst), cx)),
+            Some(view) if view.linked => {
+                card.child(Self::muted(tr(bardo, Text::ReferenceVideosLinked), cx))
+            }
+            Some(view) => {
+                let waiting = view.waiting.as_ref().filter(|_| !busy).map(|estimate| {
+                    v_flex()
+                        .gap_1()
+                        .child(
+                            h_flex().child(
+                                Button::new("reference-analyse-waiting")
+                                    .small()
+                                    .outline()
+                                    .label(tr(bardo, Text::ReferenceVideoAnalyseWaiting))
+                                    .disabled(self.ask.is_some())
+                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                        this.analyse(BudgetConsent::Ask, cx)
+                                    })),
+                            ),
+                        )
+                        .children(ceiling_note(bardo, estimate, None, cx))
+                });
+                // Offered once the style has an analysis (#388).
+                let rewrite = view.rewrite.as_ref().filter(|_| !busy).map(|estimate| {
+                    v_flex()
+                        .gap_1()
+                        .child(
+                            h_flex()
+                                .gap_1()
+                                .items_center()
+                                .child(
+                                    Button::new("style-write-again")
                                         .small()
                                         .outline()
-                                        .label(tr(bardo, Text::ReferenceVideoAnalyseWaiting))
+                                        .label(tr(bardo, Text::StyleWriteAgain))
                                         .disabled(self.ask.is_some())
                                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                            this.analyse(BudgetConsent::Ask, cx)
+                                            this.write_again(BudgetConsent::Ask, cx)
                                         })),
-                                ),
-                            )
-                            .children(ceiling_note(bardo, estimate, None, cx))
-                    });
-                    let add = self.add.is_none().then(|| {
+                                )
+                                .child(guide::info(
+                                    bardo,
+                                    "style-write-again-info",
+                                    tr(bardo, Text::StyleWriteAgainHint),
+                                    guide::refs::STYLES_WRITE_AGAIN,
+                                )),
+                        )
+                        .children(ceiling_note(bardo, estimate, None, cx))
+                });
+                let add =
+                    self.add.is_none().then(|| {
                         v_flex()
                             .gap_1()
                             .child(
@@ -1437,21 +1485,24 @@ impl Render for ReferenceSection {
                                     .then(|| Self::small(tr(bardo, Text::ReferenceVideosFull), cx)),
                             )
                     });
-                    card.children(
-                        view.videos
-                            .is_empty()
-                            .then(|| Self::muted(tr(bardo, Text::ReferenceVideosEmpty), cx)),
-                    )
-                    .children(videos)
-                    .children(busy.then(|| {
+                card.children(
+                    view.videos
+                        .is_empty()
+                        .then(|| Self::muted(tr(bardo, Text::ReferenceVideosEmpty), cx)),
+                )
+                .children(videos)
+                .children(
+                    busy.then(|| {
                         kit::notice(Tone::Info, tr(bardo, Text::ReferenceVideoBusyNote), cx)
-                    }))
-                    .children(waiting)
-                    .children(add)
-                    .children(add_form)
-                    .children(ask)
-                }
-            };
+                    }),
+                )
+                .children(waiting)
+                .children(rewrite)
+                .children(add)
+                .children(add_form)
+                .children(ask)
+            }
+        };
         kit::anchor_in(
             TourAnchor::Control(Control::StyleReferenceVideos),
             card.children(notice),

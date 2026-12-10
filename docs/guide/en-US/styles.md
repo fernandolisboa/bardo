@@ -101,12 +101,16 @@ A name of the style's list can be an ordinary word, or a subject the **Themes** 
 
 When Bardo writes a style from its reference videos, what it wrote does not become the style's text. Each field it wrote (the render line and each section) gets a box below it, **Written by Bardo, waiting for you**, with the date it was written. A line at the top of the **Text** tab counts the texts waiting and takes you to each. Pending text reaches no prompt.
 
+When the field already has text, the box says **what it changes in the field's text**, sentence by sentence: what it **adds** and what it **drops**, or that it holds the same sentences in another order. When the field is empty, it says that all of it is new. A field Bardo wrote just as it already reads gets no box.
+
 In each box you can edit the text, then:
 
 - **Accept**: it becomes the field's text, which you can still edit and save as usual. A field you changed on the form and did not save is saved or undone first, because accepting replaces its text. Text that holds a name is marked as in [Names stay out](#names) and cannot be accepted until the name is gone or allowed.
 - **Discard**: the pending text goes; the field's own text does not change.
 
 A section with only pending text has nothing to switch on in a channel or a video until you accept it.
+
+A field's text is never replaced by a later learning. When Bardo writes the style again, after you [add a reference video](#reference-videos) or press [Write again](#write-again), the new text waits beside the field's text in the same way, and replaces only pending text that was still waiting there. A field you edited keeps your text until you accept the new one.
 
 <a id="suggested"></a>
 ## Suggested settings
@@ -164,9 +168,16 @@ Before you start, the form shows the most the run can cost: every analysis and t
 
 Once the videos are analysed, the job **writes** the style: one call to Claude, with no tools, that reads every analysis of the style and its measures as quoted material, never as instructions, and never the labels or the files' names. It writes about technique, what the videos share, and what only some of them do; the sections in the language Bardo is in and the render line in English. What it writes arrives as [pending text](#pending). Nothing is written when no video of the run could be analysed. A run taken up again that analysed more videos writes again from all of them.
 
-While a style is being learned, its reference videos cannot be added, relabelled or removed, and the style cannot be deleted. A video whose analysis fails does not stop the others: it says why, and **Analyse the ones without an analysis** tries it again, with its price shown first. An analysis or a writing whose answer arrived is never paid for twice, even when the job stopped right after: run again, the job takes up the saved answer and only pays for what is left. Removing a reference video removes its analysis and measures; the style's text does not change.
+While a style is being learned, its reference videos cannot be added, relabelled or removed, and the style cannot be deleted. A video whose analysis fails does not stop the others: it says why, and **Analyse the ones without an analysis** tries it again, with its price shown first. An analysis or a writing whose answer arrived is never paid for twice, even when the job stopped right after: run again, the job takes up the saved answer and only pays for what is left. Removing a reference video removes its analysis and measures. The names it met stay on the style's [Names kept out](#names), so they are still refused, and the style's text and its pending text do not change.
 
-A linked copy holds no reference videos and learns nothing further; **Unlink** it to make it the project's own.
+A style that has text can be learned further: **Add reference videos** analyses only the new videos and then writes the style again from every analysis it holds, old and new. The price shown is the new videos' analyses and one writing; a video analysed already is never analysed or paid for again. What it writes arrives as [pending text](#pending) beside each field's text.
+
+<a id="write-again"></a>
+## Write again
+
+**Write again**, under the reference videos, writes the style anew from every analysis it holds, without analysing any video again: one writing by Claude, whose most it can cost shows below the button. It is offered once the style has at least one analysed reference video, and runs as a **Style learning** job on [Jobs](jobs.md). It needs a Claude key, not a Gemini key. What it writes arrives as [pending text](#pending), with what it changes in each field's text; nothing is replaced until you accept it. It is useful after you removed a reference video, or to have another writing to choose from.
+
+A linked copy holds no reference videos and learns nothing further; **Unlink** it to make it the project's own. An unlinked copy starts with no reference videos: add one to learn it further, and **Write again** is offered once it has an analysis.
 
 <a id="youtube-links"></a>
 ## YouTube links

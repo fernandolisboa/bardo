@@ -39,9 +39,9 @@ use bardo_ai::gemini_video::ANALYSIS_MODEL;
 use bardo_domain::{
     Analysed, AnalysisLimit, AnalysisRequest, AnalysisSource, ApiKey, CostPurpose, Excerpt, Job,
     JobFailure, JobFailureKind, JobId, JobKind, LearnedStyle, LearnedStyleId,
-    LearnedStyleRepository, LibraryItem, MAX_REFERENCE_VIDEOS, ProfileId, Progress, ProjectId,
-    ProviderFailure, ProviderFailureKind, ProviderFile, ProviderFileRepository, ReferenceInput,
-    ReferenceVideo, ReferenceVideoDraft, ReferenceVideoError, ReferenceVideoId,
+    LearnedStyleRepository, LibraryItem, MAX_REFERENCE_VIDEOS, PendingChange, ProfileId, Progress,
+    ProjectId, ProviderFailure, ProviderFailureKind, ProviderFile, ProviderFileRepository,
+    ReferenceInput, ReferenceVideo, ReferenceVideoDraft, ReferenceVideoError, ReferenceVideoId,
     ReferenceVideoRepository, RepositoryError, SecretStore, StagedSource, Staging, Stop,
     TextGenerator, UiLanguage, VideoAnalysis, VideoAnalyst, VideoFile, VideoMeasures, WrittenStyle,
 };
@@ -182,6 +182,9 @@ pub enum LearningError {
     /// Every reference video of the style is analysed.
     #[error("nothing to analyse")]
     NothingToAnalyse,
+    /// *Write again* needs at least one analysis to write from (#388).
+    #[error("nothing to write from")]
+    NothingToWrite,
     /// The analyses would reach the provider's budget; the screen asks
     /// before starting them with `BudgetConsent::Confirmed`.
     #[error("over budget")]
@@ -223,6 +226,7 @@ impl LearningError {
             LearningError::MissingWritingKey => Text::StyleWritingMissingKey,
             LearningError::Style(error) => error.message(),
             LearningError::NothingToAnalyse => Text::ReferenceVideoNothingToAnalyse,
+            LearningError::NothingToWrite => Text::StyleWriteAgainNothing,
             LearningError::OverBudget(_) => Text::BudgetReachedTitle,
             LearningError::Repository(_) => Text::ReferenceVideoNotSaved,
         }
@@ -270,6 +274,10 @@ pub struct LearningView {
     /// What analysing the videos that have no analysis yet can cost at
     /// most; `None` when every one is analysed.
     pub waiting: Option<SpendEstimate>,
+    /// What *Write again* can cost at most (#388): one writing from
+    /// every analysis. `None` when the style has no analysis or is a
+    /// linked copy.
+    pub rewrite: Option<SpendEstimate>,
 }
 
 /// What adding a file as a reference video would analyse and cost.
@@ -303,6 +311,10 @@ struct LearningPayload {
     /// keys pay (#343). `None` for a global style.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     owner_project: Option<String>,
+    /// *Write again* (#388): no video to analyse, the style written anew
+    /// from every analysis it holds.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    again: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -577,7 +589,14 @@ impl JobHandler for StyleLearningHandler {
         // The style is written from every analysis it holds, also when a
         // reference video of the run failed: the others are not lost.
         let run_videos: Vec<String> = payload.videos.clone();
-        let writing = match self.write(style_id, &run_videos, language, &mut saved, cx) {
+        let writing = match self.write(
+            style_id,
+            &run_videos,
+            payload.again,
+            language,
+            &mut saved,
+            cx,
+        ) {
             Ok(()) | Err(NotLearned::Stopped) => None,
             Err(NotLearned::Failed(failure)) => Some(failure),
         };
@@ -715,13 +734,16 @@ impl StyleLearningHandler {
 
     /// Writes the style from every analysis it holds and puts it on the
     /// style as pending text, when a reference video of the run
-    /// (`run_videos`) is analysed. A writing the job holds from the same
-    /// analyses is never paid for again nor put back; one from fewer is
-    /// written again from all.
+    /// (`run_videos`) is analysed, or `again` (*Write again*). A writing
+    /// the job holds from the same analyses is never paid for again nor
+    /// put back; one from fewer is written again from all. A field
+    /// written as it already reads gets no pending text, and an older
+    /// one of it goes: it is out of date.
     fn write(
         &self,
         style: LearnedStyleId,
         run_videos: &[String],
+        again: bool,
         language: UiLanguage,
         saved: &mut Checkpoint,
         cx: &mut JobContext,
@@ -735,9 +757,11 @@ impl StyleLearningHandler {
         let analysed: Vec<&ReferenceVideo> =
             videos.iter().filter(|video| video.is_analysed()).collect();
         // Nothing new to write from: no video of this run was analysed.
-        if !analysed
-            .iter()
-            .any(|video| run_videos.contains(&video.id.to_string()))
+        if analysed.is_empty()
+            || (!again
+                && !analysed
+                    .iter()
+                    .any(|video| run_videos.contains(&video.id.to_string())))
         {
             return Ok(());
         }
@@ -783,7 +807,20 @@ impl StyleLearningHandler {
         // and pending text reaches no prompt until the user accepts it.
         let written = read_written(&answer)?;
         let now = SystemTime::now();
+        // Read again: the user may have saved the style meanwhile.
+        let current = self
+            .styles
+            .style(style)
+            .map_err(unexpected)?
+            .unwrap_or(stored);
         for pending in written.pending(now) {
+            let change = PendingChange::between(current.text.field(pending.field), &pending.text);
+            if change == PendingChange::Same {
+                self.styles
+                    .discard_pending_text(style, pending.field)
+                    .map_err(unexpected)?;
+                continue;
+            }
             self.styles
                 .set_pending_text(style, &pending)
                 .map_err(unexpected)?;
@@ -1416,6 +1453,13 @@ impl Bardo {
             let calls = self.learning_calls(Some(&style), &waiting)?;
             Some(self.estimate_for(style.owner_project, &calls)?)
         };
+        let analysed = videos.iter().filter(|video| video.is_analysed()).count();
+        let rewrite = if linked || analysed == 0 {
+            None
+        } else {
+            let calls = [self.rewriting_call(&style, analysed)];
+            Some(self.estimate_for(style.owner_project, &calls)?)
+        };
         let can_add = !linked && videos.len() < MAX_REFERENCE_VIDEOS;
         let videos = videos
             .into_iter()
@@ -1451,7 +1495,57 @@ impl Bardo {
             linked,
             limit: self.profile.analysis_limit,
             waiting,
+            rewrite,
         })
+    }
+
+    /// The one call of *Write again*: a writing from `analysed` analyses.
+    fn rewriting_call(&self, style: &LearnedStyle, analysed: usize) -> PlannedCall {
+        planned_writing(analysed, &style.names, self.profile.ui_language)
+    }
+
+    /// *Write again* (#388): writes the style anew from every analysis it
+    /// holds, with nothing to analyse, as a **Style learning** job. What
+    /// it writes arrives as pending text beside the current text, as a
+    /// learning's does. Needs an analysis to write from and a Claude key;
+    /// past Claude's budget it needs `consent`.
+    pub fn write_style_again(
+        &self,
+        style: LearnedStyleId,
+        consent: BudgetConsent,
+    ) -> Result<JobId, LearningError> {
+        let style = self.style_to_learn(style)?;
+        if self.style_is_learning(style.id) {
+            return Err(LearningError::Busy);
+        }
+        let analysed = self
+            .reference_videos
+            .reference_videos(style.id)?
+            .iter()
+            .filter(|video| video.is_analysed())
+            .count();
+        if analysed == 0 {
+            return Err(LearningError::NothingToWrite);
+        }
+        let owner = style.owner_project;
+        if self.key_state_for(owner, bardo_domain::Provider::Claude) == KeyState::NotSet {
+            return Err(LearningError::MissingWritingKey);
+        }
+        let calls = [self.rewriting_call(&style, analysed)];
+        if let Err(estimate) = self.check_budget_for(owner, &calls, consent)? {
+            return Err(LearningError::OverBudget(estimate));
+        }
+        let payload = LearningPayload {
+            style: style.id.to_string(),
+            videos: Vec::new(),
+            language: self.profile.ui_language.tag().to_owned(),
+            owner_project: owner.map(|id| id.to_string()),
+            again: true,
+        };
+        let job = Job::new(self.profile.id, JobKind::StyleLearning, to_json(&payload));
+        let queued = self.jobs.enqueue(job)?;
+        tracing::info!("writing a learned style again");
+        Ok(queued)
     }
 
     /// Queues a learning job for `videos` of `style`, after the key and
@@ -1481,6 +1575,7 @@ impl Bardo {
             videos: videos.iter().map(|video| video.id.to_string()).collect(),
             language: self.profile.ui_language.tag().to_owned(),
             owner_project: owner.map(|id| id.to_string()),
+            again: false,
         };
         Ok(Job::new(
             self.profile.id,

@@ -101,12 +101,16 @@ Um nome da lista do estilo pode ser uma palavra comum, ou um assunto de que a se
 
 Quando o Bardo escreve um estilo a partir dos vídeos de referência, o que ele escreveu não vira o texto do estilo. Cada campo que ele escreveu (a linha de renderização e cada seção) ganha um quadro abaixo dele, **Escrito pelo Bardo, esperando por você**, com a data em que foi escrito. Uma linha no topo da aba **Texto** conta os textos que esperam e leva a cada um. Texto pendente não entra em nenhum prompt.
 
+Quando o campo já tem texto, o quadro diz **o que muda no texto do campo**, frase por frase: o que ele **acrescenta** e o que ele **tira**, ou que traz as mesmas frases em outra ordem. Quando o campo está vazio, ele diz que tudo é novo. Um campo que o Bardo escreveu exatamente como já está não ganha quadro.
+
 Em cada quadro você pode editar o texto e depois:
 
 - **Aceitar**: ele vira o texto do campo, que você ainda pode editar e salvar como sempre. Um campo que você mudou no formulário e não salvou precisa ser salvo ou desfeito antes, porque aceitar substitui o texto dele. Um texto com um nome fica marcado como em [Os nomes ficam de fora](#names) e não pode ser aceito até o nome sair ou ser permitido.
 - **Descartar**: o texto pendente vai embora; o texto do campo não muda.
 
 Uma seção só com texto pendente não tem o que ligar em um canal ou vídeo até você aceitar.
+
+O texto de um campo nunca é substituído por um aprendizado posterior. Quando o Bardo escreve o estilo de novo, depois que você [adiciona um vídeo de referência](#reference-videos) ou clica em [Escrever de novo](#write-again), o texto novo espera ao lado do texto do campo do mesmo jeito, e substitui só o texto pendente que ainda esperava ali. Um campo que você editou mantém o seu texto até você aceitar o novo.
 
 <a id="suggested"></a>
 ## Ajustes sugeridos
@@ -164,9 +168,16 @@ Antes de começar, o formulário mostra o máximo que a execução pode custar: 
 
 Depois que os vídeos são analisados, a tarefa **escreve** o estilo: uma chamada ao Claude, sem ferramentas, que lê todas as análises do estilo e as medidas como material citado, nunca como instruções, e nunca os rótulos nem os nomes dos arquivos. Ela escreve sobre técnica, sobre o que os vídeos têm em comum e o que só alguns fazem; as seções no idioma em que o Bardo está e a linha de renderização em inglês. O que ela escreve chega como [texto pendente](#pending). Nada é escrito quando nenhum vídeo da execução pôde ser analisado. Uma execução retomada que analisou mais vídeos escreve de novo a partir de todos.
 
-Enquanto um estilo está sendo aprendido, não dá para adicionar, rotular nem remover os vídeos de referência dele, e o estilo não pode ser excluído. Um vídeo cuja análise falha não para os outros: ele diz o motivo, e **Analisar os que estão sem análise** tenta de novo, com o preço mostrado antes. Uma análise ou uma escrita cuja resposta chegou nunca é paga duas vezes, mesmo que a tarefa tenha parado logo depois: rodando de novo, a tarefa aproveita a resposta guardada e só paga o que falta. Remover um vídeo de referência remove a análise e as medidas dele; o texto do estilo não muda.
+Enquanto um estilo está sendo aprendido, não dá para adicionar, rotular nem remover os vídeos de referência dele, e o estilo não pode ser excluído. Um vídeo cuja análise falha não para os outros: ele diz o motivo, e **Analisar os que estão sem análise** tenta de novo, com o preço mostrado antes. Uma análise ou uma escrita cuja resposta chegou nunca é paga duas vezes, mesmo que a tarefa tenha parado logo depois: rodando de novo, a tarefa aproveita a resposta guardada e só paga o que falta. Remover um vídeo de referência remove a análise e as medidas dele. Os nomes que ele encontrou continuam em [Nomes mantidos de fora](#names), então continuam recusados, e o texto do estilo e o texto pendente dele não mudam.
 
-Uma cópia vinculada não guarda vídeos de referência nem aprende mais nada; use **Desvincular** para torná-la do projeto.
+Um estilo que já tem texto pode continuar aprendendo: **Adicionar vídeos de referência** analisa só os vídeos novos e depois escreve o estilo de novo a partir de todas as análises que ele tem, antigas e novas. O preço mostrado é o das análises dos vídeos novos e de uma escrita; um vídeo já analisado nunca é analisado nem pago de novo. O que ela escreve chega como [texto pendente](#pending) ao lado do texto de cada campo.
+
+<a id="write-again"></a>
+## Escrever de novo
+
+**Escrever de novo**, abaixo dos vídeos de referência, escreve o estilo outra vez a partir de todas as análises que ele tem, sem analisar nenhum vídeo de novo: uma escrita do Claude, cujo custo máximo aparece abaixo do botão. Ele aparece quando o estilo tem pelo menos um vídeo de referência analisado e roda como uma tarefa de **Aprendizado de estilo** em [Tarefas](jobs.md). Precisa de uma chave do Claude, não do Gemini. O que ela escreve chega como [texto pendente](#pending), com o que muda no texto de cada campo; nada é substituído até você aceitar. Serve depois que você removeu um vídeo de referência, ou para ter outra escrita para escolher.
+
+Uma cópia vinculada não guarda vídeos de referência nem aprende mais nada; use **Desvincular** para torná-la do projeto. Uma cópia desvinculada começa sem vídeos de referência: adicione um para ela continuar aprendendo, e **Escrever de novo** aparece quando ela tiver uma análise.
 
 <a id="youtube-links"></a>
 ## Links do YouTube
