@@ -300,15 +300,28 @@ impl BankDescription {
     /// Whether a fetch of `address` may go to its host.
     /// Only the default port, and no user info, is fetched from.
     pub fn allows(&self, address: &str) -> bool {
+        self.allows_authority(address)
+            && host_of(address).is_some_and(|host| self.hosts.contains(&host))
+    }
+
+    /// No user info and only the default port in `address`.
+    fn allows_authority(&self, address: &str) -> bool {
         let authority = address
             .split_once("://")
             .map(|(_, rest)| rest.split(['/', '?', '#', '\\']).next().unwrap_or_default())
             .unwrap_or_default();
-        let plain = !authority.contains('@')
+        !authority.contains('@')
             && authority
                 .rsplit_once(':')
-                .is_none_or(|(_, port)| port == "443");
-        plain && host_of(address).is_some_and(|host| self.hosts.contains(&host))
+                .is_none_or(|(_, port)| port == "443")
+    }
+
+    /// Whether a result's page (or its author's) may be linked: on a
+    /// listed host or on the bank's home's host, never fetched.
+    pub fn allows_page(&self, address: &str) -> bool {
+        self.allows(address)
+            || (host_of(address).is_some_and(|host| Some(host) == host_of(&self.home))
+                && self.allows_authority(address))
     }
 
     /// The search request's host.

@@ -1160,12 +1160,14 @@ pub fn sift(
             .any(|address| !is_https(address) || !allows(result.bank, address))
             || host_of(&result.page).is_none()
             // A custom bank's pages, which credits link to, are held to
-            // its description's hosts too.
+            // its description's hosts or its home's host.
             || (result.bank.custom().is_some()
                 && [Some(result.page.as_str()), result.author_page.as_deref()]
                     .into_iter()
                     .flatten()
-                    .any(|address| !is_https(address) || !allows(result.bank, address)))
+                    .any(|address| {
+                        !is_https(address) || !custom.is_some_and(|d| d.allows_page(address))
+                    }))
         {
             sifted.left_out.hosts += 1;
             continue;
@@ -1876,22 +1878,30 @@ mod tests {
         .unwrap();
         let bank = BankCode::Custom(CustomBankId::new());
         let on_its_hosts = BankResult {
+            page: "https://archive.example.org/items/1".into(),
             file: "https://files.archive.example.org/1.jpg".into(),
             thumbnail: "https://files.archive.example.org/1-small.jpg".into(),
+            author_page: None,
             ..result(bank, 1)
         };
         let elsewhere = BankResult {
             file: "https://cdn.other.example/2.jpg".into(),
             ..on_its_hosts.clone()
         };
+        // Its page, which credits link to, is held to its hosts or home.
+        let page_elsewhere = BankResult {
+            id: "3".into(),
+            page: "https://pages.other.example/3".into(),
+            ..on_its_hosts.clone()
+        };
         let sifted = sift(
-            vec![on_its_hosts.clone(), elsewhere],
+            vec![on_its_hosts.clone(), elsewhere, page_elsewhere],
             false,
             &[],
             Some(&description),
         );
         assert_eq!(sifted.kept.len(), 1);
-        assert_eq!(sifted.left_out.hosts, 1);
+        assert_eq!(sifted.left_out.hosts, 2);
         // Without its description, nothing of it is kept.
         let blind = sift(vec![on_its_hosts], false, &[], None);
         assert!(blind.kept.is_empty());

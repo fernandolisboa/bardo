@@ -176,8 +176,7 @@ impl Described {
         let mut results = Vec::new();
         for item in list {
             let at = |pointer: &str| text_at(item, pointer);
-            let some =
-                |pointer: &Option<String>| pointer.as_deref().and_then(|pointer| at(pointer));
+            let some = |pointer: &Option<String>| pointer.as_deref().and_then(&at);
             let (Some(id), Some(page), Some(file), Some(thumbnail)) = (
                 at(&fields.id),
                 at(&fields.page),
