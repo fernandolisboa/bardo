@@ -413,7 +413,10 @@ impl Bardo {
 }
 
 #[cfg(test)]
-mod tests {
+mod tests;
+
+#[cfg(test)]
+mod unit {
     use super::*;
 
     fn media(shows: &str, footage: Option<u64>) -> FoundMedia {

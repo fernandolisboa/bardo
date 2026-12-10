@@ -2386,7 +2386,7 @@ impl Bardo {
 
     /// The project's scene plan or image job at work, else its latest:
     /// an older job the user retried counts while it runs.
-    fn latest_scene_job(&self, project: VideoProjectId) -> Option<Job> {
+    pub(crate) fn latest_scene_job(&self, project: VideoProjectId) -> Option<Job> {
         let project = project.to_string();
         let jobs = self.jobs();
         let of_project = || {
@@ -4040,6 +4040,9 @@ pub(crate) mod tests {
             fixed_places: Vec::new(),
             fixed_objects: Vec::new(),
             fixed_object_names: Vec::new(),
+            found: Vec::new(),
+            found_stretch: None,
+            reconstructions: false,
         };
         let job = Job::new(app.profile.id, JobKind::ScenePlan, to_json(&payload));
         let job = wait_done(&app, app.jobs.enqueue(job).unwrap());

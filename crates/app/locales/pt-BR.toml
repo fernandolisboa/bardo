@@ -6572,7 +6572,7 @@ declare_another = "Declarar outra base"
 
 [dossier.media.error]
 not_declarable = "Só imagens e filmagens que você trouxe podem ter uma base declarada."
-remove_on_cut = "Este arquivo está no corte, ou uma cena encontrada o mostra. Tire do corte no editor, ou desenhe essa cena, antes de removê-lo."
+remove_on_cut = "Este arquivo está no corte, ou uma cena de mídia encontrada o mostra. Tire do corte no editor, ou desenhe essa cena, antes de removê-lo."
 unsupported = "Não é uma imagem ou filmagem que o Bardo consiga usar. Imagens precisam ser JPEG, PNG ou WebP."
 too_large = "A imagem tem mais de 12.000 pixels num dos lados."
 not_confirmed = "Marque que você pode usar este arquivo com esta base."
