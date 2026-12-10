@@ -1441,6 +1441,24 @@ pub enum Text {
     /// Placeholders: `{seconds}`, `{model}`.
     SceneClipRecord,
     SceneClipStale,
+    /// *Start from the previous scene* (#446).
+    FollowOnLabel,
+    FollowOnHint,
+    FollowOnEnds,
+    FollowOnEndsHint,
+    /// The planner said the scene continues the one before.
+    FollowOnSuggested,
+    /// A follow-on whose scene before now ends elsewhere.
+    FollowOnStale,
+    FollowOnStaleHint,
+    /// A follow-on stale until the scene before's new clip is used.
+    FollowOnBeforePending,
+    /// The clip record's tag for a follow-on.
+    FollowOnTag,
+    /// The scene before has nothing to start from.
+    FollowOnNoStart,
+    /// Why the scene before's frame may not go to a video model.
+    FollowOnRefused(bardo_domain::FrameRefusal),
     PlayClip,
     UseSceneStill,
     ScenePendingClipTitle,
@@ -5199,6 +5217,14 @@ impl Text {
                 bardo_domain::SyntheticReason::PhotographicLook => "synthetic.reason.photographic",
                 bardo_domain::SyntheticReason::DerivedClip => "synthetic.reason.derived",
             },
+            Text::FollowOnRefused(value) => match value {
+                bardo_domain::FrameRefusal::LicenceForbidsChanges => {
+                    "scenes.follow_on.found.licence"
+                }
+                bardo_domain::FrameRefusal::DeclaredImport => "scenes.follow_on.found.declared",
+                bardo_domain::FrameRefusal::NotReviewed => "scenes.follow_on.found.not_reviewed",
+                bardo_domain::FrameRefusal::PersonOrMinor => "scenes.follow_on.found.person",
+            },
             Text::FoundFrameRefused(value) => match value {
                 bardo_domain::FrameRefusal::LicenceForbidsChanges => "editor.bridge.found.licence",
                 bardo_domain::FrameRefusal::DeclaredImport => "editor.bridge.found.declared",
@@ -6979,6 +7005,16 @@ impl Text {
             Text::MotionPromptHint => "scenes.clip.motion_hint",
             Text::SceneClipRecord => "scenes.clip.record",
             Text::SceneClipStale => "scenes.clip.stale",
+            Text::FollowOnLabel => "scenes.follow_on.label",
+            Text::FollowOnHint => "scenes.follow_on.hint",
+            Text::FollowOnEnds => "scenes.follow_on.ends",
+            Text::FollowOnEndsHint => "scenes.follow_on.ends_hint",
+            Text::FollowOnSuggested => "scenes.follow_on.suggested",
+            Text::FollowOnStale => "scenes.follow_on.stale",
+            Text::FollowOnStaleHint => "scenes.follow_on.stale_hint",
+            Text::FollowOnBeforePending => "scenes.follow_on.before_pending",
+            Text::FollowOnTag => "scenes.follow_on.tag",
+            Text::FollowOnNoStart => "scenes.follow_on.no_start",
             Text::PlayClip => "scenes.clip.play",
             Text::UseSceneStill => "scenes.clip.use_still",
             Text::ScenePendingClipTitle => "scenes.clip.pending_title",
@@ -10807,6 +10843,16 @@ mod tests {
             Text::MotionPromptHint,
             Text::SceneClipRecord,
             Text::SceneClipStale,
+            Text::FollowOnLabel,
+            Text::FollowOnHint,
+            Text::FollowOnEnds,
+            Text::FollowOnEndsHint,
+            Text::FollowOnSuggested,
+            Text::FollowOnStale,
+            Text::FollowOnStaleHint,
+            Text::FollowOnBeforePending,
+            Text::FollowOnTag,
+            Text::FollowOnNoStart,
             Text::PlayClip,
             Text::UseSceneStill,
             Text::ScenePendingClipTitle,
@@ -13981,6 +14027,7 @@ mod tests {
         texts.extend(bardo_domain::LicenceCode::ALL.map(Text::LicenceName));
         texts.extend(bardo_domain::BankFailure::ALL.map(Text::PoolBankFailed));
         texts.extend(bardo_domain::FrameRefusal::ALL.map(Text::FoundFrameRefused));
+        texts.extend(bardo_domain::FrameRefusal::ALL.map(Text::FollowOnRefused));
         texts.extend(bardo_domain::SyntheticReason::ALL.map(Text::SyntheticReasonName));
         texts.extend(bardo_domain::Warning::ALL.map(Text::WarningName));
         texts.extend(bardo_domain::ReviewModel::ALL.map(Text::ReviewModelName));

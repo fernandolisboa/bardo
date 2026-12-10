@@ -892,6 +892,10 @@ pub struct SceneClip {
     pub stretch: Option<StretchLimit>,
     /// The generation of the image it starts from.
     pub source_image: GenerationId,
+    /// For a follow-on clip (#446): the frame of the scene before that it
+    /// starts from instead of the scene's image. Once the scene before
+    /// shows another last frame, the clip is stale.
+    pub follows: Option<crate::FrameSource>,
     pub generation: Generation,
 }
 
@@ -993,6 +997,16 @@ pub struct Scene {
     /// Whether it shows a real event or a real person (#444), as the
     /// planner marked it or the user set it.
     reconstruction: bool,
+    /// *Start from the previous scene* (#446): its next clip starts from
+    /// the last frame of the scene before instead of its own image. Off
+    /// unless the user turns it on.
+    follows_on: bool,
+    /// *and end on this scene's image*: a follow-on clip made by a model
+    /// that ends on a frame arrives where the scene was drawn.
+    ends_on_image: bool,
+    /// Whether the planner said it continues the scene before (#446):
+    /// Bardo's suggestion to start from it, never turned on by itself.
+    continues: bool,
 }
 
 /// What a scene of the product in use (#279) holds about its product:
@@ -1078,6 +1092,9 @@ impl Scene {
             found: None,
             matches_neighbour: true,
             reconstruction: false,
+            follows_on: false,
+            ends_on_image: false,
+            continues: false,
         }
     }
 
@@ -1163,6 +1180,9 @@ impl Scene {
             found: None,
             matches_neighbour: true,
             reconstruction: false,
+            follows_on: false,
+            ends_on_image: false,
+            continues: false,
         }
     }
 
@@ -1205,6 +1225,36 @@ impl Scene {
         self.matches_neighbour = matches_neighbour;
         self.reconstruction = reconstruction;
         self
+    }
+
+    /// The scene with its follow-on switches and the planner's mark
+    /// (#446), as an adapter rebuilds it.
+    pub fn with_follow_on(
+        mut self,
+        follows_on: bool,
+        ends_on_image: bool,
+        continues: bool,
+    ) -> Self {
+        self.follows_on = follows_on;
+        self.ends_on_image = ends_on_image;
+        self.continues = continues;
+        self
+    }
+
+    /// Whether its next clip starts from the scene before (#446).
+    pub fn follows_on(&self) -> bool {
+        self.follows_on
+    }
+
+    /// Whether its next follow-on clip ends on its image, with a model
+    /// that ends on a frame.
+    pub fn ends_on_image(&self) -> bool {
+        self.ends_on_image
+    }
+
+    /// Whether the planner said it continues the scene before.
+    pub fn continues(&self) -> bool {
+        self.continues
     }
 
     /// What a found scene shows; kept while the scene is drawn.
@@ -1764,6 +1814,9 @@ pub struct SceneDraft {
     pub found: Option<usize>,
     /// Whether it shows a real event or a real person (#444).
     pub reconstruction: bool,
+    /// Whether it continues the scene before (#446): the same moment, in
+    /// the same place, with someone of the same cast.
+    pub continues: bool,
 }
 
 /// A whole plan as the planner proposed it.
@@ -1858,6 +1911,7 @@ struct PlannedStart {
     objects: Vec<WorldItemId>,
     found: Option<usize>,
     reconstruction: bool,
+    continues: bool,
 }
 
 /// What a scene of an ad's plan is, from what the planner asked for: a
@@ -1934,6 +1988,7 @@ impl ScenePlan {
                     objects: draft.objects,
                     found: draft.found,
                     reconstruction: draft.reconstruction,
+                    continues: draft.continues,
                 });
             }
         }
@@ -2081,7 +2136,9 @@ impl ScenePlan {
                         .cloned()
                         .flatten(),
                 };
-                let scene = scene.with_found_marks(true, start.reconstruction);
+                let scene = scene
+                    .with_found_marks(true, start.reconstruction)
+                    .with_follow_on(false, false, start.continues && index > 0);
                 match shown {
                     Some(shot) => {
                         let mut scene = scene.with_found(Some(shot));
@@ -2809,6 +2866,40 @@ impl ScenePlan {
         Ok(true)
     }
 
+    /// Turns *Start from the previous scene* (#446) on or off for scene
+    /// `index`. Returns whether it changed; it changes the next clip only.
+    pub fn set_follow_on(
+        &mut self,
+        index: usize,
+        on: bool,
+        now: SystemTime,
+    ) -> Result<bool, NoSuchScene> {
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        if scene.follows_on == on {
+            return Ok(false);
+        }
+        scene.follows_on = on;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// Turns *and end on this scene's image* (#446) on or off for scene
+    /// `index`. Returns whether it changed.
+    pub fn set_ends_on_image(
+        &mut self,
+        index: usize,
+        on: bool,
+        now: SystemTime,
+    ) -> Result<bool, NoSuchScene> {
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        if scene.ends_on_image == on {
+            return Ok(false);
+        }
+        scene.ends_on_image = on;
+        self.updated_at = now;
+        Ok(true)
+    }
+
     /// The found media whose look line drawn scene `index` is drawn with
     /// (#444): the found scene right before it, then the one right after,
     /// in that order, while the scene matches its neighbours. Empty for a
@@ -3209,6 +3300,7 @@ mod tests {
 
     fn clip(narration: &Narration, file: &str, source: &SceneImage) -> SceneClip {
         SceneClip {
+            follows: None,
             file: file.into(),
             seconds: 5,
             stretch: None,
@@ -5861,5 +5953,188 @@ mod tests {
             },
         );
         assert_eq!(none, "A street.");
+    }
+
+    /// Three drawn scenes, each with an image.
+    fn drawn_three(n: &Narration) -> ScenePlan {
+        let mut plan = plan(n, vec![draft(0, "A."), draft(1, "B."), draft(2, "C.")]);
+        for (index, file) in ["a.png", "b.png", "c.png"].into_iter().enumerate() {
+            plan.scene_mut(index, SystemTime::UNIX_EPOCH)
+                .unwrap()
+                .add_image(image(n, file));
+        }
+        plan
+    }
+
+    /// Gives scene `index` a follow-on clip `file` that started from
+    /// `start`, in use.
+    fn follow_on(plan: &mut ScenePlan, n: &Narration, index: usize, file: &str) {
+        let start = plan.follow_on_from(index);
+        let scene = plan.scene_mut(index, SystemTime::UNIX_EPOCH).unwrap();
+        let still = scene.image().unwrap().clone();
+        scene.add_clip(SceneClip {
+            follows: start,
+            ..clip(n, file, &still)
+        });
+        scene.accept_clip().unwrap();
+    }
+
+    #[test]
+    fn a_follow_on_starts_from_the_newest_last_frame_of_the_scene_before() {
+        let n = narration(STORY, 0);
+        let mut plan = drawn_three(&n);
+        assert_eq!(
+            plan.follow_on_from(0),
+            None,
+            "the first scene has none before"
+        );
+        assert_eq!(
+            plan.follow_on_from(1),
+            Some(crate::FrameSource::Still {
+                file: "a.png".into()
+            })
+        );
+        // A clip waiting for review counts before the one the cut shows,
+        // so a chain made in one run flows.
+        let still = plan.scenes()[0].image().unwrap().clone();
+        plan.scene_mut(0, SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .add_clip(clip(&n, "a.mp4", &still));
+        let Some(crate::FrameSource::Video { file, .. }) = plan.follow_on_from(1) else {
+            panic!("a frame of the waiting clip");
+        };
+        assert_eq!(file, "a.mp4");
+        assert_eq!(
+            plan.shown(0),
+            crate::VideoSource::Still("a.png".into()),
+            "the cut still shows the still"
+        );
+    }
+
+    #[test]
+    fn a_follow_on_goes_stale_with_the_scene_before_and_takes_the_chain_with_it() {
+        let n = narration(STORY, 0);
+        let mut plan = drawn_three(&n);
+        follow_on(&mut plan, &n, 1, "b.mp4");
+        follow_on(&mut plan, &n, 2, "c.mp4");
+        assert!(!plan.is_follow_on_stale(1) && !plan.is_follow_on_stale(2));
+        assert!(matches!(plan.shown(2), crate::VideoSource::Clip { .. }));
+
+        // Scene 1 now ends on another picture: its follow-on is stale and
+        // the cut shows its still, so scene 2's is stale too.
+        let still = plan.scenes()[0].image().unwrap().clone();
+        let scene = plan.scene_mut(0, SystemTime::UNIX_EPOCH).unwrap();
+        scene.add_clip(clip(&n, "a.mp4", &still));
+        assert!(
+            !plan.is_follow_on_stale(1),
+            "a clip waiting changes nothing"
+        );
+        plan.scene_mut(0, SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .accept_clip()
+            .unwrap();
+        assert!(plan.is_follow_on_stale(1));
+        assert!(plan.is_follow_on_stale(2));
+        let shown = plan.shown_sources();
+        assert_eq!(shown[1], crate::VideoSource::Still("b.png".into()));
+        assert_eq!(shown[2], crate::VideoSource::Still("c.png".into()));
+
+        // Made again in order, the chain plays again.
+        follow_on(&mut plan, &n, 1, "b2.mp4");
+        assert!(!plan.is_follow_on_stale(1));
+        assert!(plan.is_follow_on_stale(2));
+        follow_on(&mut plan, &n, 2, "c2.mp4");
+        assert!(!plan.is_follow_on_stale(2));
+    }
+
+    #[test]
+    fn the_follow_on_switches_change_only_when_asked() {
+        let n = narration(STORY, 0);
+        let mut plan = drawn_three(&n);
+        let now = SystemTime::UNIX_EPOCH;
+        assert!(!plan.scenes()[1].follows_on(), "off by default");
+        assert!(plan.set_follow_on(1, true, now).unwrap());
+        assert!(!plan.set_follow_on(1, true, now).unwrap());
+        assert!(plan.set_ends_on_image(1, true, now).unwrap());
+        assert!(plan.scenes()[1].follows_on() && plan.scenes()[1].ends_on_image());
+        assert_eq!(plan.set_follow_on(9, true, now), Err(NoSuchScene(9)));
+    }
+
+    #[test]
+    fn the_planner_s_mark_is_suggested_in_the_same_place_with_cast_in_common() {
+        let n = narration(STORY, 0);
+        let scene = |first, cast: Vec<usize>, place, continues| SceneDraft {
+            cast,
+            place,
+            continues,
+            ..draft(first, "A shot.")
+        };
+        let plan = ScenePlan::from_draft(
+            generation(&n, Provider::Claude, "{}"),
+            &n,
+            PlanDraft {
+                cast: vec![member("Ana", "A woman."), member("Rui", "A man.")],
+                places: vec![
+                    somewhere("Kitchen", "A kitchen."),
+                    somewhere("Yard", "A yard."),
+                ],
+                scenes: vec![
+                    scene(0, vec![0, 1], Some(0), true),
+                    scene(1, vec![1], Some(0), true),
+                    scene(2, vec![0], Some(0), true),
+                    scene(3, vec![0], Some(1), true),
+                ],
+                ..PlanDraft::default()
+            },
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
+        assert!(
+            !plan.scenes()[0].continues(),
+            "the first scene continues nothing"
+        );
+        assert!(plan.suggests_follow_on(1));
+        assert!(!plan.suggests_follow_on(2), "no one in common");
+        assert!(!plan.suggests_follow_on(3), "another place");
+        let mut on = plan.clone();
+        on.set_follow_on(1, true, SystemTime::UNIX_EPOCH).unwrap();
+        assert!(!on.suggests_follow_on(1), "once on, no mark");
+    }
+
+    #[test]
+    fn a_follow_on_never_starts_from_a_composed_picture_or_a_clip_of_an_old_image() {
+        let n = narration(STORY, 0);
+        let mut plan = drawn_three(&n);
+        // A clip made from an image the scene no longer has would not
+        // play once used: the follow-on starts from the still.
+        let old = plan.scenes()[0].image().unwrap().clone();
+        let scene = plan.scene_mut(0, SystemTime::UNIX_EPOCH).unwrap();
+        scene.add_clip(clip(&n, "a.mp4", &old));
+        scene.add_image(image(&n, "a2.png"));
+        scene.accept_image().unwrap();
+        assert_eq!(
+            plan.follow_on_from(1),
+            Some(crate::FrameSource::Still {
+                file: "a2.png".into()
+            })
+        );
+        // A picture Bardo composed never goes to a model (ADR-0040).
+        let shots = pictures(&[crate::ProductImageKind::Photo]);
+        plan.set_scene_kind(
+            1,
+            SceneKind::ProductShot,
+            None,
+            &shots,
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
+        assert!(plan.scenes()[1].is_composed());
+        assert_eq!(plan.follow_on_from(2), None);
+        // One pass gives what each call gives.
+        let all = plan.follow_ons();
+        for (index, (start, stale)) in all.into_iter().enumerate() {
+            assert_eq!(start, plan.follow_on_from(index));
+            assert_eq!(stale, plan.is_follow_on_stale(index));
+        }
     }
 }

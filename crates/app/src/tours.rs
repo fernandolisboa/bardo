@@ -252,6 +252,9 @@ pub enum Control {
     ClipCost,
     /// Clips: the scene's clip, and a new one to review.
     ClipReview,
+    /// Clips: *Start from the previous scene* and its end on the image
+    /// (#446).
+    ClipFollowOn,
     /// Personas: the voice and the way to pick one.
     PersonaVoice,
     /// Personas: the tone and the script style.
@@ -1089,7 +1092,7 @@ pub const CLIPS: Tour = {
     const SCENE: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Clips,
-        version: 6,
+        version: 7,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "animate", control(Control::ClipsAnimate))
@@ -1104,6 +1107,10 @@ pub const CLIPS: Tour = {
             at_stage(AT, "review", control(Control::ClipReview))
                 .missing(SCENE)
                 .learn(PAGE, "review"),
+            // A clip that starts from the scene before (#446).
+            at_stage(AT, "follow-on", control(Control::ClipFollowOn))
+                .missing(SCENE)
+                .learn(PAGE, "follow-on"),
             // The scene chat on the clip (#369, #370).
             at_stage(AT, "chat", control(Control::SceneChat))
                 .missing(SCENE)

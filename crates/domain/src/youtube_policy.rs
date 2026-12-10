@@ -48,7 +48,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 12: the policy says what the scene plan is sent of found media,
 /// the look line a drawn neighbour's image request carries, and the found
 /// frames an AI bridge sends to a video model (#444).
-pub const PRIVACY_POLICY_VERSION: u32 = 12;
+/// Version 13: the policy says what a clip that starts from the scene
+/// before sends its video model: that scene's last frame, found media's
+/// only under the bridge's rules, and the scene's image as its end (#446).
+pub const PRIVACY_POLICY_VERSION: u32 = 13;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

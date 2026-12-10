@@ -43,7 +43,7 @@ use crate::{Bardo, KeyState, Text};
 
 /// The most a bridge's frame may weigh: well within what every video
 /// provider takes (Kling and Higgsfield read up to 10 MB).
-const MAX_FRAME_BYTES: u64 = 5_000_000;
+pub(crate) const MAX_FRAME_BYTES: u64 = 5_000_000;
 
 /// The one request a bridge job makes, by its index in the job's state.
 const ONLY: usize = 0;
@@ -264,6 +264,8 @@ impl BridgePayload {
             had: None,
             motion: None,
             edit: None,
+            follows: false,
+            ends_on_image: false,
         }
     }
 }
@@ -565,6 +567,8 @@ impl BridgeJob<'_> {
                 image_file: first_name,
                 staged: None,
                 staged_last: None,
+                follows: None,
+                last_file: None,
                 staged_at: None,
                 request: None,
                 quote_micros: None,

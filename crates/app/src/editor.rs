@@ -1894,6 +1894,7 @@ impl Bardo {
         let scenes = plan
             .as_ref()
             .map(|plan| {
+                let shown = plan.shown_sources();
                 plan.scenes()
                     .iter()
                     .enumerate()
@@ -1902,7 +1903,7 @@ impl Bardo {
                         start: scene.start,
                         end: scene.end,
                         duration: scene.duration(),
-                        source: VideoSource::of(scene),
+                        source: shown[index].clone(),
                         prompt: scene.prompt().as_str().to_owned(),
                         thumbnail: thumbnail(scene),
                     })

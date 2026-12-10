@@ -1,10 +1,10 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AspectRatio, BackdropId, CastMember, CastRecord, ComposedShot, FoundShot, GenerationId,
-    JobFailureKind, JobId, MediaAssetId, NarrationId, Place, PlaceRecord, PortraitsUsed,
-    ProductChecks, ProductImageId, ProfileId, Provider, RepositoryError, Scene, SceneClip,
-    SceneImage, SceneKind, ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository,
+    AspectRatio, BackdropId, CastMember, CastRecord, ComposedShot, FoundShot, FrameSource,
+    GenerationId, JobFailureKind, JobId, MediaAssetId, NarrationId, Place, PlaceRecord,
+    PortraitsUsed, ProductChecks, ProductImageId, ProfileId, Provider, RepositoryError, Scene,
+    SceneClip, SceneImage, SceneKind, ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository,
     ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor, ShotLook, StretchLimit,
     VideoProjectId, WorldItemId,
 };
@@ -82,6 +82,9 @@ struct SceneRow {
     found_in_point_ns: i64,
     found_stretch: Option<i64>,
     matches_neighbour: bool,
+    follows_on: bool,
+    ends_on_image: bool,
+    continues: bool,
     reconstruction: bool,
 }
 
@@ -283,7 +286,8 @@ fn clip(
 ) -> Result<Option<SceneClip>, RepositoryError> {
     let row = conn
         .query_row(
-            "SELECT file, seconds, source_image_id, generation_id, stretch_percent
+            "SELECT file, seconds, source_image_id, generation_id, stretch_percent,
+                 follows_file, follows_at_ns
              FROM scene_clip
              WHERE plan_id = ?1 AND position = ?2 AND slot = ?3",
             params![plan, position, slot],
@@ -294,21 +298,49 @@ fn clip(
                     row.get::<_, String>(2)?,
                     row.get::<_, String>(3)?,
                     row.get::<_, u32>(4)?,
+                    row.get::<_, Option<String>>(5)?,
+                    row.get::<_, Option<i64>>(6)?,
                 ))
             },
         )
         .optional()
         .map_err(boxed)?;
-    let Some((file, seconds, source, generation_id, stretch)) = row else {
+    let Some((file, seconds, source, generation_id, stretch, follows_file, follows_at)) = row
+    else {
         return Ok(None);
     };
     Ok(Some(SceneClip {
+        follows: follows(follows_file, follows_at)?,
         file,
         seconds: u32::try_from(seconds).map_err(boxed)?,
         stretch: (stretch > 0).then(|| StretchLimit::new(stretch)),
         source_image: GenerationId::from(uuid(&source)?),
         generation: generation(conn, &generation_id)?,
     }))
+}
+
+/// The frame a follow-on clip started from (#446), as stored.
+fn follows(file: Option<String>, at: Option<i64>) -> Result<Option<FrameSource>, RepositoryError> {
+    Ok(match (file, at) {
+        (None, _) => None,
+        (Some(file), None) => Some(FrameSource::Still { file }),
+        (Some(file), Some(at)) => Some(FrameSource::Video {
+            file,
+            at: Duration::from_nanos(u64::try_from(at).map_err(boxed)?),
+        }),
+    })
+}
+
+/// A follow-on's frame as stored: its file, and where in it for a video.
+fn follows_columns(clip: &SceneClip) -> Result<(Option<&str>, Option<i64>), RepositoryError> {
+    Ok(match &clip.follows {
+        None => (None, None),
+        Some(FrameSource::Still { file }) => (Some(file.as_str()), None),
+        Some(FrameSource::Video { file, at }) => (
+            Some(file.as_str()),
+            Some(i64::try_from(at.as_nanos()).map_err(boxed)?),
+        ),
+    })
 }
 
 fn image(
@@ -382,7 +414,8 @@ impl SceneRow {
         .with_objects(parse_objects(&self.objects))
         // A found scene whose asset is gone reads as a drawn one (#444).
         .with_found(found)
-        .with_found_marks(self.matches_neighbour, self.reconstruction))
+        .with_found_marks(self.matches_neighbour, self.reconstruction)
+        .with_follow_on(self.follows_on, self.ends_on_image, self.continues))
     }
 }
 
@@ -397,7 +430,8 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                  s.shot_image_id, s.shot_aspect, s.look, s.shot_look, s.shot_tones,
                  s.product_checks, s.card, s.shot_card, s.objects, s.found_asset_id, m.file,
                  m.kind, m.duration_ns, s.found_in_point_ns, s.found_stretch_percent,
-                 s.matches_neighbour, s.reconstruction
+                 s.matches_neighbour, s.reconstruction, s.follows_on, s.ends_on_image,
+                 s.continues
              FROM scene s
              JOIN scene_plan p ON p.id = s.plan_id
              LEFT JOIN media_asset m
@@ -441,6 +475,9 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     found_stretch: row.get(37)?,
                     matches_neighbour: row.get(38)?,
                     reconstruction: row.get(39)?,
+                    follows_on: row.get(40)?,
+                    ends_on_image: row.get(41)?,
+                    continues: row.get(42)?,
                 },
                 row.get::<_, i64>(14)?,
             ))
@@ -681,10 +718,11 @@ fn write_clips(
         let Some(clip) = clip else {
             continue;
         };
+        let (follows_file, follows_at) = follows_columns(clip)?;
         tx.execute(
             "INSERT INTO scene_clip (plan_id, position, slot, file, seconds, source_image_id,
-                 generation_id, stretch_percent)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                 generation_id, stretch_percent, follows_file, follows_at_ns)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 plan,
                 position,
@@ -694,6 +732,8 @@ fn write_clips(
                 clip.source_image.to_string(),
                 clip.generation.id.to_string(),
                 clip.stretch.map_or(0, StretchLimit::percent),
+                follows_file,
+                follows_at,
             ],
         )
         .map_err(boxed)?;
@@ -715,10 +755,11 @@ fn insert_scene(
              planned_motion_prompt, place, image_portraits, pending_portraits, kind,
              product_image_id, shot_file, shot_image_id, shot_aspect, look, shot_look,
              shot_tones, product_checks, card, shot_card, objects, found_asset_id,
-             found_in_point_ns, found_stretch_percent, matches_neighbour, reconstruction)
+             found_in_point_ns, found_stretch_percent, matches_neighbour, reconstruction,
+             follows_on, ends_on_image, continues)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
              ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
-             ?34, ?35, ?36, ?37, ?38)",
+             ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41)",
         params![
             plan,
             position(index)?,
@@ -761,6 +802,9 @@ fn insert_scene(
             found_stretch_code(scene),
             scene.matches_neighbour(),
             scene.is_reconstruction(),
+            scene.follows_on(),
+            scene.ends_on_image(),
+            scene.continues(),
         ],
     )
     .map_err(boxed)?;
@@ -925,7 +969,7 @@ impl ScenePlanRepository for Database {
                      shot_tones = ?22, product_checks = ?23, card = ?24, shot_card = ?25,
                      found_asset_id = ?26, found_in_point_ns = ?27,
                      found_stretch_percent = ?28, matches_neighbour = ?29,
-                     reconstruction = ?30
+                     reconstruction = ?30, follows_on = ?31, ends_on_image = ?32
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -961,6 +1005,8 @@ impl ScenePlanRepository for Database {
                     found_stretch_code(scene),
                     scene.matches_neighbour(),
                     scene.is_reconstruction(),
+                    scene.follows_on(),
+                    scene.ends_on_image(),
                 ],
             )
             .map_err(boxed)?;
@@ -1264,6 +1310,7 @@ mod tests {
 
     fn clip(s: &Setup, file: &str, source: &SceneImage) -> SceneClip {
         SceneClip {
+            follows: None,
             file: file.into(),
             seconds: 6,
             stretch: None,
@@ -1315,6 +1362,42 @@ mod tests {
         });
         s.db.save_scene_plan(&plan).unwrap();
         assert_eq!(s.db.scene_plan(s.project.id).unwrap(), Some(plan));
+    }
+
+    #[test]
+    fn follow_on_switches_and_the_frame_a_clip_started_from_round_trip() {
+        let s = setup();
+        let mut plan = plan(&s);
+        s.db.save_scene_plan(&plan).unwrap();
+        let now = time(1_800_000_040);
+        plan.set_follow_on(1, true, now).unwrap();
+        plan.set_ends_on_image(1, true, now).unwrap();
+        let still = image(&s, "still.png");
+        let scene = plan.scene_mut(1, now).unwrap();
+        scene.add_image(still.clone());
+        scene.add_clip(SceneClip {
+            follows: Some(FrameSource::Video {
+                file: "before.mp4".into(),
+                at: bardo_domain::frame_time(149),
+            }),
+            ..clip(&s, "one.mp4", &still)
+        });
+        scene.accept_clip().unwrap();
+        scene.add_clip(SceneClip {
+            follows: Some(FrameSource::Still {
+                file: "before.png".into(),
+            }),
+            ..clip(&s, "two.mp4", &still)
+        });
+        s.db.save_scene(&plan, 1).unwrap();
+        assert_eq!(s.db.scene_plan(s.project.id).unwrap().as_ref(), Some(&plan));
+
+        // Off again, and saved as a whole plan.
+        plan.set_follow_on(1, false, now).unwrap();
+        s.db.save_scene_plan(&plan).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(stored, plan);
+        assert!(!stored.scenes()[1].follows_on() && stored.scenes()[1].ends_on_image());
     }
 
     #[test]

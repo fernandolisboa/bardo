@@ -223,6 +223,7 @@ pub mod refs {
     pub const CLIPS_ANIMATE: GuideRef = at("clips", "animate");
     pub const CLIPS_REVIEW: GuideRef = at("clips", "review");
     pub const CLIPS_STRETCH: GuideRef = at("clips", "stretch");
+    pub const CLIPS_FOLLOW_ON: GuideRef = at("clips", "follow-on");
     pub const CLIPS_CHAT: GuideRef = at("clips", "chat");
     pub const STYLES_PARTS: GuideRef = at("styles", "parts");
     pub const STYLES_CATALOG: GuideRef = at("styles", "catalog");
@@ -429,6 +430,7 @@ pub mod refs {
         CLIPS_ANIMATE,
         CLIPS_REVIEW,
         CLIPS_STRETCH,
+        CLIPS_FOLLOW_ON,
         CLIPS_CHAT,
         PRODUCTS_LIBRARY,
         PRODUCTS_BRIEF,

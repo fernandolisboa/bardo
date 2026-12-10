@@ -221,7 +221,7 @@ impl Timeline {
 /// Where `item` shows what it shows at `time` (timeline time): a clip's
 /// frame in the file's own time (a stretched clip plays slowed, so its
 /// file is shorter), a still's image.
-fn frame_source(item: &VideoItem, time: Duration) -> Result<FrameSource, BridgeRefusal> {
+pub(crate) fn frame_source(item: &VideoItem, time: Duration) -> Result<FrameSource, BridgeRefusal> {
     match &item.source {
         VideoSource::Clip {
             file,

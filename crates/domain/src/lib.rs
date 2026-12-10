@@ -71,6 +71,7 @@ mod end_card;
 mod files;
 mod finish;
 mod folders;
+mod follow_on;
 mod format;
 mod found_frame;
 mod framing;
@@ -296,6 +297,7 @@ pub use folders::{
     default_base_folder, is_synced, leaves_room, project_folder_name, safe_folder_name, short_id,
     video_folder_name,
 };
+pub use follow_on::{FOLLOW_ON_END, FOLLOW_ON_PROMPT, follow_on_prompt, last_frame};
 pub use format::{AD_TAIL, UnknownVideoFormat, UnknownVideoLength, VideoFormat, VideoLength};
 pub use found_frame::{FrameRefusal, FrameRights};
 pub use framing::{

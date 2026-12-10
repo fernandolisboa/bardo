@@ -420,6 +420,8 @@ impl Timeline {
                 _ => starts.push((index, start)),
             }
         }
+        // A follow-on whose scene before changed shows its still (#446).
+        let shown = plan.shown_sources();
         let video = starts
             .iter()
             .enumerate()
@@ -430,7 +432,7 @@ impl Timeline {
                 let at = frame_time(start);
                 VideoItem {
                     picture: Picture::Scene(index),
-                    source: VideoSource::of(&plan.scenes()[index]),
+                    source: shown[index].clone(),
                     start: Duration::ZERO,
                     at,
                     duration: frame_time(end) - at,
@@ -573,15 +575,15 @@ impl Timeline {
                 .iter()
                 .find(|asset| asset.file == file && asset.kind == kind)
         };
+        let shown = plan.shown_sources();
         let video = saved
             .video
             .iter()
             .map(|item| {
                 let source = match &item.picture {
-                    Picture::Scene(scene) => plan
-                        .scenes()
-                        .get(*scene)
-                        .map_or(VideoSource::Missing, VideoSource::of),
+                    Picture::Scene(scene) => {
+                        shown.get(*scene).cloned().unwrap_or(VideoSource::Missing)
+                    }
                     Picture::Footage(file) => {
                         let footage = asset(file, MediaKind::Video)?;
                         VideoSource::Clip {
@@ -1325,6 +1327,7 @@ pub(crate) mod tests {
         let mut animated = scene(0, 1_000);
         let drawn = image("scene-a.png");
         let mut clip = SceneClip {
+            follows: None,
             file: "clip-a.mp4".into(),
             seconds: 5,
             stretch: None,
@@ -1364,6 +1367,7 @@ pub(crate) mod tests {
         let mut scene = scene(start, end);
         let drawn = image("scene.png");
         scene.clip = Some(SceneClip {
+            follows: None,
             file: "clip.mp4".into(),
             seconds,
             stretch,
@@ -2307,6 +2311,7 @@ pub(crate) mod tests {
             scene.image = Some(image(&format!("scene-{index}.png")));
         }
         scenes[1].clip = Some(SceneClip {
+            follows: None,
             file: "scene-1.mp4".into(),
             seconds: 5,
             stretch: None,

@@ -57,12 +57,14 @@ use std::time::SystemTime;
 use bardo_domain::{
     ApiKey, AspectRatio, ClipEditRequest, ClipGenerator, ClipHandle, ClipImage, ClipLength,
     ClipModel, ClipModelRef, ClipRequest, ClipStatus, ClipSubmission, ClipVideo, CostPurpose,
-    CostRecordId, Generation, GenerationId, ImageFormat, Job, JobFailure, JobFailureKind, JobId,
-    JobKind, Metered, Money, NarrationRepository, ProductionMode, ProfileId, Progress,
-    ProjectFiles, Provider, ProviderFailure, ProviderFailureKind, RepositoryError, Scene,
-    SceneClip, ScenePlan, ScenePlanId, ScenePlanRepository, ScenePrompt, SecretStore, StagedImage,
-    StagedVideo, StretchLimit, TokenUsage, VideoProject, VideoProjectId,
+    CostRecordId, FrameSource, Generation, GenerationId, ImageFormat, Job, JobFailure,
+    JobFailureKind, JobId, JobKind, JobRepository, LastFrame, Metered, Money, NarrationRepository,
+    ProductionMode, ProfileId, Progress, ProjectFiles, Provider, ProviderFailure,
+    ProviderFailureKind, RepositoryError, Scene, SceneClip, ScenePlan, ScenePlanId,
+    ScenePlanRepository, ScenePrompt, SecretStore, StagedImage, StagedVideo, StretchLimit,
+    TokenUsage, VideoProject, VideoProjectId,
 };
+use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
 
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
@@ -136,6 +138,36 @@ pub struct SceneClipView {
     pub price: Option<Money>,
     /// The latest clip job that animates it.
     pub job: Option<Job>,
+    /// *Start from the previous scene* (#446).
+    pub follow_on: FollowOnView,
+}
+
+/// A scene's follow-on switches and what the Clips stage says of them
+/// (#446).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct FollowOnView {
+    /// Whether *Start from the previous scene* is offered: a drawn scene
+    /// after a scene with a picture.
+    pub offered: bool,
+    /// Whether it is on.
+    pub on: bool,
+    /// Whether *and end on this scene's image* is offered: its model ends
+    /// on a frame.
+    pub ends_offered: bool,
+    pub ends_on_image: bool,
+    /// Whether Bardo suggests it: the planner said the scene continues
+    /// the one before.
+    pub suggested: bool,
+    /// Whether its clip is a follow-on the cut no longer plays: the scene
+    /// before ends elsewhere now.
+    pub stale: bool,
+    /// Whether it is stale only because the scene before's new clip,
+    /// which it started from, waits for review: using that clip first
+    /// puts it back in the cut.
+    pub before_pending: bool,
+    /// Why the scene before's frame may not go to a video model (#444):
+    /// it is not offered then.
+    pub refused: Option<bardo_domain::FrameRefusal>,
 }
 
 impl SceneClipView {
@@ -191,6 +223,15 @@ pub(crate) struct ClipOrder {
     /// image animated.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) edit: Option<EditOrder>,
+    /// A follow-on clip (#446): it starts from the last frame of the scene
+    /// before, read when it is sent, instead of the scene's image, and is
+    /// sent only once no clip of the scene before is still being made.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) follows: bool,
+    /// The follow-on ends on the scene's image, with a model that ends on
+    /// a frame.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) ends_on_image: bool,
 }
 
 /// What a clip edit changes, fixed when it is applied (its price was
@@ -221,9 +262,51 @@ impl ClipOrder {
     /// What the scene's clip is asked to do: the order's motion prompt
     /// when it brings one, else the scene's.
     fn prompt(&self, scene: &Scene) -> String {
-        match &self.motion {
+        let prompt = match &self.motion {
             Some(motion) => scene.clip_prompt_with(motion),
             None => scene.clip_prompt(),
+        };
+        match self.follows {
+            true => bardo_domain::follow_on_prompt(&prompt, self.ends_on_image),
+            false => prompt,
+        }
+    }
+}
+
+/// The frame a follow-on clip starts from (#446), as a job keeps it: a
+/// file of the project folder, and where in it for a video.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct FollowStart {
+    pub(crate) file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) at_ns: Option<u64>,
+}
+
+impl From<&FrameSource> for FollowStart {
+    fn from(source: &FrameSource) -> Self {
+        match source {
+            FrameSource::Still { file } => FollowStart {
+                file: file.clone(),
+                at_ns: None,
+            },
+            FrameSource::Video { file, at } => FollowStart {
+                file: file.clone(),
+                at_ns: Some(u64::try_from(at.as_nanos()).unwrap_or(u64::MAX)),
+            },
+        }
+    }
+}
+
+impl FollowStart {
+    fn frame(&self) -> FrameSource {
+        match self.at_ns {
+            None => FrameSource::Still {
+                file: self.file.clone(),
+            },
+            Some(at) => FrameSource::Video {
+                file: self.file.clone(),
+                at: std::time::Duration::from_nanos(at),
+            },
         }
     }
 }
@@ -275,6 +358,14 @@ pub(crate) struct ClipRun {
     /// handed over: a bridge's (#363), never a scene's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) staged_last: Option<String>,
+    /// The frame a follow-on clip starts from (#446): `image_file` then
+    /// holds that frame, read into the project folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) follows: Option<FollowStart>,
+    /// The frame a follow-on clip must end on, read into the project
+    /// folder from the scene's image at the first frame's size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) last_file: Option<String>,
     /// When a clip to edit was handed over (Unix seconds) (#370): an
     /// upload the provider keeps for a while only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -318,6 +409,16 @@ impl Ended {
 }
 
 impl ClipRun {
+    /// The follow-on frames it read into the project folder (#446).
+    fn frames(&self) -> Vec<String> {
+        self.follows
+            .as_ref()
+            .map(|_| self.image_file.clone())
+            .into_iter()
+            .chain(self.last_file.clone())
+            .collect()
+    }
+
     /// Forgets the submission, so the next one is new.
     fn restart(&mut self) {
         self.submission += 1;
@@ -426,6 +527,23 @@ pub(crate) struct ClipHandler {
     /// Plans signed in to instead of a key (ADR-0028).
     pub(crate) plan_sessions: crate::plans::PlanSessions,
     pub(crate) costs: CostBook,
+    /// Says whether another clip job still makes the clip a follow-on
+    /// starts from (#446).
+    pub(crate) jobs: Arc<dyn JobRepository>,
+    /// Reads a follow-on's frames.
+    pub(crate) media: Arc<dyn MediaEngine>,
+    /// What decides whether a found frame may go to a video model, and
+    /// what a follow-on from one is derived from (#446).
+    pub(crate) media_assets: Arc<dyn bardo_domain::MediaAssetRepository>,
+    pub(crate) media_rights: Arc<dyn bardo_domain::MediaRightsRepository>,
+    pub(crate) media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
+}
+
+/// How long a follow-on whose scene before another job still animates
+/// waits before its job looks again; the job holds no place in the queue
+/// meanwhile.
+fn follow_on_wait() -> std::time::Duration {
+    std::time::Duration::from_millis(if cfg!(test) { 20 } else { 20_000 })
 }
 
 /// How a clip run reaches its providers: their keys, and a plan's access
@@ -591,6 +709,49 @@ impl JobHandler for ClipHandler {
 }
 
 impl ClipHandler {
+    /// What an earlier clip job of plan `plan`, queued or at work, does
+    /// with scene `scene`: still makes its clip (it has not saved one, nor
+    /// ended its request), or ended its request without one. Only jobs
+    /// queued before `job` count, so two jobs never wait on each other.
+    fn made_elsewhere(
+        &self,
+        job: JobId,
+        plan: &str,
+        scene: usize,
+    ) -> Result<Elsewhere, JobFailure> {
+        let jobs = self.jobs.list(self.owner).map_err(unexpected)?;
+        // Oldest first: the jobs queued before this one.
+        let earlier = jobs.iter().take_while(|other| other.id() != job);
+        let mut found = Elsewhere::Nothing;
+        for other in earlier
+            .filter(|other| other.state().is_active())
+            .filter(|other| {
+                clip_payload(other).is_some_and(|payload| {
+                    payload.plan == plan && payload.scenes.iter().any(|order| order.scene == scene)
+                })
+            })
+        {
+            let state: Option<ClipsState> = other
+                .external_handle()
+                .and_then(|saved| serde_json::from_str(saved).ok());
+            let delivered = state
+                .as_ref()
+                .is_some_and(|state| state.delivered.contains(&scene));
+            let ended = state
+                .as_ref()
+                .is_some_and(|state| state.ended.iter().any(|ended| ended.scene == scene));
+            if delivered {
+                continue;
+            }
+            found = match ended {
+                true if found == Elsewhere::Nothing => Elsewhere::Ended,
+                true => found,
+                false => return Ok(Elsewhere::Making),
+            };
+        }
+        Ok(found)
+    }
+
     fn generator(&self, provider: Provider) -> Option<&Arc<dyn ClipGenerator>> {
         self.generators
             .iter()
@@ -694,6 +855,10 @@ pub(crate) trait ClipRequests {
     /// Saves the made clip for the user to review. Its cost was recorded
     /// when the provider accepted it.
     fn save_clip(&mut self, order: &ClipOrder, bytes: &[u8]) -> Result<(), JobFailure>;
+
+    /// Removes frames a request read into the project folder and no
+    /// longer sends (a follow-on's, #446).
+    fn forget_frames(&self, _names: &[String]) {}
 
     fn save_state(&self, cx: &mut JobContext) -> Result<(), JobFailure> {
         cx.save_external_handle(to_json(self.state()))
@@ -1120,9 +1285,13 @@ pub(crate) trait ClipRequests {
         failure: JobFailure,
         cx: &mut JobContext,
     ) -> Result<Step, JobFailure> {
-        if let Some(run) = self.run_of(order.scene) {
+        // A follow-on's frames (#446) are not sent any more: a retry reads
+        // them again.
+        let frames = self.run_of(order.scene).map(|run| {
             run.restart();
-        }
+            run.frames()
+        });
+        self.forget_frames(&frames.unwrap_or_default());
         let state = self.state_mut();
         state.ended.retain(|ended| ended.scene != order.scene);
         state.ended.push(Ended {
@@ -1161,6 +1330,10 @@ pub(crate) trait ClipRequests {
 }
 
 impl ClipRequests for ClipJob<'_> {
+    fn forget_frames(&self, names: &[String]) {
+        names.iter().for_each(|name| self.remove_frame(name));
+    }
+
     fn calls(&mut self) -> &mut ClipCalls {
         &mut self.calls
     }
@@ -1236,6 +1409,7 @@ impl ClipRequests for ClipJob<'_> {
             .write(self.project, &file, bytes)
             .map_err(unexpected)?;
         let clip = SceneClip {
+            follows: run.follows.as_ref().map(FollowStart::frame),
             file: file.clone(),
             seconds: run.seconds,
             stretch: (run.stretch_percent > 0)
@@ -1248,9 +1422,25 @@ impl ClipRequests for ClipJob<'_> {
                 provider,
                 model: order.model.clone(),
                 template: plan.generation.template,
-                instructions: match order.edit {
-                    Some(_) => format!("Clip edit, {} s, of {}", run.seconds, run.image_file),
-                    None => format!(
+                instructions: match (&order.edit, &run.follows) {
+                    (Some(_), _) => format!("Clip edit, {} s, of {}", run.seconds, run.image_file),
+                    (None, Some(start)) => format!(
+                        "Follow-on, {} s{}, from the last frame of scene {} ({}){}",
+                        run.seconds,
+                        if run.stretch_percent > 0 {
+                            " (played slowed to fit the scene)"
+                        } else {
+                            ""
+                        },
+                        order.scene,
+                        start.file,
+                        if run.last_file.is_some() {
+                            ", ending on the scene's image"
+                        } else {
+                            ""
+                        }
+                    ),
+                    (None, None) => format!(
                         "Image to video, {} s{}, from {}",
                         run.seconds,
                         if run.stretch_percent > 0 {
@@ -1261,13 +1451,32 @@ impl ClipRequests for ClipJob<'_> {
                         run.image_file
                     ),
                 },
-                prompt: run.prompt,
-                output: file,
+                prompt: run.prompt.clone(),
+                output: file.clone(),
                 usage: TokenUsage::default(),
                 generated_at: SystemTime::now(),
                 job: Some(self.job),
             },
         };
+        // A follow-on from a frame of found media is a derived clip
+        // (#446): linked to the records it came from before it reaches
+        // the plan, so every post that shows it credits them and the
+        // reuse share counts it.
+        if let Some(start) = &run.follows {
+            let (assets, rights, candidates) = self.frame_rights()?;
+            let records = bardo_domain::FrameRights {
+                assets: &assets,
+                rights: &rights,
+                candidates: &candidates,
+            }
+            .records_of_all([start.file.as_str()]);
+            if !records.is_empty() {
+                self.handler
+                    .media_rights
+                    .link_derived_clip(self.project, &file, &records)
+                    .map_err(unexpected)?;
+            }
+        }
         let pushed = plan
             .scene_mut(order.scene, SystemTime::now())
             .map_err(unexpected)?
@@ -1279,9 +1488,34 @@ impl ClipRequests for ClipJob<'_> {
         if let Some(pushed) = pushed {
             crate::proxies::remove_media(self.handler.files.as_ref(), self.project, &pushed.file);
         }
+        if run.follows.is_some() {
+            for name in run.frames() {
+                self.remove_frame(&name);
+            }
+        }
         // Once more, in case storage refused the record at acceptance.
         self.record(order)
     }
+}
+
+/// What an earlier clip job does with the scene before a follow-on
+/// (#446).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Elsewhere {
+    Nothing,
+    Making,
+    Ended,
+}
+
+/// Whether a follow-on may be sent now (#446).
+enum Gate {
+    Go,
+    /// The scene before is animated by this job and not done yet.
+    Wait,
+    /// Another clip job still makes the scene before's clip.
+    Elsewhere,
+    /// This job did not make the clip of the scene before (by index).
+    NotMade(usize),
 }
 
 impl ClipJob<'_> {
@@ -1306,6 +1540,10 @@ impl ClipJob<'_> {
         }
         let mut polls = 0;
         let mut hiccups = 0;
+        // The scenes this run is done with though it saved no clip for
+        // them (another job animated them, or they are gone): a
+        // follow-on after one of them goes ahead (#446).
+        let mut settled: Vec<usize> = Vec::new();
         loop {
             if cx.should_stop() {
                 return Ok(());
@@ -1315,6 +1553,8 @@ impl ClipJob<'_> {
                 return Ok(());
             };
             let (mut done, mut waiting) = (0, 0);
+            // Follow-ons waiting for a clip another job makes.
+            let mut elsewhere = 0;
             let (mut answered, mut hiccup) = (false, None);
             let mut not_submitted = None;
             let mut delay = None;
@@ -1323,6 +1563,7 @@ impl ClipJob<'_> {
                     continue;
                 }
                 let Ok(scene) = plan.scene(order.scene) else {
+                    settled.push(order.scene);
                     done += 1;
                     continue;
                 };
@@ -1340,9 +1581,50 @@ impl ClipJob<'_> {
                 if cx.should_stop() {
                     return Ok(());
                 }
+                // A follow-on is sent once the clip it starts from is made
+                // (#446): after the scene before in this job, or in another.
+                if order.follows && self.unsent(order.scene) {
+                    match self.follow_on_gate(order, orders, &settled, &failed)? {
+                        Gate::Go => {}
+                        Gate::Wait => continue,
+                        Gate::Elsewhere => {
+                            elsewhere += 1;
+                            continue;
+                        }
+                        Gate::NotMade(before) => {
+                            let failure = ProviderFailure::new(
+                                ProviderFailureKind::NotAllowed,
+                                format!(
+                                    "the clip of scene {} it starts from was not made",
+                                    before + 1
+                                ),
+                            );
+                            if let Step::Failed(failure) = self.scene_failed(order, failure, cx)? {
+                                failed.push((order.scene, failure));
+                            }
+                            continue;
+                        }
+                    }
+                }
+                // A follow-on starts from the plan as saved now: the clip
+                // before may have been saved earlier in this pass.
+                let fresh = match order.follows && self.unsent(order.scene) {
+                    true => match self.saved_plan()? {
+                        Some(fresh) => Some(fresh),
+                        None => return Ok(()),
+                    },
+                    false => None,
+                };
+                let (plan, scene) = match &fresh {
+                    Some(fresh) => match fresh.scene(order.scene) {
+                        Ok(scene) => (fresh, scene),
+                        Err(_) => continue,
+                    },
+                    None => (&plan, scene),
+                };
                 let generator = self.generator(order)?;
                 delay.get_or_insert_with(|| generator.poll_delay(polls));
-                match self.step(order, scene, &generator, cx)? {
+                match self.step(order, plan, scene, &generator, cx)? {
                     Step::Waiting => {
                         waiting += 1;
                         answered = true;
@@ -1362,6 +1644,7 @@ impl ClipJob<'_> {
                         .map_err(unexpected)?;
                     }
                     Step::Left => {
+                        settled.push(order.scene);
                         done += 1;
                         cx.save_checkpoint(
                             format!("{done} of {total} clips"),
@@ -1381,6 +1664,12 @@ impl ClipJob<'_> {
                 // yet waits for the queue's retry.
                 if let Some(failure) = not_submitted {
                     return Err(failure);
+                }
+                // A follow-on waits for another job's clip without
+                // holding a place in the queue.
+                if elsewhere > 0 {
+                    cx.defer(SystemTime::now() + follow_on_wait());
+                    return Ok(());
                 }
                 break;
             }
@@ -1414,6 +1703,45 @@ impl ClipJob<'_> {
                 ),
             )),
         }
+    }
+
+    /// Whether nothing of scene `scene` was sent yet: no request, and no
+    /// submission that may be on its way.
+    fn unsent(&mut self, scene: usize) -> bool {
+        self.run_of(scene)
+            .is_none_or(|run| run.request.is_none() && run.sent_at.is_none())
+    }
+
+    /// Whether follow-on `order` may be sent now: once the clip of the
+    /// scene before is made, by this job or another (a chain is made in
+    /// order); not when this job's request for it ended without a clip.
+    fn follow_on_gate(
+        &self,
+        order: &ClipOrder,
+        orders: &[ClipOrder],
+        settled: &[usize],
+        failed: &[(usize, JobFailure)],
+    ) -> Result<Gate, JobFailure> {
+        let Some(before) = order.scene.checked_sub(1) else {
+            return Ok(Gate::Go);
+        };
+        if orders.iter().any(|other| other.scene == before) {
+            if failed.iter().any(|(scene, _)| *scene == before) {
+                return Ok(Gate::NotMade(before));
+            }
+            let done = self.state.delivered.contains(&before) || settled.contains(&before);
+            return Ok(if done { Gate::Go } else { Gate::Wait });
+        }
+        Ok(
+            match self
+                .handler
+                .made_elsewhere(self.job, &self.plan.to_string(), before)?
+            {
+                Elsewhere::Making => Gate::Elsewhere,
+                Elsewhere::Ended => Gate::NotMade(before),
+                Elsewhere::Nothing => Gate::Go,
+            },
+        )
     }
 
     fn generator(&self, order: &ClipOrder) -> Result<Arc<dyn ClipGenerator>, JobFailure> {
@@ -1452,6 +1780,7 @@ impl ClipJob<'_> {
     fn step(
         &mut self,
         order: &ClipOrder,
+        plan: &ScenePlan,
         scene: &Scene,
         generator: &Arc<dyn ClipGenerator>,
         cx: &mut JobContext,
@@ -1472,15 +1801,18 @@ impl ClipJob<'_> {
             if let Some(edit) = &order.edit {
                 return self.submit_edit(order, edit, scene, generator, &mut key, cx);
             }
-            return self.submit(order, scene, generator, &mut key, cx);
+            return self.submit(order, plan, scene, generator, &mut key, cx);
         };
         self.poll(order, generator, &mut key, request, cx)
     }
 
-    /// Hands the scene's image over (once per submission) and submits it.
+    /// Hands the scene's image over (once per submission) and submits it;
+    /// for a follow-on (#446), the last frame of the scene before, and the
+    /// scene's image when it ends on it.
     fn submit(
         &mut self,
         order: &ClipOrder,
+        plan: &ScenePlan,
         scene: &Scene,
         generator: &Arc<dyn ClipGenerator>,
         key: &mut ApiKey,
@@ -1526,6 +1858,22 @@ impl ClipJob<'_> {
         // job was stopped) may have changed since: fitted to a new
         // narration, its motion edited, its image replaced. It is handed
         // over again, so what is sent is the scene as it is now.
+        // A follow-on starts from the scene before as it is now: once it
+        // ends on another frame, what was handed over is handed over again.
+        let start = match order.follows {
+            false => None,
+            true => match plan.follow_on_from(order.scene) {
+                Some(start) => Some(start),
+                None if !unanswered => {
+                    let failure = ProviderFailure::new(
+                        ProviderFailureKind::NotAllowed,
+                        "the scene before has no picture to start from",
+                    );
+                    return self.scene_failed(order, failure, cx);
+                }
+                None => None,
+            },
+        };
         let stretch = self.stretch;
         let length = generator
             .models()
@@ -1541,14 +1889,15 @@ impl ClipJob<'_> {
                     run.seconds != length.seconds
                         || run.stretch_percent != length.stretch.map_or(0, StretchLimit::percent)
                 })
-                || Some(&run.source_image) != image.as_ref())
+                || Some(&run.source_image) != image.as_ref()
+                || run.follows.as_ref().map(FollowStart::frame) != start)
         {
             run.staged = None;
         }
         let staged = self.run_of(order.scene).and_then(|run| run.staged.clone());
         let staged = match staged {
             Some(staged) => staged,
-            None => match self.stage(order, scene, generator, key, cx)? {
+            None => match self.stage(order, scene, start.as_ref(), generator, key, cx)? {
                 Ok(staged) => staged,
                 Err(step) => return Ok(step),
             },
@@ -1557,6 +1906,17 @@ impl ClipJob<'_> {
             .run_of(order.scene)
             .expect("staging adds the scene's run")
             .clone();
+        // A follow-on handed over earlier is checked again: the found
+        // media it starts from may have been warned of since (#446).
+        if let Some(start) = run.follows.as_ref().filter(|_| run.sent_at.is_none())
+            && let Some(why) = self.found_frame_refusal(&start.file)?
+        {
+            let failure = ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                format!("the frame of the scene before may not go to a video model ({why:?})"),
+            );
+            return self.scene_failed(order, failure, cx);
+        }
         let format = image_format(&run.image_file)
             .ok_or_else(|| unexpected(format!("{} is not an image", run.image_file)))?;
         let bytes = self
@@ -1565,6 +1925,21 @@ impl ClipJob<'_> {
             .read(self.project, &run.image_file)
             .map_err(unexpected)?;
         let first_frame = ClipImage { bytes, format };
+        // A follow-on that ends on the scene's image (#446).
+        let last = match (&run.staged_last, &run.last_file) {
+            (Some(staged), Some(file)) => Some(LastFrame {
+                image: StagedImage(staged.clone()),
+                frame: ClipImage {
+                    bytes: self
+                        .handler
+                        .files
+                        .read(self.project, file)
+                        .map_err(unexpected)?,
+                    format: ImageFormat::Jpeg,
+                },
+            }),
+            _ => None,
+        };
         let request = ClipRequest {
             model: order.model.clone(),
             prompt: run.prompt.clone(),
@@ -1572,7 +1947,7 @@ impl ClipJob<'_> {
             aspect: first_frame.aspect(),
             first_frame,
             seconds: run.seconds,
-            last: None,
+            last,
         };
         self.send(order, generator, key, Ask::Clip(&request), cx)
     }
@@ -1674,6 +2049,8 @@ impl ClipJob<'_> {
                     image_file: clip.file.clone(),
                     staged: Some(staged.clone()),
                     staged_last: None,
+                    follows: None,
+                    last_file: None,
                     staged_at: Some(now_secs()),
                     request: None,
                     quote_micros: None,
@@ -1753,6 +2130,7 @@ impl ClipJob<'_> {
         &mut self,
         order: &ClipOrder,
         scene: &Scene,
+        start: Option<&FrameSource>,
         generator: &Arc<dyn ClipGenerator>,
         key: &mut ApiKey,
         cx: &mut JobContext,
@@ -1775,52 +2153,246 @@ impl ClipJob<'_> {
             );
             return self.scene_failed(order, failure, cx).map(Err);
         };
-        let format = image_format(&image.file)
-            .ok_or_else(|| unexpected(format!("{} is not an image", image.file)))?;
-        let bytes = self
-            .handler
-            .files
-            .read(self.project, &image.file)
-            .map_err(unexpected)?;
-        let first_frame = ClipImage { bytes, format };
+        // A follow-on (#446) starts from the frame of the scene before,
+        // and may end on the scene's image: both read into the project
+        // folder once per staging, the last at the first's size.
+        let (first_frame, image_file, last) = match start {
+            None => {
+                let format = image_format(&image.file)
+                    .ok_or_else(|| unexpected(format!("{} is not an image", image.file)))?;
+                let bytes = self
+                    .handler
+                    .files
+                    .read(self.project, &image.file)
+                    .map_err(unexpected)?;
+                (ClipImage { bytes, format }, image.file.clone(), None)
+            }
+            Some(start) => {
+                if let Some(why) = self.found_frame_refusal(start.file())? {
+                    let failure = ProviderFailure::new(
+                        ProviderFailureKind::NotAllowed,
+                        format!(
+                            "the frame of the scene before may not go to a video model ({why:?})"
+                        ),
+                    );
+                    return self.scene_failed(order, failure, cx).map(Err);
+                }
+                if order.ends_on_image && !model.ends_on_frame {
+                    return self
+                        .scene_failed(order, bardo_domain::no_last_frame(&order.model), cx)
+                        .map(Err);
+                }
+                // A frame that cannot be read fails this scene, not the
+                // job's others.
+                let (name, bytes) = match self.read_frame(start, None) {
+                    Ok(read) => read,
+                    Err(failure) => return self.frame_failed(order, failure, &[], cx),
+                };
+                let last = match order.ends_on_image {
+                    false => None,
+                    true => {
+                        let end = FrameSource::Still {
+                            file: image.file.clone(),
+                        };
+                        let read = bardo_domain::image_dimensions(&bytes)
+                            .ok_or_else(|| unexpected("the follow-on's frame is not a picture"))
+                            .and_then(|size| self.read_frame(&end, Some(size)));
+                        match read {
+                            Ok(read) => Some(read),
+                            Err(failure) => {
+                                return self.frame_failed(order, failure, &[name], cx);
+                            }
+                        }
+                    }
+                };
+                let format = ImageFormat::Jpeg;
+                (ClipImage { bytes, format }, name, last)
+            }
+        };
+        // The frames read now, removed again unless they are staged.
+        let read: Vec<String> = match start {
+            None => Vec::new(),
+            Some(_) => std::iter::once(image_file.clone())
+                .chain(last.as_ref().map(|(name, _)| name.clone()))
+                .collect(),
+        };
         let staged = match self.call(generator, key, |key| {
             generator.stage_image(key, &first_frame)
         }) {
             Ok(staged) => staged.0,
-            Err(failure) => return self.submit_failed(order, failure, cx).map(Err),
+            Err(failure) => {
+                read.iter().for_each(|name| self.remove_frame(name));
+                return self.submit_failed(order, failure, cx).map(Err);
+            }
+        };
+        let staged_last = match &last {
+            None => None,
+            Some((_, bytes)) => {
+                let frame = ClipImage {
+                    bytes: bytes.clone(),
+                    format: ImageFormat::Jpeg,
+                };
+                match self.call(generator, key, |key| generator.stage_image(key, &frame)) {
+                    Ok(staged) => Some(staged.0),
+                    Err(failure) => {
+                        read.iter().for_each(|name| self.remove_frame(name));
+                        return self.submit_failed(order, failure, cx).map(Err);
+                    }
+                }
+            }
         };
         let prompt = order.prompt(scene);
         let ClipLength { seconds, stretch } = model.durations.fit(scene.duration(), self.stretch);
         let stretch_percent = stretch.map_or(0, StretchLimit::percent);
-        let (source_image, image_file) = (image.generation.id.to_string(), image.file.clone());
+        let source_image = image.generation.id.to_string();
+        let follows = start.map(FollowStart::from);
+        let last_file = last.map(|(name, _)| name);
+        let fields = ClipRun {
+            scene: order.scene,
+            submission: 1,
+            prompt,
+            seconds,
+            stretch_percent,
+            source_image,
+            image_file,
+            staged: Some(staged.clone()),
+            staged_last,
+            follows,
+            last_file,
+            staged_at: None,
+            request: None,
+            quote_micros: None,
+            sent_at: None,
+            cost: None,
+        };
+        // The frames of an earlier staging are not sent any more.
+        let earlier = self.run_of(order.scene).map(|run| run.frames());
         match self.run_of(order.scene) {
             Some(run) => {
-                run.prompt = prompt;
-                run.seconds = seconds;
-                run.stretch_percent = stretch_percent;
-                run.source_image = source_image;
-                run.image_file = image_file;
-                run.staged = Some(staged.clone());
+                *run = ClipRun {
+                    submission: run.submission,
+                    ..fields
+                }
             }
-            None => self.state.scenes.push(ClipRun {
-                scene: order.scene,
-                submission: 1,
-                prompt,
-                seconds,
-                stretch_percent,
-                source_image,
-                image_file,
-                staged: Some(staged.clone()),
-                staged_last: None,
-                staged_at: None,
-                request: None,
-                quote_micros: None,
-                sent_at: None,
-                cost: None,
-            }),
+            None => self.state.scenes.push(fields),
         }
         self.save_state(cx)?;
+        let kept = self
+            .run_of(order.scene)
+            .map(|run| run.frames())
+            .unwrap_or_default();
+        for name in earlier.unwrap_or_default() {
+            if !kept.contains(&name) {
+                self.remove_frame(&name);
+            }
+        }
         Ok(Ok(staged))
+    }
+
+    /// A follow-on's frame could not be read (#446): the scene fails, the
+    /// job's others go on, and the frames read so far are removed.
+    fn frame_failed(
+        &mut self,
+        order: &ClipOrder,
+        failure: JobFailure,
+        read: &[String],
+        cx: &mut JobContext,
+    ) -> Result<Result<String, Step>, JobFailure> {
+        read.iter().for_each(|name| self.remove_frame(name));
+        let failure = ProviderFailure::new(
+            ProviderFailureKind::Unexpected,
+            format!(
+                "the last frame of the scene before could not be read: {}",
+                failure.detail
+            ),
+        );
+        self.scene_failed(order, failure, cx).map(Err)
+    }
+
+    /// Why a frame of `file` may not go to a video model (#444): found
+    /// media under a licence, review or basis that forbids it.
+    fn found_frame_refusal(
+        &self,
+        file: &str,
+    ) -> Result<Option<bardo_domain::FrameRefusal>, JobFailure> {
+        let (assets, rights, candidates) = self.frame_rights()?;
+        Ok(bardo_domain::FrameRights {
+            assets: &assets,
+            rights: &rights,
+            candidates: &candidates,
+        }
+        .refusal(file))
+    }
+
+    fn frame_rights(
+        &self,
+    ) -> Result<
+        (
+            Vec<bardo_domain::MediaAsset>,
+            bardo_domain::MediaRights,
+            Vec<bardo_domain::MediaCandidate>,
+        ),
+        JobFailure,
+    > {
+        let handler = self.handler;
+        Ok((
+            handler
+                .media_assets
+                .media_assets(self.project)
+                .map_err(unexpected)?,
+            handler
+                .media_rights
+                .media_rights(self.project)
+                .map_err(unexpected)?,
+            handler
+                .media_pool
+                .candidates(self.project)
+                .map_err(unexpected)?,
+        ))
+    }
+
+    /// Reads the frame `source` shows into a new JPEG of the project
+    /// folder (at `size` when given) and returns its name and bytes.
+    fn read_frame(
+        &self,
+        source: &FrameSource,
+        size: Option<(u32, u32)>,
+    ) -> Result<(String, Vec<u8>), JobFailure> {
+        let files = &self.handler.files;
+        let folder = tempfile::Builder::new()
+            .prefix("bardo-follow-on-")
+            .tempdir()
+            .map_err(|e| JobFailure::new(JobFailureKind::Files, e.to_string()))?;
+        let destination = folder.path().join("frame.jpg");
+        let at = match source {
+            FrameSource::Video { at, .. } => Some(*at),
+            FrameSource::Still { .. } => None,
+        };
+        self.handler
+            .media
+            .bridge_frame(
+                &files.path(self.project, source.file()),
+                at,
+                size,
+                &destination,
+                crate::bridges::MAX_FRAME_BYTES,
+            )
+            .map_err(|e| JobFailure::new(JobFailureKind::Media, e.to_string()))?;
+        let bytes = std::fs::read(&destination)
+            .map_err(|e| JobFailure::new(JobFailureKind::Files, e.to_string()))?;
+        let name = format!("follow-on-{}.jpg", uuid::Uuid::new_v4());
+        files
+            .write(self.project, &name, &bytes)
+            .map_err(unexpected)?;
+        Ok((name, bytes))
+    }
+
+    /// Removes a follow-on's frame from the project folder.
+    fn remove_frame(&self, name: &str) {
+        let files = &self.handler.files;
+        if files.exists(self.project, name) {
+            let _ = files.remove(self.project, name);
+        }
     }
 }
 
@@ -2086,6 +2658,13 @@ impl Bardo {
         let rates = self.cost_book.rates()?;
         let stretch = self.channel_clip_stretch(project)?;
         let jobs = self.clip_jobs(plan.project);
+        let (assets, rights, candidates) = self.frame_rights(plan.project)?;
+        let frames = bardo_domain::FrameRights {
+            assets: &assets,
+            rights: &rights,
+            candidates: &candidates,
+        };
+        let follow_ons = plan.follow_ons();
         let scenes: Vec<SceneClipView> = plan
             .scenes()
             .iter()
@@ -2115,6 +2694,30 @@ impl Bardo {
                     .find(|(job, _)| job.state().is_active())
                     .or_else(|| covering().next())
                     .map(|(job, _)| job.clone());
+                // A follow-on (#446): offered on a drawn scene after one
+                // with a picture whose frame may go to a video model.
+                let (start, stale) = follow_ons[index].clone();
+                let start = start.filter(|_| index > 0 && !scene.is_undrawn());
+                let refused = start
+                    .as_ref()
+                    .and_then(|start| frames.refusal(start.file()));
+                let ends_offered = model.as_ref().is_some_and(|model| model.ends_on_frame);
+                let follow_on = FollowOnView {
+                    offered: start.is_some() && refused.is_none(),
+                    on: scene.follows_on(),
+                    ends_offered,
+                    ends_on_image: scene.ends_on_image(),
+                    suggested: plan.suggests_follow_on(index) && refused.is_none(),
+                    stale,
+                    // Stale only because the scene before's new clip, which
+                    // it started from, is not in use yet.
+                    before_pending: stale
+                        && scene
+                            .clip()
+                            .and_then(|clip| clip.follows.as_ref())
+                            .is_some_and(|follows| start.as_ref() == Some(follows)),
+                    refused,
+                };
                 SceneClipView {
                     model,
                     replaces,
@@ -2122,6 +2725,7 @@ impl Bardo {
                     stretched: length.is_some_and(|length| length.stretch.is_some()),
                     price,
                     job,
+                    follow_on,
                 }
             })
             .collect();
@@ -2345,6 +2949,8 @@ impl Bardo {
                 instruction: instruction.trim().to_owned(),
                 aspect: edit.aspect.code().to_owned(),
             }),
+            follows: false,
+            ends_on_image: false,
         };
         let payload = ClipsPayload {
             project: plan.project.to_string(),
@@ -2401,6 +3007,17 @@ impl Bardo {
                 .ok_or(SceneError::ClipModelNotOffered)?;
             self.require_key(model.id.provider())?;
             let scene = plan.scene(index)?;
+            // A follow-on (#446) starts from the scene before: one with a
+            // picture whose frame may go to a video model.
+            let follows = index > 0 && scene.follows_on() && !scene.is_undrawn();
+            if follows {
+                let start = plan
+                    .follow_on_from(index)
+                    .ok_or(SceneError::NoFollowOnStart)?;
+                if let Some(why) = self.found_frame_refusal(plan.project, &[start.file()])? {
+                    return Err(SceneError::FoundFrame(why));
+                }
+            }
             orders.push(ClipOrder {
                 scene: index,
                 provider: model.id.provider().code().to_owned(),
@@ -2415,6 +3032,8 @@ impl Bardo {
                 ),
                 motion: motion.map(str::to_owned),
                 edit: None,
+                follows,
+                ends_on_image: follows && scene.ends_on_image() && model.ends_on_frame,
             });
         }
         self.check_video_budget(plan.project, &clip_calls(views, &scenes), consent)?
@@ -2448,6 +3067,47 @@ impl Bardo {
             .scene_mut(index, SystemTime::now())?
             .set_clip_model(model)
         {
+            self.scene_plans.save_scene(&plan, index)?;
+        }
+        Ok(plan)
+    }
+
+    /// Turns *Start from the previous scene* (#446) on or off for scene
+    /// `index`: its next clip starts from the last frame of the scene
+    /// before. Turning it on needs a drawn scene after one with a picture.
+    pub fn set_scene_follow_on(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        on: bool,
+    ) -> Result<ScenePlan, SceneError> {
+        let mut plan = self.own_plan(project)?;
+        let scene = plan.scene(index)?;
+        if on {
+            let start = (index > 0 && !scene.is_undrawn())
+                .then(|| plan.follow_on_from(index))
+                .flatten()
+                .ok_or(SceneError::NoFollowOnStart)?;
+            if let Some(why) = self.found_frame_refusal(plan.project, &[start.file()])? {
+                return Err(SceneError::FoundFrame(why));
+            }
+        }
+        if plan.set_follow_on(index, on, SystemTime::now())? {
+            self.scene_plans.save_scene(&plan, index)?;
+        }
+        Ok(plan)
+    }
+
+    /// Turns *and end on this scene's image* (#446) on or off for scene
+    /// `index`; it applies with a model that ends on a frame.
+    pub fn set_scene_ends_on_image(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        on: bool,
+    ) -> Result<ScenePlan, SceneError> {
+        let mut plan = self.own_plan(project)?;
+        if plan.set_ends_on_image(index, on, SystemTime::now())? {
             self.scene_plans.save_scene(&plan, index)?;
         }
         Ok(plan)
@@ -2587,8 +3247,8 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use bardo_domain::{
-        ChannelDraft, ClipDurations, ClipFit, Cost, CostRepository, JobState, Meter,
-        ProviderFailure, VideoProject,
+        ChannelDraft, ClipDurations, ClipFit, Cost, CostRepository, FOLLOW_ON_END,
+        FOLLOW_ON_PROMPT, JobState, Meter, ProviderFailure, VideoProject,
     };
 
     use super::*;
@@ -5672,5 +6332,263 @@ mod tests {
             .unwrap(),
         );
         assert_eq!(clips.edits()[0].aspect, AspectRatio::Vertical, "9:16");
+    }
+
+    /// A drawn project whose second scene follows on from the first, and
+    /// may end on its own image.
+    fn following_on(h: &Harness, app: &Bardo, ends: bool) -> VideoProject {
+        let (project, _) = h.drawn_project(app);
+        channel_uses(app, &project, Some(model("fake/range")));
+        app.set_scene_follow_on(project.id, 1, true).unwrap();
+        app.set_scene_ends_on_image(project.id, 1, ends).unwrap();
+        project
+    }
+
+    #[test]
+    fn a_follow_on_waits_for_the_clip_before_and_starts_from_its_last_frame() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = following_on(&h, &app, true);
+        let view = app.scenes(project.id).unwrap().clips;
+        let follow = &view.scenes[1].follow_on;
+        assert!(follow.offered && follow.on && follow.ends_offered && follow.ends_on_image);
+        assert!(
+            !view.scenes[0].follow_on.offered,
+            "the first scene has none before it"
+        );
+
+        done(
+            &app,
+            app.generate_missing_clips(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+
+        let plan = plan_of(&app, &project);
+        let before = plan.scenes()[0].pending_clip().unwrap().clone();
+        let sent = h.clips.submissions();
+        assert_eq!(sent.len(), 3);
+        let follow_on = sent
+            .iter()
+            .find(|request| request.prompt.starts_with(FOLLOW_ON_PROMPT))
+            .expect("the second scene follows on");
+        assert!(follow_on.prompt.contains(FOLLOW_ON_END));
+        assert!(follow_on.prompt.contains("drifting away"));
+        assert!(follow_on.last.is_some(), "it ends on the scene's image");
+        assert_eq!(
+            follow_on.first_frame.format,
+            ImageFormat::Jpeg,
+            "a frame of the clip before"
+        );
+        let frames = h.media.bridge_frames.lock().unwrap().clone();
+        assert_eq!(frames.len(), 2, "{frames:?}");
+        assert_eq!(frames[0].0, h.files.path(project.id, &before.file));
+        assert!(
+            frames[0].1.is_some(),
+            "a frame of a clip is taken at a time"
+        );
+        let image = plan.scenes()[1].image().unwrap().file.clone();
+        assert_eq!(frames[1].0, h.files.path(project.id, &image));
+        assert_eq!(
+            frames[1].2,
+            Some((1280, 720)),
+            "the end at the start's size"
+        );
+
+        let clip = plan.scenes()[1].pending_clip().unwrap();
+        assert!(matches!(
+            &clip.follows,
+            Some(FrameSource::Video { file, .. }) if *file == before.file
+        ));
+        assert!(clip.generation.instructions.contains("Follow-on"));
+        assert_eq!(plan.scenes()[2].pending_clip().unwrap().follows, None);
+        let left: Vec<_> = h
+            .files
+            .names(project.id)
+            .into_iter()
+            .filter(|name| name.starts_with("follow-on-"))
+            .collect();
+        assert!(left.is_empty(), "the frames are not kept: {left:?}");
+    }
+
+    #[test]
+    fn a_follow_on_with_a_model_that_cannot_end_on_a_frame_starts_from_it_only() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = following_on(&h, &app, true);
+        app.set_scene_clip_model(project.id, 1, Some(model("fake/choices")))
+            .unwrap();
+        let view = app.scenes(project.id).unwrap().clips;
+        assert!(!view.scenes[1].follow_on.ends_offered);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 1, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let sent = h.clips.submissions();
+        assert_eq!(sent.len(), 1);
+        assert!(sent[0].prompt.starts_with(FOLLOW_ON_PROMPT));
+        assert!(!sent[0].prompt.contains(FOLLOW_ON_END));
+        assert_eq!(sent[0].last, None);
+        let frames = h.media.bridge_frames.lock().unwrap().clone();
+        let still = plan_of(&app, &project).scenes()[0]
+            .image()
+            .unwrap()
+            .file
+            .clone();
+        assert_eq!(frames, [(h.files.path(project.id, &still), None, None)]);
+        assert!(matches!(
+            &plan_of(&app, &project).scenes()[1].pending_clip().unwrap().follows,
+            Some(FrameSource::Still { file }) if *file == still
+        ));
+    }
+
+    #[test]
+    fn a_follow_on_after_a_clip_another_job_makes_waits_for_it() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = following_on(&h, &app, false);
+        h.clips.hold(true);
+        let first = app
+            .generate_scene_clip(project.id, 0, BudgetConsent::Ask)
+            .unwrap();
+        wait_for(&h.clips, |clips| !clips.polls.lock().unwrap().is_empty());
+        let second = app
+            .generate_scene_clip(project.id, 1, BudgetConsent::Ask)
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(h.clips.submissions().len(), 1, "the follow-on waits");
+        h.clips.hold(false);
+        done(&app, first);
+        done(&app, second);
+        let plan = plan_of(&app, &project);
+        let before = plan.scenes()[0].pending_clip().unwrap();
+        assert!(matches!(
+            &plan.scenes()[1].pending_clip().unwrap().follows,
+            Some(FrameSource::Video { file, .. }) if *file == before.file
+        ));
+    }
+
+    #[test]
+    fn a_follow_on_whose_clip_before_was_not_made_is_not_sent() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = following_on(&h, &app, false);
+        h.clips.fail("launch pad");
+        let id = app
+            .generate_missing_clips(project.id, BudgetConsent::Ask)
+            .unwrap();
+        let job = wait_done(&app, id);
+        assert_eq!(job.state(), JobState::Failed);
+        let failure = job.failure().unwrap().detail.clone();
+        assert!(failure.contains("2 of 3 clips"), "{failure}");
+        assert!(
+            failure.contains("scene 1 it starts from was not made"),
+            "{failure}"
+        );
+        let sent = h.clips.submissions();
+        assert_eq!(sent.len(), 2, "the first and the third");
+        assert!(sent.iter().all(|r| !r.prompt.starts_with(FOLLOW_ON_PROMPT)));
+        assert!(plan_of(&app, &project).scenes()[2].pending_clip().is_some());
+    }
+
+    #[test]
+    fn a_follow_on_goes_stale_once_the_clip_before_changes() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = following_on(&h, &app, false);
+        done(
+            &app,
+            app.generate_missing_clips(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        app.accept_scene_clip(project.id, 0).unwrap();
+        app.accept_scene_clip(project.id, 1).unwrap();
+        let view = app.scenes(project.id).unwrap().clips;
+        assert!(!view.scenes[1].follow_on.stale);
+
+        // The first scene goes back to its still: the follow-on no longer
+        // joins what the cut shows.
+        app.use_scene_still(project.id, 0).unwrap();
+        let view = app.scenes(project.id).unwrap().clips;
+        assert!(view.scenes[1].follow_on.stale);
+        assert!(!view.missing.contains(&1), "a stale clip is not missing");
+    }
+
+    #[test]
+    fn the_follow_on_switch_needs_a_scene_before_with_a_picture() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        assert!(matches!(
+            app.set_scene_follow_on(project.id, 0, true),
+            Err(SceneError::NoFollowOnStart)
+        ));
+        let plan = app.set_scene_follow_on(project.id, 2, true).unwrap();
+        assert!(plan.scenes()[2].follows_on());
+        let plan = app.set_scene_follow_on(project.id, 2, false).unwrap();
+        assert!(!plan.scenes()[2].follows_on());
+        let plan = app.set_scene_follow_on(project.id, 0, false).unwrap();
+        assert!(
+            !plan.scenes()[0].follows_on(),
+            "turning off is always allowed"
+        );
+    }
+
+    #[test]
+    fn a_follow_on_used_before_the_clip_it_started_from_says_so() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = following_on(&h, &app, false);
+        done(
+            &app,
+            app.generate_missing_clips(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        app.accept_scene_clip(project.id, 1).unwrap();
+        let follow = app.scenes(project.id).unwrap().clips.scenes[1]
+            .follow_on
+            .clone();
+        assert!(follow.stale && follow.before_pending, "{follow:?}");
+        app.accept_scene_clip(project.id, 0).unwrap();
+        let follow = app.scenes(project.id).unwrap().clips.scenes[1]
+            .follow_on
+            .clone();
+        assert!(!follow.stale && !follow.before_pending, "{follow:?}");
+    }
+
+    #[test]
+    fn a_follow_on_after_a_clip_an_earlier_job_could_not_make_is_not_sent() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = following_on(&h, &app, false);
+        done(
+            &app,
+            app.generate_scene_clip(project.id, 1, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        app.accept_scene_clip(project.id, 1).unwrap();
+        // The first scene fails while the third keeps its job at work.
+        h.clips.fail("launch pad");
+        h.clips.hold_unless(&["launch pad"]);
+        let earlier = app
+            .generate_missing_clips(project.id, BudgetConsent::Ask)
+            .unwrap();
+        wait_until_failed(&app, &project, 0);
+        let later = app
+            .generate_scene_clip(project.id, 1, BudgetConsent::Ask)
+            .unwrap();
+        let job = wait_done(&app, later);
+        assert_eq!(job.state(), JobState::Failed);
+        let failure = job.failure().unwrap().detail.clone();
+        assert!(failure.contains("was not made"), "{failure}");
+        h.clips.hold(false);
+        wait_done(&app, earlier);
+        let follow_ons = h
+            .clips
+            .submissions()
+            .iter()
+            .filter(|request| request.prompt.starts_with(FOLLOW_ON_PROMPT))
+            .count();
+        assert_eq!(follow_ons, 1, "only the first one, from the still");
     }
 }
