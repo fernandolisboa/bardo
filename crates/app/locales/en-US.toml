@@ -5998,11 +5998,10 @@ catalog_hint = "The looks Bardo can draw a video in. Browse them here; choose on
 catalog_words = "What Bardo adds to every image"
 catalog_words_hint = "In English, because that is what drawing models read. Bardo adds it to every scene image, cast portrait and thumbnail background of a video in this style."
 catalog_photographic = "Its pictures read as photographs or film."
-empty = "No learned styles yet. Press New learned style and write one by hand."
+empty = "No learned styles yet. Press New learned style to learn one from videos or write it by hand."
 not_loaded = "Could not load the styles."
 new = "New learned style"
 new_title = "New learned style"
-edit_title = "Learned style"
 form_hint = "Text about technique, written by hand. Any section may stay empty. To use it, pick it as a channel's Default style or as a video's Style for this video and switch on the sections that should act."
 name = "Name"
 name_hint = "Yours, to find the style again. It never goes into a prompt."
@@ -6029,6 +6028,26 @@ use_video = "{project} › {channel} › {video}: its own style"
 use_loose_video = "{video} (outside a project): its own style"
 delete_used = "These channels and videos use it and go to no style. Everything already written with it stays as it is:"
 
+save_unchanged = "No changes to save."
+save_changed = "Changes not saved yet."
+not_created = "Not created yet."
+
+[styles.tab]
+text = "Text"
+text_waiting = "Text · {count} waiting"
+reference = "Reference videos"
+sharing = "Use and sharing"
+
+[styles.new_way]
+learn = "Learn from videos"
+by_hand = "Write by hand"
+by_hand_hint = "Free: a style is text. Name it, then write the render line and the sections yourself. You can still learn it from videos later."
+by_hand_start = "Write by hand"
+back = "Back to the two ways"
+typed_kept = "What you wrote by hand is kept and saved with the style."
+videos_wait = "Videos picked under Learn from videos: {count}. Create style creates the style without them; go back to the two ways to learn from them."
+bring = "Or bring one in"
+
 [styles.error]
 not_found = "This style no longer exists."
 invalid = "Nothing was saved: see the marked fields."
@@ -6051,7 +6070,7 @@ change_confirm = "Save the new line"
 delete_count = "Its learned look: videos that use the style with images in it, {videos}; reference pictures kept for it, {pictures}. They stay as they are; the videos that used the style draw their next images in their own visual style."
 
 [styles.reference]
-title = "Reference videos"
+lead = "The videos this style is learned from, at most 8."
 hint = "The videos this style is learned from. Bardo analyses an excerpt of each one and keeps what was written about it: descriptions, measures and moments. It never keeps the video, its sound or a transcript."
 empty = "No reference videos yet. Add a video file of yours or a YouTube link to have it analysed."
 linked = "A linked copy holds no reference videos and learns nothing further. Unlink it to make it this project's own."
@@ -6091,7 +6110,7 @@ analyse_waiting = "Analyse the ones without an analysis"
 save_label = "Save label"
 remove = "Remove"
 remove_hint = "Removes the reference video with its analysis and measures. The style's text does not change."
-added = "Added. Bardo analyses the videos and writes the style in Jobs; the text then waits above for your review."
+added = "Added. Bardo analyses the videos and writes the style in Jobs; the text then waits on the Text tab for your review."
 started = "The analysis and the writing run in Jobs."
 label_saved = "Label saved."
 removed = "Reference video removed."
@@ -6101,9 +6120,9 @@ moment = "{at} · {shows}"
 choose_files = "Choose video files"
 leave_out = "Leave out"
 confirm_many = "These videos are mine, or I may use them this way."
-new_hint = "Learn this style from video files or YouTube links: add one or more, give the style a name above, then press Create and learn. Or write it by hand and press Create style."
+new_hint = "Add video files of yours or links to public YouTube videos. Bardo has an excerpt of each one analysed and writes the style from them, as text for you to review. The most it can cost shows before you start."
 create_and_learn = "Create and learn"
-learning_started = "Style created. Bardo analyses its videos and writes it in Jobs; the text then waits here for your review."
+learning_started = "Style created. Bardo analyses its videos and writes it in Jobs; the text then waits on the Text tab for your review."
 link = "YouTube link"
 link_hint = "The address of a public YouTube video. Google's Gemini API watches it from there; Bardo itself does not open, download or keep the video."
 add_link = "Add link"
@@ -6114,6 +6133,13 @@ estimates_title = "Estimates"
 estimates_hint = "Bardo measures nothing of a YouTube video: these numbers are the analysis model's estimates from watching it."
 estimated_shots = "About {rate} shots per minute · average shot about {average} s (the model's estimates)"
 failure_reason = "Details: {reason}"
+
+[styles.reference.block]
+no_video = "Add a video file or a YouTube link first."
+unusable = "Fix or leave out the video marked above."
+no_cost = "Bardo cannot tell what this run can cost: see above."
+unconfirmed = "Tick the confirmation above: no file is analysed without it."
+asked = "Answer the budget question below."
 
 [styles.reference.state]
 analysing = "Being analysed"
@@ -6215,29 +6241,31 @@ body = "Visual styles are the catalog of looks Bardo draws in, here to browse. L
 
 [tour.styles.list]
 title = "Your styles"
-body = "The open project's own styles, its linked copies and the global ones every project can use. Pick one to open it, or press New learned style."
+body = "The open project's own styles, its linked copies and the global ones every project can use. Pick one to open it under its three tabs. New learned style offers two ways in: learn it from videos, or write it by hand."
 
 [tour.styles.sections]
-title = "Name, sections and render line"
-body = "Six sections of text about technique: Visual, Pacing, Script, Music, Narration and Themes. Any of them may stay empty. The render line is one paragraph in English that a drawing model reads, kept apart from the Visual section's framing notes. The name is yours and never goes into a prompt. Text Bardo wrote waits below its field as pending text, to edit, accept or discard; until you accept it, it reaches no prompt."
+title = "The Text tab: name, render line and sections"
+body = "Six sections of text about technique: Visual, Pacing, Script, Music, Narration and Themes. Any of them may stay empty. The render line is one paragraph in English that a drawing model reads, kept apart from the Visual section's framing notes. The name is yours and never goes into a prompt. Text Bardo wrote waits below its field as pending text, to edit, accept or discard; a line at the top counts the texts waiting and takes you to each. Until you accept it, it reaches no prompt."
 
 [tour.styles.actions]
-title = "Save, and names stay out"
-body = "Saving checks every field for names of studios, franchises, brands and artists, and for the names its reference videos met; text that holds one is marked and not saved. Deleting shows where the style is used first."
+title = "Save stays in reach, and names stay out"
+body = "Save stays at the foot of the Text tab however far you scroll, and comes on when something changed. Saving checks every field for names of studios, franchises, brands and artists, and for the names its reference videos met; text that holds one is marked and not saved. Delete, beside the style's name, shows where the style is used first."
 
 [tour.styles.reference]
 title = "Reference videos"
-body = "A learned style can be learned from videos: video files of yours, confirmed as yours to use, or links to public YouTube videos, which Google's Gemini API watches from their address. Say where each excerpt starts: Bardo has the excerpts analysed, keeps what was written about them, never the videos, and writes the style from them as pending text. The price shown before you start is the most it can cost."
+body = "The Reference videos tab. A learned style can be learned from videos: video files of yours, confirmed as yours to use, or links to public YouTube videos, which Google's Gemini API watches from their address. Say where each excerpt starts: Bardo has the excerpts analysed, keeps what was written about them, never the videos, and writes the style from them as pending text. The price shown before you start is the most it can cost."
 
 [tour.styles.sharing]
-title = "Share with other projects"
-body = "Mark a style Shareable and other projects can import it, as a linked copy that follows every change or as an independent one. Export copies it to another project, Make global moves it to the global library, and Save to file makes a file for another computer."
+title = "Use and sharing"
+body = "The Use and sharing tab lists where the style is used. Mark a style Shareable and other projects can import it, as a linked copy that follows every change or as an independent one. Export copies it to another project, Make global moves it to the global library, and Save to file makes a file for another computer."
 
 [tour.styles.use]
 title = "Put a style to use"
 body = "A style acts only where you switch it on. Under Channels, Default style gives a channel a learned style and the sections in use; in a video's settings, Style for this video follows the channel, picks another style or other sections, or none. With Visual on, the video is drawn in the style's learned look, known by its render line: another line is another look, and Bardo says how many videos it touches before saving one."
 
 [styles.pending]
+one = "1 text waiting for you"
+many = "{count} texts waiting for you"
 gone = "This pending text is no longer there."
 note = "Bardo wrote parts of this style from its reference videos. Each one waits below its field: edit it if you like, then accept or discard it. Until you accept it, it reaches no prompt."
 title = "Written by Bardo, waiting for you"

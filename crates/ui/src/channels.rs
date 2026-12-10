@@ -1660,6 +1660,7 @@ impl Render for ChannelsScreen {
             media: None,
             footer: None,
             scroll: None,
+            pinned: None,
         });
         parts.scroll = Some(self.form_scroll.clone());
         layout::screen(parts, cx)

@@ -421,6 +421,11 @@ pub struct Inspector {
     /// screen tags controls in it for a tour: the layout tracks it where it
     /// scrolls the inspector on its own, beside a grid or under a table.
     pub scroll: Option<ScrollHandle>,
+    /// A bar kept in sight at the foot of the item while its body scrolls:
+    /// a long form's *Save* (#461). Beside a list, and in Workspace's
+    /// inspector column, it stays under the item's scroll; the other
+    /// arrangements draw it after the footer, inside what scrolls.
+    pub pinned: Option<AnyElement>,
 }
 
 impl Inspector {
@@ -431,6 +436,7 @@ impl Inspector {
             media: None,
             footer: None,
             scroll: None,
+            pinned: None,
         }
     }
 }

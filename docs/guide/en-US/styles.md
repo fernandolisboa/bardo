@@ -36,11 +36,32 @@ A learned style is a description of technique, never a copy of a video. The list
 
 With no project open, on the global library's tab, the list holds the global styles alone and a new style is created there.
 
-**New learned style** opens an empty form; picking a style opens it for editing. A name is unique among the styles of the same owner, ignoring case: a project and the global library may each have an *Atlas*. A global style is used by reference: editing it changes it for every project. **Bring into the project** makes a copy of the project's own instead.
+**New learned style** offers the [two ways into a new style](#new); picking a style opens it under its [three tabs](#tabs). A name is unique among the styles of the same owner, ignoring case: a project and the global library may each have an *Atlas*. A global style is used by reference: editing it changes it for every project. **Bring into the project** makes a copy of the project's own instead.
 
 A style is used as a channel's default or as a video's own ([Putting a style to use](#in-use)).
 
-With no project open, a project's **Styles** entry creates in the global library: a notice at the top of the form says so and that a project opened in the switcher takes it instead, and the form's button reads **Create in the global library**. It saves the style as a global one and opens it on the Global library's **Styles** tab.
+With no project open, a project's **Styles** entry creates in the global library: **New learned style** opens the fields to write by hand, a notice at the top says so and that a project opened in the switcher takes it instead, and the button reads **Create in the global library**. It saves the style as a global one and opens it on the Global library's **Styles** tab, where it can also be learned from videos.
+
+<a id="new"></a>
+## A new style: two ways in
+
+**New learned style** shows two ways side by side:
+
+- **Learn from videos**: give the style a name, add video files of yours or YouTube links ([Reference videos](#reference-videos)) and press **Create and learn**. The most the run can cost shows before you start. While **Create and learn** is off, the line beside it says what is missing: a name, a video, a start that makes no excerpt, the confirmation for files, or a budget question to answer.
+- **Write by hand**: free, because a style is text. **Write by hand** opens the name, the render line and the six sections, with **Create style** on the bar at the foot. **Back to the two ways** returns without losing what you typed; text written by hand is saved with a style you then learn from videos.
+
+Under them, **Or bring one in** has **Import from another project** and **Open item file…** ([Sharing with other projects](#sharing)).
+
+<a id="tabs"></a>
+## A style's three tabs
+
+A learned style opens with its name at the top, **Delete** beside it, and three tabs:
+
+- **Text**: the [name, the render line and the sections](#sections), the [names kept out](#names) and the [suggested settings](#suggested). **Save style** stays on a bar at the foot of the tab however far you scroll. It comes on when something changed; while it is off the bar says why (*No changes to save*, or that a linked copy changes only in its original), and after a save it says what happened.
+- **Reference videos**: the [videos the style is learned from](#reference-videos), their analyses, and **Add reference videos**.
+- **Use and sharing**: [where the style is used](#delete), its [sharing](#sharing) and, on a global style, **Bring into the project**.
+
+When Bardo wrote text that waits for you, the Text tab's name counts it (*Text · 3 waiting*) on every tab, and a line at the top of the tab says *3 texts waiting for you* with one button per field: each takes you to that field's [pending text](#pending).
 
 <a id="sections"></a>
 ## Name and sections
@@ -73,12 +94,12 @@ A style describes technique and names no one. On every save, and before pending 
 
 A field that holds one is marked with the name to take out. Nothing is saved until every marked field is clean, and pending text is not accepted while it holds one. The check looks for whole words, in any case and with or without accents, so an ordinary word that merely contains a name is left alone.
 
-A name of the style's list can be an ordinary word, or a subject the **Themes** section needs. Where a section is marked for one, **Allow "…" in this section** lets it stay in that section alone: it is still refused in the other sections and always in the render line. **Names kept out**, under the sections, lists the style's names and where each is allowed, with **Refuse again**.
+A name of the style's list can be an ordinary word, or a subject the **Themes** section needs. Where a section is marked for one, **Allow "…" in this section** lets it stay in that section alone: it is still refused in the other sections and always in the render line. **Names kept out**, beside the sections in a wide window and under them in a narrow one, lists the style's names and where each is allowed, with **Refuse again**.
 
 <a id="pending"></a>
 ## Text Bardo wrote: pending text
 
-When Bardo writes a style from its reference videos, what it wrote does not become the style's text. Each field it wrote (the render line and each section) gets a box below it, **Written by Bardo, waiting for you**, with the date it was written. Pending text reaches no prompt.
+When Bardo writes a style from its reference videos, what it wrote does not become the style's text. Each field it wrote (the render line and each section) gets a box below it, **Written by Bardo, waiting for you**, with the date it was written. A line at the top of the **Text** tab counts the texts waiting and takes you to each. Pending text reaches no prompt.
 
 In each box you can edit the text, then:
 
@@ -90,7 +111,7 @@ A section with only pending text has nothing to switch on in a channel or a vide
 <a id="suggested"></a>
 ## Suggested settings
 
-Bardo's writing also says which of Bardo's own settings fit the videos: the format, the caption style and how the spoken word is marked, the transition between scenes, and the motion on still pictures with its strength. **Suggested settings**, under the sections, shows them as text. Nothing is applied to a channel or a video; a setting the videos did not tell is left out.
+Bardo's writing also says which of Bardo's own settings fit the videos: the format, the caption style and how the spoken word is marked, the transition between scenes, and the motion on still pictures with its strength. **Suggested settings**, in the same column as **Names kept out**, shows them as text. Nothing is applied to a channel or a video; a setting the videos did not tell is left out.
 
 <a id="in-use"></a>
 ## Putting a style to use
@@ -128,7 +149,7 @@ A [version](script.md#versions) in another language carries its source's style i
 <a id="reference-videos"></a>
 ## Reference videos
 
-A learned style can be learned from videos. Under the actions, **Reference videos** lists the videos a style of yours is learned from, at most 8. A new style can be learned in one step: on **New learned style**, give it a name, add its videos under **Reference videos** and press **Create and learn**. A **reference video** is a video file on this computer that is yours or that you may use this way, or a [link to a public YouTube video](#youtube-links). Bardo analyses an **excerpt** of it and keeps what was written about it: descriptions, measures and moments. It never keeps the video, its sound or a transcript.
+A learned style can be learned from videos. The **Reference videos** tab lists the videos a style of yours is learned from, at most 8. A new style can be learned in one step: on **New learned style**, under **Learn from videos**, give it a name, add its videos and press **Create and learn**; the new style opens on its Reference videos tab while it is learned. A **reference video** is a video file on this computer that is yours or that you may use this way, or a [link to a public YouTube video](#youtube-links). Bardo analyses an **excerpt** of it and keeps what was written about it: descriptions, measures and moments. It never keeps the video, its sound or a transcript.
 
 **Add reference videos** asks for:
 
@@ -137,7 +158,7 @@ A learned style can be learned from videos. Under the actions, **Reference video
 - where the **excerpt starts**, as minutes and seconds (`1:30`). Bardo analyses from there for at most the [analysis limit](api-keys.md#analysis-limit), 10 minutes unless you changed it, and says which part that is;
 - for files, your **confirmation**, once for all of them, that the videos are yours or that you may use them this way. No file is analysed without it.
 
-Before you start, the form shows the most the run can cost: every analysis and the writing of the style. That price is a ceiling: what is recorded in [Costs](costs.md#style-analysis) is never more. A run that would take Gemini or Claude past its budget asks first, once. It needs a Gemini key for the analyses and a Claude key for the writing ([API keys](api-keys.md)).
+Before you start, the form shows the most the run can cost: every analysis and the writing of the style. While the button is off, the line beside it says what is missing. That price is a ceiling: what is recorded in [Costs](costs.md#style-analysis) is never more. A run that would take Gemini or Claude past its budget asks first, once. It needs a Gemini key for the analyses and a Claude key for the writing ([API keys](api-keys.md)).
 
 **Add and learn** starts a **Style learning** job, which also appears on [Jobs](jobs.md), where you can stop it. For each video Bardo makes a small copy of the excerpt (360 lines, two frames a second, mono sound), sends it to Google's Gemini API, has it analysed, and asks for its removal as soon as the analysis ends; Google removes it within 48 hours in any case. The small copy on your computer is deleted however the job ends. If a removal fails, Bardo keeps the file on a list and asks again when a later learning ends and when Bardo next starts. See the [privacy policy](privacy.md#shared).
 
@@ -174,12 +195,12 @@ An analysis describes technique. It holds no quoted passage longer than 8 words:
 <a id="delete"></a>
 ## Where it is used, and deleting
 
-Beside the actions, **Where it is used** lists the projects that hold a linked copy following the style, the channels whose default style it is and the videos that hold it as their own. **Delete** shows the same list before anything is removed, and how many videos and kept reference pictures are drawn in its [learned look](#learned-look), which stay as they are: each of those copies keeps the text it has and becomes independent, and says so once; each of those channels and videos goes to no style, and a video left without its own style does not start following its channel. Everything already written with the style stays as it is. Deleting cannot be undone.
+On the **Use and sharing** tab, **Where it is used** lists the projects that hold a linked copy following the style, the channels whose default style it is and the videos that hold it as their own. **Delete**, beside the style's name, shows the same list before anything is removed, and how many videos and kept reference pictures are drawn in its [learned look](#learned-look), which stay as they are: each of those copies keeps the text it has and becomes independent, and says so once; each of those channels and videos goes to no style, and a video left without its own style does not start following its channel. Everything already written with the style stays as it is. Deleting cannot be undone.
 
 <a id="sharing"></a>
 ## Sharing with other projects
 
-Under the actions, **Sharing** marks a style **Shareable** for your other projects, exports a copy to one of them, makes it global or saves it to a `.bardo-item` file; **Import from another project** and **Open item file…** at the top bring one in. A linked copy follows every change of its original and cannot be edited until you **Unlink** it, which keeps its text. A style's file holds its text and its names, without its reference videos. A linked copy holds none either; an independent copy takes the analyses, measures and moments along, never the path of a file. Text that arrives in a file passes the same check for names, then arrives as [pending text](#pending) for you to accept, and the file opens as an independent copy; a Bardo older than this one refuses a style's file. See [Sharing between projects](global-library.md#sharing).
+On the **Use and sharing** tab, **Sharing** marks a style **Shareable** for your other projects, exports a copy to one of them, makes it global or saves it to a `.bardo-item` file; **Import from another project** and **Open item file…**, on **New learned style**, bring one in. A linked copy follows every change of its original and cannot be edited until you **Unlink** it, which keeps its text. A style's file holds its text and its names, without its reference videos. A linked copy holds none either; an independent copy takes the analyses, measures and moments along, never the path of a file. Text that arrives in a file passes the same check for names, then arrives as [pending text](#pending) for you to accept, and the file opens as an independent copy; a Bardo older than this one refuses a style's file. See [Sharing between projects](global-library.md#sharing).
 
 <a id="backup"></a>
 ## Backups and project packages
