@@ -1168,9 +1168,18 @@ impl ProjectsScreen {
                             guide::refs::UPLOADING_DISCLOSURE,
                         )),
                 )
-                .when(review.synthetic, |column| {
+                .when(review.voice_disclosure, |column| {
                     column.child(muted(cx, tr(bardo, Text::UploadSyntheticOn)))
-                }),
+                })
+                .children(super::found_scenes::synthetic_reasons(
+                    bardo,
+                    &review.synthetic_reasons,
+                ))
+                .children(super::found_scenes::reuse_notice(
+                    bardo,
+                    review.reuse.as_ref(),
+                    cx,
+                )),
         );
 
         if let Some(replaced) = &review.replaces {

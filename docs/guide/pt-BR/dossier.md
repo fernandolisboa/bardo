@@ -31,6 +31,8 @@ Cada entrada tem uma marca, e o roteiro a conta desse jeito:
 
 Um vídeo que usa fatos e ficção juntos é **dramatizado**, e a aba avisa. Uma marca usada por entradas continua ligada até que essas entradas sejam rejeitadas, excluídas ou recebam outra marca.
 
+Com **Fatos reais** marcado num vídeo cujo visual parece fotografia (um estilo do catálogo fotográfico, um visual aprendido ou um visual das notas do canal), as marcas sugerem um estilo que não pareça, como uma ilustração, para as [reconstituições](scenes.md#found): uma cena desenhada de um acontecimento real num visual fotográfico pode passar por filmagem real. Você decide; a revisão do envio liga o [aviso de conteúdo sintético](uploading.md#disclosure) de qualquer jeito.
+
 <a id="research"></a>
 ## Pesquisar o tema
 
@@ -116,7 +118,7 @@ As entradas que um modelo escreve chegam **Aguardando** e não vão a nenhum pro
 
 A aba **Mídia** guarda as imagens e filmagens que o vídeo pode usar além do que é desenhado para ele, cada uma com a sua origem: os [termos de mídia](#media-terms) usados na busca nos acervos de mídia, os [candidatos](#media-pool) que uma busca encontrou, as [importações declaradas](#declared-imports), as [filmagens importadas no editor](#own-footage) e os [créditos na tela](#credits-on-screen). Os candidatos vêm primeiro: uma barra acima deles traz os termos de mídia e, depois, **Buscar nos acervos** e **Revisar os candidatos**, com o custo de cada um ao lado, e uma linha com o que a última busca encontrou. Abaixo dos candidatos, **Importações declaradas**, **Filmagens importadas no editor** e **Créditos na tela** são seções que ficam fechadas até você selecionar o nome delas, cada uma com quantos itens tem. A mídia encontrada só vem sob as [licenças](dossier-settings.md#licences) listadas em Configurações › Dossiê, dos acervos ligados em [Configurações › Acervos de mídia](media-banks.md).
 
-As filmagens encontradas e as importações declaradas entram na [aba Mídia do editor](editor.md) e na linha do tempo, e os créditos delas chegam a todo post que as mostra ([Créditos](uploading.md#credits)). As imagens, inclusive as suas, ficam fora por enquanto: chegam à linha do tempo numa próxima versão. O editor recusa uma edição que traria uma delas para o corte, inclusive ao desfazer.
+As filmagens encontradas e as importações declaradas entram na [aba Mídia do editor](editor.md) e na linha do tempo, e os créditos delas chegam a todo post que as mostra ([Créditos](uploading.md#credits)). As imagens, inclusive as suas, ficam fora dela: uma imagem chega ao corte como [cena encontrada](scenes.md#found), planejada ou escolhida na etapa Cenas. O editor recusa uma edição que traria uma delas para o corte, inclusive ao desfazer.
 
 <a id="media-terms"></a>
 ## Termos de mídia

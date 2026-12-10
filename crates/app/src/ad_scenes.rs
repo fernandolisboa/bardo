@@ -215,6 +215,8 @@ pub(crate) fn kind_lines(pictures: &ProductPictures) -> String {
                 SceneKind::EndCard => {
                     "the ad's last picture and only the last scene, over the call to action."
                 }
+                // An ad never shows found media (#444).
+                SceneKind::Found => "found media, shown as it is.",
             };
             format!("- {}: {what}", kind.code())
         })
@@ -1079,7 +1081,11 @@ pub(crate) mod ad_tests {
         let (_, project, images) = narrated_ad(&h, &app, &A_SCREEN_AND_A_PHOTO);
         let view = app.scenes(project.id).unwrap();
         assert_eq!(view.template.body.kind(), TemplateKind::AdScenePlan);
-        assert_eq!(view.kinds.allowed, SceneKind::ALL);
+        assert_eq!(
+            view.kinds.allowed,
+            SceneKind::ALL[..4],
+            "an ad has no found scene"
+        );
         assert!(view.plan_estimate.unwrap().providers[0].amount.is_some());
 
         let plan = plan_with(&h, &app, &project, usual());
@@ -2281,6 +2287,7 @@ pub(crate) mod ad_tests {
             &plan(&app, &project),
             bardo_domain::VideoProjectId::new(),
             &HashMap::from([(drawn, copy)]),
+            &HashMap::new(),
             std::time::SystemTime::now(),
         );
         let copied = version.scene(1).unwrap();
@@ -2295,6 +2302,7 @@ pub(crate) mod ad_tests {
         let bare = crate::localization::copy_plan(
             &plan(&app, &project),
             bardo_domain::VideoProjectId::new(),
+            &HashMap::new(),
             &HashMap::new(),
             std::time::SystemTime::now(),
         );

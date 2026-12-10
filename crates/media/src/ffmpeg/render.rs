@@ -73,6 +73,11 @@ pub struct VideoClip {
     /// black.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slowed: Option<Slowed>,
+    /// Where in the file the clip's own time starts, in the file's time
+    /// (a found scene's in point): `start` and `slowed` count from here.
+    /// Ignored on stills and black.
+    #[serde(default, skip_serializing_if = "Duration::is_zero")]
+    pub offset: Duration,
 }
 
 /// A video played slower than it was made: `recorded` of the source
@@ -637,7 +642,10 @@ fn video_graph<'a>(
                 ClipSource::Still(path) => InputSource::Still(path, fps),
                 ClipSource::Black => InputSource::Black(fps),
             },
-            start: in_source(start),
+            start: match clip.source {
+                ClipSource::Video(_) => clip.offset + in_source(start),
+                ClipSource::Still(_) | ClipSource::Black => in_source(start),
+            },
             // A slowed clip reads a little past its end: the last frame it
             // shows is blended from the one after it, and `trim` cuts what
             // is left over.
@@ -1108,6 +1116,7 @@ mod tests {
             transition: None,
             motion: None,
             slowed: None,
+            offset: std::time::Duration::ZERO,
         }
     }
 
@@ -1205,6 +1214,35 @@ mod tests {
              scale=1080:1920:flags=bicubic,setsar=1,format=yuv420p[v0];"
         ));
         assert!(graph.ends_with("[v0][v1]concat=n=2:v=1:a=0,format=yuv420p[vout]"));
+    }
+
+    #[test]
+    fn found_footage_is_read_from_its_in_point_slowed_or_not() {
+        let mut plan = plan();
+        plan.video[0] = VideoClip {
+            offset: secs(3.0),
+            ..plan.video[0].clone()
+        };
+        let (inputs, _) = video_graph(&plan, FrameSize::new(1080, 1920), (30, 1), "yuv420p", None);
+        assert_eq!(
+            (inputs[0].start, inputs[0].duration),
+            (secs(4.0), secs(2.0)),
+            "the in point, then where the clip starts"
+        );
+        plan.video[0] = VideoClip {
+            offset: secs(3.0),
+            slowed: Some(Slowed {
+                recorded: secs(5.0),
+                played: secs(6.5),
+            }),
+            ..video("a.mp4", 0.65, 5.85)
+        };
+        let (inputs, _) = video_graph(&plan, FrameSize::new(1080, 1920), (30, 1), "yuv420p", None);
+        assert_eq!(
+            inputs[0].start,
+            secs(3.5),
+            "the in point, then the start in the file's own time"
+        );
     }
 
     #[test]

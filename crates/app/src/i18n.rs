@@ -3774,6 +3774,45 @@ pub enum Text {
     NarrationDossierNotChecked,
     /// A scene cannot be of the kind asked for (#278).
     SceneKindNotAllowed,
+    /// Found scenes (#444): what a scene shows, drawn or found media.
+    SceneShowsLabel,
+    SceneShowsHint,
+    SceneShowsDrawn,
+    SceneShowsFound,
+    SceneFoundPick,
+    /// Placeholder: `{seconds}`.
+    SceneFoundFootage,
+    SceneFoundPicture,
+    SceneFoundDeclared,
+    SceneFoundNone,
+    /// Placeholder: `{time}`.
+    SceneInPoint,
+    SceneInPointHint,
+    SceneFootageHolds,
+    SceneFootageSlowed,
+    SceneMatchNeighbour,
+    SceneMatchNeighbourHint,
+    SceneReconstruction,
+    SceneReconstructionHint,
+    SceneClipFound,
+    SceneCardFound,
+    /// The reuse share (#444). Placeholder: `{percent}`.
+    ReuseShareLine,
+    ReuseShareHint,
+    /// Placeholders: `{percent}`, `{threshold}`.
+    ReuseNoticeOver,
+    /// Why the synthetic-content disclosure starts on (#444).
+    SyntheticReasonsTitle,
+    /// Settings › Dossier (#444).
+    SettingsReuseThreshold,
+    SettingsReuseThresholdHint,
+    SettingsReuseThresholdNotSaved,
+    /// The Dossier stage, Real facts with a photographic look (#444).
+    DossierDrawnLookSuggestion,
+    /// A found scene takes no request (#444).
+    SceneChatFound,
+    /// The found media picked for a scene is not among the video's (#444).
+    FoundNotInPool,
     SceneKindLabel,
     SceneKindHint,
     SceneProductImage,
@@ -4404,6 +4443,10 @@ pub enum Text {
     LicenceName(bardo_domain::LicenceCode),
     /// Why a media bank did not answer, with `{bank}` (#440).
     PoolBankFailed(bardo_domain::BankFailure),
+    /// Why a bridge may not start or end on a frame of found media (#444).
+    FoundFrameRefused(bardo_domain::FrameRefusal),
+    /// Why the synthetic-content disclosure starts on (#444).
+    SyntheticReasonName(bardo_domain::SyntheticReason),
     /// A warning's name on a candidate (#441).
     WarningName(bardo_domain::Warning),
     /// The media review's model in Settings › Dossier (#441).
@@ -5117,6 +5160,17 @@ impl Text {
             Text::PoolBankFailed(value) => {
                 return format!("pool.failure.{}", value.code()).into();
             }
+            Text::SyntheticReasonName(value) => match value {
+                bardo_domain::SyntheticReason::Reconstruction => "synthetic.reason.reconstruction",
+                bardo_domain::SyntheticReason::PhotographicLook => "synthetic.reason.photographic",
+                bardo_domain::SyntheticReason::DerivedClip => "synthetic.reason.derived",
+            },
+            Text::FoundFrameRefused(value) => match value {
+                bardo_domain::FrameRefusal::LicenceForbidsChanges => "editor.bridge.found.licence",
+                bardo_domain::FrameRefusal::DeclaredImport => "editor.bridge.found.declared",
+                bardo_domain::FrameRefusal::NotReviewed => "editor.bridge.found.not_reviewed",
+                bardo_domain::FrameRefusal::PersonOrMinor => "editor.bridge.found.person",
+            },
             Text::WarningName(value) => {
                 return format!("review.warning.{}", value.code()).into();
             }
@@ -9130,6 +9184,35 @@ impl Text {
             Text::NarrationDossierOpenOne => "narration.dossier.open_one",
             Text::NarrationDossierNotChecked => "narration.dossier.not_checked",
             Text::SceneKindNotAllowed => "scenes.error.kind_not_allowed",
+            Text::SceneShowsLabel => "scenes.found.label",
+            Text::SceneShowsHint => "scenes.found.hint",
+            Text::SceneShowsDrawn => "scenes.found.drawn",
+            Text::SceneShowsFound => "scenes.found.found",
+            Text::SceneFoundPick => "scenes.found.pick",
+            Text::SceneFoundFootage => "scenes.found.footage",
+            Text::SceneFoundPicture => "scenes.found.picture",
+            Text::SceneFoundDeclared => "scenes.found.declared",
+            Text::SceneFoundNone => "scenes.found.none",
+            Text::SceneInPoint => "scenes.found.in_point",
+            Text::SceneInPointHint => "scenes.found.in_point_hint",
+            Text::SceneFootageHolds => "scenes.found.holds",
+            Text::SceneFootageSlowed => "scenes.found.slowed",
+            Text::SceneMatchNeighbour => "scenes.found.match_neighbour",
+            Text::SceneMatchNeighbourHint => "scenes.found.match_neighbour_hint",
+            Text::SceneReconstruction => "scenes.found.reconstruction",
+            Text::SceneReconstructionHint => "scenes.found.reconstruction_hint",
+            Text::SceneClipFound => "scenes.found.no_clip",
+            Text::SceneCardFound => "scenes.found.card",
+            Text::ReuseShareLine => "reuse.share",
+            Text::ReuseShareHint => "reuse.hint",
+            Text::ReuseNoticeOver => "reuse.over",
+            Text::SyntheticReasonsTitle => "synthetic.reasons_title",
+            Text::SettingsReuseThreshold => "settings.reuse_threshold",
+            Text::SettingsReuseThresholdHint => "settings.reuse_threshold_hint",
+            Text::SettingsReuseThresholdNotSaved => "settings.reuse_threshold_not_saved",
+            Text::DossierDrawnLookSuggestion => "dossier.drawn_look",
+            Text::SceneChatFound => "scenes.chat.error.found",
+            Text::FoundNotInPool => "scenes.found.not_in_pool",
             Text::SceneKindLabel => "scenes.kind.label",
             Text::SceneKindHint => "scenes.kind.hint",
             Text::SceneProductImage => "scenes.kind.image",
@@ -9145,6 +9228,7 @@ impl Text {
                 SceneKind::ProductInUse => "scenes.kind.name.product_in_use",
                 SceneKind::ProductShot => "scenes.kind.name.product_shot",
                 SceneKind::EndCard => "scenes.kind.name.end_card",
+                SceneKind::Found => "scenes.kind.name.found",
             },
             Text::SceneCardToCompose => "scenes.card.to_compose",
             Text::EditorSourceComposed => "editor.inspector.source_composed",
@@ -12228,6 +12312,35 @@ mod tests {
         texts.push(Text::NarrationDossierOpenOne);
         texts.push(Text::NarrationDossierNotChecked);
         texts.push(Text::SceneKindNotAllowed);
+        texts.push(Text::SceneShowsLabel);
+        texts.push(Text::SceneShowsHint);
+        texts.push(Text::SceneShowsDrawn);
+        texts.push(Text::SceneShowsFound);
+        texts.push(Text::SceneFoundPick);
+        texts.push(Text::SceneFoundFootage);
+        texts.push(Text::SceneFoundPicture);
+        texts.push(Text::SceneFoundDeclared);
+        texts.push(Text::SceneFoundNone);
+        texts.push(Text::SceneInPoint);
+        texts.push(Text::SceneInPointHint);
+        texts.push(Text::SceneFootageHolds);
+        texts.push(Text::SceneFootageSlowed);
+        texts.push(Text::SceneMatchNeighbour);
+        texts.push(Text::SceneMatchNeighbourHint);
+        texts.push(Text::SceneReconstruction);
+        texts.push(Text::SceneReconstructionHint);
+        texts.push(Text::SceneClipFound);
+        texts.push(Text::SceneCardFound);
+        texts.push(Text::ReuseShareLine);
+        texts.push(Text::ReuseShareHint);
+        texts.push(Text::ReuseNoticeOver);
+        texts.push(Text::SyntheticReasonsTitle);
+        texts.push(Text::SettingsReuseThreshold);
+        texts.push(Text::SettingsReuseThresholdHint);
+        texts.push(Text::SettingsReuseThresholdNotSaved);
+        texts.push(Text::DossierDrawnLookSuggestion);
+        texts.push(Text::SceneChatFound);
+        texts.push(Text::FoundNotInPool);
         texts.push(Text::SceneKindLabel);
         texts.push(Text::SceneKindHint);
         texts.push(Text::SceneProductImage);
@@ -13800,6 +13913,8 @@ mod tests {
         texts.extend(bardo_domain::BasisKind::ALL.map(Text::DeclaredBasisHint));
         texts.extend(bardo_domain::LicenceCode::ALL.map(Text::LicenceName));
         texts.extend(bardo_domain::BankFailure::ALL.map(Text::PoolBankFailed));
+        texts.extend(bardo_domain::FrameRefusal::ALL.map(Text::FoundFrameRefused));
+        texts.extend(bardo_domain::SyntheticReason::ALL.map(Text::SyntheticReasonName));
         texts.extend(bardo_domain::Warning::ALL.map(Text::WarningName));
         texts.extend(bardo_domain::ReviewModel::ALL.map(Text::ReviewModelName));
         texts.extend(bardo_domain::ReviewModel::ALL.map(Text::ReviewModelDescription));

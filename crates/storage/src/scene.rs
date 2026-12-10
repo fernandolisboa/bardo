@@ -1,11 +1,12 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AspectRatio, BackdropId, CastMember, CastRecord, ComposedShot, GenerationId, JobFailureKind,
-    JobId, NarrationId, Place, PlaceRecord, PortraitsUsed, ProductChecks, ProductImageId,
-    ProfileId, Provider, RepositoryError, Scene, SceneClip, SceneImage, SceneKind, ScenePlan,
-    ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord,
-    ShotBackdropDrawing, ShotColor, ShotLook, StretchLimit, VideoProjectId, WorldItemId,
+    AspectRatio, BackdropId, CastMember, CastRecord, ComposedShot, FoundShot, GenerationId,
+    JobFailureKind, JobId, MediaAssetId, NarrationId, Place, PlaceRecord, PortraitsUsed,
+    ProductChecks, ProductImageId, ProfileId, Provider, RepositoryError, Scene, SceneClip,
+    SceneImage, SceneKind, ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository,
+    ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor, ShotLook, StretchLimit,
+    VideoProjectId, WorldItemId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -73,6 +74,50 @@ struct SceneRow {
     card: Option<String>,
     shot_card: Option<String>,
     objects: String,
+    /// The found asset it shows (#444), with the asset's file, kind and
+    /// length as the project holds them (none when it is gone), the in
+    /// point and the stretch limit.
+    found: Option<String>,
+    found_media: (Option<String>, Option<String>, Option<i64>),
+    found_in_point_ns: i64,
+    found_stretch: Option<i64>,
+    matches_neighbour: bool,
+    reconstruction: bool,
+}
+
+/// What a found scene shows, from its stored asset and the asset's own
+/// row; `None` when the asset is gone or will not read.
+fn found_shot(row: &SceneRow) -> Option<FoundShot> {
+    let asset = MediaAssetId::from(Uuid::parse_str(row.found.as_deref()?).ok()?);
+    let (Some(file), Some(kind), Some(length)) = &row.found_media else {
+        return None;
+    };
+    let shot = match kind.as_str() {
+        "picture" => FoundShot::picture(asset, file.clone()),
+        "video" => FoundShot::footage(
+            asset,
+            file.clone(),
+            Duration::from_nanos(u64::try_from(*length).ok().filter(|ns| *ns > 0)?),
+            row.found_stretch
+                .and_then(|percent| u32::try_from(percent).ok())
+                .map(StretchLimit::new),
+        ),
+        _ => return None,
+    };
+    let in_point = Duration::from_nanos(u64::try_from(row.found_in_point_ns).unwrap_or(0));
+    Some(shot.with_in_point(in_point))
+}
+
+/// The stretch limit a found scene's footage was placed under, as stored.
+fn found_stretch_code(scene: &Scene) -> Option<i64> {
+    scene
+        .found()
+        .and_then(|found| found.stretch)
+        .map(|limit| i64::from(limit.percent()))
+}
+
+fn found_in_point_ns(scene: &Scene) -> Result<i64, RepositoryError> {
+    i64::try_from(scene.found().map_or(0, |found| found.in_point.as_nanos())).map_err(boxed)
 }
 
 /// What a scene holds about the product in use (#279) as stored; none
@@ -287,6 +332,7 @@ impl SceneRow {
         plan: &str,
         position: i64,
     ) -> Result<Scene, RepositoryError> {
+        let found = found_shot(&self);
         Ok(Scene::restore(SceneRecord {
             start: duration(self.start_ms)?,
             end: duration(self.end_ms)?,
@@ -333,21 +379,30 @@ impl SceneRow {
                 .unwrap_or_default(),
         )
         .with_product_checks(parse_product_checks(self.product_checks.as_deref()))
-        .with_objects(parse_objects(&self.objects)))
+        .with_objects(parse_objects(&self.objects))
+        // A found scene whose asset is gone reads as a drawn one (#444).
+        .with_found(found)
+        .with_found_marks(self.matches_neighbour, self.reconstruction))
     }
 }
 
 fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> {
     let mut statement = conn
         .prepare(
-            "SELECT start_ms, end_ms, text, generated_prompt, prompt, image_file,
-                 image_generation_id, pending_file, pending_generation_id, failure,
-                 motion_prompt, clip_provider, clip_model, clip_failure, position,
-                 cast_members, planned_motion_prompt, place, image_portraits,
-                 pending_portraits, kind, product_image_id, shot_file, shot_image_id,
-                 shot_aspect, look, shot_look, shot_tones, product_checks, card, shot_card,
-                 objects
-             FROM scene WHERE plan_id = ?1 ORDER BY position",
+            "SELECT s.start_ms, s.end_ms, s.text, s.generated_prompt, s.prompt, s.image_file,
+                 s.image_generation_id, s.pending_file, s.pending_generation_id, s.failure,
+                 s.motion_prompt, s.clip_provider, s.clip_model, s.clip_failure, s.position,
+                 s.cast_members, s.planned_motion_prompt, s.place, s.image_portraits,
+                 s.pending_portraits, s.kind, s.product_image_id, s.shot_file,
+                 s.shot_image_id, s.shot_aspect, s.look, s.shot_look, s.shot_tones,
+                 s.product_checks, s.card, s.shot_card, s.objects, s.found_asset_id, m.file,
+                 m.kind, m.duration_ns, s.found_in_point_ns, s.found_stretch_percent,
+                 s.matches_neighbour, s.reconstruction
+             FROM scene s
+             JOIN scene_plan p ON p.id = s.plan_id
+             LEFT JOIN media_asset m
+                 ON m.id = s.found_asset_id AND m.project_id = p.project_id
+             WHERE s.plan_id = ?1 ORDER BY s.position",
         )
         .map_err(boxed)?;
     let rows = statement
@@ -380,6 +435,12 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     card: row.get(29)?,
                     shot_card: row.get(30)?,
                     objects: row.get(31)?,
+                    found: row.get(32)?,
+                    found_media: (row.get(33)?, row.get(34)?, row.get(35)?),
+                    found_in_point_ns: row.get(36)?,
+                    found_stretch: row.get(37)?,
+                    matches_neighbour: row.get(38)?,
+                    reconstruction: row.get(39)?,
                 },
                 row.get::<_, i64>(14)?,
             ))
@@ -653,9 +714,11 @@ fn insert_scene(
              failure, motion_prompt, clip_provider, clip_model, clip_failure, cast_members,
              planned_motion_prompt, place, image_portraits, pending_portraits, kind,
              product_image_id, shot_file, shot_image_id, shot_aspect, look, shot_look,
-             shot_tones, product_checks, card, shot_card, objects)
+             shot_tones, product_checks, card, shot_card, objects, found_asset_id,
+             found_in_point_ns, found_stretch_percent, matches_neighbour, reconstruction)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-             ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33)",
+             ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
+             ?34, ?35, ?36, ?37, ?38)",
         params![
             plan,
             position(index)?,
@@ -693,6 +756,11 @@ fn insert_scene(
             scene.card(),
             scene.shot().and_then(|shot| shot.card.as_deref()),
             objects_code(scene.objects()),
+            scene.found().map(|found| found.asset.to_string()),
+            found_in_point_ns(scene)?,
+            found_stretch_code(scene),
+            scene.matches_neighbour(),
+            scene.is_reconstruction(),
         ],
     )
     .map_err(boxed)?;
@@ -854,7 +922,10 @@ impl ScenePlanRepository for Database {
                      clip_failure = ?12, image_portraits = ?13, pending_portraits = ?14,
                      kind = ?15, product_image_id = ?16, shot_file = ?17,
                      shot_image_id = ?18, shot_aspect = ?19, look = ?20, shot_look = ?21,
-                     shot_tones = ?22, product_checks = ?23, card = ?24, shot_card = ?25
+                     shot_tones = ?22, product_checks = ?23, card = ?24, shot_card = ?25,
+                     found_asset_id = ?26, found_in_point_ns = ?27,
+                     found_stretch_percent = ?28, matches_neighbour = ?29,
+                     reconstruction = ?30
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -885,6 +956,11 @@ impl ScenePlanRepository for Database {
                     product_checks_code(scene),
                     scene.card(),
                     scene.shot().and_then(|shot| shot.card.as_deref()),
+                    scene.found().map(|found| found.asset.to_string()),
+                    found_in_point_ns(scene)?,
+                    found_stretch_code(scene),
+                    scene.matches_neighbour(),
+                    scene.is_reconstruction(),
                 ],
             )
             .map_err(boxed)?;
@@ -1442,6 +1518,7 @@ mod tests {
             generation(&s, Provider::Claude, "{\"scenes\": []}"),
             &s.narration,
             PlanDraft {
+                found: Vec::new(),
                 product: None,
                 cast: Vec::new(),
                 places: vec![PlaceDraft {
@@ -1504,6 +1581,87 @@ mod tests {
     }
 
     #[test]
+    fn found_scenes_round_trip_and_read_as_drawn_once_their_asset_is_gone() {
+        use bardo_domain::{
+            AssetSource, FoundShot, MediaAsset, MediaAssetRepository, MediaKind, PictureSize,
+        };
+        let s = setup();
+        let asset = |kind: MediaKind, file: &str, length: Duration| MediaAsset {
+            id: MediaAssetId::new(),
+            project: s.project.id,
+            owner: s.project.owner,
+            kind,
+            source: AssetSource::Found,
+            file: file.into(),
+            name: file.into(),
+            duration: length,
+            picture: Some(PictureSize::new(640, 360)),
+            imported_at: time(1_800_000_020),
+        };
+        let footage = asset(MediaKind::Video, "media-f.mp4", Duration::from_secs(9));
+        let picture = asset(MediaKind::Picture, "media-p.jpg", Duration::ZERO);
+        s.db.save_media_asset(&footage).unwrap();
+        s.db.save_media_asset(&picture).unwrap();
+        let mut plan = plan(&s);
+        let now = time(1_800_000_021);
+        plan.set_scene_found(
+            0,
+            FoundShot::footage(
+                footage.id,
+                "ignored.mp4",
+                Duration::from_secs(1),
+                Some(StretchLimit::new(25)),
+            ),
+            now,
+        )
+        .unwrap();
+        plan.set_found_in_point(0, Duration::from_millis(900), now)
+            .unwrap();
+        plan.set_scene_found(1, FoundShot::picture(picture.id, "media-p.jpg"), now)
+            .unwrap();
+        plan.set_reconstruction(1, true, now).unwrap();
+        s.db.save_scene_plan(&plan).unwrap();
+
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        let shown = stored.scenes()[0].found().unwrap();
+        assert_eq!(stored.scenes()[0].kind(), SceneKind::Found);
+        assert_eq!(
+            (shown.file.as_str(), shown.footage),
+            ("media-f.mp4", Some(Duration::from_secs(9))),
+            "the asset's own file and length"
+        );
+        assert_eq!(shown.in_point, Duration::from_millis(900));
+        assert_eq!(shown.stretch, Some(StretchLimit::new(25)));
+        assert_eq!(stored.scenes()[1].picture(), Some("media-p.jpg"));
+        assert!(stored.scenes()[1].is_reconstruction());
+        assert!(stored.scenes()[0].matches_neighbour());
+
+        // One scene saved alone keeps its found columns.
+        let mut plan = stored;
+        plan.set_matches_neighbour(0, false, now).unwrap();
+        plan.set_found_in_point(0, Duration::from_secs(2), now)
+            .unwrap();
+        s.db.save_scene(&plan, 0).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert!(!stored.scenes()[0].matches_neighbour());
+        assert_eq!(
+            stored.scenes()[0].found().unwrap().in_point,
+            Duration::from_secs(2)
+        );
+
+        // The picture's asset goes: its scene is a drawn one again.
+        s.db.conn()
+            .execute(
+                "DELETE FROM media_asset WHERE id = ?1",
+                [picture.id.to_string()],
+            )
+            .unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(stored.scenes()[1].kind(), SceneKind::Drawn);
+        assert!(stored.scenes()[1].found().is_none());
+    }
+
+    #[test]
     fn an_ads_scene_kinds_and_composed_pictures_round_trip() {
         use bardo_domain::{ProductImageKind, ProductPictures};
         let s = setup();
@@ -1516,6 +1674,7 @@ mod tests {
             generation(&s, Provider::Claude, "{\"scenes\": []}"),
             &s.narration,
             PlanDraft {
+                found: Vec::new(),
                 product: Some(pictures.clone()),
                 cast: Vec::new(),
                 places: Vec::new(),

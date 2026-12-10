@@ -271,6 +271,7 @@ impl EditorScreen {
         let refusal = options
             .refusal
             .map(|refusal| BridgeError::Refused(refusal).message())
+            .or_else(|| options.found_frame.map(Text::FoundFrameRefused))
             .or_else(|| {
                 options
                     .models

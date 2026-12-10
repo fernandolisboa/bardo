@@ -2870,7 +2870,16 @@ impl EditorScreen {
             .error
             .or_else(|| self.editor.as_ref().and_then(Editor::error));
         let cut_reset = self.editor.as_ref().is_some_and(Editor::cut_reset);
-        if problems.is_empty() && !view.stale && error.is_none() && !cut_reset {
+        let reuse = crate::projects::found_scenes::reuse_notice(bardo, view.reuse.as_ref(), cx)
+            .map(|notice| {
+                div()
+                    .px_3()
+                    .py_1p5()
+                    .border_b_1()
+                    .border_color(color(HAIRLINE))
+                    .child(notice)
+            });
+        if problems.is_empty() && !view.stale && error.is_none() && !cut_reset && reuse.is_none() {
             return None;
         }
         let can_retry = problems
@@ -2938,6 +2947,7 @@ impl EditorScreen {
                 .flex_none()
                 .children(problem_banner)
                 .children(notes)
+                .children(reuse)
                 .into_any_element(),
         )
     }

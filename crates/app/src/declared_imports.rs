@@ -317,13 +317,17 @@ impl Bardo {
         let assets = self.media_assets.media_assets(video)?;
         let rights = self.media_rights.media_rights(video)?;
         let saved = self.timelines.saved_timeline(video)?;
+        // A found scene showing it puts it on the cut too (#444).
+        let plan = self.scene_plans.scene_plan(video)?;
+        let shown =
+            |asset: &MediaAsset| plan.as_ref().is_some_and(|plan| plan.shows_found(asset.id));
         let mut declared: Vec<DeclaredItem> = rights
             .declarations
             .iter()
             .filter_map(|declaration| {
                 let asset = assets.iter().find(|asset| asset.id == declaration.asset)?;
                 Some(DeclaredItem {
-                    on_cut: on_cut(saved.as_ref(), &asset.file),
+                    on_cut: on_cut(saved.as_ref(), &asset.file) || shown(asset),
                     asset: asset.clone(),
                     declaration: declaration.clone(),
                 })
@@ -340,7 +344,7 @@ impl Bardo {
                     .all(|declaration| declaration.asset != asset.id)
             })
             .map(|asset| OwnFootage {
-                on_cut: on_cut(saved.as_ref(), &asset.file),
+                on_cut: on_cut(saved.as_ref(), &asset.file) || shown(asset),
                 asset: asset.clone(),
             })
             .collect();
@@ -452,7 +456,12 @@ impl Bardo {
         if !declared {
             return Err(DeclaredImportError::NotDeclarable);
         }
-        if on_cut(self.timelines.saved_timeline(video)?.as_ref(), &asset.file) {
+        // Nor while a found scene shows it (#444).
+        let shown = self
+            .scene_plans
+            .scene_plan(video)?
+            .is_some_and(|plan| plan.shows_found(asset.id));
+        if shown || on_cut(self.timelines.saved_timeline(video)?.as_ref(), &asset.file) {
             return Err(DeclaredImportError::StillOnTheCut);
         }
         self.media_rights.remove_media_asset(video, asset.id)?;

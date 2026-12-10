@@ -528,6 +528,7 @@ mod tests {
             file: "clip.mp4".into(),
             length: ms(8_000),
             stretched_from: None,
+            from: Duration::ZERO,
         };
         let timing = cut_timing(&timeline);
 

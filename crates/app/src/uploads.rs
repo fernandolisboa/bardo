@@ -165,6 +165,14 @@ pub struct DraftNote {
     pub synthetic: bool,
 }
 
+/// Why a cut turns the synthetic-content disclosure on, its reuse share,
+/// and whether the voice turns it on as well (#444).
+type Originality = (
+    Vec<bardo_domain::SyntheticReason>,
+    Option<crate::ReuseNotice>,
+    bool,
+);
+
 /// What the upload review shows for one network account.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UploadReview {
@@ -193,9 +201,19 @@ pub struct UploadReview {
     /// The saved thumbnail picture that can go with a long video's YouTube
     /// upload, and where it is.
     pub thumbnail: Option<(String, std::path::PathBuf)>,
-    /// The narration was read with a realistic voice: the disclosure
-    /// starts on.
+    /// The narration was read with a realistic voice, or the cut of a
+    /// *Real facts* video shows realistic synthetic pictures: the
+    /// disclosure starts on.
     pub synthetic: bool,
+    /// The narrator's voice (or a performed clip) turned it on: the review
+    /// says so only then (#444).
+    pub voice_disclosure: bool,
+    /// Why the cut turned the disclosure on (#444), shown beside it so the
+    /// user sees why it was on when they turn it off.
+    pub synthetic_reasons: Vec<bardo_domain::SyntheticReason>,
+    /// How much of the cut shows someone else's material (#444); `None`
+    /// when nothing of it does. Its notice never blocks.
+    pub reuse: Option<crate::ReuseNotice>,
     /// The network's publication now, which the upload replaces.
     pub replaces: Option<Publication>,
     /// What the post costs and where it leaves the network's budget, on a
@@ -2197,14 +2215,19 @@ impl Bardo {
         &self,
         project: VideoProjectId,
         network: Network,
-    ) -> Result<(ExportTarget, bool, Option<AdPublishing>), UploadReviewError> {
+    ) -> Result<(ExportTarget, bool, Option<AdPublishing>, Originality), UploadReviewError> {
         let view = self.export_view(project)?;
         let target = view
             .targets
             .into_iter()
             .find(|target| target.network == network)
             .ok_or(UploadReviewError::NoAccount)?;
-        Ok((target, view.disclosure, view.ad))
+        Ok((
+            target,
+            view.disclosure,
+            view.ad,
+            (view.synthetic_reasons, view.reuse, view.voice_disclosure),
+        ))
     }
 
     /// The upload review of the project's account on `network`.
@@ -2213,7 +2236,8 @@ impl Bardo {
         project: VideoProjectId,
         network: Network,
     ) -> Result<UploadReview, UploadReviewError> {
-        let (target, synthetic, ad) = self.upload_target(project, network)?;
+        let (target, synthetic, ad, (synthetic_reasons, reuse, voice_disclosure)) =
+            self.upload_target(project, network)?;
         let account = self
             .network_accounts
             .get(target.account)?
@@ -2330,6 +2354,9 @@ impl Bardo {
             visibility: target.visibility,
             thumbnail,
             synthetic,
+            voice_disclosure,
+            synthetic_reasons,
+            reuse,
             replaces,
             cost,
             rendering,

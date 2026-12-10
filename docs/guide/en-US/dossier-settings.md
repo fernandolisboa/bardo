@@ -52,3 +52,8 @@ Which model reads the candidates' thumbnails when you select [Review the candida
 - **Main model**: the model Bardo writes everything else with. It reads more closely, for about forty times the price.
 
 Each review shows its price before it starts, and the choice applies from the next review on. It travels in the [settings file](backup.md#settings-file).
+
+<a id="reuse-threshold"></a>
+## Reuse notice
+
+**Reuse notice above** sets the share of someone else's material in a cut (found media, clips made from it, and declared imports that are not your own) above which Edit and the render, upload and export reviews show a [notice](editor.md#reuse), from 10% to 90% in steps of 5. 40% is Bardo's rule of thumb, not a network's number, and the notice never blocks. It travels in the [settings file](backup.md#settings-file).

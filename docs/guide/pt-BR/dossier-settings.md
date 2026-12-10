@@ -52,3 +52,8 @@ Qual modelo lê as miniaturas dos candidatos quando você seleciona [Revisar os 
 - **Modelo principal**: o modelo com que o Bardo escreve todo o resto. Lê com mais atenção, por cerca de quarenta vezes o preço.
 
 Cada revisão mostra o preço antes de começar, e a escolha vale a partir da próxima revisão. Ela vai junto no [arquivo de configurações](backup.md#settings-file).
+
+<a id="reuse-threshold"></a>
+## Aviso de reúso
+
+**Aviso de reúso acima de** define a parte de material de terceiros num corte (mídia encontrada, clipes feitos a partir dela e importações declaradas que não são suas) acima da qual a Edição e as revisões do render, do envio e da exportação mostram um [aviso](editor.md#reuse), de 10% a 90% em passos de 5. 40% é a regra prática do Bardo, não um número de alguma rede, e o aviso nunca bloqueia. A escolha vai junto no [arquivo de configurações](backup.md#settings-file).

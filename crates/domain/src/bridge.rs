@@ -227,6 +227,7 @@ fn frame_source(item: &VideoItem, time: Duration) -> Result<FrameSource, BridgeR
             file,
             length,
             stretched_from,
+            from,
         } => {
             let played = (item.start + time.saturating_sub(item.at))
                 .min(length.saturating_sub(min_length()));
@@ -236,6 +237,8 @@ fn frame_source(item: &VideoItem, time: Duration) -> Result<FrameSource, BridgeR
                 ),
                 _ => played,
             };
+            // A found scene's footage plays from its in point (#444).
+            let at = *from + at;
             // On a frame of its own, as the timeline counts them.
             Ok(FrameSource::Video {
                 file: file.clone(),
@@ -369,6 +372,7 @@ mod tests {
                 file: file.into(),
                 length: ms(1_000),
                 stretched_from: None,
+                from: Duration::ZERO,
             },
             start: Duration::ZERO,
             at: Duration::ZERO,
@@ -472,12 +476,14 @@ mod tests {
             file: "a.mp4".into(),
             length: ms(5_000),
             stretched_from: None,
+            from: Duration::ZERO,
         };
         timeline.video[1].start = ms(1_000);
         timeline.video[2].source = VideoSource::Clip {
             file: "b.mp4".into(),
             length: ms(5_000),
             stretched_from: None,
+            from: Duration::ZERO,
         };
         let span = timeline.bridge_span(2, 1).unwrap();
         let (first, last) = timeline.bridge_ends(&span).unwrap();
@@ -508,6 +514,7 @@ mod tests {
             file: "b.mp4".into(),
             length: ms(7_500),
             stretched_from: Some(ms(5_000)),
+            from: Duration::ZERO,
         };
         timeline.video[2].start = ms(1_500);
         let span = timeline.bridge_span(2, 1).unwrap();
@@ -529,6 +536,7 @@ mod tests {
             file: "a.mp4".into(),
             length: ms(1_000),
             stretched_from: None,
+            from: Duration::ZERO,
         };
         let span = timeline.bridge_span(2, 1).unwrap();
         let (first, _) = timeline.bridge_ends(&span).unwrap();

@@ -1507,9 +1507,10 @@ impl ClipJob<'_> {
             .as_ref()
             .is_some_and(|had| animated_since(scene, self.job, had));
         // Nor is a clip made for a scene that became a composed one since
-        // (#278): it shows the product's own image, which is never
-        // animated, and the drawing it still holds is not shown.
-        if (left || scene.is_composed()) && !unanswered {
+        // (#278), or a found one (#444): it shows a picture no model drew,
+        // which is never animated, and the drawing it still holds is not
+        // shown.
+        if (left || scene.is_undrawn()) && !unanswered {
             return Ok(Step::Left);
         }
         // The product in use is animated only once the user checked the
@@ -1602,7 +1603,7 @@ impl ClipJob<'_> {
             .had
             .as_ref()
             .is_some_and(|had| animated_since(scene, self.job, had));
-        if (left || scene.is_composed()) && !unanswered {
+        if (left || scene.is_undrawn()) && !unanswered {
             return Ok(Step::Left);
         }
         // The product in use is never edited (ADR-0049): its new clip is
@@ -1991,8 +1992,9 @@ impl Bardo {
             .filter_map(|order| {
                 let scene = plan.scene(order.scene).ok()?;
                 scene.image()?;
-                // A scene composed since is left alone when run again.
-                if scene.is_composed() {
+                // A scene composed or found since is left alone when run
+                // again.
+                if scene.is_undrawn() {
                     return None;
                 }
                 let out = state
@@ -2242,8 +2244,12 @@ impl Bardo {
         index: usize,
     ) -> Result<Option<ClipEditPlan>, SceneError> {
         let scene = plan.scene(index)?;
-        // The product in use is never edited: its picture was checked.
-        let Some(clip) = scene.clip().filter(|_| !scene.shows_product_in_use()) else {
+        // The product in use is never edited: its picture was checked. A
+        // composed or found scene has no clip of its own to edit (#444).
+        let Some(clip) = scene
+            .clip()
+            .filter(|_| !scene.shows_product_in_use() && !scene.is_undrawn())
+        else {
             return Ok(None);
         };
         let Some((generator, editing)) = self.clips.iter().find_map(|generator| {

@@ -35,6 +35,7 @@ mod end_cards;
 mod export;
 mod folders;
 mod formats;
+mod found_scenes;
 mod guide;
 mod guide_site;
 pub mod help;
@@ -56,6 +57,7 @@ mod narration_import;
 mod narrations;
 mod navigation;
 mod network_accounts;
+mod originality;
 mod overview;
 mod packages;
 mod performed_takes;
@@ -207,6 +209,7 @@ pub use export::{
     export_job_networks,
 };
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
+pub use found_scenes::FoundMedia;
 pub use guide::{
     Guide, GuideExcerpt, GuideGroup, GuideHit, GuideLink, GuidePage, GuidePageError, GuidePlace,
     GuideSection, SetupSteps, SetupTarget,
@@ -243,6 +246,7 @@ pub use narrations::{
 };
 pub use navigation::{Destination, LibraryTab, NavEntry, NavSection, SettingsTab};
 pub use network_accounts::NetworkAccountError;
+pub use originality::ReuseNotice;
 pub use overview::{
     IdeasWaiting, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
     VideoInProgress, next_step,
@@ -1273,6 +1277,8 @@ impl Bardo {
         };
         let scene_handler = SceneHandler {
             owner: profile.id,
+            media_pool: Arc::clone(&media_pool),
+            media_assets: Arc::clone(&media_assets),
             dossiers: Arc::clone(&dossiers),
             world: world_book.clone(),
             plans: Arc::clone(&scene_plans),
@@ -1316,6 +1322,9 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             plan_sessions: plan_book.sessions().clone(),
             costs: cost_book.clone(),
+            media_assets: Arc::clone(&media_assets),
+            media_rights: Arc::clone(&media_rights),
+            media_pool: Arc::clone(&media_pool),
         };
         let proxy_handler = ProxyHandler {
             files: Arc::clone(&files),

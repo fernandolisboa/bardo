@@ -412,6 +412,10 @@ struct PreferencesEntry {
     /// current setting stays.
     #[serde(default)]
     allow_share_alike: Option<bool>,
+    /// The reuse share above which Bardo shows its notice, in percent
+    /// (#444). Missing from older files: the current setting stays.
+    #[serde(default)]
+    reuse_threshold: Option<i64>,
     /// Which media banks are switched on (#440), by code. Missing from
     /// older files: the current switches stay.
     #[serde(default)]
@@ -1092,6 +1096,7 @@ impl Bardo {
                 help_model: Some(profile.help_model.code().to_owned()),
                 research_depth: Some(profile.research_depth.code().to_owned()),
                 allow_share_alike: Some(profile.allow_share_alike),
+                reuse_threshold: Some(profile.reuse_threshold.percent().into()),
                 media_review_model: Some(profile.media_review_model.code().to_owned()),
                 bank_switches: self.media_banks().ok().map(|banks| {
                     banks
@@ -1606,6 +1611,9 @@ impl Bardo {
         if let Some(on) = entry.allow_share_alike {
             self.set_allow_share_alike(on).map_err(failed)?;
         }
+        if let Some(percent) = entry.reuse_threshold {
+            self.set_reuse_threshold(percent).map_err(failed)?;
+        }
         if let Some(model) = &entry.media_review_model {
             self.set_media_review_model(bardo_domain::ReviewModel::from_code_or_default(model))
                 .map_err(failed)?;
@@ -2019,6 +2027,7 @@ pub(crate) mod tests {
         app.set_research_depth(bardo_domain::ResearchDepth::Exhaustive)
             .unwrap();
         app.set_allow_share_alike(true).unwrap();
+        app.set_reuse_threshold(55).unwrap();
         app.set_media_review_model(bardo_domain::ReviewModel::Main)
             .unwrap();
         // The media banks' switches and keys (#440).
@@ -2402,6 +2411,7 @@ pub(crate) mod tests {
         assert_eq!(other.chat_placement(), ChatPlacement::Floating);
         assert_eq!(other.analysis_limit().minutes(), 25);
         assert!(other.allow_share_alike());
+        assert_eq!(other.reuse_threshold().percent(), 55);
         assert_eq!(other.media_review_model(), bardo_domain::ReviewModel::Main);
         let banks = other.media_banks().unwrap();
         let bank = |code: BankCode| *banks.iter().find(|setting| setting.bank == code).unwrap();

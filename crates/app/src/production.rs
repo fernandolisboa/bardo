@@ -290,7 +290,7 @@ impl Bardo {
                         needs_clip: scene.clip().is_none()
                             && scene.pending_clip().is_none()
                             && !being_made.contains(&index)
-                            && !scene.is_composed(),
+                            && !scene.is_undrawn(),
                         own_model: scene.clip_model().cloned(),
                     })
                     .collect();

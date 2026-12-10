@@ -337,7 +337,7 @@ impl WorldBook {
             let Ok(scene) = plan.scene(index) else {
                 continue;
             };
-            if scene.is_composed() {
+            if scene.is_undrawn() {
                 continue;
             }
             let place = plan

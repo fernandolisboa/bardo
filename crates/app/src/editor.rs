@@ -338,6 +338,9 @@ pub struct EditorView {
     pub performed_in_rough_cut: bool,
     /// The AI bridges asked for over cuts (#363), oldest first.
     pub bridges: Vec<crate::bridges::BridgeView>,
+    /// How much of the cut shows someone else's material (#444); `None`
+    /// when nothing of it does.
+    pub reuse: Option<crate::ReuseNotice>,
 }
 
 impl EditorView {
@@ -1410,6 +1413,7 @@ pub(crate) fn timeline_plan(
                 transition: into.map(media_transition),
                 motion,
                 slowed,
+                offset: item.source.from(),
             }
         })
         .collect();
@@ -1424,6 +1428,7 @@ pub(crate) fn timeline_plan(
             transition: None,
             motion: None,
             slowed: None,
+            offset: Duration::ZERO,
         });
     }
     let mix = timeline.mix();
@@ -1807,20 +1812,34 @@ impl Bardo {
                     is_clip,
                     at: item.at,
                     duration: item.duration,
-                    start: item.start,
+                    // Found footage plays from its in point (#444), in the
+                    // file's own time: a slowed clip's played start is
+                    // read back to the file's.
+                    start: item.source.from()
+                        + match &item.source {
+                            VideoSource::Clip {
+                                length,
+                                stretched_from: Some(recorded),
+                                ..
+                            } if !length.is_zero() => Duration::from_nanos(
+                                (item.start.as_nanos() * recorded.as_nanos() / length.as_nanos())
+                                    as u64,
+                            ),
+                            _ => item.start,
+                        },
                     media,
                     thumbnail: scene.and_then(thumbnail),
                     path: item
                         .source
                         .file()
                         .map(|file| self.files.path(project.id, file)),
-                    // A composed picture came from no model.
+                    // A composed or found picture came from no model.
                     image: scene
-                        .filter(|scene| !scene.is_composed())
+                        .filter(|scene| !scene.is_undrawn())
                         .and_then(|scene| scene.image().map(|image| image.generation.clone())),
                     composed: scene.is_some_and(Scene::is_composed),
                     clip: scene
-                        .filter(|_| is_clip)
+                        .filter(|scene| is_clip && !scene.is_undrawn())
                         .and_then(|scene| scene.clip().map(|clip| clip.generation.clone())),
                     slowed: match &item.source {
                         VideoSource::Clip {
@@ -1951,7 +1970,12 @@ impl Bardo {
             plan.as_ref(),
         )?;
         let bridges = self.bridge_views(project.id, timeline.as_ref())?;
+        let reuse = match &timeline {
+            Some(timeline) => self.reuse_of(project.id, timeline)?,
+            None => None,
+        };
         Ok(EditorView {
+            reuse,
             bridges,
             suggestions,
             has_performed: !performed.places.is_empty(),

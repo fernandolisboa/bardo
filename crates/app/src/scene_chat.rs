@@ -107,6 +107,9 @@ pub enum SceneChatError {
     /// A composed scene's picture never goes to a model (ADR-0040).
     #[error("a composed scene is not adjusted by a model")]
     Composed,
+    /// Found media never go to a model that draws (#444).
+    #[error("a found scene is not adjusted by a model")]
+    Found,
     /// A new image waits for review: applying would throw it away.
     #[error("a new image waits for review")]
     Pending,
@@ -154,6 +157,7 @@ impl SceneChatError {
             SceneChatError::ProductScene => Text::SceneChatProductScene,
             SceneChatError::ClipNotEditable => Text::SceneChatClipNotEditable,
             SceneChatError::Composed => Text::SceneChatComposed,
+            SceneChatError::Found => Text::SceneChatFound,
             SceneChatError::Pending => Text::SceneChatPending,
             SceneChatError::Apply(ChatApplyError::OutOfDate) => Text::SceneChatOutOfDate,
             SceneChatError::Apply(ChatApplyError::AlreadyUsed) => Text::SceneChatAlreadyUsed,
@@ -185,6 +189,8 @@ pub enum ChatAvailability {
     NoClip,
     /// Bardo composes its picture (ADR-0040).
     Composed,
+    /// It shows found media, which never go to a model that draws (#444).
+    Found,
     /// The plan is out of date (#262): nothing paid is made for it.
     OutOfDate,
 }
@@ -996,7 +1002,9 @@ impl Bardo {
         let Ok(scene) = plan.scene(index) else {
             return ChatAvailability::NoImage;
         };
-        if scene.is_composed() {
+        if scene.is_found() {
+            ChatAvailability::Found
+        } else if scene.is_composed() {
             ChatAvailability::Composed
         } else if self.scenes_current(plan).is_err() {
             ChatAvailability::OutOfDate
@@ -1011,7 +1019,7 @@ impl Bardo {
     /// once it has a clip (#369).
     fn clip_chat_availability(&self, plan: &ScenePlan, index: usize) -> ChatAvailability {
         match plan.scene(index) {
-            Ok(scene) if scene.clip().is_none() => ChatAvailability::NoClip,
+            Ok(scene) if scene.clip().is_none() && !scene.is_undrawn() => ChatAvailability::NoClip,
             _ => self.chat_availability(plan, index),
         }
     }
@@ -1033,6 +1041,7 @@ impl Bardo {
             ChatAvailability::NoImage => Err(SceneChatError::NoImage),
             ChatAvailability::NoClip => Err(SceneChatError::NoClip),
             ChatAvailability::Composed => Err(SceneChatError::Composed),
+            ChatAvailability::Found => Err(SceneChatError::Found),
             ChatAvailability::OutOfDate => Err(SceneError::PlanOutOfDate.into()),
         }
     }

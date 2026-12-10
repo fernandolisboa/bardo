@@ -375,12 +375,14 @@ pub fn project_stages(
         // A scene Bardo composes from a product image (#278) shows that
         // picture, whatever drawing it still holds, once it is composed
         // for the video's shape.
-        let to_review = count(|scene| scene.pending().is_some() && !scene.is_composed());
+        let to_review = count(|scene| scene.pending().is_some() && !scene.is_undrawn());
         let drawn = scene_list
             .iter()
             .enumerate()
             .filter(|(index, scene)| {
-                scene.picture().is_some() && !scenes.missing_shots.contains(index)
+                // Found footage (#444) has no still, and needs none.
+                (scene.picture().is_some() || scene.is_found())
+                    && !scenes.missing_shots.contains(index)
             })
             .count();
         if to_review > 0 {
@@ -410,14 +412,14 @@ pub fn project_stages(
     } else {
         // A composed scene is never animated: it is owed no clip, and one
         // it still holds from before is not shown.
-        let to_review = count(|scene| scene.pending_clip().is_some() && !scene.is_composed());
-        let animated = count(|scene| scene.clip().is_some() && !scene.is_composed());
+        let to_review = count(|scene| scene.pending_clip().is_some() && !scene.is_undrawn());
+        let animated = count(|scene| scene.clip().is_some() && !scene.is_undrawn());
         // Scenes the production mode leaves still are not owed a clip.
         let mode = scenes.clips.mode;
         let total = scene_list
             .iter()
             .filter(|scene| {
-                !scene.is_composed() && (mode.animates(scene.start) || scene.clip().is_some())
+                !scene.is_undrawn() && (mode.animates(scene.start) || scene.clip().is_some())
             })
             .count();
         if to_review > 0 {
@@ -641,7 +643,10 @@ pub fn scene_states(scenes: &ScenesView, stage: Stage) -> Vec<SceneState> {
         .map(|(index, scene)| {
             // A scene Bardo composes (#278) is done once it has its
             // picture in the video's shape, at either stage: it is never
-            // drawn or animated.
+            // drawn or animated. So is a found one (#444), at once.
+            if scene.is_found() {
+                return SceneState::Done;
+            }
             if scene.is_composed() {
                 let composed = scene.picture().is_some() && !scenes.missing_shots.contains(&index);
                 return if composed {

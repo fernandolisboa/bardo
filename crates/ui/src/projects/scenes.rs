@@ -114,7 +114,7 @@ impl ProjectsScreen {
     }
 
     /// Runs a scene action and shows what went wrong, if anything.
-    fn scene_action<T>(
+    pub(super) fn scene_action<T>(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -331,6 +331,11 @@ impl ProjectsScreen {
             .filter(|index| *index < states.len())
             .or_else(|| states.iter().position(|state| state.is_pending()))
             .or((!states.is_empty()).then_some(0))
+    }
+
+    /// The scene in the inspector, as `shown_scene` picks it.
+    pub(super) fn shown_scene_index(&self, states: &[SceneState]) -> Option<usize> {
+        self.shown_scene(states)
     }
 
     /// The scenes on screen, in order: every one, or those with something
@@ -1172,6 +1177,7 @@ impl ProjectsScreen {
                 };
                 tile.picture = bardo
                     .scene_picture_path(view.project.id, scene)
+                    .or_else(|| self.found_preview(scene))
                     .map(|path| framed(path, fit).into_any_element());
                 // The floating chat sits beside the picked scene's picture.
                 if tile.selected && floating {
@@ -1194,24 +1200,32 @@ impl ProjectsScreen {
                 tile.text = Some(SharedString::from(scene.text.clone()));
                 // A scene with nothing left to do may still show an older
                 // face: said on its card.
-                tile.status = scene_chip(bardo, state, scene.is_composed(), cx).or_else(|| {
-                    view.old_portraits.contains(&index).then(|| {
-                        kit::status(Tone::Warning, tr(bardo, Text::SceneCardOldPortrait), cx)
-                            .into_any_element()
+                tile.status = scene_chip(bardo, state, scene.is_composed(), cx)
+                    .or_else(|| {
+                        view.old_portraits.contains(&index).then(|| {
+                            kit::status(Tone::Warning, tr(bardo, Text::SceneCardOldPortrait), cx)
+                                .into_any_element()
+                        })
                     })
-                });
-                tile.marks = mark(Lucide::Image, scene.picture().is_some())
+                    // Found media (#444): shown as it is.
+                    .or_else(|| {
+                        scene.is_found().then(|| {
+                            kit::status(Tone::Neutral, tr(bardo, Text::SceneCardFound), cx)
+                                .into_any_element()
+                        })
+                    });
+                tile.marks = mark(Lucide::Image, scene.picture().is_some() || scene.is_found())
                     .into_iter()
                     .chain(mark(
                         Lucide::Film,
-                        scene.clip().is_some() && !scene.is_composed(),
+                        scene.clip().is_some() && !scene.is_undrawn(),
                     ))
                     .collect();
                 tile.attention = state == SceneState::Review;
                 tile.failed = state == SceneState::Failed;
                 // A composed scene draws nothing: the prompt it kept from
                 // before is not what it shows.
-                tile.detail = (!scene.is_composed())
+                tile.detail = (!scene.is_undrawn())
                     .then(|| SharedString::from(scene.prompt().as_str().to_owned()));
                 tile.facts = vec![
                     Fact {
@@ -1231,8 +1245,8 @@ impl ProjectsScreen {
                     Fact {
                         label: tr(bardo, Text::SceneColumnClip),
                         value: match clip_states[index] {
-                            // A composed picture is never animated.
-                            _ if scene.is_composed() => dash(),
+                            // A composed or found picture is never animated.
+                            _ if scene.is_undrawn() => dash(),
                             // Nothing to animate yet: the image column says why.
                             SceneState::ToDraw => dash(),
                             clip_state => state_chip(bardo, clip_state, false, cx),
@@ -1242,7 +1256,7 @@ impl ProjectsScreen {
                     Fact {
                         label: tr(bardo, Text::SceneColumnModel),
                         value: clip
-                            .filter(|_| !scene.is_composed())
+                            .filter(|_| !scene.is_undrawn())
                             .and_then(|clip| clip.model.as_ref())
                             .map_or_else(dash, |model| {
                                 plain(SharedString::from(model.name.to_string()))
@@ -1252,7 +1266,7 @@ impl ProjectsScreen {
                     Fact {
                         label: tr(bardo, Text::SceneColumnCost),
                         value: clip
-                            .filter(|_| !scene.is_composed())
+                            .filter(|_| !scene.is_undrawn())
                             .and_then(|clip| clip.price)
                             .map_or_else(dash, |price| {
                                 plain(SharedString::from(bardo.money(price)))
@@ -1329,23 +1343,31 @@ impl ProjectsScreen {
             let chat = self.render_scene_chat(
                 index,
                 ChatTarget::Clip,
-                scene.clip().is_some() && !scene.is_composed(),
+                scene.clip().is_some() && !scene.is_undrawn(),
                 open.is_some(),
                 cx,
             );
             let bardo = self.bardo.read(cx);
             // A composed picture is never animated: said instead of
-            // asking for an image it does not wait for.
-            let no_clip = if scene.is_composed() {
+            // asking for an image it does not wait for. Nor is found media.
+            let no_clip = if scene.is_found() {
+                Text::SceneClipFound
+            } else if scene.is_composed() {
                 Text::SceneClipComposed
             } else {
                 Text::SceneNoImage
             };
             (
-                std::iter::once(shown_picture(bardo, view.project.id, scene, cx))
-                    .chain(clip.or_else(|| Some(muted(cx, tr(bardo, no_clip)))))
-                    .chain(chat)
-                    .collect(),
+                std::iter::once(shown_picture(
+                    bardo,
+                    view.project.id,
+                    scene,
+                    self.found_preview(scene),
+                    cx,
+                ))
+                .chain(clip.or_else(|| Some(muted(cx, tr(bardo, no_clip)))))
+                .chain(chat)
+                .collect(),
                 0,
             )
         } else {
@@ -1390,7 +1412,7 @@ impl ProjectsScreen {
         let models = &view.clips.models;
         let lines: Vec<SharedString> = scene
             .image()
-            .filter(|_| !scene.is_composed())
+            .filter(|_| !scene.is_undrawn())
             .map(|image| {
                 let generation = &image.generation;
                 let usage = generation.usage;
@@ -1410,7 +1432,7 @@ impl ProjectsScreen {
             .chain(
                 scene
                     .clip()
-                    .filter(|_| !scene.is_composed())
+                    .filter(|_| !scene.is_undrawn())
                     .map(|clip| clip_record(bardo, models, clip)),
             )
             .collect();
@@ -1446,6 +1468,14 @@ impl ProjectsScreen {
         let kind = self.render_scene_kind(index, scene, busy, open.is_some(), cx);
         if scene.is_composed() {
             return self.composed_scene_body(index, scene, kind, busy, cx);
+        }
+        // What it shows (#444): found media take the drawing's place.
+        let found = self.render_scene_found(index, scene, busy, cx);
+        if scene.is_found() {
+            let bardo = self.bardo.read(cx);
+            let preview = self.found_preview(scene);
+            let picture = picture_frame(bardo, preview, ObjectFit::Contain, cx);
+            return (std::iter::once(picture).chain(found).collect(), 0);
         }
         let editor = (open == Some(ScenePromptField::Image))
             .then(|| self.render_prompt_editor(index, None, cx));
@@ -1638,6 +1668,7 @@ impl ProjectsScreen {
             .into_iter()
             .chain(Some(picture))
             .chain(kind)
+            .chain(found)
             .chain(Some(
                 v_flex()
                     .gap_1()
@@ -1981,7 +2012,7 @@ impl ProjectsScreen {
             .as_ref()
             .is_some_and(|view| view.missing_shots.contains(&index));
         let picture = match project {
-            Some(project) => shown_picture(bardo, project, scene, cx),
+            Some(project) => shown_picture(bardo, project, scene, self.found_preview(scene), cx),
             None => picture_frame(bardo, None, ObjectFit::Contain, cx),
         };
         // Its picture waits to be composed (the video changed shape, or
@@ -3372,13 +3403,22 @@ fn scene_picture(bardo: &Bardo, image: Option<&SceneImage>, cx: &App) -> AnyElem
 
 /// The picture a scene shows: the one Bardo composed, whole, for a
 /// composed scene (#278), else its drawn image.
-fn shown_picture(bardo: &Bardo, project: VideoProjectId, scene: &Scene, cx: &App) -> AnyElement {
-    let fit = if scene.is_composed() {
+/// A found scene's footage has no picture of its own: `found` is its
+/// preview (#444).
+fn shown_picture(
+    bardo: &Bardo,
+    project: VideoProjectId,
+    scene: &Scene,
+    found: Option<PathBuf>,
+    cx: &App,
+) -> AnyElement {
+    let fit = if scene.is_undrawn() {
         ObjectFit::Contain
     } else {
         ObjectFit::Cover
     };
-    picture_frame(bardo, bardo.scene_picture_path(project, scene), fit, cx)
+    let path = bardo.scene_picture_path(project, scene).or(found);
+    picture_frame(bardo, path, fit, cx)
 }
 
 /// The picture at `path` in a 16:9 frame. Shown whole (`Contain`), it

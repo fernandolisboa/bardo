@@ -71,6 +71,7 @@ mod end_card;
 mod files;
 mod folders;
 mod format;
+mod found_frame;
 mod framing;
 mod generation;
 mod help_question;
@@ -120,6 +121,7 @@ mod removal;
 mod render;
 mod repository;
 mod research;
+mod reuse;
 mod runner;
 mod scene;
 mod scene_chat;
@@ -293,6 +295,7 @@ pub use folders::{
     video_folder_name,
 };
 pub use format::{AD_TAIL, UnknownVideoFormat, UnknownVideoLength, VideoFormat, VideoLength};
+pub use found_frame::{FrameRefusal, FrameRights};
 pub use framing::{
     CROP_STEPS, CropPosition, CropRect, FrameShape, Framing, PictureSize, UnknownFrameShape,
     crop_window,
@@ -491,17 +494,18 @@ pub use research::{
     MarketData, MarketSample, Niche, NicheResearch, NicheResearchRepository, NicheScores,
     NicheSeedError, NicheSeeds, NicheStatistics, Score, UploadSample, rank,
 };
+pub use reuse::{ReuseShare, ReuseThreshold, SyntheticReason, reused_files, synthetic_reasons};
 pub use runner::{
     Holder, JOB_LEASE, JobHeldElsewhere, RUNNER_ALIVE, RUNNER_TICK, RunnerRole, RunnerSeen,
     UnknownRunnerRole, running_since,
 };
 pub use scene::{
     CastDraft, CastKind, CastMember, CastRecord, MAX_CAST, MAX_CAST_NAME_CHARS, MAX_PLACES,
-    MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NoPendingClip,
-    NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot, OtherText,
-    PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft, PlaceRecord,
-    PlanDraft, PortraitsUsed, ProductCheckError, ProductChecks, Scene, SceneClip, SceneDraft,
-    SceneFieldError, SceneImage, SceneObject, ScenePlan, ScenePlanId, ScenePlanRecord,
+    MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD,
+    NoPendingClip, NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot,
+    OtherText, PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft,
+    PlaceRecord, PlanDraft, PortraitsUsed, ProductCheckError, ProductChecks, Scene, SceneClip,
+    SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan, ScenePlanId, ScenePlanRecord,
     ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting, Sentence, scene_image_prompt,
     sentences,
 };
@@ -510,7 +514,9 @@ pub use scene_chat::{
     ChatOutcome, ChatReply, ChatRequestError, ChatTarget, MAX_CHAT_REQUEST_CHARS, Proposal,
     ProposalError, SceneChatMessage, SceneChatMessageId, SceneChatRepository, Settled,
 };
-pub use scene_kind::{ComposedShot, KindChange, ProductPictures, SceneKind, SceneKindError};
+pub use scene_kind::{
+    ComposedShot, FoundShot, KindChange, ProductPictures, SceneKind, SceneKindError,
+};
 pub use scene_plan_size::ScenePlanSize;
 pub use schedule::{
     DateOrder, LocalTime, Rfc3339, SCHEDULE_GRACE, ScheduleProblem, Zone, check_publish_time,

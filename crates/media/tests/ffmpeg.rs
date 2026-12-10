@@ -68,6 +68,7 @@ fn short_plan() -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
             },
             VideoClip {
                 source: ClipSource::Video(fixture("clip-b.mp4")),
@@ -77,6 +78,7 @@ fn short_plan() -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
             },
         ],
         audio: vec![
@@ -498,6 +500,7 @@ fn music_plan() -> RenderPlan {
             transition: None,
             motion: None,
             slowed: None,
+            offset: std::time::Duration::ZERO,
         }],
         audio: vec![AudioTrack {
             clips: vec![AudioClip {
@@ -686,6 +689,7 @@ fn rough_cut_plan() -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
             },
             VideoClip {
                 source: ClipSource::Video(fixture("clip-b.mp4")),
@@ -695,6 +699,7 @@ fn rough_cut_plan() -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
             },
             VideoClip {
                 source: ClipSource::Black,
@@ -704,6 +709,7 @@ fn rough_cut_plan() -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
             },
         ],
         audio: vec![AudioTrack {
@@ -774,6 +780,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
             transition: None,
             motion: None,
             slowed: None,
+            offset: std::time::Duration::ZERO,
         }],
         audio: Vec::new(),
         captions: Some(CaptionTrack {
@@ -1059,6 +1066,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
             }
         })
         .collect();
@@ -1070,6 +1078,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
         transition: None,
         motion: None,
         slowed: None,
+        offset: std::time::Duration::ZERO,
     });
     let plan = RenderPlan {
         video,
@@ -1148,6 +1157,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
             },
             VideoClip {
                 source: ClipSource::Black,
@@ -1161,6 +1171,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
                 }),
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
             },
         ],
         audio: Vec::new(),
@@ -1279,6 +1290,7 @@ fn panning_plan() -> RenderPlan {
                 elapsed: Duration::ZERO,
             }),
             slowed: None,
+            offset: std::time::Duration::ZERO,
         }],
         audio: Vec::new(),
         captions: None,
@@ -1438,6 +1450,7 @@ fn a_slowed_clip_plays_over_its_whole_length_and_repeats_no_frame() {
             transition: None,
             motion: None,
             slowed,
+            offset: std::time::Duration::ZERO,
         }],
         audio: Vec::new(),
         captions: None,
@@ -1527,6 +1540,7 @@ fn a_slowed_clip_crossfades_with_stills_and_plain_clips() {
         transition: None,
         motion: None,
         slowed: None,
+        offset: std::time::Duration::ZERO,
     };
     let plan = RenderPlan {
         video: vec![
