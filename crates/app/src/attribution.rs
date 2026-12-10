@@ -202,6 +202,7 @@ impl CardOrder {
             motion: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
+            finish: bardo_domain::Finish::None,
         });
         for page in &self.pages {
             let length = Duration::from_millis(page.millis);

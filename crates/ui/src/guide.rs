@@ -324,12 +324,14 @@ pub mod refs {
     pub const DOSSIER_SHARE_ALIKE: GuideRef = at("dossier-settings", "share-alike");
     pub const DOSSIER_SETTINGS_REUSE: GuideRef = at("dossier-settings", "reuse-threshold");
     pub const EDITOR_REUSE: GuideRef = at("editor", "reuse");
+    pub const CHANNELS_FINISH: GuideRef = at("channels", "finish");
+    pub const DOSSIER_FINISH: GuideRef = at("dossier", "finish");
     pub const PROJECT_KEYS: GuideRef = at("project-keys", "own-keys");
     pub const PROJECT_BUDGETS: GuideRef = at("project-keys", "budgets");
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 167] = [
+    pub const ALL: [GuideRef; 169] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -409,6 +411,8 @@ pub mod refs {
         SCENES_FOUND,
         DOSSIER_SETTINGS_REUSE,
         EDITOR_REUSE,
+        CHANNELS_FINISH,
+        DOSSIER_FINISH,
         SCENES_SHOT_LOOK,
         SCENES_END_CARD,
         SCENES_PRODUCT_CHECK,

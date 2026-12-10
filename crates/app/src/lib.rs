@@ -212,7 +212,7 @@ pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
 pub use found_scenes::FoundMedia;
 pub use guide::{
     Guide, GuideExcerpt, GuideGroup, GuideHit, GuideLink, GuidePage, GuidePageError, GuidePlace,
-    GuideSection, SetupSteps, SetupTarget,
+    GuideSection, SetupSteps, SetupTarget, with_pictures,
 };
 pub use guide_site::{SiteFile, SiteOptions, guide_site};
 pub use help::{

@@ -5,7 +5,7 @@
 
 use bardo_app::bardo_domain::{
     CaptionHighlight, CaptionStyle, Channel, ChannelDraft, ChannelFieldError, ChannelId, ClipFit,
-    ClipModelRef, ContentLanguage, Country, ModelName, MotionDefault, MotionPattern,
+    ClipModelRef, ContentLanguage, Country, Finish, ModelName, MotionDefault, MotionPattern,
     MotionStrength, PersonaId, ProductionMode, ResearchDepth, StretchLimit, StyleChoice, TakeModel,
     ThumbnailLook, Transition, TransitionKind, VideoFormat, frame_time,
 };
@@ -113,6 +113,13 @@ fn thumbnail_look_choices(bardo: &Bardo) -> SearchableVec<Choice<ThumbnailLook>>
     SearchableVec::new(ThumbnailLook::ALL.map(|value| Choice {
         value,
         title: tr(bardo, Text::ThumbnailLookName(value)),
+    }))
+}
+
+fn finish_choices(bardo: &Bardo) -> SearchableVec<Choice<Finish>> {
+    SearchableVec::new(Finish::ALL.map(|value| Choice {
+        value,
+        title: tr(bardo, Text::FinishName(value)),
     }))
 }
 
@@ -276,6 +283,8 @@ pub struct ChannelsScreen {
     caption_style: ChoiceSelect<CaptionStyle>,
     caption_highlight: ChoiceSelect<CaptionHighlight>,
     thumbnail_look: ChoiceSelect<ThumbnailLook>,
+    /// The finish of the channel's new cuts (#445).
+    finish: ChoiceSelect<Finish>,
     format: ChoiceSelect<VideoFormat>,
     production: ChoiceSelect<ProductionMode>,
     style: ChoiceSelect<StyleChoice>,
@@ -317,6 +326,7 @@ impl ChannelsScreen {
         };
         let caption_highlights = caption_highlight_choices(bardo.read(cx));
         let thumbnail_looks = thumbnail_look_choices(bardo.read(cx));
+        let finishes = finish_choices(bardo.read(cx));
         let (transitions, transition_lengths_list, formats, motions, strengths) = {
             let bardo = bardo.read(cx);
             (
@@ -349,6 +359,10 @@ impl ChannelsScreen {
         let thumbnail_look = cx.new(|cx| {
             let selected = index_of(&ThumbnailLook::ALL, &defaults.thumbnail_look);
             SelectState::new(thumbnail_looks, selected, window, cx)
+        });
+        let finish = cx.new(|cx| {
+            let selected = index_of(&Finish::ALL, &defaults.finish);
+            SelectState::new(finishes, selected, window, cx)
         });
         let format = cx.new(|cx| {
             let selected = index_of(&VideoFormat::ALL, &defaults.format);
@@ -441,6 +455,7 @@ impl ChannelsScreen {
             caption_style,
             caption_highlight,
             thumbnail_look,
+            finish,
             format,
             production,
             style,
@@ -496,6 +511,7 @@ impl ChannelsScreen {
         let caption_styles = caption_style_choices(bardo);
         let caption_highlights = caption_highlight_choices(bardo);
         let thumbnail_looks = thumbnail_look_choices(bardo);
+        let finishes = finish_choices(bardo);
         let transitions = transition_choices(bardo);
         let lengths = transition_length_choices(bardo);
         let formats = format_choices(bardo);
@@ -546,6 +562,13 @@ impl ChannelsScreen {
         self.thumbnail_look.update(cx, |select, cx| {
             let selected = select.selected_value().copied();
             select.set_items(thumbnail_looks, window, cx);
+            if let Some(value) = selected {
+                select.set_selected_value(&value, window, cx);
+            }
+        });
+        self.finish.update(cx, |select, cx| {
+            let selected = select.selected_value().copied();
+            select.set_items(finishes, window, cx);
             if let Some(value) = selected {
                 select.set_selected_value(&value, window, cx);
             }
@@ -959,6 +982,9 @@ impl ChannelsScreen {
         self.thumbnail_look.update(cx, |select, cx| {
             select.set_selected_value(&draft.thumbnail_look, window, cx)
         });
+        self.finish.update(cx, |select, cx| {
+            select.set_selected_value(&draft.finish, window, cx)
+        });
         self.format.update(cx, |select, cx| {
             select.set_selected_value(&draft.format, window, cx)
         });
@@ -1034,6 +1060,12 @@ impl ChannelsScreen {
                 .unwrap_or_default(),
             thumbnail_look: self
                 .thumbnail_look
+                .read(cx)
+                .selected_value()
+                .copied()
+                .unwrap_or_default(),
+            finish: self
+                .finish
                 .read(cx)
                 .selected_value()
                 .copied()
@@ -1541,6 +1573,13 @@ impl ChannelsScreen {
                             Text::ChannelThumbnailLookHint,
                             guide::refs::CHANNELS_DEFAULTS,
                             Select::new(&self.thumbnail_look).into_any_element(),
+                        ))
+                        .child(explained(
+                            "channel-finish-info",
+                            Text::ChannelFinish,
+                            Text::ChannelFinishHint,
+                            guide::refs::CHANNELS_FINISH,
+                            Select::new(&self.finish).into_any_element(),
                         ))
                         .into_any_element(),
                 ))

@@ -88,6 +88,8 @@ pub struct ChannelDraft {
     /// How far a dossier research of the channel's videos goes (#436);
     /// `None` follows the profile's default in Settings › Dossier.
     pub research_depth: Option<crate::ResearchDepth>,
+    /// The finish the channel's new cuts start in (#445).
+    pub finish: crate::Finish,
 }
 
 /// Why a draft is not a valid channel. One entry per offending field, so a
@@ -137,6 +139,7 @@ pub struct ChannelDetails {
     clip_fit: ClipFit,
     stretch_limit: StretchLimit,
     research_depth: Option<crate::ResearchDepth>,
+    finish: crate::Finish,
 }
 
 impl ChannelDetails {
@@ -205,6 +208,7 @@ impl ChannelDetails {
             clip_fit: draft.clip_fit,
             stretch_limit: draft.stretch_limit,
             research_depth: draft.research_depth,
+            finish: draft.finish,
         })
     }
 
@@ -307,6 +311,11 @@ impl ChannelDetails {
         self.research_depth
     }
 
+    /// The finish the channel's new cuts start in.
+    pub fn finish(&self) -> crate::Finish {
+        self.finish
+    }
+
     /// The limit the channel's next clips stretch within; `None` when
     /// every clip covers its scene.
     pub fn clip_stretch(&self) -> Option<StretchLimit> {
@@ -347,6 +356,7 @@ impl From<&ChannelDetails> for ChannelDraft {
             clip_fit: details.clip_fit,
             stretch_limit: details.stretch_limit,
             research_depth: details.research_depth,
+            finish: details.finish,
         }
     }
 }
@@ -558,10 +568,12 @@ mod tests {
             clip_fit: ClipFit::Cover,
             stretch_limit: StretchLimit::new(25),
             research_depth: None,
+            finish: crate::Finish::Cinematic,
         })
         .unwrap();
         assert_eq!(details.clip_fit(), ClipFit::Cover);
         assert_eq!(details.stretch_limit(), StretchLimit::new(25));
+        assert_eq!(details.finish(), crate::Finish::Cinematic);
         assert_eq!(details.clip_stretch(), None, "it covers every scene");
         let stretching = ChannelDetails::validate(ChannelDraft {
             clip_fit: ClipFit::Stretch,

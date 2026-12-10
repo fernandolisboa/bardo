@@ -2,9 +2,9 @@ use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, AudioLane, Caption, CaptionHighlight, CaptionStyle, CropPosition, Decibels,
-    Ducking, Framing, LaneMix, Mix, Motion, NarrationId, Picture, ProfileId, RepositoryError,
-    SavedAudioItem, SavedCaptions, SavedTimeline, SavedVideoItem, ScenePlanId, TimelineRepository,
-    Transition, TransitionKind, VideoProjectId,
+    Ducking, Finish, Framing, LaneMix, Mix, Motion, NarrationId, Picture, ProfileId,
+    RepositoryError, SavedAudioItem, SavedCaptions, SavedTimeline, SavedVideoItem, ScenePlanId,
+    TimelineRepository, Transition, TransitionKind, VideoProjectId,
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -142,6 +142,7 @@ struct ItemRow {
     transition_frames: Option<i64>,
     motion: Option<String>,
     motion_strength: Option<String>,
+    kept_as_is: bool,
 }
 
 impl TimelineRepository for Database {
@@ -155,7 +156,7 @@ impl TimelineRepository for Database {
             .query_row(
                 "SELECT profile_id, scene_plan_id, narration_id, updated_at, duck_music,
                         duck_depth_tenths, has_captions, captions_shown, caption_style, aspect,
-                        caption_highlight
+                        caption_highlight, finish
                  FROM timeline WHERE project_id = ?1",
                 [&project_id],
                 |row| {
@@ -174,6 +175,7 @@ impl TimelineRepository for Database {
                             row.get::<_, String>(10)?,
                         ),
                         row.get::<_, String>(9)?,
+                        row.get::<_, String>(11)?,
                     ))
                 },
             )
@@ -184,6 +186,7 @@ impl TimelineRepository for Database {
             (duck, depth),
             (has_captions, captions_shown, caption_style, caption_highlight),
             aspect,
+            finish,
         )) = head
         else {
             return Ok(None);
@@ -224,7 +227,7 @@ impl TimelineRepository for Database {
             .prepare(
                 "SELECT track, scene, file, start_ns, at_ns, duration_ns, fade_in_ns, fade_out_ns,
                         framing, crop_x, crop_y, transition, transition_frames, motion,
-                        motion_strength
+                        motion_strength, kept_as_is
                  FROM timeline_item
                  WHERE project_id = ?1 ORDER BY track, position",
             )
@@ -247,6 +250,7 @@ impl TimelineRepository for Database {
                     transition_frames: row.get(12)?,
                     motion: row.get(13)?,
                     motion_strength: row.get(14)?,
+                    kept_as_is: row.get(15)?,
                 })
             })
             .map_err(boxed)?
@@ -303,6 +307,8 @@ impl TimelineRepository for Database {
             mix,
             captions,
             aspect: aspect.parse::<AspectRatio>().map_err(boxed)?,
+            // A finish of a newer Bardo grades nothing.
+            finish: Finish::from_code(&finish).unwrap_or_default(),
             updated_at: from_unix_millis(updated_at),
         };
         for row in rows {
@@ -322,6 +328,7 @@ impl TimelineRepository for Database {
                     framing: framing(&row.framing, row.crop_x, row.crop_y)?,
                     transition: transition(row.transition, row.transition_frames)?,
                     motion: motion(row.motion, row.motion_strength)?,
+                    kept_as_is: row.kept_as_is,
                 });
                 continue;
             }
@@ -368,8 +375,8 @@ pub(crate) fn write_timeline(
     tx.execute(
         "INSERT INTO timeline (project_id, profile_id, scene_plan_id, narration_id, updated_at,
                                duck_music, duck_depth_tenths, has_captions, captions_shown,
-                               caption_style, aspect, caption_highlight)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                               caption_style, aspect, caption_highlight, finish)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
             project,
             timeline.owner.to_string(),
@@ -394,6 +401,7 @@ pub(crate) fn write_timeline(
                 .as_ref()
                 .map_or(CaptionHighlight::Off, |captions| captions.highlight)
                 .code(),
+            timeline.finish.code(),
         ],
     )
     .map_err(boxed)?;
@@ -437,9 +445,9 @@ pub(crate) fn write_timeline(
                 "INSERT INTO timeline_item
                      (project_id, track, position, scene, file, start_ns, at_ns, duration_ns,
                       fade_in_ns, fade_out_ns, framing, crop_x, crop_y, transition,
-                      transition_frames, motion, motion_strength)
+                      transition_frames, motion, motion_strength, kept_as_is)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                         ?16, ?17)",
+                         ?16, ?17, ?18)",
             )
             .map_err(boxed)?;
         let mut at = Duration::ZERO;
@@ -470,6 +478,7 @@ pub(crate) fn write_timeline(
                     transition_frames,
                     motion,
                     motion_strength,
+                    item.kept_as_is,
                 ])
                 .map_err(boxed)?;
             at += item.duration;
@@ -504,6 +513,7 @@ pub(crate) fn write_timeline(
                     None::<u32>,
                     None::<&str>,
                     None::<&str>,
+                    false,
                 ])
                 .map_err(boxed)?;
         }
@@ -572,6 +582,7 @@ mod tests {
                         bardo_domain::MotionKind::PanDown,
                         bardo_domain::MotionStrength::Strong,
                     )),
+                    kept_as_is: false,
                 },
                 SavedVideoItem {
                     picture: Picture::Footage("media-walk.mov".into()),
@@ -580,6 +591,7 @@ mod tests {
                     framing: Framing::Crop(CropPosition::new(500, 0)),
                     transition: Some(Transition::new(TransitionKind::SlideUp, 9)),
                     motion: None,
+                    kept_as_is: true,
                 },
                 SavedVideoItem {
                     picture: Picture::Scene(0),
@@ -591,6 +603,7 @@ mod tests {
                         bardo_domain::MotionKind::ZoomIn,
                         bardo_domain::MotionStrength::Subtle,
                     )),
+                    kept_as_is: false,
                 },
             ],
             narration_items: vec![
@@ -679,6 +692,7 @@ mod tests {
                 highlight: CaptionHighlight::Orange,
             }),
             aspect: AspectRatio::Vertical,
+            finish: Finish::Cinematic,
             updated_at: time(1_800_000_002_000),
         }
     }
@@ -850,6 +864,36 @@ mod tests {
         );
         assert!(
             conn.execute("UPDATE timeline SET aspect = '4:3'", [])
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn a_cut_saved_before_finishes_grades_nothing_and_keeps_no_clip_apart() {
+        let db = Database::open_in_memory().unwrap();
+        let project = project(&db);
+        let mut saved = cut(&project);
+        db.save_timeline(&saved).unwrap();
+        // As a cut saved by an older Bardo: the migration's defaults.
+        db.conn()
+            .execute("UPDATE timeline SET finish = 'none'", [])
+            .unwrap();
+        db.conn()
+            .execute("UPDATE timeline_item SET kept_as_is = 0", [])
+            .unwrap();
+        saved.finish = Finish::None;
+        for item in &mut saved.video {
+            item.kept_as_is = false;
+        }
+        assert_eq!(db.saved_timeline(project.id).unwrap(), Some(saved.clone()));
+        // A finish of a newer Bardo reads as none.
+        db.conn()
+            .execute("UPDATE timeline SET finish = 'sepia'", [])
+            .unwrap();
+        assert_eq!(db.saved_timeline(project.id).unwrap(), Some(saved));
+        assert!(
+            db.conn()
+                .execute("UPDATE timeline_item SET kept_as_is = 2", [])
                 .is_err()
         );
     }

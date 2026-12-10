@@ -1205,13 +1205,17 @@ impl GuideScreen {
     /// One block of Markdown, following its links here.
     fn markdown(&self, id: String, markdown: &str, cx: &mut Context<Self>) -> TextView {
         let this = cx.entity().downgrade();
-        TextView::markdown(ElementId::Name(id.into()), markdown.to_owned())
-            .selectable(true)
-            .style(TextViewStyle::default().paragraph_gap(rems(0.75)))
-            .on_link_click(move |url, _, _, cx| {
-                let url = url.to_string();
-                let _ = this.update(cx, |this, cx| this.follow(&url, cx));
-            })
+        // The guide's own pictures (the finishes' test cards) go inline.
+        TextView::markdown(
+            ElementId::Name(id.into()),
+            bardo_app::with_pictures(markdown).into_owned(),
+        )
+        .selectable(true)
+        .style(TextViewStyle::default().paragraph_gap(rems(0.75)))
+        .on_link_click(move |url, _, _, cx| {
+            let url = url.to_string();
+            let _ = this.update(cx, |this, cx| this.follow(&url, cx));
+        })
     }
 
     /// The page: its introduction, then each section under its heading.

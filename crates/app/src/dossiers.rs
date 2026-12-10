@@ -162,6 +162,10 @@ pub struct DossierView {
     /// the stage suggests a style that does not, for reconstructions. The
     /// user decides (#444).
     pub suggests_drawn_look: bool,
+    /// The finish the stage suggests (#445): *Documentary* once the plan
+    /// has found scenes and the cut, or the cut the video would start
+    /// with, has no finish. `None` before the video can have a cut.
+    pub suggests_finish: Option<bardo_domain::Finish>,
 }
 
 /// What an entry's row offers.
@@ -279,6 +283,7 @@ impl Bardo {
             && self.photographic_look(&project)?;
         Ok(DossierView {
             suggests_drawn_look,
+            suggests_finish: self.suggested_finish(&project)?,
             depth: self.default_research_depth(&project),
             runs: self.dossier_runs(project.id)?,
             busy: self.dossier_is_busy(project.id),

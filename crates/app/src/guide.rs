@@ -11,6 +11,8 @@
 //! (`page.md#section`), a section of the same page (`#section`), a place
 //! in Bardo (`bardo:go/<place>`), a tour (`bardo:tour/<tour>`), a control
 //! to light at a place (`bardo:show/<place>#<anchor>`, #419), or the web.
+//! A picture (`![…](../images/<file>)`) is one of the guide's own, shared
+//! by both languages and embedded too ([`with_pictures`]).
 
 use bardo_domain::{Network, Provider, TourId, UiLanguage};
 
@@ -27,6 +29,15 @@ pub(crate) struct PageSource {
     pub(crate) pt_br: &'static str,
 }
 
+macro_rules! picture {
+    ($file:literal) => {
+        (
+            $file,
+            include_bytes!(concat!("../../../docs/guide/images/", $file)),
+        )
+    };
+}
+
 macro_rules! page {
     ($id:literal) => {
         PageSource {
@@ -35,6 +46,75 @@ macro_rules! page {
             pt_br: include_str!(concat!("../../../docs/guide/pt-BR/", $id, ".md")),
         }
     };
+}
+
+/// The guide's pictures, from `docs/guide/images/`, by file name: the
+/// finishes' test cards (#445), drawn by `bardo-media`'s `finish_cards`
+/// example.
+pub(crate) const GUIDE_PICTURES: &[(&str, &[u8])] = &[
+    picture!("finish-none.jpg"),
+    picture!("finish-documentary.jpg"),
+    picture!("finish-aged.jpg"),
+    picture!("finish-cinematic.jpg"),
+    picture!("finish-vivid.jpg"),
+];
+
+/// Where a page's link names a picture of the guide, next to the
+/// languages' folders.
+const PICTURES_AT: &str = "../images/";
+
+/// The guide's pictures as `data:` addresses, encoded once.
+fn picture_addresses() -> &'static std::collections::HashMap<&'static str, String> {
+    use base64::Engine as _;
+    static ADDRESSES: std::sync::OnceLock<std::collections::HashMap<&'static str, String>> =
+        std::sync::OnceLock::new();
+    ADDRESSES.get_or_init(|| {
+        GUIDE_PICTURES
+            .iter()
+            .map(|(name, bytes)| {
+                let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+                (*name, format!("data:image/jpeg;base64,{encoded}"))
+            })
+            .collect()
+    })
+}
+
+/// The picture a page's link names, if the guide has it.
+fn picture_of(url: &str) -> Option<&'static [u8]> {
+    let name = url.strip_prefix(PICTURES_AT)?;
+    GUIDE_PICTURES
+        .iter()
+        .find(|(file, _)| *file == name)
+        .map(|(_, bytes)| *bytes)
+}
+
+/// `markdown` with each of the guide's pictures it names carried in its
+/// link as a `data:` address, for what draws a page (the Guide screen and
+/// the site): the pictures need no file beside the app. Search, excerpts
+/// and what Ask Bardo sends keep the short link.
+pub fn with_pictures(markdown: &str) -> std::borrow::Cow<'_, str> {
+    if !markdown.contains(PICTURES_AT) {
+        return std::borrow::Cow::Borrowed(markdown);
+    }
+    let mut out = String::with_capacity(markdown.len());
+    let mut rest = markdown;
+    while let Some(start) = rest.find("](") {
+        let (before, after) = rest.split_at(start + 2);
+        out.push_str(before);
+        let end = after.find(')').unwrap_or(after.len());
+        let url = &after[..end];
+        let address = url
+            .trim()
+            .strip_prefix(PICTURES_AT)
+            .and_then(|name| picture_addresses().get(name));
+        match address {
+            Some(address) => out.push_str(address),
+            None => out.push_str(url),
+        }
+        rest = &after[end..];
+    }
+    out.push_str(rest);
+    std::borrow::Cow::Owned(out)
 }
 
 /// Every page, in the order the contents list them within their group.
@@ -528,6 +608,8 @@ pub fn plain_text(markdown: &str) -> String {
                 }
             }
             '[' | '*' | '`' | '|' | '#' => {}
+            // A picture's mark: its words are its alternative text.
+            '!' if chars.peek() == Some(&'[') => {}
             '\n' => out.push(' '),
             c => out.push(c),
         }
@@ -1015,6 +1097,9 @@ pub(crate) fn link_problems(pages: &[GuidePage]) -> Vec<String> {
     let mut problems = Vec::new();
     for page in pages {
         for url in page.links() {
+            if picture_of(&url).is_some() {
+                continue;
+            }
             let resolved = match GuideLink::parse(&url, &page.id) {
                 Some(GuideLink::Page {
                     page: target,
@@ -1098,6 +1183,64 @@ Text of the **first** part.
 
     fn both() -> (Guide, Guide) {
         (Guide::load(UiLanguage::EnUs), Guide::load(UiLanguage::PtBr))
+    }
+
+    #[test]
+    fn the_guide_carries_every_picture_in_its_folder_and_no_other() {
+        let folder =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/guide/images");
+        let mut on_disk: Vec<String> = std::fs::read_dir(folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        on_disk.sort();
+        let mut carried: Vec<String> = GUIDE_PICTURES
+            .iter()
+            .map(|(name, _)| (*name).to_owned())
+            .collect();
+        carried.sort();
+        assert_eq!(on_disk, carried);
+    }
+
+    #[test]
+    fn a_page_draws_its_pictures_from_inside_the_app_and_keeps_other_links() {
+        let markdown = "See ![Aged](../images/finish-aged.jpg) and [Channels](channels.md), \
+                        not ![Gone](../images/gone.jpg).";
+        let drawn = with_pictures(markdown);
+        assert!(
+            drawn.contains("![Aged](data:image/jpeg;base64,/9j/"),
+            "{drawn}"
+        );
+        assert!(drawn.contains("[Channels](channels.md)"));
+        assert!(
+            drawn.contains("![Gone](../images/gone.jpg)"),
+            "an unknown one stays"
+        );
+        assert!(matches!(
+            with_pictures("No picture."),
+            std::borrow::Cow::Borrowed(_)
+        ));
+        // The words of a picture are its alternative text.
+        let text = plain_text(markdown);
+        assert!(text.starts_with("See Aged and Channels"), "{text}");
+    }
+
+    #[test]
+    fn every_finish_shows_on_the_test_card_in_both_guides() {
+        let (en, pt) = both();
+        for guide in [en, pt] {
+            let editor = guide.page("editor").unwrap();
+            let links = editor.links();
+            // Neutral draws as None on the card: one picture shows both.
+            for finish in bardo_domain::Finish::ALL
+                .into_iter()
+                .filter(|finish| *finish != bardo_domain::Finish::Neutral)
+            {
+                let picture = format!("../images/finish-{}.jpg", finish.code());
+                assert!(picture_of(&picture).is_some(), "{picture} is carried");
+                assert!(links.contains(&picture), "{picture} on the editor page");
+            }
+        }
     }
 
     #[test]

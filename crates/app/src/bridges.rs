@@ -241,6 +241,7 @@ pub(crate) fn bridge_item(file: &str, seconds: u32) -> VideoItem {
         framing: bardo_domain::Framing::default(),
         transition: None,
         motion: None,
+        kept_as_is: false,
     }
 }
 

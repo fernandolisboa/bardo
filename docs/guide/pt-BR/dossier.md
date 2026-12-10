@@ -186,6 +186,11 @@ As filmagens que você importa no [editor](editor.md) são suas. A aba Mídia li
 
 Todo crédito já chega a cada post que mostra o arquivo, no texto do post ou no cartão de créditos ([Créditos](uploading.md#credits)). **Créditos na tela** lista as filmagens encontradas e as importações declaradas que não sejam Própria, cada uma com o crédito como o canto o mostra; marque **Crédito na tela enquanto passa** para mostrá-lo também no canto superior esquerdo da imagem enquanto a filmagem passa. Fica desligado até você marcar, e o próximo render segue a escolha: arquivos renderizados antes continuam como estão.
 
+<a id="finish"></a>
+## O acabamento Documental
+
+Quando o plano de cenas do vídeo tem [cenas encontradas](scenes.md#found) e o corte não tem [acabamento](editor.md#finish), a etapa sugere **Documental**, que trata clipes desenhados e encontrados do mesmo jeito para que pareçam um só vídeo. **Usar Documental** aplica no corte, e dá para mudar de volta no editor a qualquer momento; a sugestão aparece quando o vídeo já tem narração, enquanto o corte não tiver acabamento. Nada é aplicado sozinho.
+
 <a id="prompts"></a>
 ## O que chega ao roteiro e ao plano de cenas
 

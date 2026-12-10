@@ -313,6 +313,7 @@ mod tests {
             clip_fit: Default::default(),
             stretch_limit: Default::default(),
             research_depth: None,
+            finish: Default::default(),
         }
     }
 

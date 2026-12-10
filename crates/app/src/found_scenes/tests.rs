@@ -446,3 +446,24 @@ fn the_bridge_panel_says_why_a_found_frame_may_not_go_and_offers_no_model() {
     );
     assert!(options.models.is_empty(), "nothing is offered");
 }
+
+#[test]
+fn a_plan_with_found_scenes_suggests_the_documentary_finish_until_the_cut_has_one() {
+    use bardo_domain::Finish;
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let footage = found_footage(&h, &project, 4, true, Vec::new());
+    let suggested = |app: &Bardo| app.dossier_view(project.id).unwrap().suggests_finish;
+    assert_eq!(suggested(&app), None, "no found scene yet");
+
+    app.set_scene_found(project.id, 0, footage.id).unwrap();
+    assert_eq!(suggested(&app), Some(Finish::Documentary));
+
+    app.apply_finish(project.id, Finish::Documentary).unwrap();
+    let cut = app.editor_view(project.id).unwrap().timeline.unwrap();
+    assert_eq!(cut.finish(), Finish::Documentary, "saved with the cut");
+    assert_eq!(suggested(&app), None, "the cut has a finish now");
+    // Applying it again changes nothing and is no error.
+    app.apply_finish(project.id, Finish::Documentary).unwrap();
+}

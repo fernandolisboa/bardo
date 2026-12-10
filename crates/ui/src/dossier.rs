@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     Dossier, DossierEntry, DossierEntryId, EntryDraft, EntryFieldError, EntryKind, EntryOrigin,
-    EntryState, JobId, JobState, MAX_DOSSIER_QUESTIONS, Mark, Marks, Money, ResearchDepth,
+    EntryState, Finish, JobId, JobState, MAX_DOSSIER_QUESTIONS, Mark, Marks, Money, ResearchDepth,
     ResearchLimits, VideoProjectId,
 };
 use bardo_app::{
@@ -443,6 +443,18 @@ impl DossierPanel {
             Err(error) => Notice::Error(error.message()),
         });
         cx.emit(DossierChanged);
+        cx.notify();
+    }
+
+    /// Grades the video's cut in the suggested `finish` (#445).
+    fn apply_finish(&mut self, finish: Finish, cx: &mut Context<Self>) {
+        let Some(video) = self.video else {
+            return;
+        };
+        if self.bardo.read(cx).apply_finish(video, finish).is_err() {
+            self.notice = Some(Notice::Error(Text::DossierFinishNotApplied));
+        }
+        self.reload(false, cx);
         cx.notify();
     }
 
@@ -1015,6 +1027,43 @@ impl DossierPanel {
             topic.into_any_element(),
             kit::anchor(TourAnchor::Control(Control::DossierMarks), marks).into_any_element(),
         ];
+        // The plan has found scenes and the cut no finish: the stage
+        // suggests one, and the user applies it (#445).
+        if let Some(finish) = view.suggests_finish {
+            let name = bardo.text(Text::FinishName(finish));
+            let fill = [("finish", name.as_ref())];
+            cards.push(
+                kit::card(cx)
+                    .p_4()
+                    .gap_3()
+                    .child(kit::notice(
+                        Tone::Info,
+                        bardo.text_with(Text::DossierFinishSuggestion, &fill),
+                        cx,
+                    ))
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .items_center()
+                            .child(
+                                Button::new("dossier-use-finish")
+                                    .small()
+                                    .primary()
+                                    .label(bardo.text_with(Text::DossierUseFinish, &fill))
+                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                        this.apply_finish(finish, cx);
+                                    })),
+                            )
+                            .child(guide::info(
+                                bardo,
+                                "dossier-finish-info",
+                                tr(bardo, Text::FinishHint(finish)),
+                                guide::refs::DOSSIER_FINISH,
+                            )),
+                    )
+                    .into_any_element(),
+            );
+        }
         cards.push(self.render_research(view, dossier, cx));
         if researched(dossier.marks()) || !dossier.questions().is_empty() {
             cards.push(self.render_questions(view, dossier, cx));

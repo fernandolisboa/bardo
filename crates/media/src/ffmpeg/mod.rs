@@ -13,6 +13,7 @@ mod card;
 mod control;
 mod credits;
 mod encoders;
+mod finish;
 mod frames;
 mod picture;
 mod probe;
@@ -35,6 +36,7 @@ pub use captions::{CaptionLine, CaptionLook, CaptionTrack, caption_look, highlig
 pub use control::{ControlOutput, FrameSink, VoiceCut};
 pub use credits::{CreditPlace, CreditText};
 pub use encoders::{Encoders, VideoEncoder};
+pub use finish::TEST_CARD;
 pub use frames::{FramePoll, FrameSize, FrameStream, VideoFrame};
 pub use probe::{AudioStream, MediaInfo, VideoStream};
 pub use proxy::{ProxyCodec, ProxySettings};

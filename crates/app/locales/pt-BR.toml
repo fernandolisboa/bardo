@@ -74,6 +74,8 @@ MX = "México"
 PT = "Portugal"
 
 [channels]
+finish = "Acabamento"
+finish_hint = "Como as imagens dos cortes novos deste canal são tratadas, sejam desenhadas ou encontradas. Cada vídeo pode escolher outro no editor."
 research_depth = "Profundidade da pesquisa do dossiê"
 research_depth_hint = "Até onde os dossiês deste canal são pesquisados. Uma execução ainda pode mudar isso."
 research_depth_as_settings = "Como em Configurações"
@@ -6946,3 +6948,30 @@ reasons_title = "O aviso de conteúdo sintético vem marcado porque o corte dest
 reconstruction = "uma reconstituição: cena desenhada de um fato ou pessoa real"
 photographic = "cenas desenhadas num visual que parece foto"
 derived = "um clipe que um modelo de vídeo fez a partir de mídia encontrada"
+
+[finish.name]
+none = "Nenhum"
+neutral = "Neutro"
+documentary = "Documental"
+aged = "Envelhecido"
+cinematic = "Cinematográfico"
+vivid = "Vívido"
+
+[finish.hint]
+none = "Cada imagem passa como é, como antes de existirem acabamentos."
+neutral = "Cada imagem é desentrelaçada e fica com pixels quadrados, sem tratamento de cor."
+documentary = "Desentrelaçada e com pixels quadrados, com um leve aumento de contraste e granulação fina."
+aged = "Desentrelaçada e com pixels quadrados, com menos cor, granulação, uma vinheta leve e foco suave."
+cinematic = "Desentrelaçada e com pixels quadrados, com mais contraste e uma divisão entre tons quentes e frios."
+vivid = "Desentrelaçada e com pixels quadrados, com mais cor e contraste."
+
+[editor.finish]
+button = "Acabamento: {finish}"
+title = "Acabamento do corte"
+keep = "Manter como está"
+keep_hint = "Este clipe só é desentrelaçado e fica com pixels quadrados: o tratamento de cor do corte o deixa como está."
+
+[dossier.finish]
+suggestion = "O plano de cenas deste vídeo tem cenas encontradas. O acabamento {finish} trata clipes desenhados e encontrados do mesmo jeito, para que pareçam um só vídeo. Você decide; o editor pode mudá-lo a qualquer momento."
+use = "Usar {finish}"
+not_applied = "Não foi possível salvar o acabamento. Tente de novo."

@@ -102,6 +102,11 @@ Before you save, Bardo lists the channel's videos in progress that follow the de
 
 Every video can still pick another style, other sections or none ([Style for this video](projects.md#learned-style)). A channel being created gets a default style once it exists.
 
+<a id="finish"></a>
+## Finish
+
+**Finish** is how the pictures of the channel's new cuts are graded, drawn and found alike: **None** (the default, each picture as it is), **Neutral**, **Documentary**, **Aged**, **Cinematic** or **Vivid** ([Finish](editor.md#finish) shows each on a test card). A cut already made keeps its own, and each video can pick another in the editor. A settings file carries it with the channel.
+
 <a id="project"></a>
 ## Its project
 

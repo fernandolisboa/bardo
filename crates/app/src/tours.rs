@@ -342,6 +342,8 @@ pub enum Control {
     EditorCaptions,
     /// Editor: the 16:9 and 9:16 switch over the preview.
     EditorAspect,
+    /// Editor: the finish of the cut, over the preview (#445).
+    EditorFinish,
     /// Editor: the inspector's motion of a selected still.
     EditorMotion,
     /// Editor: the inspector's sync and cover of a selected performed clip.

@@ -28,8 +28,8 @@ use std::time::Duration;
 
 use crate::{
     AspectRatio, AudioItem, AudioLane, Caption, CaptionHighlight, CaptionStyle, DUCK_RANGE,
-    Ducking, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault, Timeline, Transition,
-    VideoItem, VideoSource, caption_text, min_length,
+    Ducking, Finish, Framing, GAIN_RANGE, LaneMix, MediaAsset, Motion, MotionDefault, Timeline,
+    Transition, VideoItem, VideoSource, caption_text, min_length,
 };
 
 /// A track of the timeline that edits reach.
@@ -283,6 +283,14 @@ pub enum Edit {
     /// Sets the motion of every video item, in order: how one motion, or a
     /// varied pattern, goes on every still at once, and its undo.
     SetMotions(Vec<Option<Motion>>),
+    /// Grades every picture of the cut in another finish (#445).
+    SetFinish(Finish),
+    /// Keeps a video item as it is under the cut's finish (conformed
+    /// only), or lets the finish grade it again.
+    SetKeptAsIs {
+        index: usize,
+        kept: bool,
+    },
     /// Puts `items` in place of the `count` video items from `index`: how
     /// a stretch of the video track is covered at once (a performed clip
     /// put on the cut, a scene picture over part of it, #193), and its
@@ -586,6 +594,8 @@ impl Timeline {
             Edit::SetTransitions(transitions) => self.set_transitions(transitions)?,
             Edit::SetMotion { index, motion } => self.set_motion(*index, *motion)?,
             Edit::SetMotions(motions) => self.set_motions(motions)?,
+            Edit::SetFinish(finish) => self.set_finish(*finish)?,
+            Edit::SetKeptAsIs { index, kept } => self.set_kept_as_is(*index, *kept)?,
             Edit::Replace {
                 index,
                 count,
@@ -649,12 +659,13 @@ impl Timeline {
         let at = match track {
             Track::Video => {
                 let (first, second) = (&self.video[index], &self.video[index + 1]);
-                // A framing or motion set on one half alone, or a
-                // transition between them, would be lost.
+                // A framing, motion or keeping as it is set on one half
+                // alone, or a transition between them, would be lost.
                 if first.picture != second.picture
                     || first.source != second.source
                     || first.framing != second.framing
                     || first.motion != second.motion
+                    || first.kept_as_is != second.kept_as_is
                     || second.transition.is_some()
                     || second.start != first.start + first.duration
                 {
@@ -949,6 +960,23 @@ impl Timeline {
         }
         let before = std::mem::replace(&mut self.aspect, aspect);
         Ok(Edit::SetAspect(before))
+    }
+
+    fn set_finish(&mut self, finish: Finish) -> Result<Edit, EditError> {
+        if self.finish == finish {
+            return Err(EditError::NoChange);
+        }
+        let before = std::mem::replace(&mut self.finish, finish);
+        Ok(Edit::SetFinish(before))
+    }
+
+    fn set_kept_as_is(&mut self, index: usize, kept: bool) -> Result<Edit, EditError> {
+        let item = self.video.get_mut(index).ok_or(EditError::NoSuchItem)?;
+        if item.kept_as_is == kept {
+            return Err(EditError::NoChange);
+        }
+        item.kept_as_is = kept;
+        Ok(Edit::SetKeptAsIs { index, kept: !kept })
     }
 
     fn set_framing(&mut self, index: usize, framing: Framing) -> Result<Edit, EditError> {
@@ -2960,6 +2988,80 @@ mod tests {
             .apply(&Edit::SetMotion {
                 index: 1,
                 motion: None,
+            })
+            .unwrap();
+        assert_eq!(
+            changed.apply(&Edit::Join {
+                track: Track::Video,
+                index: 0,
+            }),
+            Err(EditError::CannotJoin)
+        );
+    }
+
+    #[test]
+    fn the_finish_changes_for_the_whole_cut_and_undoes() {
+        let finished = round_trip(&timeline(), Edit::SetFinish(Finish::Aged));
+        assert_eq!(finished.finish(), Finish::Aged);
+        assert_eq!(timeline().finish(), Finish::None);
+        assert_eq!(
+            timeline().apply(&Edit::SetFinish(Finish::None)),
+            Err(EditError::NoChange)
+        );
+        // Two cuts in different finishes are different cuts.
+        assert_ne!(finished, timeline());
+    }
+
+    #[test]
+    fn a_clip_is_kept_as_it_is_alone_and_undoes() {
+        let kept = round_trip(
+            &timeline(),
+            Edit::SetKeptAsIs {
+                index: 1,
+                kept: true,
+            },
+        );
+        assert!(kept.video()[1].kept_as_is);
+        assert!(!kept.video()[0].kept_as_is);
+        assert_eq!(
+            timeline().apply(&Edit::SetKeptAsIs {
+                index: 0,
+                kept: false,
+            }),
+            Err(EditError::NoChange)
+        );
+        assert_eq!(
+            timeline().apply(&Edit::SetKeptAsIs {
+                index: 9,
+                kept: true,
+            }),
+            Err(EditError::NoSuchItem)
+        );
+    }
+
+    #[test]
+    fn a_split_clip_stays_kept_in_each_piece_and_joins_only_when_both_are() {
+        let mut timeline = timeline();
+        timeline
+            .apply(&Edit::SetKeptAsIs {
+                index: 0,
+                kept: true,
+            })
+            .unwrap();
+        let split = round_trip(
+            &timeline,
+            Edit::Split {
+                track: Track::Video,
+                index: 0,
+                at: ms(400),
+            },
+        );
+        assert!(split.video()[0].kept_as_is && split.video()[1].kept_as_is);
+        let mut changed = split.clone();
+        changed
+            .apply(&Edit::SetKeptAsIs {
+                index: 1,
+                kept: false,
             })
             .unwrap();
         assert_eq!(
