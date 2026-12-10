@@ -1,6 +1,6 @@
 # Study: more video styles, optional AI and cheaper production
 
-- Status: Accepted in its parts marked with a date in *Decisions*; the rest is proposed. Nothing is scheduled; the tickets in *Proposed tickets* are not filed.
+- Status: Accepted. The tickets are filed under the tracking issue #468.
 - Date: 2026-12-09
 - Kind: a study. It reads a planning brief against the code on `main` and says what to take, what to leave and why. Accepted parts become a spec and an ADR of their own before any code.
 
@@ -192,7 +192,7 @@ Blender installed by the user, its path set in Settings (found on the path when 
 
 ### Spike: free scenes written as HTML
 
-When no design fits, the model writes the scene as one HTML page with CSS animation, and Bardo renders it frame by frame in the browser engine Windows already has (Edge, run without a window), so nothing is installed. A second call looks at sampled frames and corrects layout faults before the user sees it; the user reviews as with any scene. The page runs with no network and no access to files. The spike checks that frames can be captured deterministically on the CI runner and the reference machine, measures time per clip, and counts how many of twenty scenes need zero, one or more corrections. Writing Python animation code (Manim) instead was weighed and left out: it brings a Python install and its native libraries for the same result.
+When no design fits, the model writes the scene as one HTML page with CSS animation, and Bardo renders it frame by frame in a Chromium-based browser installed on the computer, run without a window. Which browser is a choice in Settings: Edge is on every Windows machine, so the option works with nothing installed, and Chrome or another Chromium-based browser can be picked instead. A second call looks at sampled frames and corrects layout faults before the user sees it; the user reviews as with any scene. The page runs with no network and no access to files. The spike checks which browsers can capture frames deterministically, on the CI runner and the reference machine, measures time per clip, and counts how many of twenty scenes need zero, one or more corrections. Writing Python animation code (Manim) instead was weighed and left out: it brings a Python install and its native libraries for the same result.
 
 ### Run ahead
 
@@ -238,7 +238,7 @@ Licences were read on each project's page on 2026-12-09 unless marked.
 | TheoremExplainAgent | paper | As above. |
 | NarratoAI | MIT | Narration over existing footage: the footage map. |
 | video-use | MIT | Video as text (words with times, composite stills on request): the footage map. |
-| HyperFrames | Apache-2.0; Node and headless Chrome | A model writes HTML, a browser engine renders it frame by frame: the free scenes spike, with the engine Windows has in place of its runtime. |
+| HyperFrames | Apache-2.0; Node and headless Chrome | A model writes HTML, a browser engine renders it frame by frame: the free scenes spike, with a browser the user has in place of its runtime. |
 | ShortGPT, MoneyPrinterTurbo, claude-code-video-toolkit, Toonflow and similar | not re-checked | Nothing Bardo lacks. |
 | openshorts, clipsai, MXClip, VideoHighlighter, ai-video-editor, Youtube-clipper-skill | not re-checked | Transcript plus shot changes as the index: the footage map. Their ingest from networks is declined. |
 | Remotion, Manim, Motion Canvas | not re-checked | None. |
@@ -290,13 +290,13 @@ flowchart LR
 2. **After the dossier's last slice (#446)**: composed scenes spec and ADR, then its slices. The slices that draw screens wait for the redesign's Scenes slice (#401), and follow the redesign's rules for UI work.
 3. **Then**: pacing check, variety notice, footage map, in that order; depth motion if its spike passed.
 4. **After the footage map**: the amendment for excerpts for commentary, then its slice.
-5. **Built on composed scenes, in this recommended order** (see *Decisions*, 6): posed characters, the Blender spike, the free scenes spike.
+5. **Built on composed scenes, in this order**: posed characters, the Blender spike, the free scenes spike.
 6. **Independent, when wanted**: run ahead.
 7. **Only on a decision**: local narration, the picture check.
 
-## Proposed tickets
+## Tickets
 
-Not filed. Each would be one issue and one thread. "Reviewers" are the lenses of the adversarial review.
+Filed on 2026-12-10 as sub-issues of #468: tickets 1 to 17 are #469 to #485, in this order. Each is one issue and one thread. "Reviewers" are the lenses of the adversarial review.
 
 | # | Ticket | Goal and acceptance | Tests | Reviewers | Model, effort |
 | --- | --- | --- | --- | --- | --- |
@@ -334,4 +334,4 @@ Each is a choice only the product's owner can make. The recommendation is this s
 3. **Local narration.** Is the narration bill worth a spike on a local voice that cannot use the narrators' cloned voices? **Recommended: no**, unless narration is a noticeable share of the Costs screen. Decided 2026-12-09: no.
 4. **Variety notice and pacing check.** **Recommended: yes**, both small. Accepted 2026-12-09.
 5. **Order.** Keep the dossier and the interface styles first, with only the spikes beside them? **Recommended: yes.** Accepted 2026-12-09.
-6. **The additions made on review.** Posed characters, the Blender spike and free scenes written as HTML were taken on 2026-12-09, and animation code in Python (Manim) was left out. Run ahead was decided the same day as written in its section: the user marks how far it goes, Publish included, on accepted risks. Their order among themselves (posed characters, then the Blender spike, then free scenes) is this study's recommendation and is **not yet confirmed**.
+6. **The additions made on review.** Posed characters, the Blender spike and free scenes written as HTML were taken on 2026-12-09, and animation code in Python (Manim) was left out. Run ahead was decided the same day as written in its section: the user marks how far it goes, Publish included, on accepted risks. Their order among themselves (posed characters, then the Blender spike, then free scenes) was confirmed on 2026-12-10, with the browser for free scenes as a choice in Settings.
