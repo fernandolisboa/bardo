@@ -6331,7 +6331,7 @@ cleared = "The video follows its channel's captions, transition and motion again
 cleared_loose = "The video is back to the captions, transition and motion it started with."
 failed = "The settings were not applied."
 change = "{now} → {suggested}"
-same = "{now} · already"
+same = "{now} · already set"
 
 [ask]
 row = "Ask Bardo"

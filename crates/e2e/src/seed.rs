@@ -1727,9 +1727,21 @@ fn written(db: &Database, style: &LearnedStyle, now: SystemTime) -> anyhow::Resu
         style.id,
         &SuggestedSettings {
             format: Some(VideoFormat::Long),
+            caption_style: Some(CaptionStyle::Boxed),
+            caption_highlight: Some(CaptionHighlight::Off),
             transition: Some(TransitionKind::Crossfade),
             motion: Some(MotionPattern::Varied),
-            ..SuggestedSettings::default()
+            motion_strength: Some(MotionStrength::Subtle),
+            // The line of the analyses each comes from (#390); the
+            // strength has none, as a writing may leave one out.
+            reasons: [
+                "Landscape videos of eight to twelve minutes.".into(),
+                "Short white lines low on a dark band, a few words at a time.".into(),
+                "No word is marked as it is spoken.".into(),
+                "Slow dissolves between every shot.".into(),
+                "Each still moves: a push-in, then a slow pan.".into(),
+                String::new(),
+            ],
         },
     )?;
     Ok(())
