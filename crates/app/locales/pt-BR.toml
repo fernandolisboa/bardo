@@ -6572,7 +6572,7 @@ declare_another = "Declarar outra base"
 
 [dossier.media.error]
 not_declarable = "Só imagens e filmagens que você trouxe podem ter uma base declarada."
-remove_on_cut = "Este arquivo está no corte. Tire do corte no editor antes de removê-lo."
+remove_on_cut = "Este arquivo está no corte, ou uma cena encontrada o mostra. Tire do corte no editor, ou desenhe essa cena, antes de removê-lo."
 unsupported = "Não é uma imagem ou filmagem que o Bardo consiga usar. Imagens precisam ser JPEG, PNG ou WebP."
 too_large = "A imagem tem mais de 12.000 pixels num dos lados."
 not_confirmed = "Marque que você pode usar este arquivo com esta base."
@@ -6902,3 +6902,9 @@ key_hint = "A descrição envia uma chave a este acervo. O Bardo a guarda no Ger
 
 [scenes.found]
 not_in_pool = "Essa mídia não está mais entre as mídias encontradas deste vídeo. Escolha outra, ou desenhe a cena."
+
+[editor.bridge.found]
+licence = "Uma imagem de um lado deste corte é mídia encontrada cuja licença não permite alterações: um modelo de vídeo a alteraria. Mova o corte ou escolha outra mídia."
+declared = "Uma imagem de um lado deste corte é uma importação declarada que não é sua: a base declarada cobre mostrá-la, não deixar um modelo alterá-la. Mova o corte ou use outra mídia."
+not_reviewed = "Uma imagem de um lado deste corte é mídia encontrada que a revisão de mídia ainda não leu. Revise-a antes na aba Mídia do dossiê."
+person = "Uma imagem de um lado deste corte é mídia encontrada que a revisão de mídia marcou com uma pessoa identificável ou um menor: ela nunca vai para um modelo de vídeo."

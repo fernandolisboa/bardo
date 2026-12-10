@@ -115,6 +115,7 @@ mod provider_key;
 mod publication;
 mod redaction;
 mod reel;
+mod found_frame;
 mod reuse;
 mod reference_video;
 mod removal;
@@ -511,6 +512,7 @@ pub use scene_chat::{
     ChatOutcome, ChatReply, ChatRequestError, ChatTarget, MAX_CHAT_REQUEST_CHARS, Proposal,
     ProposalError, SceneChatMessage, SceneChatMessageId, SceneChatRepository, Settled,
 };
+pub use found_frame::{FrameRefusal, FrameRights};
 pub use reuse::{ReuseShare, ReuseThreshold, SyntheticReason, reused_files, synthetic_reasons};
 pub use scene_kind::{
     ComposedShot, FoundShot, KindChange, ProductPictures, SceneKind, SceneKindError,

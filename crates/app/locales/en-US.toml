@@ -6572,7 +6572,7 @@ declare_another = "Declare another basis"
 
 [dossier.media.error]
 not_declarable = "Only pictures and footage you brought in can have a declared basis."
-remove_on_cut = "This file is on the cut. Take it off in the editor before removing it."
+remove_on_cut = "This file is on the cut, or a found scene shows it. Take it off in the editor, or draw that scene, before removing it."
 unsupported = "Not a picture or footage Bardo can use. Pictures must be JPEG, PNG or WebP."
 too_large = "The picture is larger than 12,000 pixels on a side."
 not_confirmed = "Tick that you may use this file on this basis."
@@ -6902,3 +6902,9 @@ key_hint = "The description sends a key to this bank. Bardo keeps it in Windows 
 
 [scenes.found]
 not_in_pool = "That media is no longer among this video's found media. Pick another piece, or draw the scene."
+
+[editor.bridge.found]
+licence = "A picture on a side of this cut is found media whose licence does not allow changes: a video model would change it. Move the cut, or pick other media."
+declared = "A picture on a side of this cut is a declared import that is not your own: its basis covers showing it, not having a model change it. Move the cut, or use other media."
+not_reviewed = "A picture on a side of this cut is found media the media review has not read yet. Review it on the dossier's Media tab first."
+person = "A picture on a side of this cut is found media the media review warned of an identifiable person or a minor: it never goes to a video model."

@@ -57,6 +57,7 @@ mod narration_import;
 mod narrations;
 mod navigation;
 mod network_accounts;
+mod originality;
 mod overview;
 mod packages;
 mod performed_takes;
@@ -232,6 +233,7 @@ pub use localization::{
 pub use loose::{LooseError, LooseVideoDraft};
 pub use media_import::{MediaImport, MediaImportError};
 pub use found_scenes::FoundMedia;
+pub use originality::ReuseNotice;
 pub use media_pool::{
     BankSetting, BankSettingError, BankTest, CandidatePreview, Download, MediaPool, MediaPoolError,
     PoolItem, Standing, TEST_TERM, TestFound, TestResult, ThumbnailFetch,

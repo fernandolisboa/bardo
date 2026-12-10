@@ -338,6 +338,9 @@ pub struct EditorView {
     pub performed_in_rough_cut: bool,
     /// The AI bridges asked for over cuts (#363), oldest first.
     pub bridges: Vec<crate::bridges::BridgeView>,
+    /// How much of the cut shows someone else's material (#444); `None`
+    /// when nothing of it does.
+    pub reuse: Option<crate::ReuseNotice>,
 }
 
 impl EditorView {
@@ -1809,7 +1812,8 @@ impl Bardo {
                     is_clip,
                     at: item.at,
                     duration: item.duration,
-                    start: item.start,
+                    // Found footage plays from its in point (#444).
+                    start: item.start + item.source.from(),
                     media,
                     thumbnail: scene.and_then(thumbnail),
                     path: item
@@ -1953,7 +1957,12 @@ impl Bardo {
             plan.as_ref(),
         )?;
         let bridges = self.bridge_views(project.id, timeline.as_ref())?;
+        let reuse = match &timeline {
+            Some(timeline) => self.reuse_of(project.id, timeline)?,
+            None => None,
+        };
         Ok(EditorView {
+            reuse,
             bridges,
             suggestions,
             has_performed: !performed.places.is_empty(),

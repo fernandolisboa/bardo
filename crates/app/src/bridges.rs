@@ -53,6 +53,10 @@ const ONLY: usize = 0;
 pub enum BridgeError {
     #[error("{0}")]
     Refused(BridgeRefusal),
+    /// A picture on a side of the cut is found media that may not go to
+    /// a video model (#444).
+    #[error("a frame of found media may not go to a video model: {0:?}")]
+    FoundFrame(bardo_domain::FrameRefusal),
     /// No model that can end on a given frame has its key or plan set up.
     #[error("no model that can end on a given frame is set up")]
     NoModel,
@@ -98,6 +102,7 @@ impl BridgeError {
             BridgeError::Refused(BridgeRefusal::NoCut) => Text::EditorBridgeNoCut,
             BridgeError::Refused(BridgeRefusal::TooLong) => Text::EditorBridgeTooLong,
             BridgeError::Refused(BridgeRefusal::NoPicture) => Text::EditorBridgeNoPicture,
+            BridgeError::FoundFrame(why) => Text::FoundFrameRefused(*why),
             BridgeError::NoModel => Text::EditorBridgeNoModel,
             BridgeError::NotOffered => Text::EditorBridgeNotOffered,
             BridgeError::NoteTooLong => Text::EditorBridgeNoteTooLong,
@@ -784,6 +789,18 @@ impl Bardo {
             .bridge_span(ask.cut, ask.seconds)
             .map_err(BridgeError::Refused)?;
         let (first, last) = timeline.bridge_ends(&span).map_err(BridgeError::Refused)?;
+        // Found media go to a video model only under their rules (#444).
+        let (assets, rights, candidates) = self.frame_rights(project.id)?;
+        let frames = bardo_domain::FrameRights {
+            assets: &assets,
+            rights: &rights,
+            candidates: &candidates,
+        };
+        for end in [&first, &last] {
+            if let Some(why) = frames.refusal(end.file()) {
+                return Err(BridgeError::FoundFrame(why));
+            }
+        }
         // One bridge per cut, and none over another's stretch: using one
         // would leave the other on a cut that changed, paid for.
         let (from, to) = (span.start(), span.end());
@@ -875,6 +892,22 @@ impl Bardo {
             let asset = self.bridge_asset(project, &file, &view, span, timeline.aspect())?;
             self.media_assets.save_media_asset(&asset)?;
         }
+        // A bridge from a frame of found media is a derived clip (#444):
+        // linked to the records it came from before it reaches the cut, so
+        // every post credits it.
+        if let Some(asked) = self.bridges.bridge(id)? {
+            let (assets, rights, candidates) = self.frame_rights(project)?;
+            let records = bardo_domain::FrameRights {
+                assets: &assets,
+                rights: &rights,
+                candidates: &candidates,
+            }
+            .records_of_all([asked.first.file(), asked.last.file()]);
+            if !records.is_empty() {
+                self.media_rights
+                    .link_derived_clip(project, &file, &records)?;
+            }
+        }
         self.apply_edit(editor, edit, Some(placed))?;
         // An edit the editor could not make (its scenes or narration
         // changed meanwhile) leaves the bridge waiting.
@@ -893,6 +926,26 @@ impl Bardo {
         self.refresh_editor(editor)?;
         editor.select(Some(ItemRef::video(placed.index)));
         Ok(())
+    }
+
+    /// What decides where `project`'s frames may go (#444): its assets,
+    /// rights and pool.
+    pub(crate) fn frame_rights(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<
+        (
+            Vec<MediaAsset>,
+            bardo_domain::MediaRights,
+            Vec<bardo_domain::MediaCandidate>,
+        ),
+        RepositoryError,
+    > {
+        Ok((
+            self.media_assets.media_assets(project)?,
+            self.media_rights.media_rights(project)?,
+            self.media_pool.candidates(project)?,
+        ))
     }
 
     /// The media asset a used bridge's clip becomes, as ffmpeg reads it;

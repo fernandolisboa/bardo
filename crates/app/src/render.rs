@@ -196,6 +196,12 @@ pub struct RenderReview {
     /// The end card waits to be composed with its current design (#281):
     /// no render starts until it is.
     pub end_card_waits: bool,
+    /// How much of the cut shows someone else's material (#444); `None`
+    /// when nothing of it does. Its notice never blocks.
+    pub reuse: Option<crate::ReuseNotice>,
+    /// Why the cut turns the synthetic-content disclosure on, in a video
+    /// whose dossier uses *Real facts* (#444).
+    pub synthetic_reasons: Vec<bardo_domain::SyntheticReason>,
     encoders: Option<Encoders>,
     /// The cut framed for each shape a target needs, from the originals.
     plans: Vec<CutPlan>,
@@ -683,13 +689,17 @@ impl Bardo {
             })
             .collect();
         preselect(&mut targets, aspect);
-        let unchecked_products = self
-            .scene_plans
-            .scene_plan(project)?
+        let scene_plan = self.scene_plans.scene_plan(project)?;
+        let unchecked_products = scene_plan
+            .as_ref()
             .map(|plan| plan.unchecked_products())
             .unwrap_or_default();
         let end_card_waits = self.end_card_waits(project)?;
+        let synthetic_reasons =
+            self.synthetic_reasons_of(&view.project, timeline, scene_plan.as_ref())?;
         let mut review = RenderReview {
+            reuse: view.reuse,
+            synthetic_reasons,
             project,
             loose: view.project.is_loose(),
             cut,

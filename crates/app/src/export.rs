@@ -346,8 +346,15 @@ pub struct ExportView {
     /// The channel's network accounts, and the networks with no account
     /// that have a rendered file (#360), in `Network::ALL` order.
     pub targets: Vec<ExportTarget>,
-    /// Whether the narrator's voice needs a synthetic-content disclosure.
+    /// Whether the narrator's voice, or what the cut shows, needs a
+    /// synthetic-content disclosure.
     pub disclosure: bool,
+    /// Why the cut turns the disclosure on in a video of *Real facts*
+    /// (#444): the review shows them beside it.
+    pub synthetic_reasons: Vec<bardo_domain::SyntheticReason>,
+    /// How much of the cut shows someone else's material (#444); `None`
+    /// when nothing of it does.
+    pub reuse: Option<crate::ReuseNotice>,
     /// The project's latest metadata job.
     pub metadata_job: Option<Job>,
     /// The project's latest export job.
@@ -1219,7 +1226,12 @@ impl Bardo {
         let project = self.export_project(project)?;
         let accounts = self.export_accounts(&project)?;
         let renders = self.renders.renders(project.id)?;
-        let current: Vec<NetworkAccountId> = match self.render_review(project.id) {
+        let review = self.render_review(project.id);
+        let (reuse, synthetic_reasons) = match &review {
+            Ok(review) => (review.reuse, review.synthetic_reasons.clone()),
+            Err(_) => (None, Vec::new()),
+        };
+        let current: Vec<NetworkAccountId> = match review {
             Ok(review) => review
                 .targets
                 .iter()
@@ -1231,7 +1243,7 @@ impl Bardo {
         };
         let metadata = self.exports.video_metadata(project.id)?;
         let exports = self.exports.exports(project.id)?;
-        let disclosure = self.needs_disclosure(project.id)?;
+        let disclosure = self.needs_disclosure(project.id)? || !synthetic_reasons.is_empty();
         let credits = self.attribution_source(&project)?;
         let ad = self.ad_publishing(&project)?;
         let youtube = accounts
@@ -1394,6 +1406,8 @@ impl Bardo {
             project: project.id,
             loose: project.is_loose(),
             disclosure,
+            synthetic_reasons,
+            reuse,
             metadata_job,
             export_job: self.latest_job_of(JobKind::Export, project.id),
             estimate: self.estimate(&Self::metadata_calls(&rendered, brief.as_ref()))?,

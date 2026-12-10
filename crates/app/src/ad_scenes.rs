@@ -2283,6 +2283,7 @@ pub(crate) mod ad_tests {
             &plan(&app, &project),
             bardo_domain::VideoProjectId::new(),
             &HashMap::from([(drawn, copy)]),
+            &HashMap::new(),
             std::time::SystemTime::now(),
         );
         let copied = version.scene(1).unwrap();
@@ -2297,6 +2298,7 @@ pub(crate) mod ad_tests {
         let bare = crate::localization::copy_plan(
             &plan(&app, &project),
             bardo_domain::VideoProjectId::new(),
+            &HashMap::new(),
             &HashMap::new(),
             std::time::SystemTime::now(),
         );

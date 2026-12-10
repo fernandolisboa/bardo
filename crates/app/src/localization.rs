@@ -349,6 +349,7 @@ pub(crate) fn copy_plan(
     plan: &ScenePlan,
     project: VideoProjectId,
     backdrops: &HashMap<BackdropId, BackdropId>,
+    assets: &HashMap<MediaAssetId, MediaAssetId>,
     now: SystemTime,
 ) -> ScenePlan {
     let copied_look = |look: ShotLook| ShotLook {
@@ -471,6 +472,16 @@ pub(crate) fn copy_plan(
             )
             .with_look(copied_look(scene.look()))
             .with_product_checks(checks)
+            // Found media are copied with the version's media (#444): a
+            // found scene shows the copy; one whose media was not copied
+            // is drawn.
+            .with_found(scene.found().and_then(|found| {
+                Some(bardo_domain::FoundShot {
+                    asset: *assets.get(&found.asset)?,
+                    ..found.clone()
+                })
+            }))
+            .with_found_marks(scene.matches_neighbour(), scene.is_reconstruction())
         })
         .collect();
     ScenePlan::restore(ScenePlanRecord {
@@ -880,7 +891,6 @@ impl LocalizationHandler {
                     }
                 })
                 .collect();
-            let new_plan = copy_plan(&plan, version, &backdrop_ids, now);
             let mut ids: HashMap<MediaAssetId, MediaAssetId> = HashMap::new();
             // Performed clips are lip-synced to the source's narration: the
             // version leaves them out.
@@ -897,6 +907,7 @@ impl LocalizationHandler {
                     }
                 })
                 .collect();
+            let new_plan = copy_plan(&plan, version, &backdrop_ids, &ids, now);
             // What may be done with the copied media comes along (#439).
             let rights = self
                 .rights

@@ -4408,6 +4408,8 @@ pub enum Text {
     LicenceName(bardo_domain::LicenceCode),
     /// Why a media bank did not answer, with `{bank}` (#440).
     PoolBankFailed(bardo_domain::BankFailure),
+    /// Why a bridge may not start or end on a frame of found media (#444).
+    FoundFrameRefused(bardo_domain::FrameRefusal),
     /// A warning's name on a candidate (#441).
     WarningName(bardo_domain::Warning),
     /// The media review's model in Settings › Dossier (#441).
@@ -5121,6 +5123,12 @@ impl Text {
             Text::PoolBankFailed(value) => {
                 return format!("pool.failure.{}", value.code()).into();
             }
+            Text::FoundFrameRefused(value) => match value {
+                bardo_domain::FrameRefusal::LicenceForbidsChanges => "editor.bridge.found.licence",
+                bardo_domain::FrameRefusal::DeclaredImport => "editor.bridge.found.declared",
+                bardo_domain::FrameRefusal::NotReviewed => "editor.bridge.found.not_reviewed",
+                bardo_domain::FrameRefusal::PersonOrMinor => "editor.bridge.found.person",
+            },
             Text::WarningName(value) => {
                 return format!("review.warning.{}", value.code()).into();
             }
@@ -13809,6 +13817,7 @@ mod tests {
         texts.extend(bardo_domain::BasisKind::ALL.map(Text::DeclaredBasisHint));
         texts.extend(bardo_domain::LicenceCode::ALL.map(Text::LicenceName));
         texts.extend(bardo_domain::BankFailure::ALL.map(Text::PoolBankFailed));
+        texts.extend(bardo_domain::FrameRefusal::ALL.map(Text::FoundFrameRefused));
         texts.extend(bardo_domain::Warning::ALL.map(Text::WarningName));
         texts.extend(bardo_domain::ReviewModel::ALL.map(Text::ReviewModelName));
         texts.extend(bardo_domain::ReviewModel::ALL.map(Text::ReviewModelDescription));
