@@ -1,0 +1,2 @@
+# The bank description example is read byte for byte by tests and the guide.
+crates/domain/src/bank_description/example.yaml text eol=lf
