@@ -68,7 +68,7 @@ const PAGES_LIST_TOKENS: u64 = 2_000;
 /// Room for a story bible's answer: some 60 entries of JSON.
 const BIBLE_ANSWER_TOKENS: u64 = 12_000;
 
-/// A run of a video's dossier research, as the Topic tab lists it.
+/// A run of a video's dossier research, as the Research tab lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DossierRun {
     pub job: Job,
@@ -172,7 +172,7 @@ impl SavedPass {
     }
 }
 
-/// What taking the entries in did, kept for the Topic tab.
+/// What taking the entries in did, kept for the Research tab.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 struct SavedTaken {
     added: usize,

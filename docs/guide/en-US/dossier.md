@@ -13,12 +13,12 @@ The dossier is what is known about a video's topic before its script: real facts
 <a id="start"></a>
 ## Starting the dossier
 
-**Start the dossier** asks what the video tells: **Real facts**, **Myths and legends**, **Fiction**, in any combination, at least one. Real facts is ticked first for a video from a theme, nothing for a loose video. **Start and research**, offered while Real facts or Myths and legends is ticked, also starts the first [research run](#research) at the video's depth, asking first when it would pass a budget. Once started, the stage shows three tabs, **Topic**, **Entries** and [**Media**](#media), and the stage list marks it with how many confirmed entries it holds, or with how many wait for you.
+**Start the dossier** asks what the video tells: **Real facts**, **Myths and legends**, **Fiction**, in any combination, at least one; with none ticked the button is disabled and a line under it says so. Real facts is ticked first for a video from a theme, nothing for a loose video. **Start and research**, offered while Real facts or Myths and legends is ticked, also starts the first [research run](#research) at the video's depth, asking first when it would pass a budget. Once started, the stage shows three tabs, [**Research**](#research-tab), **Entries** and [**Media**](#media), and the stage list marks it with how many confirmed entries it holds, or with how many wait for you.
 
-<a id="topic"></a>
-## Topic
+<a id="research-tab"></a>
+## The Research tab
 
-The **Topic** tab shows the video's title and angle as its theme has them, or the idea typed for a loose video. They are read only here: change them where the theme is. Below them are the marks the video uses, the [research](#research), its [open questions](#questions), the [story bible](#story-bible) when the video uses Fiction, and the [runs](#runs).
+The **Research** tab opens with one line: the video's title and angle as its theme has them, or the idea typed for a loose video. They are read only here: change them where the theme is. Below the line are the marks the video uses, the [research](#research), its [open questions](#questions), the [story bible](#story-bible) when the video uses Fiction, and the [runs](#runs). What the dossier is for stays behind the ⓘ beside the stage's name.
 
 <a id="marks"></a>
 ## Marks
@@ -34,7 +34,7 @@ A video that uses facts and fiction together is **dramatized**, and the tab says
 <a id="research"></a>
 ## Researching the topic
 
-**Research** on the Topic tab has Claude search the web about the topic, in **passes**. Each pass has one focus and makes at most 8 searches and reads at most 5 pages: first the **instruction** you typed for this run, if any (up to 300 characters, such as *what changed after 2020*), then an **overview** of the topic, then its **legends** when the video uses Myths and legends, then each [open question](#questions) in order. A run makes as many passes as its [depth](#research-depth) allows, and ends early when no focus is left. After the first pass, Claude plans up to five questions for later passes and up to twelve search terms for pictures and footage, which are kept for a later version of Bardo; web addresses are taken out of both.
+**Research** on the Research tab has Claude search the web about the topic, in **passes**. Each pass has one focus and makes at most 8 searches and reads at most 5 pages: first the **instruction** you typed for this run, if any (up to 300 characters, such as *what changed after 2020*), then an **overview** of the topic, then its **legends** when the video uses Myths and legends, then each [open question](#questions) in order. A run makes as many passes as its [depth](#research-depth) allows, and ends early when no focus is left. After the first pass, Claude plans up to five questions for later passes and up to twelve search terms for pictures and footage, which are kept for a later version of Bardo; web addresses are taken out of both.
 
 Then Claude writes the entries from every pass's notes, and Bardo takes them in:
 
@@ -59,7 +59,7 @@ How far a run goes:
 - **Full**: 3 passes, the default.
 - **Exhaustive**: 6 passes.
 
-The default is set in [Settings › Dossier](dossier-settings.md#research-depth); a [channel](channels.md#defaults) can override it for its videos, and the Topic tab can pick another depth for one run. More passes find more and cost more.
+The default is set in [Settings › Dossier](dossier-settings.md#research-depth); a [channel](channels.md#defaults) can override it for its videos, and the Research tab can pick another depth for one run. More passes find more and cost more.
 
 <a id="questions"></a>
 ## Open questions
@@ -69,7 +69,7 @@ The questions later passes look up, at most 30, each up to 200 characters. The f
 <a id="story-bible"></a>
 ## Story bible
 
-With **Fiction** ticked, **Write the story bible** on the Topic tab has Claude invent the video's fiction in one call, with no web search: its characters (as persons), its places, the events of the plot in the order they happen (each with a *when* that orders it, such as *Day 3, at dawn*) and the rules of its world (as points). It writes at most 60 entries, every one marked Fiction, with no source, and waiting for you like any entry a model writes.
+With **Fiction** ticked, **Write the story bible** on the Research tab has Claude invent the video's fiction in one call, with no web search: its characters (as persons), its places, the events of the plot in the order they happen (each with a *when* that orders it, such as *Day 3, at dawn*) and the rules of its world (as points). It writes at most 60 entries, every one marked Fiction, with no source, and waiting for you like any entry a model writes.
 
 What the call reads is the title, the angle, the channel's niche, language and notes, and the marks; your **wish** for the story when you type one (up to 300 characters, such as *a lighthouse keeper's last winter*); the facts and myths you confirmed, which the story keeps exactly as they are; and the fiction you already confirmed, which it builds on and does not write again. Never the script or your files. A **dramatized** video, with Real facts and Fiction together, keeps its facts and invents around them; every post of it will say it contains dramatized scenes.
 
@@ -80,7 +80,7 @@ Below the button, one line shows what a story bible usually costs, then the most
 <a id="save-to-the-world"></a>
 ## Saving fiction to the World
 
-A confirmed fiction **person** or **place** with a name can be kept in the [World](world.md): **Save to World** adds it to the video's project, **Save to global library** to the [global library](global-library.md) (a loose video offers only the global library). A person becomes a character and a place a place, with the entry's name, and its text as the character's appearance or the place's description. The entry then shows **In the World**, and the video shows the item under [Who appears](scenes.md#who-appears) while there is room for its kind; when it is full, Bardo says so, and you pick the item there after removing another. A waiting entry is confirmed first. A real person is never saved to the World, nor a fiction person whose name holds the name of one of the dossier's real people. A name longer than 60 characters, the most the World takes, is shortened by editing the entry first.
+A confirmed fiction **person** or **place** with a name can be kept in the [World](world.md): **Save to World** on the entry's row adds it to the video's project, **Save to global library**, under the row's **⋯** menu, to the [global library](global-library.md) (a loose video offers only the global library). A person becomes a character and a place a place, with the entry's name, and its text as the character's appearance or the place's description. The entry then shows **In the World**, and the video shows the item under [Who appears](scenes.md#who-appears) while there is room for its kind; when it is full, Bardo says so, and you pick the item there after removing another. A waiting entry is confirmed first. A real person is never saved to the World, nor a fiction person whose name holds the name of one of the dossier's real people. A name longer than 60 characters, the most the World takes, is shortened by editing the entry first.
 
 The World item is a copy: editing the entry later does not change it. Changing the entry's mark or kind unlinks it, and deleting the item from the World unlinks the entry, which can then be saved again.
 
@@ -102,7 +102,9 @@ The **Entries** tab lists the entries grouped by mark, then by kind: events in t
 
 An entry you type is confirmed at once. Typing one with a mark the video does not use yet ticks that mark on. A dossier holds at most 200 entries, rejected ones aside.
 
-Each entry shows its state (**Confirmed**, **Waiting** or **Rejected**), who wrote it and its sources; a source opens in the browser on click, and only `http` and `https` addresses do. **Confirm**, **Reject**, **Edit** and **Delete** act on one entry. Editing an entry makes it yours and confirms it. Rejecting keeps it listed, crossed out, so a later research run does not bring it back. **Delete** asks first, then removes it for good; a later research run may bring it back. The filters show the waiting entries only, one kind, or one mark when the video uses more than one.
+Each entry is one row: its kind, name and when, with its state (**Confirmed**, **Waiting** or **Rejected**) and its warnings beside them; what it says; and its sources beside **Sources**, with who wrote it. A source opens in the browser on click, and only `http` and `https` addresses do. At the right of the row stands the one action its state calls for: **Confirm** on a waiting or a rejected entry, and on a confirmed fiction person or place [**Save to World**](#save-to-the-world), with **Save to global library** under the menu in a project's video. **Edit**, **Reject** and **Delete** are under the row's **⋯** menu. **Edit** opens the form where the entry is; editing an entry makes it yours and confirms it. Rejecting keeps it listed, crossed out, so a later research run does not bring it back. **Delete** asks first, on the row, then removes it for good; a later research run may bring it back.
+
+One row of filters stands over the list: the mark, when the video uses more than one, the kind, and **Waiting only**. **Add an entry** and **Confirm all waiting** stand beside the list's title.
 
 <a id="review"></a>
 ## Confirming the waiting entries

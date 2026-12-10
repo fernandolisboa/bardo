@@ -13,12 +13,12 @@ O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos rea
 <a id="start"></a>
 ## Começar o dossiê
 
-**Começar o dossiê** pergunta o que o vídeo conta: **Fatos reais**, **Mitos e lendas**, **Ficção**, em qualquer combinação, pelo menos uma. Fatos reais já vem marcado para um vídeo de um tema, e nada para um vídeo avulso. **Começar e pesquisar**, oferecido enquanto Fatos reais ou Mitos e lendas está marcado, também começa a primeira [execução de pesquisa](#research) na profundidade do vídeo, perguntando antes quando ela passaria de um orçamento. Depois de começar, a etapa mostra três abas, **Tema**, **Entradas** e [**Mídia**](#media), e a lista de etapas mostra quantas entradas confirmadas ele tem, ou quantas aguardam você.
+**Começar o dossiê** pergunta o que o vídeo conta: **Fatos reais**, **Mitos e lendas**, **Ficção**, em qualquer combinação, pelo menos uma; sem nenhuma marcada o botão fica desativado e uma linha abaixo dele diz isso. Fatos reais já vem marcado para um vídeo de um tema, e nada para um vídeo avulso. **Começar e pesquisar**, oferecido enquanto Fatos reais ou Mitos e lendas está marcado, também começa a primeira [execução de pesquisa](#research) na profundidade do vídeo, perguntando antes quando ela passaria de um orçamento. Depois de começar, a etapa mostra três abas, [**Pesquisa**](#research-tab), **Entradas** e [**Mídia**](#media), e a lista de etapas mostra quantas entradas confirmadas ele tem, ou quantas aguardam você.
 
-<a id="topic"></a>
-## Tema
+<a id="research-tab"></a>
+## A aba Pesquisa
 
-A aba **Tema** mostra o título e o ângulo do vídeo como estão no tema dele, ou a ideia digitada para um vídeo avulso. Aqui eles são só leitura: mude-os onde o tema está. Abaixo ficam as marcas que o vídeo usa, a [pesquisa](#research), as [perguntas em aberto](#questions), a [bíblia da história](#story-bible) quando o vídeo usa Ficção, e as [execuções](#runs).
+A aba **Pesquisa** abre com uma linha: o título e o ângulo do vídeo como estão no tema dele, ou a ideia digitada para um vídeo avulso. Aqui eles são só leitura: mude-os onde o tema está. Abaixo da linha ficam as marcas que o vídeo usa, a [pesquisa](#research), as [perguntas em aberto](#questions), a [bíblia da história](#story-bible) quando o vídeo usa Ficção, e as [execuções](#runs). Para que serve o dossiê fica no ⓘ ao lado do nome da etapa.
 
 <a id="marks"></a>
 ## Marcas
@@ -34,7 +34,7 @@ Um vídeo que usa fatos e ficção juntos é **dramatizado**, e a aba avisa. Uma
 <a id="research"></a>
 ## Pesquisar o tema
 
-**Pesquisar**, na aba Tema, faz o Claude pesquisar o tema na web, em **passadas**. Cada passada tem um foco e faz no máximo 8 buscas e lê no máximo 5 páginas: primeiro a **instrução** que você digitou para esta execução, se houver (até 300 caracteres, como *o que mudou depois de 2020*), depois uma **visão geral** do tema, depois as **lendas** dele quando o vídeo usa Mitos e lendas, e então cada [pergunta em aberto](#questions), em ordem. Uma execução faz quantas passadas a [profundidade](#research-depth) permite e termina antes quando não resta foco. Depois da primeira passada, o Claude planeja até cinco perguntas para as passadas seguintes e até doze termos de busca de imagens e vídeos, que ficam guardados para uma versão futura do Bardo; endereços da web são tirados dos dois.
+**Pesquisar**, na aba Pesquisa, faz o Claude pesquisar o tema na web, em **passadas**. Cada passada tem um foco e faz no máximo 8 buscas e lê no máximo 5 páginas: primeiro a **instrução** que você digitou para esta execução, se houver (até 300 caracteres, como *o que mudou depois de 2020*), depois uma **visão geral** do tema, depois as **lendas** dele quando o vídeo usa Mitos e lendas, e então cada [pergunta em aberto](#questions), em ordem. Uma execução faz quantas passadas a [profundidade](#research-depth) permite e termina antes quando não resta foco. Depois da primeira passada, o Claude planeja até cinco perguntas para as passadas seguintes e até doze termos de busca de imagens e vídeos, que ficam guardados para uma versão futura do Bardo; endereços da web são tirados dos dois.
 
 Depois, o Claude escreve as entradas a partir das notas de todas as passadas, e o Bardo as recebe:
 
@@ -59,7 +59,7 @@ Até onde uma execução vai:
 - **Completa**: 3 passadas, o padrão.
 - **Exaustiva**: 6 passadas.
 
-O padrão fica em [Configurações › Dossiê](dossier-settings.md#research-depth); um [canal](channels.md#defaults) pode trocá-lo para os vídeos dele, e a aba Tema pode escolher outra profundidade para uma execução. Mais passadas encontram mais e custam mais.
+O padrão fica em [Configurações › Dossiê](dossier-settings.md#research-depth); um [canal](channels.md#defaults) pode trocá-lo para os vídeos dele, e a aba Pesquisa pode escolher outra profundidade para uma execução. Mais passadas encontram mais e custam mais.
 
 <a id="questions"></a>
 ## Perguntas em aberto
@@ -69,7 +69,7 @@ As perguntas que as passadas seguintes procuram, no máximo 30, cada uma com at�
 <a id="story-bible"></a>
 ## Bíblia da história
 
-Com **Ficção** marcada, **Escrever a bíblia da história** na aba Tema faz o Claude inventar a ficção do vídeo em uma chamada, sem busca na web: os personagens (como pessoas), os lugares, os acontecimentos da trama na ordem em que acontecem (cada um com um *quando* que o ordena, como *Dia 3, ao amanhecer*) e as regras do mundo da história (como pontos). Ela escreve no máximo 60 entradas, todas marcadas Ficção, sem fonte e esperando por você como qualquer entrada que um modelo escreve.
+Com **Ficção** marcada, **Escrever a bíblia da história** na aba Pesquisa faz o Claude inventar a ficção do vídeo em uma chamada, sem busca na web: os personagens (como pessoas), os lugares, os acontecimentos da trama na ordem em que acontecem (cada um com um *quando* que o ordena, como *Dia 3, ao amanhecer*) e as regras do mundo da história (como pontos). Ela escreve no máximo 60 entradas, todas marcadas Ficção, sem fonte e esperando por você como qualquer entrada que um modelo escreve.
 
 O que a chamada lê é o título, o ângulo, o nicho, o idioma e as notas do canal, e as marcas; o seu **desejo** para a história quando você digita um (até 300 caracteres, como *o último inverno de um faroleiro*); os fatos e mitos que você confirmou, que a história mantém exatamente como estão; e a ficção que você já confirmou, da qual ela parte e que não escreve de novo. Nunca o roteiro ou os seus arquivos. Um vídeo **dramatizado**, com Fatos reais e Ficção juntos, mantém os fatos e inventa ao redor deles; toda publicação dele vai dizer que contém cenas dramatizadas.
 
@@ -80,7 +80,7 @@ Abaixo do botão, uma linha mostra quanto uma bíblia da história costuma custa
 <a id="save-to-the-world"></a>
 ## Salvar ficção no Mundo
 
-Uma **pessoa** ou um **lugar** de ficção confirmado e com nome pode ficar no [Mundo](world.md): **Salvar em Mundo** o adiciona ao projeto do vídeo, **Salvar na biblioteca global** à [biblioteca global](global-library.md) (um vídeo avulso oferece só a biblioteca global). Uma pessoa vira personagem e um lugar vira lugar, com o nome da entrada, e o texto dela como a aparência do personagem ou a descrição do lugar. A entrada passa a mostrar **No Mundo**, e o vídeo mostra o item em [Quem aparece](scenes.md#who-appears) enquanto houver espaço para o tipo dele; quando não há, o Bardo avisa, e você escolhe o item lá depois de tirar outro. Uma entrada que aguarda é confirmada antes. Uma pessoa real nunca é salva no Mundo, nem uma pessoa de ficção cujo nome contém o nome de uma das pessoas reais do dossiê. Um nome com mais de 60 caracteres, o máximo que o Mundo aceita, é encurtado editando a entrada antes.
+Uma **pessoa** ou um **lugar** de ficção confirmado e com nome pode ficar no [Mundo](world.md): **Salvar em Mundo**, na linha da entrada, o adiciona ao projeto do vídeo, e **Salvar na biblioteca global**, no menu **⋯** da linha, à [biblioteca global](global-library.md) (um vídeo avulso oferece só a biblioteca global). Uma pessoa vira personagem e um lugar vira lugar, com o nome da entrada, e o texto dela como a aparência do personagem ou a descrição do lugar. A entrada passa a mostrar **No Mundo**, e o vídeo mostra o item em [Quem aparece](scenes.md#who-appears) enquanto houver espaço para o tipo dele; quando não há, o Bardo avisa, e você escolhe o item lá depois de tirar outro. Uma entrada que aguarda é confirmada antes. Uma pessoa real nunca é salva no Mundo, nem uma pessoa de ficção cujo nome contém o nome de uma das pessoas reais do dossiê. Um nome com mais de 60 caracteres, o máximo que o Mundo aceita, é encurtado editando a entrada antes.
 
 O item do Mundo é uma cópia: editar a entrada depois não o muda. Mudar a marca ou o tipo da entrada a desvincula, e excluir o item do Mundo desvincula a entrada, que pode então ser salva de novo.
 
@@ -102,7 +102,9 @@ A aba **Entradas** lista as entradas agrupadas por marca e depois por tipo: acon
 
 Uma entrada que você digita já fica confirmada. Digitar uma com uma marca que o vídeo ainda não usa liga essa marca. Um dossiê tem no máximo 200 entradas, sem contar as rejeitadas.
 
-Cada entrada mostra seu estado (**Confirmada**, **Aguardando** ou **Rejeitada**), quem a escreveu e suas fontes; uma fonte abre no navegador com um clique, e só endereços `http` e `https` abrem. **Confirmar**, **Rejeitar**, **Editar** e **Excluir** agem sobre uma entrada. Editar uma entrada a torna sua e a confirma. Rejeitar a mantém na lista, riscada, para que uma pesquisa futura não a traga de volta. **Excluir** pergunta antes e a remove de vez; uma pesquisa futura pode trazê-la de volta. Os filtros mostram só as que aguardam, um tipo, ou uma marca quando o vídeo usa mais de uma.
+Cada entrada é uma linha: o tipo, o nome e o quando, com o estado (**Confirmada**, **Aguardando** ou **Rejeitada**) e os avisos ao lado; o que ela diz; e as fontes ao lado de **Fontes**, com quem a escreveu. Uma fonte abre no navegador com um clique, e só endereços `http` e `https` abrem. À direita da linha fica a única ação que o estado dela pede: **Confirmar** numa entrada que aguarda ou foi rejeitada e, numa pessoa ou lugar de ficção já confirmado, [**Salvar em Mundo**](#save-to-the-world), com **Salvar na biblioteca global** no menu quando o vídeo é de um projeto. **Editar**, **Rejeitar** e **Excluir** ficam no menu **⋯** da linha. **Editar** abre o formulário no lugar da entrada; editar uma entrada a torna sua e a confirma. Rejeitar a mantém na lista, riscada, para que uma pesquisa futura não a traga de volta. **Excluir** pergunta antes, na própria linha, e a remove de vez; uma pesquisa futura pode trazê-la de volta.
+
+Uma fileira de filtros fica acima da lista: a marca, quando o vídeo usa mais de uma, o tipo e **Só as que aguardam**. **Adicionar uma entrada** e **Confirmar todas as que aguardam** ficam ao lado do título da lista.
 
 <a id="review"></a>
 ## Confirmar as entradas que aguardam
