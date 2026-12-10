@@ -109,9 +109,10 @@ impl ReuseShare {
         share.min(100) as u8
     }
 
-    /// Whether the share is above `threshold`, exactly.
+    /// Whether the share, as [`ReuseShare::percent`] shows it, is above
+    /// `threshold`: a notice never says 40% is above 40%.
     pub fn over(&self, threshold: ReuseThreshold) -> bool {
-        self.reused.as_nanos() * 100 > u128::from(threshold.percent()) * self.total.as_nanos()
+        self.percent() > threshold.percent()
     }
 }
 
@@ -255,6 +256,13 @@ mod tests {
         };
         assert!(!share.over(ReuseThreshold::DEFAULT));
         assert!(share.over(ReuseThreshold::new(35)));
+        // 40.3% reads 40%: not above 40%.
+        let rounded = ReuseShare {
+            reused: ms(4_030),
+            total: ms(10_000),
+        };
+        assert_eq!(rounded.percent(), 40);
+        assert!(!rounded.over(ReuseThreshold::DEFAULT));
     }
 
     #[test]

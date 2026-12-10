@@ -1217,6 +1217,35 @@ mod tests {
     }
 
     #[test]
+    fn found_footage_is_read_from_its_in_point_slowed_or_not() {
+        let mut plan = plan();
+        plan.video[0] = VideoClip {
+            offset: secs(3.0),
+            ..plan.video[0].clone()
+        };
+        let (inputs, _) = video_graph(&plan, FrameSize::new(1080, 1920), (30, 1), "yuv420p", None);
+        assert_eq!(
+            (inputs[0].start, inputs[0].duration),
+            (secs(4.0), secs(2.0)),
+            "the in point, then where the clip starts"
+        );
+        plan.video[0] = VideoClip {
+            offset: secs(3.0),
+            slowed: Some(Slowed {
+                recorded: secs(5.0),
+                played: secs(6.5),
+            }),
+            ..video("a.mp4", 0.65, 5.85)
+        };
+        let (inputs, _) = video_graph(&plan, FrameSize::new(1080, 1920), (30, 1), "yuv420p", None);
+        assert_eq!(
+            inputs[0].start,
+            secs(3.5),
+            "the in point, then the start in the file's own time"
+        );
+    }
+
+    #[test]
     fn a_slowed_clip_reads_less_of_its_file_and_blends_the_frames_between() {
         // A 5 second clip over a 6.5 second scene, cut from half a second
         // into what plays.

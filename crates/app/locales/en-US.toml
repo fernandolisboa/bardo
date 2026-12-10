@@ -2465,7 +2465,7 @@ visibility = "Visibility: {visibility}"
 thumbnail = "Thumbnail: {file} (1280×720), for the Thumbnail field"
 
 [disclosure]
-reminder = "Synthetic voice: label this video as altered or synthetic content."
+reminder = "Synthetic content: label this video as altered or synthetic content."
 notice = "The narrator's voice is flagged as a clone or a realistic synthetic voice. When you post, label each video as altered or synthetic content; each network's metadata file says where."
 
 [export]
@@ -6921,7 +6921,7 @@ in_point = "Plays from {time}"
 in_point_hint = "Where the footage starts playing, without its sound, for the scene's length. Drag to move it; the cut plays it from there."
 holds = "Footage shorter than the scene: the cut holds its last frame. Move its start earlier, or pick longer footage."
 slowed = "Slightly shorter than the scene: the cut slows it, within the channel's stretch limit."
-match_neighbour = "Match the look of the neighbouring footage"
+match_neighbour = "Match the look of the neighbouring found media"
 match_neighbour_hint = "Next to found media, this scene's next drawing is told how that media looks (the line its media review wrote), so the cut does not jump. The video's style still applies, and the drawing is never a look reference for other scenes."
 reconstruction = "Reconstruction"
 reconstruction_hint = "This scene shows a real event or a real person as it happened. In a video of real facts, the upload review turns the synthetic-content disclosure on for it, and says why."
@@ -6932,7 +6932,7 @@ card = "Found media"
 licence = "A picture on a side of this cut is found media whose licence does not allow changes: a video model would change it. Move the cut, or pick other media."
 declared = "A picture on a side of this cut is a declared import that is not your own: its basis covers showing it, not having a model change it. Move the cut, or use other media."
 not_reviewed = "A picture on a side of this cut is found media the media review has not read yet. Review it on the dossier's Media tab first."
-person = "A picture on a side of this cut is found media the media review warned of an identifiable person or a minor: it never goes to a video model."
+person = "A picture on a side of this cut is found media in which the media review flagged an identifiable person or a minor: it never goes to a video model."
 
 [reuse]
 share = "Someone else's material: {percent}% of the picture"
@@ -6940,7 +6940,7 @@ hint = "The share of the cut's picture time that shows found media, clips made f
 over = "{percent}% of this cut's picture is someone else's material, above your {threshold}% threshold. YouTube's reused content policy and its inauthentic content policy (which looks at whole channels of templated, mass-made videos), and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's and how much is made for it. Your narration, your editing and variety between videos are what make it your own; 40% is Bardo's rule of thumb, not a network's number. Nothing is blocked."
 
 [synthetic]
-reasons_title = "On because the cut of this real-facts video shows:"
+reasons_title = "The synthetic-content disclosure starts on because this real-facts cut shows:"
 
 [synthetic.reason]
 reconstruction = "a reconstruction: a drawn scene of a real event or person"

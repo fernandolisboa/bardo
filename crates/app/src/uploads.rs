@@ -165,11 +165,12 @@ pub struct DraftNote {
     pub synthetic: bool,
 }
 
-/// Why a cut turns the synthetic-content disclosure on, and its reuse
-/// share (#444).
+/// Why a cut turns the synthetic-content disclosure on, its reuse share,
+/// and whether the voice turns it on as well (#444).
 type Originality = (
     Vec<bardo_domain::SyntheticReason>,
     Option<crate::ReuseNotice>,
+    bool,
 );
 
 /// What the upload review shows for one network account.
@@ -204,6 +205,9 @@ pub struct UploadReview {
     /// *Real facts* video shows realistic synthetic pictures: the
     /// disclosure starts on.
     pub synthetic: bool,
+    /// The narrator's voice (or a performed clip) turned it on: the review
+    /// says so only then (#444).
+    pub voice_disclosure: bool,
     /// Why the cut turned the disclosure on (#444), shown beside it so the
     /// user sees why it was on when they turn it off.
     pub synthetic_reasons: Vec<bardo_domain::SyntheticReason>,
@@ -2222,7 +2226,7 @@ impl Bardo {
             target,
             view.disclosure,
             view.ad,
-            (view.synthetic_reasons, view.reuse),
+            (view.synthetic_reasons, view.reuse, view.voice_disclosure),
         ))
     }
 
@@ -2232,7 +2236,7 @@ impl Bardo {
         project: VideoProjectId,
         network: Network,
     ) -> Result<UploadReview, UploadReviewError> {
-        let (target, synthetic, ad, (synthetic_reasons, reuse)) =
+        let (target, synthetic, ad, (synthetic_reasons, reuse, voice_disclosure)) =
             self.upload_target(project, network)?;
         let account = self
             .network_accounts
@@ -2350,6 +2354,7 @@ impl Bardo {
             visibility: target.visibility,
             thumbnail,
             synthetic,
+            voice_disclosure,
             synthetic_reasons,
             reuse,
             replaces,

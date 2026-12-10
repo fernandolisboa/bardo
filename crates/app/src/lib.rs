@@ -1278,6 +1278,7 @@ impl Bardo {
         let scene_handler = SceneHandler {
             owner: profile.id,
             media_pool: Arc::clone(&media_pool),
+            media_assets: Arc::clone(&media_assets),
             dossiers: Arc::clone(&dossiers),
             world: world_book.clone(),
             plans: Arc::clone(&scene_plans),
@@ -1321,6 +1322,9 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             plan_sessions: plan_book.sessions().clone(),
             costs: cost_book.clone(),
+            media_assets: Arc::clone(&media_assets),
+            media_rights: Arc::clone(&media_rights),
+            media_pool: Arc::clone(&media_pool),
         };
         let proxy_handler = ProxyHandler {
             files: Arc::clone(&files),

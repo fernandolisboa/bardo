@@ -41,7 +41,7 @@ analysis_limit_minutes = "minutos"
 analysis_limit_not_saved = "Não foi possível salvar o limite de análise."
 analysis_limit_caption = "De 1 a 60. Vale quando um vídeo de referência é adicionado a um estilo aprendido."
 reuse_threshold = "Aviso de reúso acima de"
-reuse_threshold_hint = "Edição, a revisão de render e as revisões de envio e exportação mostram quanto do corte é material de terceiros, com um aviso acima desta parte. 40% é a regra prática do Bardo, não um número das redes. O aviso nunca bloqueia."
+reuse_threshold_hint = "A Edição, a revisão do render e as revisões do envio e da exportação mostram quanto do corte é material de terceiros, com um aviso acima deste percentual. 40% é a regra prática do Bardo, não um número das redes. O aviso nunca bloqueia."
 reuse_threshold_not_saved = "Não foi possível salvar o limite de reúso."
 
 [language]
@@ -2465,7 +2465,7 @@ visibility = "Visibilidade: {visibility}"
 thumbnail = "Miniatura: {file} (1280×720), para o campo Miniatura"
 
 [disclosure]
-reminder = "Voz sintética: marque este vídeo como conteúdo alterado ou sintético."
+reminder = "Conteúdo sintético: marque este vídeo como conteúdo alterado ou sintético."
 notice = "A voz do narrador está marcada como clone ou voz sintética realista. Ao postar, marque cada vídeo como conteúdo alterado ou sintético; o arquivo de metadados de cada rede diz onde."
 
 [export]
@@ -4052,7 +4052,7 @@ style_render_line = "O que um estilo aprendido define para a renderização dos 
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
 script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
-scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada, ou mídia encontrada entre as mídias aprovadas do dossiê e as importações declaradas, mostrada como é e nunca desenhada nem animada. Para vídeo encontrado, de onde ele toca."
+scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada, ou mídia encontrada entre as mídias aprovadas do dossiê e as importações declaradas, mostrada como é e nunca desenhada nem animada. Para filmagem encontrada, de onde ela toca."
 
 [pointer_card]
 got_it = "Entendi"
@@ -6340,7 +6340,7 @@ filter_waiting = "Só as que aguardam"
 filter_all_marks = "Todas as marcas"
 filter_all_kinds = "Todos os tipos"
 prompt_real_person = "Nomeia {name}, uma pessoa real do dossiê do vídeo: não é enviado enquanto o nome estiver ali. Mostre a pessoa pelo papel, pela época e pelo cenário."
-drawn_look = "Este vídeo usa fatos reais e seu visual parece foto. Uma cena desenhada de um fato real em visual fotográfico pode passar por filmagem real: considere um estilo que não pareça foto, como ilustração, para as reconstituições. A decisão é sua; a revisão de envio liga a divulgação de conteúdo sintético de todo modo."
+drawn_look = "Este vídeo usa fatos reais e seu visual parece foto. Uma cena desenhada de um fato real em visual fotográfico pode passar por filmagem real: considere um estilo que não pareça foto, como ilustração, para as reconstituições. A decisão é sua; a revisão do envio marca o aviso de conteúdo sintético de qualquer jeito."
 
 [dossier.error]
 term_empty = "Um termo de mídia precisa de palavras, e endereços da web são retirados."
@@ -6913,18 +6913,18 @@ hint = "Uma cena desenhada mostra uma imagem que o modelo de imagem desenha a pa
 drawn = "Desenhada"
 found = "Mídia encontrada"
 pick = "Escolha a mídia que ela mostra"
-footage = "Vídeo, {seconds} s"
+footage = "Filmagem, {seconds} s"
 picture = "Imagem"
 declared = "importação declarada"
 none = "Nenhuma mídia encontrada ainda. Aprove mídias na aba Mídia do dossiê, ou declare uma importação ali, e ela pode ser mostrada aqui."
 in_point = "Toca a partir de {time}"
-in_point_hint = "Onde o vídeo começa a tocar, sem som, pelo tempo da cena. Arraste para mudar; o corte toca a partir dali."
-holds = "Vídeo mais curto que a cena: o corte segura o último quadro. Comece o vídeo mais cedo, ou escolha um vídeo mais longo."
-slowed = "Um pouco mais curto que a cena: o corte o desacelera, dentro do limite de esticar do canal."
-match_neighbour = "Combinar com o visual do vídeo vizinho"
-match_neighbour_hint = "Ao lado de mídia encontrada, o próximo desenho desta cena recebe como essa mídia é (a linha que a revisão de mídia escreveu), para o corte não dar saltos. O estilo do vídeo continua valendo, e o desenho nunca é referência de visual para outras cenas."
+in_point_hint = "Onde a filmagem começa a tocar, sem som, pelo tempo da cena. Arraste para mudar; o corte toca a partir dali."
+holds = "Filmagem mais curta que a cena: o corte congela o último quadro. Comece a filmagem mais cedo, ou escolha uma filmagem mais longa."
+slowed = "Um pouco mais curta que a cena: o corte a desacelera, dentro do limite de esticamento do canal."
+match_neighbour = "Combinar com o visual da mídia encontrada vizinha"
+match_neighbour_hint = "Ao lado de mídia encontrada, o próximo desenho desta cena recebe uma descrição do visual dessa mídia (a linha que a revisão de mídia escreveu), para o corte não dar saltos. O estilo do vídeo continua valendo, e o desenho nunca é referência de visual para outras cenas."
 reconstruction = "Reconstituição"
-reconstruction_hint = "Esta cena mostra um fato real ou uma pessoa real como aconteceu. Num vídeo de fatos reais, a revisão de envio liga a divulgação de conteúdo sintético por causa dela, e diz por quê."
+reconstruction_hint = "Esta cena mostra um fato real ou uma pessoa real como aconteceu. Num vídeo de fatos reais, a revisão do envio marca o aviso de conteúdo sintético por causa dela, e diz por quê."
 no_clip = "Mídia encontrada toca como é: nunca é animada."
 card = "Mídia encontrada"
 
@@ -6932,15 +6932,15 @@ card = "Mídia encontrada"
 licence = "Uma imagem de um lado deste corte é mídia encontrada cuja licença não permite alterações: um modelo de vídeo a alteraria. Mova o corte ou escolha outra mídia."
 declared = "Uma imagem de um lado deste corte é uma importação declarada que não é sua: a base declarada cobre mostrá-la, não deixar um modelo alterá-la. Mova o corte ou use outra mídia."
 not_reviewed = "Uma imagem de um lado deste corte é mídia encontrada que a revisão de mídia ainda não leu. Revise-a antes na aba Mídia do dossiê."
-person = "Uma imagem de um lado deste corte é mídia encontrada que a revisão de mídia marcou com uma pessoa identificável ou um menor: ela nunca vai para um modelo de vídeo."
+person = "Uma imagem de um lado deste corte é mídia encontrada em que a revisão de mídia apontou uma pessoa identificável ou um menor de idade: ela nunca vai para um modelo de vídeo."
 
 [reuse]
 share = "Material de terceiros: {percent}% da imagem"
-hint = "A parte do tempo de imagem do corte que mostra mídia encontrada, clipes feitos a partir dela e importações declaradas que não são suas. A narração, a edição e o que muda de um vídeo para outro é o que faz o vídeo ser do canal."
-over = "{percent}% da imagem deste corte é material de terceiros, acima do seu limite de {threshold}%. A política de conteúdo reutilizado do YouTube e a de conteúdo inautêntico (que olha canais inteiros de vídeos repetitivos, feitos em massa), e a regra do TikTok sobre conteúdo não original no Para Você, pesam quanto de um vídeo é de outros e quanto foi feito para ele. Sua narração, sua edição e a variedade entre os vídeos é o que o torna seu; 40% é a regra prática do Bardo, não um número das redes. Nada é bloqueado."
+hint = "A parte do tempo de imagem do corte que mostra mídia encontrada, clipes feitos a partir dela e importações declaradas que não são suas. A narração, a edição e o que muda de um vídeo para outro são o que faz o vídeo ser do canal."
+over = "{percent}% da imagem deste corte é material de terceiros, acima do seu limite de {threshold}%. A política de conteúdo reutilizado do YouTube e a de conteúdo inautêntico (que olha canais inteiros de vídeos repetitivos, feitos em massa), e a regra do TikTok sobre conteúdo não original no Para Você, pesam quanto de um vídeo é de outros e quanto foi feito para ele. Sua narração, sua edição e a variedade entre os vídeos são o que o torna seu; 40% é a regra prática do Bardo, não um número das redes. Nada é bloqueado."
 
 [synthetic]
-reasons_title = "Ligada porque o corte deste vídeo de fatos reais mostra:"
+reasons_title = "O aviso de conteúdo sintético vem marcado porque o corte deste vídeo de fatos reais mostra:"
 
 [synthetic.reason]
 reconstruction = "uma reconstituição: cena desenhada de um fato ou pessoa real"

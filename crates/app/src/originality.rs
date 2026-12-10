@@ -62,7 +62,8 @@ impl Bardo {
         let assets = self.media_assets.media_assets(project)?;
         let rights = self.media_rights.media_rights(project)?;
         let share = ReuseShare::of(timeline, &reused_files(&assets, &rights));
-        Ok((!share.is_empty()).then_some(ReuseNotice {
+        // Under half a percent reads 0%: nothing is shown.
+        Ok((share.percent() > 0).then_some(ReuseNotice {
             share,
             threshold: self.profile.reuse_threshold,
         }))

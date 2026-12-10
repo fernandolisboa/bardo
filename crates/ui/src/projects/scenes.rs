@@ -1343,7 +1343,7 @@ impl ProjectsScreen {
             let chat = self.render_scene_chat(
                 index,
                 ChatTarget::Clip,
-                scene.clip().is_some() && !scene.is_composed(),
+                scene.clip().is_some() && !scene.is_undrawn(),
                 open.is_some(),
                 cx,
             );
@@ -1358,10 +1358,16 @@ impl ProjectsScreen {
                 Text::SceneNoImage
             };
             (
-                std::iter::once(shown_picture(bardo, view.project.id, scene, cx))
-                    .chain(clip.or_else(|| Some(muted(cx, tr(bardo, no_clip)))))
-                    .chain(chat)
-                    .collect(),
+                std::iter::once(shown_picture(
+                    bardo,
+                    view.project.id,
+                    scene,
+                    self.found_preview(scene),
+                    cx,
+                ))
+                .chain(clip.or_else(|| Some(muted(cx, tr(bardo, no_clip)))))
+                .chain(chat)
+                .collect(),
                 0,
             )
         } else {
@@ -1406,7 +1412,7 @@ impl ProjectsScreen {
         let models = &view.clips.models;
         let lines: Vec<SharedString> = scene
             .image()
-            .filter(|_| !scene.is_composed())
+            .filter(|_| !scene.is_undrawn())
             .map(|image| {
                 let generation = &image.generation;
                 let usage = generation.usage;
@@ -1426,7 +1432,7 @@ impl ProjectsScreen {
             .chain(
                 scene
                     .clip()
-                    .filter(|_| !scene.is_composed())
+                    .filter(|_| !scene.is_undrawn())
                     .map(|clip| clip_record(bardo, models, clip)),
             )
             .collect();
@@ -2006,7 +2012,7 @@ impl ProjectsScreen {
             .as_ref()
             .is_some_and(|view| view.missing_shots.contains(&index));
         let picture = match project {
-            Some(project) => shown_picture(bardo, project, scene, cx),
+            Some(project) => shown_picture(bardo, project, scene, self.found_preview(scene), cx),
             None => picture_frame(bardo, None, ObjectFit::Contain, cx),
         };
         // Its picture waits to be composed (the video changed shape, or
@@ -3397,13 +3403,22 @@ fn scene_picture(bardo: &Bardo, image: Option<&SceneImage>, cx: &App) -> AnyElem
 
 /// The picture a scene shows: the one Bardo composed, whole, for a
 /// composed scene (#278), else its drawn image.
-fn shown_picture(bardo: &Bardo, project: VideoProjectId, scene: &Scene, cx: &App) -> AnyElement {
-    let fit = if scene.is_composed() {
+/// A found scene's footage has no picture of its own: `found` is its
+/// preview (#444).
+fn shown_picture(
+    bardo: &Bardo,
+    project: VideoProjectId,
+    scene: &Scene,
+    found: Option<PathBuf>,
+    cx: &App,
+) -> AnyElement {
+    let fit = if scene.is_undrawn() {
         ObjectFit::Contain
     } else {
         ObjectFit::Cover
     };
-    picture_frame(bardo, bardo.scene_picture_path(project, scene), fit, cx)
+    let path = bardo.scene_picture_path(project, scene).or(found);
+    picture_frame(bardo, path, fit, cx)
 }
 
 /// The picture at `path` in a 16:9 frame. Shown whole (`Contain`), it

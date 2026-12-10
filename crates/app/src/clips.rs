@@ -2244,8 +2244,12 @@ impl Bardo {
         index: usize,
     ) -> Result<Option<ClipEditPlan>, SceneError> {
         let scene = plan.scene(index)?;
-        // The product in use is never edited: its picture was checked.
-        let Some(clip) = scene.clip().filter(|_| !scene.shows_product_in_use()) else {
+        // The product in use is never edited: its picture was checked. A
+        // composed or found scene has no clip of its own to edit (#444).
+        let Some(clip) = scene
+            .clip()
+            .filter(|_| !scene.shows_product_in_use() && !scene.is_undrawn())
+        else {
             return Ok(None);
         };
         let Some((generator, editing)) = self.clips.iter().find_map(|generator| {

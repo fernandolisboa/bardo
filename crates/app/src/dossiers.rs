@@ -823,18 +823,6 @@ mod tests {
         assert_eq!(view.summary(), ("The probe", Some("What went wrong")));
     }
 
-    /// `requests` with the scene plan asked to mark reconstructions, as in
-    /// a video of real facts (#444).
-    fn with_reconstructions(requests: [RenderedPrompt; 2]) -> [RenderedPrompt; 2] {
-        let [script, mut plan] = requests;
-        plan.prompt = format!(
-            "{}\n\n{}",
-            plan.prompt.trim_end(),
-            crate::found_scenes::RECONSTRUCTION_RULE
-        );
-        [script, plan]
-    }
-
     #[test]
     fn a_video_without_a_dossier_or_a_confirmed_entry_sends_what_it_sent() {
         let h = Harness::new();
@@ -844,9 +832,6 @@ mod tests {
         assert!(!before[0].prompt.contains("<dossier>"));
 
         app.start_dossier(video.id, facts()).unwrap();
-        // A video of real facts asks the plan to mark reconstructions
-        // (#444); nothing else changes.
-        let before = with_reconstructions(before);
         assert_eq!(requests(&app, &video), before);
         // Waiting and rejected entries reach no prompt, and fiction no rule.
         suggest(

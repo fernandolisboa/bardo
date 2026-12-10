@@ -2206,26 +2206,27 @@ impl ScenePlan {
                         .is_some_and(|setting| image.generation.prompt.contains(setting))
                 })
         };
+        // An image drawn with a found neighbour's look line (#444) is no
+        // reference for the others, as a place, a shot to continue from or
+        // a look: the neighbour's look does not spread.
+        let own_look = |other: usize| {
+            self.shot_in(other, style)
+                .is_some_and(|image| !image.generation.prompt.contains(NEIGHBOUR_LOOK_LEAD))
+        };
         // A composed or found scene is no shot to continue from: the one
         // before it is.
         let before = (0..index)
             .rev()
             .find(|&before| !self.scenes[before].is_undrawn())
-            .filter(|&before| same_place(before))
+            .filter(|&before| same_place(before) && own_look(before))
             .map(|before| (before, OtherShot::Before));
         let anchor = (0..self.scenes.len())
-            .find(|&other| same_place(other))
+            .find(|&other| same_place(other) && own_look(other))
             .filter(|&anchor| before.is_none_or(|(before, _)| before != anchor))
             .map(|anchor| (anchor, OtherShot::SamePlace));
         if anchor.is_some() || before.is_some() {
             return anchor.into_iter().chain(before).collect();
         }
-        // An image drawn with a found neighbour's look line (#444) is no
-        // look for the others: the neighbour's look does not spread.
-        let own_look = |other: usize| {
-            self.shot_in(other, style)
-                .is_some_and(|image| !image.generation.prompt.contains(NEIGHBOUR_LOOK_LEAD))
-        };
         (0..self.scenes.len())
             .find(|&other| drawn(other) && own_look(other))
             .map(|look| (look, OtherShot::Look))
@@ -5752,6 +5753,42 @@ mod tests {
             .with_found(None);
         assert_eq!(scene.kind(), SceneKind::Drawn);
         assert!(!scene.is_undrawn());
+    }
+
+    #[test]
+    fn a_drawing_with_a_neighbours_look_is_no_shot_of_its_place_for_the_others() {
+        let n = narration(STORY, 0);
+        let mut plan = ScenePlan::from_draft(
+            generation(&n, Provider::Claude, "{}"),
+            &n,
+            PlanDraft {
+                product: None,
+                found: Vec::new(),
+                cast: Vec::new(),
+                places: vec![somewhere("the kitchen", "A small tiled kitchen at night.")],
+                scenes: (0..3)
+                    .map(|start| SceneDraft {
+                        place: Some(0),
+                        ..cast_draft(start, "A dish in the kitchen.", Vec::new())
+                    })
+                    .collect(),
+            },
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
+        let setting = plan.place(0).unwrap().setting();
+        let now = SystemTime::UNIX_EPOCH;
+        let mut matched = image(&n, "matched.png");
+        matched.generation.prompt = format!("{setting}\n\n{NEIGHBOUR_LOOK_LEAD} grainy film");
+        plan.scene_mut(0, now).unwrap().add_image(matched);
+        let mut own = image(&n, "own.png");
+        own.generation.prompt = setting.to_string();
+        plan.scene_mut(1, now).unwrap().add_image(own);
+        assert_eq!(
+            plan.reference_shots(2, StyleChoice::FromNotes),
+            [(1, OtherShot::Before)],
+            "the matched drawing is not the place's shot"
+        );
     }
 
     #[test]

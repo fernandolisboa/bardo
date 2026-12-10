@@ -146,6 +146,9 @@ pub struct BridgeOptions {
     /// Why no bridge fits, when none does: no cut, the pictures too
     /// short for every length, or one with nothing to show.
     pub refusal: Option<BridgeRefusal>,
+    /// Why a found picture on a side of the cut may not go to a video
+    /// model (#444): no bridge is offered then.
+    pub found_frame: Option<bardo_domain::FrameRefusal>,
     /// Whether a model that can end on a frame is offered at all, keyed
     /// or not: without one the panel says to set up a key.
     pub any_model: bool,
@@ -283,6 +286,10 @@ pub(crate) struct BridgeHandler {
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) plan_sessions: crate::plans::PlanSessions,
     pub(crate) costs: CostBook,
+    /// What decides whether a found frame may still go (#444).
+    pub(crate) media_assets: Arc<dyn bardo_domain::MediaAssetRepository>,
+    pub(crate) media_rights: Arc<dyn bardo_domain::MediaRightsRepository>,
+    pub(crate) media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
 }
 
 impl JobHandler for BridgeHandler {
@@ -511,6 +518,39 @@ impl BridgeJob<'_> {
             }
             Some(_) => {}
         }
+        // A frame of found media is checked again before anything is
+        // staged: its review or licence may have changed since it was
+        // asked for, or since a run that ended (#444).
+        if self.run_of(ONLY).is_none_or(|run| run.staged.is_none()) {
+            let handler = &self.handler;
+            let assets = handler
+                .media_assets
+                .media_assets(self.project)
+                .map_err(unexpected)?;
+            let rights = handler
+                .media_rights
+                .media_rights(self.project)
+                .map_err(unexpected)?;
+            let candidates = handler
+                .media_pool
+                .candidates(self.project)
+                .map_err(unexpected)?;
+            let frames = bardo_domain::FrameRights {
+                assets: &assets,
+                rights: &rights,
+                candidates: &candidates,
+            };
+            if let Some(why) = [bridge.first.file(), bridge.last.file()]
+                .into_iter()
+                .find_map(|file| frames.refusal(file))
+            {
+                let failure = ProviderFailure::new(
+                    ProviderFailureKind::NotAllowed,
+                    format!("a found frame of this bridge may not go to a video model ({why:?})"),
+                );
+                return self.scene_failed(&order, failure, cx);
+            }
+        }
         let (first, last) = self.frames(bridge)?;
         if self.run_of(ONLY).is_none() {
             let (first_name, _) = Bridge::frame_names(bridge.id);
@@ -677,6 +717,7 @@ impl Bardo {
             cut,
             models: Vec::new(),
             refusal: None,
+            found_frame: None,
             any_model,
         };
         // No cut, or a picture with nothing to show, whatever the length.
@@ -689,9 +730,18 @@ impl Bardo {
             from: bardo_domain::nearest_frame(timeline.video()[cut].at).saturating_sub(1),
             to: bardo_domain::nearest_frame(timeline.video()[cut].at) + 1,
         };
-        if let Err(refusal) = timeline.bridge_ends(&shortest) {
-            options.refusal = Some(refusal);
-            return Ok(options);
+        match timeline.bridge_ends(&shortest) {
+            Err(refusal) => {
+                options.refusal = Some(refusal);
+                return Ok(options);
+            }
+            Ok((first, last)) => {
+                options.found_frame =
+                    self.found_frame_refusal(view.project.id, &[first.file(), last.file()])?;
+                if options.found_frame.is_some() {
+                    return Ok(options);
+                }
+            }
         }
         let rates = self.cost_book.rates()?;
         for model in self.bridge_models(&view.project)? {
@@ -790,16 +840,8 @@ impl Bardo {
             .map_err(BridgeError::Refused)?;
         let (first, last) = timeline.bridge_ends(&span).map_err(BridgeError::Refused)?;
         // Found media go to a video model only under their rules (#444).
-        let (assets, rights, candidates) = self.frame_rights(project.id)?;
-        let frames = bardo_domain::FrameRights {
-            assets: &assets,
-            rights: &rights,
-            candidates: &candidates,
-        };
-        for end in [&first, &last] {
-            if let Some(why) = frames.refusal(end.file()) {
-                return Err(BridgeError::FoundFrame(why));
-            }
+        if let Some(why) = self.found_frame_refusal(project.id, &[first.file(), last.file()])? {
+            return Err(BridgeError::FoundFrame(why));
         }
         // One bridge per cut, and none over another's stretch: using one
         // would leave the other on a cut that changed, paid for.
@@ -946,6 +988,22 @@ impl Bardo {
             self.media_rights.media_rights(project)?,
             self.media_pool.candidates(project)?,
         ))
+    }
+
+    /// Why one of `files` may not go to a video model as a bridge's frame
+    /// (#444): the first refusal, or `None` when all may.
+    pub(crate) fn found_frame_refusal(
+        &self,
+        project: VideoProjectId,
+        files: &[&str],
+    ) -> Result<Option<bardo_domain::FrameRefusal>, RepositoryError> {
+        let (assets, rights, candidates) = self.frame_rights(project)?;
+        let frames = bardo_domain::FrameRights {
+            assets: &assets,
+            rights: &rights,
+            candidates: &candidates,
+        };
+        Ok(files.iter().find_map(|file| frames.refusal(file)))
     }
 
     /// The media asset a used bridge's clip becomes, as ffmpeg reads it;

@@ -49,11 +49,14 @@ impl FrameRights<'_> {
     /// records it came from allow.
     pub fn refusal(&self, file: &str) -> Option<FrameRefusal> {
         if self.rights.derived.iter().any(|link| link.file == file) {
-            let forbids = self
-                .derived_records(file)
-                .iter()
-                .filter_map(|id| self.rights.licences.iter().find(|record| record.id == *id))
-                .any(|record| !record.licence.terms().changes);
+            // A record that cannot be found forbids, as for a found asset.
+            let forbids = self.derived_records(file).iter().any(|id| {
+                self.rights
+                    .licences
+                    .iter()
+                    .find(|record| record.id == *id)
+                    .is_none_or(|record| !record.licence.terms().changes)
+            });
             return forbids.then_some(FrameRefusal::LicenceForbidsChanges);
         }
         let asset = self.assets.iter().find(|asset| asset.file == file)?;

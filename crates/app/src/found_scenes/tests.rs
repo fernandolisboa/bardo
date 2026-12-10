@@ -117,6 +117,19 @@ fn planned_with_found(
     let project = h.narrated_project(app);
     app.start_dossier(project.id, Marks::of(&[Mark::Fact]))
         .unwrap();
+    // A confirmed fact: the plan is asked to mark reconstructions.
+    app.add_dossier_entry(
+        project.id,
+        &bardo_domain::EntryDraft {
+            mark: Mark::Fact,
+            kind: bardo_domain::EntryKind::Point,
+            name: String::new(),
+            when: String::new(),
+            text: "The probe launched in 1969.".to_owned(),
+            address: String::new(),
+        },
+    )
+    .unwrap();
     let footage = found_footage(h, &project, 12, true, Vec::new());
     h.answer(answer.to_string());
     done(
@@ -405,4 +418,24 @@ fn a_photographic_look_in_a_real_facts_video_is_flagged_and_a_drawn_one_is_not()
         !reasons.contains(&SyntheticReason::PhotographicLook),
         "{reasons:?}"
     );
+}
+
+#[test]
+fn the_bridge_panel_says_why_a_found_frame_may_not_go_and_offers_no_model() {
+    let h = Harness::new();
+    *h.speech.length.lock().unwrap() = Duration::from_secs(30);
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let minor = found_footage(&h, &project, 30, true, vec![Warning::Minor]);
+    let editor = app.open_editor(project.id).unwrap();
+    assert_eq!(app.bridge_options(&editor, 1).unwrap().found_frame, None);
+
+    app.set_scene_found(project.id, 0, minor.id).unwrap();
+    let editor = app.open_editor(project.id).unwrap();
+    let options = app.bridge_options(&editor, 1).unwrap();
+    assert_eq!(
+        options.found_frame,
+        Some(bardo_domain::FrameRefusal::PersonOrMinor)
+    );
+    assert!(options.models.is_empty(), "nothing is offered");
 }

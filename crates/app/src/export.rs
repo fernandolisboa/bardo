@@ -349,6 +349,9 @@ pub struct ExportView {
     /// Whether the narrator's voice, or what the cut shows, needs a
     /// synthetic-content disclosure.
     pub disclosure: bool,
+    /// The narrator's voice (or a performed clip) needs the disclosure:
+    /// the review's voice notice shows only then (#444).
+    pub voice_disclosure: bool,
     /// Why the cut turns the disclosure on in a video of *Real facts*
     /// (#444): the review shows them beside it.
     pub synthetic_reasons: Vec<bardo_domain::SyntheticReason>,
@@ -1243,7 +1246,8 @@ impl Bardo {
         };
         let metadata = self.exports.video_metadata(project.id)?;
         let exports = self.exports.exports(project.id)?;
-        let disclosure = self.needs_disclosure(project.id)? || !synthetic_reasons.is_empty();
+        let voice_disclosure = self.needs_disclosure(project.id)?;
+        let disclosure = voice_disclosure || !synthetic_reasons.is_empty();
         let credits = self.attribution_source(&project)?;
         let ad = self.ad_publishing(&project)?;
         let youtube = accounts
@@ -1406,6 +1410,7 @@ impl Bardo {
             project: project.id,
             loose: project.is_loose(),
             disclosure,
+            voice_disclosure,
             synthetic_reasons,
             reuse,
             metadata_job,

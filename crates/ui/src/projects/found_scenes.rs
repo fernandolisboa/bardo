@@ -25,6 +25,9 @@ pub(super) struct InPointSlider {
     index: usize,
     asset: MediaAssetId,
     last: Duration,
+    /// The scene's in point when it was made: a new plan, or a save
+    /// elsewhere, makes it again.
+    saved: Duration,
     state: Entity<SliderState>,
     _released: Subscription,
 }
@@ -145,7 +148,10 @@ impl ProjectsScreen {
             return;
         };
         if self.found_slider.as_ref().is_some_and(|slider| {
-            slider.index == index && slider.asset == asset && slider.last == last
+            slider.index == index
+                && slider.asset == asset
+                && slider.last == last
+                && slider.saved == in_point
         }) {
             return;
         }
@@ -159,15 +165,21 @@ impl ProjectsScreen {
         let released = cx.subscribe_in(&state, window, move |this, _, event, window, cx| {
             if let SliderEvent::Release(value) = event {
                 let at = Duration::from_secs_f32(value.start().max(0.));
-                this.scene_action(window, cx, |bardo, id| {
+                let saved = this.scene_action(window, cx, |bardo, id| {
                     bardo.set_found_in_point(id, index, at)
                 });
+                // Not saved: the scrubber goes back to the scene's in point.
+                if saved.is_none() {
+                    this.found_slider = None;
+                    cx.notify();
+                }
             }
         });
         self.found_slider = Some(InPointSlider {
             index,
             asset,
             last,
+            saved: in_point,
             state,
             _released: released,
         });
@@ -191,11 +203,19 @@ impl ProjectsScreen {
         let plan = view.plan.as_ref()?;
         let found = scene.is_found();
         let offered = !view.found.is_empty() || found;
+        // Only a neighbour whose media has a look line to send: a declared
+        // import or an unreviewed piece has none.
         let next_to_found = [index.checked_sub(1), Some(index + 1)]
             .into_iter()
             .flatten()
             .filter_map(|other| plan.scenes().get(other))
-            .any(Scene::is_found);
+            .filter(|other| other.is_found())
+            .filter_map(|other| other.found())
+            .any(|shot| {
+                view.found
+                    .iter()
+                    .any(|media| media.asset == shot.asset && media.look.is_some())
+            });
         let neighbour = !found && next_to_found;
         let reconstruction = !found && view.real_facts;
         if !offered && !neighbour && !reconstruction {

@@ -1812,8 +1812,21 @@ impl Bardo {
                     is_clip,
                     at: item.at,
                     duration: item.duration,
-                    // Found footage plays from its in point (#444).
-                    start: item.start + item.source.from(),
+                    // Found footage plays from its in point (#444), in the
+                    // file's own time: a slowed clip's played start is
+                    // read back to the file's.
+                    start: item.source.from()
+                        + match &item.source {
+                            VideoSource::Clip {
+                                length,
+                                stretched_from: Some(recorded),
+                                ..
+                            } if !length.is_zero() => Duration::from_nanos(
+                                (item.start.as_nanos() * recorded.as_nanos() / length.as_nanos())
+                                    as u64,
+                            ),
+                            _ => item.start,
+                        },
                     media,
                     thumbnail: scene.and_then(thumbnail),
                     path: item
@@ -1826,7 +1839,7 @@ impl Bardo {
                         .and_then(|scene| scene.image().map(|image| image.generation.clone())),
                     composed: scene.is_some_and(Scene::is_composed),
                     clip: scene
-                        .filter(|_| is_clip)
+                        .filter(|scene| is_clip && !scene.is_undrawn())
                         .and_then(|scene| scene.clip().map(|clip| clip.generation.clone())),
                     slowed: match &item.source {
                         VideoSource::Clip {

@@ -914,6 +914,9 @@ pub(crate) struct SceneHandler {
     /// The dossier's media pool (#444): a drawn scene next to found
     /// footage is drawn with that footage's look line.
     pub(crate) media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
+    /// The project's media assets (#444): a plan answered after one of its
+    /// listed media was removed draws that scene.
+    pub(crate) media_assets: Arc<dyn bardo_domain::MediaAssetRepository>,
     /// The video's dossier, whose real people no prompt may name (#435).
     pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
     pub(crate) plans: Arc<dyn ScenePlanRepository>,
@@ -1258,10 +1261,21 @@ impl SceneHandler {
             // The found media by the request's numbers (#444).
             found: {
                 let stretch = payload.found_stretch.map(bardo_domain::StretchLimit::new);
+                let assets = if payload.found.is_empty() {
+                    Vec::new()
+                } else {
+                    self.media_assets
+                        .media_assets(project)
+                        .map_err(unexpected)?
+                };
                 payload
                     .found
                     .iter()
-                    .map(|found| found.shot(stretch))
+                    .map(|found| {
+                        found
+                            .shot(stretch)
+                            .filter(|shot| assets.iter().any(|asset| asset.id == shot.asset))
+                    })
                     .collect()
             },
         };
@@ -2646,7 +2660,7 @@ impl Bardo {
         }
         let mut found = self.found_media_of(project)?;
         found.truncate(crate::found_scenes::PLAN_POOL_MAX);
-        Ok((found, self.real_facts(project.id)?))
+        Ok((found, self.plans_reconstructions(project.id)?))
     }
 
     /// [`Bardo::render_plan`] with `found` listed and reconstructions

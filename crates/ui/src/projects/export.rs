@@ -782,7 +782,7 @@ impl ProjectsScreen {
             ),
             _ => {}
         }
-        if view.disclosure {
+        if view.voice_disclosure {
             notices.push(
                 kit::notice(Tone::Warning, tr(bardo, Text::DisclosureNotice), cx)
                     .into_any_element(),

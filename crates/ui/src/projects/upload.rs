@@ -1168,7 +1168,7 @@ impl ProjectsScreen {
                             guide::refs::UPLOADING_DISCLOSURE,
                         )),
                 )
-                .when(review.synthetic, |column| {
+                .when(review.voice_disclosure, |column| {
                     column.child(muted(cx, tr(bardo, Text::UploadSyntheticOn)))
                 })
                 .children(super::found_scenes::synthetic_reasons(

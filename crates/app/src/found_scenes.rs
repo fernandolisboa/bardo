@@ -104,12 +104,16 @@ impl PlanFound {
     }
 }
 
-/// `text` on one line and cut at [`SHOWS_MAX`] characters, as a prompt
-/// lists it: data, with no tag of its own.
-fn one_line(text: &str) -> String {
+/// `text` on one line and cut at [`SHOWS_MAX`] characters.
+fn plain(text: &str) -> String {
     let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let cut: String = line.chars().take(SHOWS_MAX).collect();
-    crate::ads::as_data(&cut)
+    line.chars().take(SHOWS_MAX).collect()
+}
+
+/// `text` as [`plain`], escaped as data for the plan's request: kept raw
+/// where the screen shows it.
+fn one_line(text: &str) -> String {
+    crate::ads::as_data(&plain(text))
 }
 
 /// The found media, numbered from 1, one per line, as the plan's request
@@ -234,6 +238,11 @@ impl Bardo {
         let rights = self.media_rights.media_rights(project.id)?;
         let candidates = self.media_pool.candidates(project.id)?;
         let dossier = self.dossiers.dossier(project.id)?;
+        // Found media come from a dossier's Media tab: a video without a
+        // dossier is planned as before.
+        if dossier.is_none() {
+            return Ok(Vec::new());
+        }
         let people = dossier
             .as_ref()
             .map(|dossier| dossier.real_people())
@@ -275,7 +284,7 @@ impl Bardo {
                         file: asset.file.clone(),
                         footage: footage(asset),
                         size: asset.picture,
-                        shows: one_line(summary.unwrap_or(&candidate.title)),
+                        shows: plain(summary.unwrap_or(&candidate.title)),
                         illustrates: review.map_or_else(Vec::new, |r| names(&r.illustrates)),
                         look: review
                             .and_then(|review| review.usable_look(&people))
@@ -292,7 +301,9 @@ impl Bardo {
                     file: asset.file.clone(),
                     footage: footage(asset),
                     size: asset.picture,
-                    shows: one_line(&asset.name),
+                    // The file's name as it was on the computer, with tags and
+                    // invisible characters taken out.
+                    shows: plain(&bardo_domain::clean_credit(&asset.name)),
                     illustrates: Vec::new(),
                     look: None,
                     declared: true,
@@ -313,13 +324,28 @@ impl Bardo {
         Ok(self.found_media_of(&project)?)
     }
 
-    /// Whether `project`'s plan asks for reconstructions: its dossier uses
-    /// *Real facts*.
+    /// Whether `project`'s dossier uses *Real facts*: the Scenes stage
+    /// offers the reconstruction mark.
     pub(crate) fn real_facts(&self, project: VideoProjectId) -> Result<bool, RepositoryError> {
         Ok(self
             .dossiers
             .dossier(project)?
             .is_some_and(|dossier| dossier.marks().uses(Mark::Fact)))
+    }
+
+    /// Whether `project`'s plan asks for reconstructions: its dossier uses
+    /// *Real facts* and holds a confirmed fact, so a dossier with nothing
+    /// confirmed changes no prompt.
+    pub(crate) fn plans_reconstructions(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<bool, RepositoryError> {
+        Ok(self.dossiers.dossier(project)?.is_some_and(|dossier| {
+            dossier.marks().uses(Mark::Fact)
+                && dossier.entries().iter().any(|entry| {
+                    entry.mark == Mark::Fact && entry.state == bardo_domain::EntryState::Confirmed
+                })
+        }))
     }
 
     /// Checks that `project`'s scenes may change now: no job saving a
