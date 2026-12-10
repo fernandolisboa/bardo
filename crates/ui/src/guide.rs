@@ -36,7 +36,9 @@ use crate::tour::{Motion, Ring, Spotlight};
 const PRIORITY: usize = 10_000;
 const CARD_WIDTH: f32 = 360.;
 const OFFER_WIDTH: f32 = 420.;
-const MENU_WIDTH: f32 = 260.;
+/// Wide enough for the longest row, "Tour this screen" with its *New*
+/// mark and Shift+F1 in Portuguese (#464).
+const MENU_WIDTH: f32 = 300.;
 const SHORTCUTS_WIDTH: f32 = 560.;
 
 /// What the user asked of the Guide; the shell runs it.
@@ -157,7 +159,20 @@ pub mod refs {
     pub const DOSSIER_RESEARCH: GuideRef = at("dossier", "research");
     pub const DOSSIER_QUESTIONS: GuideRef = at("dossier", "questions");
     pub const DOSSIER_RUNS: GuideRef = at("dossier", "runs");
+    pub const DOSSIER_BIBLE: GuideRef = at("dossier", "story-bible");
+    pub const DOSSIER_WORLD: GuideRef = at("dossier", "save-to-the-world");
     pub const DOSSIER_RESEARCH_DEPTH: GuideRef = at("dossier-settings", "research-depth");
+    pub const DOSSIER_DECLARED: GuideRef = at("dossier", "declared-imports");
+    pub const DOSSIER_BASIS: GuideRef = at("dossier", "basis");
+    pub const DOSSIER_OWN_FOOTAGE: GuideRef = at("dossier", "own-footage");
+    pub const DOSSIER_CREDITS_ON_SCREEN: GuideRef = at("dossier", "credits-on-screen");
+    pub const DOSSIER_MEDIA_TERMS: GuideRef = at("dossier", "media-terms");
+    pub const DOSSIER_MEDIA_POOL: GuideRef = at("dossier", "media-pool");
+    pub const DOSSIER_MEDIA_REVIEW: GuideRef = at("dossier", "media-review");
+    pub const MEDIA_BANKS: GuideRef = at("media-banks", "banks");
+    pub const MEDIA_BANKS_KEYS: GuideRef = at("media-banks", "keys");
+    pub const MEDIA_BANKS_CUSTOM: GuideRef = at("media-banks", "custom");
+    pub const MEDIA_BANKS_SENT: GuideRef = at("media-banks", "sent");
     pub const BRIEF_ANGLE: GuideRef = at("brief", "angle");
     pub const BRIEF_CLAIMS: GuideRef = at("brief", "claims");
     pub const BRIEF_WORDS: GuideRef = at("brief", "words");
@@ -165,6 +180,7 @@ pub mod refs {
     pub const SCRIPT_WRITE: GuideRef = at("script", "write");
     pub const SCRIPT_REVIEW: GuideRef = at("script", "review");
     pub const SCRIPT_CLAIMS: GuideRef = at("script", "claims");
+    pub const SCRIPT_DOSSIER_CHECK: GuideRef = at("script", "dossier-check");
     pub const SCRIPT_MUSIC: GuideRef = at("script", "music");
     pub const SCRIPT_MUSIC_TRACK: GuideRef = at("script", "generated-music");
     pub const SCRIPT_VERSIONS: GuideRef = at("script", "versions");
@@ -199,6 +215,7 @@ pub mod refs {
     pub const SCENES_REPLAN: GuideRef = at("scenes", "replan");
     pub const SCENES_PLACE: GuideRef = at("scenes", "place");
     pub const SCENES_AD: GuideRef = at("scenes", "ad");
+    pub const SCENES_FOUND: GuideRef = at("scenes", "found");
     pub const SCENES_SHOT_LOOK: GuideRef = at("scenes", "shot-look");
     pub const SCENES_END_CARD: GuideRef = at("scenes", "end-card");
     pub const SCENES_PRODUCT_CHECK: GuideRef = at("scenes", "product-check");
@@ -277,6 +294,8 @@ pub mod refs {
     pub const UPLOAD_STATES: GuideRef = at("uploading", "states");
     pub const YOUTUBE_KEPT_PRIVATE: GuideRef = at("platform-audits", "youtube-private");
     pub const UPLOADING_POST: GuideRef = at("uploading", "post");
+    pub const UPLOADING_CREDITS: GuideRef = at("uploading", "credits");
+    pub const UPLOADING_PAGE_RECHECK: GuideRef = at("uploading", "page-recheck");
     pub const EXPORTING_OUTDATED: GuideRef = at("exporting", "outdated");
     pub const EXPORTING_ADS: GuideRef = at("exporting", "ads");
     pub const YOUTUBE_UPLOAD: GuideRef = at("connect-youtube", "upload");
@@ -301,12 +320,19 @@ pub mod refs {
     pub const PRIVACY_POLICY: GuideRef = at("privacy", "youtube");
     pub const PRIVACY_SHARED: GuideRef = at("privacy", "shared");
     pub const DOSSIER_SETTINGS_CHANNELS: GuideRef = at("dossier-settings", "channels");
+    pub const DOSSIER_SETTINGS_LICENCES: GuideRef = at("dossier-settings", "licences");
+    pub const DOSSIER_SETTINGS_REVIEW_MODEL: GuideRef = at("dossier-settings", "media-review");
+    pub const DOSSIER_SHARE_ALIKE: GuideRef = at("dossier-settings", "share-alike");
+    pub const DOSSIER_SETTINGS_REUSE: GuideRef = at("dossier-settings", "reuse-threshold");
+    pub const EDITOR_REUSE: GuideRef = at("editor", "reuse");
+    pub const CHANNELS_FINISH: GuideRef = at("channels", "finish");
+    pub const DOSSIER_FINISH: GuideRef = at("dossier", "finish");
     pub const PROJECT_KEYS: GuideRef = at("project-keys", "own-keys");
     pub const PROJECT_BUDGETS: GuideRef = at("project-keys", "budgets");
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 149] = [
+    pub const ALL: [GuideRef; 170] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -330,9 +356,24 @@ pub mod refs {
         DOSSIER_RESEARCH,
         DOSSIER_QUESTIONS,
         DOSSIER_RUNS,
+        DOSSIER_BIBLE,
+        DOSSIER_WORLD,
         DOSSIER_RESEARCH_DEPTH,
+        DOSSIER_DECLARED,
+        DOSSIER_BASIS,
+        DOSSIER_OWN_FOOTAGE,
+        DOSSIER_MEDIA_TERMS,
+        DOSSIER_MEDIA_POOL,
+        DOSSIER_MEDIA_REVIEW,
+        MEDIA_BANKS,
+        MEDIA_BANKS_KEYS,
+        MEDIA_BANKS_CUSTOM,
+        MEDIA_BANKS_SENT,
         PRIVACY_SHARED,
         DOSSIER_SETTINGS_CHANNELS,
+        DOSSIER_SETTINGS_LICENCES,
+        DOSSIER_SETTINGS_REVIEW_MODEL,
+        DOSSIER_SHARE_ALIKE,
         BRIEF_ANGLE,
         BRIEF_CLAIMS,
         BRIEF_WORDS,
@@ -340,6 +381,7 @@ pub mod refs {
         SCRIPT_WRITE,
         SCRIPT_REVIEW,
         SCRIPT_CLAIMS,
+        SCRIPT_DOSSIER_CHECK,
         SCRIPT_MUSIC,
         SCRIPT_MUSIC_TRACK,
         SCRIPT_VERSIONS,
@@ -368,6 +410,11 @@ pub mod refs {
         SCENES_REDRAW,
         SCENES_CHAT,
         SCENES_AD,
+        SCENES_FOUND,
+        DOSSIER_SETTINGS_REUSE,
+        EDITOR_REUSE,
+        CHANNELS_FINISH,
+        DOSSIER_FINISH,
         SCENES_SHOT_LOOK,
         SCENES_END_CARD,
         SCENES_PRODUCT_CHECK,
@@ -1324,9 +1371,12 @@ impl Guide {
                     .text_sm()
                     .when(ix == row, |row| row.bg(t.hover))
                     .hover(|row| row.bg(t.hover))
-                    .child(label)
+                    // The label gives way, never the mark or the key, so
+                    // nothing runs past the menu's edge (#464).
+                    .child(div().flex_1().min_w_0().truncate().child(label))
                     .child(
                         h_flex()
+                            .flex_none()
                             .gap_1()
                             .items_center()
                             .when(new, |side| {

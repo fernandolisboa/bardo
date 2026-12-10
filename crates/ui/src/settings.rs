@@ -16,10 +16,10 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
-    AppCredentialsFieldError, BYTEPLUS_DEFAULT_REGION, BytePlusField, BytePlusFieldError,
-    ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId, MetricsSyncOnStart,
-    Network, Provider, ResearchDepth, ThemeFamily, ThemeMode, UiLanguage, UiTheme,
-    UiThemePreference,
+    AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
+    BytePlusFieldError, ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId,
+    LicenceCode, MetricsSyncOnStart, Network, Provider, ResearchDepth, ReuseThreshold, ReviewModel,
+    ThemeFamily, ThemeMode, UiLanguage, UiTheme, UiThemePreference,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
@@ -31,7 +31,6 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::text::{TextView, TextViewStyle};
 use gpui_kit::component::{
     Disableable as _, Icon, IconName, IndexPath, Selectable as _, Sizable as _, StyledExt as _,
@@ -256,6 +255,12 @@ pub struct SettingsScreen {
     metrics_error: Option<Text>,
     /// Why the default research depth was not saved (#436).
     depth_error: Option<Text>,
+    /// Why *Allow ShareAlike licences* could not be saved (#439).
+    share_alike_error: Option<Text>,
+    /// Why the media review model was not saved (#441).
+    review_model_error: Option<Text>,
+    /// Why the reuse threshold could not be saved (#444).
+    reuse_threshold_error: Option<Text>,
     /// Which engine ranks themes and scores cut points.
     decision_engine: EngineSelect,
     /// Why the last decision engine choice was not saved.
@@ -282,6 +287,8 @@ pub struct SettingsScreen {
     backup: Entity<crate::backup::BackupPanel>,
     /// The Storage tab: the base folder.
     storage: Entity<crate::storage::StoragePanel>,
+    /// The Media banks tab: switches, keys and *Test search* (#440).
+    media_banks: Entity<crate::media_banks::MediaBanksPanel>,
     /// The This project tab: the open project's own keys and budgets.
     project_keys: Entity<crate::project_keys::ProjectKeysPanel>,
     /// Inside the Backup tab; the import offer opens it.
@@ -473,6 +480,10 @@ impl SettingsScreen {
             let (bardo, scroll) = (bardo.clone(), scroll.clone());
             cx.new(|cx| crate::storage::StoragePanel::new(bardo, scroll, cx))
         };
+        let media_banks = {
+            let (bardo, scroll) = (bardo.clone(), scroll.clone());
+            cx.new(|cx| crate::media_banks::MediaBanksPanel::new(bardo, scroll, window, cx))
+        };
         let project_keys = {
             let (bardo, scroll) = (bardo.clone(), scroll.clone());
             cx.new(|cx| crate::project_keys::ProjectKeysPanel::new(bardo, scroll, window, cx))
@@ -491,6 +502,9 @@ impl SettingsScreen {
             metrics_sync,
             metrics_error: None,
             depth_error: None,
+            share_alike_error: None,
+            review_model_error: None,
+            reuse_threshold_error: None,
             decision_engine,
             engine_error: None,
             analysis_limit,
@@ -507,6 +521,7 @@ impl SettingsScreen {
             updates,
             privacy,
             storage,
+            media_banks,
             project_keys,
             _subscriptions: subscriptions,
         };
@@ -1871,6 +1886,7 @@ impl SettingsScreen {
             SettingsTab::Appearance => self.render_appearance(cx),
             SettingsTab::Metrics => self.render_metrics(cx),
             SettingsTab::Dossier => self.render_dossier(cx),
+            SettingsTab::MediaBanks => self.media_banks.clone().into_any_element(),
             SettingsTab::Storage => self.storage.clone().into_any_element(),
             SettingsTab::Project => self.project_keys.clone().into_any_element(),
             SettingsTab::Backup => self.backup.clone().into_any_element(),
@@ -2790,6 +2806,290 @@ impl SettingsScreen {
                     ),
                 Some(&self.scroll),
             ))
+            .child(kit::anchor_in(
+                TourAnchor::Control(Control::SettingsLicences),
+                self.render_licences(cx),
+                Some(&self.scroll),
+            ))
+            .child(kit::anchor_in(
+                TourAnchor::Control(Control::SettingsReviewModel),
+                self.render_review_model(cx),
+                Some(&self.scroll),
+            ))
+            .child(self.render_reuse_threshold(cx))
+            .into_any_element()
+    }
+
+    fn set_reuse_threshold(&mut self, percent: i64, cx: &mut Context<Self>) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            let saved = bardo.set_reuse_threshold(percent);
+            cx.notify();
+            saved
+        });
+        self.reuse_threshold_error = saved.err().map(|_| Text::SettingsReuseThresholdNotSaved);
+        cx.notify();
+    }
+
+    /// Settings › Dossier: the share of someone else's material above
+    /// which Edit and the reviews show the reuse notice (#444).
+    fn render_reuse_threshold(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let tokens = look(cx).tokens;
+        let threshold = bardo.reuse_threshold();
+        let percent = i64::from(threshold.percent());
+        let step = i64::from(ReuseThreshold::STEP);
+        kit::card(cx)
+            .p_4()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(
+                        bardo,
+                        Text::SettingsReuseThreshold,
+                    )))
+                    .child(guide::info(
+                        bardo,
+                        "settings-reuse-threshold-info",
+                        tr(bardo, Text::SettingsReuseThresholdHint),
+                        guide::refs::DOSSIER_SETTINGS_REUSE,
+                    )),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::SettingsReuseThresholdHint)),
+            )
+            .children(
+                self.reuse_threshold_error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        Button::new("reuse-threshold-less")
+                            .small()
+                            .outline()
+                            .icon(IconName::Minus)
+                            .disabled(threshold.percent() <= ReuseThreshold::MIN)
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.set_reuse_threshold(percent - step, cx)
+                            })),
+                    )
+                    .child(
+                        div()
+                            .font_semibold()
+                            .child(SharedString::from(format!("{percent}%"))),
+                    )
+                    .child(
+                        Button::new("reuse-threshold-more")
+                            .small()
+                            .outline()
+                            .icon(IconName::Plus)
+                            .disabled(threshold.percent() >= ReuseThreshold::MAX)
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.set_reuse_threshold(percent + step, cx)
+                            })),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// Settings › Dossier: which model the media review reads thumbnails
+    /// with (#441).
+    fn render_review_model(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let tokens = look(cx).tokens;
+        let chosen = bardo.media_review_model();
+        kit::card(cx)
+            .p_4()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::ReviewModelTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "settings-review-model-info",
+                        tr(bardo, Text::ReviewModelHint),
+                        guide::refs::DOSSIER_SETTINGS_REVIEW_MODEL,
+                    )),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::ReviewModelHint)),
+            )
+            .children(
+                self.review_model_error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+            )
+            .child(
+                h_flex().flex_wrap().child(
+                    ButtonGroup::new("review-model")
+                        .outline()
+                        .children(ReviewModel::ALL.map(|choice| {
+                            Button::new(choice.code())
+                                .label(tr(bardo, Text::ReviewModelName(choice)))
+                                .selected(choice == chosen)
+                        }))
+                        .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
+                            if let Some(choice) =
+                                clicked.first().and_then(|&i| ReviewModel::ALL.get(i))
+                            {
+                                let choice = *choice;
+                                let saved = this.bardo.update(cx, |bardo, cx| {
+                                    let saved = bardo.set_media_review_model(choice);
+                                    cx.notify();
+                                    saved
+                                });
+                                this.review_model_error =
+                                    saved.err().map(|_| Text::ReviewModelNotSaved);
+                                cx.notify();
+                            }
+                        })),
+                ),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::ReviewModelDescription(chosen))),
+            )
+            .into_any_element()
+    }
+
+    /// Settings › Dossier: the licences found media may have, and *Allow
+    /// ShareAlike licences* (#439).
+    fn render_licences(&self, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let allowed = bardo.allow_share_alike();
+        let tokens = look(cx).tokens;
+        // One line per family: the CC versions share theirs.
+        let mut families: Vec<LicenceCode> = Vec::new();
+        for code in LicenceCode::catalog() {
+            let family = |code: LicenceCode| match code {
+                LicenceCode::CcBy(_) => 1,
+                LicenceCode::CcBySa(_) => 2,
+                _ => 0,
+            };
+            if family(code) == 0 || families.iter().all(|seen| family(*seen) != family(code)) {
+                families.push(code);
+            }
+        }
+        let line = |code: LicenceCode| {
+            let terms = code.terms();
+            let credit = if terms.attribution == Attribution::Required {
+                Text::LicenceCreditRequired
+            } else {
+                Text::LicenceCreditedAnyway
+            };
+            let offered = if code.offered(allowed) && code.needs_review_to_approve() {
+                Text::LicenceOfferedReviewed
+            } else if code.offered(allowed) {
+                Text::LicenceOffered
+            } else {
+                Text::LicenceShareAlikeOff
+            };
+            v_flex()
+                .gap_0p5()
+                .py_1()
+                .border_b_1()
+                .border_color(tokens.border)
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_x_2()
+                        .child(div().text_sm().child(tr(bardo, Text::LicenceName(code))))
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(tokens.text2)
+                                .child(tr(bardo, offered)),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(tokens.text2)
+                        .child(tr(bardo, credit)),
+                )
+                .children(code.conditions().into_iter().map(|condition| {
+                    div().text_xs().text_color(tokens.text2).child(format!(
+                        "• {}",
+                        bardo.text(Text::LicenceConditionText(condition))
+                    ))
+                }))
+        };
+        kit::card(cx)
+            .p_4()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::SettingsLicencesTitle)))
+                    .child(guide::info(
+                        bardo,
+                        "settings-licences-info",
+                        tr(bardo, Text::SettingsLicencesHint),
+                        guide::refs::DOSSIER_SETTINGS_LICENCES,
+                    )),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::SettingsLicencesHint)),
+            )
+            .children(
+                self.share_alike_error
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+            )
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(
+                        Checkbox::new("settings-share-alike")
+                            .label(tr(bardo, Text::SettingsShareAlike))
+                            .checked(allowed)
+                            .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                                let on = *checked;
+                                let saved = this
+                                    .bardo
+                                    .update(cx, |bardo, _| bardo.set_allow_share_alike(on));
+                                this.share_alike_error =
+                                    saved.err().map(|_| Text::SettingsShareAlikeNotSaved);
+                                cx.notify();
+                            })),
+                    )
+                    .child(guide::info(
+                        bardo,
+                        "settings-share-alike-info",
+                        tr(bardo, Text::SettingsShareAlikeHint),
+                        guide::refs::DOSSIER_SHARE_ALIKE,
+                    )),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::SettingsShareAlikeHint)),
+            )
+            .child(v_flex().children(families.into_iter().map(line)))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::SettingsLicencesRefused)),
+            )
             .into_any_element()
     }
 
@@ -3115,34 +3415,31 @@ impl Render for SettingsScreen {
             (tab, _) => self.render_tab(tab, cx),
         };
         let bardo = self.bardo.read(cx);
-        let tabs = TabBar::new("settings-tabs")
-            .underline()
-            .selected_index(
-                SettingsTab::ALL
-                    .iter()
-                    .position(|tab| *tab == self.tab)
-                    .unwrap_or(0),
-            )
-            .child(Tab::new().label(tr(bardo, Text::SettingsKeysTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsNetworksTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsPublishingTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsAppearanceTab)))
-            .child(Tab::new().label(tr(bardo, Text::MetricsSettingsTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsDossierTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsStorageTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsProjectTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsBackupTab)))
-            .child(Tab::new().label(tr(bardo, Text::SettingsAboutTab)))
-            .on_click(cx.listener(|this, index: &usize, _, cx| {
-                if let Some(tab) = SettingsTab::ALL.get(*index) {
-                    this.show_tab(*tab, cx);
+        // Eleven tabs: the row wraps rather than cut the last ones (#464).
+        let labels = SettingsTab::ALL
+            .iter()
+            .map(|tab| tr(bardo, tab.label()))
+            .collect();
+        let this = cx.entity().downgrade();
+        let tabs = kit::wrapping_tabs(
+            "settings-tabs",
+            labels,
+            SettingsTab::ALL
+                .iter()
+                .position(|tab| *tab == self.tab)
+                .unwrap_or(0),
+            move |index, _, cx| {
+                if let Some(tab) = SettingsTab::ALL.get(index) {
+                    let _ = this.update(cx, |this, cx| this.show_tab(*tab, cx));
                 }
-            }));
+            },
+            cx,
+        );
 
         let mut header = Header::place(bardo, Destination::Settings, cx);
         header.info = guide::place_info(bardo, TourPlace::Settings(self.tab), None, cx);
         let mut parts = ScreenParts::new(header);
-        parts.toolbar = Some(tabs.into_any_element());
+        parts.toolbar = Some(tabs);
         parts.content = vec![body];
         parts.scroll = Some(self.scroll.clone());
         layout::screen(parts, cx)

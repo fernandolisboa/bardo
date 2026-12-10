@@ -3,6 +3,8 @@
 //! sit apart. Every layout shows the same places in this order; only where
 //! it draws them changes.
 
+use crate::Text;
+
 /// A part of the navigation, in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NavSection {
@@ -260,6 +262,9 @@ pub enum SettingsTab {
     Metrics,
     /// How a dossier is researched: the default research depth (#436).
     Dossier,
+    /// The media banks a dossier's media is searched in: their switches,
+    /// keys and *Test search* (#440).
+    MediaBanks,
     /// Where media lives: the base folder new projects' folders go in.
     Storage,
     /// The open project's own API keys and budgets (#343).
@@ -271,13 +276,14 @@ pub enum SettingsTab {
 }
 
 impl SettingsTab {
-    pub const ALL: [SettingsTab; 10] = [
+    pub const ALL: [SettingsTab; 11] = [
         SettingsTab::Keys,
         SettingsTab::Networks,
         SettingsTab::Publishing,
         SettingsTab::Appearance,
         SettingsTab::Metrics,
         SettingsTab::Dossier,
+        SettingsTab::MediaBanks,
         SettingsTab::Storage,
         SettingsTab::Project,
         SettingsTab::Backup,
@@ -293,6 +299,7 @@ impl SettingsTab {
             SettingsTab::Appearance => "appearance",
             SettingsTab::Metrics => "metrics",
             SettingsTab::Dossier => "dossier",
+            SettingsTab::MediaBanks => "media-banks",
             SettingsTab::Storage => "storage",
             SettingsTab::Project => "project",
             SettingsTab::Backup => "backup",
@@ -303,11 +310,37 @@ impl SettingsTab {
     pub fn from_code(code: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|tab| tab.code() == code)
     }
+
+    /// The tab's name on the Settings screen.
+    pub fn label(self) -> Text {
+        match self {
+            SettingsTab::Keys => Text::SettingsKeysTab,
+            SettingsTab::Networks => Text::SettingsNetworksTab,
+            SettingsTab::Publishing => Text::SettingsPublishingTab,
+            SettingsTab::Appearance => Text::SettingsAppearanceTab,
+            SettingsTab::Metrics => Text::MetricsSettingsTab,
+            SettingsTab::Dossier => Text::SettingsDossierTab,
+            SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
+            SettingsTab::Storage => Text::SettingsStorageTab,
+            SettingsTab::Project => Text::SettingsProjectTab,
+            SettingsTab::Backup => Text::SettingsBackupTab,
+            SettingsTab::About => Text::SettingsAboutTab,
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_settings_tab_has_a_name_of_its_own() {
+        let labels: Vec<Text> = SettingsTab::ALL.iter().map(|tab| tab.label()).collect();
+        for (ix, label) in labels.iter().enumerate() {
+            assert!(!labels[ix + 1..].contains(label), "{label:?}");
+        }
+        assert_eq!(SettingsTab::About.label(), Text::SettingsAboutTab);
+    }
 
     #[test]
     fn every_place_is_listed_once() {

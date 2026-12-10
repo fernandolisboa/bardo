@@ -598,7 +598,7 @@ impl Bardo {
                     .iter()
                     // A composed scene (#278) does not show the drawing it
                     // may still hold.
-                    .filter(|scene| !scene.is_composed())
+                    .filter(|scene| !scene.is_undrawn())
                     .filter_map(|scene| scene.image())
                     .map(|image| ThumbnailBackground {
                         file: image.file.clone(),

@@ -228,6 +228,12 @@ impl WorldRepository for Database {
             [id.to_string()],
         )
         .map_err(boxed)?;
+        // A dossier's entry saved as it stays, no longer linked (#437).
+        tx.execute(
+            "UPDATE dossier_entry SET world_item_id = NULL WHERE world_item_id = ?1",
+            [id.to_string()],
+        )
+        .map_err(boxed)?;
         // Scenes that showed the object no longer name it.
         let showing: Vec<(String, i64, String)> = {
             let mut statement = tx

@@ -116,6 +116,16 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceHelpModel,
     ),
+    // The Script tour's checks step lights the dossier check only in
+    // place of an ad's claims check, so pointers name it on their own
+    // (#438).
+    (
+        GuidePlace::Stage(Stage::Script),
+        Control::ScriptDossierCheck,
+    ),
+    // The Scenes tour holds its seven steps; a found scene's choice is
+    // named by pointers on its own (#444).
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneFound),
 ];
 
 /// The pointer-only controls, each once: their names and what they do
@@ -225,6 +235,7 @@ impl CatalogPlace {
                 | SettingsTab::Appearance
                 | SettingsTab::Metrics
                 | SettingsTab::Dossier
+                | SettingsTab::MediaBanks
                 | SettingsTab::Storage
                 | SettingsTab::Backup
                 | SettingsTab::About => PlaceNeed::Nothing,
@@ -331,6 +342,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
         SettingsTab::Appearance => Text::SettingsAppearanceTab,
         SettingsTab::Metrics => Text::MetricsSettingsTab,
         SettingsTab::Dossier => Text::SettingsDossierTab,
+        SettingsTab::MediaBanks => Text::SettingsMediaBanksTab,
         SettingsTab::Storage => Text::SettingsStorageTab,
         SettingsTab::Project => Text::SettingsProjectTab,
         SettingsTab::Backup => Text::SettingsBackupTab,
@@ -339,7 +351,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 197] = [
+    pub const ALL: [Control; 216] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -363,9 +375,24 @@ impl Control {
         Control::DossierResearch,
         Control::DossierQuestions,
         Control::DossierRuns,
+        Control::DossierBible,
+        Control::DossierDeclare,
+        Control::DossierDeclared,
+        Control::DossierOwnFootage,
+        Control::DossierCreditsOnScreen,
+        Control::DossierMediaTerms,
+        Control::DossierBankSearch,
+        Control::DossierPool,
+        Control::DossierMediaReview,
         Control::SettingsResearchDepth,
         Control::SettingsDossierChannels,
         Control::SettingsDossierSent,
+        Control::SettingsLicences,
+        Control::SettingsReviewModel,
+        Control::SettingsMediaBanks,
+        Control::SettingsBankKey,
+        Control::SettingsCustomBanks,
+        Control::SettingsBankSent,
         Control::BriefAngle,
         Control::BriefClaims,
         Control::BriefWords,
@@ -375,6 +402,7 @@ impl Control {
         Control::ScriptActions,
         Control::ScriptEstimate,
         Control::ScriptClaims,
+        Control::ScriptDossierCheck,
         Control::ScriptDetails,
         Control::MusicPrompt,
         Control::ScriptVersions,
@@ -396,6 +424,7 @@ impl Control {
         Control::WhoAppears,
         Control::ScenesPlace,
         Control::SceneRedraw,
+        Control::SceneFound,
         Control::SceneChat,
         Control::ShotLook,
         Control::EndCard,
@@ -448,6 +477,7 @@ impl Control {
         Control::EditorMix,
         Control::EditorCaptions,
         Control::EditorAspect,
+        Control::EditorFinish,
         Control::EditorMotion,
         Control::EditorPerformed,
         Control::EditorSuggestions,
@@ -473,6 +503,7 @@ impl Control {
         Control::CredentialsState,
         Control::PublishMetadata,
         Control::PublishDisclosure,
+        Control::PublishCredits,
         Control::PublishThumbnail,
         Control::PublishChapters,
         Control::PublishUpload,
@@ -567,9 +598,24 @@ impl Control {
             Control::DossierResearch => "dossier-research",
             Control::DossierQuestions => "dossier-questions",
             Control::DossierRuns => "dossier-runs",
+            Control::DossierBible => "dossier-bible",
+            Control::DossierDeclare => "dossier-declare",
+            Control::DossierDeclared => "dossier-declared",
+            Control::DossierOwnFootage => "dossier-own-footage",
+            Control::DossierCreditsOnScreen => "dossier-credits-on-screen",
+            Control::DossierMediaTerms => "dossier-media-terms",
+            Control::DossierBankSearch => "dossier-bank-search",
+            Control::DossierPool => "dossier-pool",
+            Control::DossierMediaReview => "dossier-media-review",
             Control::SettingsResearchDepth => "settings-research-depth",
             Control::SettingsDossierChannels => "settings-dossier-channels",
             Control::SettingsDossierSent => "settings-dossier-sent",
+            Control::SettingsLicences => "settings-licences",
+            Control::SettingsReviewModel => "settings-review-model",
+            Control::SettingsMediaBanks => "settings-media-banks",
+            Control::SettingsBankKey => "settings-bank-key",
+            Control::SettingsCustomBanks => "settings-custom-banks",
+            Control::SettingsBankSent => "settings-bank-sent",
             Control::BriefAngle => "brief-angle",
             Control::BriefClaims => "brief-claims",
             Control::BriefWords => "brief-words",
@@ -579,6 +625,7 @@ impl Control {
             Control::ScriptActions => "script-actions",
             Control::ScriptEstimate => "script-estimate",
             Control::ScriptClaims => "script-claims",
+            Control::ScriptDossierCheck => "script-dossier-check",
             Control::ScriptDetails => "script-details",
             Control::MusicPrompt => "music-prompt",
             Control::ScriptVersions => "script-versions",
@@ -600,6 +647,7 @@ impl Control {
             Control::WhoAppears => "who-appears",
             Control::ScenesPlace => "scenes-place",
             Control::SceneRedraw => "scene-redraw",
+            Control::SceneFound => "scene-found",
             Control::SceneChat => "scene-chat",
             Control::ShotLook => "shot-look",
             Control::EndCard => "end-card",
@@ -652,6 +700,7 @@ impl Control {
             Control::EditorMix => "editor-mix",
             Control::EditorCaptions => "editor-captions",
             Control::EditorAspect => "editor-aspect",
+            Control::EditorFinish => "editor-finish",
             Control::EditorMotion => "editor-motion",
             Control::EditorPerformed => "editor-performed",
             Control::EditorSuggestions => "editor-suggestions",
@@ -677,6 +726,7 @@ impl Control {
             Control::CredentialsState => "credentials-state",
             Control::PublishMetadata => "publish-metadata",
             Control::PublishDisclosure => "publish-disclosure",
+            Control::PublishCredits => "publish-credits",
             Control::PublishThumbnail => "publish-thumbnail",
             Control::PublishChapters => "publish-chapters",
             Control::PublishUpload => "publish-upload",
@@ -931,6 +981,7 @@ mod tests {
             ("settings/appearance", Nothing),
             ("settings/metrics", Nothing),
             ("settings/dossier", Nothing),
+            ("settings/media-banks", Nothing),
             ("settings/storage", Nothing),
             ("settings/project", Project),
             ("settings/backup", Nothing),

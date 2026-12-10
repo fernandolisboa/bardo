@@ -11,7 +11,7 @@ An export is a ready-to-post package: for each network, the rendered file and a 
 <a id="choose"></a>
 ## Choosing the networks
 
-The networks listed are the channel's accounts, and every network with no account that has a rendered file ([Networks and presets](render.md#targets)): a file you post yourself, so its row says it is never uploaded. Each network's row has a box: tick the networks to export. Networks not exported yet, or whose last export is out of date, come ticked. A network can be exported once it has a rendered file and its metadata is written and within the network's limits ([Metadata and its limits](uploading.md#metadata)); until then its row says what it still needs, and saving or reverting unsaved edits comes first.
+The networks listed are the channel's accounts, and every network with no account that has a rendered file ([Networks and presets](render.md#targets)): a file you post yourself, so its row says it is never uploaded. Each network's row has a box: tick the networks to export. Networks not exported yet, or whose last export is out of date, come ticked. A network can be exported once it has a rendered file, its metadata is written and within the network's limits ([Metadata and its limits](uploading.md#metadata)), and its [credits](uploading.md#credits) fit in the text or on the card the file ends on; until then its row says what it still needs, and saving or reverting unsaved edits comes first.
 
 <a id="export"></a>
 ## Exporting
@@ -24,7 +24,7 @@ The networks listed are the channel's accounts, and every network with no accoun
 Each project's export has a folder, with one folder per network inside, named after the network. Each holds:
 
 - the rendered video, in the network's preset;
-- `metadata.txt`, in the interface language: the title, description or caption and tags to paste in each field, the visibility to pick, and, when the voice is synthetic, where to set the network's label; for an ad, its commercial disclosure and what to turn on when you post, and the items you acknowledged before exporting ([Before an ad goes out](uploading.md#ad-review));
+- `metadata.txt`, in the interface language: the title, description or caption and tags to paste in each field, the visibility to pick, and, when the voice is synthetic, where to set the network's label; for an ad, its commercial disclosure and what to turn on when you post, and the items you acknowledged before exporting ([Before an ad goes out](uploading.md#ad-review)); last, the credits, in the video's language, and whether they are in the text or on the card the video ends on ([Credits](uploading.md#credits));
 - in the YouTube folder, `thumbnail.jpg` when the project has a saved [thumbnail](uploading.md#thumbnail), to set in YouTube Studio.
 
 **Show in folder** opens it, and **Details** shows its path. The inspector also has **Copy** beside each field, to paste straight from Bardo.

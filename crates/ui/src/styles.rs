@@ -19,7 +19,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, LearnedStyleError, LearnedStyleUse, LearningError,
-    LookUse, PendingReview, SaveBlock, SharingError, Text, Tour, TourAnchor,
+    LookUse, MainSave, PendingReview, SaveBlock, SharingError, Text, Tour, TourAnchor,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
@@ -1567,30 +1567,30 @@ impl StylesScreen {
             kit::notice(tone, text, cx)
         });
         // With no project open a new style has nowhere to be saved but
-        // the global library; a linked copy changes only in its original.
-        let block = SaveBlock::of(self.no_project, self.editing.is_some(), linked, false);
+        // the global library, so the main button creates it there and the
+        // top of the form says so (#464); a linked copy changes only in
+        // its original.
+        let main = MainSave::of(
+            SaveBlock::of(self.no_project, self.editing.is_some(), linked, false),
+            true,
+        );
+        let block = main.blocked();
         let actions = h_flex()
             .flex_wrap()
             .gap_3()
             .child(
                 Button::new("save-style")
                     .primary()
-                    .label(tr(bardo, action))
+                    .label(tr(bardo, main.label(action)))
                     .disabled(block.is_some())
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)),
-                    ),
+                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        if main == MainSave::CreateGlobal {
+                            this.create_global(window, cx);
+                        } else {
+                            this.save(window, cx);
+                        }
+                    })),
             )
-            .when(block.is_some_and(SaveBlock::offers_global), |row| {
-                row.child(
-                    Button::new("create-style-global")
-                        .outline()
-                        .label(tr(bardo, Text::LibraryCreateGlobal))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.create_global(window, cx)
-                        })),
-                )
-            })
             .when(self.editing.is_some(), |row| {
                 row.child(
                     Button::new("delete-style")
@@ -1653,9 +1653,13 @@ impl StylesScreen {
                             .children(global_note)
                             .children(pending_note),
                     )
+                    .children(library::main_save_notice(bardo, main, cx))
                     // Importing needs a project to import into.
-                    .children((!self.no_project).then(|| self.import.clone()))
-                    .children(bring)
+                    .children(
+                        (!self.no_project)
+                            .then(|| library::import_row(&self.import, bring, cx))
+                            .flatten(),
+                    )
                     .child(kit::anchor_in(
                         TourAnchor::Control(Control::StyleSections),
                         v_flex()
@@ -1801,6 +1805,8 @@ impl Render for StylesScreen {
         }
         header.actions = actions;
         let mut parts = ScreenParts::new(header);
+        // The month's budgets past 80%, once for the screen (#462).
+        parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
         parts.inspector = Some(Inspector::new(vec![body]));
         parts.scroll = Some(self.form_scroll.clone());

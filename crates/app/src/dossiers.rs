@@ -46,6 +46,10 @@ pub enum DossierError {
     /// The video uses only *Fiction*: there is nothing to research.
     #[error("nothing to research")]
     NothingToResearch,
+    /// The video does not use *Fiction*: there is no story bible to write
+    /// (#437).
+    #[error("the video does not use fiction")]
+    NoFiction,
     #[error("the instruction is too long")]
     InstructionTooLong,
     /// The run would reach a budget or the video's cap; the stage asks
@@ -81,9 +85,15 @@ impl DossierError {
             DossierError::Dossier(Rule::QuestionTooLong) => Some(Text::DossierQuestionTooLong),
             DossierError::Dossier(Rule::QuestionsFull) => Some(Text::DossierQuestionsFull),
             DossierError::Dossier(Rule::QuestionNotFound) => Some(Text::DossierQuestionNotFound),
+            DossierError::Dossier(Rule::TermEmpty) => Some(Text::DossierTermEmpty),
+            DossierError::Dossier(Rule::TermTooLong) => Some(Text::DossierTermTooLong),
+            DossierError::Dossier(Rule::TermsFull) => Some(Text::DossierTermsFull),
+            DossierError::Dossier(Rule::TermKnown) => Some(Text::DossierTermKnown),
+            DossierError::Dossier(Rule::TermNotFound) => Some(Text::DossierTermNotFound),
             DossierError::Busy => Some(Text::DossierBusy),
             DossierError::MissingKey => Some(Text::DossierMissingKey),
             DossierError::NothingToResearch => Some(Text::DossierNothingToResearch),
+            DossierError::NoFiction => Some(Text::DossierBibleNoFiction),
             DossierError::InstructionTooLong => Some(Text::DossierInstructionTooLong),
             DossierError::OverBudget(_) => Some(Text::BudgetReachedTitle),
             DossierError::Repository(_) => Some(Text::DossierNotSaved),
@@ -125,8 +135,9 @@ pub struct DossierView {
     /// A run is at work, or one that was cancelled is still stopping: the
     /// dossier cannot be edited meanwhile.
     pub busy: bool,
-    /// A run that was cancelled is still stopping.
-    pub stopping: bool,
+    /// A run that was cancelled is still stopping: `Some(true)` for a
+    /// story bible, `Some(false)` for a research.
+    pub stopping: Option<bool>,
     pub project: VideoProject,
     /// The theme's title, or a loose video's typed idea.
     pub title: String,
@@ -137,6 +148,102 @@ pub struct DossierView {
     pub suggested_marks: Marks,
     /// `None` until the dossier is started.
     pub dossier: Option<Dossier>,
+    /// The entries saved to the World whose character or place is still
+    /// there (#437).
+    pub in_world: Vec<DossierEntryId>,
+    /// The entries that may be saved to the World now
+    /// ([`bardo_domain::Dossier::world_kind_of`]) and are not in it.
+    pub saveable: Vec<DossierEntryId>,
+    /// The video belongs to a project, so an entry may be saved to its
+    /// world as well as to the global library's; a loose video's only to
+    /// the global library's.
+    pub has_project_world: bool,
+    /// *Real facts* is ticked and the video's look reads as a photograph:
+    /// the stage suggests a style that does not, for reconstructions. The
+    /// user decides (#444).
+    pub suggests_drawn_look: bool,
+    /// The finish the stage suggests (#445): *Documentary* once the plan
+    /// has found scenes and the cut, or the cut the video would start
+    /// with, has no finish. `None` before the video can have a cut.
+    pub suggests_finish: Option<bardo_domain::Finish>,
+}
+
+/// What an entry's row offers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntryAction {
+    Confirm,
+    Reject,
+    Edit,
+    Delete,
+    /// Saves a fiction person or place to the World of the video's project.
+    SaveToProjectWorld,
+    /// The same, to the global library's World.
+    SaveToLibrary,
+}
+
+impl EntryAction {
+    pub fn label(self) -> Text {
+        match self {
+            EntryAction::Confirm => Text::DossierConfirm,
+            EntryAction::Reject => Text::DossierReject,
+            EntryAction::Edit => Text::DossierEdit,
+            EntryAction::Delete => Text::DossierDelete,
+            EntryAction::SaveToProjectWorld => Text::DossierSaveWorldProject,
+            EntryAction::SaveToLibrary => Text::DossierSaveWorldGlobal,
+        }
+    }
+}
+
+/// What an entry's row offers (#463): the one action its state calls for,
+/// shown on the row, and the rest, under its menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EntryActions {
+    /// *Confirm* while the entry waits or is rejected; for a confirmed
+    /// one, saving it to the World while that is offered, else nothing.
+    pub lead: Option<EntryAction>,
+    /// In the menu's order: *Delete* comes last.
+    pub menu: Vec<EntryAction>,
+}
+
+impl DossierView {
+    /// What `entry`'s row offers now.
+    pub fn entry_actions(&self, entry: &bardo_domain::DossierEntry) -> EntryActions {
+        let mut menu = vec![EntryAction::Edit];
+        let lead = match entry.state {
+            EntryState::Suggested => {
+                menu.push(EntryAction::Reject);
+                Some(EntryAction::Confirm)
+            }
+            EntryState::Rejected => Some(EntryAction::Confirm),
+            EntryState::Confirmed => {
+                menu.push(EntryAction::Reject);
+                // Nothing is saved to the World while a run is at work.
+                if self.busy || !self.saveable.contains(&entry.id) {
+                    None
+                } else if self.has_project_world {
+                    menu.push(EntryAction::SaveToLibrary);
+                    Some(EntryAction::SaveToProjectWorld)
+                } else {
+                    Some(EntryAction::SaveToLibrary)
+                }
+            }
+        };
+        menu.push(EntryAction::Delete);
+        EntryActions { lead, menu }
+    }
+
+    /// The title and the angle as the Research tab's one summary line;
+    /// `None` for the angle of a video that has none.
+    pub fn summary(&self) -> (&str, Option<&str>) {
+        let angle = self.angle.trim();
+        (self.title.trim(), (!angle.is_empty()).then_some(angle))
+    }
+}
+
+/// Why *Start the dossier* cannot be pressed with `marks` ticked, said
+/// under the disabled button (#463).
+pub fn start_refusal(marks: Marks) -> Option<Text> {
+    marks.is_empty().then_some(Text::DossierNoMarks)
 }
 
 impl Bardo {
@@ -156,7 +263,27 @@ impl Bardo {
     pub fn dossier_view(&self, project: VideoProjectId) -> Result<DossierView, DossierError> {
         let project = self.dossier_video(project)?;
         let angle = self.video_angle(&project)?;
+        let dossier = self.dossiers.dossier(project.id)?;
+        let mut in_world = Vec::new();
+        let mut saveable = Vec::new();
+        for dossier in dossier.iter() {
+            for entry in dossier.entries() {
+                if let Some(item) = entry.world_item
+                    && self.world_book.world.character(item)?.is_some()
+                {
+                    in_world.push(entry.id);
+                } else if dossier.world_kind_of(entry.id).is_some() {
+                    saveable.push(entry.id);
+                }
+            }
+        }
+        let suggests_drawn_look = dossier
+            .as_ref()
+            .is_some_and(|dossier| dossier.marks().uses(bardo_domain::Mark::Fact))
+            && self.photographic_look(&project)?;
         Ok(DossierView {
+            suggests_drawn_look,
+            suggests_finish: self.suggested_finish(&project)?,
             depth: self.default_research_depth(&project),
             runs: self.dossier_runs(project.id)?,
             busy: self.dossier_is_busy(project.id),
@@ -171,7 +298,10 @@ impl Bardo {
                     ..Marks::default()
                 }
             },
-            dossier: self.dossiers.dossier(project.id)?,
+            in_world,
+            saveable,
+            has_project_world: self.video_owner(&project)?.is_some(),
+            dossier,
             project,
         })
     }
@@ -342,6 +472,43 @@ impl Bardo {
             .0)
     }
 
+    /// Adds a media term the user typed, last (#440).
+    pub fn add_dossier_media_term(
+        &self,
+        project: VideoProjectId,
+        term: &str,
+        shows: &str,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| dossier.add_media_term(term, shows))?
+            .0)
+    }
+
+    /// Changes a media term and what it shows.
+    pub fn edit_dossier_media_term(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        term: &str,
+        shows: &str,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| {
+                dossier.edit_media_term(index, term, shows)
+            })?
+            .0)
+    }
+
+    pub fn remove_dossier_media_term(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+    ) -> Result<Dossier, DossierError> {
+        Ok(self
+            .change_dossier(project, |dossier, _| dossier.remove_media_term(index))?
+            .0)
+    }
+
     /// The names of the video's real people; none without a dossier.
     pub fn real_people(&self, project: VideoProjectId) -> Result<RealPeople, RepositoryError> {
         Ok(self
@@ -427,6 +594,8 @@ pub(crate) fn carry_dossier_to_version(
     let entries = dossier
         .entries()
         .iter()
+        // A version is of the same project: an entry saved to the World
+        // stays linked to it.
         .map(|entry| bardo_domain::DossierEntry {
             id: DossierEntryId::new(),
             ..entry.clone()
@@ -507,6 +676,7 @@ mod tests {
                 read_at: Some(SystemTime::now()),
             }],
             added_at: SystemTime::now(),
+            world_item: None,
             changed_at: SystemTime::now(),
         }
     }
@@ -549,6 +719,113 @@ mod tests {
                 stages[0]
             },
         )
+    }
+
+    #[test]
+    fn a_row_leads_with_what_its_state_calls_for_and_keeps_the_rest_in_its_menu() {
+        use EntryAction::*;
+        let h = Harness::new();
+        let app = h.start();
+        let video = h.narrated_project(&app);
+        // A disabled start says what is missing.
+        assert_eq!(start_refusal(Marks::default()), Some(Text::DossierNoMarks));
+        assert_eq!(start_refusal(facts()), None);
+        app.start_dossier(video.id, Marks::of(&[Mark::Fact, Mark::Fiction]))
+            .unwrap();
+        suggest(
+            &app,
+            video.id,
+            suggestion(Mark::Fact, EntryKind::Point, None, "It went silent."),
+        );
+        app.add_dossier_entry(
+            video.id,
+            &typed(Mark::Fact, EntryKind::Point, "", "It never came back."),
+        )
+        .unwrap();
+        app.add_dossier_entry(
+            video.id,
+            &typed(
+                Mark::Fiction,
+                EntryKind::Place,
+                "Harbour",
+                "A grey harbour.",
+            ),
+        )
+        .unwrap();
+        let view = app.dossier_view(video.id).unwrap();
+        let dossier = view.dossier.clone().unwrap();
+        let of = |text: &str| {
+            let entry = dossier.entries().iter().find(|e| e.text == text).unwrap();
+            view.entry_actions(entry)
+        };
+        // Waiting: Confirm on the row.
+        let waiting = of("It went silent.");
+        assert_eq!(waiting.lead, Some(Confirm));
+        assert_eq!(waiting.menu, [Edit, Reject, Delete]);
+        // Confirmed: nothing to press first.
+        let confirmed = of("It never came back.");
+        assert_eq!(confirmed.lead, None);
+        assert_eq!(confirmed.menu, [Edit, Reject, Delete]);
+        // A confirmed fiction place leads with the World it can go to: a
+        // project's video offers the project's, and the library's under
+        // the menu; a loose video's only the library's.
+        let harbour = dossier
+            .entries()
+            .iter()
+            .find(|e| e.text == "A grey harbour.")
+            .unwrap();
+        assert!(view.saveable.contains(&harbour.id));
+        let mut in_project = view.clone();
+        in_project.has_project_world = true;
+        let place = in_project.entry_actions(harbour);
+        assert_eq!(place.lead, Some(SaveToProjectWorld));
+        assert_eq!(place.menu, [Edit, Reject, SaveToLibrary, Delete]);
+        let mut loose = view.clone();
+        loose.has_project_world = false;
+        let place = loose.entry_actions(harbour);
+        assert_eq!(place.lead, Some(SaveToLibrary));
+        assert_eq!(place.menu, [Edit, Reject, Delete]);
+        // While a run is at work nothing is saved to the World.
+        let mut busy = view.clone();
+        busy.busy = true;
+        assert_eq!(busy.entry_actions(harbour).lead, None);
+        assert_eq!(busy.entry_actions(harbour).menu, [Edit, Reject, Delete]);
+        // Rejected: Confirm brings it back; Reject is not offered twice.
+        let silent = dossier
+            .entries()
+            .iter()
+            .find(|e| e.text == "It went silent.")
+            .unwrap();
+        app.set_dossier_entry_state(video.id, silent.id, EntryState::Rejected)
+            .unwrap();
+        let view = app.dossier_view(video.id).unwrap();
+        let rejected = view.entry_actions(view.dossier.as_ref().unwrap().entry(silent.id).unwrap());
+        assert_eq!(rejected.lead, Some(Confirm));
+        assert_eq!(rejected.menu, [Edit, Delete]);
+        // Every action has its words.
+        for action in [
+            Confirm,
+            Reject,
+            Edit,
+            Delete,
+            SaveToProjectWorld,
+            SaveToLibrary,
+        ] {
+            assert!(!app.text(action.label()).is_empty());
+        }
+    }
+
+    #[test]
+    fn the_summary_line_holds_the_title_and_the_angle_when_there_is_one() {
+        let h = Harness::new();
+        let app = h.start();
+        let video = h.narrated_project(&app);
+        let mut view = app.dossier_view(video.id).unwrap();
+        view.title = " The probe ".to_owned();
+        view.angle = "  ".to_owned();
+        assert_eq!(view.summary(), ("The probe", None));
+        view.angle = "What went wrong".to_owned();
+        assert_eq!(view.summary(), ("The probe", Some("What went wrong")));
     }
 
     #[test]
@@ -639,7 +916,11 @@ mod tests {
         assert_eq!(dossier_script.instructions, script.instructions);
         assert_eq!(
             dossier_plan.prompt,
-            format!("{}{heading}{entries}\n</dossier>", plan.prompt.trim_end())
+            format!(
+                "{}{heading}{entries}\n</dossier>\n\n{}",
+                plan.prompt.trim_end(),
+                crate::found_scenes::RECONSTRUCTION_RULE
+            )
         );
 
         // A real person: the planner is told how real people are shown,
@@ -695,11 +976,12 @@ mod tests {
             "Theme: The probe that never came home\n\
              Known: [Facts: state these as fact:\n- Point: It launched at dawn.]"
         );
-        // The scene plan's template was not edited: it gets it added.
-        assert!(
-            plan.prompt
-                .ends_with("- Point: It launched at dawn.\n</dossier>")
-        );
+        // The scene plan's template was not edited: it gets it added,
+        // before the rule on reconstructions (#444).
+        assert!(plan.prompt.contains(&format!(
+            "- Point: It launched at dawn.\n</dossier>\n\n{}",
+            crate::found_scenes::RECONSTRUCTION_RULE
+        )));
     }
 
     #[test]

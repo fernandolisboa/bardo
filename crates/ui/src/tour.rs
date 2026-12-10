@@ -706,17 +706,21 @@ mod tests {
     }
 
     /// The screens that tag their own controls, in every layout alike.
-    const SCREENS: [&str; 45] = [
+    const SCREENS: [&str; 50] = [
         include_str!("research.rs"),
         include_str!("themes.rs"),
         include_str!("performance.rs"),
         include_str!("projects.rs"),
         include_str!("projects/brief.rs"),
         include_str!("dossier.rs"),
+        include_str!("dossier_media.rs"),
+        include_str!("media_pool.rs"),
+        include_str!("media_banks.rs"),
         include_str!("projects/music.rs"),
         include_str!("projects/capture.rs"),
         include_str!("projects/scenes.rs"),
         include_str!("projects/scene_chat.rs"),
+        include_str!("projects/found_scenes.rs"),
         include_str!("projects/render.rs"),
         include_str!("editor.rs"),
         include_str!("editor/timeline.rs"),
@@ -743,6 +747,7 @@ mod tests {
         include_str!("privacy.rs"),
         include_str!("missed.rs"),
         include_str!("projects/export.rs"),
+        include_str!("projects/credits.rs"),
         include_str!("projects/loose.rs"),
         include_str!("projects/upload.rs"),
         include_str!("projects/youtube.rs"),
@@ -776,7 +781,7 @@ mod tests {
         for tour in Tour::ALL {
             for step in tour.steps {
                 let fallback = match step.when_missing {
-                    WhenMissing::LightPart(part) => Some(part),
+                    WhenMissing::LightPart(part) | WhenMissing::LightOrSkip(part) => Some(part),
                     WhenMissing::Skip | WhenMissing::Center => None,
                 };
                 for anchor in step.anchor.into_iter().chain(fallback) {

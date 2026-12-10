@@ -7,15 +7,16 @@
 //! `bardo_app`; this file holds the pieces the screens draw alike.
 
 use bardo_app::bardo_domain::{LibraryItem, ProjectId};
-use bardo_app::{Bardo, LibraryUse, SaveBlock, Text};
+use bardo_app::{Bardo, LibraryUse, MainSave, SaveBlock, Text};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::{IconName, StyledExt as _, h_flex};
+use gpui_kit::component::{IconName, Sizable as _, StyledExt as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Window, div};
 
 use crate::appearance::look;
 use crate::kit::{self, Tone};
+use crate::sharing::ImportPanel;
 use crate::shell::tr;
 
 /// Whose items a library screen shows.
@@ -54,6 +55,36 @@ pub fn save_block_note(bardo: &Bardo, block: SaveBlock, cx: &App) -> AnyElement 
     kit::notice(Tone::Info, tr(bardo, block.reason()), cx).into_any_element()
 }
 
+/// At the top of a form whose main button creates in the global library
+/// because no project is open: where it goes, and how to create it in a
+/// project instead (#464).
+pub fn main_save_notice(bardo: &Bardo, main: MainSave, cx: &App) -> Option<AnyElement> {
+    main.notice()
+        .map(|text| kit::notice(Tone::Info, tr(bardo, text), cx).into_any_element())
+}
+
+/// The import panel's buttons (*Import from another project*, *Open item
+/// file…*) and *Bring into the project* on one row, at one size (#464).
+/// The bring form, once open, takes a line of its own below them.
+pub fn import_row(
+    import: &Entity<ImportPanel>,
+    bring: Option<AnyElement>,
+    cx: &App,
+) -> Option<AnyElement> {
+    let import = import.read(cx).usable().then(|| import.clone());
+    if import.is_none() && bring.is_none() {
+        return None;
+    }
+    let row = h_flex()
+        .flex_wrap()
+        .items_start()
+        .gap_2()
+        .children(import)
+        .children(bring)
+        .into_any_element();
+    Some(row)
+}
+
 /// The open project's id and name, when one is open: where *Bring into
 /// the project* copies to.
 pub fn open_project(bardo: &Bardo) -> Option<(ProjectId, String)> {
@@ -66,9 +97,7 @@ pub fn open_project(bardo: &Bardo) -> Option<(ProjectId, String)> {
 
 /// One use as a line: `Project › Channel`, or `Project › Channel › Video`.
 pub fn use_line(item: &LibraryUse) -> SharedString {
-    let mut parts = vec![item.project.as_str(), item.channel.as_str()];
-    parts.extend(item.video.as_deref());
-    SharedString::from(format!("• {}", parts.join(" › ")))
+    SharedString::from(format!("• {}", item.line()))
 }
 
 /// The *Global* tag a project's list shows on a global item.
@@ -187,7 +216,9 @@ pub fn render_bring<T: 'static>(
             tr(bardo, Text::LibraryCancel),
         )
     };
+    // Full width, so beside the import row it takes a line of its own.
     kit::card(cx)
+        .w_full()
         .p_4()
         .gap_2()
         .child(div().font_semibold().child(title))
@@ -239,6 +270,7 @@ pub fn bring_button<T: 'static>(
     h_flex()
         .child(
             Button::new(id)
+                .small()
                 .outline()
                 .icon(IconName::Plus)
                 .label(label)

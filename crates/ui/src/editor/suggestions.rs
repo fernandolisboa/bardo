@@ -30,7 +30,7 @@ use super::tokens::*;
 use super::{EditorScreen, color, icon, label, side_width, tool_button};
 use crate::appearance::EditorColor;
 use crate::shell::tr;
-use crate::spend::{budget_question, estimate_line, near_line};
+use crate::spend::{MonthBudgets, budget_question};
 use crate::tour::Anchored as _;
 
 actions!(cut_suggestions, [NextCut]);
@@ -705,7 +705,7 @@ impl EditorScreen {
                     view.estimate
                         .as_ref()
                         .filter(|_| can_ask)
-                        .map(|estimate| self.render_cut_estimate(bardo, estimate)),
+                        .map(|estimate| self.render_cut_estimate(bardo, estimate, cx)),
                 )
         });
         let budget = self.cuts.ask.as_ref().map(|estimate| {
@@ -864,10 +864,12 @@ impl EditorScreen {
             .into_any_element()
     }
 
-    /// What asking costs, in the editor's look, with the budgets it takes
-    /// past 80%. One it reaches is asked about when the user asks.
-    fn render_cut_estimate(&self, bardo: &Bardo, estimate: &SpendEstimate) -> AnyElement {
-        let near = estimate.near_budget().map(|provider| {
+    /// What asking costs, in the editor's look: the one cost line, then
+    /// a budget asking would pass for the first time. The editor has no
+    /// header for the month's budgets, so the ones past 80% show here,
+    /// once, under the only paid action of the panel.
+    fn render_cut_estimate(&self, bardo: &Bardo, estimate: &SpendEstimate, cx: &App) -> AnyElement {
+        let warning = |text: String| {
             h_flex()
                 .gap_1()
                 .items_start()
@@ -876,20 +878,40 @@ impl EditorScreen {
                     div()
                         .text_size(px(11.))
                         .text_color(color(TEXT_2))
-                        .child(near_line(bardo, provider)),
+                        .child(SharedString::from(text)),
                 )
-        });
+        };
+        let line = estimate.cost_line(Text::EstimateCost);
+        let crossings: Vec<_> = line
+            .iter()
+            .flat_map(|line| &line.crossings)
+            .map(|crossing| warning(bardo.crossing_text(crossing)))
+            .collect();
+        // Only the budgets asking counts against.
+        let budgets: Vec<_> = cx
+            .try_global::<MonthBudgets>()
+            .map(|budgets| budgets.0.as_slice())
+            .unwrap_or_default()
+            .iter()
+            .filter(|alert| {
+                estimate
+                    .providers
+                    .iter()
+                    .any(|p| p.provider == alert.provider && p.paid_by == alert.paid_by)
+            })
+            .copied()
+            .collect();
+        let budgets = bardo.budget_alerts_text(&budgets).map(warning);
         v_flex()
             .gap_0p5()
-            .children(
-                estimate_line(bardo, estimate, Text::EstimateCost).map(|line| {
-                    div()
-                        .text_size(px(11.))
-                        .text_color(color(TEXT_3))
-                        .child(line)
-                }),
-            )
-            .children(near)
+            .children(line.map(|line| {
+                div()
+                    .text_size(px(11.))
+                    .text_color(color(TEXT_3))
+                    .child(SharedString::from(bardo.cost_line_text(&line)))
+            }))
+            .children(crossings)
+            .children(budgets)
             .into_any_element()
     }
 

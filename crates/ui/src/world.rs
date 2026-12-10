@@ -1611,8 +1611,9 @@ impl WorldScreen {
     }
 
     fn render_form(&self, cx: &mut Context<Self>) -> AnyElement {
+        // The list already says to open a project; once is enough (#464).
         if self.no_project {
-            return Self::muted(tr(self.bardo.read(cx), Text::WorldNoProject), cx);
+            return div().into_any_element();
         }
         let pictures = self.render_pictures(cx);
         let uses = self.render_uses(cx);
@@ -1874,6 +1875,8 @@ impl Render for WorldScreen {
         );
         header.actions = actions;
         let mut parts = ScreenParts::new(header);
+        // The month's budgets past 80%, once for the screen (#462).
+        parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
         parts.inspector = Some(Inspector::new(vec![form]));
         parts.scroll = Some(self.form_scroll.clone());

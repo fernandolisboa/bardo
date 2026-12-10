@@ -349,6 +349,7 @@ pub(crate) fn copy_plan(
     plan: &ScenePlan,
     project: VideoProjectId,
     backdrops: &HashMap<BackdropId, BackdropId>,
+    assets: &HashMap<MediaAssetId, MediaAssetId>,
     now: SystemTime,
 ) -> ScenePlan {
     let copied_look = |look: ShotLook| ShotLook {
@@ -471,6 +472,16 @@ pub(crate) fn copy_plan(
             )
             .with_look(copied_look(scene.look()))
             .with_product_checks(checks)
+            // Found media are copied with the version's media (#444): a
+            // found scene shows the copy; one whose media was not copied
+            // is drawn.
+            .with_found(scene.found().and_then(|found| {
+                Some(bardo_domain::FoundShot {
+                    asset: *assets.get(&found.asset)?,
+                    ..found.clone()
+                })
+            }))
+            .with_found_marks(scene.matches_neighbour(), scene.is_reconstruction())
         })
         .collect();
     ScenePlan::restore(ScenePlanRecord {
@@ -503,6 +514,11 @@ pub(crate) struct LocalizationHandler {
     /// Each video's dossier: a version takes a copy of its source's
     /// (#435).
     pub(crate) dossiers: Arc<dyn bardo_domain::DossierRepository>,
+    /// Licence records, declarations and derived links of the media a
+    /// version copies (#439).
+    pub(crate) rights: Arc<dyn bardo_domain::MediaRightsRepository>,
+    /// The dossier's media pool (#440).
+    pub(crate) pool: Arc<dyn bardo_domain::MediaPoolRepository>,
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
@@ -875,7 +891,6 @@ impl LocalizationHandler {
                     }
                 })
                 .collect();
-            let new_plan = copy_plan(&plan, version, &backdrop_ids, now);
             let mut ids: HashMap<MediaAssetId, MediaAssetId> = HashMap::new();
             // Performed clips are lip-synced to the source's narration: the
             // version leaves them out.
@@ -892,6 +907,19 @@ impl LocalizationHandler {
                     }
                 })
                 .collect();
+            let new_plan = copy_plan(&plan, version, &backdrop_ids, &ids, now);
+            // What may be done with the copied media comes along (#439).
+            let rights = self
+                .rights
+                .media_rights(source.id)
+                .map_err(unexpected)?
+                .copied(version, &ids);
+            // And its pool, each candidate under its copied asset (#440).
+            let pool = bardo_domain::copied_pool(
+                &self.pool.candidates(source.id).map_err(unexpected)?,
+                version,
+                &ids,
+            );
             let copied_tracks: Vec<MusicTrack> = tracks
                 .all()
                 .iter()
@@ -964,6 +992,8 @@ impl LocalizationHandler {
                 media,
                 tracks: copied_tracks,
                 backdrops,
+                rights,
+                pool,
                 localization,
             }) {
                 remove_copies(&copied);
@@ -1792,6 +1822,136 @@ mod tests {
     }
 
     #[test]
+    fn a_version_copies_its_found_media_with_their_records_and_declarations() {
+        use bardo_domain::{
+            AssetSource, BasisKind, Declaration, DeclarationDraft, LicenceCode, LicenceRecord,
+            LicenceRecordId, MediaAsset, MediaKind, MediaRightsRepository, PictureSize,
+            ProjectFiles,
+        };
+        let h = Harness::new();
+        let app = h.start();
+        let (source, _) = h.drawn_project(&app);
+        let channel = english_channel(&app);
+        let asset = |source_kind: AssetSource, name: &str| {
+            let id = MediaAssetId::new();
+            let file = MediaAsset::file_name(id, name);
+            h.files.write(source.id, &file, name.as_bytes()).unwrap();
+            MediaAsset {
+                id,
+                project: source.id,
+                owner: source.owner,
+                kind: MediaKind::Picture,
+                source: source_kind,
+                file,
+                name: name.into(),
+                duration: Duration::ZERO,
+                picture: Some(PictureSize::new(800, 600)),
+                imported_at: SystemTime::now(),
+            }
+        };
+        let found = asset(AssetSource::Found, "probe.jpg");
+        let licence = LicenceCode::UsGov;
+        let record = LicenceRecord {
+            id: LicenceRecordId::new(),
+            project: source.id,
+            asset: found.id,
+            bank: "nasa".into(),
+            result_id: "probe".into(),
+            page: "https://images.nasa.gov/details/probe".into(),
+            raw_licence: "{}".into(),
+            title: "Probe".into(),
+            author: "NASA".into(),
+            author_page: None,
+            licence,
+            stated: vec![licence],
+            mapping: None,
+            credit_line: "Probe, NASA".into(),
+            conditions: licence.conditions(),
+            found_at: SystemTime::now(),
+            downloaded_at: SystemTime::now(),
+            size: 9,
+            checksum: "d".repeat(64),
+        };
+        h.db.save_found_asset(&found, &record).unwrap();
+        h.db.link_derived_clip(source.id, "bridge-1.mp4", &[record.id])
+            .unwrap();
+        let kit = asset(AssetSource::Imported, "kit.png");
+        let declaration = Declaration::new(
+            kit.id,
+            source.id,
+            &DeclarationDraft {
+                basis: BasisKind::Permission,
+                detail: "The agency".into(),
+                credit_line: "Courtesy of the agency".into(),
+                notice: String::new(),
+                confirmed: true,
+            },
+            SystemTime::now(),
+        )
+        .unwrap();
+        h.db.save_declared_import(&kit, &declaration).unwrap();
+        // The pool comes along too (#440): the downloaded candidate with its
+        // asset's copy, the waiting one as it is.
+        let pool_result = |n| {
+            let result =
+                crate::media_pool::testing::result(bardo_domain::BankCode::Nasa, n, "us-gov");
+            (result, licence, vec![licence])
+        };
+        let mut downloaded =
+            bardo_domain::candidate_of(source.id, "probe", &pool_result(1), SystemTime::now());
+        downloaded.state = bardo_domain::CandidateState::Approved;
+        downloaded.asset = Some(found.id);
+        let waiting =
+            bardo_domain::candidate_of(source.id, "probe", &pool_result(2), SystemTime::now());
+        bardo_domain::MediaPoolRepository::add_candidates(
+            &*h.db,
+            &[downloaded.clone(), waiting.clone()],
+        )
+        .unwrap();
+
+        answer(&h, &ADAPTED);
+        done(
+            &app,
+            app.make_version(source.id, channel.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let version = app.versions(source.id).unwrap().made[0].project.clone();
+        let media = h.db.media_assets(version.id).unwrap();
+        let copy_of = |file: &str| media.iter().find(|asset| asset.file == file).unwrap();
+        let (new_found, new_kit) = (copy_of(&found.file), copy_of(&kit.file));
+        assert_ne!(new_found.id, found.id);
+        assert!(h.files.exists(version.id, &found.file));
+        let rights = h.db.media_rights(version.id).unwrap();
+        assert_eq!(rights.licences.len(), 1);
+        assert_eq!(rights.licences[0].asset, new_found.id);
+        assert_eq!(rights.licences[0].page, record.page);
+        assert_ne!(rights.licences[0].id, record.id);
+        assert_eq!(rights.derived.len(), 1);
+        assert_eq!(rights.derived[0].record, rights.licences[0].id);
+        assert_eq!(rights.declarations.len(), 1);
+        assert_eq!(rights.declarations[0].asset, new_kit.id);
+        assert_eq!(rights.declarations[0].basis, declaration.basis);
+        let pool = bardo_domain::MediaPoolRepository::candidates(&*h.db, version.id).unwrap();
+        assert_eq!(pool.len(), 2);
+        assert!(pool.iter().all(|candidate| candidate.project == version.id));
+        let copy = pool.iter().find(|c| c.page == downloaded.page).unwrap();
+        assert_ne!(copy.id, downloaded.id);
+        assert_eq!(copy.asset, Some(new_found.id));
+        assert_eq!(copy.state, bardo_domain::CandidateState::Approved);
+        let copy = pool.iter().find(|c| c.page == waiting.page).unwrap();
+        assert_eq!(
+            (copy.asset, copy.state),
+            (None, bardo_domain::CandidateState::Waiting)
+        );
+        // The source keeps its own.
+        let kept = h.db.media_rights(source.id).unwrap().licences;
+        assert_eq!(
+            (kept.len(), kept[0].id, kept[0].asset),
+            (1, record.id, found.id)
+        );
+    }
+
+    #[test]
     fn an_adaptation_with_another_count_fails_and_leaves_nothing() {
         let h = Harness::new();
         let app = h.start();
@@ -1958,6 +2118,8 @@ mod tests {
             localizations: Arc::clone(&h.db) as _,
             styles: Arc::clone(&h.db) as _,
             dossiers: Arc::clone(&h.db) as _,
+            rights: Arc::clone(&h.db) as _,
+            pool: Arc::clone(&h.db) as _,
             files: Arc::clone(&h.files) as _,
             text: Arc::clone(&h.text) as _,
             secrets: Arc::clone(&h.secrets) as _,

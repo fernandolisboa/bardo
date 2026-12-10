@@ -1,0 +1,58 @@
+# Spike for issue #469: how Bardo draws a composed scene (a design from a
+# short description, moving on the narration's words) into a clip. Three
+# ways side by side: tiny-skia frames with a Rust text shaper, still layers
+# animated by ffmpeg and ASS tags, and vello_cpu frames. Not part of the
+# app: it has its own workspace and lock file so `cargo test` at the root
+# never builds it. Results and the decision: docs/spikes/composed-scenes.md.
+[package]
+name = "composed-probe"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+license = "UNLICENSED"
+publish = false
+
+[workspace]
+
+[features]
+default = ["skia", "vello", "harfrust"]
+# Way 1: frames drawn with tiny-skia (the app's pin).
+skia = []
+# Way 3: frames drawn with vello_cpu.
+vello = ["dep:vello_cpu"]
+# The shaper the frame ways use, one of two. harfrust: the maintained
+# Rust port of HarfBuzz, outlines read by read-fonts.
+harfrust = ["dep:harfrust"]
+# rustybuzz and ttf-parser: the versions the app already ships (through
+# usvg), so they add no crate. Wins over harfrust when both are on.
+rustybuzz = ["dep:rustybuzz"]
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# tiny-skia and png are in the app already (bardo-media, through image),
+# so neither counts as new for any way: way 2 draws its still background
+# with tiny-skia, and every way writes its sample frames as PNG.
+png = "0.17"
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd"] }
+harfrust = { version = "=0.16.2", optional = true }
+rustybuzz = { version = "=0.20.1", optional = true }
+vello_cpu = { version = "=0.5.0", default-features = false, features = ["std", "text", "u8_pipeline", "multithreading"], optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+needless_range_loop = "allow"
+too_many_arguments = "allow"
+
+[profile.release]
+debug = "line-tables-only"
+
+# For measuring what each way adds to the binary: no debug info, stripped.
+[profile.size]
+inherits = "release"
+debug = false
+strip = true

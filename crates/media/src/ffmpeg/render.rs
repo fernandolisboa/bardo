@@ -17,13 +17,15 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use super::captions::{CaptionFiles, CaptionTrack, escape_graph, escape_option, path_option};
+use super::credits::CreditText;
+use super::finish;
 use super::frames::{FrameSize, FrameStream};
 use super::process::{self, Span};
 use super::{
     Ffmpeg, MediaError, Monitor, VideoEncoder, partial_path, path_arg, remove_partial, seconds,
 };
 use crate::PcmStream;
-use bardo_domain::TransitionKind;
+use bardo_domain::{Finish, TransitionKind};
 
 /// Every audio stream is mixed at this rate and layout.
 const SAMPLE_RATE: u32 = 48_000;
@@ -37,6 +39,11 @@ pub struct RenderPlan {
     pub audio: Vec<AudioTrack>,
     /// Burned in over the picture, when there are any.
     pub captions: Option<CaptionTrack>,
+    /// Credits drawn over the picture (#442): the attribution card's pages
+    /// and clips' credits while they play. Left out of a plan with none,
+    /// so plans from before read the same.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub credits: Vec<CreditText>,
     /// How much picture the video makes before the plan's start, left out
     /// of what it shows: a plan starting inside a transition makes its
     /// video from where the transition starts, so the transition plays on
@@ -67,6 +74,21 @@ pub struct VideoClip {
     /// black.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slowed: Option<Slowed>,
+    /// Where in the file the clip's own time starts, in the file's time
+    /// (a found scene's in point): `start` and `slowed` count from here.
+    /// Ignored on stills and black.
+    #[serde(default, skip_serializing_if = "Duration::is_zero")]
+    pub offset: Duration,
+    /// How the clip is finished (#445, `super::finish`): conformed and
+    /// graded, conformed only (`Neutral`), or as it comes (`None`). Left
+    /// out of a plan with none, so plans from before read the same.
+    /// Ignored on black.
+    #[serde(
+        default,
+        with = "finish_code",
+        skip_serializing_if = "finish_code::is_none"
+    )]
+    pub finish: Finish,
 }
 
 /// A video played slower than it was made: `recorded` of the source
@@ -174,6 +196,31 @@ mod transition_code {
     ) -> Result<TransitionKind, D::Error> {
         let code = String::deserialize(deserializer)?;
         code.parse().map_err(serde::de::Error::custom)
+    }
+}
+
+/// A finish by its stored code, so a plan can be written down. A code of
+/// a newer Bardo reads as no finish.
+mod finish_code {
+    use bardo_domain::Finish;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub(super) fn is_none(finish: &Finish) -> bool {
+        *finish == Finish::None
+    }
+
+    pub(super) fn serialize<S: Serializer>(
+        finish: &Finish,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(finish.code())
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Finish, D::Error> {
+        let code = String::deserialize(deserializer)?;
+        Ok(Finish::from_code(&code).unwrap_or_default())
     }
 }
 
@@ -419,6 +466,7 @@ impl RenderPlan {
                 .captions
                 .as_ref()
                 .map(|captions| captions.starting_at(from)),
+            credits: super::credits::starting_at(&self.credits, from),
             skipped: made_from - video_from,
         }
     }
@@ -606,6 +654,25 @@ fn video_graph<'a>(
         // opened when its clip plays: an input's first frame goes through
         // the graph as ffmpeg starts, and every moving still would be
         // drawn large before the first frame came out.
+        // The finish (#445): the conform as the clip is read, the grade
+        // once it is framed. Black has nothing to finish.
+        let (conform, grade) = match clip.source {
+            ClipSource::Video(_) => (
+                finish::conform_video(clip.finish),
+                finish::grade(clip.finish, width.min(height)),
+            ),
+            ClipSource::Still(_) => (
+                finish::conform_still(clip.finish).map(str::to_owned),
+                finish::grade(clip.finish, width.min(height)),
+            ),
+            ClipSource::Black => (None, None),
+        };
+        let conform = conform
+            .map(|filters| format!("{filters},"))
+            .unwrap_or_default();
+        let grade = grade
+            .map(|filters| format!("{filters},"))
+            .unwrap_or_default();
         if let (ClipSource::Still(path), Some(motion)) = (&clip.source, clip.motion) {
             let large = framing_filter(
                 clip.framing,
@@ -613,8 +680,8 @@ fn video_graph<'a>(
                 height * MOTION_OVERSAMPLE,
             );
             chains.push(format!(
-                "{},trim=end_frame=1,{large},setsar=1,format=yuv444p,{},setsar=1,\
-                 format=yuv420p[v{index}]",
+                "{},trim=end_frame=1,{conform}{large},setsar=1,format=yuv444p,{},setsar=1,\
+                 {grade}format=yuv420p[v{index}]",
                 movie(path),
                 zoompan(&motion, frames, size, fps),
             ));
@@ -630,7 +697,10 @@ fn video_graph<'a>(
                 ClipSource::Still(path) => InputSource::Still(path, fps),
                 ClipSource::Black => InputSource::Black(fps),
             },
-            start: in_source(start),
+            start: match clip.source {
+                ClipSource::Video(_) => clip.offset + in_source(start),
+                ClipSource::Still(_) | ClipSource::Black => in_source(start),
+            },
             // A slowed clip reads a little past its end: the last frame it
             // shows is blended from the one after it, and `trim` cuts what
             // is left over.
@@ -662,8 +732,9 @@ fn video_graph<'a>(
         // clip is exactly as many frames long as asked and the clips after
         // it stay in time with the audio.
         chains.push(format!(
-            "[{input}:v:0]settb=AVTB,{timing},\
-             tpad={held}stop=-1:stop_mode=clone,trim=end_frame={frames},{framing},setsar=1,format=yuv420p[v{index}]"
+            "[{input}:v:0]{conform}settb=AVTB,{timing},\
+             tpad={held}stop=-1:stop_mode=clone,trim=end_frame={frames},{framing},setsar=1,\
+             {grade}format=yuv420p[v{index}]"
         ));
     }
     // Runs of clips joined by transitions, each one stream; cuts join the
@@ -957,7 +1028,7 @@ impl Ffmpeg {
         // Silence has no loudness to bring anywhere: it renders as it is.
         let normalize = measured.filter(|(_, measured)| !measured.is_silent());
 
-        let captions = CaptionFiles::write(plan.captions.as_ref(), output.size)?;
+        let captions = CaptionFiles::write(plan.captions.as_ref(), &plan.credits, output.size)?;
         let overlay = captions.as_ref().map(CaptionFiles::filter);
         let (mut inputs, video) =
             video_graph(plan, output.size, output.fps, "yuv420p", overlay.as_deref());
@@ -1020,7 +1091,7 @@ impl Ffmpeg {
     ) -> Result<FrameStream, MediaError> {
         let plan = plan.starting_at(from);
         plan.check()?;
-        let captions = CaptionFiles::write(plan.captions.as_ref(), size)?;
+        let captions = CaptionFiles::write(plan.captions.as_ref(), &plan.credits, size)?;
         let overlay = captions.as_ref().map(CaptionFiles::filter);
         let (inputs, video) = video_graph(&plan, size, fps, "bgra", overlay.as_deref());
         let mut command = self.ffmpeg();
@@ -1101,6 +1172,8 @@ mod tests {
             transition: None,
             motion: None,
             slowed: None,
+            offset: std::time::Duration::ZERO,
+            finish: Finish::None,
         }
     }
 
@@ -1134,6 +1207,7 @@ mod tests {
             ],
             captions: None,
             skipped: Duration::ZERO,
+            credits: Vec::new(),
         }
     }
 
@@ -1197,6 +1271,108 @@ mod tests {
              scale=1080:1920:flags=bicubic,setsar=1,format=yuv420p[v0];"
         ));
         assert!(graph.ends_with("[v0][v1]concat=n=2:v=1:a=0,format=yuv420p[vout]"));
+    }
+
+    #[test]
+    fn a_finished_clip_is_conformed_as_it_is_read_and_graded_once_framed() {
+        let mut plan = plan();
+        plan.video[0].finish = Finish::Aged;
+        plan.video[1].finish = Finish::Neutral;
+        let (_, graph) = video_graph(&plan, FrameSize::new(1080, 1920), (30, 1), "yuv420p", None);
+        let chains: Vec<&str> = graph.split(';').collect();
+        let conform = finish::conform_video(Finish::Aged).unwrap();
+        let aged = finish::grade(Finish::Aged, 1080).unwrap();
+        assert!(
+            chains[0].starts_with(&format!("[0:v:0]{conform},settb=AVTB,")),
+            "{}",
+            chains[0]
+        );
+        assert!(
+            chains[0].ends_with(&format!(
+                "scale=1080:1920:flags=bicubic,setsar=1,{aged},format=yuv420p[v0]"
+            )),
+            "{}",
+            chains[0]
+        );
+        // Kept as it is: conformed, not graded.
+        assert!(chains[1].starts_with(&format!("[1:v:0]{conform},settb=AVTB,")));
+        assert!(chains[1].ends_with("setsar=1,format=yuv420p[v1]"));
+    }
+
+    #[test]
+    fn a_still_is_conformed_without_fields_and_black_is_never_finished() {
+        let mut plan = plan();
+        plan.video[0].source = ClipSource::Still(PathBuf::from("scene.png"));
+        plan.video[0].finish = Finish::Vivid;
+        plan.video[1].source = ClipSource::Black;
+        plan.video[1].finish = Finish::Vivid;
+        let (_, graph) = video_graph(&plan, FrameSize::new(960, 540), (30, 1), "yuv420p", None);
+        let chains: Vec<&str> = graph.split(';').collect();
+        let square = finish::conform_still(Finish::Vivid).unwrap();
+        let vivid = finish::grade(Finish::Vivid, 540).unwrap();
+        assert!(chains[0].starts_with(&format!("[0:v:0]{square},settb=AVTB,")));
+        assert!(chains[0].ends_with(&format!("setsar=1,{vivid},format=yuv420p[v0]")));
+        assert!(chains[1].starts_with("[1:v:0]settb=AVTB,"));
+        assert!(chains[1].ends_with("setsar=1,format=yuv420p[v1]"));
+
+        let mut moving = plan.clone();
+        moving.video[0].motion = pan(2.0);
+        let (_, graph) = video_graph(&moving, FrameSize::new(960, 540), (30, 1), "yuv420p", None);
+        let chain = graph.split(';').next().unwrap();
+        assert!(
+            chain.contains(&format!("trim=end_frame=1,{square},crop=")),
+            "{chain}"
+        );
+        assert!(
+            chain.ends_with(&format!("setsar=1,{vivid},format=yuv420p[v0]")),
+            "{chain}"
+        );
+    }
+
+    #[test]
+    fn a_plan_with_no_finish_is_written_down_as_before() {
+        let plan = plan();
+        let written = serde_json::to_string(&plan).unwrap();
+        assert!(!written.contains("finish"), "{written}");
+        let mut finished = plan.clone();
+        finished.video[1].finish = Finish::Cinematic;
+        let written = serde_json::to_string(&finished).unwrap();
+        assert!(written.contains(r#""finish":"cinematic""#), "{written}");
+        let read: RenderPlan = serde_json::from_str(&written).unwrap();
+        assert_eq!(read, finished);
+        // A finish of a newer Bardo reads as none.
+        let newer = written.replace("cinematic", "sepia");
+        let read: RenderPlan = serde_json::from_str(&newer).unwrap();
+        assert_eq!(read.video[1].finish, Finish::None);
+    }
+
+    #[test]
+    fn found_footage_is_read_from_its_in_point_slowed_or_not() {
+        let mut plan = plan();
+        plan.video[0] = VideoClip {
+            offset: secs(3.0),
+            ..plan.video[0].clone()
+        };
+        let (inputs, _) = video_graph(&plan, FrameSize::new(1080, 1920), (30, 1), "yuv420p", None);
+        assert_eq!(
+            (inputs[0].start, inputs[0].duration),
+            (secs(4.0), secs(2.0)),
+            "the in point, then where the clip starts"
+        );
+        plan.video[0] = VideoClip {
+            offset: secs(3.0),
+            slowed: Some(Slowed {
+                recorded: secs(5.0),
+                played: secs(6.5),
+            }),
+            ..video("a.mp4", 0.65, 5.85)
+        };
+        let (inputs, _) = video_graph(&plan, FrameSize::new(1080, 1920), (30, 1), "yuv420p", None);
+        assert_eq!(
+            inputs[0].start,
+            secs(3.5),
+            "the in point, then the start in the file's own time"
+        );
     }
 
     #[test]

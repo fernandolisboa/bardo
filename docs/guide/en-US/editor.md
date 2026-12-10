@@ -76,6 +76,13 @@ The bridge goes over the cut, half its length on each side, replacing that much 
 
 While it is made, and once it is, the bridge waits on V1 as a band over the cut, and nothing on the cut changes. **Preview on the cut** plays it in place from a second before; **Use** lays it over the cut in one edit that **Ctrl+Z** takes back, and it joins the **Media** tab as an AI bridge; **Discard** drops it. A bridge the provider failed says so: **Try again** asks anew, and the failed one costs nothing. A bridge still being made is cancelled from Jobs. If the clips around the cut change after you asked (a trim, a move, a new clip), the bridge no longer fits and can only be discarded; discarding one still being made cancels it. A cut takes one bridge, and a bridge that would reach into a neighboring one is refused.
 
+A bridge whose cut touches found media (a [found scene](scenes.md#found), found footage on the cut, or a clip made from it) starts or ends on that media's frame, so it is offered only when the media may go to a video model: its licence allows changes, and the media review read it with no warning of an identifiable person or a minor; a declared import that is not your own never goes. Otherwise the panel says why and offers no model, and a bridge already asked for is checked again before its frames are sent. **Use** credits the bridge as an adapted work of that media, and it counts as [someone else's material](#reuse).
+
+<a id="reuse"></a>
+## Someone else's material
+
+When the cut shows found media, clips made from it, or [declared imports](dossier.md#declared-imports) that are not your own, Edit, the [render review](render.md), the [upload review](uploading.md) and the [export review](exporting.md) show the share of the cut's picture time they take: **Someone else's material: N% of the picture**. Above the threshold in [Settings › Dossier](dossier-settings.md#reuse-threshold) (40% unless you change it), a notice says that YouTube's reused content policy and its inauthentic content policy, and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's material. Your narration, your editing and the variety between your videos are what make it your own. The notice never blocks anything.
+
 <a id="snapping"></a>
 ## Snapping to words
 
@@ -127,6 +134,48 @@ An ad's [end card](scenes.md#end-card) says the call to action itself: no captio
 The switch over the preview sets the cut's frame shape: 16:9 (landscape) or 9:16 (vertical). A new cut starts in the shape of the video's [format](projects.md#format): 9:16 for a Short, 16:9 for a long video. Changing it is an edit you can undo.
 
 In 9:16, a clip whose picture is 16:9 is cropped from it. Select a clip and keep the playhead on it: the preview shows the whole picture, dimmed outside the 9:16 window. Drag the window to choose what stays in view, or use the inspector's **Framing**: **Fit** shows the whole picture with bars above and below, **Fill** crops at the center, and moving the window makes it **Custom**. A 9:16 render for a network goes through each clip's crop window too; a 16:9 render shows each picture whole, a tall one with bars at the sides.
+
+<a id="finish"></a>
+## Finish
+
+The finish grades every picture of the cut the same way, drawn, found, imported and performed alike, so pictures from different sources read as one video. It applies in the preview and in every render. The button with the palette over the preview shows the cut's finish by name; pressing it clears the selection, and the inspector lists the six to pick from with what the one in use does. Changing it is an edit you can undo. A new cut takes its [channel's finish](channels.md#finish); channels start with **None**, and cuts made before finishes keep **None**.
+
+Every finish but **None** first **conforms** each clip: deinterlaced when its source is interlaced, given square pixels, then scaled and cropped to the frame by its [framing](#framing) at the cut's 30 frames a second. The grade comes after, on the framed picture.
+
+| Finish | What it does | Filters (FFmpeg) |
+|---|---|---|
+| **None** | Plays each picture as it is, as cuts did before finishes. | none |
+| **Neutral** | Conforms only: deinterlaced and square pixels. | none after the conform |
+| **Documentary** | Lifts contrast lightly and adds fine grain. | `curves` (0.25→0.23, 0.75→0.77), `noise` 7 |
+| **Aged** | Lowers saturation, adds grain and a light vignette, softens. | `hue` saturation 0.6, `gblur` 0.7 on a 1080-line frame (scaled to the frame), `noise` 10, `vignette` π/10 |
+| **Cinematic** | Adds contrast and a warm and cool split: cool shadows, warm highlights. | `curves` (0.25→0.21, 0.75→0.79), `colorbalance` |
+| **Vivid** | Adds saturation and contrast. | `curves` (0.25→0.22, 0.75→0.78), `hue` saturation 1.3 |
+
+The test card shows each finish in a 16:9 and a 9:16 frame. **Neutral** looks like **None** on it, as the card is neither interlaced nor of non-square pixels.
+
+**None** and **Neutral**
+
+![None: the test card as it is](../images/finish-none.jpg)
+
+**Documentary**
+
+![Documentary](../images/finish-documentary.jpg)
+
+**Aged**
+
+![Aged](../images/finish-aged.jpg)
+
+**Cinematic**
+
+![Cinematic](../images/finish-cinematic.jpg)
+
+**Vivid**
+
+![Vivid](../images/finish-vivid.jpg)
+
+To leave one clip out, select it and turn on **Keep as it is** in the inspector, shown while the finish grades or the clip is kept: that clip is conformed only, as under **Neutral**. Each piece of a split clip keeps the switch, and two pieces join again only when both have it the same way. The black after the last clip, an ad's end card and the credits card are never graded.
+
+The preview plays from proxies, which are always deinterlaced; so under **None** an interlaced file shows its combing only in the render.
 
 <a id="motion"></a>
 ## Motion on stills

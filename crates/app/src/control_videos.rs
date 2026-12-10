@@ -981,7 +981,7 @@ impl Bardo {
             .iter()
             .enumerate()
             .filter_map(|(index, scene)| {
-                let image = scene.image().filter(|_| !scene.is_composed())?;
+                let image = scene.image().filter(|_| !scene.is_undrawn())?;
                 self.files.exists(project, &image.file).then(|| SetScene {
                     number: index + 1,
                     file: image.file.clone(),
@@ -1232,6 +1232,8 @@ impl ControlPlayer {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
+                finish: bardo_domain::Finish::None,
             }],
             audio: vec![AudioTrack {
                 clips: vec![AudioClip {
@@ -1249,6 +1251,7 @@ impl ControlPlayer {
             }],
             captions: None,
             skipped: Duration::ZERO,
+            credits: Vec::new(),
         }
     }
 

@@ -16,7 +16,7 @@ A **Visão geral** é onde o Bardo abre: o projeto aberto num relance. Ela lista
 A navegação (a barra lateral no layout Workspace, as abas no topo no Studio) tem duas seções:
 
 - **Projeto**: Visão geral, Ideias ([Pesquisa](niche-research.md) e [Temas](themes-ranking.md) em duas abas), [Vídeos](projects.md), [Narradores](personas.md), [Produtos](products.md), [Modelos](templates.md), Canais e contas ([Canais](channels.md) e [Contas](network-accounts.md) em duas abas) e [Desempenho](performance-metrics.md).
-- **Biblioteca global**: [os narradores, produtos e modelos que todo projeto pode usar](global-library.md).
+- **Biblioteca global**: [os personagens, lugares, objetos, estilos, narradores, produtos e modelos que todo projeto pode usar](global-library.md).
 
 Tarefas, Custos, o Guia e as Configurações continuam fixos no pé da barra lateral, ou no fim das abas do topo.
 

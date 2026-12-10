@@ -85,6 +85,9 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) world_pictures: crate::world::WorldPictureHandler,
     pub(crate) project_exports: crate::packages::ProjectExportHandler,
     pub(crate) project_imports: crate::packages::ProjectImportHandler,
+    pub(crate) media_search: crate::media_pool::MediaSearchHandler,
+    pub(crate) media_download: crate::media_pool::MediaDownloadHandler,
+    pub(crate) media_review: crate::media_review::MediaReviewHandler,
 }
 
 /// The handler of every job kind Bardo ships.
@@ -136,6 +139,9 @@ pub(crate) fn built_in_handlers(
         world_pictures,
         project_exports,
         project_imports,
+        media_search,
+        media_download,
+        media_review,
     } = built_in;
     let themes = Arc::new(themes);
     let mut handlers: HashMap<JobKind, Arc<dyn JobHandler>> = HashMap::new();
@@ -145,7 +151,8 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::ThemeRanking, themes);
     let scripts = Arc::new(scripts);
     handlers.insert(JobKind::ScriptGeneration, Arc::clone(&scripts) as _);
-    handlers.insert(JobKind::ClaimsCheck, scripts);
+    handlers.insert(JobKind::ClaimsCheck, Arc::clone(&scripts) as _);
+    handlers.insert(JobKind::DossierCheck, scripts);
     handlers.insert(JobKind::Localization, Arc::new(localizations));
     handlers.insert(JobKind::Narration, Arc::new(narrations));
     handlers.insert(JobKind::NarrationImport, Arc::new(imports));
@@ -195,6 +202,9 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::WorldPicture, Arc::new(world_pictures));
     handlers.insert(JobKind::ProjectExport, Arc::new(project_exports));
     handlers.insert(JobKind::ProjectImport, Arc::new(project_imports));
+    handlers.insert(JobKind::MediaSearch, Arc::new(media_search));
+    handlers.insert(JobKind::MediaDownload, Arc::new(media_download));
+    handlers.insert(JobKind::MediaReview, Arc::new(media_review));
     handlers
 }
 
@@ -438,6 +448,7 @@ impl Bardo {
             .or_else(|| self.backdrop_left(&job))
             .or_else(|| self.script_calls_left(&job))
             .or_else(|| self.dossier_calls_left(&job))
+            .or_else(|| self.media_review_calls_left(&job))
         else {
             return Ok(None);
         };
@@ -2294,6 +2305,11 @@ mod tests {
             scene_chats: Arc::clone(db) as _,
             timelines: Arc::clone(db) as _,
             media_assets: Arc::clone(db) as _,
+            media_rights: Arc::clone(db) as _,
+            media_pool: Arc::clone(db) as _,
+            custom_banks: Arc::clone(db) as _,
+            pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+            bank_keys: Arc::new(bardo_storage::MemorySecretStore::default()),
             bridges: Arc::clone(db) as _,
             music_prompts: Arc::clone(db) as _,
             music_tracks: Arc::clone(db) as _,

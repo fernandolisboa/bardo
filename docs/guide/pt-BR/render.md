@@ -57,6 +57,8 @@ Cada verificação vem marcada **Bloqueia** ou **Aviso**.
 - Num anúncio, um [cartão final](scenes.md#end-card) ainda não composto com o design, a oferta do briefing e o logo atuais impede o vídeo inteiro de renderizar. Componha em Cenas: é grátis.
 - **Aviso** deixa renderizar como está: legendas desligadas, clipes sem mídia (saem pretos), mixagem sem som, mixagem longe do loudness da rede (o render ajusta essa diferença), picos que o render precisa limitar, ou um vídeo de YouTube com mais de 15 minutos, que o YouTube só aceita de uma [conta verificada](https://www.youtube.com/verify). Quando o quadro do corte difere do da rede, um arquivo 9:16 passa cada clipe pela janela de recorte, e um arquivo 16:9 mostra cada imagem inteira, uma em pé com faixas nas laterais.
 
+Uma rede cujos créditos vão num cartão ([Créditos](uploading.md#credits)) mostra **Termina num cartão de créditos (n s)** no inspetor: o arquivo termina nele, e o cartão conta no limite de duração da rede.
+
 A situação de cada rede resume tudo: **Pronta**, **n para conferir** (avisos), **Bloqueada**, ou **Verificando** enquanto as verificações rodam.
 
 <a id="render"></a>
@@ -67,4 +69,4 @@ A situação de cada rede resume tudo: **Pronta**, **n para conferir** (avisos),
 <a id="last"></a>
 ## O último arquivo
 
-Cada rede guarda o último arquivo renderizado. **Renderizado** quer dizer que ele bate com o corte e o preset de agora; **Desatualizado** quer dizer que o corte ou o preset mudou depois, então o próximo render o marca de novo; **Não renderizado** quer dizer que ainda não há nenhum. O inspetor mostra o tamanho, o loudness (e se acertou o alvo) e o codificador, e **Mostrar na pasta** abre o arquivo. A etapa Publicação exporta esses arquivos, e envia os que têm uma conta por trás.
+Cada rede guarda o último arquivo renderizado. **Renderizado** quer dizer que ele bate com o corte e o preset de agora; **Desatualizado** quer dizer que o corte ou o preset mudou depois, um [crédito na tela](dossier.md#credits-on-screen) foi ligado ou desligado, ou o [cartão de créditos](uploading.md#credits) em que ele termina não mostra mais os créditos que o corte pede, então o próximo render o marca de novo; **Não renderizado** quer dizer que ainda não há nenhum. O inspetor mostra o tamanho, o loudness (e se acertou o alvo) e o codificador, e **Mostrar na pasta** abre o arquivo. A etapa Publicação exporta esses arquivos, e envia os que têm uma conta por trás.

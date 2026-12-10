@@ -18,9 +18,9 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{LibraryItem, LibraryKind, ProjectId, Sharing};
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Destination, LibraryUse, PersonaError, SamplePlayer, SaveBlock,
-    SpendEstimate, Text, TourAnchor, VoiceSample, VoiceSampleError, VoiceSampling, VoiceStatus,
-    persona_package_folder,
+    Bardo, BudgetConsent, Control, Destination, LibraryUse, MainSave, PersonaError, SamplePlayer,
+    SaveBlock, SpendEstimate, Text, TourAnchor, VoiceSample, VoiceSampleError, VoiceSampling,
+    VoiceStatus, persona_package_folder,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
@@ -1681,12 +1681,18 @@ impl PersonasScreen {
             .map(|uses| self.render_confirm(uses, cx));
         let bring = self.render_bring(cx);
         let linked = self.sharing.read(cx).is_linked();
-        let block = SaveBlock::of(
-            self.no_project,
-            self.editing.is_some(),
-            linked,
-            self.confirm.is_some(),
+        // With no project open, the main button creates in the global
+        // library and the top of the form says so (#464).
+        let main = MainSave::of(
+            SaveBlock::of(
+                self.no_project,
+                self.editing.is_some(),
+                linked,
+                self.confirm.is_some(),
+            ),
+            true,
         );
+        let block = main.blocked();
         let has_sharing = self.sharing.read(cx).has_content();
         let global_note = self
             .edited_persona()
@@ -1717,11 +1723,7 @@ impl PersonasScreen {
             let text: SharedString = if self.usage.is_empty() {
                 tr(bardo, Text::PersonaUnused)
             } else {
-                let places: Vec<String> = self
-                    .usage
-                    .iter()
-                    .map(|used| library::use_line(used).trim_start_matches("• ").to_owned())
-                    .collect();
+                let places: Vec<String> = self.usage.iter().map(LibraryUse::line).collect();
                 bardo
                     .text_with(Text::PersonaUsedBy, &[("places", &places.join("; "))])
                     .into()
@@ -1785,8 +1787,8 @@ impl PersonasScreen {
                         .children(usage)
                         .children(global_note),
                 )
-                .child(self.import.clone())
-                .children(bring)
+                .children(library::main_save_notice(bardo, main, cx))
+                .children(library::import_row(&self.import, bring, cx))
                 .children(flag)
                 .child(
                     kit::card(cx)
@@ -1841,25 +1843,19 @@ impl PersonasScreen {
                         .child(
                             Button::new("save-persona")
                                 .primary()
-                                .label(tr(bardo, action))
+                                .label(tr(bardo, main.label(action)))
                                 .disabled(self.confirm.is_some() || block.is_some())
                                 .when_some(block, |button, block| {
                                     button.tooltip(tr(bardo, block.reason()))
                                 })
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.save(false, window, cx)
+                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                    if main == MainSave::CreateGlobal {
+                                        this.create_global(window, cx);
+                                    } else {
+                                        this.save(false, window, cx);
+                                    }
                                 })),
                         )
-                        .when(block.is_some_and(SaveBlock::offers_global), |row| {
-                            row.child(
-                                Button::new("create-persona-global")
-                                    .outline()
-                                    .label(tr(bardo, Text::LibraryCreateGlobal))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                        this.create_global(window, cx)
-                                    })),
-                            )
-                        })
                         .when(self.editing.is_some(), |row| {
                             row.child(
                                 Button::new("duplicate-persona")
@@ -1929,13 +1925,14 @@ impl Render for PersonasScreen {
                 .small()
                 .primary()
                 .label(tr(bardo, Text::NewPersona))
-                .disabled(self.no_project)
                 .on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
                 )
                 .into_any_element(),
         ];
         let mut parts = ScreenParts::new(header);
+        // The month's budgets past 80%, once for the screen (#462).
+        parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
         parts.inspector = Some(Inspector::new(vec![form]));
         parts.scroll = Some(self.form_scroll.clone());

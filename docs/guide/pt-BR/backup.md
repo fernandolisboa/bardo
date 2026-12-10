@@ -35,8 +35,8 @@ Um arquivo de configurações leva suas chaves, preferências, personas, produto
 
 **Exportar configurações…** lista o que esta cópia tem, tudo marcado menos os logins:
 
-- **Chaves de API** e **Credenciais de app**, cada uma salva pelo nome. As [chaves próprias](project-keys.md) de um projeto nunca entram num arquivo de configurações.
-- **Preferências e custos**: o idioma, o tema e o layout da interface, se o Bardo oferece tours, faz backup toda semana e procura atualizações, como os números dos posts sincronizam, a pontuação mínima das sugestões de corte, a [profundidade da pesquisa](dossier-settings.md#research-depth), seus orçamentos e os preços que você mudou.
+- **Chaves de API** e **Credenciais de app**, cada uma salva pelo nome; a chave de um acervo próprio aparece pelo nome da descrição e leva a descrição junto. As [chaves próprias](project-keys.md) de um projeto nunca entram num arquivo de configurações.
+- **Preferências e custos**: o idioma, o tema e o layout da interface, se o Bardo oferece tours, faz backup toda semana e procura atualizações, como os números dos posts sincronizam, a pontuação mínima das sugestões de corte, a [profundidade da pesquisa](dossier-settings.md#research-depth), se [licenças CompartilhaIgual](dossier-settings.md#share-alike) são permitidas, o limite do [aviso de reúso](dossier-settings.md#reuse-threshold), quais acervos de mídia estão ligados, as descrições dos [acervos próprios](media-banks.md#custom) (chegam desligadas e sem teste, e substituem um acervo próprio de mesmo nome daqui), seus orçamentos e os preços que você mudou.
 - **Personas** (sem a aparência: uma aparência desenhada vai no pacote da própria persona) e **Canais**, cada canal com suas contas nas redes.
 - **Produtos**: o briefing de cada produto, sem as imagens e o logo.
 - **Logins**: o login de uma conta, que só vai junto com o canal dele. Em geral, deixe desmarcado e entre de novo na outra cópia. Algumas redes, como o X, mantêm só uma cópia conectada: a primeira que renovar o login desconecta a outra.

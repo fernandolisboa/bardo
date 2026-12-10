@@ -174,6 +174,9 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
         }
     }
     world(&db, profile, &space, &probe, &ffmpeg, now)?;
+    declared_imports(bardo, &probe, &ffmpeg)?;
+    media_pool(&db, &probe, &ffmpeg, now)?;
+    custom_bank(&db, profile, now)?;
     styles(&db, profile, &space, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
@@ -551,13 +554,361 @@ fn dossier(db: &Database, project: &VideoProject, at: SystemTime) -> anyhow::Res
             "Why did the probe go silent three days before orbit?".to_owned(),
             "Who kept the last telemetry tapes?".to_owned(),
         ],
-        &[(
-            "1990s space probe".to_owned(),
-            "A probe being prepared in a clean room".to_owned(),
-        )],
+        &[
+            (
+                "1990s space probe".to_owned(),
+                "A probe being prepared in a clean room".to_owned(),
+            ),
+            (
+                "deep space antenna".to_owned(),
+                "A large dish antenna pointed at the night sky".to_owned(),
+            ),
+            ("rocket launch at night".to_owned(), String::new()),
+        ],
     );
     dossier.mark_question_done("Why did the probe go silent three days before orbit?");
     db.save_dossier(&dossier)?;
+    // The script checked against the confirmed entries (#438): two
+    // statements no entry backs and one a fact backs, so the Script stage
+    // shows the dossier check with its flags.
+    if let Some(script) = db.script(project.id)? {
+        let entries = dossier.check_entries();
+        let sentences = script.text().sentences().len();
+        db.save_dossier_check(&DossierCheck {
+            project: project.id,
+            of: CheckedScript::Current,
+            text: script.text().as_str().to_owned(),
+            entries: checked_entries_text(&entries),
+            statements: vec![
+                DossierStatement {
+                    sentence: Some(0),
+                    says: "The probe was launched to study a far planet".into(),
+                    framed: StatementFrame::AsTrue,
+                    backed_by: None,
+                },
+                DossierStatement {
+                    sentence: Some(sentences.saturating_sub(1)),
+                    says: "The antennas heard the probe again decades later".into(),
+                    framed: StatementFrame::AsTrue,
+                    backed_by: None,
+                },
+                DossierStatement {
+                    sentence: Some(2.min(sentences.saturating_sub(1))),
+                    says: "The signal grew faint".into(),
+                    framed: StatementFrame::AsTrue,
+                    backed_by: entries
+                        .iter()
+                        .find(|entry| entry.mark == Mark::Fact)
+                        .map(|entry| (entry.id, entry.mark)),
+                },
+            ],
+            checked_at: at,
+            model: "claude-fixture".into(),
+            job: None,
+        })?;
+    }
+    Ok(())
+}
+
+/// The dossier's Media tab: a picture the user may use by permission and
+/// a clip from a press kit, declared by hand (#439), and a clip of the
+/// user's own imported the usual way.
+fn declared_imports(bardo: &Bardo, project: &VideoProject, ffmpeg: &Path) -> anyhow::Result<()> {
+    let dir = std::env::temp_dir().join(format!("bardo-seed-declared-{}", project.id));
+    std::fs::create_dir_all(&dir)?;
+    let picture = dir.join("launch-pad.png");
+    make(
+        ffmpeg,
+        &["-f", "lavfi", "-i", "testsrc2=s=1280x720", "-frames:v", "1"],
+        &picture,
+    )?;
+    let clip = dir.join("press-kit-antenna.mp4");
+    make(
+        ffmpeg,
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "smptebars=s=640x360:d=2",
+            "-pix_fmt",
+            "yuv420p",
+        ],
+        &clip,
+    )?;
+    let own = dir.join("my-rooftop-sky.mp4");
+    make(
+        ffmpeg,
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "mandelbrot=s=640x360:r=25",
+            "-t",
+            "2",
+            "-pix_fmt",
+            "yuv420p",
+        ],
+        &own,
+    )?;
+    let import = bardo
+        .declared_import(project.id)
+        .map_err(|error| anyhow!("the declared imports: {error:?}"))?;
+    for (file, basis, detail, credit, notice) in [
+        (
+            &picture,
+            BasisKind::Permission,
+            "Deep Sky Observatory, by email",
+            "Photo: Deep Sky Observatory",
+            "Used with permission.",
+        ),
+        (
+            &clip,
+            BasisKind::PressKit,
+            "https://example.com/press",
+            "Footage: Example Space Agency press kit",
+            "",
+        ),
+    ] {
+        import
+            .run(
+                file,
+                &DeclarationDraft {
+                    basis,
+                    detail: detail.into(),
+                    credit_line: credit.into(),
+                    notice: notice.into(),
+                    confirmed: true,
+                },
+            )
+            .map_err(|error| anyhow!("{}: {error:?}", file.display()))?;
+    }
+    bardo
+        .media_import(project.id)
+        .and_then(|import| import.run(&own))
+        .map_err(|error| anyhow!("{}: {error:?}", own.display()))?;
+    let _ = std::fs::remove_dir_all(&dir);
+    Ok(())
+}
+
+/// A custom media bank (#443) under Settings › Media banks: the guide's
+/// example description, added and not tested yet, so its card shows the
+/// *Not tested* mark and the switch that waits for a test.
+fn custom_bank(
+    db: &Database,
+    owner: bardo_domain::ProfileId,
+    at: SystemTime,
+) -> anyhow::Result<()> {
+    use bardo_domain::CustomBankRepository as _;
+    let description = bardo_domain::BankDescription::read(
+        include_str!("../../domain/src/bank_description/example.yaml").as_bytes(),
+        bardo_domain::DescriptionSyntax::Yaml,
+    )
+    .map_err(|error| anyhow!("the example description: {error:?}"))?;
+    db.save_custom_bank(&bardo_domain::CustomBank {
+        id: bardo_domain::CustomBankId::new(),
+        owner,
+        description,
+        tested: false,
+        added_at: at,
+    })?;
+    Ok(())
+}
+
+/// The dossier's media pool (#440): candidates a search found in four
+/// banks, with their thumbnails in this computer's cache, one rejected, and
+/// the last search's tally. The media review (#441) read three, ranked by
+/// fit, and warned the Pixabay picture of a logo; the NASA footage waits
+/// for a review.
+fn media_pool(
+    db: &Database,
+    project: &VideoProject,
+    ffmpeg: &Path,
+    at: SystemTime,
+) -> anyhow::Result<()> {
+    let thumbnails = bardo_storage::LocalPoolThumbnails::new(bardo_storage::pool_thumbnails_dir(
+        &bardo_storage::data_home().local()?,
+    ));
+    let dir = std::env::temp_dir().join(format!("bardo-seed-pool-{}", project.id));
+    std::fs::create_dir_all(&dir)?;
+    let by_cc = LicenceCode::CcBy(CcVersion::V4_0);
+    // Bank, kind, title, author, licence, length, the thumbnail's source
+    // and state.
+    type Seeded = (
+        BankCode,
+        FoundKind,
+        &'static str,
+        &'static str,
+        LicenceCode,
+        Option<f64>,
+        &'static str,
+        CandidateState,
+    );
+    let kept: [Seeded; 6] = [
+        (
+            BankCode::Nasa,
+            FoundKind::Footage,
+            "Launch pad at dawn",
+            "NASA",
+            LicenceCode::UsGov,
+            Some(42.0),
+            "testsrc2=s=512x341",
+            CandidateState::Waiting,
+        ),
+        (
+            BankCode::Commons,
+            FoundKind::Picture,
+            "Deep space antenna, Goldstone",
+            "J. Rivera",
+            by_cc,
+            None,
+            "mandelbrot=s=512x341",
+            CandidateState::Waiting,
+        ),
+        (
+            BankCode::Openverse,
+            FoundKind::Picture,
+            "Clean room, 1992",
+            "Archive volunteer",
+            LicenceCode::Cc0,
+            None,
+            "smptebars=s=512x341",
+            CandidateState::Waiting,
+        ),
+        (
+            BankCode::Pexels,
+            FoundKind::Picture,
+            "Night sky over the dish",
+            "Mara Lind",
+            LicenceCode::Pexels,
+            None,
+            "gradients=s=512x341",
+            CandidateState::Waiting,
+        ),
+        (
+            BankCode::Pixabay,
+            FoundKind::Picture,
+            "Rocket at night",
+            "skyfan",
+            LicenceCode::Pixabay,
+            None,
+            "cellauto=s=512x341",
+            CandidateState::Waiting,
+        ),
+        (
+            BankCode::Commons,
+            FoundKind::Picture,
+            "Antenna control room",
+            "Station staff",
+            by_cc,
+            None,
+            "rgbtestsrc=s=512x341",
+            CandidateState::Rejected,
+        ),
+    ];
+    // Fit, summary, reason, look line and warnings, by position.
+    let reviewed = |n: usize| -> Option<CandidateReview> {
+        let (fit, summary, reason, look, warnings): (u8, &str, &str, &str, Vec<Warning>) = match n {
+            1 => (
+                88,
+                "A large dish antenna pointing up, against a pale sky.",
+                "Shows the antenna the video is about, from the ground.",
+                "Recent colour photograph, daylight, low angle, sharp, centred framing.",
+                Vec::new(),
+            ),
+            2 => (
+                61,
+                "Technicians in white suits around a satellite in a clean room.",
+                "The right period and work, but no antenna in sight.",
+                "1990s colour photograph, fluorescent light, slight grain, wide shot.",
+                vec![Warning::Text, Warning::Person],
+            ),
+            4 => (
+                40,
+                "A rocket lit on the pad at night, a brand painted on its side.",
+                "A launch, not the antenna; the brand cannot go on screen.",
+                "Digital colour photograph, night, long exposure, vertical framing.",
+                vec![Warning::Logo],
+            ),
+            _ => return None,
+        };
+        Some(CandidateReview {
+            summary: summary.into(),
+            look: look.into(),
+            fit,
+            reason: reason.into(),
+            illustrates: Vec::new(),
+            warnings,
+            reviewed_at: at,
+            model: "claude-haiku-5-5".into(),
+        })
+    };
+    let mut candidates = Vec::new();
+    for (n, (bank, kind, title, author, licence, seconds, source, state)) in
+        kept.into_iter().enumerate()
+    {
+        let host = bank.hosts().last().copied().unwrap_or_default();
+        let candidate = MediaCandidate {
+            id: CandidateId::new(),
+            project: project.id,
+            bank,
+            result_id: format!("seed-{n}"),
+            kind,
+            page: format!("{}seed/{n}", bank.home()),
+            file: format!(
+                "https://{host}/seed/{n}.{}",
+                if kind == FoundKind::Footage {
+                    "mp4"
+                } else {
+                    "jpg"
+                }
+            ),
+            thumbnail: format!("https://{host}/seed/{n}-thumb.jpg"),
+            preview: None,
+            title: title.into(),
+            author: author.into(),
+            author_page: None,
+            width: Some(1920),
+            height: Some(1280),
+            seconds,
+            licence,
+            stated: vec![licence],
+            raw_licence: licence.code(),
+            restrictions: if bank == BankCode::Nasa {
+                vec!["No NASA insignia as branding".into()]
+            } else {
+                Vec::new()
+            },
+            term: "deep space antenna".into(),
+            state,
+            found_at: at,
+            asset: None,
+            review: reviewed(n),
+        };
+        let jpeg = dir.join(format!("{n}.jpg"));
+        make(
+            ffmpeg,
+            &["-f", "lavfi", "-i", source, "-frames:v", "1", "-q:v", "4"],
+            &jpeg,
+        )?;
+        thumbnails.keep(candidate.id, &std::fs::read(&jpeg)?)?;
+        candidates.push(candidate);
+    }
+    db.add_candidates(&candidates)?;
+    db.save_search_tally(
+        project.id,
+        &SearchTally {
+            added: candidates.len(),
+            left_out: LeftOutCount {
+                licence: 7,
+                networks: 1,
+                hosts: 0,
+                known: 0,
+            },
+            failed: Vec::new(),
+            finished_at: Some(at),
+        },
+    )?;
+    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
 

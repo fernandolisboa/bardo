@@ -919,6 +919,39 @@ impl ProjectsScreen {
                 card = card.child(row(Text::MetadataFieldTags, text(post.tags.join(", "))));
             }
         }
+        // Where the credits go (#442): the text above already ends with
+        // them, or with the line pointing at the card.
+        let credits = match review.placement {
+            bardo_app::bardo_domain::Placement::Text => Some(tr(bardo, Text::CreditsInText)),
+            bardo_app::bardo_domain::Placement::Card => {
+                let seconds = review
+                    .render
+                    .as_ref()
+                    .map(|render| render.credits.card_length.as_secs())
+                    .unwrap_or_default()
+                    .to_string();
+                Some(
+                    bardo
+                        .text_with(Text::CreditsOnCard, &[("seconds", &seconds)])
+                        .into(),
+                )
+            }
+            bardo_app::bardo_domain::Placement::Missing => Some(tr(bardo, Text::CreditsMissing)),
+            bardo_app::bardo_domain::Placement::None => None,
+        };
+        if let Some(credits) = credits {
+            card = card.child(row(Text::CreditsTitle, text(credits.to_string())));
+        }
+        // What a custom bank's description read each licence as (#443).
+        if !review.claims.is_empty() {
+            let claims = review
+                .claims
+                .iter()
+                .map(|claim| bardo.licence_claim(claim))
+                .collect::<Vec<_>>()
+                .join("\n");
+            card = card.child(row(Text::CreditsClaimsTitle, text(claims)));
+        }
 
         let visibility = ButtonGroup::new("upload-visibility")
             .outline()
@@ -1135,9 +1168,18 @@ impl ProjectsScreen {
                             guide::refs::UPLOADING_DISCLOSURE,
                         )),
                 )
-                .when(review.synthetic, |column| {
+                .when(review.voice_disclosure, |column| {
                     column.child(muted(cx, tr(bardo, Text::UploadSyntheticOn)))
-                }),
+                })
+                .children(super::found_scenes::synthetic_reasons(
+                    bardo,
+                    &review.synthetic_reasons,
+                ))
+                .children(super::found_scenes::reuse_notice(
+                    bardo,
+                    review.reuse.as_ref(),
+                    cx,
+                )),
         );
 
         if let Some(replaced) = &review.replaces {

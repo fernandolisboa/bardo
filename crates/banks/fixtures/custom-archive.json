@@ -1,0 +1,47 @@
+{
+  "total": 4,
+  "items": [
+    {
+      "id": 1001,
+      "title": "Lunar module on the <b>Moon</b>",
+      "creator": { "name": "A. Photographer", "url": "https://archive.example.org/people/a" },
+      "url": "https://archive.example.org/items/1001",
+      "preview": { "small": "https://files.archive.example.org/1001/small.jpg" },
+      "files": { "original": "https://files.archive.example.org/1001/original.jpg" },
+      "width": 3000,
+      "height": 2000,
+      "license": "BY-4.0"
+    },
+    {
+      "id": "1002",
+      "title": "Full moon over hills",
+      "creator": { "name": "B. Someone" },
+      "url": "https://archive.example.org/items/1002",
+      "preview": { "small": "https://files.archive.example.org/1002/small.jpg" },
+      "files": { "original": "https://files.archive.example.org/1002/original.jpg" },
+      "width": "1600",
+      "license": ["by-nc", "pdm"]
+    },
+    {
+      "id": 1003,
+      "title": "Moon, mirrored elsewhere",
+      "url": "https://archive.example.org/items/1003",
+      "preview": { "small": "https://cdn.elsewhere.example/1003/small.jpg" },
+      "files": { "original": "https://cdn.elsewhere.example/1003/original.jpg" },
+      "license": "cc0"
+    },
+    {
+      "id": 1004,
+      "title": "Moon under a licence the description does not map",
+      "url": "https://archive.example.org/items/1004",
+      "preview": { "small": "https://files.archive.example.org/1004/small.jpg" },
+      "files": { "original": "https://files.archive.example.org/1004/original.jpg" },
+      "license": "all-rights-reserved"
+    },
+    {
+      "title": "A result with no id is skipped",
+      "url": "https://archive.example.org/items/none",
+      "license": "cc0"
+    }
+  ]
+}

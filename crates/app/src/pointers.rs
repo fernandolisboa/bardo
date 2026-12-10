@@ -198,8 +198,13 @@ impl PointerRun {
             .step_lighting(anchor)
             .map_or(WhenMissing::Center, |(_, step)| step.when_missing);
         match when_missing {
-            WhenMissing::LightPart(part) if on_screen(part) => Spot::Lit(part),
-            WhenMissing::LightPart(_) | WhenMissing::Center | WhenMissing::Skip => Spot::Center,
+            WhenMissing::LightPart(part) | WhenMissing::LightOrSkip(part) if on_screen(part) => {
+                Spot::Lit(part)
+            }
+            WhenMissing::LightPart(_)
+            | WhenMissing::LightOrSkip(_)
+            | WhenMissing::Center
+            | WhenMissing::Skip => Spot::Center,
         }
     }
 }

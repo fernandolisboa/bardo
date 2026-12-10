@@ -16,7 +16,7 @@ tour: overview
 The navigation (the sidebar in the Workspace layout, the top tabs in Studio) has two sections:
 
 - **Project**: Overview, Ideas ([Research](niche-research.md) and [Themes](themes-ranking.md) under two tabs), [Videos](projects.md), [Narrators](personas.md), [Products](products.md), [Templates](templates.md), Channels and accounts ([Channels](channels.md) and [Accounts](network-accounts.md) under two tabs) and [Performance](performance-metrics.md).
-- **Global library**: [the narrators, products and templates every project can use](global-library.md).
+- **Global library**: [the characters, places, objects, styles, narrators, products and templates every project can use](global-library.md).
 
 Jobs, Costs, the Guide and Settings stay pinned at the foot of the sidebar, or at the end of the top tabs.
 

@@ -253,6 +253,11 @@ mod tests {
             scene_chats: Arc::clone(db) as _,
             timelines: Arc::clone(db) as _,
             media_assets: Arc::clone(db) as _,
+            media_rights: Arc::clone(db) as _,
+            media_pool: Arc::clone(db) as _,
+            custom_banks: Arc::clone(db) as _,
+            pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+            bank_keys: Arc::new(bardo_storage::MemorySecretStore::default()),
             bridges: Arc::clone(db) as _,
             music_prompts: Arc::clone(db) as _,
             music_tracks: Arc::clone(db) as _,
@@ -308,6 +313,7 @@ mod tests {
             clip_fit: Default::default(),
             stretch_limit: Default::default(),
             research_depth: None,
+            finish: Default::default(),
         }
     }
 
@@ -523,6 +529,11 @@ mod tests {
             scene_chats: Arc::clone(&db) as _,
             timelines: Arc::clone(&db) as _,
             media_assets: Arc::clone(&db) as _,
+            media_rights: Arc::clone(&db) as _,
+            media_pool: Arc::clone(&db) as _,
+            custom_banks: Arc::clone(&db) as _,
+            pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+            bank_keys: Arc::new(bardo_storage::MemorySecretStore::default()),
             bridges: Arc::clone(&db) as _,
             music_prompts: Arc::clone(&db) as _,
             music_tracks: Arc::clone(&db) as _,

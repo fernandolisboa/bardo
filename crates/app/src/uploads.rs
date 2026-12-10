@@ -61,7 +61,7 @@ use bardo_domain::{
     AdPostReview, CommercialDisclosure, CostPurpose, DisclosureStep, DraftRoom, DueStep, Job,
     JobFailure, JobFailureKind, JobId, JobKind, JobRepository, JobState, LIMIT_RECHECK,
     MetadataProblem, Metered, Network, NetworkAccount, NetworkAccountId, NetworkAccountRepository,
-    NetworkPost, Post, Progress, ProjectFiles, Provider, Publication, PublicationId,
+    NetworkPost, Placement, Post, Progress, ProjectFiles, Provider, Publication, PublicationId,
     PublicationKind, PublicationRepository, ReelFile, ReelSpecProblem, Render, RenderRepository,
     RepositoryError, ScheduleProblem, SecretText, SignInFailureKind, SponsorError,
     TIKTOK_DRAFT_WINDOW, TIKTOK_PENDING_DRAFTS, ThumbnailOutcome, TikTokFile, TikTokSpecProblem,
@@ -109,10 +109,13 @@ pub enum UploadBlock {
     NoMetadata,
     /// The metadata breaks the network's rules.
     Problems,
+    /// The render shows what its posts must credit, and neither ends on an
+    /// attribution card for it nor has room in the text (#442).
+    Credits,
 }
 
 impl UploadBlock {
-    pub const ALL: [UploadBlock; 11] = [
+    pub const ALL: [UploadBlock; 12] = [
         UploadBlock::NotOffered,
         UploadBlock::NotConnected,
         UploadBlock::ReconnectNeeded,
@@ -124,6 +127,7 @@ impl UploadBlock {
         UploadBlock::Specs,
         UploadBlock::NoMetadata,
         UploadBlock::Problems,
+        UploadBlock::Credits,
     ];
 
     pub fn code(self) -> &'static str {
@@ -139,6 +143,7 @@ impl UploadBlock {
             UploadBlock::Specs => "specs",
             UploadBlock::NoMetadata => "no_metadata",
             UploadBlock::Problems => "problems",
+            UploadBlock::Credits => "credits",
         }
     }
 }
@@ -159,6 +164,14 @@ pub struct DraftNote {
     pub caption: String,
     pub synthetic: bool,
 }
+
+/// Why a cut turns the synthetic-content disclosure on, its reuse share,
+/// and whether the voice turns it on as well (#444).
+type Originality = (
+    Vec<bardo_domain::SyntheticReason>,
+    Option<crate::ReuseNotice>,
+    bool,
+);
 
 /// What the upload review shows for one network account.
 #[derive(Debug, Clone, PartialEq)]
@@ -188,9 +201,19 @@ pub struct UploadReview {
     /// The saved thumbnail picture that can go with a long video's YouTube
     /// upload, and where it is.
     pub thumbnail: Option<(String, std::path::PathBuf)>,
-    /// The narration was read with a realistic voice: the disclosure
-    /// starts on.
+    /// The narration was read with a realistic voice, or the cut of a
+    /// *Real facts* video shows realistic synthetic pictures: the
+    /// disclosure starts on.
     pub synthetic: bool,
+    /// The narrator's voice (or a performed clip) turned it on: the review
+    /// says so only then (#444).
+    pub voice_disclosure: bool,
+    /// Why the cut turned the disclosure on (#444), shown beside it so the
+    /// user sees why it was on when they turn it off.
+    pub synthetic_reasons: Vec<bardo_domain::SyntheticReason>,
+    /// How much of the cut shows someone else's material (#444); `None`
+    /// when nothing of it does. Its notice never blocks.
+    pub reuse: Option<crate::ReuseNotice>,
     /// The network's publication now, which the upload replaces.
     pub replaces: Option<Publication>,
     /// What the post costs and where it leaves the network's budget, on a
@@ -213,6 +236,16 @@ pub struct UploadReview {
     /// check its *Includes paid promotion*: for a YouTube post uploaded as
     /// a paid partnership; `None` otherwise.
     pub studio_link: Option<String>,
+    /// What the render shows that the post credits, in the video's
+    /// language (#442); empty when there is nothing to credit or say.
+    pub credits: String,
+    /// Where the credits are: in the text, on the render's card, or
+    /// neither, which keeps the upload from going.
+    pub placement: Placement,
+    /// The conditions of the licences of what the render shows.
+    pub conditions: Vec<bardo_domain::LicenceCondition>,
+    /// What a custom bank's description read each licence as (#443).
+    pub claims: Vec<crate::LicenceClaim>,
 }
 
 /// What the user picked in an ad's upload review (#282), beside
@@ -263,6 +296,9 @@ impl UploadReview {
             }
             ConnectionState::Connected { .. } if self.post.is_none() => UploadBlock::NoMetadata,
             ConnectionState::Connected { .. } if !self.problems.is_empty() => UploadBlock::Problems,
+            ConnectionState::Connected { .. } if self.placement == Placement::Missing => {
+                UploadBlock::Credits
+            }
             ConnectionState::Connected { .. } => return None,
         })
     }
@@ -2179,14 +2215,19 @@ impl Bardo {
         &self,
         project: VideoProjectId,
         network: Network,
-    ) -> Result<(ExportTarget, bool, Option<AdPublishing>), UploadReviewError> {
+    ) -> Result<(ExportTarget, bool, Option<AdPublishing>, Originality), UploadReviewError> {
         let view = self.export_view(project)?;
         let target = view
             .targets
             .into_iter()
             .find(|target| target.network == network)
             .ok_or(UploadReviewError::NoAccount)?;
-        Ok((target, view.disclosure, view.ad))
+        Ok((
+            target,
+            view.disclosure,
+            view.ad,
+            (view.synthetic_reasons, view.reuse, view.voice_disclosure),
+        ))
     }
 
     /// The upload review of the project's account on `network`.
@@ -2195,7 +2236,8 @@ impl Bardo {
         project: VideoProjectId,
         network: Network,
     ) -> Result<UploadReview, UploadReviewError> {
-        let (target, synthetic, ad) = self.upload_target(project, network)?;
+        let (target, synthetic, ad, (synthetic_reasons, reuse, voice_disclosure)) =
+            self.upload_target(project, network)?;
         let account = self
             .network_accounts
             .get(target.account)?
@@ -2206,6 +2248,7 @@ impl Bardo {
             ConnectionState::Unavailable
         };
         let post = target.post();
+        let placement = target.placement();
         let replaces = target.posted.map(|post| post.publication);
         let uploading = replaces
             .as_ref()
@@ -2311,6 +2354,9 @@ impl Bardo {
             visibility: target.visibility,
             thumbnail,
             synthetic,
+            voice_disclosure,
+            synthetic_reasons,
+            reuse,
             replaces,
             cost,
             rendering,
@@ -2322,6 +2368,10 @@ impl Bardo {
             stamp,
             ad,
             studio_link,
+            placement,
+            credits: target.credits,
+            conditions: target.conditions,
+            claims: target.claims,
         })
     }
 

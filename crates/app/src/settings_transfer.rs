@@ -22,12 +22,13 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, AppCredentials, Budget, CaptionHighlight, ChannelDraft, ChatPlacement, ClipFit,
-    ClipModelRef, ConnectedIdentity, ConnectionStatus, DecisionEngineId, LayoutId, Meter,
-    MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount, NetworkAccountDraft,
-    NetworkConnection, Persona, Product, ProductBrief, ProductDraft, ProductKind, ProductOwnership,
-    ProductionMode, Provider, Rate, Resolution, Score, StretchLimit, StyleChoice, ThumbnailLook,
-    TokenSet, Transition, UiLanguage, UiThemePreference, VideoFormat, VoiceFlag,
+    ApiKey, AppCredentials, BankCode, BankKey, Budget, CaptionHighlight, ChannelDraft,
+    ChatPlacement, ClipFit, ClipModelRef, ConnectedIdentity, ConnectionStatus, DecisionEngineId,
+    LayoutId, Meter, MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount,
+    NetworkAccountDraft, NetworkConnection, Persona, Product, ProductBrief, ProductDraft,
+    ProductKind, ProductOwnership, ProductionMode, Provider, Rate, Resolution, Score, StretchLimit,
+    StyleChoice, ThumbnailLook, TokenSet, Transition, UiLanguage, UiThemePreference, VideoFormat,
+    VoiceFlag,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};
@@ -43,6 +44,8 @@ use crate::{Bardo, KeyState, Text, persona_package};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SettingsItem {
     Key(Provider),
+    /// A media bank's key (#440).
+    BankKey(BankCode),
     AppCredentials(Network),
     Preferences,
     /// Budgets and changed prices.
@@ -86,7 +89,7 @@ impl SettingsGroup {
 impl SettingsItem {
     pub fn group(self) -> SettingsGroup {
         match self {
-            SettingsItem::Key(_) => SettingsGroup::Keys,
+            SettingsItem::Key(_) | SettingsItem::BankKey(_) => SettingsGroup::Keys,
             SettingsItem::AppCredentials(_) => SettingsGroup::AppCredentials,
             SettingsItem::Preferences | SettingsItem::Costs => SettingsGroup::Preferences,
             SettingsItem::Persona(_) => SettingsGroup::Personas,
@@ -309,6 +312,13 @@ fn open_bytes(
 struct Contents {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     keys: Vec<KeyEntry>,
+    /// The media banks' keys (#440).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    bank_keys: Vec<BankKeyEntry>,
+    /// The descriptions of the custom banks whose keys are in the file
+    /// (#443), so a key ticked without the preferences finds its bank.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    keyed_banks: Vec<CustomBankEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     app_credentials: Vec<AppEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -335,6 +345,18 @@ struct KeyEntry {
 }
 
 impl Drop for KeyEntry {
+    fn drop(&mut self) {
+        self.key.zeroize();
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct BankKeyEntry {
+    bank: String,
+    key: String,
+}
+
+impl Drop for BankKeyEntry {
     fn drop(&mut self) {
         self.key.zeroize();
     }
@@ -386,6 +408,51 @@ struct PreferencesEntry {
     /// The default research depth of a dossier (#436).
     #[serde(default)]
     research_depth: Option<String>,
+    /// *Allow ShareAlike licences* (#439). Missing from older files: the
+    /// current setting stays.
+    #[serde(default)]
+    allow_share_alike: Option<bool>,
+    /// The reuse share above which Bardo shows its notice, in percent
+    /// (#444). Missing from older files: the current setting stays.
+    #[serde(default)]
+    reuse_threshold: Option<i64>,
+    /// Which media banks are switched on (#440), by code. Missing from
+    /// older files: the current switches stay.
+    #[serde(default)]
+    bank_switches: Option<BTreeMap<String, bool>>,
+    /// Which model reads a dossier's candidates in the media review
+    /// (#441). Missing from older files: the current setting stays; a
+    /// value this copy does not know reads as the quick model.
+    #[serde(default)]
+    media_review_model: Option<String>,
+    /// The custom media banks' descriptions (#443), as Bardo writes them.
+    /// They come in switched off and untested. Missing from older files:
+    /// the current ones stay.
+    #[serde(default)]
+    custom_banks: Option<Vec<CustomBankEntry>>,
+}
+
+/// A custom bank in the settings file: its id, so a key ticked with it
+/// finds it, and its description in YAML.
+#[derive(Serialize, Deserialize)]
+struct CustomBankEntry {
+    id: String,
+    description: String,
+}
+
+impl CustomBankEntry {
+    fn read(&self) -> Option<(bardo_domain::CustomBankId, bardo_domain::BankDescription)> {
+        let id = match format!("{}{}", bardo_domain::CUSTOM_BANK_PREFIX, self.id).parse() {
+            Ok(BankCode::Custom(id)) => id,
+            _ => return None,
+        };
+        let description = bardo_domain::BankDescription::read(
+            self.description.as_bytes(),
+            bardo_domain::DescriptionSyntax::Yaml,
+        )
+        .ok()?;
+        Some((id, description))
+    }
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -548,6 +615,11 @@ struct ChannelEntry {
     /// version does not know: the profile's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     research_depth: Option<String>,
+    /// The channel's default finish (#445). Missing from files made
+    /// before finishes, or one this version does not know: *None*, as
+    /// those channels' cuts were.
+    #[serde(default)]
+    finish: Option<String>,
     #[serde(default)]
     accounts: Vec<AccountEntry>,
     /// The default learned style (#383), by name: the style of that name
@@ -712,6 +784,11 @@ impl ChannelEntry {
                 .research_depth
                 .as_deref()
                 .and_then(bardo_domain::ResearchDepth::from_code),
+            finish: self
+                .finish
+                .as_deref()
+                .and_then(bardo_domain::Finish::from_code)
+                .unwrap_or_default(),
         })
     }
 
@@ -859,6 +936,22 @@ impl Bardo {
                 );
             }
         }
+        for setting in self.media_banks().unwrap_or_default() {
+            if setting.key_saved {
+                push(
+                    SettingsItem::BankKey(setting.bank),
+                    setting.bank.name().to_owned(),
+                );
+            }
+        }
+        for setting in self.custom_banks().unwrap_or_default() {
+            if setting.key_saved {
+                push(
+                    SettingsItem::BankKey(setting.code()),
+                    setting.description.name.clone(),
+                );
+            }
+        }
         for status in self.app_credentials() {
             if matches!(status.state, KeyState::Saved { .. }) {
                 push(
@@ -964,6 +1057,26 @@ impl Bardo {
                 });
             }
         }
+        let custom = self.custom_banks().unwrap_or_default();
+        for bank in BankCode::ALL
+            .into_iter()
+            .chain(custom.iter().map(|setting| setting.code()))
+        {
+            if has(SettingsItem::BankKey(bank))
+                && let Ok(Some(key)) = self.bank_keys.bank_key(self.profile.id, bank)
+            {
+                contents.bank_keys.push(BankKeyEntry {
+                    bank: bank.code().into_owned(),
+                    key: key.expose().to_owned(),
+                });
+                if let Some(setting) = custom.iter().find(|setting| setting.code() == bank) {
+                    contents.keyed_banks.push(CustomBankEntry {
+                        id: setting.id.to_string(),
+                        description: setting.description.to_yaml(),
+                    });
+                }
+            }
+        }
         for network in Network::sign_in_networks() {
             if has(SettingsItem::AppCredentials(network))
                 && let Some(credentials) = self.saved_app_credentials(network)
@@ -992,6 +1105,24 @@ impl Bardo {
                 analysis_limit: Some(profile.analysis_limit.minutes()),
                 help_model: Some(profile.help_model.code().to_owned()),
                 research_depth: Some(profile.research_depth.code().to_owned()),
+                allow_share_alike: Some(profile.allow_share_alike),
+                reuse_threshold: Some(profile.reuse_threshold.percent().into()),
+                media_review_model: Some(profile.media_review_model.code().to_owned()),
+                bank_switches: self.media_banks().ok().map(|banks| {
+                    banks
+                        .into_iter()
+                        .map(|setting| (setting.bank.code().into_owned(), setting.on))
+                        .collect()
+                }),
+                custom_banks: self.custom_banks().ok().map(|banks| {
+                    banks
+                        .into_iter()
+                        .map(|setting| CustomBankEntry {
+                            id: setting.id.to_string(),
+                            description: setting.description.to_yaml(),
+                        })
+                        .collect()
+                }),
             });
         }
         if has(SettingsItem::Costs) {
@@ -1114,6 +1245,7 @@ impl Bardo {
                 research_depth: details
                     .research_depth()
                     .map(|depth| depth.code().to_owned()),
+                finish: Some(details.finish().code().to_owned()),
                 accounts,
                 default_style: self.default_style_entry(channel.id),
             });
@@ -1160,6 +1292,36 @@ impl Bardo {
                         .map(|_| ItemProblem::NotReadable),
                 ),
                 _ => {}
+            }
+        }
+        for entry in &contents.bank_keys {
+            let Ok(bank) = entry.bank.parse::<BankCode>() else {
+                continue;
+            };
+            // A custom bank's key is offered with its description, here
+            // or in the file.
+            let named = match bank.custom() {
+                Some(id) => self
+                    .custom_bank_described(contents, id)
+                    .filter(|description| description.needs_key())
+                    .map(|description| description.name),
+                None => {
+                    (bank.key() == bardo_domain::KeyNeed::Required).then(|| bank.name().to_owned())
+                }
+            };
+            if let Some(name) = named {
+                let here = self
+                    .bank_keys
+                    .bank_key(self.profile.id, bank)
+                    .is_ok_and(|key| key.is_some());
+                push(
+                    SettingsItem::BankKey(bank),
+                    name,
+                    replaces(here),
+                    BankKey::parse(&entry.key)
+                        .err()
+                        .map(|_| ItemProblem::NotReadable),
+                );
             }
         }
         for entry in &contents.app_credentials {
@@ -1329,6 +1491,7 @@ impl Bardo {
                     .as_ref()
                     .map_or(Ok(()), |entry| self.bring_costs(entry)),
                 SettingsItem::Key(provider) => self.bring_key(contents, provider),
+                SettingsItem::BankKey(bank) => self.bring_bank_key(contents, bank),
                 SettingsItem::AppCredentials(network) => {
                     self.bring_app_credentials(contents, network)
                 }
@@ -1456,6 +1619,47 @@ impl Bardo {
         {
             self.set_research_depth(depth).map_err(failed)?;
         }
+        if let Some(on) = entry.allow_share_alike {
+            self.set_allow_share_alike(on).map_err(failed)?;
+        }
+        if let Some(percent) = entry.reuse_threshold {
+            self.set_reuse_threshold(percent).map_err(failed)?;
+        }
+        if let Some(model) = &entry.media_review_model {
+            self.set_media_review_model(bardo_domain::ReviewModel::from_code_or_default(model))
+                .map_err(failed)?;
+        }
+        // Custom banks come in switched off and untested, to be tried
+        // again before use (#443); one this copy does not read is skipped,
+        // and one that cannot be added (its name is another bank's here)
+        // fails the preferences once the rest is brought.
+        let mut failed_banks = 0;
+        for (id, description) in entry
+            .custom_banks
+            .iter()
+            .flatten()
+            .filter_map(CustomBankEntry::read)
+        {
+            if let Err(error) = self.add_custom_bank(description, Some(id)) {
+                tracing::info!("a custom bank of the settings file was not added: {error}");
+                failed_banks += 1;
+            }
+        }
+        // A bank this copy does not know is skipped; one that needs a key
+        // it does not have stays off.
+        for (code, on) in entry.bank_switches.iter().flatten() {
+            if let Ok(bank) = code.parse::<BankCode>() {
+                match self.set_media_bank_on(bank, *on) {
+                    Ok(())
+                    | Err(
+                        crate::BankSettingError::NeedsKey
+                        | crate::BankSettingError::NotTested
+                        | crate::BankSettingError::NoSuchBank,
+                    ) => {}
+                    Err(_) => return Err(Text::SettingsFileItemFailed),
+                }
+            }
+        }
         // An engine this copy does not offer keeps the current one.
         if let Some(engine) = entry
             .decision_engine
@@ -1464,6 +1668,9 @@ impl Bardo {
             .filter(|engine| self.decision_engines().contains(engine))
         {
             self.set_decision_engine(engine).map_err(failed)?;
+        }
+        if failed_banks > 0 {
+            return Err(Text::SettingsFileItemFailed);
         }
         Ok(())
     }
@@ -1521,6 +1728,65 @@ impl Bardo {
         let key = ApiKey::parse(provider, &entry.key).map_err(|_| Text::SettingsFileItemFailed)?;
         self.keep_provider_key(provider, &key)
             .map_err(|_| Text::SettingsFileItemFailed)
+    }
+
+    fn bring_bank_key(&mut self, contents: &Contents, bank: BankCode) -> Result<(), Text> {
+        let entry = contents
+            .bank_keys
+            .iter()
+            .find(|entry| entry.bank.parse::<BankCode>().ok() == Some(bank))
+            .ok_or(Text::SettingsFileItemFailed)?;
+        // A custom bank's key comes with its description, which the file
+        // brings in (switched off) when this copy does not have it yet.
+        let bank = match bank.custom() {
+            Some(id) => BankCode::Custom(
+                self.bring_custom_bank(contents, id)
+                    .ok_or(Text::SettingsFileItemFailed)?,
+            ),
+            None => bank,
+        };
+        self.save_bank_key(bank, &entry.key)
+            .map_err(|_| Text::SettingsFileItemFailed)
+    }
+
+    /// Custom bank `id`'s description: this copy's, else the file's.
+    fn custom_bank_described(
+        &self,
+        contents: &Contents,
+        id: bardo_domain::CustomBankId,
+    ) -> Option<bardo_domain::BankDescription> {
+        self.banks
+            .custom_bank(id)
+            .map(|held| held.description)
+            .or_else(|| {
+                let preferences = contents
+                    .preferences
+                    .as_ref()
+                    .and_then(|preferences| preferences.custom_banks.as_ref());
+                contents
+                    .keyed_banks
+                    .iter()
+                    .chain(preferences.into_iter().flatten())
+                    .filter_map(CustomBankEntry::read)
+                    .find(|(held, _)| *held == id)
+                    .map(|(_, description)| description)
+            })
+    }
+
+    /// The id custom bank `id` of the file has here: its own when this copy
+    /// has it, else the one it is added (or matched by name) under.
+    fn bring_custom_bank(
+        &self,
+        contents: &Contents,
+        id: bardo_domain::CustomBankId,
+    ) -> Option<bardo_domain::CustomBankId> {
+        if self.banks.custom_bank(id).is_some() {
+            return Some(id);
+        }
+        let description = self.custom_bank_described(contents, id)?;
+        self.add_custom_bank(description, Some(id))
+            .ok()
+            .map(|added| added.id())
     }
 
     fn bring_app_credentials(&mut self, contents: &Contents, network: Network) -> Result<(), Text> {
@@ -1738,7 +2004,7 @@ impl Bardo {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use bardo_domain::{
         ConnectionSecrets as _, ContentLanguage, GenerationPresets, NetworkConnectionRepository,
         PersonaDraft, SecretStore as _, UiTheme, VoiceRef,
@@ -1771,6 +2037,14 @@ mod tests {
         app.set_analysis_limit(25).unwrap();
         app.set_research_depth(bardo_domain::ResearchDepth::Exhaustive)
             .unwrap();
+        app.set_allow_share_alike(true).unwrap();
+        app.set_reuse_threshold(55).unwrap();
+        app.set_media_review_model(bardo_domain::ReviewModel::Main)
+            .unwrap();
+        // The media banks' switches and keys (#440).
+        app.save_bank_key(BankCode::Pexels, "pexels-key-from-a-file-01")
+            .unwrap();
+        app.set_media_bank_on(BankCode::Nasa, false).unwrap();
         app.set_help_model(bardo_domain::HelpModel::Main).unwrap();
         app.set_budget(Provider::Claude, "25").unwrap();
         let persona = app
@@ -1802,6 +2076,7 @@ mod tests {
                 clip_fit: ClipFit::Cover,
                 stretch_limit: StretchLimit::new(25),
                 research_depth: Some(bardo_domain::ResearchDepth::Quick),
+                finish: bardo_domain::Finish::Aged,
                 ..ChannelDraft::default()
             })
             .unwrap();
@@ -1949,6 +2224,25 @@ mod tests {
         app.open_settings_file(path.to_owned(), password())
             .run()
             .unwrap()
+    }
+
+    /// Exports what `from` ticks into a file and brings into `to` what it
+    /// ticks there, as a person who accepts both lists would.
+    pub(crate) fn carry(from: &Bardo, to: &mut Bardo) {
+        carry_only(from, to, |_| true);
+    }
+
+    /// `carry`, exporting only what `wanted` keeps of what is ticked.
+    pub(crate) fn carry_only(from: &Bardo, to: &mut Bardo, wanted: impl Fn(&SettingsItem) -> bool) {
+        let dir = tempfile::tempdir().unwrap();
+        let items: Vec<SettingsItem> = ticked(&from.settings_to_export())
+            .into_iter()
+            .filter(|item| wanted(item))
+            .collect();
+        let path = export(from, &items, dir.path());
+        let file = open(to, &path);
+        let outcome = to.import_settings(&file, &ticked(&to.settings_to_import(&file)));
+        assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
     }
 
     fn sign_in_of(app: &Bardo) -> Option<(NetworkConnection, TokenSet)> {
@@ -2128,6 +2422,24 @@ mod tests {
         assert!(!other.video_summary_shown());
         assert_eq!(other.chat_placement(), ChatPlacement::Floating);
         assert_eq!(other.analysis_limit().minutes(), 25);
+        assert!(other.allow_share_alike());
+        assert_eq!(other.reuse_threshold().percent(), 55);
+        assert_eq!(other.media_review_model(), bardo_domain::ReviewModel::Main);
+        let banks = other.media_banks().unwrap();
+        let bank = |code: BankCode| *banks.iter().find(|setting| setting.bank == code).unwrap();
+        assert!(!bank(BankCode::Nasa).on);
+        assert!(bank(BankCode::Commons).on);
+        assert!(bank(BankCode::Pexels).on && bank(BankCode::Pexels).key_saved);
+        assert!(!bank(BankCode::Pixabay).on);
+        assert_eq!(
+            other
+                .bank_keys
+                .bank_key(other.profile().id, BankCode::Pexels)
+                .unwrap()
+                .unwrap()
+                .expose(),
+            "pexels-key-from-a-file-01"
+        );
         assert_eq!(
             other.research_depth(),
             bardo_domain::ResearchDepth::Exhaustive
@@ -2166,6 +2478,7 @@ mod tests {
             channel.details.research_depth(),
             Some(bardo_domain::ResearchDepth::Quick)
         );
+        assert_eq!(channel.details.finish(), bardo_domain::Finish::Aged);
         assert_eq!(channel.details.caption_highlight(), CaptionHighlight::Cyan);
         assert_eq!(channel.details.thumbnail_look(), ThumbnailLook::Banner);
         assert_eq!(

@@ -832,6 +832,7 @@ impl ProjectsScreen {
             ChatAvailability::NoImage => Some(Text::SceneChatNoImage),
             ChatAvailability::NoClip => Some(Text::SceneChatNoClip),
             ChatAvailability::Composed => Some(Text::SceneChatComposed),
+            ChatAvailability::Found => Some(Text::SceneChatFound),
             ChatAvailability::OutOfDate => Some(SceneError::PlanOutOfDate.message()),
         }
         .map(|text| {

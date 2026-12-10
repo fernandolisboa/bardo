@@ -470,12 +470,40 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// The video summary's profile column (#366) goes too, and so does the
 /// chat placement's (#371), and so do the saved help questions and the
 /// help model (#421), and the dossier's tables and research depths
-/// (#435, #436).
+/// (#435, #436, #437) and its checks (#438), and the found media's
+/// tables and the ShareAlike setting (#439), and the media pool's (#440)
+/// with the media review's model (#441), and attribution's columns and
+/// table (#442), and the custom banks' table (#443), and found scenes'
+/// columns (#444), and the finish's (#445);
+/// the media table's rebuild
+/// stays, as an older database's rows all fit it.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "DROP TABLE dossier_media_term; DROP TABLE dossier_question;
+        "ALTER TABLE localized_scene DROP COLUMN kept_as_is;
+         ALTER TABLE localization DROP COLUMN finish;
+         ALTER TABLE video_settings DROP COLUMN finish;
+         ALTER TABLE channel DROP COLUMN finish;
+         ALTER TABLE timeline_item DROP COLUMN kept_as_is;
+         ALTER TABLE timeline DROP COLUMN finish;
+         ALTER TABLE user_profile DROP COLUMN reuse_threshold;
+         ALTER TABLE scene DROP COLUMN reconstruction;
+         ALTER TABLE scene DROP COLUMN matches_neighbour;
+         ALTER TABLE scene DROP COLUMN found_stretch_percent;
+         ALTER TABLE scene DROP COLUMN found_in_point_ns;
+         ALTER TABLE scene DROP COLUMN found_asset_id;
+         DROP TABLE custom_bank;
+         DROP TABLE credit_on_screen;
+         ALTER TABLE render DROP COLUMN card_length_ns; ALTER TABLE render DROP COLUMN card;
+         ALTER TABLE render DROP COLUMN credited_files;
+         ALTER TABLE user_profile DROP COLUMN media_review_model;
+         DROP TABLE media_bank_switch; DROP TABLE media_search_tally; DROP TABLE media_candidate;
+         DROP TABLE derived_clip; DROP TABLE declared_import; DROP TABLE licence_record;
+         ALTER TABLE user_profile DROP COLUMN allow_share_alike;
+         DROP TABLE dossier_check_statement; DROP TABLE dossier_check;
+         ALTER TABLE dossier_entry DROP COLUMN world_item_id;
+         DROP TABLE dossier_media_term; DROP TABLE dossier_question;
          ALTER TABLE channel DROP COLUMN research_depth;
          ALTER TABLE user_profile DROP COLUMN research_depth;
          DROP TABLE dossier_entry_source; DROP TABLE dossier_entry; DROP TABLE dossier;

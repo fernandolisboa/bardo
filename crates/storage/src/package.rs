@@ -709,9 +709,11 @@ fn drop_triggers(conn: &Connection) -> rusqlite::Result<()> {
 /// it later, so a package's own values must stay inside.
 fn names_a_file(table: &str, column: &str) -> bool {
     // `capture.file_name` is the name the user's recording had: shown,
-    // never joined to a folder.
+    // never joined to a folder. A candidate's `file` is its bank's web
+    // address, fetched only from the bank's own hosts.
     table != "export"
         && table != "user_profile"
+        && table != "media_candidate"
         && (column == "file" || column.ends_with("_file") || column == "folder_name")
 }
 

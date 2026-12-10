@@ -155,11 +155,24 @@ pub fn output_gates(
     preset: &RenderPreset,
     encoder_works: Option<bool>,
 ) -> Vec<Gate> {
+    output_gates_with_card(cut, network, preset, encoder_works, Duration::ZERO)
+}
+
+/// [`output_gates`] for an output that ends on an attribution card of
+/// `card` (#442): its seconds count in the network's duration limits.
+pub fn output_gates_with_card(
+    cut: &CutFacts,
+    network: Network,
+    preset: &RenderPreset,
+    encoder_works: Option<bool>,
+    card: Duration,
+) -> Vec<Gate> {
     let mut gates = Vec::new();
     let limit = preset.max_duration;
-    if cut.duration > Duration::from_secs(u64::from(limit.seconds())) {
+    let length = cut.duration + card;
+    if length > Duration::from_secs(u64::from(limit.seconds())) {
         gates.push(Gate::TooLong { limit });
-    } else if network == Network::YouTube && cut.duration > YOUTUBE_UNVERIFIED_LIMIT {
+    } else if network == Network::YouTube && length > YOUTUBE_UNVERIFIED_LIMIT {
         gates.push(Gate::LongForUnverified);
     }
     if encoder_works == Some(false) {
@@ -209,7 +222,25 @@ pub struct Render {
     /// (`crate::cut_timing`), to line its post's retention curve up with
     /// the cut; `None` for a file rendered before it was recorded.
     pub timing: Option<String>,
+    /// What the file shows that its posts credit, and the attribution card
+    /// it ends on (#442).
+    pub credits: RenderedCredits,
     pub rendered_at: SystemTime,
+}
+
+/// What a rendered file shows that its posts credit (#442): the files of
+/// the cut, and the attribution card it ends on, if any. A file rendered
+/// before attribution has none: nothing found or declared could reach a
+/// cut then.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RenderedCredits {
+    /// The files it shows, each once, in the order they first appear.
+    pub files: Vec<String>,
+    /// The fingerprint of the attribution block its card shows
+    /// (`crate::block_fingerprint`); `None` when it ends on no card.
+    pub card: Option<String>,
+    /// How long its card runs; zero without one.
+    pub card_length: Duration,
 }
 
 impl Render {
@@ -365,6 +396,38 @@ mod tests {
         assert!(!gates[0].blocks());
         let kick = Network::Kick.render_preset(VideoFormat::Long);
         assert!(output_gates(&long(20 * 60), Network::Kick, &kick, Some(true)).is_empty());
+    }
+
+    #[test]
+    fn the_attribution_card_counts_in_the_length_limits() {
+        let short = |seconds| CutFacts {
+            duration: Duration::from_secs(seconds),
+            ..cut()
+        };
+        let x = Network::X.render_preset(VideoFormat::Short);
+        let card = Duration::from_secs(4);
+        // 2 min 16 s fits X's 2 min 20 s; with a 4-second card it is over.
+        assert!(
+            output_gates_with_card(&short(136), Network::X, &x, Some(true), Duration::ZERO)
+                .is_empty()
+        );
+        assert!(output_gates_with_card(&short(136), Network::X, &x, Some(true), card).is_empty());
+        assert_eq!(
+            output_gates_with_card(&short(137), Network::X, &x, Some(true), card),
+            vec![Gate::TooLong {
+                limit: x.max_duration
+            }]
+        );
+        let long = CutFacts {
+            duration: Duration::from_secs(15 * 60 - 2),
+            aspect: AspectRatio::Landscape,
+            ..cut()
+        };
+        let youtube = Network::YouTube.render_preset(VideoFormat::Long);
+        assert_eq!(
+            output_gates_with_card(&long, Network::YouTube, &youtube, Some(true), card),
+            vec![Gate::LongForUnverified]
+        );
     }
 
     #[test]

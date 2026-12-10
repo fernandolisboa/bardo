@@ -29,7 +29,26 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// itself, and that Bardo fetches nothing of it (#386).
 /// Version 5: the policy says what a dossier's research sends to Anthropic
 /// and what its web tools fetch and search for (#436).
-pub const PRIVACY_POLICY_VERSION: u32 = 5;
+/// Version 6: the policy says what a dossier's story bible sends to
+/// Anthropic: its confirmed entries, the typed ones included (#437).
+/// Version 7: the policy says what the dossier check of a script sends to
+/// Anthropic: the script and the dossier's confirmed entries (#438).
+/// Version 8: the policy says what searching the media banks sends to each
+/// bank switched on, what the banks and their file hosts see, and that
+/// nothing of a video goes to them (#440).
+/// Version 9: the policy says what the media review sends to Anthropic:
+/// the re-encoded thumbnails, the media terms and the confirmed entries'
+/// names (#441).
+/// Version 10: the policy says what the free re-check of found media's
+/// pages sends to each bank: the ids of the results the renders show
+/// (#442).
+/// Version 11: the policy says what a custom bank added from a
+/// description file is sent: the same as a built-in bank, at the address
+/// and with the key the user's description names (#443).
+/// Version 12: the policy says what the scene plan is sent of found media,
+/// the look line a drawn neighbour's image request carries, and the found
+/// frames an AI bridge sends to a video model (#444).
+pub const PRIVACY_POLICY_VERSION: u32 = 12;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

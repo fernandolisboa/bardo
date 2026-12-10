@@ -342,7 +342,7 @@ impl WorldBook {
             let Ok(scene) = plan.scene(index) else {
                 continue;
             };
-            if scene.is_composed() {
+            if scene.is_undrawn() {
                 continue;
             }
             let place = plan
@@ -747,6 +747,14 @@ pub enum WorldError {
     /// A video that shows it is planning or drawing its scenes.
     #[error("a video is busy")]
     VideoBusy,
+    /// A dossier entry about a real person: never saved to the World
+    /// (#437).
+    #[error("a real person")]
+    RealPerson,
+    /// The video's dossier is being researched or its story bible
+    /// written: it changes when that ends (#437).
+    #[error("the dossier is busy")]
+    DossierBusy,
     /// No picture waits for review.
     #[error("nothing waiting")]
     NothingWaiting,
@@ -783,6 +791,8 @@ impl WorldError {
             WorldError::OtherProject => Text::WorldNotFound,
             WorldError::Busy => Text::WorldPictureBusy,
             WorldError::VideoBusy => Text::WorldVideoBusy,
+            WorldError::RealPerson => Text::DossierWorldRealPerson,
+            WorldError::DossierBusy => Text::DossierBusy,
             WorldError::NothingWaiting => Text::WorldPictureNothingWaiting,
             WorldError::MissingKey => Text::WorldPictureMissingKey,
             WorldError::FolderNotFound => Text::FolderNotFound,
@@ -813,6 +823,15 @@ pub struct WorldItemCard {
     pub uses: Vec<WorldItemUse>,
     /// A picture of it is being drawn.
     pub drawing: bool,
+}
+
+/// A dossier entry saved to the World (#437): the item it became, and
+/// whether the video now shows it (`false` when that kind's picks were
+/// full, so the user picks it on *Who appears* after removing another).
+#[derive(Debug, Clone)]
+pub struct SavedToWorld {
+    pub item: WorldItem,
+    pub picked: bool,
 }
 
 /// What a video's *Who appears* shows.
@@ -1723,6 +1742,97 @@ impl Bardo {
         }
         self.pick_saved(video, &item)?;
         Ok(item)
+    }
+
+    /// Saves a fiction person or place of the video's dossier to the world
+    /// of the video's project, or to the global library's with `global`,
+    /// as a character or a place with the entry's name and its text as the
+    /// appearance or description, and links the entry to it (#437). Only a
+    /// confirmed fiction person or place with a name; a real person never.
+    /// The video then shows it, while its kind has room
+    /// ([`SavedToWorld::picked`]).
+    pub fn save_dossier_entry_to_world(
+        &self,
+        video: VideoProjectId,
+        entry: bardo_domain::DossierEntryId,
+        global: bool,
+    ) -> Result<SavedToWorld, WorldError> {
+        let found = self
+            .themes
+            .project(video)?
+            .filter(|found| found.owner == self.profile.id && !found.is_ad())
+            .ok_or(WorldError::NotFound)?;
+        let owner = match global {
+            true => None,
+            false => Some(self.video_owner(&found)?.ok_or(WorldError::NotFound)?),
+        };
+        let mut dossier = self.dossiers.dossier(video)?.ok_or(WorldError::NotFound)?;
+        // A run's last write would drop the link.
+        if self.dossier_is_busy(video) {
+            return Err(WorldError::DossierBusy);
+        }
+        let saved = dossier.entry(entry).ok_or(WorldError::NotFound)?.clone();
+        if saved.is_real_person() {
+            return Err(WorldError::RealPerson);
+        }
+        if let Some(item) = saved.world_item
+            && self.world_book.world.character(item)?.is_some()
+        {
+            return Err(WorldError::NameTaken);
+        }
+        let kind = match dossier.world_kind_of(entry) {
+            Some(kind) => kind,
+            // A character invented with a real person's name.
+            None if saved.world_kind().is_some() => return Err(WorldError::RealPerson),
+            None => return Err(WorldError::NotFound),
+        };
+        let item = self.create_world_item(
+            owner,
+            kind,
+            WorldItemDraft {
+                name: saved.name.clone().unwrap_or_default(),
+                appearance: saved.text.clone(),
+                ..WorldItemDraft::default()
+            },
+        )?;
+        dossier
+            .link_world_item(entry, Some(item.id))
+            .map_err(|_| WorldError::NotFound)?;
+        self.dossiers.save_dossier(&dossier)?;
+        let picked = self.pick_from_dossier(video, &item)?;
+        Ok(SavedToWorld { item, picked })
+    }
+
+    /// Picks an item just saved from the video's dossier, while its kind
+    /// has room, and says whether it did; a plan made before it waits for
+    /// review, as after any change of who appears.
+    fn pick_from_dossier(
+        &self,
+        video: VideoProjectId,
+        item: &WorldItem,
+    ) -> Result<bool, WorldError> {
+        let mut picks = self.world_book.world.picks(video)?;
+        let mut same = 0;
+        for pick in &picks {
+            if self
+                .world_book
+                .world
+                .character(pick.item)?
+                .is_some_and(|other| other.kind == item.kind)
+            {
+                same += 1;
+            }
+        }
+        if same >= item.kind.max_picked() {
+            return Ok(false);
+        }
+        picks.push(WorldPick {
+            item: item.id,
+            instruction: String::new(),
+        });
+        let planned = self.scene_plans.scene_plan(video)?.is_some();
+        self.world_book.world.set_picks(video, &picks, planned)?;
+        Ok(true)
     }
 
     /// Makes `object` belong to `character`, or to nobody (#338). The

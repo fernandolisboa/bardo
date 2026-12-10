@@ -950,6 +950,7 @@ impl TakePromptHandler {
         Ok(TextImage {
             bytes,
             format: ImageFormat::Jpeg,
+            label: None,
         })
     }
 }

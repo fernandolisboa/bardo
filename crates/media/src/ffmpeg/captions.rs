@@ -249,7 +249,7 @@ fn ass_tag_colour(rgb: u32) -> String {
 }
 
 /// An ASS time, `H:MM:SS.CC`, to the nearest hundredth.
-fn ass_time(time: Duration) -> String {
+pub(super) fn ass_time(time: Duration) -> String {
     let centis = (time.as_millis() + 5) / 10;
     format!(
         "{}:{:02}:{:02}.{:02}",
@@ -474,31 +474,51 @@ pub(super) fn subtitles_filter(script: &Path, fonts: &Path) -> String {
     format!("subtitles={}", escape_graph(&arguments))
 }
 
-/// The captions of a plan written for one run: the script lives as long as
-/// this does.
+/// The captions and credits of a plan written for one run: the scripts
+/// live as long as this does.
 #[derive(Debug)]
 pub(super) struct CaptionFiles {
-    script: TempFile,
+    scripts: Vec<TempFile>,
     fonts: &'static Path,
 }
 
 impl CaptionFiles {
-    /// Writes `track`'s script for frames of `size`; `None` when it has no
-    /// lines to draw.
+    /// Writes `track`'s script and `credits`' for frames of `size`;
+    /// `None` when there is nothing to draw.
     pub(super) fn write(
         track: Option<&CaptionTrack>,
+        credits: &[super::credits::CreditText],
         size: FrameSize,
     ) -> Result<Option<CaptionFiles>, MediaError> {
-        let Some(track) = track.filter(|track| !track.lines.is_empty()) else {
+        let track = track.filter(|track| !track.lines.is_empty());
+        if track.is_none() && credits.is_empty() {
             return Ok(None);
-        };
+        }
         let fonts = fonts_dir()?;
-        let script = TempFile::write("captions.ass", script(track, size).as_bytes())?;
-        Ok(Some(CaptionFiles { script, fonts }))
+        let mut scripts = Vec::new();
+        if let Some(track) = track {
+            scripts.push(TempFile::write(
+                "captions.ass",
+                script(track, size).as_bytes(),
+            )?);
+        }
+        if !credits.is_empty() {
+            scripts.push(TempFile::write(
+                "credits.ass",
+                super::credits::script(credits, size).as_bytes(),
+            )?);
+        }
+        Ok(Some(CaptionFiles { scripts, fonts }))
     }
 
+    /// The filters that draw them, one after the other: captions, then
+    /// credits over them.
     pub(super) fn filter(&self) -> String {
-        subtitles_filter(self.script.path(), self.fonts)
+        self.scripts
+            .iter()
+            .map(|script| subtitles_filter(script.path(), self.fonts))
+            .collect::<Vec<_>>()
+            .join(",")
     }
 }
 
@@ -801,12 +821,12 @@ mod tests {
             lines: Vec::new(),
         };
         assert!(
-            CaptionFiles::write(Some(&empty), FrameSize::new(960, 540))
+            CaptionFiles::write(Some(&empty), &[], FrameSize::new(960, 540))
                 .unwrap()
                 .is_none()
         );
         assert!(
-            CaptionFiles::write(None, FrameSize::new(960, 540))
+            CaptionFiles::write(None, &[], FrameSize::new(960, 540))
                 .unwrap()
                 .is_none()
         );
@@ -819,10 +839,11 @@ mod tests {
             highlight: CaptionHighlight::Off,
             lines: vec![line("a", 0, 1_000)],
         };
-        let files = CaptionFiles::write(Some(&track), FrameSize::new(960, 540))
+        let files = CaptionFiles::write(Some(&track), &[], FrameSize::new(960, 540))
             .unwrap()
             .unwrap();
-        let path = files.script.path().to_owned();
+        assert_eq!(files.scripts.len(), 1);
+        let path = files.scripts[0].path().to_owned();
         assert!(path.is_file());
         for (name, bytes) in FONTS {
             assert_eq!(
@@ -832,5 +853,27 @@ mod tests {
         }
         drop(files);
         assert!(!path.exists());
+        // Credits come in a script of their own, drawn over the captions.
+        let credit = crate::ffmpeg::CreditText {
+            lines: vec!["Credits".into()],
+            at: Duration::ZERO,
+            duration: Duration::from_secs(3),
+            place: crate::ffmpeg::CreditPlace::Page,
+        };
+        let both = CaptionFiles::write(
+            Some(&track),
+            std::slice::from_ref(&credit),
+            FrameSize::new(960, 540),
+        )
+        .unwrap()
+        .unwrap();
+        let filter = both.filter();
+        assert_eq!(filter.matches("subtitles=").count(), 2);
+        assert!(filter.find("captions.ass").unwrap() < filter.find("credits.ass").unwrap());
+        assert!(
+            CaptionFiles::write(None, &[credit], FrameSize::new(960, 540))
+                .unwrap()
+                .is_some()
+        );
     }
 }

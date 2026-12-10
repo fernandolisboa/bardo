@@ -112,12 +112,52 @@ pub enum Control {
     DossierQuestions,
     /// Dossier: the research runs and what each cost (#436).
     DossierRuns,
+    /// Dossier: writing the story bible, the video's fiction (#437).
+    DossierBible,
+    /// Dossier › Media: adding a declared import (#439).
+    DossierDeclare,
+    /// Dossier › Media: the declared imports, with their basis (#439).
+    DossierDeclared,
+    /// Dossier › Media: footage imported in the editor, with *Declare
+    /// another basis* (#439).
+    DossierOwnFootage,
+    /// Dossier › Media: footage whose credit can show on screen while it
+    /// plays (#442).
+    DossierCreditsOnScreen,
+    /// Dossier › Media: the media terms the banks are searched with
+    /// (#440).
+    DossierMediaTerms,
+    /// Dossier › Media: *Search the banks* and what the last search found
+    /// and left out (#440).
+    DossierBankSearch,
+    /// Dossier › Media: the candidates, approved, waiting or rejected
+    /// (#440).
+    DossierPool,
+    /// Dossier › Media: *Review the candidates*, what it costs and how far
+    /// it got (#441).
+    DossierMediaReview,
     /// Settings › Dossier: the default research depth (#436).
     SettingsResearchDepth,
     /// Settings › Dossier: the channels with a depth of their own.
     SettingsDossierChannels,
     /// Settings › Dossier: what a research sends.
     SettingsDossierSent,
+    /// Settings › Dossier: the licences of found media and *Allow
+    /// ShareAlike licences* (#439).
+    SettingsLicences,
+    /// Settings › Dossier: the model the media review reads thumbnails
+    /// with (#441).
+    SettingsReviewModel,
+    /// Settings › Media banks: each bank, its switch and *Test search*
+    /// (#440).
+    SettingsMediaBanks,
+    /// Settings › Media banks: a bank's key (Pexels's).
+    SettingsBankKey,
+    /// Settings › Media banks: the custom banks added from a description
+    /// file, and *Add a bank from a file* (#443).
+    SettingsCustomBanks,
+    /// Settings › Media banks: what a search sends, and to whom.
+    SettingsBankSent,
     /// Brief: the product and the angle the ad project was approved from.
     BriefAngle,
     /// Brief: the claims the video uses, each switchable off.
@@ -136,6 +176,9 @@ pub enum Control {
     ScriptEstimate,
     /// Script: an ad's claims check, and the button that checks again.
     ScriptClaims,
+    /// Script: a video's dossier check, and the button that checks again
+    /// (#438).
+    ScriptDossierCheck,
     /// Script: the current script's details and prompt.
     ScriptDetails,
     /// Script: the music prompt.
@@ -182,6 +225,9 @@ pub enum Control {
     ScenesPlace,
     /// Scenes: drawing a scene's image again, or the new one to review.
     SceneRedraw,
+    /// Scenes: what a scene of a video that is no ad shows, drawn or found
+    /// media (#444).
+    SceneFound,
     /// Scenes and Clips: the picked scene's chat, to adjust its image or
     /// its clip in words (#368, #369).
     SceneChat,
@@ -296,6 +342,8 @@ pub enum Control {
     EditorCaptions,
     /// Editor: the 16:9 and 9:16 switch over the preview.
     EditorAspect,
+    /// Editor: the finish of the cut, over the preview (#445).
+    EditorFinish,
     /// Editor: the inspector's motion of a selected still.
     EditorMotion,
     /// Editor: the inspector's sync and cover of a selected performed clip.
@@ -348,6 +396,9 @@ pub enum Control {
     PublishMetadata,
     /// Publish: the synthetic-content disclosure reminder.
     PublishDisclosure,
+    /// Publish: where the picked network's credits go, their block and the
+    /// free page re-check (#442).
+    PublishCredits,
     /// Publish: a long video's YouTube thumbnail.
     PublishThumbnail,
     /// Publish: a long video's YouTube chapters.
@@ -515,6 +566,10 @@ pub enum WhenMissing {
     Skip,
     /// Light the part that holds the component instead.
     LightPart(TourAnchor),
+    /// Light another component that takes its place on other screens
+    /// (an ad's claims check, a video's dossier check), or go on when
+    /// neither is there.
+    LightOrSkip(TourAnchor),
     /// Show the card in the middle, with nothing lit.
     Center,
 }
@@ -677,7 +732,7 @@ pub const LIBRARY: Tour = {
     const PAGE: &str = "global-library";
     Tour {
         id: TourId::Library,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "tabs", control(Control::LibraryTabs))
@@ -822,7 +877,7 @@ pub const DOSSIER: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Dossier,
-        version: 1,
+        version: 3,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "start", control(Control::DossierStart))
@@ -830,7 +885,7 @@ pub const DOSSIER: Tour = {
                 .learn(PAGE, "start"),
             at_stage(AT, "tabs", control(Control::DossierTabs))
                 .missing(PAGE_PART)
-                .learn(PAGE, "topic"),
+                .learn(PAGE, "research-tab"),
             at_stage(AT, "marks", control(Control::DossierMarks))
                 .missing(PAGE_PART)
                 .learn(PAGE, "marks"),
@@ -875,15 +930,16 @@ pub const BRIEF: Tour = {
 };
 
 /// Script: writing or generating it and saving edits, a new version to
-/// review, what a generation costs, an ad's claims check, where the
-/// script came from, the music, and versions in other languages.
+/// review, what a generation costs, an ad's claims check, a video's
+/// dossier check, where the script came from, the music, and versions in
+/// other languages.
 pub const SCRIPT: Tour = {
     const AT: Stage = Stage::Script;
     const PAGE: &str = "script";
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Script,
-        version: 4,
+        version: 5,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "write", control(Control::ScriptBody))
@@ -896,9 +952,12 @@ pub const SCRIPT: Tour = {
             at_stage(AT, "cost", control(Control::ScriptEstimate))
                 .missing(WhenMissing::Skip)
                 .learn(PAGE, "cost"),
-            // Only an ad's script is checked against claims.
+            // An ad's script is checked against its claims, a video's
+            // against its dossier (#438): never both on one screen.
             at_stage(AT, "claims", control(Control::ScriptClaims))
-                .missing(WhenMissing::Skip)
+                .missing(WhenMissing::LightOrSkip(control(
+                    Control::ScriptDossierCheck,
+                )))
                 .learn(PAGE, "claims"),
             at_stage(AT, "details", control(Control::ScriptDetails))
                 .missing(WhenMissing::Skip)
@@ -1474,7 +1533,7 @@ pub const NETWORKS: Tour = {
 };
 
 /// Publish: the networks, each one's metadata and limits, a long video's
-/// YouTube thumbnail and chapters, the synthetic content disclosure, the
+/// YouTube thumbnail and chapters, what every post must say (credits and the synthetic-content disclosure), the
 /// upload review and when it goes (an ad's with its commercial disclosure
 /// and acknowledgements), export, and the post. Its steps only
 /// explain: nothing is uploaded, exported or linked.
@@ -1484,7 +1543,7 @@ pub const PUBLISH: Tour = {
     const NETWORK: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Publish,
-        version: 5,
+        version: 6,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "networks", TourAnchor::Collection).learn(PAGE, "networks"),
@@ -1495,10 +1554,12 @@ pub const PUBLISH: Tour = {
             at_stage(AT, "youtube", control(Control::PublishThumbnail))
                 .missing(NETWORK)
                 .learn(PAGE, "thumbnail"),
-            // No realistic voice: the review's disclosure stands in.
-            at_stage(AT, "disclosure", control(Control::PublishDisclosure))
+            // Credits and the synthetic-content reminder, what every post
+            // must say. No found media or declared import on the render:
+            // the upload stands in, whose review says both.
+            at_stage(AT, "credits", control(Control::PublishCredits))
                 .missing(WhenMissing::LightPart(control(Control::PublishUpload)))
-                .learn(PAGE, "disclosure"),
+                .learn(PAGE, "credits"),
             // Kick: exported only, so the card says it in the middle.
             at_stage(AT, "upload", control(Control::PublishUpload)).learn(PAGE, "review"),
             at_stage(AT, "export", TourAnchor::Toolbar).learn(PAGE, "export"),
@@ -1836,15 +1897,15 @@ pub const STORAGE: Tour = {
     }
 };
 
-/// Dossier, part 2: researching the topic, its open questions and its
-/// runs, all on the Topic tab of a started dossier.
+/// Dossier, part 2: researching the topic, its open questions, the story
+/// bible and the runs, all on the Research tab of a started dossier.
 pub const DOSSIER_RESEARCH: Tour = {
     const AT: Stage = Stage::Dossier;
     const PAGE: &str = "dossier";
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierResearch,
-        version: 1,
+        version: 2,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "research", control(Control::DossierResearch))
@@ -1853,6 +1914,9 @@ pub const DOSSIER_RESEARCH: Tour = {
             at_stage(AT, "questions", control(Control::DossierQuestions))
                 .missing(PAGE_PART)
                 .learn(PAGE, "questions"),
+            at_stage(AT, "bible", control(Control::DossierBible))
+                .missing(PAGE_PART)
+                .learn(PAGE, "story-bible"),
             at_stage(AT, "runs", control(Control::DossierRuns))
                 .missing(PAGE_PART)
                 .learn(PAGE, "runs"),
@@ -1861,14 +1925,15 @@ pub const DOSSIER_RESEARCH: Tour = {
 };
 
 /// Settings › Dossier: the default research depth, the channels with a
-/// depth of their own, and what a research sends.
+/// depth of their own, what a research sends, the licences of found media
+/// (#439) and the media review model (#441).
 pub const DOSSIER_SETTINGS: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Dossier);
     const PAGE: &str = "dossier-settings";
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::DossierSettings,
-        version: 1,
+        version: 3,
         place: Some(AT),
         steps: &[
             TourStep::at("depth", control(Control::SettingsResearchDepth))
@@ -1880,6 +1945,89 @@ pub const DOSSIER_SETTINGS: Tour = {
                 .missing(TAB)
                 .learn(PAGE, "channels"),
             TourStep::at("sent", control(Control::SettingsDossierSent))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "sent"),
+            TourStep::at("licences", control(Control::SettingsLicences))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "licences"),
+            TourStep::at("review-model", control(Control::SettingsReviewModel))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "media-review"),
+        ],
+    }
+};
+
+/// Dossier, part 3: the Media tab's bar (media terms, bank search and
+/// media review, #440, #441), the candidates' cards, and the sections
+/// under them: the declared imports, the footage imported in the editor
+/// (#439) and the credits on screen (#442). Laid out in #460.
+pub const DOSSIER_MEDIA: Tour = {
+    const AT: Stage = Stage::Dossier;
+    const PAGE: &str = "dossier";
+    const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::DossierMedia,
+        version: 5,
+        place: Some(TourPlace::Stage(AT)),
+        steps: &[
+            // The media terms sit right above the search they feed, in the
+            // same bar.
+            at_stage(AT, "search", control(Control::DossierBankSearch))
+                .missing(PAGE_PART)
+                .learn(PAGE, "media-pool"),
+            at_stage(AT, "review", control(Control::DossierMediaReview))
+                .missing(PAGE_PART)
+                .learn(PAGE, "media-review"),
+            at_stage(AT, "pool", control(Control::DossierPool))
+                .missing(PAGE_PART)
+                .learn(PAGE, "choosing"),
+            at_stage(AT, "declare", control(Control::DossierDeclare))
+                .missing(PAGE_PART)
+                .learn(PAGE, "declared-imports"),
+            at_stage(AT, "declared", control(Control::DossierDeclared))
+                .missing(PAGE_PART)
+                .learn(PAGE, "basis"),
+            at_stage(AT, "own-footage", control(Control::DossierOwnFootage))
+                .missing(PAGE_PART)
+                .learn(PAGE, "own-footage"),
+            at_stage(
+                AT,
+                "credits-on-screen",
+                control(Control::DossierCreditsOnScreen),
+            )
+            .missing(PAGE_PART)
+            .learn(PAGE, "credits-on-screen"),
+        ],
+    }
+};
+
+/// Settings › Media banks: the banks, their keys and what a search sends
+/// (#440).
+pub const MEDIA_BANKS: Tour = {
+    const AT: TourPlace = TourPlace::Settings(SettingsTab::MediaBanks);
+    const PAGE: &str = "media-banks";
+    const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
+    Tour {
+        id: TourId::MediaBanks,
+        version: 2,
+        place: Some(AT),
+        steps: &[
+            TourStep::at("banks", control(Control::SettingsMediaBanks))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "banks"),
+            TourStep::at("key", control(Control::SettingsBankKey))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "keys"),
+            TourStep::at("custom", control(Control::SettingsCustomBanks))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "custom"),
+            TourStep::at("sent", control(Control::SettingsBankSent))
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "sent"),
@@ -1914,7 +2062,7 @@ pub const PROJECT_KEYS: Tour = {
 
 impl Tour {
     /// Every tour Bardo ships.
-    pub const ALL: [&'static Tour; 41] = [
+    pub const ALL: [&'static Tour; 43] = [
         &WELCOME,
         &OVERVIEW,
         &LIBRARY,
@@ -1956,6 +2104,8 @@ impl Tour {
         &STORAGE,
         &PROJECT_KEYS,
         &DOSSIER_SETTINGS,
+        &DOSSIER_MEDIA,
+        &MEDIA_BANKS,
     ];
 
     pub fn get(id: TourId) -> &'static Tour {
@@ -2001,6 +2151,8 @@ impl Tour {
             TourId::ProjectKeys => &PROJECT_KEYS,
             TourId::DossierSettings => &DOSSIER_SETTINGS,
             TourId::DossierResearch => &DOSSIER_RESEARCH,
+            TourId::DossierMedia => &DOSSIER_MEDIA,
+            TourId::MediaBanks => &MEDIA_BANKS,
         }
     }
 
@@ -2171,7 +2323,10 @@ impl TourRun {
         }
         match step.when_missing {
             WhenMissing::Skip => Spot::Skip,
-            WhenMissing::LightPart(part) if on_screen(part) => Spot::Lit(part),
+            WhenMissing::LightPart(part) | WhenMissing::LightOrSkip(part) if on_screen(part) => {
+                Spot::Lit(part)
+            }
+            WhenMissing::LightOrSkip(_) => Spot::Skip,
             WhenMissing::LightPart(_) | WhenMissing::Center => Spot::Center,
         }
     }
@@ -2717,6 +2872,21 @@ mod tests {
     }
 
     #[test]
+    fn the_script_checks_step_lights_whichever_check_is_there_or_is_passed_over() {
+        let claims = TourAnchor::Control(Control::ScriptClaims);
+        let dossier = TourAnchor::Control(Control::ScriptDossierCheck);
+        let mut run = TourRun::new(&SCRIPT, 1, Destination::Videos);
+        run.step = SCRIPT
+            .steps
+            .iter()
+            .position(|step| step.key == "claims")
+            .unwrap();
+        assert_eq!(run.spot(|anchor| anchor == claims), Spot::Lit(claims));
+        assert_eq!(run.spot(|anchor| anchor == dossier), Spot::Lit(dossier));
+        assert_eq!(run.spot(|_| false), Spot::Skip, "a video with neither");
+    }
+
+    #[test]
     fn the_welcome_tour_has_eight_steps_over_the_title_bar_and_navigation() {
         assert_eq!(WELCOME.len(), 8);
         assert_eq!(WELCOME.steps[0].anchor, None, "a welcome in the middle");
@@ -3083,6 +3253,7 @@ mod tests {
             (SettingsTab::Storage, TourId::Storage),
             (SettingsTab::Project, TourId::ProjectKeys),
             (SettingsTab::Dossier, TourId::DossierSettings),
+            (SettingsTab::MediaBanks, TourId::MediaBanks),
         ];
         for (tab, tour) in tabs {
             assert_eq!(Tour::of(TourPlace::Settings(tab)).map(|t| t.id), Some(tour));
@@ -3428,7 +3599,8 @@ mod tests {
         // Another network or a Short: no thumbnail card, so the inspector.
         assert_eq!(run.spot(|anchor| anchor == inspector), Spot::Lit(inspector));
         let upload = control(Control::PublishUpload);
-        // No realistic voice: the upload, where the review asks.
+        // Nothing to credit: the upload, whose review says where the
+        // credits go and asks for the synthetic-content label.
         run.next();
         assert_eq!(run.spot(|anchor| anchor == upload), Spot::Lit(upload));
         // X or Kick: nothing to upload, so the card says it in the middle.

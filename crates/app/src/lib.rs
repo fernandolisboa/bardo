@@ -9,6 +9,8 @@ mod ad_scenes;
 mod ads;
 mod agent;
 mod appearance;
+mod attribution;
+pub use attribution::{PageCheck, PageCheckItem, PageRecheck};
 mod backup;
 mod bridges;
 mod captures;
@@ -18,10 +20,14 @@ mod claims_check;
 mod clips;
 mod connections;
 mod control_videos;
+mod cost_lines;
 mod costs;
+mod custom_banks;
 mod cut_suggestions;
 mod decision_engines;
+mod declared_imports;
 mod diagnostics;
+mod dossier_check;
 pub mod dossier_research;
 pub mod dossiers;
 mod editor;
@@ -29,6 +35,7 @@ mod end_cards;
 mod export;
 mod folders;
 mod formats;
+mod found_scenes;
 mod guide;
 mod guide_site;
 pub mod help;
@@ -43,12 +50,15 @@ pub mod logging;
 mod look_framing;
 mod loose;
 mod media_import;
+mod media_pool;
+mod media_review;
 mod music_prompts;
 mod music_tracks;
 mod narration_import;
 mod narrations;
 mod navigation;
 mod network_accounts;
+mod originality;
 mod overview;
 mod packages;
 mod performed_takes;
@@ -165,19 +175,30 @@ pub use connections::{
 pub use control_videos::{
     ControlPlayer, ControlStatus, ControlVideoView, SetChoice, SetPicture, SetScene,
 };
+pub use cost_lines::{BudgetAlert, CostAmount, CostLine, Crossing};
 pub use costs::{
     BudgetConsent, CapReached, CostError, CostsView, ProjectKeySpend, ProjectSpendRow,
     ProviderEstimate, ProviderSpend, RateRow, SpendEstimate, SpendRow, SpendSummary,
 };
+pub use custom_banks::{
+    CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
+};
 pub use cut_suggestions::{
     CHUNK_LIMITS, CutSuggestionError, SuggestionState, SuggestionView, SuggestionsView,
+};
+pub use declared_imports::{
+    CreditItem, DeclaredImport, DeclaredImportError, DeclaredItem, DossierMedia, OwnFootage,
+    PICTURE_SIDE_MAX, declaration_message,
 };
 pub use diagnostics::{
     DiagnosticsError, DiagnosticsExport, DisplayInfo, GpuInfo, diagnostics_file_name,
     diagnostics_folder,
 };
+pub use dossier_check::{DossierCheckView, DossierFlagView, NarrationDossier, ScriptDossierCheck};
 pub use dossier_research::DossierRun;
-pub use dossiers::{DossierError, DossierStanding, DossierView};
+pub use dossiers::{
+    DossierError, DossierStanding, DossierView, EntryAction, EntryActions, start_refusal,
+};
 pub use editor::{
     BinScene, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView, CutBasis, EditAction,
     Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE, PREVIEW_PORTRAIT,
@@ -185,12 +206,14 @@ pub use editor::{
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
 pub use export::{
-    ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, export_job_networks,
+    ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, LicenceClaim,
+    export_job_networks,
 };
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
+pub use found_scenes::FoundMedia;
 pub use guide::{
     Guide, GuideExcerpt, GuideGroup, GuideHit, GuideLink, GuidePage, GuidePageError, GuidePlace,
-    GuideSection, SetupSteps, SetupTarget,
+    GuideSection, SetupSteps, SetupTarget, with_pictures,
 };
 pub use guide_site::{SiteFile, SiteOptions, guide_site};
 pub use help::{
@@ -205,13 +228,18 @@ pub use item_file::ItemFileError;
 pub use jobs::{JobActionError, JobContext, JobGroups, JobHandler, JobSettings, TestJob};
 pub use learned_look::LookUse;
 pub use learned_styles::{LearnedStyleError, LearnedStyleUse, PendingReview};
-pub use library::{LibraryUse, SaveBlock, usable_in};
+pub use library::{LibraryUse, MainSave, SaveBlock, usable_in};
 pub use localization::{
     LocalizationError, MadeVersion, VersionBlock, VersionScenes, VersionSource, VersionTarget,
     VersionsView,
 };
 pub use loose::{LooseError, LooseVideoDraft};
 pub use media_import::{MediaImport, MediaImportError};
+pub use media_pool::{
+    BankSetting, BankSettingError, BankTest, CandidatePreview, Download, MediaPool, MediaPoolError,
+    PoolItem, Standing, TEST_TERM, TestFound, TestResult, ThumbnailFetch,
+};
+pub use media_review::{LOOK_LINE_MAX, MediaReviewError, MediaReviewPlan};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
 pub use music_tracks::{GeneratedTrack, MusicTrackError, MusicTrackPlayer, MusicTracksView};
 pub use narration_import::{MAX_RECORDING_BYTES, Recording};
@@ -220,6 +248,7 @@ pub use narrations::{
 };
 pub use navigation::{Destination, LibraryTab, NavEntry, NavSection, SettingsTab};
 pub use network_accounts::NetworkAccountError;
+pub use originality::ReuseNotice;
 pub use overview::{
     IdeasWaiting, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
     VideoInProgress, next_step,
@@ -315,7 +344,7 @@ pub use uploads::{
 };
 pub use video_summary::VideoSummary;
 pub use voice_samples::{SampleAudio, SamplePlayer, VoiceSample, VoiceSampleError, VoiceSampling};
-pub use world::{PictureView, WhoAppears, WorldError, WorldItemCard};
+pub use world::{PictureView, SavedToWorld, WhoAppears, WorldError, WorldItemCard};
 pub use youtube_policy::{
     GOOGLE_PERMISSIONS_URL, GOOGLE_PRIVACY_URL, PRIVACY_PAGE, YOUTUBE_TERMS_URL, privacy_policy_url,
 };
@@ -389,6 +418,19 @@ pub struct Repositories {
     pub timelines: Arc<dyn TimelineRepository>,
     /// Each project's imported media.
     pub media_assets: Arc<dyn MediaAssetRepository>,
+    /// Licence records, declared imports and derived links (#439).
+    pub media_rights: Arc<dyn bardo_domain::MediaRightsRepository>,
+    /// Each dossier's media pool and the media banks' switches (#440).
+    /// Shared with the job queue.
+    pub media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
+    /// A profile's custom media banks (#443). Shared with the job queue.
+    pub custom_banks: Arc<dyn bardo_domain::CustomBankRepository>,
+    /// The candidates' thumbnails, kept on this computer for a week.
+    /// Shared with the job queue.
+    pub pool_thumbnails: Arc<dyn bardo_domain::PoolThumbnails>,
+    /// The media banks' keys. Never the database (ADR-0001). Shared with
+    /// the job queue.
+    pub bank_keys: Arc<dyn bardo_domain::BankKeys>,
     /// The AI bridges waiting on their cuts (#363). Shared with the job
     /// queue.
     pub bridges: Arc<dyn bardo_domain::BridgeRepository>,
@@ -485,7 +527,8 @@ pub struct Repositories {
 
 impl Repositories {
     /// Every data port served by one SQLite database, keys by `secrets`,
-    /// app credentials and tokens by `connection_secrets`, media by `files`,
+    /// app credentials and tokens by `connection_secrets`, media banks'
+    /// keys by `bank_keys`, media by `files`,
     /// export packages by `export_files`, voice samples by `voice_samples`
     /// and backups by the folders at `paths`.
     /// Bardo's storage on this computer: each video's media where the
@@ -495,11 +538,13 @@ impl Repositories {
         db: Database,
         secrets: Box<dyn SecretStore>,
         connection_secrets: Box<dyn ConnectionSecrets>,
+        bank_keys: Box<dyn bardo_domain::BankKeys>,
         export_files: Box<dyn ExportFiles>,
         voice_samples: Box<dyn VoiceSampleStore>,
         paths: DataPaths,
     ) -> Self {
         let db = Arc::new(db);
+        let local = paths.local.clone();
         let places =
             bardo_storage::folder_places(bardo_storage::data_home(), paths.projects.clone());
         let files: Arc<dyn ProjectFiles> =
@@ -523,6 +568,10 @@ impl Repositories {
             )),
             places,
             world_files: Arc::new(bardo_storage::LocalWorldFiles),
+            pool_thumbnails: Arc::new(bardo_storage::LocalPoolThumbnails::new(
+                bardo_storage::pool_thumbnails_dir(&local),
+            )),
+            bank_keys: Arc::from(bank_keys),
             ..Self::shared_with_files(db, Arc::from(secrets), files)
         }
     }
@@ -561,6 +610,11 @@ impl Repositories {
             scene_chats: Arc::clone(&db) as _,
             timelines: Arc::clone(&db) as _,
             media_assets: Arc::clone(&db) as _,
+            media_rights: Arc::clone(&db) as _,
+            media_pool: Arc::clone(&db) as _,
+            custom_banks: Arc::clone(&db) as _,
+            pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+            bank_keys: Arc::new(MemorySecretStore::default()),
             bridges: Arc::clone(&db) as _,
             music_prompts: Arc::clone(&db) as _,
             music_tracks: Arc::clone(&db) as _,
@@ -689,12 +743,21 @@ pub struct Providers {
     /// The face mesh, depth and person mask models that analyze a
     /// capture's takes on the computer (ONNX Runtime).
     pub vision: Arc<dyn VisionModels>,
+    /// The built-in media banks (#440), each through the one fetcher.
+    pub banks: Vec<Arc<dyn bardo_domain::MediaBank>>,
+    /// Makes a custom bank's adapter from its description (#443).
+    pub custom_banks: CustomBankMaker,
 }
 
 impl Providers {
     /// The real providers, over HTTPS.
     pub fn live() -> Self {
         let higgsfield_plan = Arc::new(bardo_ai::HiggsfieldPlan::new());
+        let fetcher = bardo_banks::Fetcher::https();
+        let bank_cache = bardo_storage::data_home()
+            .local()
+            .ok()
+            .map(|local| bardo_storage::bank_cache_dir(&local));
         Self {
             key_checker: Arc::new(bardo_ai::HttpKeyChecker::new()),
             market_data: Arc::new(bardo_ai::YouTubeMarketData::new()),
@@ -746,6 +809,15 @@ impl Providers {
             ],
             releases: Arc::new(live_releases()),
             vision: Arc::new(bardo_vision::OnnxVision::installed()),
+            banks: bardo_banks::built_in(&fetcher, bank_cache.clone()),
+            custom_banks: Arc::new(move |id, description| {
+                Arc::new(bardo_banks::Described::new(
+                    &fetcher,
+                    id,
+                    description,
+                    bank_cache.clone(),
+                ))
+            }),
         }
     }
 }
@@ -799,6 +871,13 @@ pub struct Bardo {
     scene_chats: Arc<dyn bardo_domain::SceneChatRepository>,
     timelines: Arc<dyn TimelineRepository>,
     media_assets: Arc<dyn MediaAssetRepository>,
+    media_rights: Arc<dyn bardo_domain::MediaRightsRepository>,
+    /// Each dossier's media pool and the banks' switches (#440).
+    media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
+    pool_thumbnails: Arc<dyn bardo_domain::PoolThumbnails>,
+    bank_keys: Arc<dyn bardo_domain::BankKeys>,
+    /// The media banks, built-in and custom (#443).
+    banks: crate::custom_banks::BankBook,
     bridges: Arc<dyn bardo_domain::BridgeRepository>,
     music_prompts: Arc<dyn MusicPromptRepository>,
     music_tracks: Arc<dyn MusicTrackRepository>,
@@ -938,6 +1017,11 @@ impl Bardo {
             scene_chats,
             timelines,
             media_assets,
+            media_rights,
+            media_pool,
+            custom_banks,
+            pool_thumbnails,
+            bank_keys,
             bridges,
             music_prompts,
             music_tracks,
@@ -1001,6 +1085,18 @@ impl Bardo {
         let guide = Guide::load(profile.ui_language);
         let tours = TourBook::load(profile.id, tours);
         let redactor = Redactor::new();
+        // The media banks' keys are masked from the first log line on too.
+        for bank in bardo_domain::BankCode::ALL {
+            if let Ok(Some(key)) = bank_keys.bank_key(profile.id, bank) {
+                redactor.add_parts(&[key.expose()]);
+            }
+        }
+        let bank_book = crate::custom_banks::BankBook::new(
+            profile.id,
+            providers.banks.clone(),
+            custom_banks,
+            Arc::clone(&providers.custom_banks),
+        );
         let cost_book = CostBook {
             owner: profile.id,
             costs,
@@ -1036,6 +1132,7 @@ impl Bardo {
             owner: profile.id,
             scripts: Arc::clone(&scripts),
             ads: Arc::clone(&ads),
+            dossiers: Arc::clone(&dossiers),
             exports: Arc::clone(&exports),
             text: Arc::clone(&providers.text),
             secrets: Arc::clone(&secrets),
@@ -1050,6 +1147,8 @@ impl Bardo {
             plans: Arc::clone(&scene_plans),
             timelines: Arc::clone(&timelines),
             media: Arc::clone(&media_assets),
+            rights: Arc::clone(&media_rights),
+            pool: Arc::clone(&media_pool),
             tracks: Arc::clone(&music_tracks),
             localizations: Arc::clone(&localizations),
             styles: Arc::clone(&styles),
@@ -1181,6 +1280,8 @@ impl Bardo {
         };
         let scene_handler = SceneHandler {
             owner: profile.id,
+            media_pool: Arc::clone(&media_pool),
+            media_assets: Arc::clone(&media_assets),
             dossiers: Arc::clone(&dossiers),
             world: world_book.clone(),
             plans: Arc::clone(&scene_plans),
@@ -1224,6 +1325,9 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             plan_sessions: plan_book.sessions().clone(),
             costs: cost_book.clone(),
+            media_assets: Arc::clone(&media_assets),
+            media_rights: Arc::clone(&media_rights),
+            media_pool: Arc::clone(&media_pool),
         };
         let proxy_handler = ProxyHandler {
             files: Arc::clone(&files),
@@ -1484,6 +1588,35 @@ impl Bardo {
                     world_pictures: world_picture_handler,
                     project_exports: project_export_handler,
                     project_imports: project_import_handler,
+                    media_search: crate::media_pool::MediaSearchHandler {
+                        owner: profile.id,
+                        themes: Arc::clone(&themes),
+                        pool: Arc::clone(&media_pool),
+                        thumbnails: Arc::clone(&pool_thumbnails),
+                        keys: Arc::clone(&bank_keys),
+                        banks: bank_book.clone(),
+                    },
+                    media_download: crate::media_pool::MediaDownloadHandler {
+                        owner: profile.id,
+                        pool: Arc::clone(&media_pool),
+                        assets: Arc::clone(&media_assets),
+                        rights: Arc::clone(&media_rights),
+                        files: Arc::clone(&files),
+                        media: Arc::clone(&providers.media),
+                        keys: Arc::clone(&bank_keys),
+                        banks: bank_book.clone(),
+                        downloads: std::env::temp_dir().join("Bardo").join("downloads"),
+                    },
+                    media_review: crate::media_review::MediaReviewHandler {
+                        owner: profile.id,
+                        themes: Arc::clone(&themes),
+                        pool: Arc::clone(&media_pool),
+                        thumbnails: Arc::clone(&pool_thumbnails),
+                        banks: bank_book.clone(),
+                        text: Arc::clone(&providers.text),
+                        secrets: Arc::clone(&secrets),
+                        costs: cost_book.clone(),
+                    },
                 }),
                 &cost_book,
             ),
@@ -1516,6 +1649,11 @@ impl Bardo {
             scene_chats,
             timelines,
             media_assets,
+            media_rights,
+            media_pool,
+            pool_thumbnails,
+            bank_keys,
+            banks: bank_book,
             bridges,
             music_prompts,
             music_tracks,
@@ -1960,6 +2098,13 @@ pub(crate) mod testing {
         pub(crate) checks: Mutex<Vec<String>>,
         /// What a claims check fails with, when set.
         pub(crate) check_failure: Mutex<Option<ProviderFailure>>,
+        /// What each dossier check is answered with, in order (#438); one
+        /// that finds nothing to state once the queue is empty. Apart from
+        /// `answers`, so a test that writes a script with a dossier need
+        /// not answer its check.
+        pub(crate) dossier_checks: Mutex<Vec<String>>,
+        /// What a dossier check fails with, when set.
+        pub(crate) dossier_check_failure: Mutex<Option<ProviderFailure>>,
         /// What each writing of a learned style is answered with, in
         /// order (#385); one that writes a calm explainer once the queue
         /// is empty. Apart from `answers`, so a test that learns a style
@@ -2035,6 +2180,39 @@ pub(crate) mod testing {
         /// The requests that were claims checks.
         pub(crate) fn check_requests(&self) -> Vec<TextRequest> {
             self.requests().into_iter().filter(Self::is_check).collect()
+        }
+
+        /// Queues a dossier check's answer: each statement with the number
+        /// of its sentence, what it says, how it is framed and the number
+        /// of the entry that backs it (0 for none).
+        pub(crate) fn dossier_check_with(&self, statements: &[(i64, &str, &str, i64)]) {
+            let statements: Vec<_> = statements
+                .iter()
+                .map(|(sentence, says, framed, entry)| {
+                    serde_json::json!({
+                        "sentence": sentence,
+                        "says": says,
+                        "framed": framed,
+                        "entry": entry,
+                    })
+                })
+                .collect();
+            self.dossier_checks
+                .lock()
+                .unwrap()
+                .push(serde_json::json!({ "statements": statements }).to_string());
+        }
+
+        /// The requests that were dossier checks.
+        pub(crate) fn dossier_check_requests(&self) -> Vec<TextRequest> {
+            self.requests()
+                .into_iter()
+                .filter(Self::is_dossier_check)
+                .collect()
+        }
+
+        fn is_dossier_check(request: &TextRequest) -> bool {
+            request.instructions == crate::dossier_check::CHECK_INSTRUCTIONS
         }
 
         /// A learned style's writing that describes a calm explainer.
@@ -2158,6 +2336,12 @@ pub(crate) mod testing {
             if check && let Some(failure) = self.check_failure.lock().unwrap().clone() {
                 return Err(failure);
             }
+            let dossier_check = Self::is_dossier_check(request);
+            if dossier_check
+                && let Some(failure) = self.dossier_check_failure.lock().unwrap().clone()
+            {
+                return Err(failure);
+            }
             let writing =
                 request.instructions == crate::style_learning::writing::WRITING_INSTRUCTIONS;
             let mut answers = self.answers.lock().unwrap();
@@ -2167,6 +2351,13 @@ pub(crate) mod testing {
                     Self::usual_writing().to_string()
                 } else {
                     writings.remove(0)
+                }
+            } else if dossier_check {
+                let mut checks = self.dossier_checks.lock().unwrap();
+                if checks.is_empty() {
+                    r#"{"statements":[]}"#.to_owned()
+                } else {
+                    checks.remove(0)
                 }
             } else if check {
                 let mut checks = self.checks.lock().unwrap();
@@ -4044,6 +4235,8 @@ pub(crate) mod testing {
             analytics: Vec::new(),
             post_insights: Vec::new(),
             releases: Arc::new(crate::updates::testing::FakeReleases::default()),
+            banks: Vec::new(),
+            custom_banks: crate::custom_banks::testing::none(),
         }
     }
 }
@@ -4203,6 +4396,11 @@ mod tests {
             scene_chats: Arc::clone(&db) as _,
             timelines: Arc::clone(&db) as _,
             media_assets: Arc::clone(&db) as _,
+            media_rights: Arc::clone(&db) as _,
+            media_pool: Arc::clone(&db) as _,
+            custom_banks: Arc::clone(&db) as _,
+            pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+            bank_keys: Arc::new(MemorySecretStore::default()),
             bridges: Arc::clone(&db) as _,
             music_prompts: Arc::clone(&db) as _,
             music_tracks: Arc::clone(&db) as _,
@@ -4402,6 +4600,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let repositories = Repositories::local(
             db,
+            Box::new(MemorySecretStore::default()),
             Box::new(MemorySecretStore::default()),
             Box::new(MemorySecretStore::default()),
             Box::new(MemoryExportFiles::default()),

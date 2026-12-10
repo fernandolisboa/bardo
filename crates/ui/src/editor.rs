@@ -31,9 +31,9 @@ use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
     AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, CropPosition, DUCK_RANGE, Decibels,
-    Ducking, Edge, FPS, Framing, GAIN_RANGE, Generation, ItemRef, LaneMix, MediaKind, Motion,
-    MotionKind, MotionStrength, PerformedSync, PictureSize, Track, Transition, TransitionKind,
-    VideoProjectId, crop_window, frame_time, timecode,
+    Ducking, Edge, FPS, Finish, Framing, GAIN_RANGE, Generation, ItemRef, LaneMix, MediaKind,
+    Motion, MotionKind, MotionStrength, PerformedSync, PictureSize, Track, Transition,
+    TransitionKind, VideoProjectId, crop_window, frame_time, timecode,
 };
 use bardo_app::{
     Bardo, ClipMedia, ClipProblem, ClipShows, ClipView, Control, EditAction, Editor, EditorView,
@@ -1320,6 +1320,55 @@ impl EditorScreen {
                 Side::Below,
                 None,
             );
+        // The cut's finish, by name beside its icon (narrow enough for a
+        // 640 px window): pressing it clears the selection and puts the
+        // inspector back in place of the retention and the suggestions, so
+        // it shows the finishes to pick from (#445).
+        let finish = editor
+            .and_then(|editor| editor.view().timeline.as_ref())
+            .map(|timeline| timeline.finish());
+        let finish_tip: SharedString = bardo
+            .text_with(
+                Text::EditorFinishButton,
+                &[(
+                    "finish",
+                    &bardo.text(Text::FinishName(finish.unwrap_or_default())),
+                )],
+            )
+            .into();
+        let finish_button = tool_button("finish", has_cut, false)
+            .h(px(24.))
+            .border_1()
+            .border_color(color(OUTLINE))
+            .whitespace_nowrap()
+            .child(
+                Icon::new(Lucide::Palette)
+                    .size_4()
+                    .text_color(color(TEXT_2)),
+            )
+            .child(tr(bardo, Text::FinishName(finish.unwrap_or_default())))
+            .tooltip(move |window, cx| {
+                gpui_kit::component::tooltip::Tooltip::new(finish_tip.clone()).build(window, cx)
+            })
+            .when(has_cut, |button| {
+                button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    if let Some(editor) = this.editor.as_mut() {
+                        editor.select(None);
+                    }
+                    if this.retention.on {
+                        this.toggle_retention(cx);
+                    }
+                    if this.cuts.on {
+                        this.toggle_cuts(cx);
+                    }
+                    cx.notify();
+                }))
+            })
+            .tour_anchor(
+                TourAnchor::Control(Control::EditorFinish),
+                Side::Below,
+                None,
+            );
         // On a narrow preview the header and the transport wrap.
         let header = h_flex()
             .min_h(px(36.))
@@ -1331,6 +1380,7 @@ impl EditorScreen {
             .border_b_1()
             .border_color(color(HAIRLINE))
             .child(aspects)
+            .child(finish_button)
             .child(div().flex_1())
             .child(
                 div()
@@ -1835,19 +1885,27 @@ impl EditorScreen {
                 .child(remove())
                 .child(shortcuts())
                 .into_any_element(),
-            (None, None, None, None) => div()
+            (None, None, None, None) => v_flex()
                 .flex_1()
-                .flex()
-                .items_center()
-                .justify_center()
-                .p_6()
+                .children(
+                    self.render_finish_controls(cx)
+                        .map(|finish| div().p_3().child(finish)),
+                )
                 .child(
                     div()
-                        .w_full()
-                        .text_size(px(12.))
-                        .text_color(color(TEXT_3))
-                        .text_center()
-                        .child(tr(bardo, Text::EditorInspectorEmpty)),
+                        .flex_1()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .p_6()
+                        .child(
+                            div()
+                                .w_full()
+                                .text_size(px(12.))
+                                .text_color(color(TEXT_3))
+                                .text_center()
+                                .child(tr(bardo, Text::EditorInspectorEmpty)),
+                        ),
                 )
                 .into_any_element(),
             (None, Some(clip), _, _) => {
@@ -1924,6 +1982,12 @@ impl EditorScreen {
                             .as_ref()
                             .and_then(Editor::selected_clip)
                             .and_then(|index| self.render_framing_controls(index, cx)),
+                    )
+                    .children(
+                        self.editor
+                            .as_ref()
+                            .and_then(Editor::selected_clip)
+                            .and_then(|index| self.render_kept_as_is(index, cx)),
                     )
                     .children(clip.file.clone().map(|file| {
                         v_flex()
@@ -2332,6 +2396,79 @@ impl EditorScreen {
                         .text_size(px(11.))
                         .text_color(color(TEXT_3))
                         .child(tr(bardo, hint)),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// The cut's finish, with nothing selected: one chip per finish and
+    /// what the one in use does (#445).
+    fn render_finish_controls(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let timeline = self.editor.as_ref()?.view().timeline.as_ref()?;
+        let set = timeline.finish();
+        let chip = |n: usize, finish: Finish| {
+            let active = finish == set;
+            tool_button(("finish-pick", n), true, active)
+                .h(px(24.))
+                .border_1()
+                .border_color(color(OUTLINE))
+                .child(tr(bardo, Text::FinishName(finish)))
+                .when(!active, |button| {
+                    button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.edit(EditAction::SetFinish(finish), cx);
+                    }))
+                })
+        };
+        Some(
+            v_flex()
+                .gap_1p5()
+                .child(label(tr(bardo, Text::EditorFinishTitle), TEXT_3))
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_1()
+                        .children(Finish::ALL.into_iter().enumerate().map(|(n, f)| chip(n, f))),
+                )
+                .child(
+                    div()
+                        .text_size(px(11.))
+                        .text_color(color(TEXT_3))
+                        .child(tr(bardo, Text::FinishHint(set))),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// *Keep as it is* for a selected clip, while the cut has a finish
+    /// that grades (#445): the clip is then only conformed. A clip kept
+    /// shows it under any finish, so it can be turned off: two pieces of a
+    /// split clip join only when both are kept the same way.
+    fn render_kept_as_is(&self, index: usize, cx: &Context<Self>) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let timeline = self.editor.as_ref()?.view().timeline.as_ref()?;
+        let kept = timeline.video().get(index)?.kept_as_is;
+        if !timeline.finish().grades() && !kept {
+            return None;
+        }
+        let click: Click = Rc::new(move |this: &mut Self, cx: &mut Context<Self>| {
+            this.edit(EditAction::SetKeptAsIs { index, kept: !kept }, cx);
+        });
+        Some(
+            v_flex()
+                .gap_1()
+                .child(self.switch(
+                    "clip-kept-as-is",
+                    tr(bardo, Text::EditorKeepAsIs),
+                    kept,
+                    click,
+                    cx,
+                ))
+                .child(
+                    div()
+                        .text_size(px(11.))
+                        .text_color(color(TEXT_3))
+                        .child(tr(bardo, Text::EditorKeepAsIsHint)),
                 )
                 .into_any_element(),
         )
@@ -2870,7 +3007,16 @@ impl EditorScreen {
             .error
             .or_else(|| self.editor.as_ref().and_then(Editor::error));
         let cut_reset = self.editor.as_ref().is_some_and(Editor::cut_reset);
-        if problems.is_empty() && !view.stale && error.is_none() && !cut_reset {
+        let reuse = crate::projects::found_scenes::reuse_notice(bardo, view.reuse.as_ref(), cx)
+            .map(|notice| {
+                div()
+                    .px_3()
+                    .py_1p5()
+                    .border_b_1()
+                    .border_color(color(HAIRLINE))
+                    .child(notice)
+            });
+        if problems.is_empty() && !view.stale && error.is_none() && !cut_reset && reuse.is_none() {
             return None;
         }
         let can_retry = problems
@@ -2938,6 +3084,7 @@ impl EditorScreen {
                 .flex_none()
                 .children(problem_banner)
                 .children(notes)
+                .children(reuse)
                 .into_any_element(),
         )
     }

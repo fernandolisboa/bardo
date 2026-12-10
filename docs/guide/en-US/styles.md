@@ -38,9 +38,9 @@ With no project open, on the global library's tab, the list holds the global sty
 
 **New learned style** opens an empty form; picking a style opens it for editing. A name is unique among the styles of the same owner, ignoring case: a project and the global library may each have an *Atlas*. A global style is used by reference: editing it changes it for every project. **Bring into the project** makes a copy of the project's own instead.
 
-For now a style is kept, edited and shared. Using one on a channel or a video comes in a later version.
+A style is used as a channel's default or as a video's own ([Putting a style to use](#in-use)).
 
-With no project open, a project's **Styles** entry has nowhere to save a new style: **Create style** stays disabled and says so beside it. **Create in the global library** saves what the form holds as a global style instead, and opens it on the Global library's **Styles** tab, so nothing you typed is lost.
+With no project open, a project's **Styles** entry creates in the global library: a notice at the top of the form says so and that a project opened in the switcher takes it instead, and the form's button reads **Create in the global library**. It saves the style as a global one and opens it on the Global library's **Styles** tab.
 
 <a id="sections"></a>
 ## Name and sections

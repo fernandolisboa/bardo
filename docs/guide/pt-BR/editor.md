@@ -76,6 +76,13 @@ A ponte vai sobre o corte, metade da duração de cada lado, substituindo esse t
 
 Enquanto é feita, e depois de pronta, a ponte espera na V1 como uma faixa sobre o corte, e nada no corte muda. **Prévia no corte** a toca no lugar, a partir de um segundo antes; **Usar** a coloca sobre o corte numa edição que o **Ctrl+Z** desfaz, e ela entra na aba **Mídia** como ponte de IA; **Descartar** a remove. Uma ponte que o provedor não fez diz isso: **Tentar de novo** pede outra vez, e a que falhou não custa nada. Uma ponte ainda sendo feita é cancelada em **Tarefas**. Se os clipes em volta do corte mudarem depois do pedido (um corte, uma mudança de lugar, um clipe novo), a ponte deixa de caber e só pode ser descartada; descartar uma ainda sendo feita a cancela. Cada corte leva uma ponte, e uma ponte que entraria numa vizinha é recusada.
 
+Uma ponte cujo corte encosta em mídia encontrada (uma [cena encontrada](scenes.md#found), uma filmagem encontrada no corte ou um clipe feito a partir dela) começa ou termina no quadro dessa mídia, então só é oferecida quando a mídia pode ir a um modelo de vídeo: a licença permite alterações, e a revisão de mídia a leu sem aviso de pessoa identificável ou menor; uma importação declarada que não seja sua nunca vai. Senão, o painel diz por quê e não oferece modelo, e uma ponte já pedida é conferida de novo antes de os quadros serem enviados. **Usar** dá à ponte o crédito de obra adaptada dessa mídia, e ela conta como [material de terceiros](#reuse).
+
+<a id="reuse"></a>
+## Material de terceiros
+
+Quando o corte mostra mídia encontrada, clipes feitos a partir dela ou [importações declaradas](dossier.md#declared-imports) que não são suas, a Edição, a [revisão do render](render.md), a [revisão do envio](uploading.md) e a [revisão da exportação](exporting.md) mostram a parte do tempo de imagem do corte que eles ocupam: **Material de terceiros: N% da imagem**. Acima do limite em [Configurações › Dossiê](dossier-settings.md#reuse-threshold) (40% se você não mudar), um aviso diz que a política de conteúdo reutilizado do YouTube e a de conteúdo inautêntico, e a regra do TikTok sobre conteúdo não original no Para Você, pesam quanto de um vídeo é material de terceiros. A sua narração, a sua edição e a variedade entre os seus vídeos são o que os faz seus. O aviso nunca bloqueia nada.
+
 <a id="snapping"></a>
 ## Encaixar nas palavras
 
@@ -127,6 +134,48 @@ O [cartão final](scenes.md#end-card) de um anúncio já diz a chamada para aç�
 A chave sobre a prévia define o formato do quadro do corte: 16:9 (horizontal) ou 9:16 (vertical). Um corte novo começa no formato do [vídeo](projects.md#format): 9:16 para um Short, 16:9 para um vídeo longo. Trocar é uma edição que dá para desfazer.
 
 No 9:16, um clipe cuja imagem é 16:9 é recortado dela. Selecione um clipe e deixe o cursor de reprodução nele: a prévia mostra a imagem inteira, escurecida fora da janela 9:16. Arraste a janela para escolher o que fica à vista, ou use o **Enquadramento** do inspetor: **Ajustar** mostra a imagem inteira com faixas em cima e embaixo, **Preencher** recorta no centro, e mover a janela deixa **Personalizado**. Um render 9:16 para uma rede também passa pela janela de recorte de cada clipe; um render 16:9 mostra cada imagem inteira, uma em pé com faixas nas laterais.
+
+<a id="finish"></a>
+## Acabamento
+
+O acabamento trata cada imagem do corte do mesmo jeito, desenhada, encontrada, importada ou atuada, para que imagens de origens diferentes pareçam um só vídeo. Vale na prévia e em todo render. O botão com a paleta sobre a prévia mostra o nome do acabamento do corte; ao clicar, a seleção é limpa e o inspetor lista os seis para escolher, com o que o atual faz. Trocar é uma edição que dá para desfazer. Um corte novo usa o [acabamento do canal](channels.md#finish); os canais começam com **Nenhum**, e os cortes feitos antes dos acabamentos ficam com **Nenhum**.
+
+Todo acabamento menos **Nenhum** primeiro **padroniza** cada clipe: desentrelaça quando a origem é entrelaçada, deixa os pixels quadrados e então escala e recorta para o quadro conforme o [enquadramento](#framing), nos 30 quadros por segundo do corte. O tratamento de cor vem depois, sobre a imagem já enquadrada.
+
+| Acabamento | O que faz | Filtros (FFmpeg) |
+|---|---|---|
+| **Nenhum** | Toca cada imagem como é, como os cortes antes dos acabamentos. | nenhum |
+| **Neutro** | Só padroniza: desentrelaça e deixa os pixels quadrados. | nenhum depois da padronização |
+| **Documental** | Aumenta um pouco o contraste e põe granulação fina. | `curves` (0,25→0,23, 0,75→0,77), `noise` 7 |
+| **Envelhecido** | Reduz a cor, põe granulação e uma vinheta leve, suaviza o foco. | `hue` saturação 0,6, `gblur` 0,7 num quadro de 1080 linhas (proporcional ao quadro), `noise` 10, `vignette` π/10 |
+| **Cinematográfico** | Aumenta o contraste e divide tons: sombras frias, luzes quentes. | `curves` (0,25→0,21, 0,75→0,79), `colorbalance` |
+| **Vívido** | Aumenta saturação e contraste. | `curves` (0,25→0,22, 0,75→0,78), `hue` saturação 1,3 |
+
+O cartão de teste mostra cada acabamento num quadro 16:9 e num 9:16. **Neutro** fica igual a **Nenhum** nele, porque o cartão não é entrelaçado nem tem pixels não quadrados.
+
+**Nenhum** e **Neutro**
+
+![Nenhum: o cartão de teste como é](../images/finish-none.jpg)
+
+**Documental**
+
+![Documental](../images/finish-documentary.jpg)
+
+**Envelhecido**
+
+![Envelhecido](../images/finish-aged.jpg)
+
+**Cinematográfico**
+
+![Cinematográfico](../images/finish-cinematic.jpg)
+
+**Vívido**
+
+![Vívido](../images/finish-vivid.jpg)
+
+Para deixar um clipe de fora, selecione-o e ligue **Manter como está** no inspetor, que aparece enquanto o acabamento trata a cor ou o clipe está mantido: esse clipe só é padronizado, como em **Neutro**. Cada pedaço de um clipe dividido mantém a chave, e dois pedaços só se juntam de novo quando os dois estão iguais. O preto depois do último clipe, o cartão final de um anúncio e o cartão de créditos nunca são tratados.
+
+A prévia toca a partir de proxies, que são sempre desentrelaçados; por isso, em **Nenhum**, um arquivo entrelaçado só mostra o serrilhado no render.
 
 <a id="motion"></a>
 ## Movimento nas imagens

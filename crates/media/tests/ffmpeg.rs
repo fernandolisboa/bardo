@@ -5,12 +5,12 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use bardo_domain::{CaptionHighlight, CaptionStyle, TransitionKind, VideoCodec};
+use bardo_domain::{CaptionHighlight, CaptionStyle, Finish, TransitionKind, VideoCodec};
 use bardo_media::ffmpeg::{
-    AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, ControlOutput, Dip, Duck, Ffmpeg,
-    FrameSize, Framing, LoudnessTarget, MIN_VERSION, MediaError, Monitor, Motion, Output,
-    ProxyCodec, ProxySettings, RenderPlan, Slowed, ThumbnailSpec, Transition, VideoClip,
-    VideoEncoder, View, VoiceCut,
+    AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, ControlOutput, CreditPlace,
+    CreditText, Dip, Duck, Ffmpeg, FrameSize, Framing, LoudnessTarget, MIN_VERSION, MediaError,
+    Monitor, Motion, Output, ProxyCodec, ProxySettings, RenderPlan, Slowed, ThumbnailSpec,
+    Transition, VideoClip, VideoEncoder, View, VoiceCut,
 };
 
 fn ffmpeg() -> Ffmpeg {
@@ -68,6 +68,8 @@ fn short_plan() -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
+                finish: Finish::None,
             },
             VideoClip {
                 source: ClipSource::Video(fixture("clip-b.mp4")),
@@ -77,6 +79,8 @@ fn short_plan() -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
+                finish: Finish::None,
             },
         ],
         audio: vec![
@@ -111,6 +115,7 @@ fn short_plan() -> RenderPlan {
         ],
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -149,6 +154,27 @@ fn probes_streams_and_duration() {
     let voice = ffmpeg().probe(&fixture("voice-3s.mp3")).unwrap();
     assert!(voice.video.is_none());
     assert!(close(voice.duration, 3.0, 0.1));
+}
+
+#[test]
+fn a_downloaded_file_is_read_with_its_own_demuxer_and_the_file_protocol_alone() {
+    let info = ffmpeg()
+        .probe_downloaded(&fixture("clip-a.mp4"), "mov")
+        .unwrap();
+    assert_eq!(info.video.unwrap().width, 320);
+
+    // A playlist in a downloaded file is not followed, whatever it names.
+    let playlist = std::env::temp_dir().join(format!("bardo-found-{}.mp4", std::process::id()));
+    std::fs::write(
+        &playlist,
+        "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nhttps://example.com/a.ts\n#EXT-X-ENDLIST\n",
+    )
+    .unwrap();
+    assert!(ffmpeg().probe_downloaded(&playlist, "mov").is_err());
+    // Nor is a playlist read as one.
+    let as_playlist = ffmpeg().probe_downloaded(&playlist, "hls");
+    let _ = std::fs::remove_file(&playlist);
+    assert!(as_playlist.is_err());
 }
 
 #[test]
@@ -476,6 +502,8 @@ fn music_plan() -> RenderPlan {
             transition: None,
             motion: None,
             slowed: None,
+            offset: std::time::Duration::ZERO,
+            finish: Finish::None,
         }],
         audio: vec![AudioTrack {
             clips: vec![AudioClip {
@@ -493,6 +521,7 @@ fn music_plan() -> RenderPlan {
         }],
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -663,6 +692,8 @@ fn rough_cut_plan() -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
+                finish: Finish::None,
             },
             VideoClip {
                 source: ClipSource::Video(fixture("clip-b.mp4")),
@@ -672,6 +703,8 @@ fn rough_cut_plan() -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
+                finish: Finish::None,
             },
             VideoClip {
                 source: ClipSource::Black,
@@ -681,6 +714,8 @@ fn rough_cut_plan() -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
+                finish: Finish::None,
             },
         ],
         audio: vec![AudioTrack {
@@ -699,6 +734,7 @@ fn rough_cut_plan() -> RenderPlan {
         }],
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -750,6 +786,8 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
             transition: None,
             motion: None,
             slowed: None,
+            offset: std::time::Duration::ZERO,
+            finish: Finish::None,
         }],
         audio: Vec::new(),
         captions: Some(CaptionTrack {
@@ -763,6 +801,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
             }],
         }),
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -804,6 +843,98 @@ fn renders_captions_burned_in_while_they_show() {
         .frame_at(&destination, secs(1.0), output.size)
         .unwrap();
     assert_eq!(bright_pixels(&frame.bgra), 0, "captions off");
+}
+
+/// Bright pixels in the frame's top-left quarter and in the rest.
+fn bright_by_quarter(bgra: &[u8], size: FrameSize) -> (usize, usize) {
+    let width = size.width as usize;
+    let height = size.height as usize;
+    let mut corner = 0;
+    let mut rest = 0;
+    for (index, pixel) in bgra.chunks(4).enumerate() {
+        if !pixel[..3].iter().any(|channel| *channel > 160) {
+            continue;
+        }
+        let (x, y) = (index % width, index / width);
+        if x < width / 2 && y < height / 4 {
+            corner += 1;
+        } else {
+            rest += 1;
+        }
+    }
+    (corner, rest)
+}
+
+#[test]
+fn renders_the_credits_card_and_a_corner_credit_while_they_show() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("credits");
+    let output = vertical(VideoEncoder::OpenH264);
+    let mut plan = captioned_plan(CaptionStyle::Clean);
+    plan.captions = None;
+    plan.credits = vec![
+        CreditText {
+            lines: vec!["Credits:".into(), "Launch · NASA · changed".into()],
+            at: secs(0.2),
+            duration: secs(0.6),
+            place: CreditPlace::Corner,
+        },
+        CreditText {
+            lines: vec![
+                "Credits:".into(),
+                "Launch · NASA".into(),
+                "No endorsement implied.".into(),
+            ],
+            at: secs(1.0),
+            duration: secs(0.8),
+            place: CreditPlace::Page,
+        },
+    ];
+    let destination = dir.join("credits.mp4");
+    ffmpeg
+        .render(&plan, &output, None, &destination, &())
+        .unwrap();
+    let frame = |at: f64| {
+        let frame = ffmpeg
+            .frame_at(&destination, secs(at), output.size)
+            .unwrap();
+        bright_by_quarter(&frame.bgra, output.size)
+    };
+    let (corner, rest) = frame(0.5);
+    assert!(corner > 50 && rest == 0, "corner: {corner}, rest: {rest}");
+    assert_eq!(frame(0.9), (0, 0), "between");
+    let (corner, rest) = frame(1.4);
+    assert!(corner + rest > 200, "the card's page: {corner} + {rest}");
+    assert_eq!(frame(1.9), (0, 0), "after");
+
+    // Started from a later point, the credits keep their place in time.
+    let stream = ffmpeg
+        .preview(&plan, secs(1.0), output.size, (30, 1))
+        .unwrap();
+    let frames: Vec<_> = stream.collect();
+    let (corner, rest) = bright_by_quarter(&frames[10].bgra, output.size);
+    assert!(corner + rest > 200, "preview at 1.33 s: {corner} + {rest}");
+
+    // Captions and a corner credit at once: two scripts, one filter chain.
+    let mut both = captioned_plan(CaptionStyle::Clean);
+    both.credits = vec![CreditText {
+        lines: vec!["Launch · NASA".into()],
+        at: secs(0.5),
+        duration: secs(1.0),
+        place: CreditPlace::Corner,
+    }];
+    let destination = dir.join("both.mp4");
+    ffmpeg
+        .render(&both, &output, None, &destination, &())
+        .unwrap();
+    let frame = ffmpeg
+        .frame_at(&destination, secs(1.0), output.size)
+        .unwrap();
+    let (corner, rest) = bright_by_quarter(&frame.bgra, output.size);
+    assert!(
+        corner > 20 && rest > 200,
+        "corner: {corner}, captions: {rest}"
+    );
 }
 
 #[test]
@@ -942,6 +1073,8 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
+                finish: Finish::None,
             }
         })
         .collect();
@@ -953,12 +1086,15 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
         transition: None,
         motion: None,
         slowed: None,
+        offset: std::time::Duration::ZERO,
+        finish: Finish::None,
     });
     let plan = RenderPlan {
         video,
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     };
     let ffmpeg = ffmpeg();
     let destination = scratch("framing").join("framed.mp4");
@@ -1030,6 +1166,8 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
                 transition: None,
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
+                finish: Finish::None,
             },
             VideoClip {
                 source: ClipSource::Black,
@@ -1043,11 +1181,14 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
                 }),
                 motion: None,
                 slowed: None,
+                offset: std::time::Duration::ZERO,
+                finish: Finish::None,
             },
         ],
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -1160,10 +1301,13 @@ fn panning_plan() -> RenderPlan {
                 elapsed: Duration::ZERO,
             }),
             slowed: None,
+            offset: std::time::Duration::ZERO,
+            finish: Finish::None,
         }],
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     }
 }
 
@@ -1318,10 +1462,13 @@ fn a_slowed_clip_plays_over_its_whole_length_and_repeats_no_frame() {
             transition: None,
             motion: None,
             slowed,
+            offset: std::time::Duration::ZERO,
+            finish: Finish::None,
         }],
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     };
     let frames = |plan: &RenderPlan, from: Duration| -> Vec<Vec<u8>> {
         ffmpeg()
@@ -1406,6 +1553,8 @@ fn a_slowed_clip_crossfades_with_stills_and_plain_clips() {
         transition: None,
         motion: None,
         slowed: None,
+        offset: std::time::Duration::ZERO,
+        finish: Finish::None,
     };
     let plan = RenderPlan {
         video: vec![
@@ -1436,6 +1585,7 @@ fn a_slowed_clip_crossfades_with_stills_and_plain_clips() {
         audio: Vec::new(),
         captions: None,
         skipped: Duration::ZERO,
+        credits: Vec::new(),
     };
     for rate in [(30, 1), (30_000, 1_001)] {
         let frames = ffmpeg()
@@ -2004,4 +2154,266 @@ fn measures_the_loudness_of_an_excerpt_only() {
             .unwrap(),
         None
     );
+}
+
+/// One clip of `source` for `seconds`, in `finish`, framed as `framing`.
+fn finished_plan(source: ClipSource, seconds: f64, framing: Framing, finish: Finish) -> RenderPlan {
+    RenderPlan {
+        video: vec![VideoClip {
+            source,
+            start: Duration::ZERO,
+            duration: secs(seconds),
+            framing,
+            transition: None,
+            motion: None,
+            slowed: None,
+            offset: Duration::ZERO,
+            finish,
+        }],
+        audio: Vec::new(),
+        captions: None,
+        skipped: Duration::ZERO,
+        credits: Vec::new(),
+    }
+}
+
+/// Every frame `plan` previews at `size`, 30 fps.
+fn finished_frames(plan: &RenderPlan, size: FrameSize) -> Vec<Vec<u8>> {
+    ffmpeg()
+        .preview(plan, Duration::ZERO, size, (30, 1))
+        .unwrap()
+        .map(|frame| frame.bgra)
+        .collect()
+}
+
+/// What the finishes change on a frame, from its BGRA pixels.
+#[derive(Debug, Clone, Copy)]
+struct Look {
+    /// Mean of each pixel's max minus min channel.
+    saturation: f64,
+    /// Standard deviation of the luma.
+    contrast: f64,
+    /// Mean luma of the four corners' tenths over the middle's.
+    corners: f64,
+}
+
+fn luma(pixel: &[u8]) -> f64 {
+    0.114 * f64::from(pixel[0]) + 0.587 * f64::from(pixel[1]) + 0.299 * f64::from(pixel[2])
+}
+
+fn look(bgra: &[u8], size: FrameSize) -> Look {
+    let (width, height) = (size.width as usize, size.height as usize);
+    let pixels: Vec<&[u8]> = bgra.chunks(4).collect();
+    let count = pixels.len() as f64;
+    let saturation = pixels
+        .iter()
+        .map(|p| f64::from(*p[..3].iter().max().unwrap() - *p[..3].iter().min().unwrap()))
+        .sum::<f64>()
+        / count;
+    let lumas: Vec<f64> = pixels.iter().map(|p| luma(p)).collect();
+    let mean = lumas.iter().sum::<f64>() / count;
+    let contrast = (lumas.iter().map(|l| (l - mean).powi(2)).sum::<f64>() / count).sqrt();
+    let region = |xs: std::ops::Range<usize>, ys: std::ops::Range<usize>| {
+        let mut sum = 0.0;
+        let mut n = 0.0;
+        for y in ys {
+            for x in xs.clone() {
+                sum += lumas[y * width + x];
+                n += 1.0;
+            }
+        }
+        sum / n
+    };
+    let (w10, h10) = (width / 10, height / 10);
+    // The top corners: the bottom ones are the bars' black.
+    let corner = (region(0..w10, 0..h10) + region(width - w10..width, 0..h10)) / 2.0;
+    let middle = region(width / 2 - w10..width / 2 + w10, 0..h10);
+    Look {
+        saturation,
+        contrast,
+        corners: corner / middle,
+    }
+}
+
+/// How much bluer the grey shadows of `reference` (darker than a
+/// quarter) are in `graded`, and how much redder its grey highlights
+/// (brighter than three quarters), than they were.
+fn split(reference: &[u8], graded: &[u8]) -> (f64, f64) {
+    let blue_over_red = |p: &[u8]| f64::from(p[0]) - f64::from(p[2]);
+    let (mut cool, mut shadows, mut warm, mut highlights) = (0.0, 0.0, 0.0, 0.0);
+    for (before, after) in reference.chunks(4).zip(graded.chunks(4)) {
+        let grey = before[..3].iter().max().unwrap() - before[..3].iter().min().unwrap() < 16;
+        let change = blue_over_red(after) - blue_over_red(before);
+        match luma(before) {
+            l if grey && l < 64.0 => {
+                cool += change;
+                shadows += 1.0;
+            }
+            l if grey && l > 192.0 => {
+                warm -= change;
+                highlights += 1.0;
+            }
+            _ => {}
+        }
+    }
+    (
+        cool / f64::max(shadows, 1.0),
+        warm / f64::max(highlights, 1.0),
+    )
+}
+
+#[test]
+fn each_finish_grades_the_test_card_as_it_says_in_both_frame_shapes() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("finish-card");
+    let card = dir.join("card.png");
+    ffmpeg.draw_test_card(&card).unwrap();
+    let picture = ffmpeg.probe(&card).unwrap().video.unwrap();
+    assert_eq!(
+        (picture.width, picture.height),
+        bardo_media::ffmpeg::TEST_CARD
+    );
+    for size in [FrameSize::new(320, 180), FrameSize::new(180, 320)] {
+        let frame = |finish: Finish| {
+            let plan = finished_plan(
+                ClipSource::Still(card.clone()),
+                0.1,
+                Framing::Crop { x: 0.5, y: 0.5 },
+                finish,
+            );
+            finished_frames(&plan, size).remove(0)
+        };
+        let none = frame(Finish::None);
+        let plain = look(&none, size);
+        // A square-pixel picture is conformed as it is.
+        let neutral = frame(Finish::Neutral);
+        let most = none
+            .iter()
+            .zip(&neutral)
+            .map(|(a, b)| a.abs_diff(*b))
+            .max()
+            .unwrap();
+        assert!(most <= 2, "{size:?}: neutral differs by {most}");
+        let graded = |finish: Finish| {
+            let bgra = frame(finish);
+            assert_ne!(bgra, none, "{finish} on {size:?} changes nothing");
+            look(&bgra, size)
+        };
+        let documentary = graded(Finish::Documentary);
+        assert!(
+            documentary.contrast > plain.contrast,
+            "{size:?} documentary {documentary:?} vs {plain:?}"
+        );
+        let aged = graded(Finish::Aged);
+        assert!(
+            aged.saturation < plain.saturation * 0.8,
+            "{size:?} aged {aged:?} vs {plain:?}"
+        );
+        assert!(
+            aged.corners < plain.corners * 0.97,
+            "{size:?} aged vignette {aged:?} vs {plain:?}"
+        );
+        let cinematic = graded(Finish::Cinematic);
+        assert!(
+            cinematic.contrast > plain.contrast,
+            "{size:?} cinematic {cinematic:?} vs {plain:?}"
+        );
+        let (cool, warm) = split(&none, &frame(Finish::Cinematic));
+        assert!(
+            cool > 2.0 && warm > 2.0,
+            "{size:?} cinematic split: shadows {cool} cooler, highlights {warm} warmer"
+        );
+        let vivid = graded(Finish::Vivid);
+        assert!(
+            vivid.saturation > plain.saturation * 1.15 && vivid.contrast > plain.contrast,
+            "{size:?} vivid {vivid:?} vs {plain:?}"
+        );
+    }
+}
+
+/// How combed a frame is: the mean distance of each line from the
+/// average of the lines around it, over the luma.
+fn combing(bgra: &[u8], size: FrameSize) -> f64 {
+    let (width, height) = (size.width as usize, size.height as usize);
+    let at = |x: usize, y: usize| luma(&bgra[(y * width + x) * 4..][..4]);
+    let mut sum = 0.0;
+    for y in 1..height - 1 {
+        for x in 0..width {
+            sum += (at(x, y) - (at(x, y - 1) + at(x, y + 1)) / 2.0).abs();
+        }
+    }
+    sum / ((height - 2) * width) as f64
+}
+
+#[test]
+fn the_conform_deinterlaces_interlaced_footage_and_keeps_the_cut_rate() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("finish-interlaced");
+    // Each frame woven from two fields 1/50 s apart: combed wherever the
+    // picture moves. Marked interlaced (top field first), at 25 fps.
+    let interlaced = dir.join("interlaced.mpg");
+    let made = std::process::Command::new(ffmpeg.ffmpeg_path())
+        .args(["-y", "-loglevel", "error", "-f", "lavfi", "-i"])
+        .arg("testsrc2=s=320x120:r=50,weave=first_field=top,setparams=field_mode=tff")
+        .args([
+            "-t",
+            "1",
+            "-c:v",
+            "mpeg2video",
+            "-flags",
+            "+ildct+ilme",
+            "-top",
+            "1",
+            "-q:v",
+            "2",
+        ])
+        .arg(&interlaced)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let size = FrameSize::new(320, 240);
+    let combed = |finish: Finish| {
+        let plan = finished_plan(
+            ClipSource::Video(interlaced.clone()),
+            0.8,
+            Framing::Fit,
+            finish,
+        );
+        let frames = finished_frames(&plan, size);
+        // 0.8 s of 25 fps footage at the cut's 30 fps: every frame there.
+        assert_eq!(frames.len(), 24, "{finish}");
+        frames.iter().map(|frame| combing(frame, size)).sum::<f64>() / frames.len() as f64
+    };
+    let as_it_comes = combed(Finish::None);
+    let conformed = combed(Finish::Neutral);
+    assert!(
+        conformed < as_it_comes * 0.7,
+        "combing {conformed} conformed vs {as_it_comes} as it comes"
+    );
+}
+
+#[test]
+fn the_conform_squares_pixels_before_the_framing() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("finish-square");
+    // 320 × 240 stored, shown 16:9: pixels 4:3 wide.
+    let wide = dir.join("anamorphic.mp4");
+    let made = std::process::Command::new(ffmpeg.ffmpeg_path())
+        .args(["-y", "-loglevel", "error", "-f", "lavfi", "-i"])
+        .arg("color=c=0xC0C0C0:s=320x240:r=25,setsar=4/3")
+        .args(["-t", "1", "-c:v", "mpeg4", "-q:v", "2"])
+        .arg(&wide)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let size = FrameSize::new(320, 180);
+    let left_edge = |finish: Finish| {
+        let plan = finished_plan(ClipSource::Video(wide.clone()), 0.2, Framing::Fit, finish);
+        let frame = finished_frames(&plan, size).remove(0);
+        luma(&frame[(90 * 320 + 4) * 4..][..4])
+    };
+    // As it comes the stored 4:3 shape is fitted, with bars at the sides;
+    // conformed, the 16:9 picture it shows fills the frame.
+    assert!(left_edge(Finish::None) < 30.0);
+    assert!(left_edge(Finish::Neutral) > 150.0);
 }

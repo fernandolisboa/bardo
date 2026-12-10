@@ -2,8 +2,8 @@ use std::time::Duration;
 
 use bardo_domain::{
     Bitrate, Loudness, MaxDuration, MeasuredLoudness, Network, NetworkAccountId, PresetOverrides,
-    ProfileId, Render, RenderId, RenderPreset, RenderRepository, RenderedCut, RepositoryError,
-    Resolution, VideoProjectId,
+    ProfileId, Render, RenderId, RenderPreset, RenderRepository, RenderedCredits, RenderedCut,
+    RepositoryError, Resolution, VideoProjectId,
 };
 use rusqlite::{OptionalExtension as _, params};
 use uuid::Uuid;
@@ -40,6 +40,9 @@ struct RenderRow {
     true_peak_cents: Option<i64>,
     cut: String,
     timing: Option<String>,
+    credited_files: String,
+    card: Option<String>,
+    card_length_ns: i64,
     rendered_at: i64,
 }
 
@@ -84,6 +87,18 @@ impl RenderRow {
             loudness,
             cut: self.cut,
             timing: self.timing,
+            credits: RenderedCredits {
+                files: self
+                    .credited_files
+                    .lines()
+                    .filter(|line| !line.is_empty())
+                    .map(str::to_owned)
+                    .collect(),
+                card: self.card,
+                card_length: Duration::from_nanos(
+                    u64::try_from(self.card_length_ns).map_err(boxed)?,
+                ),
+            },
             rendered_at: from_unix_millis(self.rendered_at),
         })
     }
@@ -98,7 +113,7 @@ impl RenderRepository for Database {
                         render.aspect, resolution, codec, bitrate_kbps, max_duration_secs,
                         loudness_tenths, file, encoder, duration_ns, size_bytes,
                         integrated_cents, true_peak_cents, render.cut, rendered_cut.timing,
-                        rendered_at
+                        rendered_at, credited_files, card, card_length_ns
                  FROM render LEFT JOIN rendered_cut ON rendered_cut.render_id = render.id
                  WHERE render.project_id = ?1",
             )
@@ -126,6 +141,9 @@ impl RenderRepository for Database {
                     cut: row.get(17)?,
                     timing: row.get(18)?,
                     rendered_at: row.get(19)?,
+                    credited_files: row.get(20)?,
+                    card: row.get(21)?,
+                    card_length_ns: row.get(22)?,
                 })
             })
             .map_err(boxed)?
@@ -153,9 +171,10 @@ impl RenderRepository for Database {
             "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect,
                                  resolution, codec, bitrate_kbps, max_duration_secs,
                                  loudness_tenths, file, encoder, duration_ns, size_bytes,
-                                 integrated_cents, true_peak_cents, cut, rendered_at)
+                                 integrated_cents, true_peak_cents, cut, rendered_at,
+                                 credited_files, card, card_length_ns)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                     ?17, ?18, ?19)
+                     ?17, ?18, ?19, ?20, ?21, ?22)
              ON CONFLICT (project_id, account_id) DO UPDATE SET
                  id = excluded.id, network = excluded.network, aspect = excluded.aspect,
                  resolution = excluded.resolution, codec = excluded.codec,
@@ -166,7 +185,9 @@ impl RenderRepository for Database {
                  size_bytes = excluded.size_bytes,
                  integrated_cents = excluded.integrated_cents,
                  true_peak_cents = excluded.true_peak_cents, cut = excluded.cut,
-                 rendered_at = excluded.rendered_at",
+                 rendered_at = excluded.rendered_at,
+                 credited_files = excluded.credited_files, card = excluded.card,
+                 card_length_ns = excluded.card_length_ns",
             params![
                 render.id.to_string(),
                 render.project.to_string(),
@@ -187,6 +208,20 @@ impl RenderRepository for Database {
                 loudness.map(|loudness| cents(loudness.true_peak)),
                 render.cut,
                 to_unix_millis(render.rendered_at),
+                {
+                    // A name in the project folder holds no line break.
+                    if render
+                        .credits
+                        .files
+                        .iter()
+                        .any(|file| file.contains(['\n', '\r']))
+                    {
+                        return Err(boxed(bardo_domain::OutOfRange));
+                    }
+                    render.credits.files.join("\n")
+                },
+                render.credits.card,
+                i64::try_from(render.credits.card_length.as_nanos()).map_err(boxed)?,
             ],
         )
         .map_err(boxed)?;
@@ -475,6 +510,7 @@ mod tests {
             }),
             cut: "9f2c1a".into(),
             timing: Some("0011223344556677".into()),
+            credits: RenderedCredits::default(),
             rendered_at: time(at),
         }
     }
@@ -777,5 +813,30 @@ mod tests {
             })
         );
         assert_eq!(db.renders(project.id).unwrap()[0].timing, None);
+    }
+
+    #[test]
+    fn a_render_keeps_what_it_credits_and_its_card() {
+        let db = Database::open_in_memory().unwrap();
+        let (project, accounts) = project(&db);
+        let account = accounts[0].clone();
+        let credited = Render {
+            credits: RenderedCredits {
+                files: vec!["b.mp4".into(), "a.webm".into()],
+                card: Some("0123456789abcdef".into()),
+                card_length: Duration::from_secs(7),
+            },
+            ..render(&project, &account, 1_000)
+        };
+        db.save_render(&credited).unwrap();
+        assert_eq!(db.renders(project.id).unwrap()[0].credits, credited.credits);
+        let bad = Render {
+            credits: RenderedCredits {
+                files: vec!["a\nb".into()],
+                ..RenderedCredits::default()
+            },
+            ..render(&project, &account, 2_000)
+        };
+        assert!(db.save_render(&bad).is_err());
     }
 }

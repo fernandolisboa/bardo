@@ -250,10 +250,30 @@ pub enum JobKind {
     /// each answer are kept in the checkpoint as they arrive, so a resumed
     /// job pays for none twice.
     DossierResearch,
+    /// Checks one of a video's scripts against the confirmed entries of its
+    /// dossier (#438, ADR-0055 point 10), on request; the check that
+    /// follows a script written with a dossier runs in the script job. A
+    /// check saved by the job is not paid for again.
+    DossierCheck,
+    /// Runs a video's media terms on the media banks switched on (#440):
+    /// free. Each term and bank it searched is kept in the checkpoint, and
+    /// what it found is in the pool already, so a resumed search asks no
+    /// bank twice.
+    MediaSearch,
+    /// Downloads an approved candidate's file through the fetcher (#440)
+    /// and keeps it as found media with its licence record: free. A
+    /// stopped download starts over; the file is named by its checksum,
+    /// so it is never kept twice.
+    MediaDownload,
+    /// Reads a video's waiting candidates' thumbnails with a model that has
+    /// vision (#441): paid, a batch of 12 a call. Each batch's reviews are
+    /// saved and counted in the checkpoint before the next is sent, so a
+    /// resumed review pays for no batch twice.
+    MediaReview,
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 52] = [
+    pub const ALL: [JobKind; 56] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -306,6 +326,10 @@ impl JobKind {
         JobKind::StyleLearning,
         JobKind::HelpQuestion,
         JobKind::DossierResearch,
+        JobKind::DossierCheck,
+        JobKind::MediaSearch,
+        JobKind::MediaDownload,
+        JobKind::MediaReview,
     ];
 
     /// Stable name stored in the database.
@@ -363,6 +387,10 @@ impl JobKind {
             JobKind::StyleLearning => "style_learning",
             JobKind::HelpQuestion => "help_question",
             JobKind::DossierResearch => "dossier_research",
+            JobKind::DossierCheck => "dossier_check",
+            JobKind::MediaSearch => "media_search",
+            JobKind::MediaDownload => "media_download",
+            JobKind::MediaReview => "media_review",
         }
     }
 }

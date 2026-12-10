@@ -1,9 +1,16 @@
-//! What a scene of an ad shows and how its picture is made (#278,
-//! ADR-0040): drawn by the image generator as every other scene, or
-//! composed by Bardo from one of the product's own images. Scenes of a
-//! video that is no ad have no kind: they are drawn scenes.
+//! What a scene shows and how its picture is made (#278, ADR-0040):
+//! drawn by the image generator as every other scene, or composed by
+//! Bardo from one of the product's own images. A scene of any plan whose
+//! dossier has approved media or declared imports may also be *found*
+//! (#444, ADR-0056 point 9): it shows a picture or a stretch of footage
+//! from the dossier's media as it is. Every other scene is drawn.
 
-use crate::{AspectRatio, ProductImage, ProductImageId, ProductImageKind, ShotColor, ShotLook};
+use std::time::Duration;
+
+use crate::{
+    AspectRatio, MediaAssetId, ProductImage, ProductImageId, ProductImageKind, ShotColor, ShotLook,
+    StretchLimit, frame_time, min_length,
+};
 
 /// What one scene of an ad is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -18,14 +25,18 @@ pub enum SceneKind {
     ProductShot,
     /// The ad's last picture, over the call to action.
     EndCard,
+    /// A picture or footage of the dossier's media, shown as it is (#444).
+    /// Never in an ad, which has no dossier.
+    Found,
 }
 
 impl SceneKind {
-    pub const ALL: [SceneKind; 4] = [
+    pub const ALL: [SceneKind; 5] = [
         SceneKind::Drawn,
         SceneKind::ProductInUse,
         SceneKind::ProductShot,
         SceneKind::EndCard,
+        SceneKind::Found,
     ];
 
     /// Stable name: stored in the database and asked of the planner.
@@ -35,6 +46,7 @@ impl SceneKind {
             SceneKind::ProductInUse => "product_in_use",
             SceneKind::ProductShot => "product_shot",
             SceneKind::EndCard => "end_card",
+            SceneKind::Found => "found",
         }
     }
 
@@ -90,12 +102,14 @@ impl ProductPictures {
 
     /// Whether a scene of the product's ad may be of `kind`: a product
     /// shot needs an image, and the product in use a photo, since a
-    /// screen is only ever shown as it is.
+    /// screen is only ever shown as it is. An ad has no dossier, so no
+    /// found scene.
     pub fn allows(&self, kind: SceneKind) -> bool {
         match kind {
             SceneKind::Drawn | SceneKind::EndCard => true,
             SceneKind::ProductShot => !self.0.is_empty(),
             SceneKind::ProductInUse => self.0.iter().any(|(_, kind)| kind.is_photo()),
+            SceneKind::Found => false,
         }
     }
 
@@ -130,6 +144,105 @@ pub struct ComposedShot {
     pub tones: Vec<ShotColor>,
 }
 
+/// What a found scene shows (#444): a found asset or a declared import of
+/// its project, a picture or footage, and for footage where it plays from
+/// and how it fits a scene longer than what is left of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FoundShot {
+    /// The media asset it shows.
+    pub asset: MediaAssetId,
+    /// The asset's file in the project folder.
+    pub file: String,
+    /// The footage's whole length; `None` for a picture.
+    pub footage: Option<Duration>,
+    /// Where the footage plays from, in its own time; zero for a picture.
+    pub in_point: Duration,
+    /// The channel's stretch limit when the footage was placed, under its
+    /// *stretch* fit (ADR-0033); `None` under *cover*, whose footage holds
+    /// its last frame instead.
+    pub stretch: Option<StretchLimit>,
+}
+
+impl FoundShot {
+    /// A picture, shown for the whole scene.
+    pub fn picture(asset: MediaAssetId, file: impl Into<String>) -> Self {
+        Self {
+            asset,
+            file: file.into(),
+            footage: None,
+            in_point: Duration::ZERO,
+            stretch: None,
+        }
+    }
+
+    /// Footage `length` long, played from its start, fitted under
+    /// `stretch` when it is shorter than its scene.
+    pub fn footage(
+        asset: MediaAssetId,
+        file: impl Into<String>,
+        length: Duration,
+        stretch: Option<StretchLimit>,
+    ) -> Self {
+        Self {
+            asset,
+            file: file.into(),
+            footage: Some(length),
+            in_point: Duration::ZERO,
+            stretch,
+        }
+    }
+
+    pub fn is_footage(&self) -> bool {
+        self.footage.is_some()
+    }
+
+    /// The latest in point: a frame before the footage's end.
+    pub fn last_in_point(&self) -> Duration {
+        self.footage.map_or(Duration::ZERO, |length| {
+            frame_time(crate::frame_at(length)).saturating_sub(min_length())
+        })
+    }
+
+    /// The shot with its in point at `at`, on a frame and within the
+    /// footage; a picture has none.
+    pub fn with_in_point(mut self, at: Duration) -> Self {
+        self.in_point = match self.footage {
+            Some(_) => frame_time(crate::nearest_frame(at)).min(self.last_in_point()),
+            None => Duration::ZERO,
+        };
+        self
+    }
+
+    /// How much of the footage is left from its in point.
+    pub fn left(&self) -> Duration {
+        self.footage
+            .map_or(Duration::ZERO, |length| {
+                length.saturating_sub(self.in_point)
+            })
+            .max(min_length())
+    }
+
+    /// How long the footage plays over a scene of `scene`: what is left of
+    /// it, or under a stretch limit the scene and a handle after it,
+    /// slowed as far as the limit goes. Past that it holds its last frame,
+    /// as any clip shorter than its scene does.
+    pub fn played_over(&self, scene: Duration) -> Duration {
+        let left = self.left();
+        match self.stretch {
+            Some(limit) if scene > left => {
+                (scene + crate::SceneClip::STRETCH_HANDLE).min(limit.longest_of(left))
+            }
+            _ => left,
+        }
+    }
+
+    /// Whether the footage ends before a scene of `scene` does, so the cut
+    /// holds its last frame: *Footage shorter than the scene*.
+    pub fn holds_over(&self, scene: Duration) -> bool {
+        self.is_footage() && self.played_over(scene) < scene
+    }
+}
+
 /// A scene's kind cannot change that way.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum SceneKindError {
@@ -147,6 +260,9 @@ pub enum SceneKindError {
     /// Only a scene Bardo composes has a product shot's look.
     #[error("the scene is not a product shot")]
     NotComposed,
+    /// Only a found scene of footage has an in point.
+    #[error("the scene shows no found footage")]
+    NotFootage,
 }
 
 /// What changing a scene's kind leaves to do.
@@ -205,10 +321,59 @@ mod tests {
         );
 
         let mixed = pictures(&[ProductImageKind::Screen, ProductImageKind::Photo]);
-        assert_eq!(mixed.allowed(), SceneKind::ALL);
+        assert_eq!(
+            mixed.allowed(),
+            SceneKind::ALL[..4],
+            "an ad has no found scene"
+        );
         assert_eq!(mixed.first(), mixed.at(0));
         assert!(mixed.has(mixed.at(1).unwrap()));
         assert!(!mixed.has(ProductImageId::new()));
         assert_eq!(mixed.at(2), None);
+    }
+
+    #[test]
+    fn found_footage_plays_from_its_in_point_and_stretches_within_its_limit() {
+        let ms = Duration::from_millis;
+        let asset = MediaAssetId::new();
+        let picture = FoundShot::picture(asset, "a.jpg").with_in_point(ms(2_000));
+        assert_eq!(
+            picture.in_point,
+            Duration::ZERO,
+            "a picture has no in point"
+        );
+        assert!(!picture.holds_over(ms(9_000)));
+
+        let footage = FoundShot::footage(asset, "a.mp4", ms(10_000), None);
+        assert_eq!(
+            footage.clone().with_in_point(ms(4_010)).in_point,
+            frame_time(120)
+        );
+        assert_eq!(
+            footage.clone().with_in_point(ms(60_000)).in_point,
+            footage.last_in_point(),
+            "never past its last frame"
+        );
+        let late = footage.clone().with_in_point(ms(6_000));
+        assert_eq!(late.left(), ms(4_000));
+        assert_eq!(late.played_over(ms(5_000)), ms(4_000), "cover holds");
+        assert!(late.holds_over(ms(5_000)));
+        assert!(!late.holds_over(ms(4_000)));
+
+        let stretched = FoundShot::footage(asset, "a.mp4", ms(10_000), Some(StretchLimit::new(40)))
+            .with_in_point(ms(6_000));
+        assert_eq!(
+            stretched.played_over(ms(5_000)),
+            ms(5_500),
+            "slowed to the scene and its handle"
+        );
+        assert!(!stretched.holds_over(ms(5_000)));
+        assert_eq!(
+            stretched.played_over(ms(7_000)),
+            ms(5_600),
+            "no slower than its limit"
+        );
+        assert!(stretched.holds_over(ms(7_000)));
+        assert_eq!(stretched.played_over(ms(3_000)), ms(4_000));
     }
 }

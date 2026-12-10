@@ -102,6 +102,11 @@ Antes de salvar, o Bardo lista os vídeos em andamento do canal que seguem o pad
 
 Cada vídeo ainda pode escolher outro estilo, outras seções ou nenhum ([Estilo deste vídeo](projects.md#learned-style)). Um canal em criação ganha estilo padrão depois de existir.
 
+<a id="finish"></a>
+## Acabamento
+
+**Acabamento** é como as imagens dos cortes novos do canal são tratadas, desenhadas ou encontradas: **Nenhum** (o padrão, cada imagem como é), **Neutro**, **Documental**, **Envelhecido**, **Cinematográfico** ou **Vívido** ([Acabamento](editor.md#finish) mostra cada um num cartão de teste). Um corte já feito mantém o seu, e cada vídeo pode escolher outro no editor. Um arquivo de configurações leva o acabamento junto com o canal.
+
 <a id="project"></a>
 ## O projeto dele
 

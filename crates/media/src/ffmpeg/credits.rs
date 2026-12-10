@@ -1,0 +1,163 @@
+//! Credits drawn over the picture (#442, docs/spec/dossier.md
+//! *Originality and disclosure*): the pages of an attribution card the
+//! render ends on, and a clip's credit in its corner while it plays
+//! (*Credit on screen while it plays*). Drawn by libass in the fonts Bardo
+//! ships, like captions, at sizes that are shares of the frame, so a
+//! preview and a render lay them out alike.
+
+use std::time::Duration;
+
+use bardo_domain::{CARD_SIDE, CARD_TEXT, CARD_TOP};
+use serde::{Deserialize, Serialize};
+
+use super::captions::{ass_colour, ass_text, ass_time};
+use super::frames::FrameSize;
+
+/// A clip's credit letters, as a share of the frame's short side.
+const CORNER_TEXT: f64 = 0.026;
+/// Space kept around a clip's credit, as a share of the short side.
+const CORNER_MARGIN: f64 = 0.035;
+
+/// Where a credit is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CreditPlace {
+    /// A page of the attribution card: its lines one under the other from
+    /// the top, at the card's fixed size, over black.
+    Page,
+    /// A clip's credit, small, in the top left corner, over the clip.
+    Corner,
+}
+
+/// Credit text drawn over the plan's timeline from `at` for `duration`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CreditText {
+    pub lines: Vec<String>,
+    pub at: Duration,
+    pub duration: Duration,
+    pub place: CreditPlace,
+}
+
+/// The credits from `from` on, as if the timeline started there.
+pub(super) fn starting_at(credits: &[CreditText], from: Duration) -> Vec<CreditText> {
+    credits
+        .iter()
+        .filter(|credit| credit.at + credit.duration > from)
+        .map(|credit| {
+            let skip = from.saturating_sub(credit.at);
+            CreditText {
+                at: credit.at.saturating_sub(from),
+                duration: credit.duration - skip,
+                ..credit.clone()
+            }
+        })
+        .collect()
+}
+
+/// The ASS script drawing `credits` on frames of `size`.
+pub(super) fn script(credits: &[CreditText], size: FrameSize) -> String {
+    let (width, height) = (f64::from(size.width), f64::from(size.height));
+    let short = width.min(height);
+    let px = |share: f64| (share * short).round().max(1.0);
+    let side = (CARD_SIDE * width).round();
+    let top = (CARD_TOP * height).round();
+    let corner = px(CORNER_MARGIN);
+    let white = ass_colour(0xFFFFFF, 1.0);
+    let mut script = format!(
+        "[Script Info]\n\
+         ScriptType: v4.00+\n\
+         PlayResX: {}\n\
+         PlayResY: {}\n\
+         WrapStyle: 0\n\
+         ScaledBorderAndShadow: yes\n\
+         \n\
+         [V4+ Styles]\n\
+         Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, \
+         BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, \
+         BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n\
+         Style: Page,Poppins,{page},{white},{white},{none},{none},-1,0,0,0,100,100,0,0,\
+         1,0,0,8,{side},{side},{top},1\n\
+         Style: Corner,Poppins,{small},{white},{white},{none},{band},-1,0,0,0,100,100,0,0,\
+         4,{pad},0,7,{corner},{corner},{corner},1\n\
+         \n\
+         [Events]\n\
+         Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n",
+        size.width,
+        size.height,
+        page = px(CARD_TEXT),
+        small = px(CORNER_TEXT),
+        none = ass_colour(0, 0.0),
+        band = ass_colour(0, 0.6),
+        pad = px(0.008),
+    );
+    for credit in credits {
+        let (from, to) = (ass_time(credit.at), ass_time(credit.at + credit.duration));
+        if from == to || credit.lines.is_empty() {
+            continue;
+        }
+        let style = match credit.place {
+            CreditPlace::Page => "Page",
+            CreditPlace::Corner => "Corner",
+        };
+        let text = credit
+            .lines
+            .iter()
+            .map(|line| ass_text(line, false))
+            .collect::<Vec<_>>()
+            .join("\\N");
+        // A page never draws past the frame, whatever the fonts do.
+        let clip = match credit.place {
+            CreditPlace::Page => format!("{{\\clip(0,0,{},{})}}", size.width, size.height),
+            CreditPlace::Corner => String::new(),
+        };
+        script.push_str(&format!(
+            "Dialogue: 0,{from},{to},{style},,0,0,0,,{clip}{text}\n"
+        ));
+    }
+    script
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn credit(place: CreditPlace, at: u64, length: u64) -> CreditText {
+        CreditText {
+            lines: vec!["Credits".into(), "\u{201c}A {b}\u{201d} by C".into()],
+            at: Duration::from_secs(at),
+            duration: Duration::from_secs(length),
+            place,
+        }
+    }
+
+    #[test]
+    fn pages_and_corner_credits_are_drawn_in_their_styles() {
+        let script = script(
+            &[
+                credit(CreditPlace::Page, 10, 3),
+                credit(CreditPlace::Corner, 2, 4),
+            ],
+            FrameSize::new(1080, 1920),
+        );
+        assert!(script.contains("PlayResX: 1080") && script.contains("PlayResY: 1920"));
+        // The card's fixed size: 4% of the short side.
+        assert!(script.contains("Style: Page,Poppins,43,"));
+        assert!(script.contains("Dialogue: 0,0:00:10.00,0:00:13.00,Page,,0,0,0,,{\\clip(0,0,1080,1920)}Credits\\N\u{201c}A \\{b\\}\u{201d} by C"));
+        assert!(script.contains("Dialogue: 0,0:00:02.00,0:00:06.00,Corner,,0,0,0,,Credits\\N"));
+    }
+
+    #[test]
+    fn starting_later_moves_the_credits_with_the_picture() {
+        let later = starting_at(
+            &[
+                credit(CreditPlace::Corner, 2, 4),
+                credit(CreditPlace::Page, 10, 3),
+            ],
+            Duration::from_secs(5),
+        );
+        assert_eq!(later.len(), 2);
+        assert_eq!(later[0].at, Duration::ZERO);
+        assert_eq!(later[0].duration, Duration::from_secs(1));
+        assert_eq!(later[1].at, Duration::from_secs(5));
+        assert!(starting_at(&later, Duration::from_secs(9)).is_empty());
+    }
+}

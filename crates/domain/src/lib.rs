@@ -46,7 +46,9 @@ mod ad_framework;
 mod ad_review;
 mod agent_task;
 mod appearance;
+mod attribution;
 mod backup;
+mod bank_description;
 mod bridge;
 mod budget;
 mod byteplus;
@@ -67,18 +69,24 @@ mod due;
 mod edit;
 mod end_card;
 mod files;
+mod finish;
 mod folders;
 mod format;
+mod found_frame;
 mod framing;
 mod generation;
 mod help_question;
 mod image;
 mod job;
 mod learned_style;
+mod licence;
 mod localization;
 mod loose;
 mod market;
 mod media;
+mod media_bank;
+mod media_review;
+mod media_rights;
 mod metadata;
 mod mix;
 mod model_name;
@@ -114,6 +122,7 @@ mod removal;
 mod render;
 mod repository;
 mod research;
+mod reuse;
 mod runner;
 mod scene;
 mod scene_chat;
@@ -170,9 +179,22 @@ pub use appearance::{
     ChatPlacement, LayoutId, ThemeFamily, ThemeMode, UiTheme, UiThemePreference,
     UnknownChatPlacement, UnknownLayout, UnknownUiTheme, UnknownUiThemePreference,
 };
+pub use attribution::{
+    CARD_ADVANCE, CARD_LINE_HEIGHT, CARD_PAGE_LEAST, CARD_SIDE, CARD_TEXT, CARD_TOP, CardPage,
+    Credit, Notice, PageChange, Placement, RenderAttribution, block_fingerprint, block_fits,
+    card_always, card_length, card_pages, card_pointer, clean_post_text, first_appearances,
+    footer_for, footer_with, needs_card, page_change, placement, short_address,
+};
 pub use backup::{
     AUTOMATIC_BACKUP_EVERY, AUTOMATIC_BACKUPS_KEPT, BackupError, BackupInfo, BackupOptions,
     BackupStore, MediaSize, ProgressReport, RestoreOutcome, SavedBackup,
+};
+pub use bank_description::{
+    BankDescription, CACHE_HOURS_MAX, CustomBank, CustomBankId, CustomBankRepository,
+    DESCRIPTION_FORMAT, DESCRIPTION_HOSTS_MAX, DESCRIPTION_MAX_BYTES, DESCRIPTION_NAME_MAX,
+    DescriptionError, DescriptionSyntax, HostRefusal, KeyPlace, KeySpot, PLACEHOLDERS,
+    REQUESTS_PER_MINUTE_DEFAULT, REQUESTS_PER_MINUTE_MAX, ResultFields, SearchTemplate,
+    YamlFeature, claim_json, host_refusal, placeholders, read_claim,
 };
 pub use bridge::{
     BRIDGE_NOTE_MAX_CHARS, BRIDGE_PROMPT, Bridge, BridgeCut, BridgeId, BridgeRefusal,
@@ -247,14 +269,16 @@ pub use decision::{
     Question, Questions, ScoreAnswer, UnknownDecisionEngine, YesNoAnswer,
 };
 pub use dossier::{
-    ConfirmedAll, Dossier, DossierEntry, DossierEntryId, DossierError, DossierQuestion,
-    DossierRepository, DossierUse, ENTRY_ADDRESS_MAX, ENTRY_NAME_MAX, ENTRY_TEXT_MAX,
-    ENTRY_WHEN_MAX, EntryDraft, EntryFieldError, EntryFields, EntryKind, EntryOrigin, EntrySource,
-    EntryState, FOCUS_INSTRUCTION_MAX, Focus, MAX_DOSSIER_ENTRIES, MAX_DOSSIER_QUESTIONS,
-    MAX_MEDIA_TERMS, MEDIA_TERM_MAX, MEDIA_TERM_SHOWS_MAX, Mark, Marks, MediaTerm,
-    PLANNED_QUESTIONS, PLANNED_TERMS, QUESTION_MAX, REAL_PEOPLE_RULE, RealPeople, ResearchDepth,
-    TakenIn, UnknownDossierCode, WrittenEntry, entry_key, is_web_address, next_focus,
-    take_out_web_addresses,
+    BIBLE_ENTRIES_MAX, BibleEntry, CheckedEntry, ConfirmedAll, Dossier, DossierCheck,
+    DossierCheckAnswerError, DossierEntry, DossierEntryId, DossierError, DossierFlag,
+    DossierQuestion, DossierRepository, DossierStatement, DossierUse, ENTRY_ADDRESS_MAX,
+    ENTRY_NAME_MAX, ENTRY_TEXT_MAX, ENTRY_WHEN_MAX, EntryDraft, EntryFieldError, EntryFields,
+    EntryKind, EntryOrigin, EntrySource, EntryState, FOCUS_INSTRUCTION_MAX, Focus,
+    MAX_DOSSIER_ENTRIES, MAX_DOSSIER_QUESTIONS, MAX_MEDIA_TERMS, MEDIA_TERM_MAX,
+    MEDIA_TERM_SHOWS_MAX, Mark, Marks, MediaTerm, PLANNED_QUESTIONS, PLANNED_TERMS, QUESTION_MAX,
+    REAL_PEOPLE_RULE, RealPeople, ResearchDepth, StatementFrame, TakenIn, UnknownDossierCode,
+    WrittenEntry, checked_entries_text, dossier_check_schema, dossier_statements, entry_key,
+    is_web_address, next_focus, take_out_web_addresses,
 };
 pub use due::{DUE_GRACE, DueStep, PREPARE_AHEAD, UNPUBLISHED_LIFETIME, due_step, prepare_at};
 pub use edit::{Edge, Edit, EditError, HISTORY_DEPTH, History, Item, ItemRef, Shift, Track};
@@ -264,6 +288,7 @@ pub use end_card::{
     MAX_CARD_SECOND_LINE, card_fingerprint, card_room, end_card_end,
 };
 pub use files::{ProjectFileError, ProjectFiles};
+pub use finish::{Finish, UnknownFinish};
 pub use folders::{
     DefaultBase, FolderMove, FolderMoveError, FolderPlaces, FolderRepository, GLOBAL_DIR,
     MAX_PROJECT_FOLDER_CHARS, MAX_VIDEO_SLUG_CHARS, PROJECT_MANIFEST, ProjectFolders,
@@ -272,6 +297,7 @@ pub use folders::{
     video_folder_name,
 };
 pub use format::{AD_TAIL, UnknownVideoFormat, UnknownVideoLength, VideoFormat, VideoLength};
+pub use found_frame::{FrameRefusal, FrameRights};
 pub use framing::{
     CROP_STEPS, CropPosition, CropRect, FrameShape, Framing, PictureSize, UnknownFrameShape,
     crop_window,
@@ -295,6 +321,10 @@ pub use learned_style::{
     NAME_FLOOR, NameNotAllowed, StyleField, StyleFieldError, StyleNames, StyleProblem,
     StyleSection, StyleUsers, field_problem, floor_name_in,
 };
+pub use licence::{
+    Attribution, CcVersion, LeftOut, LicenceCode, LicenceCondition, LicenceReading, LicenceTerms,
+    NotOffered, Refusal, pick_licence, read_licence,
+};
 pub use localization::{
     Adaptation, AdaptationError, CarriedAudio, CarriedCut, Gap, Localization,
     LocalizationRepository, NewVersion, PlacedScene, STRETCH_FLAG, SceneLook, SourceSentence,
@@ -308,6 +338,26 @@ pub use market::{
 pub use media::{
     AssetSource, MediaAsset, MediaAssetId, MediaAssetRepository, MediaKind, UnknownAssetSource,
     UnknownMediaKind,
+};
+pub use media_bank::{
+    BankCode, BankError, BankFailure, BankKey, BankKeyError, BankKeys, BankResult,
+    CREDIT_FIELD_MAX, CUSTOM_BANK_PREFIX, CandidateFiles, CandidateId, CandidateState, Downloaded,
+    FetchRefusal, FileFormat, FoundKind, KeyNeed, LeftOutCount, MediaBank, MediaCandidate,
+    MediaPoolRepository, NETWORK_HOSTS, Orientation, PREVIEW_SIDE, PoolError, PoolThumbnails,
+    RESULTS_PER_TERM, SearchQuery, SearchTally, Sifted, THUMBNAIL_CACHE_DAYS, THUMBNAIL_SIDE,
+    UnknownBank, addresses_in, candidate_of, clean_credit, copied_pool, fetch_limits,
+    found_credit_line, host_of, is_https, is_ip_literal, is_network_host, on_a_network, sift,
+};
+pub use media_review::{
+    CandidateReview, LookLineError, LookProblem, MediaReviewAnswerError, REVIEW_BATCH,
+    REVIEW_NAMES_MAX, REVIEW_RUN_MAX, REVIEW_TEXT_MAX, ReviewModel, UnknownReviewModel, Warning,
+    checked_look_line, look_problem, media_review_answer, media_review_schema,
+};
+pub use media_rights::{
+    BASIS_DETAIL_MAX, Basis, BasisDetail, BasisKind, CREDIT_LINE_MAX, Declaration,
+    DeclarationDraft, DeclarationError, DerivedLink, LicenceMapping, LicenceRecord,
+    LicenceRecordError, LicenceRecordId, MediaRights, MediaRightsRepository, NOTICE_MAX,
+    creditable, declarable, reaches_the_bin,
 };
 pub use metadata::{
     DisclosureLabel, Export, ExportFiles, ExportRepository, METADATA_FILE, MetadataProblem,
@@ -438,24 +488,26 @@ pub use removal::{
 };
 pub use render::{
     CutFacts, Gate, GateLevel, LOUDNESS_GAIN_WARNING, LOUDNESS_TOLERANCE, MeasuredLoudness, Render,
-    RenderId, RenderRepository, SILENCE, TRUE_PEAK_CEILING, cut_gates, output_gates,
+    RenderId, RenderRepository, RenderedCredits, SILENCE, TRUE_PEAK_CEILING, cut_gates,
+    output_gates, output_gates_with_card,
 };
 pub use repository::RepositoryError;
 pub use research::{
     MarketData, MarketSample, Niche, NicheResearch, NicheResearchRepository, NicheScores,
     NicheSeedError, NicheSeeds, NicheStatistics, Score, UploadSample, rank,
 };
+pub use reuse::{ReuseShare, ReuseThreshold, SyntheticReason, reused_files, synthetic_reasons};
 pub use runner::{
     Holder, JOB_LEASE, JobHeldElsewhere, RUNNER_ALIVE, RUNNER_TICK, RunnerRole, RunnerSeen,
     UnknownRunnerRole, running_since,
 };
 pub use scene::{
     CastDraft, CastKind, CastMember, CastRecord, MAX_CAST, MAX_CAST_NAME_CHARS, MAX_PLACES,
-    MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NoPendingClip,
-    NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot, OtherText,
-    PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft, PlaceRecord,
-    PlanDraft, PortraitsUsed, ProductCheckError, ProductChecks, Scene, SceneClip, SceneDraft,
-    SceneFieldError, SceneImage, SceneObject, ScenePlan, ScenePlanId, ScenePlanRecord,
+    MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD,
+    NoPendingClip, NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot,
+    OtherText, PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft,
+    PlaceRecord, PlanDraft, PortraitsUsed, ProductCheckError, ProductChecks, Scene, SceneClip,
+    SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan, ScenePlanId, ScenePlanRecord,
     ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting, Sentence, scene_image_prompt,
     sentences,
 };
@@ -464,7 +516,9 @@ pub use scene_chat::{
     ChatOutcome, ChatReply, ChatRequestError, ChatTarget, MAX_CHAT_REQUEST_CHARS, Proposal,
     ProposalError, SceneChatMessage, SceneChatMessageId, SceneChatRepository, Settled,
 };
-pub use scene_kind::{ComposedShot, KindChange, ProductPictures, SceneKind, SceneKindError};
+pub use scene_kind::{
+    ComposedShot, FoundShot, KindChange, ProductPictures, SceneKind, SceneKindError,
+};
 pub use scene_plan_size::ScenePlanSize;
 pub use schedule::{
     DateOrder, LocalTime, Rfc3339, SCHEDULE_GRACE, ScheduleProblem, Zone, check_publish_time,

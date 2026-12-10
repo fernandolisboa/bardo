@@ -246,7 +246,7 @@ fn unexpected(error: impl std::fmt::Display) -> JobFailure {
 
 /// Which of a project's scripts reads as `text` now: the new one waiting
 /// for review, the current one, or neither.
-fn slot_of(script: Option<&Script>, text: &ScriptText) -> Option<CheckedScript> {
+pub(crate) fn slot_of(script: Option<&Script>, text: &ScriptText) -> Option<CheckedScript> {
     let script = script?;
     if script.pending().is_some_and(|new| new.text() == text) {
         Some(CheckedScript::Pending)

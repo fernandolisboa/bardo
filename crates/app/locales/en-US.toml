@@ -6,6 +6,7 @@ tagline = "Create and run faceless channels, with AI assisting every step."
 details = "Details"
 
 [settings]
+media_banks_tab = "Media banks"
 dossier_channels_title = "Channels with their own depth"
 dossier_channels_hint = "These channels research their videos at another depth. Change one under Channels."
 dossier_channels_none = "No channel has a depth of its own: every channel follows this one."
@@ -14,6 +15,12 @@ dossier_channels_open = "Open Channels"
 dossier_sent_title = "What a research sends"
 dossier_sent_body = "Each pass sends Claude, with the Claude key (the project's own, when it has one), the video's title and angle, the channel's niche, language and notes, the marks and one focus; Claude searches the web and reads pages. Planning and writing send the passes' notes. No script, file, typed entry or key is sent."
 dossier_sent_read = "Read the privacy policy"
+share_alike_not_saved = "The setting could not be saved. Try again."
+share_alike_hint = "CC BY-SA pictures and footage are offered only with this on. A changed picture is then shared under the same license, and the whole video may have to be."
+share_alike = "Allow ShareAlike licenses"
+licences_refused = "Never offered: any NonCommercial or NoDerivatives license (a monetized channel is commercial use, and Bardo always crops, scales and grades), and any license Bardo does not know."
+licences_hint = "Pictures and footage from media banks come in only under these licenses. Bardo credits every one, whether its license asks for it or not, and never assumes fair use."
+licences_title = "Licenses of found media"
 dossier_tab = "Dossier"
 research_depth = "Research depth"
 research_depth_hint = "How far a dossier's research goes, unless a channel or a run says otherwise. More passes find more and cost more."
@@ -33,6 +40,9 @@ analysis_limit_hint = "The most minutes of one reference video Bardo analyses wh
 analysis_limit_minutes = "minutes"
 analysis_limit_not_saved = "Could not save the analysis limit."
 analysis_limit_caption = "From 1 to 60. Used when a reference video is added to a learned style."
+reuse_threshold = "Reuse notice above"
+reuse_threshold_hint = "Edit, the render review and the upload and export reviews show how much of a cut is someone else's material, with a notice above this share. 40% is Bardo's rule of thumb, not a network's number. The notice never blocks."
+reuse_threshold_not_saved = "Could not save the reuse threshold."
 
 [language]
 en-US = "English (US)"
@@ -64,6 +74,8 @@ MX = "Mexico"
 PT = "Portugal"
 
 [channels]
+finish = "Finish"
+finish_hint = "How the pictures of this channel's new cuts are graded, drawn and found alike. Each video can pick another in the editor."
 research_depth = "Dossier research depth"
 research_depth_hint = "How far this channel's dossiers are researched. A run can still change it."
 research_depth_as_settings = "As in Settings"
@@ -346,6 +358,9 @@ retry = "Retry"
 waits_until = "Waits until {when}"
 
 [job.kind]
+media_search = "Media bank search"
+media_download = "Found media download"
+media_review = "Media review"
 world_picture = "Reference picture"
 move_media = "Media move"
 pack_media = "Media compression"
@@ -397,7 +412,8 @@ product_concept = "Concept image"
 scene_chat = "Scene chat reply"
 style_learning = "Style learning"
 help_question = "Ask Bardo answer"
-dossier_research = "Dossier research"
+dossier_research = "Dossier research or story bible"
+dossier_check = "Dossier check"
 
 [job.state]
 queued = "Queued"
@@ -997,7 +1013,7 @@ test_first = "Make and approve a test take first: drafts and finals wait for it.
 make_final_skip_draft = "Make final without a draft"
 draft_optional_note = "A cheaper draft is optional: make one to check the take, or make the final straight away."
 making_test = "{provider} is making the test…"
-skip_draft_cost = "A final without a draft: about {amount}"
+skip_draft_cost = "A final without a draft"
 
 [capture.performed.blocked]
 no_model = "No take model is offered."
@@ -1036,7 +1052,6 @@ play = "Play test"
 make_again = "Make another test"
 make = "Make test take (take {n})"
 ready = "Test: {seconds}. Watch it with the take's voice, then approve or discard it."
-cost = "Estimated cost: about {amount}"
 
 [capture.preflight]
 title = "Preflight checks"
@@ -1194,6 +1209,7 @@ no_clip = "Animate this scene first; the chat adjusts its clip."
 pending_clip = "A new clip waits for review. Use it or keep the current one first."
 product_scene = "This scene shows the product: edit its image in the image chat, check it against the product, then ask for a new clip."
 clip_not_editable = "Editing this clip needs a Gemini key and a readable clip of 3 to 15 seconds, framed 16:9 or 9:16. Apply New clip instead."
+found = "This scene shows found media, which never goes to a model that draws. Turn it into a drawn scene to adjust its picture."
 
 [scenes.pending]
 title = "New image to review"
@@ -1678,7 +1694,7 @@ not_loaded = "Could not load costs. Restart Bardo to try again."
 not_saved = "Could not save. Try again."
 not_paid = "This provider is free within its quota, so it has no budget."
 providers_title = "By provider"
-providers_hint = "Set a monthly budget per provider. From 80% Bardo warns before a generation; once a job would reach the budget, Bardo asks before starting it."
+providers_hint = "Set a monthly budget per provider. From 80% the screens where you generate say so once; once a job would reach the budget, Bardo asks before starting it."
 channels_title = "By channel"
 videos_title = "Most expensive videos"
 unknown_channel = "Unknown channel"
@@ -1729,11 +1745,15 @@ model_too_long = "Use at most 100 characters for the model."
 model_has_spaces = "Model names have no spaces."
 
 [estimate]
-cost = "Estimated cost: about {amount}"
-partial = "Estimated cost: about {amount}, plus calls without a rate"
-unknown = "Estimated cost unknown: no rate covers this model. Add one on the Costs screen."
-near = "{provider}: {spent} of the {budget} budget spent this month; this takes it past 80%."
-redraw = "Drawing one scene again costs about {amount}."
+cost = "Estimated cost"
+labeled = "{label}: {cost}"
+about = "about {amount}"
+about_most = "about {amount}, at most {most}"
+most = "at most {most}"
+unpriced = "{line}, plus calls without a rate"
+asks = "{line} · asks first"
+unknown = "Estimated cost unknown: no rate covers this model; add one on the Costs screen"
+redraw = "Drawing one scene again"
 project_spent = "This video so far: {amount}"
 provider_own_key = "{provider} (this project's key)"
 
@@ -1744,6 +1764,10 @@ unknown_title = "Price unknown"
 unknown_line = "{provider}: no rate covers {model}, so what this costs is not known. You can add one on the Costs screen."
 cap_title = "Over this video's cap"
 cap_line = "This video has cost {spent} of its {cap} cap; this step costs about {amount}, and the rest of the video about {rest}."
+crossing = "This takes {provider} past its {budget} budget ({spent} spent this month): pressing asks first."
+notice = "This month's budgets: {budgets}"
+notice_near = "{provider} {spent} of {budget} ({percent}%)"
+notice_over = "{provider} {spent} of {budget} (reached: every paid step with this provider asks first)"
 question = "Generate anyway?"
 confirm = "Generate anyway"
 cancel = "Cancel"
@@ -1978,6 +2002,7 @@ no_sound = "No sound device: the preview plays muted."
 nothing_to_cut = "Nothing to cut there: put the playhead inside a clip, or select one."
 cannot_edit = "That edit does not fit there."
 edit_not_saved = "Could not save the edit, so the cut is as it was."
+held_back = "This file is not in the editor's Media tab (pictures wait for a later version of Bardo, or it was removed), so it cannot go on the cut."
 caption_text = "A caption needs some text, up to 200 characters."
 performed_not_heard = "The cut leaves out where this take is narrated, so the clip has nowhere to go. Put that narration back on A1 first."
 
@@ -2106,7 +2131,7 @@ terminal_dark = "Terminal · dark"
 budgets_used = "{percent}% of this month's budgets"
 
 [stage.note]
-dossier_researching = "Researching"
+dossier_researching = "Researching or writing"
 takes = "{n} takes"
 takes_one = "1 take"
 takes_flagged = "{n} to fix"
@@ -2336,6 +2361,7 @@ check_failed = "Bardo couldn't check this cut with ffmpeg. Check again, or see D
 not_loaded = "Couldn't load the render review. Try again."
 
 [render]
+card_note = "Ends on a credits card ({seconds} s)."
 checking = "Checking encoders and loudness…"
 no_accounts = "Nothing to render for."
 info = "Render makes one file per network you tick: frame, size, codec, bitrate, length limit and loudness come from the network's preset, the account's changes when the channel has an account there, then this video's own settings. A network with no account still renders a file to download, share or post yourself; only uploading needs an account. Rendering takes a while and replaces the network's last file, so it starts only after you review the checks and confirm. A blocking check keeps that network out; a warning lets you go on."
@@ -2442,7 +2468,7 @@ visibility = "Visibility: {visibility}"
 thumbnail = "Thumbnail: {file} (1280×720), for the Thumbnail field"
 
 [disclosure]
-reminder = "Synthetic voice: label this video as altered or synthetic content."
+reminder = "Synthetic content: label this video as altered or synthetic content."
 notice = "The narrator's voice is flagged as a clone or a realistic synthetic voice. When you post, label each video as altered or synthetic content; each network's metadata file says where."
 
 [export]
@@ -2469,6 +2495,7 @@ cost = "Metadata cost"
 networks = "{n} of {total}"
 
 [export.state]
+credits = "Credits don't fit"
 ready = "Ready"
 no_render = "Not rendered"
 no_metadata = "No metadata"
@@ -2957,7 +2984,7 @@ post_ai_label_hint = "Tells X the post has media made with AI, such as a realist
 post_irreversible = "Once posted, the video is on your X account and X has billed the post. Deleting it is done on X."
 post_start = "Upload and post"
 post_processing_hint = "X has the file and is processing it. Bardo checks once a minute and makes the post when it is ready."
-post_cost = "X bills this post about {amount} from your app's credits."
+post_cost = "This post, billed by X from your app's credits"
 post_cost_hint = "X bills each post from your X app's credits: US$ 0.015, or US$ 0.20 when the text has a link. Bardo records it on Costs once X takes the post. Add credits and set a spending limit in the X Developer Console."
 
 [upload.field]
@@ -3001,6 +3028,7 @@ credits = "X refused the post: your X app is out of credits or reached its spend
 answer_lost = "{network} did not answer after Bardo sent the post, so the post may be live. Bardo did not send it again by itself and added its price to Costs. Check the account on {network}. Retry looks for the post there first and only posts again when it is not there."
 
 [upload.block]
+credits = "The credits fit neither the post's text nor this render's credits card. Shorten the text, or render again."
 not_offered = "Bardo doesn't upload to this network yet. Export the file and post it by hand."
 not_connected = "Connect this account in Accounts to upload from here."
 reconnect_needed = "The network refused this account's sign-in. Reconnect it in Accounts."
@@ -3140,7 +3168,7 @@ body = "The open project's places. Overview shows each video in progress with it
 
 [tour.welcome.library]
 title = "Global library"
-body = "Narrators, products and templates every project can use. For now they are the same ones the project shows; later each project can keep its own."
+body = "Characters, places, objects, styles, narrators, products and templates every project can use. A project keeps its own on its entries."
 
 [tour.welcome.settings]
 title = "Start with your keys"
@@ -3710,9 +3738,9 @@ body = "Write metadata has Claude write each network's title, description and ta
 title = "Thumbnail and chapters"
 body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt; pick a background, place the text and save the picture. Write chapters splits the narration into named parts of the progress bar."
 
-[tour.publish.disclosure]
-title = "Synthetic content"
-body = "When the narrator's voice is a realistic synthetic one, each network asks you to say so. Bardo reminds you here and ticks the disclosure in the upload review."
+[tour.publish.credits]
+title = "What every post must say"
+body = "Whatever the render shows that is not your own is credited in every post: at the end of the text when it fits, otherwise on a credits card the video ends on; a post with room for neither cannot go. Check the pages again asks the banks, for free, whether they still offer each file under the same license. A realistic synthetic voice must be disclosed too: Bardo reminds you and ticks it in the upload review."
 
 [tour.publish.upload]
 title = "The upload review"
@@ -3762,7 +3790,7 @@ body = "What the month spent across your providers, how many budgets are near or
 
 [tour.costs.budgets]
 title = "Budgets"
-body = "Set a monthly budget per paid provider. From 80% a generation's estimate warns you; once a budget would be reached, Bardo asks before starting, and never cuts off a job midway."
+body = "Set a monthly budget per paid provider. From 80% the screens where you generate say so once; once a budget would be reached, Bardo asks before starting, and never cuts off a job midway."
 
 [tour.costs.rates]
 title = "Rates"
@@ -4017,13 +4045,17 @@ needs_video = "No video is open. Open one on Videos first."
 new_product = "New product"
 style_render_line = "Render line"
 analysis_limit = "Analysis limit"
+script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
+scene_found = "What it shows"
 
 [pointer_body]
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
 style_render_line = "What a learned style sets for the render of the videos that use it. It stays empty until the style has been learned from its reference videos."
 analysis_limit = "The most minutes of one reference video Bardo analyses when it learns a style. A longer video is analysed as an excerpt of this length."
+script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
+scene_found = "On a picked scene of a video that is no ad: drawn, or found media from the dossier's approved media and declared imports, shown as it is and never drawn or animated. For found footage, where it plays from."
 
 [pointer_card]
 got_it = "Got it"
@@ -4625,11 +4657,8 @@ research = "Research on the web"
 research_again = "Research again"
 research_hint = "Claude reads the product's page first, then searches: at most {searches} searches and {fetches} pages. What it finds is added to the sheet, and nothing you reviewed changes."
 no_link = "The brief has no link, so the research searches by the product's name."
-research_cost = "Costs at most {amount}, with every search and page at its limit."
-research_usual = "A research usually costs about {amount}."
 from_brief = "Write from my brief"
 from_brief_hint = "One call and no web: Claude organizes what your brief and images already say."
-from_brief_cost = "Costs about {amount}."
 by_hand = "Fill in by hand"
 by_hand_hint = "No call and no cost: the sheet starts with the facts of your brief."
 fix_first = "The run did not start: the sheet's text is saved first, and it could not be. Fix what is marked in the sheet below."
@@ -4806,7 +4835,7 @@ suggest = "Propose ad angles"
 suggest_hint = "Claude proposes {n} angles with version {version} of the Ad angles template, from the confirmed claims only. The decision engine then ranks them by hook, audience fit and clarity."
 rank = "Rank angles"
 unranked = "{n} waiting for a ranking: an edited angle loses its ranking until it is ranked again."
-rank_cost = "Ranking those is estimated at {amount}."
+rank_cost = "Ranking those"
 running = "Proposing and ranking ad angles…"
 stopped = "The last run stopped before it finished."
 empty = "No angles for this channel yet."
@@ -4899,15 +4928,15 @@ title = "Start the dossier"
 body = "A dossier is optional. Tick what the video tells, real facts, myths and legends, fiction or a mix, and start it."
 
 [tour.dossier.tabs]
-title = "Topic and Entries"
-body = "Topic shows the video's title, angle and marks. Entries holds what is known, grouped by mark."
+title = "Research, Entries and Media"
+body = "Research shows the video's title and angle, its marks, the research and its runs. Entries holds what is known, grouped by mark. Media holds the pictures and footage found or declared."
 
 [tour.dossier.marks]
 title = "Marks"
 body = "Each entry is a fact, a myth or fiction, and the script tells it that way. Facts and fiction together make the video dramatized."
 
 [tour.dossier-research]
-name = "Dossier research tour"
+name = "Dossier research and story bible tour"
 
 [tour.dossier-research.research]
 title = "Research the topic"
@@ -4917,9 +4946,13 @@ body = "Claude searches the web in passes: your instruction, an overview, the le
 title = "Open questions"
 body = "The first run plans questions; later passes look each one up. Type your own, reorder or remove them."
 
+[tour.dossier-research.bible]
+title = "Story bible"
+body = "With Fiction ticked, one Claude call invents the story's characters, places, events and rules. It keeps your confirmed facts; every entry waits for you, and a fiction person or place can be saved to the World."
+
 [tour.dossier-research.runs]
 title = "Runs"
-body = "Each run, its depth, how many passes it made, what it added and what it cost."
+body = "Each research run and story bible, what it added and what it cost."
 
 [tour.dossier.add]
 title = "Add an entry"
@@ -4927,7 +4960,7 @@ body = "Type an event, a person, a place, a work, a thing or a point. An entry y
 
 [tour.dossier.entries]
 title = "The entries"
-body = "Only confirmed entries reach the script and the scene plan. Confirm, reject, edit or delete each one. A real person is never named in a prompt that draws or animates."
+body = "Only confirmed entries reach the script and the scene plan. Confirm stands on each waiting entry; Edit, Reject and Delete are under its ⋯ menu. A real person is never named in a prompt that draws or animates."
 
 [tour.dossier.confirm-all]
 title = "Confirm all waiting"
@@ -4992,14 +5025,44 @@ written_stopped = "The script was written, but its claims check stopped:"
 pending_outdated_hint = "The brief changed after this check. Accept the script and check again to see where it stands now."
 nothing_stated = "States nothing about the product"
 
+[script.dossier]
+running = "Checking the script against the dossier…"
+stopped = "The dossier check stopped:"
+title = "Dossier check"
+info = "Claude lists what the script states about the world and ties each statement to a confirmed entry of the dossier, saying whether the sentence tells it as true, as a claim or legend, or as story. A statement no confirmed entry backs, and a myth told as fact, are listed here. It locks nothing: you decide whether the sentence stays, changes or goes. The check reads the script as saved."
+not_checked = "This script was not checked against the dossier yet."
+no_entries = "The dossier has no confirmed entry to check the script against. Confirm or add entries on the Dossier stage first."
+clean = "Everything it states is backed"
+open = "{n} statements to look at"
+open_one = "1 statement to look at"
+outdated = "Out of date"
+outdated_hint = "The script or the dossier's confirmed entries changed after this check. Check again to see where the script stands now."
+flags_title = "What the dossier does not back as told"
+unbacked = "No confirmed entry backs this."
+myth_as_fact = "A myth told as fact: tell it as a legend or a claim."
+no_sentence = "The check did not say which sentence states it."
+check = "Check against the dossier"
+check_again = "Check again"
+checked_at = "Checked {when}"
+pending_missing = "This new script was not checked against the dossier. Accept it and check it, or generate again."
+save_first = "Save your edits first: the check reads the saved script."
+written_stopped = "The script was written, but its dossier check stopped:"
+pending_outdated_hint = "The dossier's confirmed entries changed after this check. Accept the script and check again to see where it stands now."
+nothing_stated = "States nothing about the world"
+
+[narration.dossier]
+open = "The dossier check flags {n} statements of the script. They are listed on the Script stage; nothing is held back."
+open_one = "The dossier check flags 1 statement of the script. It is listed on the Script stage; nothing is held back."
+not_checked = "The script was not checked against the dossier as the script and the dossier read now. Check it on the Script stage first if you want to know."
+
 [narration.claims]
 unbacked = "The script states {n} things that no claim of the brief backs. They are listed in the claims check on the Script stage."
 unbacked_one = "The script states 1 thing that no claim of the brief backs. It is listed in the claims check on the Script stage."
 not_checked = "The script was not checked against the brief's claims as it reads now. Check its claims on the Script stage first if you want to know."
 
 [tour.script.claims]
-title = "The claims check"
-body = "For an ad, Claude lists what the script states about the product. A statement that no claim of the brief backs is marked here, and you decide what to do with the sentence. After an edit, save it and check again."
+title = "The script checks"
+body = "Claude lists what the script states and marks what nothing backs. For an ad, against the claims of its brief; for a video with a dossier, against its confirmed entries, where a myth told as fact is marked too. You decide what to do with each sentence. After an edit, save it and check again."
 
 [scenes.kind]
 label = "Scene kind"
@@ -5018,6 +5081,7 @@ drawn = "Drawn"
 product_in_use = "Product in use"
 product_shot = "Product shot"
 end_card = "End card"
+found = "Found media"
 
 [scenes.look]
 backdrop_gone = "That backdrop is gone. Pick another one."
@@ -5375,7 +5439,7 @@ post = "upload it or link the post"
 review_dossier = "review the dossier's waiting entries ({n})"
 
 [library]
-hint = "Narrators, products and templates every project can use. A project's own are on its entries."
+hint = "World, styles, narrators, products and templates every project can use. A project's own are on its entries."
 global_source = "Global"
 global_tag = "Global"
 global_note = "From the global library: this project uses it by reference, so editing it changes it everywhere it is used. Bring it into the project to change it here only."
@@ -5389,8 +5453,9 @@ bring_name = "Name in this project"
 bring_confirm = "Bring it"
 brought = "{name} is now in {project}."
 no_project = "Open a project to see its items. The global library is under Global library."
-save_needs_project = "No project is open: open one in the switcher by the logo to save here, or create it in the global library, which every project can use."
+save_needs_project = "No project is open: open one in the switcher by the logo to save here. The global ones are on Global library."
 create_global = "Create in the global library"
+creates_global = "No project is open, so this is created in the global library, which every project can use. To create it in a project instead, open one in the switcher by the logo."
 
 [sharing]
 not_found = "This item is no longer there."
@@ -5474,16 +5539,16 @@ body = "The project's channels, what its work spent this month and the narrators
 name = "Global library tour"
 
 [tour.library.tabs]
-title = "Four libraries"
-body = "Characters, narrators, products and templates, each under its tab. Switch tabs here; the project's own entries in the navigation open the same screens, except World, which keeps the project's own characters."
+title = "Five libraries"
+body = "World, Styles, Narrators, Products and Templates, each under its tab. Switch tabs here; the project's own entries in the navigation open the same screens with the project's own items."
 
 [tour.library.items]
 title = "What each holds"
-body = "The characters any project's videos can pick, the narrators that speak your videos, the products your ads show and the instructions Claude writes from. Create and edit them as before."
+body = "The characters, places and objects any project's videos can pick, the visual and learned styles, the narrators that speak your videos, the products your ads show and the instructions Claude writes from. Create and edit them as before."
 
 [tour.library.projects]
 title = "Global and the project's own"
-body = "Narrators, products and templates are shared by every project today. Characters can be the project's own, on World, or global, here."
+body = "What is here, every project can use. A project's own items stay on its entries, where the global ones it uses are tagged Global; Bring into the project gives the project a copy of its own."
 
 [project_folder]
 not_found = "Folder not found"
@@ -6010,13 +6075,10 @@ label_saved = "Label saved."
 removed = "Reference video removed."
 busy_note = "A learning of this style is running: reference videos can be added, removed or relabelled when it ends. Cancel it in Jobs."
 create_first = "Create the style to add its reference videos."
-cost = "Its analysis and the writing of the style cost at most {amount}."
-waiting_cost = "Analysing them and writing the style cost at most {amount}."
 moment = "{at} · {shows}"
 choose_files = "Choose video files"
 leave_out = "Leave out"
 confirm_many = "These videos are mine, or I may use them this way."
-run_cost = "Analysing them and writing the style cost at most {amount}."
 new_hint = "Learn this style from video files or YouTube links: add one or more, give the style a name above, then press Create and learn. Or write it by hand and press Create style."
 create_and_learn = "Create and learn"
 learning_started = "Style created. Bardo analyses its videos and writes it in Jobs; the text then waits here for your review."
@@ -6246,12 +6308,10 @@ start_hint = "Tick what this video tells. You add entries once it is started, an
 start = "Start the dossier"
 started = "Dossier started. Add what you know under Entries."
 dramatized = "Facts and fiction together: this video is dramatized."
-tab_topic = "Topic"
+tab_research = "Research"
 tab_entries = "Entries"
 tab_entries_waiting = "Entries ({n} waiting)"
-topic_title = "Topic"
-topic_name = "Title"
-topic_angle = "Angle"
+tab_media = "Media"
 topic_no_angle = "No angle"
 topic_theme_note = "From the video's theme: change it where the theme is."
 topic_loose_note = "The idea typed for this loose video."
@@ -6295,14 +6355,20 @@ filter_waiting = "Waiting only"
 filter_all_marks = "All marks"
 filter_all_kinds = "All kinds"
 prompt_real_person = "Names {name}, a real person of the video's dossier: it is not sent until the name is gone. Show the person by role, era and setting instead."
+drawn_look = "This video uses real facts and its look reads as a photograph. A drawn scene of a real event in a photographic look can pass for real footage: consider a style that does not read as a photograph, such as an illustration, for reconstructions. You decide; the upload review turns the synthetic-content disclosure on either way."
 
 [dossier.error]
+term_empty = "A media term needs words, and web addresses are taken out."
+term_too_long = "A media term holds at most 80 characters, and what it shows 200."
+terms_full = "The dossier holds 60 media terms. Remove one first."
+term_known = "The dossier has that media term already."
+term_not_found = "That media term is no longer in the dossier."
 question_empty = "Type the question first."
 question_too_long = "Use at most 200 characters for a question."
 questions_full = "The dossier holds 30 questions. Remove one first."
 question_not_found = "That question is gone; the list shows the dossier as it is now."
-busy = "The dossier is being researched. It can be edited again when the run ends, or once you stop it."
-missing_key = "Save a Claude key under Settings to research the dossier."
+busy = "The dossier is being researched or its story bible written. It can be edited again when the run ends, or once you stop it."
+missing_key = "Save a Claude key under Settings to research the dossier or write its story bible."
 nothing_to_research = "Only Fiction is ticked, and fiction is not researched. Tick Real facts or Myths and legends to research."
 instruction_too_long = "Use at most 300 characters for the instruction."
 not_loaded = "The dossier could not be loaded."
@@ -6314,6 +6380,8 @@ full = "The dossier holds 200 entries, rejected ones aside. Delete or reject som
 entry_not_found = "That entry is gone; the list shows the dossier as it is now."
 not_saved = "The dossier could not be saved. Try again."
 
+no_fiction = "Tick Fiction first: the story bible writes this video's fiction."
+world_real_person = "A real person is never saved to the World. Only fiction people and places are."
 [dossier.field]
 mark = "Mark"
 kind = "Kind"
@@ -6377,9 +6445,7 @@ instruction_hint = "Looked up first. For example: what changed after 2020. At mo
 run = "Research"
 again = "Research again"
 stop = "Stop"
-cost = "Costs at most {amount}, with every pass, search and page at its limit."
-usual = "A run of this depth usually costs about {amount}."
-only_fiction = "Only Fiction is ticked: fiction is written from the topic, not researched."
+only_fiction = "Only Fiction is ticked: fiction is not researched. The story bible below writes it."
 waiting = "Waiting to start…"
 pass = "Researching: pass {pass} of at most {passes}…"
 planning = "Planning the next questions…"
@@ -6402,7 +6468,7 @@ remove = "Remove"
 
 [dossier.runs]
 title = "Runs"
-none = "No research has run yet."
+none = "No research or story bible has run yet."
 passes = "{passes} of {most} passes"
 ended_early = "ended early: nothing left to look up"
 taken = "{added} added · {known} already there · {dropped} left out"
@@ -6410,6 +6476,30 @@ over = "{over} did not fit: the dossier is full."
 instruction = "Instruction: {text}"
 cost = "Cost {amount}"
 unpriced = "Cost not priced"
+bible = "Story bible"
+wish = "Wish: {text}"
+
+[dossier.bible]
+title = "Story bible"
+info = "One Claude call, with no web search, invents this video's fiction: characters, places, the events of the plot in order, and the rules of its world. It keeps your confirmed facts and myths as they are and builds on the fiction you already confirmed. Every entry it writes waits for you."
+hint = "Writes the fiction from the topic and your wish: at most 60 entries, all waiting for you. Nothing already in the dossier changes."
+hint_dramatized = "This video is dramatized: the story keeps your confirmed facts as they are and invents around them."
+wish = "What the story should be (optional)"
+wish_hint = "For example: a lighthouse keeper's last winter. At most 300 characters."
+write = "Write the story bible"
+again = "Write more of the story bible"
+writing = "Writing the story bible…"
+stopped = "The last story bible was stopped."
+failed = "The last story bible did not finish. Jobs shows why; retrying it there does not pay again for an answer already kept."
+done = "Story bible written: {added} added, waiting for you."
+
+[dossier.world]
+save_project = "Save to World"
+save_global = "Save to global library"
+hint = "Keeps this fiction person as a character, or this place as a place, that other videos can pick; its text becomes the appearance or the description. This video then shows it."
+in_world = "In the World"
+saved = "Saved to the World, and this video now shows it."
+saved_not_picked = "Saved to the World. This video already shows as many of that kind as it can: to show it, remove another on the Scenes stage's Who appears."
 
 [dossier.depth]
 quick = "Quick · 1 pass"
@@ -6430,3 +6520,471 @@ body = "A channel can research its videos at another depth. They are listed here
 [tour.dossier-settings.sent]
 title = "What a research sends"
 body = "Each pass sends Claude the topic and one focus, and Claude searches the web. No script, file or key goes along."
+
+[tour.dossier-settings.licences]
+title = "Licenses of found media"
+body = "Pictures and footage from media banks come in only under these licenses, each credited. ShareAlike licenses are offered only when you allow them."
+
+[tour.dossier-settings.review-model]
+title = "Media review model"
+body = "Which model reads the candidates' thumbnails: the quick model, which costs little, or the main model, which reads more closely and costs more. Each review shows its price first."
+
+[tour.dossier-media]
+name = "Dossier media tour"
+
+[tour.dossier-media.declare]
+title = "Add a declared import"
+body = "A picture or footage no media bank offers, such as gameplay or a press kit, comes in with the basis you declare, a credit line and a notice. The button stays on the section's head, open or closed."
+
+[tour.dossier-media.declared]
+title = "Declared imports"
+body = "The section is closed until you select its name; the number beside it says how many it holds. Each one shows its basis, credit and notice. Declared footage joins the editor's Media tab, and its credit and notice reach every post that uses it."
+
+[tour.dossier-media.own-footage]
+title = "Footage imported in the editor"
+body = "Footage you import in the editor is your own. Declare another basis for any that is not."
+
+[tour.dossier-media.credits-on-screen]
+title = "Credits on screen"
+body = "Every credit already reaches each post. Turn on Credit on screen while it plays to also show one in the top-left corner of its footage."
+
+[dossier.media]
+credits_title = "Credits on screen"
+credits_hint = "Every credit reaches each post's text or the credits card. You can also show one in the top-left corner while its footage plays."
+on_screen = "Credit on screen while it plays"
+credits_none = "No found footage or declared imports to credit yet."
+declared_title = "Declared imports"
+declared_hint = "Pictures and footage no media bank offers, such as gameplay, a press kit or a publisher's trailer, come in with the basis you declare. Bardo keeps your declaration and when you made it, and shows what it asks for; it does not judge it."
+held_note = "Declared footage joins the editor's Media tab, and its credit line and notice reach every post that uses it. Pictures wait for a later version of Bardo."
+add = "Add a declared import"
+choose_file = "Choose a picture or footage to declare"
+form_new = "Declare {name}"
+form_change = "Change the basis of {name}"
+basis = "Basis"
+detail_address = "Address"
+detail_granted_by = "Granted by"
+detail_what = "What the basis is"
+credit = "Credit line"
+credit_placeholder = "Such as: Courtesy of Studio Name"
+notice = "Notice (optional)"
+notice_placeholder = "Such as: Not endorsed by Studio Name."
+confirm = "I declare I may use this file on this basis."
+save = "Declare"
+cancel = "Cancel"
+importing = "Copying and reading the file…"
+none = "No declared imports yet."
+kind_picture = "Picture"
+kind_footage = "Footage"
+credit_shown = "Credit: {credit}"
+notice_shown = "Notice: {notice}"
+picture_waits = "Pictures reach the timeline in a later version of Bardo."
+in_bin = "In the editor's Media tab."
+change = "Change the basis"
+remove = "Remove"
+remove_ask = "Remove {name} from this video? Its file and its declaration go."
+remove_yes = "Remove it"
+remove_no = "Keep it"
+done = "Declaration kept."
+removed = "Removed."
+own_title = "Footage imported in the editor"
+own_hint = "Footage you import in the editor is your own. Declare another basis for any that is not."
+own_none = "No footage imported in the editor."
+declare_another = "Declare another basis"
+
+[dossier.media.error]
+not_declarable = "Only pictures and footage you brought in can have a declared basis."
+remove_on_cut = "This file is on the cut, or a found scene shows it. Take it off in the editor, or draw that scene, before removing it."
+unsupported = "Not a picture or footage Bardo can use. Pictures must be JPEG, PNG or WebP."
+too_large = "The picture is larger than 12,000 pixels on a side."
+not_confirmed = "Tick that you may use this file on this basis."
+needs_address = "Paste an http or https address for this basis."
+needs_granted_by = "Type who granted the permission."
+needs_what = "Type what the basis is."
+too_long = "Use at most 300 characters beside the basis and in the notice, and 200 in the credit line."
+needs_credit = "Type a credit line: every declared import other than your own is credited."
+
+[dossier.basis]
+"publisher-rules" = "Publisher's content rules"
+"press-kit" = "Press kit"
+permission = "Permission granted"
+"my-own" = "My own"
+other = "Other"
+
+[dossier.basis_hint]
+"publisher-rules" = "The publisher's own rules for using its content in videos, such as a game studio's video policy. Paste their address."
+"press-kit" = "Material a press kit offers for coverage. Paste the press kit's address."
+permission = "Someone who holds the rights let you use it. Type who."
+"my-own" = "You made it or hold its rights. Only your own material may be changed by a model."
+other = "Any other basis. Type what it is."
+
+[licence]
+credit_required = "Credit required, with the license's address and that it was changed"
+credited_anyway = "Credit not required; Bardo credits it anyway"
+offered = "Offered"
+offered_reviewed = "Offered once the media review has looked at it and found no logo or trademark"
+share_alike_off = "Offered only with ShareAlike allowed"
+
+[licence.name]
+"public-domain" = "Public domain"
+"cc0" = "CC0 1.0"
+"us-gov" = "US government work (NASA)"
+"cc-by" = "CC BY 2.0 to 4.0"
+"cc-by-sa" = "CC BY-SA 2.0 to 4.0"
+pexels = "Pexels license"
+pixabay = "Pixabay content license"
+
+[licence.condition]
+"no-agency-insignia" = "NASA's insignia or logo is never used as branding, a thumbnail or cover art."
+"no-endorsement" = "Nothing implies the agency, people or brands shown endorse the video."
+"no-astronaut-promotion" = "A current astronaut's name or likeness is never used to promote."
+"not-resold-unaltered" = "Never sold or shared again unaltered."
+"no-offensive-portrayal" = "An identifiable person is never shown in a way that offends."
+"no-trademark-commercial" = "A picture showing a trademark, logo or brand is not used commercially."
+"share-alike" = "The changed picture is shared under the same license, and the whole video may have to be."
+"adaptation-uncertain" = "Whether placing it in a video makes the video an adaptation is not settled."
+"technological-measures" = "The license forbids technological measures that restrict what it allows; how that meets the networks' own copy protection is not settled."
+
+[pool.error]
+not_approved = "Approve it first: only an approved candidate's file is downloaded."
+not_found = "That candidate is no longer in the pool."
+already_approved = "That candidate is approved already."
+not_offered = "Its license is not offered: ShareAlike licenses are off in Settings › Dossier."
+needs_review = "Pixabay pictures are approved only once the media review has read them. Review the candidates first."
+downloaded = "Its file is in the project already."
+no_terms = "Add a media term first: the banks are searched with them."
+no_banks = "No media bank is switched on. Switch one on in Settings › Media banks."
+searching = "The banks are being searched for this video already."
+downloading = "Its file is being downloaded already."
+not_saved = "The change could not be saved. Try again."
+warned_of_logo = "The media review saw a logo or trademark on it: Pixabay's license does not allow one in a video that earns money."
+
+[banks.error]
+takes_no_key = "This bank takes no key."
+needs_key = "This bank needs its free key before it can be switched on."
+key_invalid = "That does not look like a key: 8 to 200 characters, no spaces."
+not_saved = "The setting could not be saved. Try again."
+
+[pool]
+search_ticked_one = "Search the banks for 1 ticked term"
+tally_added_one = "The last search added 1 candidate."
+hidden_one = "1 ShareAlike candidate is hidden: allow ShareAlike licenses in Settings › Dossier to see it."
+preview_failed = "{bank} did not send the preview. Open its page to see it."
+terms_title = "Media terms"
+terms_hint = "The words the media banks are searched with, each with what it should show. Research writes some. Add term adds one; select a term's name to edit or remove it. Tick terms to search only those."
+terms_no_dossier = "Start the dossier first: media terms are kept in it."
+terms_none = "No media term yet."
+term_placeholder = "Term, e.g. Apollo 11 launch"
+shows_placeholder = "What it should show (optional)"
+term_add = "Add term"
+term_remove = "Remove"
+save = "Save"
+hint = "Bardo searches the media banks switched on with your media terms and keeps what comes under a license it accepts as candidates. Nothing reaches the video until you approve it."
+no_banks_on = "No media bank is switched on."
+open_banks = "Open Settings › Media banks"
+banks_on = "Searches: {banks}"
+search = "Search the banks"
+search_ticked = "Search the banks for {count} ticked terms"
+free = "Free"
+searching_now = "Searching… {percent}%"
+tally_added = "The last search added {count} candidates."
+left_licence = "{count} left out for their license."
+left_networks = "{count} left out because they point at a social network."
+left_hosts = "{count} left out because their file is not on the bank's own hosts."
+left_known = "Already among the candidates: {count}."
+left_out = "{count} left out"
+left_out_one = "1 left out"
+candidates_title = "Candidates"
+none = "No candidate yet. Search the banks to find some."
+hidden = "{count} ShareAlike candidates are hidden: allow ShareAlike licenses in Settings › Dossier to see them."
+credit_pexels = "Photos and videos provided by Pexels"
+credit_pixabay = "Pictures and videos from Pixabay"
+no_thumbnail = "No thumbnail"
+untitled = "Untitled"
+by = "by {author}"
+footage_length = "Footage, {length}"
+restrictions = "Restrictions: {restrictions}"
+in_project = "In the project"
+downloading_now = "Downloading"
+download_failed = "Download failed"
+approved_state = "Approved"
+rejected_state = "Rejected"
+waits_review = "Waits for the media review"
+approve = "Approve"
+download_again = "Download again"
+reject = "Reject"
+preview = "Preview"
+open_page = "Open its page"
+approved = "Approved: its file is being downloaded into the project."
+rejected = "Rejected. A later search will not bring it back."
+preview_loading = "Fetching the preview…"
+preview_close = "Close"
+preview_still = "The bank's still of this footage. Approve it to play the file in the editor."
+show_rejected = "Show {count} rejected"
+hide_rejected = "Hide the rejected"
+warned_logo = "Shows a logo: cannot be approved"
+show_watermarked = "Show {count} hidden for a watermark"
+show_watermarked_one = "Show 1 hidden for a watermark"
+hide_watermarked = "Hide watermarked ones"
+
+[banks]
+test_found_one = "It answered: 1 result for “{term}”."
+title = "Media banks"
+hint = "Where a dossier's media is searched. Each bank switched on is searched when you select Search the banks on a video's dossier Media tab. Searching is free."
+not_read = "The media bank settings could not be read."
+on = "On"
+off = "Off"
+search_this = "Search this bank"
+key_label = "Free key"
+key_hint = "This bank asks for a free key of your own. Bardo keeps it in Windows Credential Manager and sends it only to this bank."
+key_placeholder = "Paste the key"
+key_saved = "Key saved"
+key_none = "No key"
+key_save = "Save key"
+key_remove = "Remove key"
+key_get = "Get a free key"
+test = "Test search"
+testing = "Searching…"
+test_found = "It answered: {count} results for “{term}”."
+open_site = "Open the bank's site"
+sent_title = "What a search sends"
+sent_body = "Each bank switched on gets the media terms you search with, Bardo's name and version and, for Pexels and Pixabay, your key. Like any site, the banks and the hosts of their files see your computer's IP address. Nothing of a video, a script or your files is sent."
+
+[banks.about]
+"wikimedia-commons" = "Pictures and footage under public domain, CC0, CC BY and CC BY-SA. No key. Bardo names itself to it and keeps to at most two requests a second."
+openverse = "Pictures from open collections such as Flickr and Commons, under public domain, CC0, CC BY and CC BY-SA. No key; without one it answers a limited number of searches a day."
+nasa = "Pictures and footage from NASA, US federal government works. No key. NASA's logos and insignia are never used as branding, and nothing may suggest NASA's endorsement."
+pexels = "Photos and footage under the Pexels license. Needs a free key; 200 requests an hour. Results show Pexels's credit with a link."
+pixabay = "Pictures and footage under the Pixabay content license. Needs a free key; at most 100 requests a minute, answers kept for a day. Its pictures wait for the media review before they can be approved."
+
+[review]
+title = "Review the candidates"
+hint = "A model with vision looks at the waiting candidates' thumbnails and writes what each shows, how it looks, how well it fits the dossier and what to check before using it. It is advice: you still approve each one. The price beside the button is the most a run can cost, with every thumbnail at its largest and all the room to answer."
+run = "Review {count} candidates"
+run_one = "Review 1 candidate"
+left = "{count} more wait for a later run: a run reads at most 120."
+left_one = "1 more waits for a later run: a run reads at most 120."
+running_now = "Reviewing… {percent}%"
+all_done = "Every waiting candidate has been reviewed."
+fit = "Fit {fit}/100"
+illustrates = "Shows: {names}"
+look = "Look: {look}"
+look_edit = "Edit look"
+look_saved = "Look line saved."
+look_floor = "Names “{name}”, which Bardo keeps out of drawing prompts: this look stays out of them until you edit it."
+look_person = "Names {person}, a real person of the dossier: kept out of drawing prompts until you edit it."
+look_placeholder = "How it looks, in English"
+
+[review.error]
+nothing = "No waiting candidate is left to review."
+running = "The candidates of this video are being reviewed already."
+missing_key = "Save a Claude key under Settings to review the candidates."
+not_yet = "That candidate has not been reviewed yet."
+look_too_long = "A look line holds at most 200 characters."
+
+[review.warning]
+watermark = "Watermark"
+text = "Text on it"
+logo = "Logo or trademark"
+person = "Identifiable person"
+minor = "Shows a minor"
+restriction = "Bank restriction"
+
+[review_model]
+title = "Media review"
+hint = "Which model reads the candidates' thumbnails when you review them. Each run shows its price before it starts."
+not_saved = "Couldn't save the setting. Try again."
+
+[review_model.name]
+quick = "Quick model"
+main = "Main model"
+
+[review_model.description]
+quick = "Claude Haiku 5.5: twelve thumbnails a call, for less than a cent."
+main = "The model Bardo writes everything else with: reads more closely, for about forty times the price."
+
+[pool.failure]
+"no-key" = "{bank} was not searched: its key is not saved."
+"key-refused" = "{bank} refused its key. Check it in Settings › Media banks."
+limit = "{bank} asked Bardo to slow down. Try again later."
+unreachable = "{bank} could not be reached. Check the connection."
+answer = "{bank} gave an answer Bardo could not use."
+
+[tour.dossier-media.search]
+title = "Search the banks"
+body = "Searches every bank switched on, for free, with the media terms above it, or only the ones you tick (research writes some; add your own). One line then says what it found and what it left out."
+
+[tour.dossier-media.review]
+title = "Review the candidates"
+body = "A model with vision reads the waiting candidates' thumbnails and writes what each shows, its look, its fit and its warnings. The most it can cost stands beside the button; you still approve each one."
+
+[tour.dossier-media.pool]
+title = "Candidates"
+body = "Each card shows its bank, license and kind on one line, and its warnings as chips. Approve one to download its file into the project with its credit, reject the rest; Preview, Open its page and Edit look are under the ⋯ menu."
+
+[tour.media-banks]
+name = "Media banks tour"
+
+[tour.media-banks.banks]
+title = "The media banks"
+body = "Switch on the banks a dossier's media is searched in. Test search checks that a bank answers."
+
+[tour.media-banks.key]
+title = "Free keys"
+body = "Pexels and Pixabay ask for a free key of your own. Saving it switches the bank on."
+
+[tour.media-banks.custom]
+title = "Your own banks"
+body = "A bank Bardo has no adapter for can be added from a YAML or JSON description. It stays off until its Test search finds results."
+
+[tour.media-banks.sent]
+title = "What a search sends"
+body = "The media terms you search with, Bardo's name and your key. Nothing of a video."
+
+[attribution.file]
+heading = "Credits (every post of this video must carry them)"
+in_text = "They are in the text above; keep them when you post."
+on_card = "The video ends on a credits card that shows them."
+
+[attribution.review]
+claims_title = "Licenses a custom bank's description claims"
+claim = "“{title}”: {bank} (version {version}) read “{value}” as {licence}."
+title = "Credits"
+hint = "What the render shows that is not your own is credited in every post: at the end of the post's text when it fits, otherwise on a credits card the video ends on. Kick and TikTok always get the card."
+in_text = "At the end of the post's text."
+on_card = "On the credits card the video ends on ({seconds} s). The post's text points to it when there is room."
+missing = "The credits fit neither the post's text nor a credits card. Shorten the text, or render again so the video ends on a card."
+
+[attribution.recheck]
+unoffered = "a license Bardo does not offer"
+nothing = "No found media to check: the renders show none from a media bank that is switched on."
+button = "Check the pages again"
+hint = "Free: asks each media bank whether it still offers the file under the license Bardo recorded. It never blocks publishing."
+running = "Checking the pages…"
+same = "{title}: unchanged."
+gone = "{title}: the bank no longer offers it."
+relicensed = "{title}: the page now states another license ({licence}). Open it before publishing."
+not_checked = "{title}: could not be checked now."
+open = "Open the page"
+
+[custom_bank.error]
+not_tested = "Run its Test search first: a custom bank is switched on only once its test finds results."
+name_taken = "Another custom bank already has that name."
+file_unread = "The file could not be read."
+
+[description.error]
+too_large = "The file is larger than 64 KB: a bank description is at most 64 KB."
+not_text = "The file is not text (UTF-8)."
+extension = "Pick a .yaml, .yml or .json file."
+syntax = "The file cannot be read as YAML or JSON."
+syntax_at = "The file cannot be read as YAML or JSON: see line {line}."
+feature = "The file uses anchors, aliases, tags or several documents: a description holds plain data only, so it means one thing."
+duplicate = "“{at}” is written twice."
+unknown = "“{at}” is not part of the format: check its spelling."
+missing = "“{at}” is missing."
+wrong = "“{at}” does not hold what the format expects there."
+format = "The file is format {found}; this version of Bardo reads format 1."
+not_https = "“{at}” must be an https address."
+placeholder = "The search address holds {found}, which is not one of {query}, {page}, {per_page} and {kind}."
+no_query = "The search address needs {query}, where the search term goes."
+kind = "A bank of pictures and footage needs {kind} in its search address and a word for each kind under kind_values."
+host_not_listed = "{host} is used but not listed under hosts."
+host_malformed = "{host} is not a host name: write only the name, such as api.example.org, without https:// or a path."
+host_refused = "{host} may not be listed: an IP address, localhost or a local name, a wildcard or a social network's host is never a bank's."
+key_header = "A key may not be sent in the {name} header."
+literal_key = "The search address holds a value for {name}: keys are typed in Settings, never written in the file."
+licence_unknown = "“{value}” maps to {code}, which is not one of Bardo's license codes."
+licence_refused = "“{value}” maps to {code}, which Bardo never offers from a custom bank."
+built_in_name = "{name} is a built-in bank: a description cannot replace it."
+
+[custom_bank]
+title = "Custom banks"
+hint = "A bank Bardo has no adapter for can be described in a YAML or JSON file: its search address, where its key goes, where each part of a result is in its answer, how its license values read and the hosts it uses. An added bank stays off until its Test search finds results."
+add = "Add a bank from a file"
+none = "No custom bank yet."
+added = "{name} was added. Run its Test search to switch it on."
+replaced = "{name} was replaced by version {version} and switched off. Run its Test search again to switch it on."
+badge = "Custom"
+version = "Version {version}"
+untested = "Not tested"
+offers = "Offers {kinds}. Hosts: {hosts}."
+pictures = "pictures"
+footage = "footage"
+licences = "License values: {licences}."
+claim = "These licenses are the description's claim: each result keeps the value it read with the description's name and version, and the publish review shows them."
+remove = "Remove bank"
+test_none = "It answered, but found nothing for “{term}”. A custom bank is switched on once its test finds results."
+test_line = "{title} · {licence}"
+test_unoffered = "license not offered"
+untitled = "Untitled"
+test_left_out = "It answered with {count} results for “{term}”, but a search would leave each out: off the hosts the file lists, or under a license value it does not map to one Bardo offers."
+test_not_noted = "This test was of a description since replaced: run Test search again."
+key_label = "Key"
+key_hint = "The description sends a key to this bank. Bardo keeps it in Windows Credential Manager and sends it only to the bank’s search address, the way the description says."
+
+[scenes.found]
+not_in_pool = "That media is no longer among this video's found media. Pick another piece, or draw the scene."
+label = "What it shows"
+hint = "A drawn scene shows a picture the image model draws from its prompt. A scene of found media shows one of the dossier's approved media, or a declared import, as it is: it is never drawn or animated, and it costs nothing. Switching keeps what each had: the drawing comes back when the scene is drawn again, and the media when it shows found media again."
+drawn = "Drawn"
+found = "Found media"
+pick = "Pick the media it shows"
+footage = "Footage, {seconds} s"
+picture = "Picture"
+declared = "declared import"
+none = "No found media yet. Approve media on the dossier's Media tab, or declare an import there, and it can be shown here."
+in_point = "Plays from {time}"
+in_point_hint = "Where the footage starts playing, without its sound, for the scene's length. Drag to move it; the cut plays it from there."
+holds = "Footage shorter than the scene: the cut holds its last frame. Move its start earlier, or pick longer footage."
+slowed = "Slightly shorter than the scene: the cut slows it, within the channel's stretch limit."
+match_neighbour = "Match the look of the neighbouring found media"
+match_neighbour_hint = "Next to found media, this scene's next drawing is told how that media looks (the line its media review wrote), so the cut does not jump. The video's style still applies, and the drawing is never a look reference for other scenes."
+reconstruction = "Reconstruction"
+reconstruction_hint = "This scene shows a real event or a real person as it happened. In a video of real facts, the upload review turns the synthetic-content disclosure on for it, and says why."
+no_clip = "Found media plays as it is: it is never animated."
+card = "Found media"
+
+[editor.bridge.found]
+licence = "A picture on a side of this cut is found media whose licence does not allow changes: a video model would change it. Move the cut, or pick other media."
+declared = "A picture on a side of this cut is a declared import that is not your own: its basis covers showing it, not having a model change it. Move the cut, or use other media."
+not_reviewed = "A picture on a side of this cut is found media the media review has not read yet. Review it on the dossier's Media tab first."
+person = "A picture on a side of this cut is found media in which the media review flagged an identifiable person or a minor: it never goes to a video model."
+
+[reuse]
+share = "Someone else's material: {percent}% of the picture"
+hint = "The share of the cut's picture time that shows found media, clips made from it, and declared imports that are not your own. The narration, the editing and what changes from one video to the next are what make a video the channel's own."
+over = "{percent}% of this cut's picture is someone else's material, above your {threshold}% threshold. YouTube's reused content policy and its inauthentic content policy (which looks at whole channels of templated, mass-made videos), and TikTok's rule on unoriginal content for the For You feed, weigh how much of a video is someone else's and how much is made for it. Your narration, your editing and variety between videos are what make it your own; 40% is Bardo's rule of thumb, not a network's number. Nothing is blocked."
+
+[synthetic]
+reasons_title = "The synthetic-content disclosure starts on because this real-facts cut shows:"
+
+[synthetic.reason]
+reconstruction = "a reconstruction: a drawn scene of a real event or person"
+photographic = "drawn scenes in a look that reads as a photograph"
+derived = "a clip a video model made from found media"
+
+[finish.name]
+none = "None"
+neutral = "Neutral"
+documentary = "Documentary"
+aged = "Aged"
+cinematic = "Cinematic"
+vivid = "Vivid"
+
+[finish.hint]
+none = "Every picture plays as it is, as cuts did before finishes."
+neutral = "Every picture is deinterlaced and given square pixels, with no grade."
+documentary = "Deinterlaced and given square pixels, with a light lift of contrast and fine grain."
+aged = "Deinterlaced and given square pixels, with less color, grain, a light vignette and a soft focus."
+cinematic = "Deinterlaced and given square pixels, with more contrast and a warm and cool split."
+vivid = "Deinterlaced and given square pixels, with more color and contrast."
+
+[editor.finish]
+button = "Finish: {finish}"
+title = "Finish of the cut"
+keep = "Keep as it is"
+keep_hint = "This clip is only deinterlaced and given square pixels: the cut's grade leaves it as it is."
+
+[dossier.finish]
+suggestion = "This video's scene plan has found scenes. The {finish} finish grades drawn and found clips alike, so they read as one video. You decide; the editor can change it at any time."
+use = "Use {finish}"
+not_applied = "The finish could not be saved. Try again."

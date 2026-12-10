@@ -180,6 +180,11 @@ pub struct NarrationView {
     /// backs, or that the script was not checked as it reads now. Shown
     /// beside the estimate; it holds nothing back.
     pub claims: Option<crate::NarrationClaims>,
+    /// For a video whose dossier has a confirmed entry: how many
+    /// statements of its script the dossier check flags, or that the
+    /// script was not checked as it reads now (#438). Shown beside the
+    /// estimate; it holds nothing back.
+    pub dossier: Option<crate::NarrationDossier>,
     /// The capture's takes' analyses, in order; empty without a capture.
     pub analyses: Vec<crate::TakeAnalysisView>,
     /// The capture's takes' control videos, in order; empty without a
@@ -764,6 +769,7 @@ impl Bardo {
             capture,
             estimate,
             claims: self.narration_claims(&project, script.as_ref())?,
+            dossier: self.narration_dossier(&project, script.as_ref())?,
             script: script.map(|script| script.text().clone()),
             narration,
             stale,
@@ -1090,6 +1096,8 @@ pub(crate) mod tests {
                 analytics: Vec::new(),
                 post_insights: Vec::new(),
                 releases: Arc::new(crate::updates::testing::FakeReleases::default()),
+                banks: Vec::new(),
+                custom_banks: crate::custom_banks::testing::none(),
             };
             let mut app = Bardo::start_with(
                 Repositories::shared_with_files(

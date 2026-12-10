@@ -32,7 +32,7 @@ Edite o post de cada rede no inspetor. Cada campo conta contra o limite da rede,
 | X | nenhum | 280 caracteres | como hashtags no post |
 | Kick | 100 caracteres | nenhuma | até 10 |
 
-O YouTube também não aceita < nem > no título nem na descrição. O rodapé da conta e as hashtags são adicionados do jeito que a rede os recebe, e a contagem os inclui; **Como será postado**, embaixo dos campos, mostra o resultado. **Salvar** guarda suas edições e **Reverter** volta ao que estava salvo.
+O YouTube também não aceita < nem > no título nem na descrição. O rodapé da conta, os [créditos](#credits) quando vão no texto e as hashtags são adicionados do jeito que a rede os recebe, e a contagem os inclui; **Como será postado**, embaixo dos campos, mostra o resultado. **Salvar** guarda suas edições e **Reverter** volta ao que estava salvo.
 
 <a id="thumbnail"></a>
 ## Miniatura
@@ -53,7 +53,7 @@ O cartão do YouTube de um vídeo longo também tem **Capítulos**: partes com n
 
 Cada capítulo mostra seu tempo no corte como está agora (`m:ss`, ou `h:mm:ss` a partir de uma hora). Renomeie, remova, ou comece um capítulo uma frase antes ou depois; o primeiro sempre começa em 0:00. Os capítulos acompanham a narração, então aparar o corte no editor move os tempos junto.
 
-**Incluir capítulos na descrição** os coloca entre a descrição e o rodapé da conta, e eles contam nos 5.000 caracteres do YouTube; quando fariam a descrição passar disso, ou um título tem < ou >, eles ficam de fora com um aviso. O YouTube só mostra capítulos quando há pelo menos três, cada um com pelo menos 10 segundos, o primeiro em 0:00. Capítulos que quebram uma regra, ou começam num trecho que o corte removeu, ficam fora da descrição com um aviso dizendo por quê, então nunca impedem um envio ou exportação. Uma narração feita depois dos capítulos pede que você os escreva de novo.
+**Incluir capítulos na descrição** os coloca entre a descrição e o rodapé da conta, e eles contam nos 5.000 caracteres do YouTube; quando fariam a descrição passar disso, ou um título tem < ou >, eles ficam de fora com um aviso. Créditos no texto ocupam o espaço primeiro: capítulos que não cabem mais depois deles ficam fora do post. O YouTube só mostra capítulos quando há pelo menos três, cada um com pelo menos 10 segundos, o primeiro em 0:00. Capítulos que quebram uma regra, ou começam num trecho que o corte removeu, ficam fora da descrição com um aviso dizendo por quê, então nunca impedem um envio ou exportação. Uma narração feita depois dos capítulos pede que você os escreva de novo.
 
 <a id="disclosure"></a>
 ## Conteúdo sintético
@@ -68,6 +68,27 @@ Quando a voz do narrador está marcada como clone ou voz sintética realista, ou
 
 O arquivo de metadados de uma exportação diz onde ativar o rótulo em cada rede.
 
+Num vídeo cujo [dossiê](dossier.md#marks) usa *Fatos reais*, o aviso também vem ligado, com o motivo listado ao lado, quando o corte mostra uma [reconstituição](scenes.md#found) (uma cena desenhada de um acontecimento ou pessoa real), cenas desenhadas num visual que parece fotografia (um estilo do catálogo fotográfico, um visual aprendido ou um visual das notas do canal) ou um clipe que um modelo de vídeo fez a partir de mídia encontrada. Você pode desligá-lo; a revisão continua dizendo por que ele estava ligado. As revisões do envio e da exportação também mostram o [material de terceiros](editor.md#reuse) no corte.
+
+<a id="credits"></a>
+## Créditos
+
+O que um render mostra e não é seu (filmagem encontrada, um clipe adaptado dela, uma importação declarada que não seja Própria) recebe crédito em todo post. **Créditos**, na rede escolhida, mostra o bloco e para onde ele vai:
+
+- **No fim do texto do post**, depois do rodapé, quando cabe no limite da rede.
+- **Num cartão de créditos** no fim do vídeo, quando o texto não tem espaço: páginas pretas de texto branco, de pelo menos 3 segundos cada, contadas no limite de duração da rede, e o texto diz onde estão os créditos. Kick e TikTok sempre recebem o cartão; YouTube, Instagram e X recebem quando o bloco ocuparia mais da metade do limite de texto, ou não cabia no texto escrito quando o vídeo foi renderizado.
+
+Um crédito traz o título e o autor, a licença e o endereço dela, que ele foi alterado (o Bardo recorta e redimensiona todo arquivo), de onde foi adaptado um clipe feito de mídia encontrada, e a página de origem. Depois vêm as condições (como um aviso, para NASA, Pexels e Pixabay, de que as pessoas, marcas ou agências mostradas não endossam o vídeo), os avisos das importações declaradas, o aviso de dramatização quando o vídeo mistura fatos e ficção, e a nota de CompartilhaIgual quando um crédito pede. O bloco fica no idioma do vídeo, e o `metadata.txt` da exportação também o leva.
+
+Um arquivo de um [acervo próprio](media-banks.md#custom) também aparece em **Licenças afirmadas pela descrição de um acervo próprio**, com o valor que o acervo deu e a licença em que a descrição o leu, com o nome e a versão da descrição, para que uma ligação errada seja vista antes do post; a revisão do envio mostra o mesmo.
+
+Se o texto cresceu depois do render e nem o texto nem o cartão comportam os créditos, a rede aparece como **Créditos não cabem**, e a revisão do envio e a exportação a recusam: encurte o texto ou renderize de novo para o vídeo terminar num cartão.
+
+<a id="page-recheck"></a>
+## Checando as páginas de novo
+
+**Verificar as páginas de novo** pergunta a cada acervo de mídia, de graça, se ele ainda oferece cada arquivo encontrado que os renders mostram sob a licença que o Bardo registrou. Cada arquivo aparece como sem mudança, não oferecido mais, agora sob outra licença (com **Abrir a página**), ou não verificado agora (sem chave, limite do acervo, sem conexão). Um arquivo de um [acervo próprio](media-banks.md#custom) não é verificado: uma descrição não tem como consultar um resultado. Nunca impede a publicação: o registro de licença guarda o que a página dizia quando você aprovou o arquivo, e a decisão é sua.
+
 <a id="review"></a>
 ## A revisão do envio
 
@@ -77,6 +98,7 @@ Uma conta conectada oferece **Revisar envio**. O botão fica desligado, com o mo
 - no YouTube, a [miniatura](#thumbnail) salva com **Enviar esta miniatura**, marcado;
 - suas escolhas: visibilidade e conteúdo para crianças no YouTube, a capa e Mostrar também no Feed no Instagram, o rótulo de conteúdo sintético;
 - no X, quanto o X cobra pelo post, e uma pergunta antes quando ele chegaria ao orçamento do X;
+- onde vão os [créditos](#credits): no fim do texto ou no cartão em que o vídeo termina;
 - quando vai (veja [abaixo](#schedule));
 - se o projeto já tem um post nessa rede, uma caixa para substituí-lo no Bardo (o post continua na rede).
 

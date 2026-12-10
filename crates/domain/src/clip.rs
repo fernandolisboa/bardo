@@ -153,6 +153,11 @@ impl StretchLimit {
         Duration::from_secs(seconds.into()) * (100 + u32::from(self.0)) / 100
     }
 
+    /// The longest `length` of footage plays when stretched (#444).
+    pub fn longest_of(self, length: Duration) -> Duration {
+        length * (100 + u32::from(self.0)) / 100
+    }
+
     /// Whether a clip of `seconds`, played slowed, covers a scene of
     /// `scene` within the limit.
     pub fn covers(self, seconds: u32, scene: Duration) -> bool {

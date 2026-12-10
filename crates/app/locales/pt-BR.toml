@@ -6,6 +6,7 @@ tagline = "Crie e opere canais dark, com IA ajudando em cada etapa."
 details = "Detalhes"
 
 [settings]
+media_banks_tab = "Acervos de mídia"
 dossier_channels_title = "Canais com profundidade própria"
 dossier_channels_hint = "Estes canais pesquisam os vídeos deles em outra profundidade. Mude um em Canais."
 dossier_channels_none = "Nenhum canal tem profundidade própria: todos seguem esta."
@@ -14,6 +15,12 @@ dossier_channels_open = "Abrir Canais"
 dossier_sent_title = "O que uma pesquisa envia"
 dossier_sent_body = "Cada passada envia ao Claude, com a chave do Claude (a do próprio projeto, quando ele tem uma), o título e o ângulo do vídeo, o nicho, o idioma e as notas do canal, as marcas e um foco; o Claude busca na web e lê páginas. O planejamento e a escrita enviam as notas das passadas. Nenhum roteiro, arquivo, entrada digitada ou chave é enviado."
 dossier_sent_read = "Ler a política de privacidade"
+share_alike_not_saved = "Não foi possível salvar a configuração. Tente de novo."
+share_alike_hint = "Imagens e filmagens CC BY-SA só são oferecidas com isto ligado. Uma imagem alterada passa a ser compartilhada sob a mesma licença, e o vídeo inteiro pode ter de ser também."
+share_alike = "Permitir licenças CompartilhaIgual"
+licences_refused = "Nunca oferecidas: qualquer licença NãoComercial ou SemDerivações (um canal monetizado é uso comercial, e o Bardo sempre recorta, redimensiona e ajusta as cores), e qualquer licença que o Bardo não conheça."
+licences_hint = "Imagens e filmagens dos acervos entram só sob estas licenças. O Bardo dá crédito a todas, peça a licença ou não, e nunca presume uso aceitável (fair use)."
+licences_title = "Licenças da mídia encontrada"
 dossier_tab = "Dossiê"
 research_depth = "Profundidade da pesquisa"
 research_depth_hint = "Até onde vai a pesquisa de um dossiê, a menos que um canal ou uma execução diga outra coisa. Mais passadas encontram mais e custam mais."
@@ -33,6 +40,9 @@ analysis_limit_hint = "O máximo de minutos de um vídeo de referência que o Ba
 analysis_limit_minutes = "minutos"
 analysis_limit_not_saved = "Não foi possível salvar o limite de análise."
 analysis_limit_caption = "De 1 a 60. Vale quando um vídeo de referência é adicionado a um estilo aprendido."
+reuse_threshold = "Aviso de reúso acima de"
+reuse_threshold_hint = "A Edição, a revisão do render e as revisões do envio e da exportação mostram quanto do corte é material de terceiros, com um aviso acima deste percentual. 40% é a regra prática do Bardo, não um número das redes. O aviso nunca bloqueia."
+reuse_threshold_not_saved = "Não foi possível salvar o limite de reúso."
 
 [language]
 en-US = "English (US)"
@@ -64,6 +74,8 @@ MX = "México"
 PT = "Portugal"
 
 [channels]
+finish = "Acabamento"
+finish_hint = "Como as imagens dos cortes novos deste canal são tratadas, sejam desenhadas ou encontradas. Cada vídeo pode escolher outro no editor."
 research_depth = "Profundidade da pesquisa do dossiê"
 research_depth_hint = "Até onde os dossiês deste canal são pesquisados. Uma execução ainda pode mudar isso."
 research_depth_as_settings = "Como em Configurações"
@@ -346,6 +358,9 @@ retry = "Tentar de novo"
 waits_until = "Aguarda até {when}"
 
 [job.kind]
+media_search = "Busca nos acervos de mídia"
+media_download = "Download de mídia encontrada"
+media_review = "Revisão de mídia"
 world_picture = "Imagem de referência"
 move_media = "Mudança de mídia"
 pack_media = "Compactação de mídia"
@@ -397,7 +412,8 @@ product_concept = "Imagem de conceito"
 scene_chat = "Resposta do chat da cena"
 style_learning = "Aprendizado de estilo"
 help_question = "Resposta do Pergunte ao Bardo"
-dossier_research = "Pesquisa do dossiê"
+dossier_research = "Pesquisa ou bíblia da história do dossiê"
+dossier_check = "Checagem do dossiê"
 
 [job.state]
 queued = "Na fila"
@@ -997,7 +1013,7 @@ test_first = "Faça e aprove uma tomada de teste antes: rascunhos e versões fin
 make_final_skip_draft = "Fazer versão final sem rascunho"
 draft_optional_note = "Um rascunho mais barato é opcional: faça um para conferir a tomada, ou faça a versão final direto."
 making_test = "{provider} está fazendo o teste…"
-skip_draft_cost = "Versão final sem rascunho: cerca de {amount}"
+skip_draft_cost = "Versão final sem rascunho"
 
 [capture.performed.blocked]
 no_model = "Nenhum modelo de tomada é oferecido."
@@ -1036,7 +1052,6 @@ play = "Reproduzir teste"
 make_again = "Fazer outro teste"
 make = "Fazer tomada de teste (tomada {n})"
 ready = "Teste: {seconds}. Assista com a voz da tomada e depois aprove ou descarte."
-cost = "Custo estimado: cerca de {amount}"
 
 [capture.preflight]
 title = "Checagens antes do envio"
@@ -1194,6 +1209,7 @@ no_clip = "Anime esta cena primeiro; o chat ajusta o clipe."
 pending_clip = "Um novo clipe espera revisão. Use-o ou mantenha o atual antes."
 product_scene = "Esta cena mostra o produto: edite a imagem no chat da imagem, confira-a com o produto e depois peça um novo clipe."
 clip_not_editable = "Editar este clipe precisa de uma chave do Gemini e de um clipe legível de 3 a 15 segundos, no formato 16:9 ou 9:16. Aplique Novo clipe."
+found = "Esta cena mostra mídia encontrada, que nunca vai para um modelo que desenha. Torne-a uma cena desenhada para ajustar a imagem."
 
 [scenes.pending]
 title = "Nova imagem para revisar"
@@ -1678,7 +1694,7 @@ not_loaded = "Não foi possível carregar os custos. Reinicie o Bardo para tenta
 not_saved = "Não foi possível salvar. Tente de novo."
 not_paid = "Este provedor é gratuito dentro da cota, então não tem orçamento."
 providers_title = "Por provedor"
-providers_hint = "Defina um orçamento mensal por provedor. A partir de 80% o Bardo avisa antes de uma geração; quando um job atingiria o orçamento, o Bardo pergunta antes de começar."
+providers_hint = "Defina um orçamento mensal por provedor. A partir de 80% as telas onde você gera avisam uma vez; quando um job atingiria o orçamento, o Bardo pergunta antes de começar."
 channels_title = "Por canal"
 videos_title = "Vídeos mais caros"
 unknown_channel = "Canal desconhecido"
@@ -1729,11 +1745,15 @@ model_too_long = "Use no máximo 100 caracteres no modelo."
 model_has_spaces = "Nomes de modelo não têm espaços."
 
 [estimate]
-cost = "Custo estimado: cerca de {amount}"
-partial = "Custo estimado: cerca de {amount}, mais chamadas sem tarifa"
-unknown = "Custo estimado desconhecido: nenhuma tarifa cobre este modelo. Adicione uma na tela Custos."
-near = "{provider}: {spent} do orçamento de {budget} gastos este mês; isto passa de 80%."
-redraw = "Desenhar uma cena de novo custa cerca de {amount}."
+cost = "Custo estimado"
+labeled = "{label}: {cost}"
+about = "cerca de {amount}"
+about_most = "cerca de {amount}, no máximo {most}"
+most = "no máximo {most}"
+unpriced = "{line}, mais chamadas sem tarifa"
+asks = "{line} · pergunta antes"
+unknown = "Custo estimado desconhecido: nenhuma tarifa cobre este modelo; adicione uma na tela Custos"
+redraw = "Desenhar uma cena de novo"
 project_spent = "Este vídeo até agora: {amount}"
 provider_own_key = "{provider} (chave deste projeto)"
 
@@ -1744,6 +1764,10 @@ unknown_title = "Preço desconhecido"
 unknown_line = "{provider}: nenhuma tarifa cobre {model}, então não se sabe quanto isto custa. Você pode adicionar uma na tela Custos."
 cap_title = "Acima do teto deste vídeo"
 cap_line = "Este vídeo já custou {spent} do teto de {cap}; este passo custa cerca de {amount}, e o resto do vídeo cerca de {rest}."
+crossing = "Com isto, {provider} passa do orçamento de {budget} ({spent} gastos este mês): ao clicar, o Bardo pergunta antes."
+notice = "Orçamentos do mês: {budgets}"
+notice_near = "{provider} {spent} de {budget} ({percent}%)"
+notice_over = "{provider} {spent} de {budget} (atingido: todo passo pago com esse provedor pergunta antes)"
 question = "Gerar mesmo assim?"
 confirm = "Gerar mesmo assim"
 cancel = "Cancelar"
@@ -1978,6 +2002,7 @@ no_sound = "Sem dispositivo de som: a pré-visualização toca sem áudio."
 nothing_to_cut = "Nada para cortar aí: coloque o cursor dentro de um clipe ou selecione um."
 cannot_edit = "Essa edição não cabe aí."
 edit_not_saved = "Não foi possível salvar a edição, então o corte continua como estava."
+held_back = "Este arquivo não está na aba Mídia do editor (imagens esperam uma versão futura do Bardo, ou ele foi removido), então não pode entrar no corte."
 caption_text = "A legenda precisa de texto, com até 200 caracteres."
 performed_not_heard = "O corte deixa de fora o trecho da narração desta tomada, então o clipe não tem onde entrar. Volte com essa narração para a A1 primeiro."
 
@@ -2106,7 +2131,7 @@ terminal_dark = "Terminal · escuro"
 budgets_used = "{percent}% dos orçamentos do mês"
 
 [stage.note]
-dossier_researching = "Pesquisando"
+dossier_researching = "Pesquisando ou escrevendo"
 takes = "{n} tomadas"
 takes_one = "1 tomada"
 takes_flagged = "{n} para corrigir"
@@ -2336,6 +2361,7 @@ check_failed = "O Bardo não conseguiu verificar este corte com o ffmpeg. Verifi
 not_loaded = "Não foi possível carregar a revisão do render. Tente de novo."
 
 [render]
+card_note = "Termina num cartão de créditos ({seconds} s)."
 checking = "Verificando codificadores e loudness…"
 no_accounts = "Nada para renderizar."
 info = "O render faz um arquivo por rede marcada: quadro, tamanho, codec, bitrate, duração máxima e loudness vêm do preset da rede, das mudanças da conta quando o canal tem conta nela, e por fim dos ajustes deste vídeo. Uma rede sem conta também renderiza um arquivo para baixar, compartilhar ou publicar você mesmo; só o envio precisa de conta. O render leva um tempo e substitui o último arquivo da rede, então só começa depois que você revisa as verificações e confirma. Uma verificação que bloqueia deixa a rede de fora; um aviso deixa você seguir."
@@ -2442,7 +2468,7 @@ visibility = "Visibilidade: {visibility}"
 thumbnail = "Miniatura: {file} (1280×720), para o campo Miniatura"
 
 [disclosure]
-reminder = "Voz sintética: marque este vídeo como conteúdo alterado ou sintético."
+reminder = "Conteúdo sintético: marque este vídeo como conteúdo alterado ou sintético."
 notice = "A voz do narrador está marcada como clone ou voz sintética realista. Ao postar, marque cada vídeo como conteúdo alterado ou sintético; o arquivo de metadados de cada rede diz onde."
 
 [export]
@@ -2469,6 +2495,7 @@ cost = "Custo dos metadados"
 networks = "{n} de {total}"
 
 [export.state]
+credits = "Créditos não cabem"
 ready = "Pronta"
 no_render = "Sem render"
 no_metadata = "Sem metadados"
@@ -2957,7 +2984,7 @@ post_ai_label_hint = "Avisa o X que o post tem mídia feita com IA, como uma voz
 post_irreversible = "Depois de postado, o vídeo fica na sua conta do X e o X já cobrou o post. Para apagá-lo, use o X."
 post_start = "Enviar e postar"
 post_processing_hint = "O X recebeu o arquivo e está processando. O Bardo confere a cada minuto e faz o post quando ele estiver pronto."
-post_cost = "O X cobra cerca de {amount} dos créditos do seu app por este post."
+post_cost = "Este post, cobrado pelo X dos créditos do seu app"
 post_cost_hint = "O X cobra cada post dos créditos do seu app do X: US$ 0,015, ou US$ 0,20 quando o texto tem link. O Bardo registra em Custos quando o X aceita o post. Adicione créditos e defina um limite de gastos no X Developer Console."
 
 [upload.field]
@@ -3001,6 +3028,7 @@ credits = "O X recusou o post: o seu app do X ficou sem créditos ou atingiu o l
 answer_lost = "O {network} não respondeu depois que o Bardo enviou o post, então o post pode estar no ar. O Bardo não enviou de novo sozinho e somou o preço do post em Custos. Confira a conta no {network}. Tentar de novo procura o post lá primeiro e só posta outra vez se ele não estiver."
 
 [upload.block]
+credits = "Os créditos não cabem no texto do post nem no cartão de créditos deste render. Encurte o texto ou renderize de novo."
 not_offered = "O Bardo ainda não envia para esta rede. Exporte o arquivo e publique manualmente."
 not_connected = "Conecte esta conta em Contas para enviar daqui."
 reconnect_needed = "A rede recusou o login desta conta. Reconecte-a em Contas."
@@ -3140,7 +3168,7 @@ body = "Os lugares do projeto aberto. A Visão geral mostra cada vídeo em andam
 
 [tour.welcome.library]
 title = "Biblioteca global"
-body = "Narradores, produtos e modelos que todo projeto pode usar. Por enquanto são os mesmos que o projeto mostra; depois cada projeto poderá ter os seus."
+body = "Personagens, lugares, objetos, estilos, narradores, produtos e modelos que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
 
 [tour.welcome.settings]
 title = "Comece pelas chaves"
@@ -3710,9 +3738,9 @@ body = "Escrever metadados faz o Claude escrever o título, a descrição e as t
 title = "Miniatura e capítulos"
 body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo; escolha o fundo, posicione o texto e salve a imagem. Escrever capítulos divide a narração em partes nomeadas da barra de progresso."
 
-[tour.publish.disclosure]
-title = "Conteúdo sintético"
-body = "Quando a voz do narrador é sintética e realista, cada rede pede que você declare isso. O Bardo lembra você aqui e marca a declaração na revisão do envio."
+[tour.publish.credits]
+title = "O que todo post precisa dizer"
+body = "O que o render mostra e não é seu recebe crédito em todo post: no fim do texto quando cabe, senão num cartão de créditos no fim do vídeo; um post sem espaço para nenhum dos dois não pode sair. Verificar as páginas de novo pergunta aos acervos, de graça, se eles ainda oferecem cada arquivo sob a mesma licença. Uma voz sintética realista também precisa ser declarada: o Bardo lembra você e marca a declaração na revisão do envio."
 
 [tour.publish.upload]
 title = "A revisão do envio"
@@ -3762,7 +3790,7 @@ body = "Quanto o mês gastou nos seus provedores, quantos orçamentos estão per
 
 [tour.costs.budgets]
 title = "Orçamentos"
-body = "Defina um orçamento mensal para cada provedor pago. A partir de 80% a estimativa de uma geração avisa; quando um orçamento seria atingido, o Bardo pergunta antes de começar, e nunca interrompe uma tarefa no meio."
+body = "Defina um orçamento mensal para cada provedor pago. A partir de 80% as telas onde você gera avisam uma vez; quando um orçamento seria atingido, o Bardo pergunta antes de começar, e nunca interrompe uma tarefa no meio."
 
 [tour.costs.rates]
 title = "Tarifas"
@@ -4017,13 +4045,17 @@ needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
 new_product = "Novo produto"
 style_render_line = "Linha de renderização"
 analysis_limit = "Limite de análise"
+script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
+scene_found = "O que mostra"
 
 [pointer_body]
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
 style_render_line = "O que um estilo aprendido define para a renderização dos vídeos que o usam. Fica vazio até o estilo ser aprendido com os vídeos de referência."
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
+script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
+scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada, ou mídia encontrada entre as mídias aprovadas do dossiê e as importações declaradas, mostrada como é e nunca desenhada nem animada. Para filmagem encontrada, de onde ela toca."
 
 [pointer_card]
 got_it = "Entendi"
@@ -4625,11 +4657,8 @@ research = "Pesquisar na web"
 research_again = "Pesquisar de novo"
 research_hint = "O Claude lê primeiro a página do produto e depois pesquisa: no máximo {searches} buscas e {fetches} páginas. O que ele encontra é somado à ficha, e nada do que você revisou muda."
 no_link = "O briefing não tem link, então a pesquisa busca pelo nome do produto."
-research_cost = "Custa no máximo {amount}, com todas as buscas e páginas no limite."
-research_usual = "Uma pesquisa costuma custar cerca de {amount}."
 from_brief = "Escrever a partir do meu briefing"
 from_brief_hint = "Uma chamada e nada de web: o Claude organiza o que o seu briefing e as imagens já dizem."
-from_brief_cost = "Custa cerca de {amount}."
 by_hand = "Preencher à mão"
 by_hand_hint = "Sem chamada e sem custo: a ficha começa com os fatos do seu briefing."
 fix_first = "A execução não começou: o texto da ficha é salvo antes, e não foi possível salvar. Corrija o que está marcado na ficha abaixo."
@@ -4806,7 +4835,7 @@ suggest = "Propor ângulos de anúncio"
 suggest_hint = "O Claude propõe {n} ângulos com a versão {version} do template Ângulos de anúncio, só a partir das afirmações confirmadas. Depois o motor de decisão ranqueia por gancho, encaixe com o público e clareza."
 rank = "Ranquear ângulos"
 unranked = "{n} esperando ranqueamento: um ângulo editado perde o ranqueamento até ser ranqueado de novo."
-rank_cost = "Ranquear esses: estimativa de {amount}."
+rank_cost = "Ranquear esses"
 running = "Propondo e ranqueando ângulos de anúncio…"
 stopped = "A última execução parou antes de terminar."
 empty = "Ainda não há ângulos para este canal."
@@ -4899,15 +4928,15 @@ title = "Começar o dossiê"
 body = "O dossiê é opcional. Marque o que o vídeo conta, fatos reais, mitos e lendas, ficção ou uma mistura, e comece."
 
 [tour.dossier.tabs]
-title = "Tema e Entradas"
-body = "Tema mostra o título, o ângulo e as marcas do vídeo. Entradas guarda o que se sabe, agrupado por marca."
+title = "Pesquisa, Entradas e Mídia"
+body = "Pesquisa mostra o título e o ângulo do vídeo, as marcas, a pesquisa e as execuções dela. Entradas guarda o que se sabe, agrupado por marca. Mídia guarda as imagens e filmagens encontradas ou declaradas."
 
 [tour.dossier.marks]
 title = "Marcas"
 body = "Cada entrada é um fato, um mito ou ficção, e o roteiro a conta desse jeito. Fatos e ficção juntos tornam o vídeo dramatizado."
 
 [tour.dossier-research]
-name = "Tour da pesquisa do dossiê"
+name = "Tour da pesquisa e da bíblia da história do dossiê"
 
 [tour.dossier-research.research]
 title = "Pesquisar o tema"
@@ -4917,9 +4946,13 @@ body = "O Claude pesquisa na web em passadas: sua instrução, uma visão geral,
 title = "Perguntas em aberto"
 body = "A primeira execução planeja perguntas; as passadas seguintes procuram cada uma. Escreva as suas, reordene ou remova."
 
+[tour.dossier-research.bible]
+title = "Bíblia da história"
+body = "Com Ficção marcada, uma chamada ao Claude inventa os personagens, lugares, acontecimentos e regras da história. Ela mantém seus fatos confirmados; toda entrada espera por você, e uma pessoa ou lugar de ficção pode ser salvo no Mundo."
+
 [tour.dossier-research.runs]
 title = "Execuções"
-body = "Cada execução, sua profundidade, quantas passadas fez, o que adicionou e quanto custou."
+body = "Cada pesquisa e cada bíblia da história, o que adicionou e quanto custou."
 
 [tour.dossier.add]
 title = "Adicionar uma entrada"
@@ -4927,7 +4960,7 @@ body = "Digite um acontecimento, uma pessoa, um lugar, uma obra, uma coisa ou um
 
 [tour.dossier.entries]
 title = "As entradas"
-body = "Só as entradas confirmadas chegam ao roteiro e ao plano de cenas. Confirme, rejeite, edite ou exclua cada uma. Uma pessoa real nunca é nomeada num prompt que desenha ou anima."
+body = "Só as entradas confirmadas chegam ao roteiro e ao plano de cenas. Confirmar fica em cada entrada que aguarda; Editar, Rejeitar e Excluir ficam no menu ⋯ dela. Uma pessoa real nunca é nomeada num prompt que desenha ou anima."
 
 [tour.dossier.confirm-all]
 title = "Confirmar todas as que aguardam"
@@ -4992,14 +5025,44 @@ written_stopped = "O roteiro foi escrito, mas a checagem de afirmações parou:"
 pending_outdated_hint = "O briefing mudou depois desta checagem. Aceite o roteiro e confira de novo para ver como ele está agora."
 nothing_stated = "Não diz nada sobre o produto"
 
+[script.dossier]
+running = "Conferindo o roteiro com o dossiê…"
+stopped = "A checagem do dossiê parou:"
+title = "Checagem do dossiê"
+info = "O Claude lista o que o roteiro diz sobre o mundo e liga cada ponto a uma entrada confirmada do dossiê, dizendo se a frase conta aquilo como verdade, como alegação ou lenda, ou como história. O que nenhuma entrada confirmada sustenta, e um mito contado como fato, aparecem aqui. Isso não trava nada: você decide se a frase fica, muda ou sai. A checagem lê o roteiro como está salvo."
+not_checked = "Este roteiro ainda não foi conferido com o dossiê."
+no_entries = "O dossiê não tem entrada confirmada para conferir o roteiro. Confirme ou adicione entradas na etapa Dossiê antes."
+clean = "Tudo o que o roteiro diz tem base"
+open = "{n} pontos para olhar"
+open_one = "1 ponto para olhar"
+outdated = "Desatualizada"
+outdated_hint = "O roteiro ou as entradas confirmadas do dossiê mudaram depois desta checagem. Confira de novo para ver como o roteiro está agora."
+flags_title = "O que o dossiê não sustenta do jeito que foi contado"
+unbacked = "Nenhuma entrada confirmada sustenta isto."
+myth_as_fact = "Um mito contado como fato: conte como lenda ou alegação."
+no_sentence = "A checagem não disse qual frase diz isso."
+check = "Conferir com o dossiê"
+check_again = "Conferir de novo"
+checked_at = "Conferida {when}"
+pending_missing = "Este roteiro novo não foi conferido com o dossiê. Aceite e confira, ou gere de novo."
+save_first = "Salve as edições antes: a checagem lê o roteiro salvo."
+written_stopped = "O roteiro foi escrito, mas a checagem do dossiê parou:"
+pending_outdated_hint = "As entradas confirmadas do dossiê mudaram depois desta checagem. Aceite o roteiro e confira de novo para ver como ele está agora."
+nothing_stated = "Não diz nada sobre o mundo"
+
+[narration.dossier]
+open = "A checagem do dossiê aponta {n} pontos do roteiro. Eles estão na etapa Roteiro; nada fica travado."
+open_one = "A checagem do dossiê aponta 1 ponto do roteiro. Ele está na etapa Roteiro; nada fica travado."
+not_checked = "O roteiro não foi conferido com o dossiê como o roteiro e o dossiê estão agora. Se quiser, confira antes na etapa Roteiro."
+
 [narration.claims]
 unbacked = "O roteiro tem {n} pontos que nenhuma afirmação do briefing sustenta. Eles estão na checagem de afirmações da etapa Roteiro."
 unbacked_one = "O roteiro tem 1 ponto que nenhuma afirmação do briefing sustenta. Ele está na checagem de afirmações da etapa Roteiro."
 not_checked = "O roteiro, como está agora, ainda não foi conferido com as afirmações do briefing. Se quiser, confira antes na etapa Roteiro."
 
 [tour.script.claims]
-title = "A checagem de afirmações"
-body = "Em um anúncio, o Claude lista o que o roteiro diz sobre o produto. O que nenhuma afirmação do briefing sustenta fica marcado aqui, e você decide o que fazer com a frase. Depois de editar, salve e confira de novo."
+title = "As checagens do roteiro"
+body = "O Claude lista o que o roteiro diz e marca o que nada sustenta. Em um anúncio, contra as afirmações do briefing; em um vídeo com dossiê, contra as entradas confirmadas, e aí um mito contado como fato também fica marcado. Você decide o que fazer com cada frase. Depois de editar, salve e confira de novo."
 
 [scenes.kind]
 label = "Tipo de cena"
@@ -5018,6 +5081,7 @@ drawn = "Desenhada"
 product_in_use = "Produto em uso"
 product_shot = "Foto do produto"
 end_card = "Cartão final"
+found = "Mídia encontrada"
 
 [scenes.look]
 backdrop_gone = "Esse fundo não existe mais. Escolha outro."
@@ -5375,7 +5439,7 @@ post = "enviar o vídeo ou vincular a publicação"
 review_dossier = "revisar as entradas do dossiê que aguardam ({n})"
 
 [library]
-hint = "Narradores, produtos e modelos que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
+hint = "Mundo, estilos, narradores, produtos e modelos que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
 global_source = "Global"
 global_tag = "Global"
 global_note = "Da biblioteca global: este projeto usa por referência, então editar muda em todo lugar onde é usado. Traga para o projeto para mudar só aqui."
@@ -5389,8 +5453,9 @@ bring_name = "Nome neste projeto"
 bring_confirm = "Trazer"
 brought = "{name} agora está em {project}."
 no_project = "Abra um projeto para ver os itens dele. A biblioteca global fica em Biblioteca global."
-save_needs_project = "Nenhum projeto aberto: abra um projeto no seletor ao lado do logo para salvar aqui, ou crie na biblioteca global, que vale para todos os projetos."
+save_needs_project = "Nenhum projeto aberto: abra um no seletor ao lado do logo para salvar aqui. Os globais ficam na Biblioteca global."
 create_global = "Criar na biblioteca global"
+creates_global = "Nenhum projeto aberto: o que você criar aqui vai para a biblioteca global, que vale para todos os projetos. Para criar num projeto, abra um no seletor ao lado do logo."
 
 [sharing]
 not_found = "Este item não está mais aqui."
@@ -5474,16 +5539,16 @@ body = "Os canais do projeto, o que o trabalho dele gastou neste mês e os narra
 name = "Tour da biblioteca global"
 
 [tour.library.tabs]
-title = "Quatro bibliotecas"
-body = "Personagens, narradores, produtos e modelos, cada um na sua aba. Troque de aba aqui; as entradas do projeto na navegação abrem as mesmas telas, menos Mundo, que guarda os personagens do próprio projeto."
+title = "Cinco bibliotecas"
+body = "Mundo, Estilos, Narradores, Produtos e Modelos, cada um na sua aba. Troque de aba aqui; as entradas do projeto na navegação abrem as mesmas telas com os itens do próprio projeto."
 
 [tour.library.items]
 title = "O que cada uma guarda"
-body = "Os personagens que os vídeos de qualquer projeto podem escolher, os narradores que falam nos seus vídeos, os produtos que seus anúncios mostram e as instruções a partir das quais o Claude escreve. Crie e edite como antes."
+body = "Os personagens, lugares e objetos que os vídeos de qualquer projeto podem escolher, os estilos visuais e aprendidos, os narradores que falam nos seus vídeos, os produtos que seus anúncios mostram e as instruções a partir das quais o Claude escreve. Crie e edite como antes."
 
 [tour.library.projects]
 title = "Globais e do projeto"
-body = "Narradores, produtos e modelos são compartilhados por todos os projetos hoje. Personagens podem ser do projeto, em Mundo, ou globais, aqui."
+body = "O que está aqui, todo projeto pode usar. Os itens do próprio projeto ficam nas entradas dele, onde os globais que ele usa levam a marca Global; Trazer para o projeto faz uma cópia que é do projeto."
 
 [project_folder]
 not_found = "Pasta não encontrada"
@@ -6010,13 +6075,10 @@ label_saved = "Rótulo salvo."
 removed = "Vídeo de referência removido."
 busy_note = "Um aprendizado deste estilo está rodando: dá para adicionar, remover ou rotular vídeos de referência quando ele terminar. Cancele em Tarefas."
 create_first = "Crie o estilo para adicionar os vídeos de referência."
-cost = "A análise e a escrita do estilo custam no máximo {amount}."
-waiting_cost = "Analisá-los e escrever o estilo custa no máximo {amount}."
 moment = "{at} · {shows}"
 choose_files = "Escolher arquivos de vídeo"
 leave_out = "Deixar de fora"
 confirm_many = "Estes vídeos são meus, ou eu posso usá-los desta forma."
-run_cost = "Analisá-los e escrever o estilo custa no máximo {amount}."
 new_hint = "Aprenda este estilo com arquivos de vídeo ou links do YouTube: adicione um ou mais, dê um nome ao estilo acima e clique em Criar e aprender. Ou escreva-o à mão e clique em Criar estilo."
 create_and_learn = "Criar e aprender"
 learning_started = "Estilo criado. O Bardo analisa os vídeos e o escreve em Tarefas; depois o texto espera aqui pela sua revisão."
@@ -6246,12 +6308,10 @@ start_hint = "Marque o que este vídeo conta. Você adiciona entradas depois de 
 start = "Começar o dossiê"
 started = "Dossiê começado. Adicione o que você sabe em Entradas."
 dramatized = "Fatos e ficção juntos: este vídeo é dramatizado."
-tab_topic = "Tema"
+tab_research = "Pesquisa"
 tab_entries = "Entradas"
 tab_entries_waiting = "Entradas ({n} aguardando)"
-topic_title = "Tema"
-topic_name = "Título"
-topic_angle = "Ângulo"
+tab_media = "Mídia"
 topic_no_angle = "Sem ângulo"
 topic_theme_note = "Do tema do vídeo: altere-o onde o tema está."
 topic_loose_note = "A ideia digitada para este vídeo avulso."
@@ -6295,14 +6355,20 @@ filter_waiting = "Só as que aguardam"
 filter_all_marks = "Todas as marcas"
 filter_all_kinds = "Todos os tipos"
 prompt_real_person = "Nomeia {name}, uma pessoa real do dossiê do vídeo: não é enviado enquanto o nome estiver ali. Mostre a pessoa pelo papel, pela época e pelo cenário."
+drawn_look = "Este vídeo usa fatos reais e seu visual parece foto. Uma cena desenhada de um fato real em visual fotográfico pode passar por filmagem real: considere um estilo que não pareça foto, como ilustração, para as reconstituições. A decisão é sua; a revisão do envio marca o aviso de conteúdo sintético de qualquer jeito."
 
 [dossier.error]
+term_empty = "Um termo de mídia precisa de palavras, e endereços da web são retirados."
+term_too_long = "Um termo de mídia tem até 80 caracteres, e o que ele mostra até 200."
+terms_full = "O dossiê tem 60 termos de mídia. Remova um primeiro."
+term_known = "O dossiê já tem esse termo de mídia."
+term_not_found = "Esse termo de mídia não está mais no dossiê."
 question_empty = "Escreva a pergunta primeiro."
 question_too_long = "Use no máximo 200 caracteres numa pergunta."
 questions_full = "O dossiê guarda 30 perguntas. Remova uma primeiro."
 question_not_found = "Essa pergunta não existe mais; a lista mostra o dossiê como ele está agora."
-busy = "O dossiê está sendo pesquisado. Ele pode ser editado de novo quando a execução terminar ou depois que você a parar."
-missing_key = "Salve uma chave do Claude em Configurações para pesquisar o dossiê."
+busy = "O dossiê está sendo pesquisado ou sua bíblia da história está sendo escrita. Ele pode ser editado de novo quando a execução terminar ou depois que você a parar."
+missing_key = "Salve uma chave do Claude em Configurações para pesquisar o dossiê ou escrever a bíblia da história."
 nothing_to_research = "Só Ficção está marcada, e ficção não é pesquisada. Marque Fatos reais ou Mitos e lendas para pesquisar."
 instruction_too_long = "Use no máximo 300 caracteres na instrução."
 not_loaded = "Não foi possível carregar o dossiê."
@@ -6314,6 +6380,8 @@ full = "O dossiê tem 200 entradas, sem contar as rejeitadas. Exclua ou rejeite 
 entry_not_found = "Essa entrada não existe mais; a lista mostra o dossiê como está agora."
 not_saved = "Não foi possível salvar o dossiê. Tente de novo."
 
+no_fiction = "Marque Ficção primeiro: a bíblia da história escreve a ficção deste vídeo."
+world_real_person = "Uma pessoa real nunca é salva no Mundo. Só pessoas e lugares de ficção."
 [dossier.field]
 mark = "Marca"
 kind = "Tipo"
@@ -6377,9 +6445,7 @@ instruction_hint = "Procurada primeiro. Por exemplo: o que mudou depois de 2020.
 run = "Pesquisar"
 again = "Pesquisar de novo"
 stop = "Parar"
-cost = "Custa no máximo {amount}, com cada passada, busca e página no limite."
-usual = "Uma execução desta profundidade costuma custar cerca de {amount}."
-only_fiction = "Só Ficção está marcada: ficção é escrita a partir do tema, não pesquisada."
+only_fiction = "Só Ficção está marcada: ficção não é pesquisada. A bíblia da história, abaixo, escreve a ficção."
 waiting = "Esperando para começar…"
 pass = "Pesquisando: passada {pass} de no máximo {passes}…"
 planning = "Planejando as próximas perguntas…"
@@ -6402,7 +6468,7 @@ remove = "Remover"
 
 [dossier.runs]
 title = "Execuções"
-none = "Nenhuma pesquisa foi executada ainda."
+none = "Nenhuma pesquisa ou bíblia da história foi executada ainda."
 passes = "{passes} de {most} passadas"
 ended_early = "terminou antes: nada restava a procurar"
 taken = "{added} adicionadas · {known} já existiam · {dropped} descartadas"
@@ -6410,6 +6476,30 @@ over = "{over} não couberam: o dossiê está cheio."
 instruction = "Instrução: {text}"
 cost = "Custo {amount}"
 unpriced = "Custo sem preço"
+bible = "Bíblia da história"
+wish = "Desejo: {text}"
+
+[dossier.bible]
+title = "Bíblia da história"
+info = "Uma chamada ao Claude, sem busca na web, inventa a ficção deste vídeo: personagens, lugares, os acontecimentos da trama em ordem e as regras do seu mundo. Ela mantém seus fatos e mitos confirmados como estão e parte da ficção que você já confirmou. Toda entrada que ela escreve espera por você."
+hint = "Escreve a ficção a partir do tema e do seu desejo: no máximo 60 entradas, todas esperando por você. Nada que já está no dossiê muda."
+hint_dramatized = "Este vídeo é dramatizado: a história mantém seus fatos confirmados como estão e inventa ao redor deles."
+wish = "Como deve ser a história (opcional)"
+wish_hint = "Por exemplo: o último inverno de um faroleiro. No máximo 300 caracteres."
+write = "Escrever a bíblia da história"
+again = "Escrever mais da bíblia da história"
+writing = "Escrevendo a bíblia da história…"
+stopped = "A última bíblia da história foi parada."
+failed = "A última bíblia da história não terminou. Tarefas mostra o motivo; tentar de novo por lá não paga de novo por uma resposta já guardada."
+done = "Bíblia da história escrita: {added} adicionadas, esperando por você."
+
+[dossier.world]
+save_project = "Salvar em Mundo"
+save_global = "Salvar na biblioteca global"
+hint = "Guarda esta pessoa de ficção como personagem, ou este lugar como lugar, que outros vídeos podem escolher; o texto vira a aparência ou a descrição. Este vídeo passa a mostrá-lo."
+in_world = "No Mundo"
+saved = "Salvo no Mundo, e este vídeo agora o mostra."
+saved_not_picked = "Salvo no Mundo. Este vídeo já mostra o máximo desse tipo: para mostrá-lo, tire outro em Quem aparece, na etapa Cenas."
 
 [dossier.depth]
 quick = "Rápida · 1 passada"
@@ -6430,3 +6520,471 @@ body = "Um canal pode pesquisar os vídeos dele em outra profundidade. Eles apar
 [tour.dossier-settings.sent]
 title = "O que uma pesquisa envia"
 body = "Cada passada envia ao Claude o tema e um foco, e o Claude busca na web. Nenhum roteiro, arquivo ou chave vai junto."
+
+[tour.dossier-settings.licences]
+title = "Licenças da mídia encontrada"
+body = "Imagens e filmagens dos acervos entram só sob estas licenças, todas com crédito. Licenças CompartilhaIgual só são oferecidas se você permitir."
+
+[tour.dossier-settings.review-model]
+title = "Modelo da revisão de mídia"
+body = "Qual modelo lê as miniaturas dos candidatos: o modelo rápido, barato, ou o principal, mais atento e mais caro. Cada revisão mostra o preço antes."
+
+[tour.dossier-media]
+name = "Tour da mídia do dossiê"
+
+[tour.dossier-media.declare]
+title = "Adicionar importação declarada"
+body = "Uma imagem ou filmagem que nenhum acervo oferece, como gameplay ou um kit de imprensa, entra com a base que você declarar, uma linha de crédito e um aviso. O botão fica no cabeçalho da seção, aberta ou fechada."
+
+[tour.dossier-media.declared]
+title = "Importações declaradas"
+body = "A seção fica fechada até você selecionar o nome dela; o número ao lado diz quantas importações ela tem. Cada uma mostra a base, o crédito e o aviso. Filmagens declaradas entram na aba Mídia do editor, e o crédito e o aviso chegam a todo post que as usa."
+
+[tour.dossier-media.own-footage]
+title = "Filmagens importadas no editor"
+body = "As filmagens que você importa no editor são suas. Declare outra base para as que não forem."
+
+[tour.dossier-media.credits-on-screen]
+title = "Créditos na tela"
+body = "Todo crédito já chega a cada post. Ligue Crédito na tela enquanto passa para mostrar um também no canto superior esquerdo da filmagem."
+
+[dossier.media]
+credits_title = "Créditos na tela"
+credits_hint = "Todo crédito chega ao texto de cada post ou ao cartão de créditos. Você também pode mostrar um no canto superior esquerdo enquanto a filmagem passa."
+on_screen = "Crédito na tela enquanto passa"
+credits_none = "Ainda não há filmagens encontradas ou importações declaradas para creditar."
+declared_title = "Importações declaradas"
+declared_hint = "Imagens e filmagens que nenhum acervo oferece, como gameplay, um kit de imprensa ou o trailer de uma editora, entram com a base que você declarar. O Bardo guarda a sua declaração e quando você a fez, e mostra o que ela pede; ele não a julga."
+held_note = "Filmagens declaradas entram na aba Mídia do editor, e a linha de crédito e o aviso chegam a todo post que as usa. Imagens esperam uma versão futura do Bardo."
+add = "Adicionar importação declarada"
+choose_file = "Escolha uma imagem ou filmagem para declarar"
+form_new = "Declarar {name}"
+form_change = "Mudar a base de {name}"
+basis = "Base"
+detail_address = "Endereço"
+detail_granted_by = "Concedida por"
+detail_what = "Qual é a base"
+credit = "Linha de crédito"
+credit_placeholder = "Por exemplo: Cortesia de Nome do Estúdio"
+notice = "Aviso (opcional)"
+notice_placeholder = "Por exemplo: Sem endosso de Nome do Estúdio."
+confirm = "Declaro que posso usar este arquivo com esta base."
+save = "Declarar"
+cancel = "Cancelar"
+importing = "Copiando e lendo o arquivo…"
+none = "Nenhuma importação declarada ainda."
+kind_picture = "Imagem"
+kind_footage = "Filmagem"
+credit_shown = "Crédito: {credit}"
+notice_shown = "Aviso: {notice}"
+picture_waits = "As imagens chegam à linha do tempo numa próxima versão do Bardo."
+in_bin = "Na aba Mídia do editor."
+change = "Mudar a base"
+remove = "Remover"
+remove_ask = "Remover {name} deste vídeo? O arquivo e a declaração dele vão embora."
+remove_yes = "Remover"
+remove_no = "Manter"
+done = "Declaração guardada."
+removed = "Removido."
+own_title = "Filmagens importadas no editor"
+own_hint = "As filmagens que você importa no editor são suas. Declare outra base para as que não forem."
+own_none = "Nenhuma filmagem importada no editor."
+declare_another = "Declarar outra base"
+
+[dossier.media.error]
+not_declarable = "Só imagens e filmagens que você trouxe podem ter uma base declarada."
+remove_on_cut = "Este arquivo está no corte, ou uma cena de mídia encontrada o mostra. Tire do corte no editor, ou desenhe essa cena, antes de removê-lo."
+unsupported = "Não é uma imagem ou filmagem que o Bardo consiga usar. Imagens precisam ser JPEG, PNG ou WebP."
+too_large = "A imagem tem mais de 12.000 pixels num dos lados."
+not_confirmed = "Marque que você pode usar este arquivo com esta base."
+needs_address = "Cole um endereço http ou https para esta base."
+needs_granted_by = "Digite quem concedeu a permissão."
+needs_what = "Digite qual é a base."
+too_long = "Use no máximo 300 caracteres ao lado da base e no aviso, e 200 na linha de crédito."
+needs_credit = "Digite uma linha de crédito: toda importação declarada que não seja sua recebe crédito."
+
+[dossier.basis]
+"publisher-rules" = "Regras de conteúdo da editora"
+"press-kit" = "Kit de imprensa"
+permission = "Permissão concedida"
+"my-own" = "Própria"
+other = "Outra"
+
+[dossier.basis_hint]
+"publisher-rules" = "As regras da própria editora para usar o conteúdo dela em vídeos, como a política de vídeos de um estúdio de jogos. Cole o endereço delas."
+"press-kit" = "Material que um kit de imprensa oferece para cobertura. Cole o endereço do kit."
+permission = "Alguém que detém os direitos deixou você usar. Digite quem."
+"my-own" = "Você fez ou detém os direitos. Só material seu pode ser alterado por um modelo."
+other = "Qualquer outra base. Digite qual é."
+
+[licence]
+credit_required = "Crédito exigido, com o endereço da licença e que houve alteração"
+credited_anyway = "Crédito não exigido; o Bardo dá crédito mesmo assim"
+offered = "Oferecida"
+offered_reviewed = "Oferecida depois que a revisão de mídia a examinar e não achar logo nem marca"
+share_alike_off = "Oferecida só com CompartilhaIgual permitido"
+
+[licence.name]
+"public-domain" = "Domínio público"
+"cc0" = "CC0 1.0"
+"us-gov" = "Obra do governo dos EUA (NASA)"
+"cc-by" = "CC BY 2.0 a 4.0"
+"cc-by-sa" = "CC BY-SA 2.0 a 4.0"
+pexels = "Licença Pexels"
+pixabay = "Licença de conteúdo Pixabay"
+
+[licence.condition]
+"no-agency-insignia" = "A insígnia ou o logotipo da NASA nunca é usado como marca, miniatura ou capa."
+"no-endorsement" = "Nada sugere que a agência, as pessoas ou as marcas mostradas endossam o vídeo."
+"no-astronaut-promotion" = "O nome ou a imagem de um astronauta da ativa nunca é usado para promover."
+"not-resold-unaltered" = "Nunca é vendida ou compartilhada de novo sem alteração."
+"no-offensive-portrayal" = "Uma pessoa identificável nunca é mostrada de forma ofensiva."
+"no-trademark-commercial" = "Uma imagem que mostra marca registrada, logotipo ou marca não é usada comercialmente."
+"share-alike" = "A imagem alterada é compartilhada sob a mesma licença, e o vídeo inteiro pode ter de ser também."
+"adaptation-uncertain" = "Não está decidido se colocá-la num vídeo torna o vídeo uma adaptação."
+"technological-measures" = "A licença proíbe medidas tecnológicas que restrinjam o que ela permite; não está decidido como isso se aplica à proteção contra cópia das próprias redes."
+
+[pool.error]
+not_approved = "Aprove primeiro: só o arquivo de um candidato aprovado é baixado."
+not_found = "Esse candidato não está mais na lista."
+already_approved = "Esse candidato já foi aprovado."
+not_offered = "A licença dele não é oferecida: as licenças CompartilhaIgual estão desligadas em Configurações › Dossiê."
+needs_review = "Imagens do Pixabay só podem ser aprovadas depois que a revisão de mídia as ler. Revise os candidatos primeiro."
+downloaded = "O arquivo dele já está no projeto."
+no_terms = "Adicione um termo de mídia primeiro: a busca nos acervos usa esses termos."
+no_banks = "Nenhum acervo de mídia está ligado. Ligue um em Configurações › Acervos de mídia."
+searching = "Já há uma busca nos acervos em andamento para este vídeo."
+downloading = "O arquivo dele já está sendo baixado."
+not_saved = "Não foi possível salvar a mudança. Tente de novo."
+warned_of_logo = "A revisão de mídia viu um logotipo ou marca registrada nele: a licença do Pixabay não permite isso num vídeo monetizado."
+
+[banks.error]
+takes_no_key = "Este acervo não usa chave."
+needs_key = "Este acervo precisa da chave gratuita dele antes de ser ligado."
+key_invalid = "Isso não parece uma chave: de 8 a 200 caracteres, sem espaços."
+not_saved = "Não foi possível salvar a configuração. Tente de novo."
+
+[pool]
+search_ticked_one = "Buscar nos acervos com 1 termo marcado"
+tally_added_one = "A última busca adicionou 1 candidato."
+hidden_one = "1 candidato CompartilhaIgual está oculto: permita licenças CompartilhaIgual em Configurações › Dossiê para vê-lo."
+preview_failed = "{bank} não enviou a prévia. Abra a página para vê-la."
+terms_title = "Termos de mídia"
+terms_hint = "As palavras usadas na busca nos acervos de mídia, cada uma com o que deve mostrar. A pesquisa escreve algumas. Use Adicionar termo para criar um termo; selecione o nome de um termo para editá-lo ou removê-lo. Marque termos para buscar só esses."
+terms_no_dossier = "Comece o dossiê primeiro: os termos de mídia ficam nele."
+terms_none = "Nenhum termo de mídia ainda."
+term_placeholder = "Termo, ex.: lançamento da Apollo 11"
+shows_placeholder = "O que deve mostrar (opcional)"
+term_add = "Adicionar termo"
+term_remove = "Remover"
+save = "Salvar"
+hint = "O Bardo busca nos acervos de mídia ligados com seus termos de mídia e guarda como candidatos o que vem sob uma licença que ele aceita. Nada chega ao vídeo até você aprovar."
+no_banks_on = "Nenhum acervo de mídia está ligado."
+open_banks = "Abrir Configurações › Acervos de mídia"
+banks_on = "Busca em: {banks}"
+search = "Buscar nos acervos"
+search_ticked = "Buscar nos acervos com {count} termos marcados"
+free = "Grátis"
+searching_now = "Buscando… {percent}%"
+tally_added = "A última busca adicionou {count} candidatos."
+left_licence = "Deixados de fora pela licença: {count}."
+left_networks = "Deixados de fora por apontarem para uma rede social: {count}."
+left_hosts = "Deixados de fora porque o arquivo não está nos servidores do próprio acervo: {count}."
+left_known = "Já estavam entre os candidatos: {count}."
+left_out = "{count} deixados de fora"
+left_out_one = "1 deixado de fora"
+candidates_title = "Candidatos"
+none = "Nenhum candidato ainda. Busque nos acervos para encontrar alguns."
+hidden = "{count} candidatos CompartilhaIgual estão ocultos: permita licenças CompartilhaIgual em Configurações › Dossiê para vê-los."
+credit_pexels = "Fotos e vídeos fornecidos pelo Pexels"
+credit_pixabay = "Imagens e vídeos do Pixabay"
+no_thumbnail = "Sem miniatura"
+untitled = "Sem título"
+by = "por {author}"
+footage_length = "Filmagem, {length}"
+restrictions = "Restrições: {restrictions}"
+in_project = "No projeto"
+downloading_now = "Baixando"
+download_failed = "O download falhou"
+approved_state = "Aprovado"
+rejected_state = "Rejeitado"
+waits_review = "Aguarda a revisão de mídia"
+approve = "Aprovar"
+download_again = "Baixar de novo"
+reject = "Rejeitar"
+preview = "Prévia"
+open_page = "Abrir a página"
+approved = "Aprovado: o arquivo está sendo baixado para o projeto."
+rejected = "Rejeitado. Uma próxima busca não vai trazê-lo de volta."
+preview_loading = "Buscando a prévia…"
+preview_close = "Fechar"
+preview_still = "O quadro que o acervo mostra desta filmagem. Aprove para reproduzir o arquivo no editor."
+show_rejected = "Mostrar {count} rejeitados"
+hide_rejected = "Ocultar os rejeitados"
+warned_logo = "Mostra um logotipo: não pode ser aprovado"
+show_watermarked = "Mostrar {count} ocultos por marca d'água"
+show_watermarked_one = "Mostrar 1 oculto por marca d'água"
+hide_watermarked = "Ocultar os que têm marca d'água"
+
+[banks]
+test_found_one = "Respondeu: 1 resultado para “{term}”."
+title = "Acervos de mídia"
+hint = "Onde a mídia de um dossiê é buscada. A busca é feita em cada acervo ligado quando você seleciona Buscar nos acervos na aba Mídia do dossiê de um vídeo. A busca é grátis."
+not_read = "Não foi possível ler as configurações dos acervos de mídia."
+on = "Ligado"
+off = "Desligado"
+search_this = "Buscar neste acervo"
+key_label = "Chave gratuita"
+key_hint = "Este acervo pede uma chave gratuita sua. O Bardo guarda a chave no Gerenciador de Credenciais do Windows e a envia só para este acervo."
+key_placeholder = "Cole a chave"
+key_saved = "Chave salva"
+key_none = "Sem chave"
+key_save = "Salvar chave"
+key_remove = "Remover chave"
+key_get = "Obter uma chave gratuita"
+test = "Testar busca"
+testing = "Buscando…"
+test_found = "Respondeu: {count} resultados para “{term}”."
+open_site = "Abrir o site do acervo"
+sent_title = "O que uma busca envia"
+sent_body = "Cada acervo ligado recebe os termos de mídia da busca, o nome e a versão do Bardo e, no Pexels e no Pixabay, a sua chave. Como qualquer site, os acervos e os servidores dos arquivos deles veem o endereço IP do seu computador. Nada de um vídeo, de um roteiro ou dos seus arquivos é enviado."
+
+[banks.about]
+"wikimedia-commons" = "Imagens e filmagens em domínio público, CC0, CC BY e CC BY-SA. Sem chave. O Bardo se identifica e faz no máximo duas requisições por segundo."
+openverse = "Imagens de coleções abertas como Flickr e Commons, em domínio público, CC0, CC BY e CC BY-SA. Sem chave; sem ela, responde a um número limitado de buscas por dia."
+nasa = "Imagens e filmagens da NASA, obras do governo federal dos EUA. Sem chave. Os logotipos e insígnias da NASA nunca são usados como marca, e nada pode sugerir endosso da NASA."
+pexels = "Fotos e filmagens sob a licença do Pexels. Precisa de uma chave gratuita; 200 requisições por hora. Os resultados mostram o crédito do Pexels com um link."
+pixabay = "Imagens e filmagens sob a licença de conteúdo do Pixabay. Precisa de uma chave gratuita; no máximo 100 requisições por minuto, respostas guardadas por um dia. As imagens dele aguardam a revisão de mídia antes de poderem ser aprovadas."
+
+[review]
+title = "Revisar os candidatos"
+hint = "Um modelo com visão olha as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, como ele é, o quanto combina com o dossiê e o que conferir antes de usá-lo. É um conselho: você ainda aprova cada um. O preço ao lado do botão é o máximo que uma revisão pode custar, com cada miniatura no maior tamanho e todo o espaço para responder."
+run = "Revisar {count} candidatos"
+run_one = "Revisar 1 candidato"
+left = "Mais {count} aguardam uma próxima revisão: cada uma lê no máximo 120."
+left_one = "Mais 1 aguarda uma próxima revisão: cada uma lê no máximo 120."
+running_now = "Revisando… {percent}%"
+all_done = "Todos os candidatos que aguardam já foram revisados."
+fit = "Adequação {fit}/100"
+illustrates = "Mostra: {names}"
+look = "Aparência: {look}"
+look_edit = "Editar aparência"
+look_saved = "Aparência salva."
+look_floor = "Cita “{name}”, que o Bardo mantém fora dos prompts de desenho: esta aparência fica fora deles até você editar."
+look_person = "Cita {person}, uma pessoa real do dossiê: fica fora dos prompts de desenho até você editar."
+look_placeholder = "Como ele é, em inglês"
+
+[review.error]
+nothing = "Não há candidato aguardando revisão."
+running = "Os candidatos deste vídeo já estão sendo revisados."
+missing_key = "Salve uma chave do Claude em Configurações para revisar os candidatos."
+not_yet = "Esse candidato ainda não foi revisado."
+look_too_long = "A aparência tem no máximo 200 caracteres."
+
+[review.warning]
+watermark = "Marca d'água"
+text = "Texto na imagem"
+logo = "Logotipo ou marca"
+person = "Pessoa identificável"
+minor = "Mostra menor de idade"
+restriction = "Restrição do acervo"
+
+[review_model]
+title = "Revisão de mídia"
+hint = "Qual modelo lê as miniaturas dos candidatos quando você os revisa. Cada revisão mostra o preço antes de começar."
+not_saved = "Não foi possível salvar o ajuste. Tente de novo."
+
+[review_model.name]
+quick = "Modelo rápido"
+main = "Modelo principal"
+
+[review_model.description]
+quick = "Claude Haiku 5.5: doze miniaturas por chamada, por menos de um centavo de dólar."
+main = "O modelo com que o Bardo escreve todo o resto: lê com mais atenção, por cerca de quarenta vezes o preço."
+
+[pool.failure]
+"no-key" = "A busca não foi feita em {bank}: a chave dele não está salva."
+"key-refused" = "{bank} recusou a chave. Confira em Configurações › Acervos de mídia."
+limit = "{bank} pediu para o Bardo ir mais devagar. Tente de novo mais tarde."
+unreachable = "Não foi possível alcançar {bank}. Confira a conexão."
+answer = "{bank} deu uma resposta que o Bardo não conseguiu usar."
+
+[tour.dossier-media.search]
+title = "Buscar nos acervos"
+body = "Busca em cada acervo ligado, de graça, com os termos de mídia acima dele, ou só com os que você marcar (a pesquisa escreve alguns; adicione os seus). Depois, uma linha diz o que encontrou e o que deixou de fora."
+
+[tour.dossier-media.review]
+title = "Revisar os candidatos"
+body = "Um modelo com visão lê as miniaturas dos candidatos que aguardam e escreve o que cada um mostra, a aparência, a adequação e os avisos. O máximo que pode custar fica ao lado do botão; você ainda aprova cada um."
+
+[tour.dossier-media.pool]
+title = "Candidatos"
+body = "Cada cartão mostra o acervo, a licença e o tipo numa linha, e os avisos em selos. Aprove um para baixar o arquivo para o projeto com o crédito e rejeite o resto; Prévia, Abrir a página e Editar aparência ficam no menu ⋯."
+
+[tour.media-banks]
+name = "Tour dos acervos de mídia"
+
+[tour.media-banks.banks]
+title = "Os acervos de mídia"
+body = "Ligue os acervos em que a mídia de um dossiê é buscada. Testar busca confere se um acervo responde."
+
+[tour.media-banks.key]
+title = "Chaves gratuitas"
+body = "Pexels e Pixabay pedem uma chave gratuita sua. Salvar a chave liga o acervo."
+
+[tour.media-banks.custom]
+title = "Seus próprios acervos"
+body = "Um acervo sem adaptador no Bardo pode ser adicionado de uma descrição em YAML ou JSON. Ele fica desligado até que Testar busca encontre resultados."
+
+[tour.media-banks.sent]
+title = "O que uma busca envia"
+body = "Os termos de mídia da busca, o nome do Bardo e a sua chave. Nada de um vídeo."
+
+[attribution.file]
+heading = "Créditos (todo post deste vídeo precisa levá-los)"
+in_text = "Eles estão no texto acima; mantenha-os ao postar."
+on_card = "O vídeo termina num cartão de créditos que os mostra."
+
+[attribution.review]
+claims_title = "Licenças afirmadas pela descrição de um acervo próprio"
+claim = "“{title}”: {bank} (versão {version}) leu “{value}” como {licence}."
+title = "Créditos"
+hint = "O que o render mostra e não é seu recebe crédito em todo post: no fim do texto do post quando cabe, senão num cartão de créditos no fim do vídeo. Kick e TikTok sempre recebem o cartão."
+in_text = "No fim do texto do post."
+on_card = "No cartão de créditos do fim do vídeo ({seconds} s). O texto do post aponta para ele quando há espaço."
+missing = "Os créditos não cabem no texto do post nem num cartão de créditos. Encurte o texto ou renderize de novo para o vídeo terminar num cartão."
+
+[attribution.recheck]
+unoffered = "uma licença que o Bardo não aceita"
+nothing = "Nenhuma mídia encontrada para verificar: os renders não mostram nenhuma de um acervo de mídia ligado."
+button = "Verificar as páginas de novo"
+hint = "Grátis: pergunta a cada acervo de mídia se ele ainda oferece o arquivo sob a licença que o Bardo registrou. Nunca impede a publicação."
+running = "Verificando as páginas…"
+same = "{title}: sem mudança."
+gone = "{title}: o acervo não oferece mais."
+relicensed = "{title}: a página agora informa outra licença ({licence}). Abra-a antes de publicar."
+not_checked = "{title}: não deu para verificar agora."
+open = "Abrir a página"
+
+[custom_bank.error]
+not_tested = "Use Testar busca antes: um acervo próprio só é ligado depois que o teste encontra resultados."
+name_taken = "Outro acervo próprio já tem esse nome."
+file_unread = "Não foi possível ler o arquivo."
+
+[description.error]
+too_large = "O arquivo tem mais de 64 KB: uma descrição de acervo tem no máximo 64 KB."
+not_text = "O arquivo não é texto (UTF-8)."
+extension = "Escolha um arquivo .yaml, .yml ou .json."
+syntax = "O arquivo não pode ser lido como YAML ou JSON."
+syntax_at = "O arquivo não pode ser lido como YAML ou JSON: veja a linha {line}."
+feature = "O arquivo usa âncoras, aliases, tags ou vários documentos: uma descrição só tem dados simples, para ter um só sentido."
+duplicate = "“{at}” aparece duas vezes."
+unknown = "“{at}” não faz parte do formato: confira a grafia."
+missing = "Falta “{at}”."
+wrong = "“{at}” não tem o que o formato espera ali."
+format = "O arquivo é do formato {found}; esta versão do Bardo lê o formato 1."
+not_https = "“{at}” precisa ser um endereço https."
+placeholder = "O endereço de busca tem {found}, que não é {query}, {page}, {per_page} nem {kind}."
+no_query = "O endereço de busca precisa de {query}, onde entra o termo buscado."
+kind = "Um acervo de imagens e filmagens precisa de {kind} no endereço de busca e de uma palavra para cada tipo em kind_values."
+host_not_listed = "{host} é usado mas não está em hosts."
+host_malformed = "{host} não é um nome de servidor: escreva só o nome, como api.example.org, sem https:// nem caminho."
+host_refused = "{host} não pode estar na lista: endereço IP, localhost ou nome local, curinga ou servidor de rede social nunca são de um acervo."
+key_header = "Uma chave não pode ir no cabeçalho {name}."
+literal_key = "O endereço de busca tem um valor para {name}: chaves são digitadas nas Configurações, nunca escritas no arquivo."
+licence_unknown = "“{value}” aponta para {code}, que não é um código de licença do Bardo."
+licence_refused = "“{value}” aponta para {code}, que o Bardo nunca oferece de um acervo próprio."
+built_in_name = "{name} é um acervo embutido: uma descrição não pode substituí-lo."
+
+[custom_bank]
+title = "Acervos próprios"
+hint = "Um acervo sem adaptador no Bardo pode ser descrito num arquivo YAML ou JSON: o endereço de busca, onde vai a chave, onde fica cada parte de um resultado na resposta, como ler os valores de licença e os servidores que usa. Um acervo adicionado fica desligado até que Testar busca encontre resultados."
+add = "Adicionar um acervo de um arquivo"
+none = "Nenhum acervo próprio ainda."
+added = "{name} foi adicionado. Use Testar busca para ligá-lo."
+replaced = "{name} foi substituído pela versão {version} e desligado. Use Testar busca de novo para ligá-lo."
+badge = "Próprio"
+version = "Versão {version}"
+untested = "Não testado"
+offers = "Oferece {kinds}. Servidores: {hosts}."
+pictures = "imagens"
+footage = "filmagens"
+licences = "Valores de licença: {licences}."
+claim = "Essas licenças são a afirmação da descrição: cada resultado guarda o valor lido com o nome e a versão da descrição, e a revisão de publicação os mostra."
+remove = "Remover acervo"
+test_none = "Respondeu, mas não encontrou nada para “{term}”. Um acervo próprio é ligado quando o teste encontra resultados."
+test_line = "{title} · {licence}"
+test_unoffered = "licença não oferecida"
+untitled = "Sem título"
+test_left_out = "Respondeu com {count} resultados para “{term}”, mas uma busca deixaria todos de fora: fora dos servidores que o arquivo lista, ou com um valor de licença que ele não liga a uma licença que o Bardo aceita."
+test_not_noted = "Este teste foi de uma descrição já substituída: use Testar busca de novo."
+key_label = "Chave"
+key_hint = "A descrição envia uma chave a este acervo. O Bardo a guarda no Gerenciador de Credenciais do Windows e só a envia ao endereço de busca do acervo, do jeito que a descrição diz."
+
+[scenes.found]
+not_in_pool = "Essa mídia não está mais entre as mídias encontradas deste vídeo. Escolha outra, ou desenhe a cena."
+label = "O que mostra"
+hint = "Uma cena desenhada mostra uma imagem que o modelo de imagem desenha a partir do prompt. Uma cena de mídia encontrada mostra, como é, uma das mídias aprovadas do dossiê ou uma importação declarada: nunca é desenhada nem animada, e não custa nada. Trocar mantém o que cada uma tinha: o desenho volta quando a cena volta a ser desenhada, e a mídia quando volta a mostrar mídia encontrada."
+drawn = "Desenhada"
+found = "Mídia encontrada"
+pick = "Escolha a mídia que ela mostra"
+footage = "Filmagem, {seconds} s"
+picture = "Imagem"
+declared = "importação declarada"
+none = "Nenhuma mídia encontrada ainda. Aprove mídias na aba Mídia do dossiê, ou declare uma importação ali, e ela pode ser mostrada aqui."
+in_point = "Toca a partir de {time}"
+in_point_hint = "Onde a filmagem começa a tocar, sem som, pelo tempo da cena. Arraste para mudar; o corte toca a partir dali."
+holds = "Filmagem mais curta que a cena: o corte congela o último quadro. Comece a filmagem mais cedo, ou escolha uma filmagem mais longa."
+slowed = "Um pouco mais curta que a cena: o corte a desacelera, dentro do limite de esticamento do canal."
+match_neighbour = "Combinar com o visual da mídia encontrada vizinha"
+match_neighbour_hint = "Ao lado de mídia encontrada, o próximo desenho desta cena recebe uma descrição do visual dessa mídia (a linha que a revisão de mídia escreveu), para o corte não dar saltos. O estilo do vídeo continua valendo, e o desenho nunca é referência de visual para outras cenas."
+reconstruction = "Reconstituição"
+reconstruction_hint = "Esta cena mostra um fato real ou uma pessoa real como aconteceu. Num vídeo de fatos reais, a revisão do envio marca o aviso de conteúdo sintético por causa dela, e diz por quê."
+no_clip = "Mídia encontrada toca como é: nunca é animada."
+card = "Mídia encontrada"
+
+[editor.bridge.found]
+licence = "Uma imagem de um lado deste corte é mídia encontrada cuja licença não permite alterações: um modelo de vídeo a alteraria. Mova o corte ou escolha outra mídia."
+declared = "Uma imagem de um lado deste corte é uma importação declarada que não é sua: a base declarada cobre mostrá-la, não deixar um modelo alterá-la. Mova o corte ou use outra mídia."
+not_reviewed = "Uma imagem de um lado deste corte é mídia encontrada que a revisão de mídia ainda não leu. Revise-a antes na aba Mídia do dossiê."
+person = "Uma imagem de um lado deste corte é mídia encontrada em que a revisão de mídia apontou uma pessoa identificável ou um menor de idade: ela nunca vai para um modelo de vídeo."
+
+[reuse]
+share = "Material de terceiros: {percent}% da imagem"
+hint = "A parte do tempo de imagem do corte que mostra mídia encontrada, clipes feitos a partir dela e importações declaradas que não são suas. A narração, a edição e o que muda de um vídeo para outro são o que faz o vídeo ser do canal."
+over = "{percent}% da imagem deste corte é material de terceiros, acima do seu limite de {threshold}%. A política de conteúdo reutilizado do YouTube e a de conteúdo inautêntico (que olha canais inteiros de vídeos repetitivos, feitos em massa), e a regra do TikTok sobre conteúdo não original no Para Você, pesam quanto de um vídeo é de outros e quanto foi feito para ele. Sua narração, sua edição e a variedade entre os vídeos são o que o torna seu; 40% é a regra prática do Bardo, não um número das redes. Nada é bloqueado."
+
+[synthetic]
+reasons_title = "O aviso de conteúdo sintético vem marcado porque o corte deste vídeo de fatos reais mostra:"
+
+[synthetic.reason]
+reconstruction = "uma reconstituição: cena desenhada de um fato ou pessoa real"
+photographic = "cenas desenhadas num visual que parece foto"
+derived = "um clipe que um modelo de vídeo fez a partir de mídia encontrada"
+
+[finish.name]
+none = "Nenhum"
+neutral = "Neutro"
+documentary = "Documental"
+aged = "Envelhecido"
+cinematic = "Cinematográfico"
+vivid = "Vívido"
+
+[finish.hint]
+none = "Cada imagem passa como é, como antes de existirem acabamentos."
+neutral = "Cada imagem é desentrelaçada e fica com pixels quadrados, sem tratamento de cor."
+documentary = "Desentrelaçada e com pixels quadrados, com um leve aumento de contraste e granulação fina."
+aged = "Desentrelaçada e com pixels quadrados, com menos cor, granulação, uma vinheta leve e foco suave."
+cinematic = "Desentrelaçada e com pixels quadrados, com mais contraste e uma divisão entre tons quentes e frios."
+vivid = "Desentrelaçada e com pixels quadrados, com mais cor e contraste."
+
+[editor.finish]
+button = "Acabamento: {finish}"
+title = "Acabamento do corte"
+keep = "Manter como está"
+keep_hint = "Este clipe só é desentrelaçado e fica com pixels quadrados: o tratamento de cor do corte o deixa como está."
+
+[dossier.finish]
+suggestion = "O plano de cenas deste vídeo tem cenas encontradas. O acabamento {finish} trata clipes desenhados e encontrados do mesmo jeito, para que pareçam um só vídeo. Você decide; o editor pode mudá-lo a qualquer momento."
+use = "Usar {finish}"
+not_applied = "Não foi possível salvar o acabamento. Tente de novo."

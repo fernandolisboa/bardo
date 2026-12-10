@@ -18,10 +18,10 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use crate::{
-    AspectRatio, BackdropId, ClipModelRef, ComposedShot, Generation, GenerationId, JobFailureKind,
-    KindChange, Narration, NarrationId, ProductImageId, ProductPictures, ProfileId,
-    RepositoryError, SceneKind, SceneKindError, ShotBackdropDrawing, ShotLook, StretchLimit,
-    VideoLook, VideoProjectId, WorldItemId, spoken_words,
+    AspectRatio, BackdropId, ClipModelRef, ComposedShot, FoundShot, Generation, GenerationId,
+    JobFailureKind, KindChange, MediaAssetId, Narration, NarrationId, ProductImageId,
+    ProductPictures, ProfileId, RepositoryError, SceneKind, SceneKindError, ShotBackdropDrawing,
+    ShotLook, StretchLimit, VideoLook, VideoProjectId, WorldItemId, spoken_words,
 };
 
 uuid_id!(
@@ -596,6 +596,13 @@ pub fn scene_image_prompt(
             text.push_str(&format!("\n{}: {}", object.name, object.description));
         }
     }
+    if let Some(look) = setting
+        .neighbour_look
+        .map(str::trim)
+        .filter(|look| !look.is_empty())
+    {
+        text.push_str(&format!("\n\n{NEIGHBOUR_LOOK_LEAD} {look}"));
+    }
     if let Some(style) = setting.style.line() {
         text.push_str("\n\n");
         text.push_str(&style);
@@ -829,6 +836,9 @@ pub struct SceneSetting<'a> {
     /// The world objects the scene shows (#338): those with a picture
     /// sent follow the place's, in this order; the others are described.
     pub objects: &'a [SceneObject<'a>],
+    /// The look line of the found footage next to the scene (#444), added
+    /// before the style's line: it steers this drawing only.
+    pub neighbour_look: Option<&'a str>,
 }
 
 impl Default for SceneSetting<'_> {
@@ -840,9 +850,15 @@ impl Default for SceneSetting<'_> {
             product: None,
             place_picture: false,
             objects: &[],
+            neighbour_look: None,
         }
     }
 }
+
+/// What a drawn scene next to a found one is told before that footage's
+/// look line (#444). An image whose prompt holds it is no look reference
+/// for other scenes.
+pub const NEIGHBOUR_LOOK_LEAD: &str = "Match the look of the neighbouring footage:";
 
 /// A world object a scene shows, as its image request tells of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -968,6 +984,15 @@ pub struct Scene {
     /// and which picture and clip the user checked against the product's
     /// own image (#279).
     checks: ProductChecks,
+    /// What a found scene shows (#444), kept while the scene is drawn so
+    /// that turning it back costs nothing.
+    found: Option<FoundShot>,
+    /// Whether a drawn scene next to a found one is drawn with that
+    /// footage's look line (#444); on unless the user turned it off.
+    matches_neighbour: bool,
+    /// Whether it shows a real event or a real person (#444), as the
+    /// planner marked it or the user set it.
+    reconstruction: bool,
 }
 
 /// What a scene of the product in use (#279) holds about its product:
@@ -1050,6 +1075,9 @@ impl Scene {
             look: ShotLook::default(),
             card: None,
             checks: ProductChecks::default(),
+            found: None,
+            matches_neighbour: true,
+            reconstruction: false,
         }
     }
 
@@ -1132,6 +1160,9 @@ impl Scene {
             look: ShotLook::default(),
             card: None,
             checks: ProductChecks::default(),
+            found: None,
+            matches_neighbour: true,
+            reconstruction: false,
         }
     }
 
@@ -1155,6 +1186,64 @@ impl Scene {
     pub fn with_look(mut self, look: ShotLook) -> Self {
         self.look = look;
         self
+    }
+
+    /// The scene with what it shows when found (#444), as an adapter
+    /// rebuilds it. A found scene whose media is gone (`None`) reads as a
+    /// drawn scene: it keeps its drawing, and its prompt to draw one.
+    pub fn with_found(mut self, found: Option<FoundShot>) -> Self {
+        if found.is_none() && self.kind == SceneKind::Found {
+            self.kind = SceneKind::Drawn;
+        }
+        self.found = found;
+        self
+    }
+
+    /// The scene with whether it matches a found neighbour's look and is a
+    /// reconstruction (#444), as an adapter rebuilds it.
+    pub fn with_found_marks(mut self, matches_neighbour: bool, reconstruction: bool) -> Self {
+        self.matches_neighbour = matches_neighbour;
+        self.reconstruction = reconstruction;
+        self
+    }
+
+    /// What a found scene shows; kept while the scene is drawn.
+    pub fn found(&self) -> Option<&FoundShot> {
+        self.found.as_ref()
+    }
+
+    /// Whether it shows found media instead of a drawing (#444).
+    pub fn is_found(&self) -> bool {
+        self.kind == SceneKind::Found && self.found.is_some()
+    }
+
+    /// Whether its picture is one no model drew: composed by Bardo or
+    /// found. Such a picture is free in every estimate, is never animated,
+    /// never drawn again for a new look and never a reference for another
+    /// scene, a thumbnail or a place (ADR-0040 point 9, ADR-0056 point 9).
+    pub fn is_undrawn(&self) -> bool {
+        self.is_composed() || self.is_found()
+    }
+
+    /// Whether, drawn next to a found scene, it is drawn with that
+    /// footage's look line.
+    pub fn matches_neighbour(&self) -> bool {
+        self.matches_neighbour
+    }
+
+    /// Whether it shows a real event or a real person.
+    pub fn is_reconstruction(&self) -> bool {
+        self.reconstruction
+    }
+
+    /// Whether it is found footage that ends before the scene does, so
+    /// the cut holds its last frame.
+    pub fn footage_holds(&self) -> bool {
+        self.is_found()
+            && self
+                .found
+                .as_ref()
+                .is_some_and(|found| found.holds_over(self.duration()))
     }
 
     /// How its product shot looks: kept while the scene is drawn, for
@@ -1302,10 +1391,10 @@ impl Scene {
 
     /// Whether the scene has yet to be drawn: it has no image, or it shows
     /// the product in use (#279) and neither its image nor the one waiting
-    /// for review was drawn with the product. A composed scene is never
-    /// drawn.
+    /// for review was drawn with the product. A composed or found scene is
+    /// never drawn.
     pub fn needs_drawing(&self) -> bool {
-        !self.is_composed()
+        !self.is_undrawn()
             && (self.image.is_none()
                 || (self.shows_product_in_use()
                     && !self.product_drawn()
@@ -1331,7 +1420,7 @@ impl Scene {
         match self.kind {
             SceneKind::ProductShot => self.product_image.is_some(),
             SceneKind::EndCard => true,
-            SceneKind::Drawn | SceneKind::ProductInUse => false,
+            SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found => false,
         }
     }
 
@@ -1381,8 +1470,16 @@ impl Scene {
     /// The still picture the scene shows, by its file in the project
     /// folder: for a composed scene the picture composed from the image
     /// it shows (none while another image's picture waits to be
-    /// replaced), the drawn image for every other.
+    /// replaced), for a found scene its picture (none for footage), the
+    /// drawn image for every other.
     pub fn picture(&self) -> Option<&str> {
+        if self.is_found() {
+            return self
+                .found
+                .as_ref()
+                .filter(|found| !found.is_footage())
+                .map(|found| found.file.as_str());
+        }
         match self.is_composed() {
             true => self
                 .shot
@@ -1623,7 +1720,7 @@ impl Scene {
     /// Whether a clip can be made: it needs the image to start from, and
     /// a picture Bardo composed is never animated.
     pub fn can_animate(&self) -> bool {
-        self.image.is_some() && !self.is_composed()
+        self.image.is_some() && !self.is_undrawn()
     }
 
     /// Every image and clip file the scene holds.
@@ -1661,6 +1758,12 @@ pub struct SceneDraft {
     pub product_image: Option<usize>,
     /// The world objects it shows (#338), from those the video picked.
     pub objects: Vec<WorldItemId>,
+    /// The found media it shows instead of a drawing (#444), by its number
+    /// from 1 in the pool the request listed; a number the pool does not
+    /// hold makes a drawn scene.
+    pub found: Option<usize>,
+    /// Whether it shows a real event or a real person (#444).
+    pub reconstruction: bool,
 }
 
 /// A whole plan as the planner proposed it.
@@ -1673,6 +1776,11 @@ pub struct PlanDraft {
     /// its scenes may be. `None` for every other plan, whose scenes are
     /// all drawn whatever the answer says.
     pub product: Option<ProductPictures>,
+    /// The found media the request listed, numbered from 1 (#444): what a
+    /// scene's `found` number shows; `None` for one the project no longer
+    /// holds, whose scene is drawn. Empty for a plan asked without them,
+    /// whose scenes are all drawn.
+    pub found: Vec<Option<FoundShot>>,
 }
 
 /// The planner's answer has no usable scene.
@@ -1748,6 +1856,8 @@ struct PlannedStart {
     kind: String,
     product_image: Option<usize>,
     objects: Vec<WorldItemId>,
+    found: Option<usize>,
+    reconstruction: bool,
 }
 
 /// What a scene of an ad's plan is, from what the planner asked for: a
@@ -1774,7 +1884,7 @@ fn planned_kind(
         SceneKind::ProductShot | SceneKind::EndCard => image
             .and_then(|position| pictures.at(position))
             .or_else(|| pictures.first()),
-        SceneKind::Drawn | SceneKind::ProductInUse => None,
+        SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found => None,
     };
     (kind, image)
 }
@@ -1800,6 +1910,7 @@ impl ScenePlan {
             places,
             scenes: mut drafts,
             product,
+            found,
         } = draft;
         let sentences = sentences(narration);
         drafts.sort_by_key(|draft| draft.first_sentence);
@@ -1821,6 +1932,8 @@ impl ScenePlan {
                     kind: draft.kind,
                     product_image: draft.product_image,
                     objects: draft.objects,
+                    found: draft.found,
+                    reconstruction: draft.reconstruction,
                 });
             }
         }
@@ -1938,7 +2051,7 @@ impl ScenePlan {
                     ),
                     None => (SceneKind::Drawn, None),
                 };
-                Scene::planned(
+                let scene = Scene::planned(
                     if index == 0 {
                         Duration::ZERO
                     } else {
@@ -1955,7 +2068,28 @@ impl ScenePlan {
                     SceneKind::Drawn | SceneKind::ProductInUse => start.objects.clone(),
                     _ => Vec::new(),
                 })
-                .with_kind(kind, product_image, None)
+                .with_kind(kind, product_image, None);
+                // A found scene (#444) of a plan that is no ad's, by its
+                // number in the pool; a number the pool does not hold is a
+                // drawn scene, as an unknown kind is (ADR-0040 point 4).
+                let shown = match product {
+                    Some(_) => None,
+                    None => start
+                        .found
+                        .and_then(|number| number.checked_sub(1))
+                        .and_then(|at| found.get(at))
+                        .cloned()
+                        .flatten(),
+                };
+                let scene = scene.with_found_marks(true, start.reconstruction);
+                match shown {
+                    Some(shot) => {
+                        let mut scene = scene.with_found(Some(shot));
+                        scene.kind = SceneKind::Found;
+                        scene
+                    }
+                    None => scene,
+                }
             })
             .collect();
         Ok(Self {
@@ -1987,6 +2121,7 @@ impl ScenePlan {
                 places: Vec::new(),
                 scenes: drafts,
                 product: None,
+                found: Vec::new(),
             },
             now,
         )
@@ -2040,8 +2175,9 @@ impl ScenePlan {
     /// else takes the place out of its image.
     pub fn scene_place(&self, index: usize) -> Option<usize> {
         let scene = self.scenes.get(index)?;
-        // A picture composed from a product image happens nowhere.
-        if scene.is_composed() {
+        // A picture composed from a product image, or a found one (#444),
+        // happens in no place of the plan.
+        if scene.is_undrawn() {
             return None;
         }
         let place = self.places.get(scene.place?)?;
@@ -2085,22 +2221,29 @@ impl ScenePlan {
                         .is_some_and(|setting| image.generation.prompt.contains(setting))
                 })
         };
-        // A composed scene is no shot to continue from: the one before it
-        // is.
+        // An image drawn with a found neighbour's look line (#444) is no
+        // reference for the others, as a place, a shot to continue from or
+        // a look: the neighbour's look does not spread.
+        let own_look = |other: usize| {
+            self.shot_in(other, style)
+                .is_some_and(|image| !image.generation.prompt.contains(NEIGHBOUR_LOOK_LEAD))
+        };
+        // A composed or found scene is no shot to continue from: the one
+        // before it is.
         let before = (0..index)
             .rev()
-            .find(|&before| !self.scenes[before].is_composed())
-            .filter(|&before| same_place(before))
+            .find(|&before| !self.scenes[before].is_undrawn())
+            .filter(|&before| same_place(before) && own_look(before))
             .map(|before| (before, OtherShot::Before));
         let anchor = (0..self.scenes.len())
-            .find(|&other| same_place(other))
+            .find(|&other| same_place(other) && own_look(other))
             .filter(|&anchor| before.is_none_or(|(before, _)| before != anchor))
             .map(|anchor| (anchor, OtherShot::SamePlace));
         if anchor.is_some() || before.is_some() {
             return anchor.into_iter().chain(before).collect();
         }
         (0..self.scenes.len())
-            .find(|&other| drawn(other))
+            .find(|&other| drawn(other) && own_look(other))
             .map(|look| (look, OtherShot::Look))
             .into_iter()
             .collect()
@@ -2115,12 +2258,10 @@ impl ScenePlan {
     /// as an older portrait did, or without one (#269): beside the portrait
     /// it would pull the next image back to the face being replaced.
     pub fn shot_in(&self, index: usize, style: &VideoLook) -> Option<&SceneImage> {
-        // A composed scene shows a product image, never a drawing: whatever
-        // drawn image it still holds is no reference for another scene.
-        let scene = self
-            .scenes
-            .get(index)
-            .filter(|scene| !scene.is_composed())?;
+        // A composed scene shows a product image and a found one found
+        // media (#444), never a drawing: whatever drawn image it still
+        // holds is no reference for another scene.
+        let scene = self.scenes.get(index).filter(|scene| !scene.is_undrawn())?;
         let fits = |image: &SceneImage, portraits: Option<&PortraitsUsed>| {
             style.drew(&image.generation.prompt)
                 && !self.shows_old_portrait(index, image, portraits)
@@ -2167,7 +2308,7 @@ impl ScenePlan {
     /// each in the scene's order: their pictures go with the image request
     /// in this order.
     pub fn scene_cast(&self, index: usize) -> Vec<usize> {
-        let drawn = self.scenes.get(index).filter(|scene| !scene.is_composed());
+        let drawn = self.scenes.get(index).filter(|scene| !scene.is_undrawn());
         let mut members: Vec<usize> = drawn.map_or_else(Vec::new, |scene| {
             let prompt = scene.prompt.as_str().to_lowercase();
             scene
@@ -2271,8 +2412,9 @@ impl ScenePlan {
                 let old = |image: &SceneImage, portraits: Option<&PortraitsUsed>| {
                     self.shows_old_portrait(*index, image, portraits)
                 };
-                // A composed scene does not show the drawing it holds.
-                !scene.is_composed()
+                // A composed or found scene does not show the drawing it
+                // holds.
+                !scene.is_undrawn()
                     && scene
                         .image
                         .as_ref()
@@ -2296,8 +2438,9 @@ impl ScenePlan {
             .iter()
             .enumerate()
             .filter(|(_, scene)| {
-                // A composed scene does not show the drawing it holds.
-                !scene.is_composed()
+                // A composed or found scene does not show the drawing it
+                // holds.
+                !scene.is_undrawn()
                     && scene.image.as_ref().is_some_and(|image| !drew(image))
                     && !scene.pending.as_ref().is_some_and(drew)
             })
@@ -2510,7 +2653,7 @@ impl ScenePlan {
                     .filter(|image| pictures.has(*image))
                     .or_else(|| pictures.first()),
             },
-            SceneKind::Drawn | SceneKind::ProductInUse => None,
+            SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found => None,
         };
         if scene.kind == kind && scene.product_image == image {
             return Ok(KindChange::Same);
@@ -2555,6 +2698,142 @@ impl ScenePlan {
         scene.failure = None;
         self.updated_at = now;
         Ok(true)
+    }
+
+    /// Makes scene `index` a found scene showing `shot` (#444). Picking the
+    /// media it showed before keeps its in point. Its drawn image and clip
+    /// stay, unused, so turning it back costs nothing. Returns whether it
+    /// changed.
+    pub fn set_scene_found(
+        &mut self,
+        index: usize,
+        shot: FoundShot,
+        now: SystemTime,
+    ) -> Result<bool, NoSuchScene> {
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        let shot = match &scene.found {
+            Some(kept) if kept.asset == shot.asset => {
+                let in_point = kept.in_point;
+                FoundShot {
+                    stretch: kept.stretch,
+                    ..shot
+                }
+                .with_in_point(in_point)
+            }
+            _ => shot,
+        };
+        if scene.kind == SceneKind::Found && scene.found.as_ref() == Some(&shot) {
+            return Ok(false);
+        }
+        scene.kind = SceneKind::Found;
+        scene.found = Some(shot);
+        // A failure was about the drawing it showed before.
+        scene.failure = None;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// Makes found scene `index` drawn again (#444): it goes back to the
+    /// drawing it had, and keeps its found media for when it turns found
+    /// again. Returns whether it changed; a scene that is not found stays
+    /// as it is.
+    pub fn set_scene_drawn(&mut self, index: usize, now: SystemTime) -> Result<bool, NoSuchScene> {
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        if scene.kind != SceneKind::Found {
+            return Ok(false);
+        }
+        scene.kind = SceneKind::Drawn;
+        scene.failure = None;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// Moves the in point of found footage scene `index` to `at`, on a
+    /// frame and within the footage. Returns whether it moved.
+    pub fn set_found_in_point(
+        &mut self,
+        index: usize,
+        at: Duration,
+        now: SystemTime,
+    ) -> Result<bool, SceneKindError> {
+        let scene = self
+            .scenes
+            .get_mut(index)
+            .ok_or(SceneKindError::NoSuchScene(index))?;
+        let found = scene
+            .found
+            .as_ref()
+            .filter(|found| scene.kind == SceneKind::Found && found.is_footage())
+            .ok_or(SceneKindError::NotFootage)?;
+        let moved = found.clone().with_in_point(at);
+        if moved.in_point == found.in_point {
+            return Ok(false);
+        }
+        scene.found = Some(moved);
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// Turns *Match the look of the neighbouring footage* on or off for
+    /// scene `index`. Returns whether it changed; it changes the next
+    /// drawing only.
+    pub fn set_matches_neighbour(
+        &mut self,
+        index: usize,
+        on: bool,
+        now: SystemTime,
+    ) -> Result<bool, NoSuchScene> {
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        if scene.matches_neighbour == on {
+            return Ok(false);
+        }
+        scene.matches_neighbour = on;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// Marks scene `index` as a reconstruction, or not. Returns whether it
+    /// changed.
+    pub fn set_reconstruction(
+        &mut self,
+        index: usize,
+        on: bool,
+        now: SystemTime,
+    ) -> Result<bool, NoSuchScene> {
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        if scene.reconstruction == on {
+            return Ok(false);
+        }
+        scene.reconstruction = on;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// The found media whose look line drawn scene `index` is drawn with
+    /// (#444): the found scene right before it, then the one right after,
+    /// in that order, while the scene matches its neighbours. Empty for a
+    /// scene that is not drawn.
+    pub fn found_neighbours(&self, index: usize) -> Vec<MediaAssetId> {
+        let Some(scene) = self.scenes.get(index) else {
+            return Vec::new();
+        };
+        if scene.is_undrawn() || !scene.matches_neighbour {
+            return Vec::new();
+        }
+        [index.checked_sub(1), Some(index + 1)]
+            .into_iter()
+            .flatten()
+            .filter_map(|other| self.scenes.get(other))
+            .filter(|other| other.is_found())
+            .filter_map(|other| other.found.as_ref().map(|found| found.asset))
+            .collect()
+    }
+
+    /// Whether a found scene shows `asset`.
+    pub fn shows_found(&self, asset: MediaAssetId) -> bool {
+        self.scenes
+            .iter()
+            .any(|scene| scene.is_found() && scene.found.as_ref().is_some_and(|f| f.asset == asset))
     }
 
     /// Scenes of the product in use whose picture waits for the user's
@@ -3718,6 +3997,7 @@ mod tests {
                     placed(2, "A map of the city.", Some(9)),
                     placed(3, "Close on the stove in the kitchen.", Some(0)),
                 ],
+                found: Vec::new(),
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -3786,6 +4066,7 @@ mod tests {
             &n,
             PlanDraft {
                 product: None,
+                found: Vec::new(),
                 cast: Vec::new(),
                 places: (0..MAX_PLACES + 2)
                     .map(|index| somewhere(&format!("room {index}"), "A room."))
@@ -3820,6 +4101,7 @@ mod tests {
             &n,
             PlanDraft {
                 product: None,
+                found: Vec::new(),
                 cast: Vec::new(),
                 places: (0..=last)
                     .map(|index| somewhere(&format!("room {index}"), "A room."))
@@ -4023,6 +4305,7 @@ mod tests {
             &n,
             PlanDraft {
                 product: None,
+                found: Vec::new(),
                 cast: vec![member("the chef", "A man in his fifties.")],
                 places: vec![somewhere("the kitchen", "A small tiled kitchen at night.")],
                 scenes: vec![SceneDraft {
@@ -4143,6 +4426,7 @@ mod tests {
             n,
             PlanDraft {
                 product: None,
+                found: Vec::new(),
                 cast: vec![member("the probe", "A small silver probe with one dish.")],
                 places: vec![somewhere(
                     "the hangar",
@@ -4426,6 +4710,7 @@ mod tests {
             &n,
             PlanDraft {
                 product: None,
+                found: Vec::new(),
                 cast: vec![member("the chef", "A man in his fifties.")],
                 places: vec![somewhere("the kitchen", "A small tiled kitchen at night.")],
                 scenes: vec![
@@ -4484,6 +4769,7 @@ mod tests {
             &n,
             PlanDraft {
                 product: None,
+                found: Vec::new(),
                 cast: vec![member("the chef", "A man in his fifties.")],
                 places: vec![PlaceDraft {
                     item: Some(rosa),
@@ -5279,5 +5565,301 @@ mod tests {
         let fitted = plan.fitted_to(&again, SystemTime::UNIX_EPOCH).unwrap();
         assert_eq!(kinds(&fitted), kinds(&plan));
         assert_eq!(fitted.scenes()[1].picture(), Some("shot.png"));
+    }
+
+    /// A plan of `drafts` asked with the found media `pool` (#444).
+    fn found_plan(
+        n: &Narration,
+        pool: Vec<Option<FoundShot>>,
+        drafts: Vec<SceneDraft>,
+    ) -> ScenePlan {
+        ScenePlan::from_draft(
+            generation(n, Provider::Claude, "{}"),
+            n,
+            PlanDraft {
+                scenes: drafts,
+                found: pool,
+                ..PlanDraft::default()
+            },
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap()
+    }
+
+    fn showing(first_sentence: usize, found: Option<usize>, reconstruction: bool) -> SceneDraft {
+        SceneDraft {
+            first_sentence,
+            prompt: format!("Scene {first_sentence}."),
+            found,
+            reconstruction,
+            ..SceneDraft::default()
+        }
+    }
+
+    #[test]
+    fn a_plan_shows_the_found_media_its_scenes_name_by_number() {
+        let n = narration(STORY, 0);
+        let picture = FoundShot::picture(MediaAssetId::new(), "found.jpg");
+        let footage = FoundShot::footage(
+            MediaAssetId::new(),
+            "found.mp4",
+            Duration::from_secs(8),
+            Some(StretchLimit::DEFAULT),
+        );
+        let plan = found_plan(
+            &n,
+            vec![Some(picture.clone()), Some(footage.clone()), None],
+            vec![
+                showing(0, Some(2), false),
+                showing(1, Some(3), true),
+                showing(2, Some(0), false),
+                showing(3, Some(1), false),
+            ],
+        );
+        let kinds: Vec<SceneKind> = plan.scenes().iter().map(Scene::kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                SceneKind::Found,
+                SceneKind::Drawn,
+                SceneKind::Drawn,
+                SceneKind::Found
+            ],
+            "a number the pool does not hold, or no longer, is a drawn scene"
+        );
+        assert_eq!(plan.scenes()[0].found(), Some(&footage));
+        assert_eq!(plan.scenes()[3].picture(), Some("found.jpg"));
+        assert!(plan.scenes()[1].is_reconstruction());
+        assert!(!plan.scenes()[0].is_reconstruction());
+        assert!(plan.scenes().iter().all(Scene::matches_neighbour));
+        assert_eq!(
+            plan.scenes()[0].prompt().as_str(),
+            "Scene 0.",
+            "a found scene keeps its prompt, to be drawn instead"
+        );
+        assert_eq!(
+            plan.missing_images(),
+            [1, 2],
+            "a found scene is never drawn"
+        );
+        assert_eq!(
+            plan.found_neighbours(1),
+            [footage.asset],
+            "the found scene before it"
+        );
+        assert_eq!(
+            plan.found_neighbours(2),
+            [picture.asset],
+            "the found scene after it"
+        );
+        assert!(
+            plan.found_neighbours(0).is_empty(),
+            "a found scene is not drawn"
+        );
+        assert!(plan.shows_found(picture.asset));
+        assert!(!plan.shows_found(MediaAssetId::new()));
+        assert!(
+            plan.files().next().is_none(),
+            "found files are not the plan's"
+        );
+    }
+
+    #[test]
+    fn an_ads_plan_never_has_a_found_scene() {
+        use crate::ProductImageKind::Photo;
+        let n = narration(STORY, 0);
+        let plan = ScenePlan::from_draft(
+            generation(&n, Provider::Claude, "{}"),
+            &n,
+            PlanDraft {
+                scenes: vec![SceneDraft {
+                    kind: "found".into(),
+                    ..showing(0, Some(1), false)
+                }],
+                product: Some(pictures(&[Photo])),
+                found: vec![Some(FoundShot::picture(MediaAssetId::new(), "found.jpg"))],
+                ..PlanDraft::default()
+            },
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
+        assert_eq!(plan.scenes()[0].kind(), SceneKind::Drawn);
+        assert!(!pictures(&[Photo]).allows(SceneKind::Found));
+    }
+
+    #[test]
+    fn a_scene_turns_found_and_back_keeping_what_each_had() {
+        let n = narration(STORY, 0);
+        let mut plan = found_plan(&n, Vec::new(), vec![showing(0, None, false)]);
+        let now = SystemTime::UNIX_EPOCH;
+        plan.scene_mut(0, now)
+            .unwrap()
+            .add_image(image(&n, "drawn.png"));
+        let footage = FoundShot::footage(
+            MediaAssetId::new(),
+            "found.mp4",
+            Duration::from_secs(8),
+            None,
+        );
+        assert!(plan.set_scene_found(0, footage.clone(), now).unwrap());
+        assert!(!plan.set_scene_found(0, footage.clone(), now).unwrap());
+        assert!(
+            plan.set_found_in_point(0, Duration::from_secs(3), now)
+                .unwrap()
+        );
+        assert_eq!(plan.scenes()[0].picture(), None);
+        assert!(!plan.scenes()[0].can_animate());
+        assert!(plan.missing_images().is_empty());
+
+        let change = plan
+            .set_scene_kind(0, SceneKind::Drawn, None, &ProductPictures::default(), now)
+            .unwrap();
+        assert_eq!(
+            change,
+            KindChange::Drawn {
+                needs_image: false,
+                dropped: None
+            },
+            "the drawing it had shows again, for nothing"
+        );
+        assert_eq!(plan.scenes()[0].picture(), Some("drawn.png"));
+        assert!(plan.scenes()[0].can_animate());
+        assert_eq!(
+            plan.scenes()[0].found().map(|found| found.in_point),
+            Some(Duration::from_secs(3)),
+            "the footage is kept while drawn"
+        );
+        assert_eq!(
+            plan.set_found_in_point(0, Duration::ZERO, now),
+            Err(SceneKindError::NotFootage),
+            "a drawn scene has no in point"
+        );
+        // Picked again, the footage keeps its in point.
+        assert!(plan.set_scene_found(0, footage, now).unwrap());
+        assert_eq!(
+            plan.scenes()[0].found().map(|found| found.in_point),
+            Some(Duration::from_secs(3))
+        );
+        assert_eq!(
+            plan.set_scene_kind(0, SceneKind::Found, None, &ProductPictures::default(), now),
+            Err(SceneKindError::NotAllowed(SceneKind::Found)),
+            "a scene turns found only with its media"
+        );
+        assert!(plan.set_reconstruction(0, true, now).unwrap());
+        assert!(!plan.set_reconstruction(0, true, now).unwrap());
+        assert!(plan.set_matches_neighbour(0, false, now).unwrap());
+        assert!(!plan.scenes()[0].matches_neighbour());
+        // Drawn again from the stage.
+        assert!(plan.set_scene_drawn(0, now).unwrap());
+        assert!(
+            !plan.set_scene_drawn(0, now).unwrap(),
+            "a drawn scene stays"
+        );
+        assert_eq!(plan.scenes()[0].picture(), Some("drawn.png"));
+        assert!(plan.scenes()[0].found().is_some());
+    }
+
+    #[test]
+    fn a_found_scene_whose_media_is_gone_reads_as_drawn() {
+        let n = narration(STORY, 0);
+        let plan = found_plan(
+            &n,
+            vec![Some(FoundShot::picture(MediaAssetId::new(), "found.jpg"))],
+            vec![showing(0, Some(1), false)],
+        );
+        let scene = plan.scenes()[0]
+            .clone()
+            .with_kind(SceneKind::Found, None, None)
+            .with_found(None);
+        assert_eq!(scene.kind(), SceneKind::Drawn);
+        assert!(!scene.is_undrawn());
+    }
+
+    #[test]
+    fn a_drawing_with_a_neighbours_look_is_no_shot_of_its_place_for_the_others() {
+        let n = narration(STORY, 0);
+        let mut plan = ScenePlan::from_draft(
+            generation(&n, Provider::Claude, "{}"),
+            &n,
+            PlanDraft {
+                product: None,
+                found: Vec::new(),
+                cast: Vec::new(),
+                places: vec![somewhere("the kitchen", "A small tiled kitchen at night.")],
+                scenes: (0..3)
+                    .map(|start| SceneDraft {
+                        place: Some(0),
+                        ..cast_draft(start, "A dish in the kitchen.", Vec::new())
+                    })
+                    .collect(),
+            },
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
+        let setting = plan.place(0).unwrap().setting();
+        let now = SystemTime::UNIX_EPOCH;
+        let mut matched = image(&n, "matched.png");
+        matched.generation.prompt = format!("{setting}\n\n{NEIGHBOUR_LOOK_LEAD} grainy film");
+        plan.scene_mut(0, now).unwrap().add_image(matched);
+        let mut own = image(&n, "own.png");
+        own.generation.prompt = setting.to_string();
+        plan.scene_mut(1, now).unwrap().add_image(own);
+        assert_eq!(
+            plan.reference_shots(2, VideoLook::from_notes()),
+            [(1, OtherShot::Before)],
+            "the matched drawing is not the place's shot"
+        );
+    }
+
+    #[test]
+    fn a_drawing_with_a_neighbours_look_is_no_look_for_the_others() {
+        let n = narration(STORY, 0);
+        let mut plan = found_plan(
+            &n,
+            Vec::new(),
+            vec![
+                showing(0, None, false),
+                showing(1, None, false),
+                showing(2, None, false),
+            ],
+        );
+        let now = SystemTime::UNIX_EPOCH;
+        let mut matched = image(&n, "matched.png");
+        matched.generation.prompt =
+            format!("A street. {NEIGHBOUR_LOOK_LEAD} grainy black and white");
+        plan.scene_mut(0, now).unwrap().add_image(matched);
+        plan.scene_mut(1, now)
+            .unwrap()
+            .add_image(image(&n, "own.png"));
+        let refs = plan.reference_shots(2, VideoLook::from_notes());
+        assert_eq!(
+            refs,
+            [(1, OtherShot::Look)],
+            "the matched drawing is skipped"
+        );
+
+        let prompt = scene_image_prompt(
+            "A street.",
+            &[],
+            &[],
+            SceneSetting {
+                neighbour_look: Some("  grainy black and white  "),
+                ..SceneSetting::default()
+            },
+        );
+        assert_eq!(
+            prompt,
+            format!("A street.\n\n{NEIGHBOUR_LOOK_LEAD} grainy black and white")
+        );
+        let none = scene_image_prompt(
+            "A street.",
+            &[],
+            &[],
+            SceneSetting {
+                neighbour_look: Some(" "),
+                ..SceneSetting::default()
+            },
+        );
+        assert_eq!(none, "A street.");
     }
 }

@@ -29,8 +29,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use crate::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DuckEnvelope, Edge, Framing,
-    MediaAsset, MediaKind, Mix, Motion, MotionDefault, MotionKind, Narration, NarrationId,
+    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DuckEnvelope, Edge, Finish,
+    Framing, MediaAsset, MediaKind, Mix, Motion, MotionDefault, MotionKind, Narration, NarrationId,
     PlayedTransition, ProfileId, RepositoryError, SavedCaptions, Scene, ScenePlan, ScenePlanId,
     Transition, VideoProjectId,
 };
@@ -87,6 +87,10 @@ pub enum VideoSource {
         /// timeline is in the time it plays; only what reads the file
         /// turns it into the file's.
         stretched_from: Option<Duration>,
+        /// Where in the file the clip's own time starts, in the file's
+        /// time: a found scene's in point (#444); zero for every other
+        /// clip. `length` and `stretched_from` count from here.
+        from: Duration,
     },
     /// A still image in the project folder, shown for the whole stretch.
     Still(String),
@@ -98,8 +102,25 @@ impl VideoSource {
     /// What `scene` shows: its clip, or its still image when it has no clip
     /// or its clip animates an image the scene no longer shows. A scene
     /// Bardo composes from a product image (#278) shows that picture and
-    /// nothing else, whatever drawn image or clip it still holds.
+    /// nothing else, whatever drawn image or clip it still holds; a found
+    /// scene (#444) its found picture, or its footage from the in point,
+    /// slowed within its stretch limit when it is shorter than the scene.
     pub fn of(scene: &Scene) -> VideoSource {
+        if let Some(found) = scene.found().filter(|_| scene.is_found()) {
+            return match found.footage {
+                None => VideoSource::Still(found.file.clone()),
+                Some(_) => {
+                    let left = found.left();
+                    let length = found.played_over(scene.duration());
+                    VideoSource::Clip {
+                        file: found.file.clone(),
+                        length,
+                        stretched_from: (length > left).then_some(left),
+                        from: found.in_point,
+                    }
+                }
+            };
+        }
         if scene.is_composed() {
             return match scene.picture() {
                 Some(file) => VideoSource::Still(file.to_owned()),
@@ -115,10 +136,20 @@ impl VideoSource {
                     file: clip.file.clone(),
                     length,
                     stretched_from: (length > clip.recorded()).then(|| clip.recorded()),
+                    from: Duration::ZERO,
                 }
             }
             (_, Some(image)) => VideoSource::Still(image.file.clone()),
             _ => VideoSource::Missing,
+        }
+    }
+
+    /// Where in the file a clip's own time starts (#444); zero for
+    /// anything else.
+    pub fn from(&self) -> Duration {
+        match self {
+            VideoSource::Clip { from, .. } => *from,
+            _ => Duration::ZERO,
         }
     }
 
@@ -152,6 +183,8 @@ pub struct VideoItem {
     /// How the view moves over its picture while it shows; played on
     /// stills only ([`VideoItem::played_motion`]).
     pub motion: Option<Motion>,
+    /// Kept as it is (#445): conformed by the cut's finish, never graded.
+    pub kept_as_is: bool,
 }
 
 impl VideoItem {
@@ -215,6 +248,7 @@ impl VideoItem {
                 file: asset.file.clone(),
                 length: asset.duration,
                 stretched_from: None,
+                from: Duration::ZERO,
             },
             start: Duration::ZERO,
             at: Duration::ZERO,
@@ -222,6 +256,7 @@ impl VideoItem {
             framing: Framing::default(),
             transition: None,
             motion: None,
+            kept_as_is: false,
         })
     }
 }
@@ -294,6 +329,8 @@ pub struct Timeline {
     pub(crate) mix: Mix,
     pub(crate) captions: Captions,
     pub(crate) aspect: AspectRatio,
+    /// How every picture of the cut is graded (#445).
+    pub(crate) finish: Finish,
     /// Where the project's performed clips belong in the narration
     /// (`crate::PerformedPlace`): not saved with the cut, read with it.
     pub(crate) performed: Vec<crate::PerformedPlace>,
@@ -312,6 +349,7 @@ impl PartialEq for Timeline {
             mix,
             captions,
             aspect,
+            finish,
             performed: _,
             card: _,
         } = self;
@@ -322,6 +360,7 @@ impl PartialEq for Timeline {
             && *mix == other.mix
             && *captions == other.captions
             && *aspect == other.aspect
+            && *finish == other.finish
     }
 }
 
@@ -398,6 +437,7 @@ impl Timeline {
                     framing: Framing::default(),
                     transition: None,
                     motion: None,
+                    kept_as_is: false,
                 }
             })
             .collect();
@@ -419,6 +459,7 @@ impl Timeline {
             mix: Mix::default(),
             captions,
             aspect,
+            finish: Finish::None,
             performed: Vec::new(),
             card,
         }
@@ -481,6 +522,13 @@ impl Timeline {
         self
     }
 
+    /// This timeline in `finish` (a channel's default, or the finish a cut
+    /// left behind had, for a new cut).
+    pub fn with_finish(mut self, finish: Finish) -> Timeline {
+        self.finish = finish;
+        self
+    }
+
     /// This timeline cut for `aspect` (the shape a cut left behind had, for
     /// the one replacing it).
     pub fn with_aspect(mut self, aspect: AspectRatio) -> Timeline {
@@ -540,6 +588,7 @@ impl Timeline {
                             file: footage.file.clone(),
                             length: footage.duration,
                             stretched_from: None,
+                            from: Duration::ZERO,
                         }
                     }
                 };
@@ -552,6 +601,7 @@ impl Timeline {
                     framing: item.framing,
                     transition: item.transition,
                     motion: item.motion,
+                    kept_as_is: item.kept_as_is,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
@@ -574,6 +624,7 @@ impl Timeline {
             mix: saved.mix,
             captions,
             aspect: saved.aspect,
+            finish: saved.finish,
             performed: Vec::new(),
             card: plan.end_card(),
         };
@@ -605,6 +656,7 @@ impl Timeline {
                     framing: item.framing,
                     transition: item.transition,
                     motion: item.motion,
+                    kept_as_is: item.kept_as_is,
                 })
                 .collect(),
             narration_items: self.narration.iter().map(SavedAudioItem::of).collect(),
@@ -618,6 +670,7 @@ impl Timeline {
                 highlight: self.captions.highlight,
             }),
             aspect: self.aspect,
+            finish: self.finish,
             updated_at: now,
         }
     }
@@ -679,6 +732,22 @@ impl Timeline {
 
     pub fn captions(&self) -> &Captions {
         &self.captions
+    }
+
+    /// How every picture of the cut is graded.
+    pub fn finish(&self) -> Finish {
+        self.finish
+    }
+
+    /// How the video item at `index` plays (#445): in the cut's finish,
+    /// conformed only when kept as it is, and an ad's end card, a design
+    /// of text, the same way.
+    pub fn clip_finish(&self, index: usize) -> Finish {
+        let Some(item) = self.video.get(index) else {
+            return Finish::None;
+        };
+        let card = self.card.is_some() && item.scene() == self.card;
+        self.finish.for_clip(item.kept_as_is || card)
     }
 
     /// The shape of the frame the cut is made for.
@@ -989,6 +1058,7 @@ pub struct SavedVideoItem {
     pub framing: Framing,
     pub transition: Option<Transition>,
     pub motion: Option<Motion>,
+    pub kept_as_is: bool,
 }
 
 /// An audio item as saved.
@@ -1048,6 +1118,8 @@ pub struct SavedTimeline {
     pub captions: Option<SavedCaptions>,
     /// The shape of the frame the cut is made for.
     pub aspect: AspectRatio,
+    /// How every picture of the cut is graded (#445).
+    pub finish: Finish,
     pub updated_at: SystemTime,
 }
 
@@ -1276,6 +1348,7 @@ pub(crate) mod tests {
                 file: "clip-a.mp4".into(),
                 length: Duration::from_secs(5),
                 stretched_from: None,
+                from: Duration::ZERO,
             }
         );
         assert_eq!(
@@ -1315,6 +1388,7 @@ pub(crate) mod tests {
                 // a transition out of it to show.
                 length: ms(7_000),
                 stretched_from: Some(ms(5_000)),
+                from: Duration::ZERO,
             }
         );
         // The handle stays within the limit too.
@@ -1324,6 +1398,7 @@ pub(crate) mod tests {
                 file: "clip.mp4".into(),
                 length: ms(7_000),
                 stretched_from: Some(ms(5_000)),
+                from: Duration::ZERO,
             }
         );
         assert_eq!(
@@ -1332,6 +1407,7 @@ pub(crate) mod tests {
                 file: "clip.mp4".into(),
                 length: ms(5_700),
                 stretched_from: Some(ms(5_000)),
+                from: Duration::ZERO,
             }
         );
     }
@@ -1347,6 +1423,7 @@ pub(crate) mod tests {
                 file: "clip.mp4".into(),
                 length: ms(7_000),
                 stretched_from: Some(ms(5_000)),
+                from: Duration::ZERO,
             }
         );
         let mut wider = animated(0, 9_000, 5, true);
@@ -1357,6 +1434,7 @@ pub(crate) mod tests {
                 file: "clip.mp4".into(),
                 length: ms(9_500),
                 stretched_from: Some(ms(5_000)),
+                from: Duration::ZERO,
             }
         );
     }
@@ -1367,6 +1445,7 @@ pub(crate) mod tests {
             file: "clip.mp4".into(),
             length: ms(5_000),
             stretched_from: None,
+            from: Duration::ZERO,
         };
         // Made to cover its scene and shorter all the same: as before.
         assert_eq!(source_of(animated(0, 6_500, 5, false)), whole);
@@ -2186,6 +2265,20 @@ pub(crate) mod tests {
         // With no end card the cut ends with the narration.
         let cut = ad_cut(4_000, false);
         assert_eq!(cut.duration(), ms(4_200));
+    }
+
+    #[test]
+    fn an_end_card_and_a_kept_clip_are_only_conformed() {
+        let cut = ad_cut(4_000, true).with_finish(Finish::Aged);
+        assert_eq!(cut.clip_finish(0), Finish::Aged);
+        assert_eq!(cut.clip_finish(1), Finish::Neutral, "the end card");
+        assert_eq!(cut.clip_finish(9), Finish::None);
+        let mut kept = ad_cut(4_000, false).with_finish(Finish::Vivid);
+        kept.video[0].kept_as_is = true;
+        assert_eq!(kept.clip_finish(0), Finish::Neutral);
+        assert_eq!(kept.clip_finish(1), Finish::Vivid);
+        let plain = ad_cut(4_000, true);
+        assert_eq!(plain.clip_finish(1), Finish::None);
     }
 
     #[test]

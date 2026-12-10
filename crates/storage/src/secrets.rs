@@ -6,8 +6,9 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use bardo_domain::{
-    ApiKey, AppCredentials, ConnectionSecrets, Network, NetworkAccountId, PlanSession, ProfileId,
-    ProjectId, Provider, SecretStore, SecretStoreError, TokenSet,
+    ApiKey, AppCredentials, BankCode, BankKey, BankKeys, ConnectionSecrets, Network,
+    NetworkAccountId, PlanSession, ProfileId, ProjectId, Provider, SecretStore, SecretStoreError,
+    TokenSet,
 };
 use zeroize::Zeroizing;
 
@@ -28,6 +29,19 @@ pub fn platform_secret_store() -> Result<Box<dyn SecretStore>, SecretStoreError>
 /// Where this platform keeps network app credentials and OAuth tokens: the
 /// same store as provider keys.
 pub fn platform_connection_secrets() -> Result<Box<dyn ConnectionSecrets>, SecretStoreError> {
+    #[cfg(windows)]
+    {
+        Ok(Box::new(CredentialManager::new()?))
+    }
+    #[cfg(not(windows))]
+    {
+        Ok(Box::new(MemorySecretStore::default()))
+    }
+}
+
+/// Where this platform keeps media banks' keys (#440): the same store as
+/// provider keys.
+pub fn platform_bank_keys() -> Result<Box<dyn BankKeys>, SecretStoreError> {
     #[cfg(windows)]
     {
         Ok(Box::new(CredentialManager::new()?))
@@ -80,6 +94,39 @@ impl MemorySecretStore {
             return Err(too_long(value.len()));
         }
         self.blobs().insert(target, value);
+        Ok(())
+    }
+}
+
+impl BankKeys for MemorySecretStore {
+    fn bank_key(
+        &self,
+        owner: ProfileId,
+        bank: BankCode,
+    ) -> Result<Option<BankKey>, SecretStoreError> {
+        self.blobs()
+            .get(&bank_target(owner, bank))
+            .map(|stored| BankKey::parse(stored).map_err(|_| malformed("bank key")))
+            .transpose()
+    }
+
+    fn set_bank_key(
+        &self,
+        owner: ProfileId,
+        bank: BankCode,
+        key: &BankKey,
+    ) -> Result<(), SecretStoreError> {
+        self.put(
+            bank_target(owner, bank),
+            Zeroizing::new(key.expose().to_owned()),
+        )
+    }
+
+    fn delete_bank_key(&self, owner: ProfileId, bank: BankCode) -> Result<(), SecretStoreError> {
+        if self.fail_writes.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(SecretStoreError("the store refused the change".into()));
+        }
+        self.blobs().remove(&bank_target(owner, bank));
         Ok(())
     }
 }
@@ -286,6 +333,12 @@ pub fn plan_target(owner: ProfileId, provider: Provider) -> String {
     format!("Bardo/{owner}/plan/{}", provider.code())
 }
 
+/// Name of the credential holding a profile's key for a media bank
+/// (#440).
+pub fn bank_target(owner: ProfileId, bank: BankCode) -> String {
+    format!("Bardo/{owner}/bank/{}", bank.code())
+}
+
 /// What one generic Windows credential holds
 /// (`CRED_MAX_CREDENTIAL_BLOB_SIZE`). App credentials and tokens are stored
 /// as UTF-8 bytes, so this is their limit in bytes.
@@ -367,8 +420,9 @@ mod credential_manager {
     use std::sync::Arc;
 
     use bardo_domain::{
-        ApiKey, AppCredentials, ConnectionSecrets, Network, NetworkAccountId, PlanSession,
-        ProfileId, ProjectId, Provider, SecretStore, SecretStoreError, TokenSet,
+        ApiKey, AppCredentials, BankCode, BankKey, BankKeys, ConnectionSecrets, Network,
+        NetworkAccountId, PlanSession, ProfileId, ProjectId, Provider, SecretStore,
+        SecretStoreError, TokenSet,
     };
     use keyring_core::Entry;
     use keyring_core::api::CredentialStoreApi as _;
@@ -376,8 +430,9 @@ mod credential_manager {
     use zeroize::Zeroizing;
 
     use super::{
-        MAX_BLOB_BYTES, SETTLE_PAUSE, StoreFailure, app_credentials_target, credential_target,
-        kept, malformed, not_kept, plan_target, project_credential_target, tokens_target, too_long,
+        MAX_BLOB_BYTES, SETTLE_PAUSE, StoreFailure, app_credentials_target, bank_target,
+        credential_target, kept, malformed, not_kept, plan_target, project_credential_target,
+        tokens_target, too_long,
     };
 
     /// Generic credentials in Windows Credential Manager, readable only by
@@ -487,6 +542,36 @@ mod credential_manager {
     const APP_CREDENTIALS: &str = "app credentials";
     const TOKENS: &str = "tokens";
     const PLAN: &str = "plan session";
+    const BANK_KEY: &str = "bank key";
+
+    impl BankKeys for CredentialManager {
+        fn bank_key(
+            &self,
+            owner: ProfileId,
+            bank: BankCode,
+        ) -> Result<Option<BankKey>, SecretStoreError> {
+            self.read(&bank_target(owner, bank), BANK_KEY)?
+                .map(|stored| BankKey::parse(&stored).map_err(|_| malformed(BANK_KEY)))
+                .transpose()
+        }
+
+        fn set_bank_key(
+            &self,
+            owner: ProfileId,
+            bank: BankCode,
+            key: &BankKey,
+        ) -> Result<(), SecretStoreError> {
+            self.write(&bank_target(owner, bank), BANK_KEY, key.expose())
+        }
+
+        fn delete_bank_key(
+            &self,
+            owner: ProfileId,
+            bank: BankCode,
+        ) -> Result<(), SecretStoreError> {
+            self.remove(&bank_target(owner, bank), BANK_KEY)
+        }
+    }
 
     impl ConnectionSecrets for CredentialManager {
         fn app_credentials(

@@ -32,7 +32,7 @@ Edit each network's post in the inspector. Each field counts against the network
 | X | none | 280 characters | as hashtags in the post |
 | Kick | 100 characters | none | up to 10 |
 
-YouTube also takes no < or > in the title or description. The account's footer and the hashtags are added as the network gets them, and the count includes them; **As posted**, under the fields, shows the result. **Save** keeps your edits and **Revert** goes back to what was saved.
+YouTube also takes no < or > in the title or description. The account's footer, the [credits](#credits) when they go in the text, and the hashtags are added as the network gets them, and the count includes them; **As posted**, under the fields, shows the result. **Save** keeps your edits and **Revert** goes back to what was saved.
 
 <a id="thumbnail"></a>
 ## Thumbnail
@@ -53,7 +53,7 @@ The YouTube card of a long video also has **Chapters**: named parts of YouTube's
 
 Each chapter shows its time in the cut as it is now (`m:ss`, or `h:mm:ss` from an hour). Rename one, remove it, or start it a sentence earlier or later; the first always starts at 0:00. Chapters follow the narration, so trimming the cut in the editor moves their times with it.
 
-**Add chapters to the description** puts them between the description and the account's footer, and they count toward YouTube's 5,000 characters; when they would push the description past that, or a title holds a < or >, they stay out with a warning. YouTube shows chapters only when there are at least three, each at least 10 seconds long, the first at 0:00. Chapters that break a rule, or start in a part the cut removed, are left out of the description with a warning that says why, so they never stop an upload or export. A narration made after the chapters were written asks you to write them again.
+**Add chapters to the description** puts them between the description and the account's footer, and they count toward YouTube's 5,000 characters; when they would push the description past that, or a title holds a < or >, they stay out with a warning. Credits in the text take their room first: chapters that no longer fit after them are left out of the post. YouTube shows chapters only when there are at least three, each at least 10 seconds long, the first at 0:00. Chapters that break a rule, or start in a part the cut removed, are left out of the description with a warning that says why, so they never stop an upload or export. A narration made after the chapters were written asks you to write them again.
 
 <a id="disclosure"></a>
 ## Synthetic content
@@ -68,6 +68,27 @@ When the narrator's voice is flagged as a clone or a realistic synthetic voice, 
 
 An export's metadata file says where to set the label on each network.
 
+In a video whose [dossier](dossier.md#marks) uses *Real facts*, the disclosure is also on, with the reason listed beside it, when the cut shows a [reconstruction](scenes.md#found) (a drawn scene of a real event or person), drawn scenes in a look that reads as a photograph (a photographic catalog style, a learned look, or a look from the channel's notes), or a clip a video model made from found media. You may turn it off; the review still says why it was on. The upload and export reviews also show [someone else's material](editor.md#reuse) in the cut.
+
+<a id="credits"></a>
+## Credits
+
+Whatever a render shows that is not your own (found footage, a clip adapted from it, a declared import other than My own) is credited in every post. The picked network's **Credits** shows the block and where it goes:
+
+- **At the end of the post's text**, after the footer, when it fits within the network's limit.
+- **On a credits card** the video ends on, when the text has no room for it: black pages of white text, at least 3 seconds each, counted in the network's length limit, and the text says where the credits are when it has room for that line. Kick and TikTok always get the card; YouTube, Instagram and X get it when the block would take more than half of their text limit, or did not fit the text written when the video was rendered.
+
+A credit names the title and the author, the license and its address, that it was changed (Bardo crops and scales every file), what a clip made from found media was adapted from, and the page it came from. Then come the conditions (such as a notice, for NASA, Pexels and Pixabay, that the people, brands or agencies shown do not endorse the video), the declared imports' notices, the dramatization notice when the video mixes facts and fiction, and the ShareAlike note when a credit asks for it. The block is in the video's language, and the export's `metadata.txt` carries it too.
+
+A file from a [custom bank](media-banks.md#custom) also lists, under **Licenses a custom bank's description claims**, the value the bank gave and the license its description read it as, with the description's name and version, so a wrong mapping is caught before the post; the upload review lists the same.
+
+If the text grew after the render so that neither the text nor the card carries the credits, the network reads **Credits don't fit**, and the upload review and the export refuse it: shorten the text, or render again so the video ends on a card.
+
+<a id="page-recheck"></a>
+## Checking the pages again
+
+**Check the pages again** asks each media bank, for free, whether it still offers each found file the renders show under the license Bardo recorded. Each file reads unchanged, no longer offered, now under another license (with **Open the page**), or not checked now (no key, the bank's limit, no connection). A file from a [custom bank](media-banks.md#custom) is not checked: a description has no way to look one result up. It never blocks publishing: the license record keeps what the page said when you approved the file, and the decision is yours.
+
 <a id="review"></a>
 ## The upload review
 
@@ -77,6 +98,7 @@ A connected account offers **Review upload**. The button stays off, with the rea
 - on YouTube, the saved [thumbnail](#thumbnail) with **Send this thumbnail**, ticked;
 - your choices: visibility and made for kids on YouTube, the cover and Also show in Feed on Instagram, the synthetic-content label;
 - on X, what X bills for the post, and a question first when it would reach X's budget;
+- where the [credits](#credits) go: at the end of the text, or on the card the video ends on;
 - when it goes (see [below](#schedule));
 - if the project already has a post on that network, a box to replace it in Bardo (the post itself stays on the network).
 

@@ -685,12 +685,14 @@ impl ProductSheetHandler {
                     return Some(TextImage {
                         bytes: picture.bytes().to_vec(),
                         format: picture.format(),
+                        label: None,
                     });
                 }
                 match self.fit(picture.bytes(), picture.format().extension()) {
                     Ok(bytes) => Some(TextImage {
                         bytes,
                         format: ImageFormat::Jpeg,
+                        label: None,
                     }),
                     Err(error) => {
                         tracing::warn!(%error, "left a product image out: it could not be made smaller");

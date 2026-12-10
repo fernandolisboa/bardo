@@ -277,7 +277,70 @@ fn checked_question(text: &str) -> Result<String, DossierError> {
     Ok(text)
 }
 
+/// A media term the user typed, and what it shows, web addresses out.
+fn checked_term(term: &str, shows: &str) -> Result<MediaTerm, DossierError> {
+    let term = take_out_web_addresses(term);
+    let shows = take_out_web_addresses(shows);
+    if entry_key(&term).is_empty() {
+        return Err(DossierError::TermEmpty);
+    }
+    if term.chars().count() > MEDIA_TERM_MAX || shows.chars().count() > MEDIA_TERM_SHOWS_MAX {
+        return Err(DossierError::TermTooLong);
+    }
+    Ok(MediaTerm { term, shows })
+}
+
 impl Dossier {
+    /// Adds a media term the user typed, last.
+    pub fn add_media_term(&mut self, term: &str, shows: &str) -> Result<(), DossierError> {
+        let term = checked_term(term, shows)?;
+        if self.media_terms.len() >= MAX_MEDIA_TERMS {
+            return Err(DossierError::TermsFull);
+        }
+        let key = entry_key(&term.term);
+        if self
+            .media_terms
+            .iter()
+            .any(|held| entry_key(&held.term) == key)
+        {
+            return Err(DossierError::TermKnown);
+        }
+        self.media_terms.push(term);
+        Ok(())
+    }
+
+    /// Changes a media term and what it shows.
+    pub fn edit_media_term(
+        &mut self,
+        index: usize,
+        term: &str,
+        shows: &str,
+    ) -> Result<(), DossierError> {
+        let term = checked_term(term, shows)?;
+        if index >= self.media_terms.len() {
+            return Err(DossierError::TermNotFound);
+        }
+        let key = entry_key(&term.term);
+        if self
+            .media_terms
+            .iter()
+            .enumerate()
+            .any(|(at, held)| at != index && entry_key(&held.term) == key)
+        {
+            return Err(DossierError::TermKnown);
+        }
+        self.media_terms[index] = term;
+        Ok(())
+    }
+
+    pub fn remove_media_term(&mut self, index: usize) -> Result<(), DossierError> {
+        if index >= self.media_terms.len() {
+            return Err(DossierError::TermNotFound);
+        }
+        self.media_terms.remove(index);
+        Ok(())
+    }
+
     /// The questions, in the order later passes take them.
     pub fn questions(&self) -> &[DossierQuestion] {
         &self.questions
@@ -478,6 +541,7 @@ impl Dossier {
                 origin: EntryOrigin::Model,
                 state: EntryState::Suggested,
                 sources,
+                world_item: None,
                 added_at: now,
                 changed_at: now,
             });
@@ -577,6 +641,55 @@ mod tests {
                 &questions
             ),
             Some(Focus::Question("Why was it delayed?".into()))
+        );
+    }
+
+    #[test]
+    fn the_user_adds_edits_and_removes_media_terms() {
+        let mut dossier = dossier(&[Mark::Fact]);
+        dossier
+            .add_media_term("arcade cabinet 1981 https://example.com/x", "the cabinet")
+            .unwrap();
+        assert_eq!(dossier.media_terms()[0].term, "arcade cabinet 1981");
+        assert_eq!(
+            dossier.add_media_term("Arcade cabinet, 1981", ""),
+            Err(DossierError::TermKnown)
+        );
+        assert_eq!(
+            dossier.add_media_term("https://example.com", ""),
+            Err(DossierError::TermEmpty)
+        );
+        assert_eq!(
+            dossier.add_media_term(&"x".repeat(MEDIA_TERM_MAX + 1), ""),
+            Err(DossierError::TermTooLong)
+        );
+        assert_eq!(
+            dossier.add_media_term("joystick", &"x".repeat(MEDIA_TERM_SHOWS_MAX + 1)),
+            Err(DossierError::TermTooLong)
+        );
+        dossier.add_media_term("joystick", "").unwrap();
+        // Editing a term to read as itself is fine; as another, refused.
+        dossier.edit_media_term(1, "Joystick", "a stick").unwrap();
+        assert_eq!(
+            dossier.edit_media_term(1, "arcade cabinet 1981", ""),
+            Err(DossierError::TermKnown)
+        );
+        assert_eq!(
+            dossier.edit_media_term(5, "x", ""),
+            Err(DossierError::TermNotFound)
+        );
+        dossier.remove_media_term(0).unwrap();
+        assert_eq!(dossier.media_terms()[0].shows, "a stick");
+        assert_eq!(
+            dossier.remove_media_term(1),
+            Err(DossierError::TermNotFound)
+        );
+        for n in 0..MAX_MEDIA_TERMS - 1 {
+            dossier.add_media_term(&format!("term {n}"), "").unwrap();
+        }
+        assert_eq!(
+            dossier.add_media_term("one more", ""),
+            Err(DossierError::TermsFull)
         );
     }
 
