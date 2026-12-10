@@ -5443,7 +5443,7 @@ bring_name = "Name in this project"
 bring_confirm = "Bring it"
 brought = "{name} is now in {project}."
 no_project = "Open a project to see its items. The global library is under Global library."
-save_needs_project = "No project is open: open one in the switcher by the logo to save here, or create it in the global library, which every project can use."
+save_needs_project = "No project is open: open one in the switcher by the logo to save here. The global ones are on Global library."
 create_global = "Create in the global library"
 creates_global = "No project is open, so this is created in the global library, which every project can use. To create it in a project instead, open one in the switcher by the logo."
 
@@ -5538,7 +5538,7 @@ body = "The characters, places and objects any project's videos can pick, the vi
 
 [tour.library.projects]
 title = "Global and the project's own"
-body = "What is here, every project can use. A project's own items stay on its entries, where the global ones it uses are tagged Global; Bring into the project makes a copy of its own."
+body = "What is here, every project can use. A project's own items stay on its entries, where the global ones it uses are tagged Global; Bring into the project gives the project a copy of its own."
 
 [project_folder]
 not_found = "Folder not found"

@@ -872,8 +872,6 @@ impl ProductsScreen {
         self.products.iter().find(|product| product.id == id)
     }
 
-    /// The uses of the edited global product before its save, or *Bring
-    /// into the project* (its button, or its form once open).
     /// The uses of a global item waiting for *Save anyway*, and *Bring
     /// into the project* (its button, or its form once open).
     fn render_library(&self, cx: &mut Context<Self>) -> (Option<AnyElement>, Option<AnyElement>) {
@@ -2014,8 +2012,8 @@ impl ProductsScreen {
                             .children(global_note),
                     )
                     .children(library::main_save_notice(bardo, main, cx))
-                    .children(library::import_row(&self.import, bring, cx))
                     .children(confirm_uses)
+                    .children(library::import_row(&self.import, bring, cx))
                     .child(
                         kit::card(cx)
                             .p_4()

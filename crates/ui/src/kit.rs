@@ -480,10 +480,13 @@ pub fn wrapping_tabs(
             )
             .on_click(move |_, window, cx| on_pick(ix, window, cx))
     });
+    // The hairline runs on to the row's edge after the last tab.
+    let rest = div().flex_1().h_9().border_b_1().border_color(theme.border);
     h_flex()
         .id(id)
         .w_full()
         .flex_wrap()
         .children(tabs)
+        .child(rest)
         .into_any_element()
 }

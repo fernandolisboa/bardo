@@ -34,7 +34,7 @@ A video that uses facts and fiction together is **dramatized**, and the tab says
 <a id="research"></a>
 ## Researching the topic
 
-**Research** on the Research tab has Claude search the web about the topic, in **passes**. Each pass has one focus and makes at most 8 searches and reads at most 5 pages: first the **instruction** you typed for this run, if any (up to 300 characters, such as *what changed after 2020*), then an **overview** of the topic, then its **legends** when the video uses Myths and legends, then each [open question](#questions) in order. A run makes as many passes as its [depth](#research-depth) allows, and ends early when no focus is left. After the first pass, Claude plans up to five questions for later passes and up to twelve search terms for pictures and footage, which are kept for a later version of Bardo; web addresses are taken out of both.
+**Research** on the Research tab has Claude search the web about the topic, in **passes**. Each pass has one focus and makes at most 8 searches and reads at most 5 pages: first the **instruction** you typed for this run, if any (up to 300 characters, such as *what changed after 2020*), then an **overview** of the topic, then its **legends** when the video uses Myths and legends, then each [open question](#questions) in order. A run makes as many passes as its [depth](#research-depth) allows, and ends early when no focus is left. After the first pass, Claude plans up to five questions for later passes and up to twelve search terms for pictures and footage, which the [media search](#media) and the [media review](#media-review) use; web addresses are taken out of both.
 
 Then Claude writes the entries from every pass's notes, and Bardo takes them in:
 

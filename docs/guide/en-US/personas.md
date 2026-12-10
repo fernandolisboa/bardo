@@ -13,7 +13,7 @@ A persona is a narrator: a voice from your ElevenLabs account, a tone, a script 
 <a id="library"></a>
 ## Your narrators
 
-On a project's **Narrators** entry, the list holds the project's own personas and the global ones its channels and videos use, tagged **Global**; the **Narrators** tab of the Global library holds the global ones. Bardo comes with four global personas, two in English and two in Portuguese. **New persona** adds one where you are: to the project on its entry, to the global library on its tab. Picking one opens it for editing. A channel or video of a project can use the project's personas and the global ones.
+On a project's **Narrators** entry, the list holds the project's own personas and the global ones its channels and videos use, tagged **Global**; the **Narrators** tab of the Global library holds the global ones. Bardo comes with four global personas, two in English and two in Portuguese. **New narrator** adds one where you are: to the project on its entry, to the global library on its tab. Picking one opens it for editing. A channel or video of a project can use the project's personas and the global ones.
 
 With no project open, a project's **Narrators** entry creates in the global library: **New narrator** opens an empty form, a notice at its top says where it goes and that a project opened in the [project switcher](bardo:show/app#open-project) takes it instead, and the form's button reads **Create in the global library**. It saves the persona as a global one and opens it on the Global library's **Narrators** tab.
 
@@ -47,7 +47,7 @@ The presets set how ElevenLabs reads with this voice:
 <a id="share"></a>
 ## Saving and sharing
 
-**Create persona** or **Save changes** keeps it. **Export to file…** ([show me](bardo:show/narrators#persona-share)) saves a package with the persona, a reference to its voice and its look when it is a drawing, never audio, keys or a photo of you, to use on another computer; **Import from file…** at the top brings one in. Whoever imports it needs the same voice in their own ElevenLabs account: until Bardo finds it there, the persona is marked **Voice not checked** or **Voice unavailable** and cannot narrate.
+**Create narrator** or **Save changes** keeps it. **Export to file…** ([show me](bardo:show/narrators#persona-share)) saves a package with the persona, a reference to its voice and its look when it is a drawing, never audio, keys or a photo of you, to use on another computer; **Import from file…** at the top brings one in. Whoever imports it needs the same voice in their own ElevenLabs account: until Bardo finds it there, the persona is marked **Voice not checked** or **Voice unavailable** and cannot narrate.
 
 Just above these buttons, **Sharing** marks a narrator **Shareable** for your other projects, exports a copy to one of them, makes it global or saves it as a `.bardo-item` file; **Import from another project** and **Open item file…** at the top bring one in. A linked copy follows every change of its original and cannot be edited here. See [Sharing between projects](global-library.md#sharing).
 

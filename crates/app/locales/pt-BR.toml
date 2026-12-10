@@ -5443,7 +5443,7 @@ bring_name = "Nome neste projeto"
 bring_confirm = "Trazer"
 brought = "{name} agora está em {project}."
 no_project = "Abra um projeto para ver os itens dele. A biblioteca global fica em Biblioteca global."
-save_needs_project = "Nenhum projeto aberto: abra um projeto no seletor ao lado do logo para salvar aqui, ou crie na biblioteca global, que vale para todos os projetos."
+save_needs_project = "Nenhum projeto aberto: abra um no seletor ao lado do logo para salvar aqui. Os globais ficam na Biblioteca global."
 create_global = "Criar na biblioteca global"
 creates_global = "Nenhum projeto aberto: o que você criar aqui vai para a biblioteca global, que vale para todos os projetos. Para criar num projeto, abra um no seletor ao lado do logo."
 
@@ -5538,7 +5538,7 @@ body = "Os personagens, lugares e objetos que os vídeos de qualquer projeto pod
 
 [tour.library.projects]
 title = "Globais e do projeto"
-body = "O que está aqui, todo projeto pode usar. Os itens do próprio projeto ficam nas entradas dele, onde os globais que ele usa levam a marca Global; Trazer para o projeto faz uma cópia dele."
+body = "O que está aqui, todo projeto pode usar. Os itens do próprio projeto ficam nas entradas dele, onde os globais que ele usa levam a marca Global; Trazer para o projeto faz uma cópia que é do projeto."
 
 [project_folder]
 not_found = "Pasta não encontrada"
