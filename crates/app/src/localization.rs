@@ -400,19 +400,25 @@ pub(crate) fn copy_plan(
             _ => used,
         }
     };
+    let follow_ons = plan.follow_ons();
     let scenes = plan
         .scenes()
         .iter()
-        .map(|scene| {
+        .enumerate()
+        .map(|(index, scene)| {
             let image = scene.image().map(|image| SceneImage {
                 file: image.file.clone(),
                 generation: copied(&image.generation),
             });
             let clip = scene
                 .clip()
-                .filter(|_| !scene.is_clip_stale())
+                .filter(|_| !scene.is_clip_stale() && !follow_ons[index].1)
                 .zip(image.as_ref())
                 .map(|(clip, image)| SceneClip {
+                    // A follow-on keeps the frame it started from (#446):
+                    // once the copy's scene before ends elsewhere, it is
+                    // stale there.
+                    follows: clip.follows.clone(),
                     file: clip.file.clone(),
                     seconds: clip.seconds,
                     stretch: clip.stretch,
@@ -482,6 +488,11 @@ pub(crate) fn copy_plan(
                 })
             }))
             .with_found_marks(scene.matches_neighbour(), scene.is_reconstruction())
+            .with_follow_on(
+                scene.follows_on(),
+                scene.ends_on_image(),
+                scene.continues(),
+            )
         })
         .collect();
     ScenePlan::restore(ScenePlanRecord {

@@ -21,6 +21,7 @@ use bardo_app::{
     Text, TourAnchor, scene_states, step_selection,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::Textarea;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::tab::{Tab, TabBar};
@@ -3080,6 +3081,84 @@ impl ProjectsScreen {
                 kit::notice(Tone::Info, SharedString::from(text), cx).text_xs()
             });
 
+        // *Start from the previous scene* (#446): offered on a drawn scene
+        // after one with a picture whose frame may go to a video model; a
+        // switch already on stays to be turned off.
+        let follow = &view.follow_on;
+        let follow_on = (follow.offered || follow.on || follow.refused.is_some()).then(|| {
+            let busy = view.is_busy();
+            let switch = h_flex()
+                .gap_1()
+                .flex_wrap()
+                .items_center()
+                .child(
+                    Checkbox::new(("scene-follow-on", index))
+                        .label(tr(bardo, Text::FollowOnLabel))
+                        .checked(follow.on)
+                        .disabled(busy || (!follow.on && !follow.offered))
+                        .on_click(cx.listener(move |this, checked: &bool, window, cx| {
+                            let on = *checked;
+                            this.scene_action(window, cx, |bardo, id| {
+                                bardo.set_scene_follow_on(id, index, on)
+                            });
+                        })),
+                )
+                .child(guide::info(
+                    bardo,
+                    ("scene-follow-on-info", index),
+                    tr(bardo, Text::FollowOnHint),
+                    guide::refs::CLIPS_FOLLOW_ON,
+                ))
+                .when(follow.suggested, |row| {
+                    row.child(
+                        Tag::secondary()
+                            .small()
+                            .child(tr(bardo, Text::FollowOnSuggested)),
+                    )
+                });
+            let ends = (follow.on && follow.ends_offered).then(|| {
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .pl_4()
+                    .child(
+                        Checkbox::new(("scene-follow-on-ends", index))
+                            .label(tr(bardo, Text::FollowOnEnds))
+                            .checked(follow.ends_on_image)
+                            .disabled(busy)
+                            .on_click(cx.listener(move |this, checked: &bool, window, cx| {
+                                let on = *checked;
+                                this.scene_action(window, cx, |bardo, id| {
+                                    bardo.set_scene_ends_on_image(id, index, on)
+                                });
+                            })),
+                    )
+                    .child(guide::info(
+                        bardo,
+                        ("scene-follow-on-ends-info", index),
+                        tr(bardo, Text::FollowOnEndsHint),
+                        guide::refs::CLIPS_FOLLOW_ON,
+                    ))
+            });
+            // On, but it can't be made now: say why, so it can be turned
+            // off.
+            let refused = match follow.refused {
+                Some(why) => Some(Text::FollowOnRefused(why)),
+                None if follow.on && !follow.offered => Some(Text::FollowOnNoStart),
+                None => None,
+            }
+            .map(|text| kit::notice(Tone::Info, tr(bardo, text), cx).text_xs());
+            kit::anchor_in(
+                TourAnchor::Control(Control::ClipFollowOn),
+                v_flex()
+                    .gap_1()
+                    .child(switch)
+                    .children(ends)
+                    .children(refused),
+                Some(&self.inspector_scroll),
+            )
+        });
+
         let state: Option<AnyElement> = if view.is_busy() {
             Some(
                 h_flex()
@@ -3180,6 +3259,9 @@ impl ProjectsScreen {
                             .child(tr(bardo, Text::SceneClipSlowed)),
                     )
                 })
+                .when(clip.follows.is_some(), |row| {
+                    row.child(Tag::secondary().small().child(tr(bardo, Text::FollowOnTag)))
+                })
                 .when(scene.is_clip_stale(), |row| {
                     row.child(kit::status(
                         Tone::Warning,
@@ -3187,6 +3269,29 @@ impl ProjectsScreen {
                         cx,
                     ))
                 })
+                .when(follow.before_pending, |row| {
+                    row.child(kit::status(
+                        Tone::Info,
+                        tr(bardo, Text::FollowOnBeforePending),
+                        cx,
+                    ))
+                })
+                .when(
+                    follow.stale && !follow.before_pending && !scene.is_clip_stale(),
+                    |row| {
+                        row.child(kit::status(
+                            Tone::Warning,
+                            tr(bardo, Text::FollowOnStale),
+                            cx,
+                        ))
+                        .child(guide::info(
+                            bardo,
+                            ("scene-follow-on-stale-info", index),
+                            tr(bardo, Text::FollowOnStaleHint),
+                            guide::refs::CLIPS_FOLLOW_ON,
+                        ))
+                    },
+                )
                 .child(
                     Button::new(("play-scene-clip", index))
                         .ghost()
@@ -3229,6 +3334,9 @@ impl ProjectsScreen {
                                 .child(tr(bardo, Text::ScenePendingClipTitle)),
                         )
                         .child(Tag::secondary().small().child(record(clip)))
+                        .when(clip.follows.is_some(), |row| {
+                            row.child(Tag::secondary().small().child(tr(bardo, Text::FollowOnTag)))
+                        })
                         .when(plays_slowed(clip), |row| {
                             row.child(
                                 Tag::secondary()
@@ -3381,6 +3489,7 @@ impl ProjectsScreen {
                     })),
             )
             .children(slowed_note)
+            .children(follow_on)
             .children(model_gone)
             .children(model_replaced)
             .children(state)

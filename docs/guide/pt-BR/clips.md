@@ -32,6 +32,17 @@ Cada cena usa o modelo padrão do vídeo, a menos que você escolha outro para e
 
 Um novo clipe espera ao lado do atual como **Novo clipe para revisar**. **Reproduza-o** primeiro (**Reproduzir**), depois **Usar o novo clipe** ou **Descartar**. O clipe de uma cena mostra a duração e o modelo; **Usar a imagem parada** tira o clipe e volta à imagem. Quando a imagem da cena muda depois que o clipe foi feito, o clipe fica marcado como **Imagem mudou**.
 
+<a id="follow-on"></a>
+## Começar da cena anterior
+
+**Começar da cena anterior** ([mostrar](bardo:show/videos/clips#clip-follow-on)), sob o modelo de uma cena desenhada, faz o próximo clipe dela começar do último quadro que o espectador vê da cena anterior, em vez da imagem da própria cena, para que os dois planos se emendem sem corte na imagem. Esse quadro é o último que o corte mostra da cena anterior: o último quadro do clipe dela (um novo clipe esperando revisão conta, então uma rodada pode encadear cenas), a imagem parada dela, ou o último quadro da filmagem encontrada como a cena a toca. Uma imagem que o Bardo compôs, como a foto do produto de um anúncio, nunca vai para um modelo, então uma cena depois dela não oferece a opção. O Bardo lê esse quadro no seu computador e o entrega ao modelo de vídeo com o prompt de movimento, que então diz para onde o plano vai. Fica desligado até você ligar. O Bardo marca **Continua a cena anterior** numa cena que o planejador disse continuar a anterior, no mesmo lugar e com pelo menos uma pessoa do elenco em comum; a marca nunca liga a opção.
+
+Com um modelo que termina num quadro dado, **e terminar na imagem desta cena** também entrega a imagem da cena como último quadro do clipe, para que ele chegue aonde a cena foi desenhada. Com outros modelos essa opção não aparece, e o clipe só começa da cena anterior.
+
+Um clipe que começa da cena anterior é feito depois do clipe de onde parte: numa rodada de várias cenas, a cadeia é feita em ordem, e uma cena cujo clipe anterior está sendo feito por um job iniciado antes espera esse job. Se o clipe anterior não foi feito, na mesma rodada ou nesse job anterior, a cena falha sem ser enviada. Ele é enviado uma vez e custa o mesmo que qualquer clipe do modelo. O clipe leva a etiqueta **Continuação**. Quando a cena anterior muda e não termina mais nesse quadro (um novo clipe, a imagem parada, a filmagem cortada de outro jeito), o clipe fica marcado como **A cena anterior mudou** e o corte mostra a imagem parada da cena até você animá-la de novo; uma continuação depois dela muda junto. Quando uma rodada fez os dois clipes, use primeiro o novo clipe da cena anterior: uma continuação usada antes dele mostra **Use primeiro o novo clipe da cena anterior** e volta ao corte quando você o usar. O quadro vem das cenas como foram planejadas, então aparar a cena anterior no editor não o muda.
+
+Depois de uma cena encontrada, a opção só é oferecida quando aquela filmagem ou imagem pode ir para um modelo de vídeo: a licença permite alterações, não é uma importação declarada que não seja sua, e a [revisão de mídia](dossier.md#media-review) a leu e não apontou pessoa identificável nem menor. Caso contrário, a cena diz por quê. Um clipe feito de um quadro de mídia encontrada é um clipe derivado: toda publicação que o mostra credita essa mídia como adaptada, e ele conta como [material de terceiros](editor.md#reuse).
+
 <a id="chat"></a>
 ## Ajustar um clipe com IA
 

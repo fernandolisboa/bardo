@@ -351,7 +351,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 216] = [
+    pub const ALL: [Control; 217] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -435,6 +435,7 @@ impl Control {
         Control::ClipModel,
         Control::ClipCost,
         Control::ClipReview,
+        Control::ClipFollowOn,
         Control::PersonaVoice,
         Control::PersonaStyle,
         Control::PersonaPresets,
@@ -658,6 +659,7 @@ impl Control {
             Control::ClipModel => "clip-model",
             Control::ClipCost => "clip-cost",
             Control::ClipReview => "clip-review",
+            Control::ClipFollowOn => "clip-follow-on",
             Control::PersonaVoice => "persona-voice",
             Control::PersonaStyle => "persona-style",
             Control::PersonaPresets => "persona-presets",

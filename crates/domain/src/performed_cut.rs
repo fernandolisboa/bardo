@@ -97,10 +97,10 @@ impl VideoItem {
     /// Scene `index` of `plan`, as a rough cut shows it: its clip or its
     /// still, from its start, centered, without motion.
     pub fn of_scene(plan: &ScenePlan, index: usize, duration: Duration) -> Option<VideoItem> {
-        let scene = plan.scenes().get(index)?;
+        plan.scenes().get(index)?;
         Some(VideoItem {
             picture: Picture::Scene(index),
-            source: VideoSource::of(scene),
+            source: plan.shown(index),
             start: Duration::ZERO,
             at: Duration::ZERO,
             duration,

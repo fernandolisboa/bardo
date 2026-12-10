@@ -669,6 +669,8 @@ pub fn placed_scene_notes(
     plan: &ScenePlan,
 ) -> Vec<(usize, PlacedScene)> {
     let (more, less) = STRETCH_FLAG;
+    // What the cut shows: a stale follow-on shows its still (#446).
+    let shown = plan.shown_sources();
     plan.scenes()
         .iter()
         .enumerate()
@@ -677,13 +679,13 @@ pub fn placed_scene_notes(
             if now < min_length() {
                 return Some((index, PlacedScene::Dropped));
             }
-            if let VideoSource::Clip { length, .. } = VideoSource::of(scene)
-                && now > length + Duration::from_millis(500)
+            if let VideoSource::Clip { length, .. } = &shown[index]
+                && now > *length + Duration::from_millis(500)
             {
                 return Some((
                     index,
                     PlacedScene::PastClip {
-                        clip: length,
+                        clip: *length,
                         scene: now,
                     },
                 ));
@@ -1251,6 +1253,7 @@ mod tests {
         let mut records = vec![scene(0, 1_000), scene(1_000, 2_000), scene(2_000, 3_500)];
         let picture = image("scene-1.png");
         records[1].clip = Some(SceneClip {
+            follows: None,
             file: "clip-1.mp4".into(),
             seconds: 1,
             stretch: None,

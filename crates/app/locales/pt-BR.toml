@@ -1249,6 +1249,24 @@ pending_hint = "Reproduza antes. Usá-lo substitui o clipe atual ou a imagem par
 accept = "Usar o novo clipe"
 reject = "Descartar"
 
+[scenes.follow_on]
+label = "Começar da cena anterior"
+hint = "O próximo clipe começa do último quadro que o espectador vê da cena anterior (o último quadro do clipe dela, ou a imagem dela) em vez da imagem desta cena, para que os dois planos se emendem. Ele é feito depois do clipe de onde parte e custa o mesmo que qualquer clipe do modelo. Quando a cena anterior passa a terminar em outro quadro, este clipe fica desatualizado e o corte mostra a imagem parada."
+ends = "e terminar na imagem desta cena"
+ends_hint = "Com um modelo de vídeo que termina num quadro dado, o clipe chega aonde esta cena foi desenhada."
+suggested = "Continua a cena anterior"
+stale = "A cena anterior mudou"
+stale_hint = "A cena anterior não termina mais no quadro de onde este clipe partiu, então o corte mostra a imagem parada desta cena. Anime de novo para seguir da cena anterior como ela está agora."
+before_pending = "Use primeiro o novo clipe da cena anterior"
+tag = "Continuação"
+no_start = "Esta cena não pode começar da anterior: é a primeira cena, mostra mídia encontrada ou composta, ou a cena anterior ainda não tem imagem ou é uma imagem que o Bardo compôs."
+
+[scenes.follow_on.found]
+licence = "A cena anterior mostra mídia encontrada, ou um clipe feito a partir dela, cuja licença não permite alterações: um modelo de vídeo a alteraria, então esta cena não pode partir dela."
+declared = "A cena anterior é uma importação declarada que não é sua: a base dela cobre mostrá-la, não deixar um modelo alterá-la, então esta cena não pode partir dela."
+not_reviewed = "A cena anterior é mídia encontrada que a revisão de mídia ainda não leu. Revise-a primeiro na aba Mídia do dossiê."
+person = "A cena anterior é mídia encontrada em que a revisão de mídia apontou uma pessoa identificável ou um menor de idade: ela nunca vai para um modelo de vídeo."
+
 [scenes.error]
 no_narration = "Gere ou importe a narração primeiro; as cenas são cronometradas por ela."
 no_plan = "Planeje as cenas primeiro."
@@ -3427,6 +3445,10 @@ body = "Cada cena usa o modelo de vídeo do canal, a menos que você escolha out
 [tour.clips.review]
 title = "Revise um novo clipe"
 body = "Um novo clipe espera ao lado do atual; reproduza-o antes de usar. Uma cena sem clipe fica com a imagem parada, e Usar a imagem parada volta para ela. Num anúncio, uma cena do produto em uso é animada depois que você confere a imagem dela, e o clipe entra no corte depois que você confere que o produto continua igual."
+
+[tour.clips.follow-on]
+title = "Começar da cena anterior"
+body = "O clipe de uma cena pode começar do último quadro que o espectador vê da cena anterior, para que os dois planos fluam; ele é feito depois daquele clipe. Com um modelo que termina num quadro, ele também pode terminar na imagem desta cena. O Bardo marca uma cena que continua a anterior; ele nunca liga isso sozinho."
 
 [tour.clips.chat]
 title = "Ajuste o clipe com IA"

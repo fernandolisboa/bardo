@@ -149,6 +149,14 @@ pub enum SceneError {
     /// scenes may show (#444).
     #[error("the media is not in the video's found media")]
     NotInPool,
+    /// A follow-on clip (#446) has nothing to start from: the first
+    /// scene, a scene that is not drawn, or a scene before with no picture.
+    #[error("the scene before has no picture to start from")]
+    NoFollowOnStart,
+    /// The frame a follow-on would start from is found media that may not
+    /// go to a video model (#444, #446).
+    #[error("a frame of found media may not go to a video model: {0:?}")]
+    FoundFrame(bardo_domain::FrameRefusal),
     /// A product check that does not apply (#279).
     #[error(transparent)]
     ProductCheck(#[from] bardo_domain::ProductCheckError),
@@ -212,6 +220,8 @@ impl SceneError {
             SceneError::Kind(SceneKindError::NoSuchScene(_)) => Text::SceneNotFound,
             SceneError::Kind(_) => Text::SceneKindNotAllowed,
             SceneError::NotInPool => Text::FoundNotInPool,
+            SceneError::NoFollowOnStart => Text::FollowOnNoStart,
+            SceneError::FoundFrame(why) => Text::FollowOnRefused(*why),
             SceneError::ProductCheck(_) => Text::ProductCheckRefused,
             SceneError::ProductUnchecked => Text::ProductUncheckedClip,
             SceneError::NoSuchBackdrop => Text::ShotBackdropGone,
@@ -441,6 +451,10 @@ pub(crate) const PLAN_SCHEMA: &str = r#"{
             "type": "array",
             "items": {"type": "integer"},
             "description": "The positions in `props` (from 0) of the recurring objects this scene shows. Leave it out, or empty, when it shows none."
+          },
+          "continues": {
+            "type": "boolean",
+            "description": "True when this scene goes on from the moment the scene before it ends, in the same place with at least one of the same cast, so its clip could start where that one ends. Leave it out, or false, otherwise."
           }
         },
         "required": ["first_sentence", "place", "prompt", "cast", "motion"],
@@ -504,6 +518,9 @@ struct PlannedScene {
     /// Whether it shows a real event or person as it happened (#444).
     #[serde(default)]
     reconstruction: bool,
+    /// Whether it goes on from the scene before (#446).
+    #[serde(default)]
+    continues: bool,
 }
 
 /// The scene plan job's payload: the rendered prompt, where it came from,
@@ -1209,6 +1226,7 @@ impl SceneHandler {
                         .and_then(|image| usize::try_from(image).ok()),
                     found: crate::found_scenes::found_number(scene.found.as_ref()),
                     reconstruction: payload.reconstructions && scene.reconstruction,
+                    continues: scene.continues,
                     objects: {
                         let mut shown: Vec<bardo_domain::WorldItemId> = Vec::new();
                         // A prop that is a picked object shows that object.

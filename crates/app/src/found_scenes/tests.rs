@@ -8,8 +8,8 @@ use bardo_domain::{
     AssetSource, BankCode, CandidateId, CandidateReview, CandidateState, CcVersion,
     DossierRepository, FoundKind, LicenceCode, LicenceRecord, LicenceRecordId, Mark, Marks,
     MediaAsset, MediaAssetId, MediaCandidate, MediaKind, MediaPoolRepository,
-    MediaRightsRepository, NEIGHBOUR_LOOK_LEAD, PictureSize, SceneKind, StretchLimit, StyleChoice,
-    SyntheticReason, TextFormat, VideoProject, VisualStyle, Warning,
+    MediaRightsRepository, NEIGHBOUR_LOOK_LEAD, PictureSize, ProjectFiles, SceneKind, StretchLimit,
+    StyleChoice, SyntheticReason, TextFormat, VideoProject, VisualStyle, Warning,
 };
 
 use super::*;
@@ -466,4 +466,57 @@ fn a_plan_with_found_scenes_suggests_the_documentary_finish_until_the_cut_has_on
     assert_eq!(suggested(&app), None, "the cut has a finish now");
     // Applying it again changes nothing and is no error.
     app.apply_finish(project.id, Finish::Documentary).unwrap();
+}
+
+#[test]
+fn a_follow_on_after_found_footage_is_a_derived_clip_credited_to_it() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let footage = found_footage(&h, &project, 30, true, Vec::new());
+    app.set_scene_found(project.id, 0, footage.id).unwrap();
+    app.set_scene_follow_on(project.id, 1, true).unwrap();
+    let view = app.scenes(project.id).unwrap().clips;
+    assert!(view.scenes[1].follow_on.offered);
+    assert_eq!(view.scenes[1].follow_on.refused, None);
+    done(
+        &app,
+        app.generate_scene_clip(project.id, 1, BudgetConsent::Ask)
+            .unwrap(),
+    );
+
+    let frames = h.media.bridge_frames.lock().unwrap().clone();
+    assert_eq!(frames[0].0, h.files.path(project.id, &footage.file));
+    let plan = app.scenes(project.id).unwrap().plan.unwrap();
+    let clip = plan.scenes()[1].pending_clip().unwrap();
+    let rights = h.db.media_rights(project.id).unwrap();
+    assert!(
+        rights.derived.iter().any(|link| link.file == clip.file),
+        "{:?}",
+        rights.derived
+    );
+}
+
+#[test]
+fn a_follow_on_after_footage_whose_frame_may_not_go_is_refused_with_why() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let minor = found_footage(&h, &project, 30, true, vec![Warning::Minor]);
+    app.set_scene_follow_on(project.id, 1, true).unwrap();
+    app.set_scene_found(project.id, 0, minor.id).unwrap();
+    let view = app.scenes(project.id).unwrap().clips;
+    let follow = &view.scenes[1].follow_on;
+    assert!(!follow.offered);
+    assert_eq!(
+        follow.refused,
+        Some(bardo_domain::FrameRefusal::PersonOrMinor)
+    );
+    assert!(matches!(
+        app.generate_scene_clip(project.id, 1, BudgetConsent::Ask),
+        Err(crate::SceneError::FoundFrame(
+            bardo_domain::FrameRefusal::PersonOrMinor
+        ))
+    ));
+    assert!(h.clips.submissions().is_empty());
 }

@@ -165,7 +165,7 @@ pub use captures::{CaptureError, CaptureReader, CaptureVoiceChoice, ChosenCaptur
 pub use channels::ChannelError;
 pub use chapters::{ChapterRow, ChaptersError, ChaptersView};
 pub use claims_check::{ClaimsCheckView, NarrationClaims, ScriptClaims, UnbackedStatement};
-pub use clips::{ClipsView, SceneClipView};
+pub use clips::{ClipsView, FollowOnView, SceneClipView};
 pub use connections::{
     AccountChoice, AppCredentialsStatus, CONSENT_TIMEOUT, ConnectAttempt, ConnectResult,
     ConnectionCheck, ConnectionError, ConnectionRenewal, ConnectionState, Disconnected,
@@ -1311,6 +1311,11 @@ impl Bardo {
             secrets: Arc::clone(&secrets),
             plan_sessions: plan_book.sessions().clone(),
             costs: cost_book.clone(),
+            jobs: Arc::clone(&jobs),
+            media: Arc::clone(&providers.media),
+            media_assets: Arc::clone(&media_assets),
+            media_rights: Arc::clone(&media_rights),
+            media_pool: Arc::clone(&media_pool),
         };
         let bridge_handler = crate::bridges::BridgeHandler {
             owner: profile.id,

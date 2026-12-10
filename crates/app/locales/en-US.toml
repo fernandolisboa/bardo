@@ -1249,6 +1249,24 @@ pending_hint = "Play it first. Using it replaces the scene's current clip or sti
 accept = "Use new clip"
 reject = "Discard"
 
+[scenes.follow_on]
+label = "Start from the previous scene"
+hint = "The next clip starts from the last frame the viewer sees of the scene before (its clip's last frame, or its picture) instead of this scene's image, so the two shots flow. It is made after the clip it starts from, and costs what any clip of its model costs. Once the scene before ends on another frame, this clip is out of date and the cut shows the still."
+ends = "and end on this scene's image"
+ends_hint = "With a video model that can end on a given frame, the clip arrives where this scene was drawn."
+suggested = "Continues the scene before"
+stale = "Scene before changed"
+stale_hint = "The scene before no longer ends on the frame this clip started from, so the cut shows this scene's still. Animate it again to follow on from the scene before as it is now."
+before_pending = "Use the new clip of the scene before first"
+tag = "Follow-on"
+no_start = "This scene can't start from the one before: it's the first scene, it shows found or composed media, or the scene before has no picture yet or is a picture Bardo composed."
+
+[scenes.follow_on.found]
+licence = "The scene before shows found media, or a clip made from it, whose license does not allow changes: a video model would change it, so this scene can't start from it."
+declared = "The scene before is a declared import that is not your own: its basis covers showing it, not having a model change it, so this scene can't start from it."
+not_reviewed = "The scene before is found media the media review has not read yet. Review it on the dossier's Media tab first."
+person = "The scene before is found media in which the media review flagged an identifiable person or a minor: it never goes to a video model."
+
 [scenes.error]
 no_narration = "Generate or import the narration first; scenes are timed on it."
 no_plan = "Plan the scenes first."
@@ -3427,6 +3445,10 @@ body = "Each scene uses the channel's video model unless you pick another one fo
 [tour.clips.review]
 title = "Review a new clip"
 body = "A new clip waits beside the current one; play it before you use it. A scene without a clip keeps its still image, and Use the still image goes back to it. In an ad, a scene of the product in use is animated once you checked its picture, and its clip plays in the cut once you checked that the product stays the same."
+
+[tour.clips.follow-on]
+title = "Start from the previous scene"
+body = "A scene's clip can start from the last frame the viewer sees of the scene before, so the two shots flow; it is made after that clip. With a model that ends on a frame it can also end on this scene's image. Bardo marks a scene that continues the one before; it never turns this on by itself."
 
 [tour.clips.chat]
 title = "Adjust the clip with AI"

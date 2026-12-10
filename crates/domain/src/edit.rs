@@ -1185,6 +1185,7 @@ mod tests {
         let mut second = scene(1_000, 3_000);
         let drawn = image("b.png");
         second.clip = Some(SceneClip {
+            follows: None,
             file: "b.mp4".into(),
             seconds: 5,
             stretch: None,

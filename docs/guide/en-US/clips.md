@@ -32,6 +32,17 @@ Each scene uses the video's default model unless you pick another one for it und
 
 A new clip waits beside the current one as **New clip to review**. **Play** it first, then **Use new clip** or **Discard**. A scene's clip shows its length and model; **Use the still image** drops the clip and goes back to the image. When the scene's image changes after its clip was made, the clip is marked **Image changed**.
 
+<a id="follow-on"></a>
+## Starting from the scene before
+
+**Start from the previous scene** ([show me](bardo:show/videos/clips#clip-follow-on)), under a drawn scene's model, makes its next clip start from the last frame the viewer sees of the scene before, instead of from the scene's own image, so the two shots flow into each other with no cut in the picture. That frame is the last one the cut shows of the scene before: its clip's last frame (a new clip waiting for review counts, so a run can chain scenes), its still picture, or the last frame of found footage as the scene plays it. A picture Bardo composed, such as an ad's product shot, is never handed to a model, so a scene after one does not offer the option. Bardo reads it on your computer and hands it to the video model with the motion prompt, which then says where the shot goes. It is off unless you turn it on. Bardo marks **Continues the scene before** on a scene the planner said continues the one before it, in the same place with at least one person of the cast in common; the mark never turns the option on.
+
+With a model that ends on a given frame, **and end on this scene's image** also hands over the scene's image as the clip's last frame, so the clip arrives where the scene was drawn. With other models the option is not shown, and the clip only starts from the scene before.
+
+A clip that starts from the scene before is made after the clip it starts from: in a run of several scenes, a chain is made in order, and a scene whose clip before is being made by a job started earlier waits for that job. If the clip before was not made, in the same run or in that earlier job, the scene fails without being sent. It is sent once and costs what any clip of its model costs. Its clip is tagged **Follow-on**. When the scene before changes so that it no longer ends on that frame (a new clip, its still image, footage trimmed another way), the clip is marked **Scene before changed** and the cut shows the scene's still until you animate it again; a follow-on after it changes with it. When a run made both clips, use the scene before's new clip first: a follow-on used before it reads **Use the new clip of the scene before first**, and plays once you do. The frame comes from the scenes as planned, so trimming the scene before in the editor does not change it.
+
+After a found scene, the option is offered only when that footage or picture may go to a video model: its license allows changes, it is not a declared import other than your own, and the [media review](dossier.md#media-review) read it and found no identifiable person or minor. Otherwise the scene says why. A clip made from a frame of found media is a derived clip: every post that shows it credits that media as adapted, and it counts as [someone else's material](editor.md#reuse).
+
 <a id="chat"></a>
 ## Adjusting a clip with AI
 
