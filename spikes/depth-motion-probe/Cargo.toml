@@ -1,0 +1,37 @@
+# Spike for issue #470: gives a still a slight parallax from the depth model
+# Bardo already ships (Depth Anything V2 Small through `bardo-vision`,
+# ADR-0024), in two ways (ffmpeg's `displace`, and a mesh drawn with
+# tiny-skia), each beside the zoom or pan Bardo has today (ADR-0019), and
+# measures them. Not part of the app: it has its own workspace and lock
+# file so `cargo test` at the root never builds it. Results and the
+# decision: docs/spikes/depth-motion.md.
+[package]
+name = "depth-motion-probe"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+license = "UNLICENSED"
+publish = false
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+bardo-domain = { path = "../../crates/domain" }
+bardo-vision = { path = "../../crates/vision" }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny-skia = "0.11"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+# Pixel loops read better indexed.
+needless_range_loop = "allow"
+too_many_arguments = "allow"
+
+[profile.release]
+debug = "line-tables-only"
