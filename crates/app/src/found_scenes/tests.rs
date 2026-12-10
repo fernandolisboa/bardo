@@ -5,11 +5,11 @@
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AssetSource, BankCode, CandidateId, CandidateReview, CandidateState, CcVersion, FoundKind,
-    LicenceCode, LicenceRecord, LicenceRecordId, Mark, Marks, MediaAsset, MediaAssetId,
-    MediaCandidate, MediaKind, MediaPoolRepository, MediaRightsRepository, NEIGHBOUR_LOOK_LEAD,
-    PictureSize, SceneKind, StretchLimit, StyleChoice, SyntheticReason, TextFormat, VideoProject,
-    VisualStyle, Warning,
+    AssetSource, BankCode, CandidateId, CandidateReview, CandidateState, CcVersion,
+    DossierRepository, FoundKind, LicenceCode, LicenceRecord, LicenceRecordId, Mark, Marks,
+    MediaAsset, MediaAssetId, MediaCandidate, MediaKind, MediaPoolRepository,
+    MediaRightsRepository, NEIGHBOUR_LOOK_LEAD, PictureSize, SceneKind, StretchLimit, StyleChoice,
+    SyntheticReason, TextFormat, VideoProject, VisualStyle, Warning,
 };
 
 use super::*;
@@ -27,6 +27,13 @@ fn found_footage(
     reviewed: bool,
     warnings: Vec<Warning>,
 ) -> MediaAsset {
+    // Found media come from a dossier: start one when there is none.
+    if h.db.dossier(project.id).unwrap().is_none() {
+        let dossier =
+            bardo_domain::Dossier::new(project.id, Marks::of(&[Mark::Myth]), SystemTime::now())
+                .unwrap();
+        h.db.save_dossier(&dossier).unwrap();
+    }
     let asset = MediaAsset {
         id: MediaAssetId::new(),
         project: project.id,
@@ -333,7 +340,7 @@ fn the_reuse_share_and_the_synthetic_reasons_follow_the_cut() {
             .unwrap()
             .is_empty()
     );
-    app.start_dossier(project.id, Marks::of(&[Mark::Fact]))
+    app.set_dossier_marks(project.id, Marks::of(&[Mark::Fact]))
         .unwrap();
     app.set_reconstruction(project.id, 1, true).unwrap();
     let saved = app.scenes(project.id).unwrap().plan.unwrap();
