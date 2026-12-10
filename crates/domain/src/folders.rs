@@ -16,6 +16,10 @@ pub const VIDEOS_DIR: &str = "Videos";
 /// The world's pictures, inside a project's folder.
 pub const WORLD_DIR: &str = "World";
 
+/// The boards' stills of learned styles (#389), inside a project's folder
+/// and the global library's: never packed into a project package.
+pub const BOARDS_DIR: &str = "Boards";
+
 /// The global library's folder, under the base folder.
 pub const GLOBAL_DIR: &str = "Global";
 

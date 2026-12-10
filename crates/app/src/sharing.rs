@@ -605,6 +605,15 @@ impl Bardo {
                 .move_pictures(id, Some(project), None)
                 .map_err(|_| SharingError::FolderUnreachable)?;
         }
+        // A style's boards move with it (#389), copied first too.
+        let style = match item {
+            LibraryItem::Style(id) => self.styles.style(id).ok().flatten(),
+            _ => None,
+        };
+        if let Some(style) = &style {
+            self.copy_board_files(style, Some(project), None)
+                .map_err(|_| SharingError::FolderUnreachable)?;
+        }
         self.world_book
             .sharing
             .make_global(item, &name, SystemTime::now())?;
@@ -612,6 +621,9 @@ impl Bardo {
             // Its linked copies' files in their own folders only cost disk
             // space, and are left.
             self.world_book.forget_files(id, Some(project));
+        }
+        if let Some(style) = &style {
+            self.forget_board_files(style, Some(project));
         }
         tracing::info!("made a library item global");
         Ok(())

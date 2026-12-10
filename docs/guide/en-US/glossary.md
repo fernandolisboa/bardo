@@ -92,6 +92,8 @@ The words Bardo uses, in plain terms.
 
 **Reference video**: a video a learned style is learned from: a video file, yours or one you may use this way, or a link to a public YouTube video. Bardo analyses an **excerpt** of it, at most the **analysis limit** long (10 minutes by default), and keeps its **analysis**, **measures** (or, for a link, the model's **estimates**) and **moments**, never the video ([Reference videos](styles.md#reference-videos), [YouTube links](styles.md#youtube-links)).
 
+**Board**: what Bardo keeps to remember a reference video by, only when you tick **Make a board**: small stills of a file at its moments, or a link's moments to open on YouTube. For your eyes only: never offered as a picture or sent to a model ([Boards](styles.md#boards)).
+
 **Style in use**: the learned style a video is made with and the sections of it that are switched on. A channel may hold a **default style**; a video follows it, holds its own, or has none ([Putting a style to use](styles.md#in-use)).
 
 **Render line**: the part of a learned style a drawing model reads: one paragraph in English on medium, line, light, texture and palette ([The render line](styles.md#render-line)).

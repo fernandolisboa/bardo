@@ -580,6 +580,11 @@ pub struct ReferenceVideo {
     /// private YouTube video), shown as they are once redacted.
     pub failure_reason: Option<String>,
     pub added_at: SystemTime,
+    /// Whether the user ticked *Make a board* when adding it (#389): a
+    /// frame board for a file, a moments board for a link, made once it
+    /// is analysed. Travels with the reference video; the board itself
+    /// does not (`crate::board`).
+    pub board: bool,
 }
 
 /// What a reference video is added from.
@@ -604,6 +609,8 @@ pub struct ReferenceVideoDraft {
     /// Whether the user confirmed the video is theirs or that they may
     /// use it this way: asked for a file only.
     pub confirmed: bool,
+    /// *Make a board*, off unless ticked (#389).
+    pub board: bool,
 }
 
 impl ReferenceVideoDraft {
@@ -653,6 +660,7 @@ impl ReferenceVideo {
             failure: None,
             failure_reason: None,
             added_at: now,
+            board: draft.board,
         })
     }
 
@@ -686,6 +694,7 @@ impl ReferenceVideo {
             failure: None,
             failure_reason: None,
             added_at: now,
+            board: draft.board,
         })
     }
 
@@ -722,6 +731,7 @@ impl ReferenceVideo {
             failure: None,
             failure_reason: None,
             added_at: SystemTime::UNIX_EPOCH,
+            board: false,
         }
     }
 
@@ -753,6 +763,30 @@ impl ReferenceVideo {
         self.failure = None;
         self.failure_reason = None;
         self.source = None;
+    }
+
+    /// The times its board shows, from the video's start (#389): the
+    /// analysis's moments that fall in the excerpt (and, for a file, in
+    /// the file), in order, at most [`crate::MAX_BOARD_STILLS`]. Empty
+    /// until it is analysed.
+    pub fn board_moments(&self) -> Vec<Duration> {
+        let Some(analysed) = &self.analysed else {
+            return Vec::new();
+        };
+        let start = self.excerpt.start;
+        let end = start + self.excerpt.length;
+        let mut times: Vec<Duration> = analysed
+            .analysis
+            .moments()
+            .iter()
+            .map(|moment| moment.at)
+            .filter(|at| *at >= start && *at < end)
+            .filter(|at| self.is_link() || *at < self.length)
+            .collect();
+        times.sort();
+        times.dedup();
+        times.truncate(crate::MAX_BOARD_STILLS);
+        times
     }
 
     /// A copy for another style: an independent copy of a style carries
@@ -788,7 +822,18 @@ pub trait ReferenceVideoRepository: Send + Sync {
         style: LearnedStyleId,
     ) -> Result<Vec<ReferenceVideo>, RepositoryError>;
 
+    /// Removes the reference video, and its board's rows with it.
     fn delete_reference_video(&self, id: ReferenceVideoId) -> Result<(), RepositoryError>;
+
+    /// The board kept for `video` (#389), if one was made.
+    fn board(&self, video: ReferenceVideoId) -> Result<Option<crate::Board>, RepositoryError>;
+
+    /// Keeps `video`'s board, replacing one kept before.
+    fn save_board(
+        &self,
+        video: ReferenceVideoId,
+        board: &crate::Board,
+    ) -> Result<(), RepositoryError>;
 }
 
 impl<T: ReferenceVideoRepository + ?Sized> ReferenceVideoRepository for std::sync::Arc<T> {
@@ -813,6 +858,18 @@ impl<T: ReferenceVideoRepository + ?Sized> ReferenceVideoRepository for std::syn
     fn delete_reference_video(&self, id: ReferenceVideoId) -> Result<(), RepositoryError> {
         (**self).delete_reference_video(id)
     }
+
+    fn board(&self, video: ReferenceVideoId) -> Result<Option<crate::Board>, RepositoryError> {
+        (**self).board(video)
+    }
+
+    fn save_board(
+        &self,
+        video: ReferenceVideoId,
+        board: &crate::Board,
+    ) -> Result<(), RepositoryError> {
+        (**self).save_board(video, board)
+    }
 }
 
 #[cfg(test)]
@@ -833,6 +890,7 @@ mod tests {
             label: "  Fast  cuts ".into(),
             start: secs(30),
             confirmed,
+            board: false,
         }
     }
 
@@ -1188,6 +1246,7 @@ mod tests {
             label: " Calm  explainer ".into(),
             start: secs(45),
             confirmed: false,
+            board: false,
         };
         assert!(!draft.needs_confirmation());
         let video =

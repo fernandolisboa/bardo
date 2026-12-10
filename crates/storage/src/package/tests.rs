@@ -1219,6 +1219,70 @@ fn a_styles_reference_videos_travel_with_it_without_where_their_files_were() {
 }
 
 #[test]
+fn a_frame_boards_stills_stay_on_this_computer() {
+    let source = source();
+    let own = style(
+        &source.db,
+        source.owner,
+        "Atlas",
+        Some(source.seeded.project),
+    );
+    let video = "33333333-3333-4333-8333-333333333333";
+    sql(
+        &source.db,
+        "INSERT INTO reference_video (id, style_id, file_name, length_ms, label,
+             excerpt_start_ms, excerpt_ms, confirmed_at, analysis, analysed_at,
+             analysis_model, added_at, board)
+         VALUES (?1, ?2, 'trip.mp4', 900000, '', 0, 600000, 7,
+             '{\"subject\":\"A trip\"}', 8, 'gemini-test', 9, 1)",
+        &[&video, &own],
+    );
+    sql(
+        &source.db,
+        "INSERT INTO reference_board (video_id, made_at) VALUES (?1, 10)",
+        &[&video],
+    );
+    let still = "still-44444444-4444-4444-8444-444444444444.jpg";
+    sql(
+        &source.db,
+        "INSERT INTO board_still (id, video_id, at_ms, file)
+         VALUES ('44444444-4444-4444-8444-444444444444', ?1, 5000, ?2)",
+        &[&video, &still],
+    );
+    // Its file sits in the project's Boards folder, beside the world's.
+    let boards = source.folder("Bakery").join(bardo_domain::BOARDS_DIR);
+    fs::create_dir_all(&boards).unwrap();
+    fs::write(boards.join(still), b"a still").unwrap();
+
+    let (package, _) = source.export();
+    assert!(
+        entries(&package)
+            .iter()
+            .all(|entry| !entry.contains("still-") && !entry.contains("Boards")),
+        "{:?}",
+        entries(&package)
+    );
+    let records = records_of(&package, &source.folder("records.db"));
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM reference_video"), 1);
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM reference_board"), 0);
+    assert_eq!(one(&records, "SELECT COUNT(*) FROM board_still"), 0);
+    drop(records);
+
+    // It arrives ticked and with no board, so it says so.
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM reference_video r JOIN learned_style s ON s.id = r.style_id
+             WHERE s.name = 'Atlas' AND r.board = 1"
+        ),
+        1
+    );
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM reference_board"), 0);
+}
+
+#[test]
 fn the_styles_in_use_travel_with_the_global_style_they_point_at() {
     let source = source();
     let own = style(

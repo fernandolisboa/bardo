@@ -54,6 +54,7 @@ use crate::jobs::{JobContext, JobHandler, Work};
 use crate::scenes::{id, to_json, unexpected};
 use crate::{AppError, Bardo, KeyState, LearnedStyleError, Text};
 
+pub(crate) mod boards;
 pub(crate) mod writing;
 
 use writing::{planned_writing, writing_call, writing_request};
@@ -253,6 +254,8 @@ pub struct ReferenceVideoView {
     /// called while it has no label.
     pub number: usize,
     pub state: ReferenceVideoState,
+    /// Its board (#389).
+    pub board: boards::BoardView,
 }
 
 /// The reference videos of a learned style and its learning.
@@ -523,6 +526,8 @@ pub(crate) struct StyleLearningHandler {
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
     pub(crate) in_use: StagedInUse,
+    /// Where a board's stills are written (#389).
+    pub(crate) world: crate::world::WorldBook,
 }
 
 impl JobHandler for StyleLearningHandler {
@@ -697,11 +702,29 @@ impl StyleLearningHandler {
             )
         })?;
         let names: Vec<String> = analysis.names().to_vec();
+        let source = video.source.clone();
         video.take_analysis(Analysed {
             at: SystemTime::UNIX_EPOCH + Duration::from_millis(answer.at),
             model: answer.model.clone(),
             analysis,
         });
+        // The board first, from the file while it is still named: a
+        // failure here is taken up again from the saved answer.
+        let owner = self
+            .styles
+            .style(video.style)
+            .map_err(unexpected)?
+            .and_then(|style| style.owner_project);
+        boards::make_board(
+            &*self.videos,
+            &*self.media,
+            &self.world,
+            owner,
+            video,
+            source.as_deref(),
+            SystemTime::now(),
+        )
+        .map_err(unexpected)?;
         self.videos
             .save_reference_video(video)
             .map_err(unexpected)?;
@@ -1478,6 +1501,7 @@ impl Bardo {
                     }
                 };
                 ReferenceVideoView {
+                    board: self.board_view(&style, &video),
                     video,
                     number: index + 1,
                     state,
@@ -1775,6 +1799,12 @@ impl Bardo {
     /// style's text does not change.
     pub fn remove_reference_video(&self, id: ReferenceVideoId) -> Result<(), LearningError> {
         let video = self.reference_video_to_change(id)?;
+        // Its board goes with it (#389).
+        let owner = self
+            .styles
+            .style(video.style)?
+            .and_then(|style| style.owner_project);
+        self.drop_board_files(owner, video.id);
         self.reference_videos.delete_reference_video(video.id)?;
         tracing::info!("removed a reference video");
         Ok(())

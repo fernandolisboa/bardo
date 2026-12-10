@@ -331,6 +331,12 @@ impl Bardo {
         if !confirmed && !uses.is_empty() {
             return Err(LearnedStyleError::InUse(uses));
         }
+        // Its boards' files go with it (#389).
+        if let Some(style) = self.styles.style(id)? {
+            for video in self.reference_videos.reference_videos(id)? {
+                self.drop_board_files(style.owner_project, video.id);
+            }
+        }
         self.styles.delete_style(id)?;
         tracing::info!("deleted a learned style");
         Ok(())

@@ -112,24 +112,34 @@ impl WorldBook {
     /// global library's under the base folder. A project with no folder yet
     /// keeps its world beside the old media folder.
     pub(crate) fn folder(&self, owner: Option<ProjectId>) -> PathBuf {
+        self.owner_folder(owner, WORLD_DIR)
+    }
+
+    /// The boards' folder of `owner` (#389): `Boards` beside `World`, in
+    /// the project's folder or the global library's, outside the media
+    /// bin and never packed.
+    pub(crate) fn boards_folder(&self, owner: Option<ProjectId>) -> PathBuf {
+        self.owner_folder(owner, bardo_domain::BOARDS_DIR)
+    }
+
+    /// `dir` in `owner`'s folder: the project's, or the global library's
+    /// under the base folder. A project with no folder yet keeps it beside
+    /// the old media folder.
+    fn owner_folder(&self, owner: Option<ProjectId>, dir: &str) -> PathBuf {
         match owner {
             Some(project) => match self.projects.project(project).ok().flatten() {
                 Some(found) if found.folder.is_some() => found
                     .folder
-                    .map(|folder| folder.join(WORLD_DIR))
+                    .map(|folder| folder.join(dir))
                     .unwrap_or_default(),
-                _ => self
-                    .places
-                    .old_media
-                    .join(WORLD_DIR)
-                    .join(project.to_string()),
+                _ => self.places.old_media.join(dir).join(project.to_string()),
             },
             None => {
                 let chosen = self.folders.base_folder(self.owner).ok().flatten();
                 self.places
                     .base(chosen.as_deref())
                     .join(GLOBAL_DIR)
-                    .join(WORLD_DIR)
+                    .join(dir)
             }
         }
     }

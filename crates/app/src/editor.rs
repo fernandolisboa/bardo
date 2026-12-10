@@ -2537,6 +2537,18 @@ pub(crate) mod testing {
         pub(crate) excerpt_loudness: Mutex<Option<f32>>,
         /// The downloaded files read, with the demuxer forced on each.
         pub(crate) demuxers: Mutex<Vec<(PathBuf, String)>>,
+        /// The boards' stills taken (#389): from what, when and how high.
+        pub(crate) board_stills: Mutex<Vec<(PathBuf, Duration, u32)>>,
+    }
+
+    /// The bytes of a board still the fake takes at `at`: a JPEG header
+    /// and a mark no other picture holds.
+    pub(crate) fn board_still_bytes(at: Duration) -> Vec<u8> {
+        let mut jpeg = vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x11, 0x08];
+        jpeg.extend(360u16.to_be_bytes());
+        jpeg.extend(640u16.to_be_bytes());
+        jpeg.extend(format!("board still at {} ms", at.as_millis()).into_bytes());
+        jpeg
     }
 
     /// An analysis copy made: of what, from when, how long and where.
@@ -2888,6 +2900,23 @@ pub(crate) mod testing {
             jpeg.extend(720u16.to_be_bytes());
             jpeg.extend(1280u16.to_be_bytes());
             std::fs::write(destination, jpeg)?;
+            Ok(())
+        }
+
+        fn board_still(
+            &self,
+            source: &Path,
+            at: Duration,
+            lines: u32,
+            destination: &Path,
+            _max_bytes: u64,
+        ) -> Result<(), MediaError> {
+            self.check(source)?;
+            self.board_stills
+                .lock()
+                .unwrap()
+                .push((source.to_path_buf(), at, lines));
+            std::fs::write(destination, board_still_bytes(at))?;
             Ok(())
         }
 

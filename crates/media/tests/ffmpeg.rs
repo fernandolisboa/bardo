@@ -1822,6 +1822,40 @@ fn a_bridges_ends_are_taken_as_jpegs_of_one_shape() {
 }
 
 #[test]
+fn a_board_still_is_a_small_jpeg_of_the_frame_never_scaled_up() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("board-still");
+    // A 1280 × 720 video, as a reference video often is.
+    let source = dir.join("wide.mp4");
+    let made = std::process::Command::new(ffmpeg.ffmpeg_path())
+        .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i"])
+        .arg("testsrc=size=1280x720:rate=10:duration=3")
+        .args(["-pix_fmt", "yuv420p"])
+        .arg(&source)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let still = dir.join("still.jpg");
+    ffmpeg
+        .board_still(&source, secs(1.5), 360, &still, 200 * 1024)
+        .unwrap();
+    let bytes = std::fs::read(&still).unwrap();
+    assert!(bytes.starts_with(&[0xFF, 0xD8, 0xFF]), "a JPEG");
+    assert!(bytes.len() as u64 <= 200 * 1024);
+    assert_eq!(bardo_domain::image_dimensions(&bytes), Some((640, 360)));
+
+    // A smaller one keeps its size.
+    let small = dir.join("small.jpg");
+    let info = ffmpeg.probe(&fixture("clip-a.mp4")).unwrap().video.unwrap();
+    ffmpeg
+        .board_still(&fixture("clip-a.mp4"), secs(0.5), 4000, &small, 5_000_000)
+        .unwrap();
+    let (width, height) = bardo_domain::image_dimensions(&std::fs::read(&small).unwrap()).unwrap();
+    assert_eq!(height, info.height);
+    assert!(width.abs_diff(info.width) <= 1);
+}
+
+#[test]
 fn a_recordings_sound_is_extracted_as_mono_wav_at_cd_rate() {
     let ffmpeg = ffmpeg();
     let dir = scratch("extract-sound");

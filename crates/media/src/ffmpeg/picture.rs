@@ -61,6 +61,22 @@ impl Ffmpeg {
         self.jpeg_filtered(source, at, Some(&filter), destination, max_bytes)
     }
 
+    /// Writes a still of a reference video's frame board (#389) as a JPEG
+    /// at `destination`, within `max_bytes`: the frame of the video at
+    /// `source` shown at `at`, scaled down to at most `lines` high, never
+    /// up, keeping its shape.
+    pub fn board_still(
+        &self,
+        source: &Path,
+        at: Duration,
+        lines: u32,
+        destination: &Path,
+        max_bytes: u64,
+    ) -> Result<(), MediaError> {
+        let filter = format!("scale=-2:'min({lines},ih)',setsar=1");
+        self.jpeg_filtered(source, Some(at), Some(&filter), destination, max_bytes)
+    }
+
     /// One picture of `source`, from `at` for a video, as a JPEG with no
     /// metadata (EXIF, GPS, device) within `max_bytes`.
     fn jpeg(

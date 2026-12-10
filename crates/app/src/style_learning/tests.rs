@@ -9,6 +9,7 @@ use bardo_domain::{
 };
 use bardo_media::ffmpeg::{AudioStream, MediaInfo, VideoStream};
 
+use super::boards::BoardView;
 use super::testing::FakeAnalyst;
 use super::*;
 use crate::LearnedStyleError;
@@ -82,6 +83,7 @@ fn draft(path: &Path) -> ReferenceVideoDraft {
         label: String::new(),
         start: Duration::ZERO,
         confirmed: true,
+        board: false,
     }
 }
 
@@ -1483,6 +1485,7 @@ fn link_draft(typed: &str) -> ReferenceVideoDraft {
         label: String::new(),
         start: Duration::ZERO,
         confirmed: false,
+        board: false,
     }
 }
 
@@ -2131,4 +2134,263 @@ fn write_again_asks_before_it_passes_claudes_budget_and_waits_for_a_running_lear
     done(&app, job);
     assert_eq!(writings(&h).len(), 2);
     assert_eq!(h.analyst.requests().len(), 1);
+}
+
+// Boards (#389).
+
+/// A file ticked for a board, `seconds` long.
+fn board_draft(path: &Path) -> ReferenceVideoDraft {
+    ReferenceVideoDraft {
+        board: true,
+        start: secs(30),
+        ..draft(path)
+    }
+}
+
+/// A style of `project` learned from one ticked file.
+fn learned_with_board(
+    h: &Harness,
+    app: &Bardo,
+    files: &Videos,
+    project: Option<ProjectId>,
+) -> (LearnedStyle, ReferenceVideoView) {
+    let style = app
+        .create_learned_style(project, style_draft("Quiet explainer"))
+        .unwrap();
+    let path = files.file(h, "holiday-in-lisbon.mp4", 95);
+    let job = app
+        .add_reference_video(style.id, &board_draft(&path), BudgetConsent::Ask)
+        .unwrap();
+    done(app, job);
+    let [shown] = &videos(app, style.id)[..] else {
+        panic!("one reference video");
+    };
+    (style, shown.clone())
+}
+
+fn still_paths(board: &BoardView) -> Vec<PathBuf> {
+    match board {
+        BoardView::Frames(stills) => stills.iter().map(|still| still.path.clone()).collect(),
+        other => panic!("not a frame board: {other:?}"),
+    }
+}
+
+#[test]
+fn a_ticked_file_gets_small_stills_at_its_moments_in_its_owners_boards_folder() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let space = project(&app, "Space");
+    let (style, shown) = learned_with_board(&h, &app, &files, Some(space));
+
+    // Taken from the file itself at the moments, in the video's time.
+    let taken = h.media.board_stills.lock().unwrap().clone();
+    let times: Vec<Duration> = taken.iter().map(|(_, at, _)| *at).collect();
+    assert_eq!(times, [secs(35), secs(72)]);
+    assert!(taken.iter().all(|(from, _, lines)| {
+        from.ends_with("holiday-in-lisbon.mp4") && *lines == bardo_domain::BOARD_STILL_LINES
+    }));
+    // Kept in the project's Boards folder, never the world's.
+    let boards = app.world_book.boards_folder(Some(space));
+    assert!(boards.ends_with(bardo_domain::BOARDS_DIR));
+    let names = h.world_files.names(&boards);
+    assert_eq!(names.len(), 2);
+    assert!(h.world_files.names(&app.world_book.folder(Some(space))).is_empty());
+    let paths = still_paths(&shown.board);
+    assert_eq!(paths.len(), 2);
+    assert!(paths.iter().all(|path| path.parent() == Some(boards.as_path())));
+    assert_eq!(style.owner_project, Some(space));
+}
+
+#[test]
+fn an_unticked_file_gets_no_board_and_a_ticked_one_waits_for_its_analysis() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let style = style(&app);
+    done(&app, add(&app, style.id, &files.file(&h, "a.mp4", 95)));
+    assert!(h.media.board_stills.lock().unwrap().is_empty());
+    assert_eq!(videos(&app, style.id)[0].board, BoardView::NotAsked);
+
+    // Ticked but not analysed (its copy failed): waiting, no stills.
+    h.media.failing.lock().unwrap().push("b.mp4".into());
+    let job = app
+        .add_reference_video(
+            style.id,
+            &board_draft(&files.file(&h, "b.mp4", 95)),
+            BudgetConsent::Ask,
+        )
+        .unwrap();
+    wait_done(&app, job);
+    assert_eq!(videos(&app, style.id)[1].board, BoardView::Waiting);
+    assert!(h.media.board_stills.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_link_board_opens_only_the_rebuilt_address_at_its_moments() {
+    let h = Harness::new();
+    let app = h.start();
+    let style = style(&app);
+    let job = app
+        .add_reference_video(
+            style.id,
+            &ReferenceVideoDraft {
+                board: true,
+                start: secs(90),
+                ..link_draft("https://m.youtube.com/watch?feature=share&v=dQw4w9WgXcQ&t=3")
+            },
+            BudgetConsent::Ask,
+        )
+        .unwrap();
+    done(&app, job);
+    let [shown] = &videos(&app, style.id)[..] else {
+        panic!("one reference video");
+    };
+    let BoardView::Moments(moments) = &shown.board else {
+        panic!("a moments board: {:?}", shown.board);
+    };
+    let addresses: Vec<&str> = moments.iter().map(|m| m.address.as_str()).collect();
+    assert_eq!(
+        addresses,
+        [
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=95s",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=132s",
+        ]
+    );
+    assert_eq!(
+        moments[0].shows,
+        "Hard cut to a close-up as the question is asked."
+    );
+    // No still is taken from a link, and nothing of it is written.
+    assert!(h.media.board_stills.lock().unwrap().is_empty());
+    assert!(h.world_files.names(&app.world_book.boards_folder(None)).is_empty());
+    // The analysis was asked of the address alone, with no time in it.
+    let [request] = &h.analyst.requests()[..] else {
+        panic!("one analysis");
+    };
+    assert!(!format!("{request:?}").contains("&t="));
+}
+
+#[test]
+fn removing_a_reference_video_or_deleting_its_style_removes_its_boards_files() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let space = project(&app, "Space");
+    let boards = app.world_book.boards_folder(Some(space));
+    let (style, shown) = learned_with_board(&h, &app, &files, Some(space));
+    let other = files.file(&h, "other.mp4", 95);
+    done(
+        &app,
+        app.add_reference_video(style.id, &board_draft(&other), BudgetConsent::Ask)
+            .unwrap(),
+    );
+    assert_eq!(h.world_files.names(&boards).len(), 4);
+
+    app.remove_reference_video(shown.video.id).unwrap();
+    assert_eq!(h.world_files.names(&boards).len(), 2);
+    app.delete_learned_style(style.id, true).unwrap();
+    assert!(h.world_files.names(&boards).is_empty());
+}
+
+#[test]
+fn a_style_made_global_takes_its_boards_and_copies_arrive_without_them() {
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let space = project(&app, "Space");
+    let sea = project(&app, "Sea");
+    let (style, _) = learned_with_board(&h, &app, &files, Some(space));
+    let item = LibraryItem::Style(style.id);
+    app.set_item_shareable(item, true).unwrap();
+
+    // An independent copy carries the reference video, not its board.
+    let LibraryItem::Style(copy) = app
+        .import_item_into(item, sea, CopyKind::Independent, Some("Own"))
+        .unwrap()
+    else {
+        panic!("a style");
+    };
+    let copied = videos(&app, copy);
+    assert_eq!(copied.len(), 1);
+    assert!(copied[0].video.board);
+    assert_eq!(copied[0].board, BoardView::LeftBehind);
+    assert!(h.world_files.names(&app.world_book.boards_folder(Some(sea))).is_empty());
+
+    // Made global, its stills move to the global library's folder.
+    app.make_item_global(item, None, true).unwrap();
+    assert!(
+        h.world_files
+            .names(&app.world_book.boards_folder(Some(space)))
+            .is_empty()
+    );
+    let global = app.world_book.boards_folder(None);
+    assert_eq!(h.world_files.names(&global).len(), 2);
+    let paths = still_paths(&videos(&app, style.id)[0].board);
+    assert!(paths.iter().all(|path| path.parent() == Some(global.as_path())));
+
+    // An item file holds none of them, and opens without a board.
+    let text = app.item_file(item).unwrap();
+    assert!(!text.contains("still-") && !text.contains("board still at"));
+    let LibraryItem::Style(opened) = app.open_item_text(&text, Some(sea), true).unwrap() else {
+        panic!("a style");
+    };
+    assert!(videos(&app, opened).is_empty(), "an item file has no reference videos");
+}
+
+#[test]
+fn no_still_of_a_board_reaches_a_picker_or_a_model_that_draws() {
+    use bardo_domain::{StyleInUse, StyleSwitches, VideoStyle};
+
+    let h = Harness::new();
+    let app = h.start();
+    let files = Videos::new();
+    let video = crate::scenes::tests::cast_project(&h, &app);
+    let project = app.open_project().unwrap().map(|project| project.id);
+    let (style, shown) = learned_with_board(&h, &app, &files, project);
+    let paths = still_paths(&shown.board);
+    assert_eq!(paths.len(), 2);
+    app.set_style_for_video(
+        video.id,
+        VideoStyle::Own(StyleInUse {
+            style: style.id,
+            switches: StyleSwitches::of(&StyleSection::ALL),
+        }),
+    )
+    .unwrap();
+
+    // The pictures a scene, a portrait, a take or a clip can start from.
+    h.answer(crate::scenes::tests::cast_answer());
+    done(
+        &app,
+        app.plan_scenes(video.id, false, BudgetConsent::Ask)
+            .unwrap(),
+    );
+    done(
+        &app,
+        app.generate_scene_images(video.id, BudgetConsent::Ask)
+            .unwrap(),
+    );
+    let requests = h.images.requests.lock().unwrap().clone();
+    assert!(!requests.is_empty());
+    let marked = |bytes: &[u8]| bytes.windows(11).any(|w| w == b"board still");
+    for request in &requests {
+        assert!(request.references.iter().all(|r| !marked(&r.bytes)));
+        for path in &paths {
+            assert!(!request.prompt.contains(&path.display().to_string()));
+        }
+    }
+    let pool = app.media_pool(video.id).unwrap();
+    let pooled = format!("{:?}", (&pool.shown, &pool.watermarked, &pool.rejected));
+    let world = format!("{:?}", (app.world(project, true), app.world(None, true)));
+    let assets = format!(
+        "{:?}",
+        bardo_domain::MediaAssetRepository::media_assets(&*h.db, video.id).unwrap()
+    );
+    for still in &paths {
+        let name = still.file_name().unwrap().to_string_lossy().into_owned();
+        for listed in [&pooled, &world, &assets] {
+            assert!(!listed.contains(&name), "{name} is offered");
+        }
+    }
 }

@@ -177,7 +177,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     declared_imports(bardo, &probe, &ffmpeg)?;
     media_pool(&db, &probe, &ffmpeg, now)?;
     custom_bank(&db, profile, now)?;
-    styles(&db, profile, &space, now)?;
+    styles(&db, profile, &space, &ffmpeg, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
         .start_loose_video(bardo_app::LooseVideoDraft {
@@ -1620,6 +1620,7 @@ fn styles(
     db: &Database,
     profile: ProfileId,
     channel: &Channel,
+    ffmpeg: &Path,
     now: SystemTime,
 ) -> anyhow::Result<()> {
     let style = |owner,
@@ -1656,7 +1657,7 @@ fn styles(
              nobody expected.",
         ],
     )?;
-    reference_videos(db, &documentary, now)?;
+    reference_videos(db, &documentary, ffmpeg, now)?;
     written(db, &documentary, now)?;
     LearnedStyleRepository::set_channel_style(
         db,
@@ -1737,8 +1738,16 @@ fn written(db: &Database, style: &LearnedStyle, now: SystemTime) -> anyhow::Resu
 /// The documentary style's reference videos (#384, #386): a file analysed,
 /// with its measures and moments, and one whose analysis failed; a
 /// YouTube link analysed, with the model's estimates, and one Gemini could
-/// not read, so the list shows every state without a paid call.
-fn reference_videos(db: &Database, style: &LearnedStyle, now: SystemTime) -> anyhow::Result<()> {
+/// not read, so the list shows every state without a paid call. The
+/// analysed ones have boards (#389): the file's stills drawn by ffmpeg in
+/// the project's Boards folder, the link's moments; the failed file waits
+/// for its board.
+fn reference_videos(
+    db: &Database,
+    style: &LearnedStyle,
+    ffmpeg: &Path,
+    now: SystemTime,
+) -> anyhow::Result<()> {
     let video = |file: &str, label: &str, start: u64, length: u64| {
         ReferenceVideo::from_file(
             style.id,
@@ -1747,6 +1756,7 @@ fn reference_videos(db: &Database, style: &LearnedStyle, now: SystemTime) -> any
                 label: label.into(),
                 start: Duration::from_secs(start),
                 confirmed: true,
+                board: true,
             },
             Duration::from_secs(length),
             AnalysisLimit::DEFAULT,
@@ -1793,6 +1803,7 @@ fn reference_videos(db: &Database, style: &LearnedStyle, now: SystemTime) -> any
         analysis,
     });
     ReferenceVideoRepository::save_reference_video(db, &analysed)?;
+    board_stills(db, style, &analysed, ffmpeg, now)?;
     let mut failed = video("lost-signal.mov", "", 0, 420)?;
     failed.failure = Some(JobFailureKind::UnexpectedAnswer.code().into());
     ReferenceVideoRepository::save_reference_video(db, &failed)?;
@@ -1806,6 +1817,7 @@ fn reference_videos(db: &Database, style: &LearnedStyle, now: SystemTime) -> any
                 label: label.into(),
                 start: Duration::from_secs(start),
                 confirmed: false,
+                board: true,
             },
             AnalysisLimit::DEFAULT,
             now,
@@ -1844,11 +1856,65 @@ fn reference_videos(db: &Database, style: &LearnedStyle, now: SystemTime) -> any
         analysis,
     });
     ReferenceVideoRepository::save_reference_video(db, &watched)?;
+    ReferenceVideoRepository::save_board(
+        db,
+        watched.id,
+        &Board {
+            made_at: now,
+            stills: Vec::new(),
+        },
+    )?;
     let mut private = link("kR3vN8wT1yE", "", 0)?;
+    private.board = false;
     private.failure = Some(JobFailureKind::UnexpectedAnswer.code().into());
     private.failure_reason =
         Some("Request contains an invalid argument: the YouTube video is private.".into());
     ReferenceVideoRepository::save_reference_video(db, &private)?;
+    Ok(())
+}
+
+/// The frame board of `video` (#389): a still per moment, drawn by ffmpeg
+/// as a star field with a small amber subject, in the Boards folder of
+/// the style's project.
+fn board_stills(
+    db: &Database,
+    style: &LearnedStyle,
+    video: &ReferenceVideo,
+    ffmpeg: &Path,
+    now: SystemTime,
+) -> anyhow::Result<()> {
+    let Some(project) = style.owner_project else {
+        return Ok(());
+    };
+    let Some(folder) = ProjectRepository::project(db, project)?.and_then(|found| found.folder)
+    else {
+        return Ok(());
+    };
+    let boards = folder.join(bardo_domain::BOARDS_DIR);
+    std::fs::create_dir_all(&boards)?;
+    let mut stills = Vec::new();
+    for (ix, at) in video.board_moments().into_iter().enumerate() {
+        let still = BoardStill::new(at);
+        let x = 120 + 140 * ix;
+        let subject = format!(
+            "color=c=0x0d1530:s=640x360,drawbox=x={x}:y=250:w=60:h=40:color=0xd9a441@1:t=fill,\
+             drawbox=x=0:y=300:w=640:h=60:color=0x1c2747@1:t=fill"
+        );
+        make(
+            ffmpeg,
+            &["-f", "lavfi", "-i", &subject, "-frames:v", "1"],
+            &boards.join(&still.file),
+        )?;
+        stills.push(still);
+    }
+    ReferenceVideoRepository::save_board(
+        db,
+        video.id,
+        &Board {
+            made_at: now,
+            stills,
+        },
+    )?;
     Ok(())
 }
 

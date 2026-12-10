@@ -26,6 +26,7 @@ Cada projeto tem uma pasta, escolhida quando você o cria ([Um projeto novo](you
 
 - `Videos`, com uma pasta por vídeo, com o título que ele tinha ao ser criado e um código curto. Ela guarda a narração, as imagens, os clipes, a música, os arquivos importados, as prévias do editor e os renders.
 - `World`, para as imagens do projeto.
+- `Boards`, para as imagens dos [murais](styles.md#boards) dos estilos aprendidos dele, só para você ver e nunca empacotadas num pacote de projeto.
 - `bardo-project.json`, que diz ao Bardo de quem é a pasta.
 
 O Bardo recusa um lugar tão fundo que os arquivos de dentro passariam do limite de caminho do Windows, e pede um mais curto. **Mostrar pasta**, no [seletor de projetos](your-projects.md#switcher) e num vídeo, abre a pasta no Explorer.

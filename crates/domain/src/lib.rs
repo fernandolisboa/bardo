@@ -49,6 +49,7 @@ mod appearance;
 mod attribution;
 mod backup;
 mod bank_description;
+mod board;
 mod bridge;
 mod budget;
 mod byteplus;
@@ -291,7 +292,7 @@ pub use end_card::{
 pub use files::{ProjectFileError, ProjectFiles};
 pub use finish::{Finish, UnknownFinish};
 pub use folders::{
-    DefaultBase, FolderMove, FolderMoveError, FolderPlaces, FolderRepository, GLOBAL_DIR,
+    BOARDS_DIR, DefaultBase, FolderMove, FolderMoveError, FolderPlaces, FolderRepository, GLOBAL_DIR,
     MAX_PROJECT_FOLDER_CHARS, MAX_VIDEO_SLUG_CHARS, PROJECT_MANIFEST, ProjectFolders,
     ProjectManifest, VIDEOS_DIR, VideoFolder, VideoFolders, VideoToMove, WORLD_DIR,
     default_base_folder, is_synced, leaves_room, project_folder_name, safe_folder_name, short_id,
@@ -478,6 +479,10 @@ pub use reel::{
     Container, LIMIT_RECHECK, Mp4Layout, NextTry, PublishingLimit, REEL_FPS, REEL_MAX_BYTES,
     REEL_MAX_DURATION, REEL_MAX_WIDTH, REEL_MIN_DURATION, ReelFile, ReelSpecProblem, check_reel,
     format_cover_time, mp4_layout, parse_cover_time,
+};
+pub use board::{
+    BOARD_STILL_LINES, Board, BoardState, BoardStill, BoardStillId,
+    MAX_BOARD_STILL_BYTES, MAX_BOARD_STILLS,
 };
 pub use reference_video::{
     Analysed, AnalysisLimit, EstimatedMeasures, MAX_QUOTED_WORDS, MAX_REFERENCE_VIDEOS, Moment,

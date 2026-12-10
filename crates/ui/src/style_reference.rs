@@ -16,7 +16,7 @@ use bardo_app::bardo_domain::{
     ReferenceVideoId, StyleSection, YouTubeVideo,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, LearnBlock, LearnForm, LearningError, LearningTarget,
+    Bardo, BoardView, BudgetConsent, Control, LearnBlock, LearnForm, LearningError, LearningTarget,
     LearningView, ReferenceVideoState, ReferenceVideoView, SpendEstimate, Text, TourAnchor,
     excerpt_start,
 };
@@ -28,8 +28,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, PathPromptOptions, ScrollHandle,
-    SharedString, Subscription, Task, Window, div, px,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ObjectFit, PathPromptOptions, ScrollHandle,
+    SharedString, Subscription, Task, Window, div, img, px, rems,
 };
 
 use crate::guide;
@@ -83,6 +83,8 @@ struct Entry {
     length: Result<Duration, Text>,
     /// What the typed start would analyse, or why not.
     excerpt: Result<Excerpt, Text>,
+    /// *Make a board*, off unless ticked (#389).
+    board: bool,
     _subscription: Subscription,
 }
 
@@ -437,6 +439,7 @@ impl ReferenceSection {
             start,
             length,
             excerpt: Err(Text::ReferenceVideoNoFile),
+            board: false,
             _subscription: subscription,
         }
     }
@@ -511,6 +514,7 @@ impl ReferenceSection {
                     label: entry.label.read(cx).value().to_string(),
                     start,
                     confirmed: form.confirmed,
+                    board: entry.board,
                 })
             })
             .collect()
@@ -807,7 +811,9 @@ impl ReferenceSection {
                     .into_any_element(),
             );
         }
+        let board = self.render_board(&shown.board, cx);
         let Some(analysed) = &video.analysed else {
+            parts.extend(board);
             return parts;
         };
         let analysis = &analysed.analysis;
@@ -854,31 +860,69 @@ impl ReferenceSection {
                 analysis.observation(section),
             )
         }));
-        let moments: Vec<AnyElement> = analysis
-            .moments()
-            .iter()
-            .map(|moment| {
-                div()
-                    .text_sm()
-                    .child(SharedString::from(bardo.text_with(
-                        Text::ReferenceVideoMoment,
-                        &[
-                            ("at", &Self::clock(bardo, moment.at)),
-                            ("shows", &moment.shows),
-                        ],
-                    )))
-                    .into_any_element()
-            })
-            .collect();
+        // A moments board (#389) is the moments themselves, each with the
+        // address its browser opens on the user's click.
+        let links: &[bardo_app::MomentLink] = match &shown.board {
+            BoardView::Moments(links) => links,
+            _ => &[],
+        };
+        let moments: Vec<AnyElement> =
+            analysis
+                .moments()
+                .iter()
+                .enumerate()
+                .map(|(ix, moment)| {
+                    let line = div().flex_1().min_w_0().text_sm().child(SharedString::from(
+                        bardo.text_with(
+                            Text::ReferenceVideoMoment,
+                            &[
+                                ("at", &Self::clock(bardo, moment.at)),
+                                ("shows", &moment.shows),
+                            ],
+                        ),
+                    ));
+                    match links.iter().find(|link| link.at == moment.at) {
+                        Some(link) => {
+                            let address = link.address.clone();
+                            h_flex()
+                                .gap_2()
+                                .items_center()
+                                .child(line)
+                                .child(
+                                    Button::new(("reference-board-watch", ix))
+                                        .xsmall()
+                                        .ghost()
+                                        .label(tr(bardo, Text::ReferenceVideoBoardWatch))
+                                        .on_click(move |_, _, cx| cx.open_url(&address)),
+                                )
+                                .into_any_element()
+                        }
+                        None => line.into_any_element(),
+                    }
+                })
+                .collect();
+        let moments_title = div()
+            .text_sm()
+            .font_medium()
+            .child(tr(bardo, Text::ReferenceVideoMomentsTitle));
         body = body.child(
             v_flex()
                 .gap_0p5()
-                .child(
-                    div()
-                        .text_sm()
-                        .font_medium()
-                        .child(tr(bardo, Text::ReferenceVideoMomentsTitle)),
-                )
+                .child(if matches!(shown.board, BoardView::Moments(_)) {
+                    h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(moments_title)
+                        .child(guide::info(
+                            bardo,
+                            "reference-board-moments-hint",
+                            tr(bardo, Text::ReferenceVideoBoardMomentsHint),
+                            guide::refs::STYLES_BOARDS,
+                        ))
+                        .into_any_element()
+                } else {
+                    moments_title.into_any_element()
+                })
                 .children(if moments.is_empty() {
                     vec![Self::muted(tr(bardo, Text::ReferenceVideoMomentsNone), cx)]
                 } else {
@@ -904,7 +948,88 @@ impl ReferenceSection {
             );
         }
         parts.push(body.into_any_element());
+        parts.extend(board);
         parts
+    }
+
+    /// A reference video's frame board (#389): its stills, or what keeps
+    /// it from showing. `None` when *Make a board* was not ticked, and for
+    /// a link, whose moments board is its moments.
+    fn render_board(&self, board: &BoardView, cx: &App) -> Option<AnyElement> {
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
+        let content: Vec<AnyElement> = match board {
+            BoardView::NotAsked => return None,
+            BoardView::Waiting => {
+                vec![Self::muted(tr(bardo, Text::ReferenceVideoBoardWaiting), cx)]
+            }
+            BoardView::NoStills => vec![Self::muted(
+                tr(bardo, Text::ReferenceVideoBoardNoStills),
+                cx,
+            )],
+            BoardView::LeftBehind => {
+                vec![Self::muted(
+                    tr(bardo, Text::ReferenceVideoBoardLeftBehind),
+                    cx,
+                )]
+            }
+            BoardView::Frames(stills) => vec![
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .children(stills.iter().map(|still| {
+                        v_flex()
+                            .gap_0p5()
+                            .w(rems(10.))
+                            .child(
+                                div()
+                                    .w_full()
+                                    .aspect_ratio(16.0 / 9.0)
+                                    .rounded_md()
+                                    .overflow_hidden()
+                                    .bg(theme.muted)
+                                    .child(
+                                        img(still.path.clone())
+                                            .size_full()
+                                            .object_fit(ObjectFit::Contain),
+                                    ),
+                            )
+                            .child(Self::small(
+                                bardo.text_with(
+                                    Text::ReferenceVideoBoardStill,
+                                    &[("at", &Self::clock(bardo, still.at))],
+                                ),
+                                cx,
+                            ))
+                    }))
+                    .into_any_element(),
+            ],
+            // Shown with the moments themselves.
+            BoardView::Moments(_) => return None,
+        };
+        Some(
+            v_flex()
+                .gap_1()
+                .child(
+                    h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_medium()
+                                .child(tr(bardo, Text::ReferenceVideoBoardTitle)),
+                        )
+                        .child(guide::info(
+                            bardo,
+                            "reference-board-hint",
+                            tr(bardo, Text::ReferenceVideoBoardHint),
+                            guide::refs::STYLES_BOARDS,
+                        )),
+                )
+                .children(content)
+                .into_any_element(),
+        )
     }
 
     fn render_video(
@@ -1152,6 +1277,32 @@ impl ReferenceSection {
                 ))
             })
             .child(excerpt)
+            .when(usable, |well| {
+                well.child(
+                    h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(
+                            Checkbox::new(("reference-board", ix))
+                                .label(tr(bardo, Text::ReferenceVideoMakeBoard))
+                                .checked(entry.board)
+                                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                                    if let Some(entry) =
+                                        this.add.as_mut().and_then(|form| form.entries.get_mut(ix))
+                                    {
+                                        entry.board = *checked;
+                                    }
+                                    cx.notify();
+                                })),
+                        )
+                        .child(guide::info(
+                            bardo,
+                            ("reference-board-info", ix),
+                            tr(bardo, Text::ReferenceVideoMakeBoardHint),
+                            guide::refs::STYLES_BOARDS,
+                        )),
+                )
+            })
             .into_any_element()
     }
 
