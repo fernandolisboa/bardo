@@ -6002,7 +6002,6 @@ empty = "No learned styles yet. Press New learned style to learn one from videos
 not_loaded = "Could not load the styles."
 new = "New learned style"
 new_title = "New learned style"
-edit_title = "Learned style"
 form_hint = "Text about technique, written by hand. Any section may stay empty. To use it, pick it as a channel's Default style or as a video's Style for this video and switch on the sections that should act."
 name = "Name"
 name_hint = "Yours, to find the style again. It never goes into a prompt."
@@ -6046,6 +6045,7 @@ by_hand_hint = "Free: a style is text. Name it, then write the render line and t
 by_hand_start = "Write by hand"
 back = "Back to the two ways"
 typed_kept = "What you wrote by hand is kept and saved with the style."
+videos_wait = "Videos picked under Learn from videos: {count}. Create style creates the style without them; go back to the two ways to learn from them."
 bring = "Or bring one in"
 
 [styles.error]

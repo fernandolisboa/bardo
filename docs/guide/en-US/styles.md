@@ -59,7 +59,7 @@ A learned style opens with its name at the top, **Delete** beside it, and three 
 
 - **Text**: the [name, the render line and the sections](#sections), the [names kept out](#names) and the [suggested settings](#suggested). **Save style** stays on a bar at the foot of the tab however far you scroll. It comes on when something changed; while it is off the bar says why (*No changes to save*, or that a linked copy changes only in its original), and after a save it says what happened.
 - **Reference videos**: the [videos the style is learned from](#reference-videos), their analyses, and **Add reference videos**.
-- **Use and sharing**: [where the style is used](#delete) and its [sharing](#sharing).
+- **Use and sharing**: [where the style is used](#delete), its [sharing](#sharing) and, on a global style, **Bring into the project**.
 
 When Bardo wrote text that waits for you, the Text tab's name counts it (*Text · 3 waiting*) on every tab, and a line at the top of the tab says *3 texts waiting for you* with one button per field: each takes you to that field's [pending text](#pending).
 
@@ -111,7 +111,7 @@ A section with only pending text has nothing to switch on in a channel or a vide
 <a id="suggested"></a>
 ## Suggested settings
 
-Bardo's writing also says which of Bardo's own settings fit the videos: the format, the caption style and how the spoken word is marked, the transition between scenes, and the motion on still pictures with its strength. **Suggested settings**, with the names kept out, shows them as text. Nothing is applied to a channel or a video; a setting the videos did not tell is left out.
+Bardo's writing also says which of Bardo's own settings fit the videos: the format, the caption style and how the spoken word is marked, the transition between scenes, and the motion on still pictures with its strength. **Suggested settings**, in the same column as **Names kept out**, shows them as text. Nothing is applied to a channel or a video; a setting the videos did not tell is left out.
 
 <a id="in-use"></a>
 ## Putting a style to use
@@ -158,7 +158,7 @@ A learned style can be learned from videos. The **Reference videos** tab lists t
 - where the **excerpt starts**, as minutes and seconds (`1:30`). Bardo analyses from there for at most the [analysis limit](api-keys.md#analysis-limit), 10 minutes unless you changed it, and says which part that is;
 - for files, your **confirmation**, once for all of them, that the videos are yours or that you may use them this way. No file is analysed without it.
 
-Before you start, the form shows the most the run can cost: every analysis and the writing of the style. A start that is off says beside the button what is missing. That price is a ceiling: what is recorded in [Costs](costs.md#style-analysis) is never more. A run that would take Gemini or Claude past its budget asks first, once. It needs a Gemini key for the analyses and a Claude key for the writing ([API keys](api-keys.md)).
+Before you start, the form shows the most the run can cost: every analysis and the writing of the style. While the button is off, the line beside it says what is missing. That price is a ceiling: what is recorded in [Costs](costs.md#style-analysis) is never more. A run that would take Gemini or Claude past its budget asks first, once. It needs a Gemini key for the analyses and a Claude key for the writing ([API keys](api-keys.md)).
 
 **Add and learn** starts a **Style learning** job, which also appears on [Jobs](jobs.md), where you can stop it. For each video Bardo makes a small copy of the excerpt (360 lines, two frames a second, mono sound), sends it to Google's Gemini API, has it analysed, and asks for its removal as soon as the analysis ends; Google removes it within 48 hours in any case. The small copy on your computer is deleted however the job ends. If a removal fails, Bardo keeps the file on a list and asks again when a later learning ends and when Bardo next starts. See the [privacy policy](privacy.md#shared).
 

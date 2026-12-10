@@ -59,9 +59,9 @@ Um estilo aprendido abre com o nome no topo, **Excluir** ao lado, e três abas:
 
 - **Texto**: o [nome, a linha de renderização e as seções](#sections), os [nomes mantidos de fora](#names) e os [ajustes sugeridos](#suggested). **Salvar estilo** fica em uma barra no rodapé da aba, por mais que você role. Ele acende quando algo mudou; enquanto está apagado, a barra diz por quê (*Sem alterações para salvar*, ou que uma cópia vinculada só muda no original), e depois de salvar ela diz o que aconteceu.
 - **Vídeos de referência**: os [vídeos com que o estilo é aprendido](#reference-videos), as análises deles e **Adicionar vídeos de referência**.
-- **Uso e compartilhamento**: [onde o estilo é usado](#delete) e o [compartilhamento](#sharing) dele.
+- **Uso e compartilhamento**: [onde o estilo é usado](#delete), o [compartilhamento](#sharing) dele e, em um estilo global, **Trazer para o projeto**.
 
-Quando o Bardo escreveu texto que espera por você, o nome da aba Texto conta isso (*Texto · 3 aguardando*) em qualquer aba, e uma linha no topo da aba diz *3 textos esperando por você* com um botão por campo: cada um leva ao [texto pendente](#pending) daquele campo.
+Quando o Bardo escreveu texto que espera por você, o nome da aba Texto conta isso (*Texto · 3 esperando*) em qualquer aba, e uma linha no topo da aba diz *3 textos esperando por você* com um botão por campo: cada um leva ao [texto pendente](#pending) daquele campo.
 
 <a id="sections"></a>
 ## Nome e seções
@@ -158,7 +158,7 @@ Um estilo aprendido pode ser aprendido com vídeos. A aba **Vídeos de referênc
 - onde o **trecho começa**, em minutos e segundos (`1:30`). O Bardo analisa a partir dali por no máximo o [limite de análise](api-keys.md#analysis-limit), 10 minutos se você não mudou, e diz qual parte é essa;
 - para arquivos, a sua **confirmação**, uma vez para todos, de que os vídeos são seus ou de que você pode usá-los desta forma. Nenhum arquivo é analisado sem ela.
 
-Antes de começar, o formulário mostra o máximo que a execução pode custar: todas as análises e a escrita do estilo. Um início apagado diz, ao lado do botão, o que falta. Esse preço é um teto: o que fica registrado em [Custos](costs.md#style-analysis) nunca é maior. Uma execução que levaria o Gemini ou o Claude além do orçamento pergunta antes, uma vez. Ela precisa de uma chave do Gemini para as análises e de uma chave do Claude para a escrita ([Chaves de API](api-keys.md)).
+Antes de começar, o formulário mostra o máximo que a execução pode custar: todas as análises e a escrita do estilo. Enquanto o botão está apagado, a linha ao lado diz o que falta. Esse preço é um teto: o que fica registrado em [Custos](costs.md#style-analysis) nunca é maior. Uma execução que levaria o Gemini ou o Claude além do orçamento pergunta antes, uma vez. Ela precisa de uma chave do Gemini para as análises e de uma chave do Claude para a escrita ([Chaves de API](api-keys.md)).
 
 **Adicionar e aprender** inicia uma tarefa de **Aprendizado de estilo**, que também aparece em [Tarefas](jobs.md), onde você pode pará-la. Para cada vídeo, o Bardo faz uma cópia pequena do trecho (360 linhas, dois quadros por segundo, som mono), envia para a API Gemini do Google, manda analisar e pede a remoção assim que a análise termina; o Google a remove em até 48 horas de qualquer forma. A cópia pequena no seu computador é apagada como quer que a tarefa termine. Se uma remoção falha, o Bardo mantém o arquivo numa lista e pede de novo quando um aprendizado posterior termina e quando o Bardo abre da próxima vez. Veja a [política de privacidade](privacy.md#shared).
 

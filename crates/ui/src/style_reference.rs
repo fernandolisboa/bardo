@@ -179,6 +179,11 @@ impl ReferenceSection {
 
     /// Shows the reference videos of `style` as they are stored; `None`
     /// while a new style is being written.
+    /// How many videos the form to add holds, not yet sent anywhere.
+    pub fn picked(&self) -> usize {
+        self.add.as_ref().map_or(0, |form| form.entries.len())
+    }
+
     pub fn show(&mut self, style: Option<LearnedStyleId>, cx: &mut Context<Self>) {
         if self.style != style {
             self.style = style;

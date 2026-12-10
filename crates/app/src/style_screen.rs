@@ -454,7 +454,7 @@ mod tests {
         app.set_ui_language(UiLanguage::PtBr).unwrap();
         assert_eq!(
             app.style_tab_label(StyleTab::Text, 2),
-            "Texto · 2 aguardando"
+            "Texto · 2 esperando"
         );
     }
 

@@ -6002,7 +6002,6 @@ empty = "Nenhum estilo aprendido ainda. Clique em Novo estilo aprendido para apr
 not_loaded = "Não foi possível carregar os estilos."
 new = "Novo estilo aprendido"
 new_title = "Novo estilo aprendido"
-edit_title = "Estilo aprendido"
 form_hint = "Texto sobre técnica, escrito à mão. Qualquer seção pode ficar vazia. Para usar, escolha-o como Estilo padrão de um canal ou como Estilo deste vídeo e ligue as seções que devem atuar."
 name = "Nome"
 name_hint = "É seu, para achar o estilo depois. Nunca entra em um prompt."
@@ -6035,7 +6034,7 @@ not_created = "Ainda não criado."
 
 [styles.tab]
 text = "Texto"
-text_waiting = "Texto · {count} aguardando"
+text_waiting = "Texto · {count} esperando"
 reference = "Vídeos de referência"
 sharing = "Uso e compartilhamento"
 
@@ -6046,6 +6045,7 @@ by_hand_hint = "Grátis: um estilo é texto. Dê um nome e escreva você mesmo a
 by_hand_start = "Escrever à mão"
 back = "Voltar às duas formas"
 typed_kept = "O que você escreveu à mão fica guardado e é salvo com o estilo."
+videos_wait = "Vídeos escolhidos em Aprender com vídeos: {count}. Criar estilo cria o estilo sem eles; volte às duas formas para aprender com eles."
 bring = "Ou traga um pronto"
 
 [styles.error]
@@ -6241,14 +6241,14 @@ body = "Estilos visuais são o catálogo de visuais em que o Bardo desenha, aqui
 
 [tour.styles.list]
 title = "Seus estilos"
-body = "Os estilos do projeto aberto, as cópias vinculadas dele e os globais, que todo projeto pode usar. Escolha um para abri-lo nas suas três abas. Novo estilo aprendido oferece duas formas de começar: aprender com vídeos ou escrever à mão."
+body = "Os estilos do projeto aberto, as cópias vinculadas dele e os globais, que todo projeto pode usar. Escolha um para abri-lo nas três abas dele. Novo estilo aprendido oferece duas formas de começar: aprender com vídeos ou escrever à mão."
 
 [tour.styles.sections]
 title = "A aba Texto: nome, linha de renderização e seções"
 body = "Seis seções de texto sobre técnica: Visual, Ritmo, Roteiro, Música, Narração e Temas. Qualquer uma pode ficar vazia. A linha de renderização é um parágrafo em inglês que um modelo de desenho lê, separada das notas de enquadramento da seção Visual. O nome é seu e nunca entra em um prompt. O texto que o Bardo escreveu espera abaixo do campo como texto pendente, para editar, aceitar ou descartar; uma linha no topo conta os textos que esperam e leva a cada um. Até você aceitar, ele não entra em nenhum prompt."
 
 [tour.styles.actions]
-title = "Salvar sempre à mão, e os nomes ficam de fora"
+title = "Salvar sempre ao alcance, e os nomes ficam de fora"
 body = "Salvar fica no rodapé da aba Texto, por mais que você role, e acende quando algo mudou. Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, marcas e artistas, e os nomes que os vídeos de referência citaram; o texto que tiver um fica marcado e não é salvo. Excluir, ao lado do nome do estilo, mostra antes onde ele é usado."
 
 [tour.styles.reference]

@@ -65,6 +65,7 @@ Settled with the screen's layout (#461), which changes no rule and nothing store
 - *Save* is on a bar pinned at the foot of the Text tab, out of the scroll. It is on only while the form differs from what is saved (for a new style, once it has a name); while it is off the bar says why, and after an action it says what happened. A save that changes the render line asks on the bar. What the bar says is decided in `app` (`SaveBar`).
 - While pending text waits, the Text tab's label counts it on every tab (*Text · 3 waiting*) and a line at the top of the tab counts it again with one button per waiting field, which scrolls to that field. A pending text keeps its place under its field.
 - A disabled *Create and learn* or *Add and learn* says beside itself the first thing missing, in the order the form asks: a name (new style), a video, a video that cannot be used, a cost that cannot be told, the confirmation for files, an open budget question (`LearnBlock`).
+- Videos picked under **Learn from videos** are not part of a style created by hand: while any are picked, the fields of **Write by hand** say how many wait there and that *Create style* creates the style without them. Each tab, and each step of a new style, opens at its top.
 
 ### What travels
 

@@ -3,11 +3,12 @@
 //! collection with the picked one as its inspector, under three tabs
 //! (#461): its text (name, render line, six sections) with *Save* pinned
 //! at the foot, its reference videos, and where it is used and shared. A
-//! new style starts on two ways in: learn from videos, or write by hand. The same screen shows the open project's styles on
-//! Styles and the global library's on its Styles tab. Text Bardo wrote
-//! from reference videos (#385) waits below its field as pending text, to
-//! edit, accept or discard; the style's names and suggested settings show
-//! below the sections. Rules, the names check and the name floor live in
+//! new style starts on two ways in: learn from videos, or write by hand.
+//! The same screen shows the open project's styles on Styles and the
+//! global library's on its Styles tab. Text Bardo wrote from reference
+//! videos (#385) waits below its field as pending text, to edit, accept
+//! or discard; the style's names and suggested settings show beside the
+//! sections. Rules, the names check and the name floor live in
 //! `bardo_app` and `bardo_domain`; this file maps the form to a
 //! `LearnedStyleDraft` and results back to the screen.
 
@@ -151,9 +152,9 @@ pub struct StylesScreen {
     confirm_line: Option<(LineChange, LookUse)>,
     /// *Bring into the project* in progress for the edited global style.
     bring: Option<BringForm>,
-    /// The edited style's sharing, below its actions.
+    /// The edited style's sharing, on its own tab.
     sharing: Entity<SharingPanel>,
-    /// The edited style's reference videos, below its sections (#384).
+    /// The edited style's reference videos, on their own tab (#384).
     reference: Entity<ReferenceSection>,
     /// The edited style's pending text, field by field (#385).
     pending: Vec<PendingReview>,
@@ -418,6 +419,7 @@ impl StylesScreen {
         self.editing = None;
         self.by_hand = false;
         self.tab = StyleTab::Text;
+        self.to_top();
         self.filled = None;
         self.uses.clear();
         self.reset_feedback();
@@ -444,6 +446,7 @@ impl StylesScreen {
         // Another style opens on its text; the same one keeps its tab.
         if self.editing != Some(id) {
             self.tab = StyleTab::Text;
+            self.to_top();
         }
         self.editing = Some(id);
         self.show_sharing(cx);
@@ -710,6 +713,7 @@ impl StylesScreen {
                 self.edit(style.id, window, cx);
                 // Where the learning shows as it runs.
                 self.tab = StyleTab::Reference;
+                self.to_top();
                 self.reference
                     .update(cx, |reference, cx| reference.learning_started(style.id, cx));
             }
@@ -722,6 +726,7 @@ impl StylesScreen {
                 // which then stay while it is fixed.
                 if self.new_step() == NewStyleStep::Fields {
                     self.by_hand = true;
+                    self.to_top();
                 }
             }
             Err(error) => self
@@ -1539,10 +1544,15 @@ impl StylesScreen {
         })
     }
 
+    /// Another page of the item starts at its top: its tabs and the
+    /// steps of a new style share one scroll.
+    fn to_top(&self) {
+        self.form_scroll.set_offset(point(px(0.), px(0.)));
+    }
+
     fn show_tab(&mut self, tab: StyleTab, cx: &mut Context<Self>) {
         if self.tab != tab {
-            // Another tab starts at its top.
-            self.form_scroll.set_offset(point(px(0.), px(0.)));
+            self.to_top();
         }
         self.tab = tab;
         cx.notify();
@@ -1758,10 +1768,20 @@ impl StylesScreen {
         } else {
             Text::LearnedStyleSave
         };
-        let note = said.map(IntoElement::into_any_element).unwrap_or_else(|| {
-            // A disabled save says why (#411).
-            Self::muted(tr(bardo, bar.note(new)), cx)
-        });
+        // A disabled save says why (#411), also beside what the last
+        // action said when that does not already tell it.
+        let why = match (&bar, &self.notice) {
+            (SaveBar::Blocked(_) | SaveBar::Unnamed, _) => true,
+            (SaveBar::Unchanged, Some(Notice::Error(_))) => true,
+            (_, notice) => notice.is_none(),
+        };
+        let note = v_flex()
+            .gap_1()
+            .children(said)
+            .when(why, |note| {
+                note.child(Self::muted(tr(bardo, bar.note(new)), cx))
+            })
+            .into_any_element();
         kit::anchor(
             TourAnchor::Control(Control::StyleActions),
             v_flex().gap_2().children(line_change).child(
@@ -2062,6 +2082,7 @@ impl StylesScreen {
                                 .label(tr(bardo, Text::NewStyleByHandStart))
                                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                     this.by_hand = true;
+                                    this.to_top();
                                     cx.notify();
                                 })),
                         ),
@@ -2095,7 +2116,20 @@ impl StylesScreen {
             NewStyleStep::Fields => {
                 let fields = self.render_fields(None, cx);
                 let bar = self.save_bar(cx);
+                let picked = self.reference.read(cx).picked();
                 let bardo = self.bardo.read(cx);
+                // Videos picked on the other way in are not part of a
+                // style created here: say so before they are dropped.
+                let waiting = (can_learn && picked > 0).then(|| {
+                    kit::notice(
+                        Tone::Warning,
+                        SharedString::from(bardo.text_with(
+                            Text::NewStyleVideosWait,
+                            &[("count", &picked.to_string())],
+                        )),
+                        cx,
+                    )
+                });
                 let body = v_flex()
                     .max_w(px(FIELDS_ALONE))
                     .gap_4()
@@ -2111,11 +2145,18 @@ impl StylesScreen {
                                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                         this.by_hand = false;
                                         this.field_errors.clear();
+                                        // What it said was about the
+                                        // fields this leaves.
+                                        if matches!(this.notice, Some(Notice::Error(_))) {
+                                            this.notice = None;
+                                        }
+                                        this.to_top();
                                         cx.notify();
                                     })),
                             ),
                         )
                     })
+                    .children(waiting)
                     .child(fields)
                     .when(!can_learn, |body| {
                         body.child(Self::muted(tr(bardo, Text::ReferenceVideoCreateFirst), cx))
@@ -2144,7 +2185,9 @@ impl Render for StylesScreen {
         // A lit control shows on the tab that holds it.
         if let Some(TourAnchor::Control(control)) = self.bardo.read(cx).lit_anchor()
             && let Some(tab) = StyleTab::holding(control)
+            && self.tab != tab
         {
+            self.to_top();
             self.tab = tab;
         }
         let part = self.part;
