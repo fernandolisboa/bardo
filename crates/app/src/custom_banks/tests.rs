@@ -313,7 +313,9 @@ fn custom_banks_travel_in_the_settings_file_switched_off_with_a_ticked_key() {
 /// accepts.
 #[test]
 fn the_guides_example_description_is_one_bardo_accepts() {
-    let example = include_str!("../../../domain/src/bank_description/example.yaml");
+    // A Windows checkout may end its lines with CRLF.
+    let example =
+        include_str!("../../../domain/src/bank_description/example.yaml").replace("\r\n", "\n");
     let example = example.trim_end();
     BankDescription::read(example.as_bytes(), DescriptionSyntax::Yaml).unwrap();
     for page in [
@@ -321,7 +323,8 @@ fn the_guides_example_description_is_one_bardo_accepts() {
         include_str!("../../../../docs/guide/pt-BR/media-banks.md"),
     ] {
         assert!(
-            page.contains(&format!("```yaml\n{example}\n```")),
+            page.replace("\r\n", "\n")
+                .contains(&format!("```yaml\n{example}\n```")),
             "the guide's YAML example differs from example.yaml"
         );
     }
