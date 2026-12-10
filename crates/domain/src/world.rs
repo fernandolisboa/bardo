@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use crate::{
-    ChannelId, JobId, ProfileId, ProjectId, Provider, RepositoryError, StyleChoice, VideoProjectId,
-    VisualStyle,
+    ChannelId, JobId, LearnedLook, ProfileId, ProjectId, Provider, RepositoryError, StyleChoice,
+    VideoLook, VideoProjectId, VisualStyle,
 };
 
 uuid_id!(
@@ -263,7 +263,7 @@ impl WorldItem {
     /// The prompt a place's or an object's reference picture is drawn
     /// from in `style` (a character's is its cast portrait's): the thing
     /// alone, so every scene that shows it can be drawn with it.
-    pub fn picture_prompt(&self, style: crate::StyleChoice) -> String {
+    pub fn picture_prompt(&self, style: &crate::VideoLook) -> String {
         let (what, framing) = match self.kind {
             WorldKind::Place => (
                 "A reference picture of one place of a video",
@@ -308,9 +308,9 @@ impl WorldItem {
     }
 }
 
-/// The look a reference picture was drawn in: a style of the catalog, or a
+/// The look a reference picture was drawn in: a style of the catalog, a
 /// channel's aesthetic notes as they read when it was drawn (another text
-/// is another look).
+/// is another look), or a learned look, known by its render line (#387).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Look {
     Style(VisualStyle),
@@ -320,47 +320,64 @@ pub enum Look {
         channel: Option<ChannelId>,
         notes: String,
     },
+    /// A learned style's look, by its render line's text: the same line
+    /// in any style, project or file is the same look.
+    Learned(LearnedLook),
 }
 
 impl Look {
-    /// The look of a video drawn in `style`, for its channel and the
+    /// The code a learned look is stored under, its line beside it.
+    pub const LEARNED_CODE: &'static str = "learned";
+
+    /// The look of a video drawn in `look`, for its channel and the
     /// channel's notes as they are now.
-    pub fn of(style: StyleChoice, channel: Option<ChannelId>, notes: &str) -> Self {
-        match style {
-            StyleChoice::Catalog(style) => Look::Style(style),
-            StyleChoice::FromNotes => Look::Notes {
+    pub fn of(look: &VideoLook, channel: Option<ChannelId>, notes: &str) -> Self {
+        match look {
+            VideoLook::Chosen(StyleChoice::Catalog(style)) => Look::Style(*style),
+            VideoLook::Chosen(StyleChoice::FromNotes) => Look::Notes {
                 channel,
                 notes: notes.trim().to_owned(),
             },
+            VideoLook::Learned(learned) => Look::Learned(learned.clone()),
         }
     }
 
-    /// The style choice a picture of this look is drawn in.
-    pub fn style(&self) -> StyleChoice {
+    /// The look a picture of this look is drawn in.
+    pub fn style(&self) -> VideoLook {
         match self {
-            Look::Style(style) => StyleChoice::Catalog(*style),
-            Look::Notes { .. } => StyleChoice::FromNotes,
+            Look::Style(style) => VideoLook::Chosen(StyleChoice::Catalog(*style)),
+            Look::Notes { .. } => VideoLook::Chosen(StyleChoice::FromNotes),
+            Look::Learned(learned) => VideoLook::Learned(learned.clone()),
         }
     }
 
-    /// The code its style is stored under (`notes` for the notes).
+    /// The code its style is stored under (`notes` for the notes,
+    /// `learned` for a learned look).
     pub fn code(&self) -> &'static str {
-        self.style().code()
+        match self {
+            Look::Style(style) => style.code(),
+            Look::Notes { .. } => StyleChoice::NOTES_CODE,
+            Look::Learned(_) => Self::LEARNED_CODE,
+        }
     }
 
-    /// The look stored as `code`, with the channel and notes kept beside it
-    /// for the notes. A style code Bardo does not know reads as nothing:
+    /// The look stored as `code`, with the channel and the text kept
+    /// beside it: the notes, or a learned look's line. A style code Bardo
+    /// does not know, or a learned look with no line, reads as nothing:
     /// the picture is no reference for any look of this version.
     pub fn from_parts(
         code: &str,
         channel: Option<ChannelId>,
-        notes: Option<String>,
+        text: Option<String>,
     ) -> Option<Self> {
         if code == StyleChoice::NOTES_CODE {
             return Some(Look::Notes {
                 channel,
-                notes: notes.unwrap_or_default(),
+                notes: text.unwrap_or_default(),
             });
+        }
+        if code == Self::LEARNED_CODE {
+            return LearnedLook::new(text.as_deref().unwrap_or_default()).map(Look::Learned);
         }
         VisualStyle::ALL
             .into_iter()
@@ -370,15 +387,26 @@ impl Look {
 
     pub fn channel(&self) -> Option<ChannelId> {
         match self {
-            Look::Style(_) => None,
+            Look::Style(_) | Look::Learned(_) => None,
             Look::Notes { channel, .. } => *channel,
         }
     }
 
+    /// The channel's notes of a notes look.
     pub fn notes(&self) -> Option<&str> {
+        match self {
+            Look::Style(_) | Look::Learned(_) => None,
+            Look::Notes { notes, .. } => Some(notes),
+        }
+    }
+
+    /// The text stored beside its code: the notes, or a learned look's
+    /// line.
+    pub fn text(&self) -> Option<&str> {
         match self {
             Look::Style(_) => None,
             Look::Notes { notes, .. } => Some(notes),
+            Look::Learned(learned) => Some(learned.line()),
         }
     }
 }
@@ -636,27 +664,72 @@ mod tests {
     #[test]
     fn a_look_is_a_style_or_a_channels_notes_as_they_read() {
         let channel = ChannelId::new();
-        let clay = StyleChoice::Catalog(VisualStyle::ClayStopMotion);
+        let clay = VideoLook::from(StyleChoice::Catalog(VisualStyle::ClayStopMotion));
         assert_eq!(
-            Look::of(clay, Some(channel), "warm"),
+            Look::of(&clay, Some(channel), "warm"),
             Look::Style(VisualStyle::ClayStopMotion)
         );
-        let notes = Look::of(StyleChoice::FromNotes, Some(channel), " warm light ");
+        let notes = Look::of(VideoLook::from_notes(), Some(channel), " warm light ");
         assert_eq!(notes.notes(), Some("warm light"));
         assert_ne!(
             notes,
-            Look::of(StyleChoice::FromNotes, Some(channel), "cold light")
+            Look::of(VideoLook::from_notes(), Some(channel), "cold light")
         );
         assert_ne!(
             notes,
-            Look::of(StyleChoice::FromNotes, Some(ChannelId::new()), "warm light")
+            Look::of(
+                VideoLook::from_notes(),
+                Some(ChannelId::new()),
+                "warm light"
+            )
         );
-        for look in [notes.clone(), Look::Style(VisualStyle::ClayStopMotion)] {
+        let learned = Look::of(
+            &VideoLook::Learned(LearnedLook::new("Soft gouache.").unwrap()),
+            Some(channel),
+            "warm light",
+        );
+        assert_eq!(learned.channel(), None, "a line is no channel's");
+        assert_eq!(learned.notes(), None);
+        assert_eq!(learned.text(), Some("Soft gouache."));
+        for look in [
+            notes.clone(),
+            Look::Style(VisualStyle::ClayStopMotion),
+            learned.clone(),
+        ] {
             assert_eq!(
-                Look::from_parts(look.code(), look.channel(), look.notes().map(str::to_owned)),
-                Some(look)
+                Look::from_parts(look.code(), look.channel(), look.text().map(str::to_owned)),
+                Some(look.clone())
+            );
+            assert_eq!(
+                Look::of(&look.style(), look.channel(), look.notes().unwrap_or("")),
+                look
             );
         }
         assert_eq!(Look::from_parts("holo-9000", None, None), None);
+        assert_eq!(Look::from_parts("learned", None, Some(" ".into())), None);
+    }
+
+    #[test]
+    fn a_picture_in_a_learned_look_carries_its_line() {
+        let place = WorldItem::new(
+            ProfileId::new(),
+            None,
+            WorldKind::Place,
+            WorldItemDetails::validate(WorldItemDraft {
+                name: "Harbor".into(),
+                appearance: "a stone quay at dusk".into(),
+                ..WorldItemDraft::default()
+            })
+            .unwrap(),
+            SystemTime::UNIX_EPOCH,
+        );
+        let look = VideoLook::Learned(LearnedLook::new("Soft gouache.").unwrap());
+        let prompt = place.picture_prompt(&look);
+        assert!(look.drew(&prompt));
+        assert!(prompt.starts_with("A reference picture of one place of a video, Harbor"));
+        assert_eq!(
+            place.picture_prompt(VideoLook::from_notes()),
+            place.picture_prompt(&StyleChoice::FromNotes.into())
+        );
     }
 }

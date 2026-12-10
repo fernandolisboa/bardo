@@ -1343,6 +1343,7 @@ style_script = "The Script section of the video's style in use, or a line saying
 style_narration = "The Narration section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
 style_pacing = "The Pacing section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
 style_music = "The Music section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
+style_framing = "The framing notes of the video's style in use with Visual on (the Visual section: kinds of shot, composition, how the camera sits), or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it. The render line itself is added to every image by Bardo."
 dossier = "The confirmed entries of the video's dossier, grouped as facts, myths and legends, and fiction, each group under a line that says how to use it; in image prompts templates, after a rule on showing real people by role when the dossier holds one. A line saying there is none when the video has no confirmed entry. Bardo adds it after the prompt under a heading when the template does not place it."
 channel_name = "The channel's name."
 channel_niche = "The channel's niche."
@@ -1368,7 +1369,7 @@ look = "The persona's look: a drawn look's description, or the person in the ref
 set = "Where the take happens: described from a frame of the control video for the room, else the set image already in it."
 words = "What the persona says in the take."
 instruction = "What the video model does with the control video and the look, fixed for the take's mode."
-visual_style = "The video's visual style: that one was chosen and the text Bardo adds to every image for it, or that none was chosen and the look comes from the aesthetic notes."
+visual_style = "The video's visual style: that one was chosen and the text Bardo adds to every image for it (a catalog style's, or the render line of its learned style with Visual on), or that none was chosen and the look comes from the aesthetic notes."
 product = "The product: its name, what kind of thing it is, its category and what it is, from the brief and the sheet."
 product_audience = "Who the product is for: the brief's audience and the sheet's segments, each with what they want and what holds them back."
 product_claims = "The sheet's confirmed claims, numbered, one per line. Claims that wait or were rejected are left out."
@@ -6018,6 +6019,15 @@ holds_name = "Take out “{name}”: a style describes technique and names no st
 catalog_opening = "Do not begin with “{opening}”: those are the opening words of a catalog style. Describe the look in your own words."
 holds_listed_name = "Take out “{name}”: the reference videos met this name, and a style names no one. In a section where it is an ordinary word, you can allow it; never in the render line."
 
+[styles.look]
+name = "Learned look of {style}"
+unnamed = "A learned look"
+changes = "Saving this changes the style's look: see below."
+change_title = "Save another render line?"
+change_body = "A learned look is known by its render line alone. With another line, the images drawn in this one count as another look: videos that use the style with images in it, {videos}; reference pictures kept for it, {pictures}. Nothing is drawn again by itself; each video's Scenes stage offers to draw them again, and its next portraits are drawn in the new look."
+change_confirm = "Save the new line"
+delete_count = "Its learned look: videos that use the style with images in it, {videos}; reference pictures kept for it, {pictures}. They stay as they are; the videos that used the style draw their next images in their own visual style."
+
 [styles.reference]
 title = "Reference videos"
 hint = "The videos this style is learned from. Bardo analyses an excerpt of each one and keeps what was written about it: descriptions, measures and moments. It never keeps the video, its sound or a transcript."
@@ -6139,7 +6149,9 @@ sections_follow_hint = "These are the channel's. Touch a switch and this video g
 section_empty = "This section has no text in this style, so there is nothing to switch on."
 section_on = "In use"
 section_off = "Off"
-visual_later = "The Visual section and the render line do not act on a video yet: its pictures keep the visual style chosen for it."
+visual_no_line = "This style has no render line, so Visual has nothing to draw with. Write one, or accept the pending one, under Styles."
+visual_switch = "Switching Visual changes the look the next images are drawn in. Images already drawn stay as they are and count as another look; the Scenes stage offers to draw them again. Learned look of {style}: videos that use the style with images in it, {videos}; reference pictures kept for it, {pictures}."
+framing_notes = "Framing notes"
 version_hint = "This video is a version in another language: its script is adapted from the original's, so Script and Narration do not act on it. Pacing and Music do."
 save = "Save"
 close = "Cancel"
@@ -6170,6 +6182,7 @@ script = "Goes into the script prompt: how the script opens, is divided and ends
 pacing = "Goes into the scene plan: how long scenes run and how shots vary, within the fit to the narration."
 music = "Goes into the music prompt. The music stays instrumental and names no artist or track."
 narration = "Goes into the script prompt as rhythm written for the voice. What it says about delivery is also shown on the Narration stage, as text to read; nothing is applied to a narrator."
+visual = "Draws every scene image, cast portrait and thumbnail background in the style's learned look: Bardo adds the render line to each, as it adds a catalog style. The framing notes go into the scene plan. The visual style chosen for the channel or the video stays saved and applies again when Visual is off."
 
 [tour.styles]
 name = "Styles tour"
@@ -6200,7 +6213,7 @@ body = "Mark a style Shareable and other projects can import it, as a linked cop
 
 [tour.styles.use]
 title = "Put a style to use"
-body = "A style acts only where you switch it on. Under Channels, Default style gives a channel a learned style and the sections in use; in a video's settings, Style for this video follows the channel, picks another style or other sections, or none."
+body = "A style acts only where you switch it on. Under Channels, Default style gives a channel a learned style and the sections in use; in a video's settings, Style for this video follows the channel, picks another style or other sections, or none. With Visual on, the video is drawn in the style's learned look, known by its render line: another line is another look, and Bardo says how many videos it touches before saving one."
 
 [styles.pending]
 gone = "This pending text is no longer there."

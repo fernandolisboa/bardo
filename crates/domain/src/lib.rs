@@ -541,7 +541,7 @@ pub use speech::{
     VoiceChangeRequest, VoiceChanger, VoiceIsolator, split_for_speech,
 };
 pub use staging::{StagedUpload, StagingRepository};
-pub use style_use::{StyleInUse, StyleSwitches, VideoStyle};
+pub use style_use::{StyleInUse, StyleSwitches, VideoStyle, can_act};
 pub use style_writing::{PendingText, SuggestedSettings, WrittenStyle};
 pub use take_analysis::{
     ANALYSIS_CHUNK_FRAMES, AnalysisPart, BLENDSHAPE_NAMES, DEPTH_FAR_PERMILLE, DEPTH_NEAR_PERMILLE,
@@ -605,7 +605,7 @@ pub use video_analyst::{
     AnalysisAnswer, AnalysisRequest, AnalysisSource, Excerpt, ProviderFile, ProviderFileRepository,
     StagedSource, Staging, VideoAnalyst, VideoFile,
 };
-pub use visual_style::{StyleChoice, VisualStyle};
+pub use visual_style::{LearnedLook, StyleChoice, VideoLook, VisualStyle};
 pub use voice::{InvalidVoiceRef, Voice, VoiceCategory, VoiceLibrary, VoicePreviews, VoiceRef};
 pub use voice_sample::{
     InvalidSampleText, SampleSource, SampleText, VoiceSampleStore, VoiceSampleStoreError,

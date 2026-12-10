@@ -2569,7 +2569,12 @@ impl ProjectsScreen {
                     .child(item(
                         "video-summary-style",
                         Text::ProjectStyle,
-                        tr(bardo, Text::VisualStyleName(summary.style)),
+                        match &summary.learned_style {
+                            Some(style) => {
+                                crate::style_in_use::learned_look_name(bardo, Some(style)).into()
+                            }
+                            None => tr(bardo, Text::VisualStyleName(summary.style)),
+                        },
                     )),
             ))
             .child(kit::anchor(

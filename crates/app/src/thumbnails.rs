@@ -715,7 +715,7 @@ impl Bardo {
         // In the video's style (#259), as its scenes are drawn.
         let payload = DrawPayload {
             project: project.id.to_string(),
-            prompt: self.video_style(&project)?.applied(&thumbnail.prompt),
+            prompt: self.video_look(&project)?.applied(&thumbnail.prompt),
         };
         let payload = serde_json::to_string(&payload).expect("a thumbnail payload serializes");
         let job = Job::new(self.profile.id, JobKind::ThumbnailImage, payload);
@@ -1060,6 +1060,55 @@ pub(crate) mod tests {
             format!("thumbnail-bg-{}.png", second.id())
         );
         assert_eq!(view.thumbnail.design.background.as_ref(), Some(drawn));
+    }
+
+    #[test]
+    fn a_background_is_drawn_in_the_learned_look_with_visual_on() {
+        const LINE: &str = "Soft gouache shapes on warm paper, low contrast.";
+        let h = Harness::new();
+        h.answer(answer("Lost signal", "A lone probe, wide"));
+        let app = h.start();
+        let project = project(&app);
+        let owner = app.open_project().unwrap().map(|project| project.id);
+        let style = app
+            .create_learned_style(
+                owner,
+                bardo_domain::LearnedStyleDraft {
+                    name: "Gouache".into(),
+                    render_line: LINE.into(),
+                    ..bardo_domain::LearnedStyleDraft::default()
+                },
+            )
+            .unwrap();
+        app.set_style_for_video(
+            project.id,
+            bardo_domain::VideoStyle::Own(bardo_domain::StyleInUse {
+                style: style.id,
+                switches: bardo_domain::StyleSwitches::of(&[bardo_domain::StyleSection::Visual]),
+            }),
+        )
+        .unwrap();
+        write(&app, project.id);
+        let asked = h.text.requests().pop().unwrap();
+        assert!(asked.prompt.contains(&format!(
+            "Visual style: chosen. Bardo adds it to every image itself, in these words: {LINE}"
+        )));
+        done(
+            &app,
+            app.draw_thumbnail_background(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let request = h.images.requests.lock().unwrap()[0].clone();
+        let look = bardo_domain::VideoLook::Learned(bardo_domain::LearnedLook::new(LINE).unwrap());
+        assert_eq!(request.prompt, look.applied("A lone probe, wide"));
+        assert_eq!(
+            app.learned_look_use(style.id).unwrap(),
+            crate::LookUse {
+                videos: 1,
+                pictures: 0
+            },
+            "a background is an image in the look"
+        );
     }
 
     #[test]

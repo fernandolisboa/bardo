@@ -8,8 +8,8 @@
 use std::collections::HashSet;
 
 use bardo_domain::{
-    Mark, RepositoryError, ReuseShare, ReuseThreshold, ScenePlan, StyleChoice, StyleSection,
-    SyntheticReason, Timeline, VideoProject, VideoProjectId, reused_files, synthetic_reasons,
+    Mark, RepositoryError, ReuseShare, ReuseThreshold, ScenePlan, StyleChoice, SyntheticReason,
+    Timeline, VideoProject, VideoProjectId, reused_files, synthetic_reasons,
 };
 
 use crate::Bardo;
@@ -76,12 +76,10 @@ impl Bardo {
         &self,
         project: &VideoProject,
     ) -> Result<bool, RepositoryError> {
-        if self.style_section(project, StyleSection::Visual)?.is_some() {
-            return Ok(true);
-        }
-        Ok(match self.video_style(project)? {
-            StyleChoice::FromNotes => true,
-            StyleChoice::Catalog(style) => style.is_photographic(),
+        Ok(match self.video_look(project)?.choice() {
+            // A learned look's line, like the notes, Bardo cannot tell.
+            None | Some(StyleChoice::FromNotes) => true,
+            Some(StyleChoice::Catalog(style)) => style.is_photographic(),
         })
     }
 

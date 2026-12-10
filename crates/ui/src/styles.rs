@@ -19,7 +19,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, LearnedStyleError, LearnedStyleUse, LearningError,
-    MainSave, PendingReview, SaveBlock, SharingError, Text, Tour, TourAnchor,
+    LookUse, MainSave, PendingReview, SaveBlock, SharingError, Text, Tour, TourAnchor,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
@@ -59,6 +59,15 @@ impl Part {
             Part::Learned => Text::StylesPartLearned,
         }
     }
+}
+
+/// What waits on the user before a render line changes (#387).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LineChange {
+    /// Saving the form.
+    Save,
+    /// Accepting the field's pending text.
+    Accept(StyleField),
 }
 
 /// What the form footer says after the last action.
@@ -111,6 +120,12 @@ pub struct StylesScreen {
     confirm_delete: Option<Vec<LearnedStyleUse>>,
     /// Where the edited style is used.
     uses: Vec<LearnedStyleUse>,
+    /// What is drawn in the edited style's learned look, read with its
+    /// uses for the delete card (#387).
+    look_use: LookUse,
+    /// A save or an accept that changes the render line waits for the
+    /// user, who sees what is drawn in the look first (#387).
+    confirm_line: Option<(LineChange, LookUse)>,
     /// *Bring into the project* in progress for the edited global style.
     bring: Option<BringForm>,
     /// The edited style's sharing, below its actions.
@@ -200,6 +215,8 @@ impl StylesScreen {
             notice: None,
             confirm_delete: None,
             uses: Vec::new(),
+            look_use: LookUse::default(),
+            confirm_line: None,
             bring: None,
             sharing,
             reference,
@@ -311,6 +328,7 @@ impl StylesScreen {
             self.notice = None;
         }
         self.confirm_delete = None;
+        self.confirm_line = None;
         cx.notify();
     }
 
@@ -348,6 +366,7 @@ impl StylesScreen {
         self.field_errors.clear();
         self.notice = None;
         self.confirm_delete = None;
+        self.confirm_line = None;
         self.bring = None;
     }
 
@@ -355,6 +374,16 @@ impl StylesScreen {
         self.uses = self
             .editing
             .and_then(|id| self.bardo.read(cx).learned_style_uses(id).ok())
+            .unwrap_or_default();
+    }
+
+    /// Reads what is drawn in the edited style's learned look, for the
+    /// delete card only: it looks at every video, so it is not read on
+    /// each visit (#387).
+    fn read_look_use(&mut self, cx: &App) {
+        self.look_use = self
+            .editing
+            .and_then(|id| self.bardo.read(cx).learned_look_use(id).ok())
             .unwrap_or_default();
     }
 
@@ -408,6 +437,18 @@ impl StylesScreen {
             .editing
             .and_then(|id| self.bardo.read(cx).style_pending_text(id).ok())
             .unwrap_or_default();
+        // A card asking to accept pending text goes once that text is gone
+        // or a newer writing replaced it.
+        if let Some((LineChange::Accept(field), _)) = self.confirm_line {
+            let same = |list: &[PendingReview]| {
+                list.iter()
+                    .find(|review| review.pending.field == field)
+                    .map(|review| review.pending.text.clone())
+            };
+            if same(&self.pending).is_none() || same(&self.pending) != same(&before) {
+                self.confirm_line = None;
+            }
+        }
         self.pending_problems = Default::default();
         for review in self.pending.clone() {
             let field = review.pending.field;
@@ -471,6 +512,19 @@ impl StylesScreen {
     /// text. A field with unsaved changes on the form is saved or undone
     /// first, as accepting replaces its text.
     fn accept_pending(&mut self, field: StyleField, window: &mut Window, cx: &mut Context<Self>) {
+        self.accept_pending_seen(field, false, window, cx);
+    }
+
+    /// [`Self::accept_pending`], `confirmed` once the user saw what a new
+    /// render line makes another look.
+    fn accept_pending_seen(
+        &mut self,
+        field: StyleField,
+        confirmed: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.confirm_line = None;
         let (Some(id), Some(ix)) = (self.editing, pending_ix(field)) else {
             return;
         };
@@ -480,7 +534,11 @@ impl StylesScreen {
             return;
         }
         let text = self.pending_areas[ix].read(cx).value().to_string();
-        match self.bardo.read(cx).accept_pending_text(id, field, &text) {
+        match self
+            .bardo
+            .read(cx)
+            .accept_pending_text(id, field, &text, confirmed)
+        {
             Ok(saved) => {
                 // Only the accepted field changes on the form: what the
                 // user typed in the others and did not save stays.
@@ -509,6 +567,9 @@ impl StylesScreen {
             Err(LearnedStyleError::Invalid(errors)) => {
                 self.pending_problems[ix] = errors.into_iter().next().map(|error| error.problem);
             }
+            Err(LearnedStyleError::LookInUse(used)) => {
+                self.confirm_line = Some((LineChange::Accept(field), used));
+            }
             Err(error) => self.notice = Some(Notice::Error(error.message())),
         }
         cx.notify();
@@ -520,6 +581,11 @@ impl StylesScreen {
         };
         match self.bardo.read(cx).discard_pending_text(id, field) {
             Ok(()) => {
+                // A card asking to accept it has nothing left to accept.
+                if matches!(self.confirm_line, Some((LineChange::Accept(asked), _)) if asked == field)
+                {
+                    self.confirm_line = None;
+                }
                 self.load_pending(window, cx);
                 self.notice = Some(Notice::Done(Text::PendingTextDiscarded));
             }
@@ -645,8 +711,12 @@ impl StylesScreen {
 
     fn show_error(&mut self, error: LearnedStyleError) {
         self.confirm_delete = None;
+        self.confirm_line = None;
         match error {
             LearnedStyleError::InUse(uses) => self.confirm_delete = Some(uses),
+            LearnedStyleError::LookInUse(used) => {
+                self.confirm_line = Some((LineChange::Save, used));
+            }
             LearnedStyleError::Invalid(errors) => {
                 self.field_errors = errors;
                 self.notice = Some(Notice::Error(Text::LearnedStyleInvalid));
@@ -656,10 +726,16 @@ impl StylesScreen {
     }
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save_seen(false, window, cx);
+    }
+
+    /// Saves the form, `confirmed` once the user saw what a new render
+    /// line makes another look (#387).
+    fn save_seen(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
         let draft = self.draft(cx);
         let bardo = self.bardo.read(cx);
         let result = match self.editing {
-            Some(id) => bardo.edit_learned_style(id, draft),
+            Some(id) => bardo.edit_learned_style(id, draft, confirmed),
             None if self.no_project => return,
             None => bardo.create_learned_style(self.owner, draft),
         };
@@ -1256,6 +1332,61 @@ impl StylesScreen {
         )
     }
 
+    /// The card a render line change waits on (#387): what is drawn in
+    /// the look, then the save or the accept again, or nothing.
+    fn render_line_change(
+        &self,
+        change: LineChange,
+        used: LookUse,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        kit::card(cx)
+            .p_4()
+            .gap_2()
+            .border_color(cx.theme().warning)
+            .child(
+                div()
+                    .font_semibold()
+                    .child(tr(bardo, Text::LearnedLookChangeTitle)),
+            )
+            .child(div().text_sm().child(SharedString::from(bardo.text_with(
+                Text::LearnedLookChangeBody,
+                &[
+                    ("videos", &used.videos.to_string()),
+                    ("pictures", &used.pictures.to_string()),
+                ],
+            ))))
+            .child(
+                h_flex()
+                    .gap_2()
+                    .pt_1()
+                    .child(
+                        Button::new("confirm-render-line")
+                            .warning()
+                            .label(tr(bardo, Text::LearnedLookChangeConfirm))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                match change {
+                                    LineChange::Save => this.save_seen(true, window, cx),
+                                    LineChange::Accept(field) => {
+                                        this.accept_pending_seen(field, true, window, cx)
+                                    }
+                                }
+                            })),
+                    )
+                    .child(
+                        Button::new("cancel-render-line")
+                            .ghost()
+                            .label(tr(bardo, Text::LibraryCancel))
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.confirm_line = None;
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .into_any_element()
+    }
+
     fn render_delete(&self, uses: &[LearnedStyleUse], cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
@@ -1279,6 +1410,16 @@ impl StylesScreen {
                         .text_sm()
                         .child(tr(bardo, Text::LearnedStyleDeleteGlobal)),
                 )
+            })
+            // What is drawn in its learned look stays (#387).
+            .when(!self.look_use.is_empty(), |card| {
+                card.child(div().text_sm().child(SharedString::from(bardo.text_with(
+                    Text::LearnedLookDeleteCount,
+                    &[
+                        ("videos", &self.look_use.videos.to_string()),
+                        ("pictures", &self.look_use.pictures.to_string()),
+                    ],
+                ))))
             })
             // The linked copies that become independent, then the
             // channels and videos that go to no style (#383).
@@ -1364,6 +1505,15 @@ impl StylesScreen {
             .confirm_delete
             .clone()
             .map(|uses| self.render_delete(&uses, cx));
+        // The card shows where the change was asked: under the render
+        // line's pending text for an accept, by the actions for a save.
+        let (accept_change, line_change) = match self.confirm_line {
+            Some((change @ LineChange::Accept(_), used)) => {
+                (Some(self.render_line_change(change, used, cx)), None)
+            }
+            Some((change, used)) => (None, Some(self.render_line_change(change, used, cx))),
+            None => (None, None),
+        };
         let bring = self.render_bring(cx);
         let name_error = self.error_for(StyleField::Name, cx);
         let line_error = self.error_for(StyleField::RenderLine, cx);
@@ -1450,6 +1600,7 @@ impl StylesScreen {
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             // The card lists where it is used first.
                             this.read_uses(cx);
+                            this.read_look_use(cx);
                             this.confirm_delete = Some(this.uses.clone());
                             this.notice = None;
                             cx.notify();
@@ -1543,7 +1694,8 @@ impl StylesScreen {
                                         ),
                                         scroll,
                                     ))
-                                    .children(line_pending),
+                                    .children(line_pending)
+                                    .children(accept_change),
                             )
                             .child(
                                 kit::card(cx)
@@ -1559,6 +1711,7 @@ impl StylesScreen {
                     ))
                     .children(names)
                     .children(suggested)
+                    .children(line_change)
                     .children(delete)
                     .child(kit::anchor_in(
                         TourAnchor::Control(Control::StyleActions),

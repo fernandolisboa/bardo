@@ -50,14 +50,14 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     ApiKey, AspectRatio, CastDraft, CastKind, CastMember, CostPurpose, DossierUse, GeneratedText,
     Generation, GenerationId, ImageFormat, ImageGenerator, ImageRequest, ImageShape, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, Narration, NarrationId, NarrationRepository,
-    NoPendingClip, NoPendingImage, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot,
-    OtherText, PlaceDraft, PlanDraft, PortraitsUsed, ProductId, ProductRepository, ProfileId,
-    Progress, ProjectFiles, Provider, ReferenceImage, RenderedPrompt, RepositoryError, SceneDraft,
-    SceneFieldError, SceneImage, SceneKindError, SceneObject, ScenePlan, ScenePlanId,
+    JobFailure, JobFailureKind, JobId, JobKind, LearnedLook, Narration, NarrationId,
+    NarrationRepository, NoPendingClip, NoPendingImage, NoSuchCastMember, NoSuchPlace, NoSuchScene,
+    OtherShot, OtherText, PlaceDraft, PlanDraft, PortraitsUsed, ProductId, ProductRepository,
+    ProfileId, Progress, ProjectFiles, Provider, ReferenceImage, RenderedPrompt, RepositoryError,
+    SceneDraft, SceneFieldError, SceneImage, SceneKindError, SceneObject, ScenePlan, ScenePlanId,
     ScenePlanRepository, ScenePlanSize, ScenePrompt, SceneSetting, SecretStore, ShotComposer,
     StyleChoice, TemplateKind, TemplateUsed, TemplateVariable, TemplateVersion, TemplateVersionId,
-    TextEffort, TextFormat, TextGenerator, TextRequest, VideoProject, VideoProjectId,
+    TextEffort, TextFormat, TextGenerator, TextRequest, VideoLook, VideoProject, VideoProjectId,
     scene_image_prompt, sentences,
 };
 use bardo_media::MediaEngine;
@@ -270,9 +270,13 @@ pub struct ScenesView {
     pub clips: ClipsView,
     /// For a version: the scenes it carried and where they stand.
     pub version: Option<crate::VersionScenes>,
-    /// The style the video's next images are drawn in (#259): the
-    /// project's own, else its channel's.
-    pub style: StyleChoice,
+    /// The look the video's next images are drawn in (#259): the
+    /// learned look of its style in use with Visual on (#387), else the
+    /// project's own style, else its channel's.
+    pub style: VideoLook,
+    /// The name of the learned style whose look `style` is; `None` when
+    /// it is no learned look.
+    pub learned_style: Option<String>,
     /// The scenes whose image was drawn in another style. They stay until
     /// the user draws them again.
     pub restyled: Vec<usize>,
@@ -347,7 +351,7 @@ impl ScenesView {
         self.plan.as_ref().map_or(0, |plan| {
             let missing = plan.missing_images();
             missing.len()
-                + plan.missing_portraits(&missing, self.style).len()
+                + plan.missing_portraits(&missing, &self.style).len()
                 + self.missing_world_pictures
         })
     }
@@ -619,8 +623,13 @@ struct ImagesPayload {
     portraits: Vec<usize>,
     /// The video's visual style when the job was started, by its code
     /// (#259); jobs from before styles took the look from the notes.
+    /// `learned` for a learned look (#387), whose line is `learned`.
     #[serde(default)]
     style: String,
+    /// The render line of the learned look the job draws in (#387): the
+    /// line itself, so a job never changes look halfway.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    learned: Option<String>,
     /// For each of `scenes`, in that order: the images (current and
     /// waiting, by generation) the scene held when the job was started. An
     /// image that is not among them and not this job's was drawn by
@@ -639,6 +648,26 @@ struct ImagesPayload {
     /// its current image is edited instead of drawn again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     edit: Option<ImageEdit>,
+}
+
+impl ImagesPayload {
+    /// The look the job draws in: the learned look it carries, else its
+    /// style's code.
+    fn look(&self) -> VideoLook {
+        match self.learned.as_deref().and_then(LearnedLook::new) {
+            Some(learned) => VideoLook::Learned(learned),
+            None => StyleChoice::from_code(&self.style).into(),
+        }
+    }
+}
+
+/// The code a job's payload names its look by: the style's, or `learned`
+/// beside the line, which an older Bardo reads as the notes.
+pub(crate) fn look_code(look: &VideoLook) -> &'static str {
+    match look {
+        VideoLook::Chosen(choice) => choice.code(),
+        VideoLook::Learned(_) => bardo_domain::Look::LEARNED_CODE,
+    }
 }
 
 /// An edit of a scene's current image (#368, ADR-0049): the image goes
@@ -1426,7 +1455,7 @@ impl SceneHandler {
             .aspect
             .parse()
             .map_err(|_| unexpected(format!("unknown frame shape {}", payload.aspect)))?;
-        let style = StyleChoice::from_code(&payload.style);
+        let style = &payload.look();
         // Portraits drawn on the way to a scene are counted as they come.
         let mut total = payload.portraits.len() + payload.shots.len() + payload.scenes.len();
         let mut failed: Vec<JobFailure> = Vec::new();
@@ -2156,7 +2185,7 @@ impl SceneHandler {
         key: &ApiKey,
         project: VideoProjectId,
         plan_id: ScenePlanId,
-        (member, style): (usize, StyleChoice),
+        (member, style): (usize, &VideoLook),
         job: JobId,
         failed: &mut Vec<JobFailure>,
     ) -> Result<(), JobFailure> {
@@ -2533,7 +2562,13 @@ impl Bardo {
             None => Vec::new(),
         };
         let kinds = self.scene_kinds(project.id)?;
-        let style = self.video_style(&project)?;
+        let style = &self.video_look(&project)?;
+        let learned_style = match style.learned() {
+            Some(_) => self
+                .style_in_use(&project)?
+                .map(|(_, style)| style.name().to_owned()),
+            None => None,
+        };
         let look = self.world_book.look_of(&project, style);
         let world_missing = |plan: &ScenePlan, scenes: &[usize]| {
             self.world_book.missing_pictures(plan, scenes, &look)
@@ -2607,7 +2642,8 @@ impl Bardo {
             plan_estimate,
             too_long,
             project,
-            style,
+            learned_style,
+            style: style.clone(),
             restyled,
             restyle_estimate,
             old_portraits,
@@ -2967,8 +3003,8 @@ impl Bardo {
         else {
             return false;
         };
-        self.video_style(&project)
-            .is_ok_and(|style| style != StyleChoice::from_code(&payload.style))
+        self.video_look(&project)
+            .is_ok_and(|style| style != payload.look())
     }
 
     /// The paid calls a retry of the image job `job` would still make:
@@ -3023,7 +3059,7 @@ impl Bardo {
             })
             .map(|(_, &index)| index)
             .collect();
-        let style = StyleChoice::from_code(&payload.style);
+        let style = &payload.look();
         let first = plan
             .missing_portraits(&scenes, style)
             .into_iter()
@@ -3076,6 +3112,7 @@ impl Bardo {
             aspect: self.video_format(project)?.aspect().code().to_owned(),
             portraits: Vec::new(),
             style: self.video_style(project)?.code().to_owned(),
+            learned: None,
             shots,
             product: project.product.map(|product| product.to_string()),
             edit: None,
@@ -3152,7 +3189,7 @@ impl Bardo {
             true => &lent,
             false => plan,
         };
-        let style = self.video_style(&project)?;
+        let style = &self.video_look(&project)?;
         let first = plan
             .missing_portraits(&scenes, style)
             .into_iter()
@@ -3185,7 +3222,8 @@ impl Bardo {
             scenes,
             aspect: self.video_format(&project)?.aspect().code().to_owned(),
             portraits,
-            style: style.code().to_owned(),
+            style: look_code(style).to_owned(),
+            learned: style.learned().map(|look| look.line().to_owned()),
             // The product's photo goes with its in-use scenes (#279), and
             // its images make its product shots.
             product: project.product.map(|product| product.to_string()),
@@ -3238,7 +3276,7 @@ impl Bardo {
     ) -> Result<JobId, SceneError> {
         let plan = self.own_plan(project)?;
         let project = self.scenes_project(project)?;
-        let restyled = plan.in_another_style(self.video_style(&project)?);
+        let restyled = plan.in_another_style(&self.video_look(&project)?);
         if restyled.is_empty() {
             return Err(SceneError::NothingToGenerate);
         }
@@ -3349,7 +3387,7 @@ impl Bardo {
                 .themes
                 .project(plan.project)?
                 .ok_or(SceneError::ProjectNotFound)?;
-            let style = self.video_style(&project)?;
+            let style = &self.video_look(&project)?;
             for index in plan.settle_portrait_waits(style) {
                 self.scene_plans.save_scene(&plan, index)?;
             }

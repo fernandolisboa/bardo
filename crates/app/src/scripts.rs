@@ -620,7 +620,7 @@ impl Bardo {
             ),
             (
                 TemplateVariable::VisualStyle,
-                crate::styles::style_for_planner(project.style(details.style())),
+                crate::styles::style_for_planner(&self.video_look(project)?),
             ),
         ]);
         // The sections of the style in use (#383): each its text, or a

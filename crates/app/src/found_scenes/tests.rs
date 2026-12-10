@@ -381,7 +381,7 @@ fn a_found_frame_reaches_a_bridge_only_reviewed_and_not_warned() {
     app.set_scene_found(project.id, 0, fine.id).unwrap();
     let plan = app.scenes(project.id).unwrap().plan.unwrap();
     assert!(
-        plan.reference_shots(1, app.video_style(&project).unwrap())
+        plan.reference_shots(1, &app.video_look(&project).unwrap())
             .iter()
             .all(|(other, _)| *other != 0)
     );

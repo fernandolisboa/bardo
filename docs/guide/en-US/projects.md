@@ -59,7 +59,7 @@ The length sets only how long the next script runs and the [whole-video estimate
 <a id="style"></a>
 ## How it is drawn
 
-**Visual style**, beside the length, says how this video's pictures are drawn. **Channel's** follows the channel's [visual style](channels.md#style); pick any of the 26 styles, or **From the channel's notes**, for this video alone. The menu filters as you type.
+**Visual style**, beside the length, says how this video's pictures are drawn, unless its learned style has [Visual](styles.md#learned-look) on: the summary then names the learned look. **Channel's** follows the channel's [visual style](channels.md#style); pick any of the 26 styles, or **From the channel's notes**, for this video alone. The menu filters as you type.
 
 The style applies to what is drawn next: the next scene plan, scene images, cast portraits and thumbnail background. Nothing already drawn changes and nothing is paid for by switching. When the video has images in another style, the [Scenes](scenes.md#style) stage says how many and offers to draw them again. A [version](script.md#versions) in another language starts in the style of the video it was made from, whatever its channel's is, so the images it carries still belong together.
 
@@ -72,7 +72,7 @@ The style applies to what is drawn next: the next scene plan, scene images, cast
 - A learned style of your pick makes it the video's own, whatever the channel holds.
 - **No style** uses none, whatever the channel holds.
 
-**Sections in use** lists Script, Pacing, Music and Narration with the style's text and where each goes. Touch a switch on a video that follows its channel and the video gets its own style, starting from the channel's. **Save** keeps the choice; **Cancel** drops a choice not saved.
+**Sections in use** lists Visual, Script, Pacing, Music and Narration with the style's text and where each goes. **Visual** shows the render line and the framing notes: on, the video's pictures are drawn in the style's [learned look](styles.md#learned-look) instead of the visual style above, which stays saved for when it is off. Before you save a change of the look, a note says how many videos have images in it. Touch a switch on a video that follows its channel and the video gets its own style, starting from the channel's. **Save** keeps the choice; **Cancel** drops a choice not saved.
 
 Changing it costs nothing and changes nothing already made: the next script, scene plan and music prompt follow it. A [loose video](#loose-videos) picks among the global styles or none, and keeps its choice when it moves into a project. A [version](script.md#versions) in another language starts with the style its source used as its own; its script is adapted from the source's, so Script and Narration do not act on it. An [ad](brief.md) takes no learned style yet.
 

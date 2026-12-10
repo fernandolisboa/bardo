@@ -6,9 +6,11 @@
 //! start following its channel.
 //!
 //! A switched-on section acts only while it has text: the style's text
-//! may change after the switch was set.
+//! may change after the switch was set. Visual acts while the style has a
+//! render line (#387): the line is the video's learned look, and the
+//! Visual section's text is the framing notes the scene planner reads.
 
-use crate::{LearnedStyleId, LearnedStyleText, StyleSection};
+use crate::{LearnedLook, LearnedStyleId, LearnedStyleText, StyleSection};
 
 /// The sections of a style that are switched on where it is used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -16,9 +18,9 @@ pub struct StyleSwitches(u8);
 
 impl StyleSwitches {
     /// The sections that have a switch, in the order a dialog lists them.
-    /// Visual joins them with the learned look; Themes acts on the ideas
-    /// step and is never switched on a video.
-    pub const SWITCHABLE: [StyleSection; 4] = [
+    /// Themes acts on the ideas step and is never switched on a video.
+    pub const SWITCHABLE: [StyleSection; 5] = [
+        StyleSection::Visual,
         StyleSection::Script,
         StyleSection::Pacing,
         StyleSection::Music,
@@ -49,7 +51,7 @@ impl StyleSwitches {
         Self::of(
             &Self::SWITCHABLE
                 .into_iter()
-                .filter(|section| !text.section(*section).is_empty())
+                .filter(|section| can_act(text, *section))
                 .collect::<Vec<_>>(),
         )
     }
@@ -101,16 +103,26 @@ impl StyleSwitches {
     }
 
     /// The switches that can stay on for `text`: a section with no text
-    /// cannot be switched on.
+    /// cannot be switched on, nor Visual without a render line.
     #[must_use]
     pub fn fitting(self, text: &LearnedStyleText) -> Self {
         Self::of(
             &self
                 .sections()
                 .into_iter()
-                .filter(|section| !text.section(*section).is_empty())
+                .filter(|section| can_act(text, *section))
                 .collect::<Vec<_>>(),
         )
+    }
+}
+
+/// Whether `section` of `text` has something to act with: Visual its
+/// render line (the framing notes may be empty), every other its text.
+/// Pending text acts on nothing until it is accepted.
+pub fn can_act(text: &LearnedStyleText, section: StyleSection) -> bool {
+    match section {
+        StyleSection::Visual => !text.render_line().is_empty(),
+        other => !text.section(other).is_empty(),
     }
 }
 
@@ -124,9 +136,26 @@ pub struct StyleInUse {
 impl StyleInUse {
     /// What `section` adds to a prompt: the text of `text`, the style it
     /// names, when the section is switched on and says something.
+    /// For Visual, the framing notes, while the style has a render line.
     pub fn acting<'a>(&self, text: &'a LearnedStyleText, section: StyleSection) -> Option<&'a str> {
         let words = text.section(section);
-        (self.switches.is_on(section) && !words.is_empty()).then_some(words)
+        (self.switches.is_on(section) && can_act(text, section) && !words.is_empty())
+            .then_some(words)
+    }
+
+    /// Whether `section` acts: switched on, with something to act with
+    /// in `text` (for Visual, a render line).
+    pub fn acts(&self, text: &LearnedStyleText, section: StyleSection) -> bool {
+        self.switches.is_on(section) && can_act(text, section)
+    }
+
+    /// The learned look the video is drawn in: the render line of `text`,
+    /// the style it names, with Visual on.
+    pub fn look(&self, text: &LearnedStyleText) -> Option<LearnedLook> {
+        self.switches
+            .is_on(StyleSection::Visual)
+            .then(|| LearnedLook::new(text.render_line()))
+            .flatten()
     }
 }
 
@@ -198,16 +227,17 @@ mod tests {
             StyleSection::Themes,
             StyleSection::Visual,
         ]);
-        assert_eq!(switches.codes(), "script,music");
-        assert_eq!(StyleSwitches::from_codes("script,music"), switches);
+        assert_eq!(switches.codes(), "visual,script,music");
+        assert_eq!(StyleSwitches::from_codes("script,music,visual"), switches);
         assert_eq!(
-            StyleSwitches::from_codes(" music , themes,visual,holo,"),
+            StyleSwitches::from_codes(" music , themes,holo,"),
             StyleSwitches::of(&[StyleSection::Music])
         );
         assert!(StyleSwitches::from_codes("").is_empty());
         assert!(switches.is_on(StyleSection::Script));
         assert!(!switches.is_on(StyleSection::Pacing));
         assert!(!switches.is_on(StyleSection::Themes));
+        assert!(switches.is_on(StyleSection::Visual));
         assert!(
             !switches
                 .with(StyleSection::Script, false)
@@ -243,6 +273,52 @@ mod tests {
             ..used
         };
         assert_eq!(off.acting(&text, StyleSection::Script), None, "off");
+    }
+
+    #[test]
+    fn visual_acts_with_a_render_line_and_gives_the_look_and_the_framing_notes() {
+        // Framing notes alone: Visual has nothing to draw with.
+        let notes_only = text();
+        let all = StyleSwitches::of(&StyleSwitches::SWITCHABLE);
+        assert!(!all.fitting(&notes_only).is_on(StyleSection::Visual));
+        let used = StyleInUse {
+            style: LearnedStyleId::new(),
+            switches: all,
+        };
+        assert_eq!(used.look(&notes_only), None);
+        assert_eq!(used.acting(&notes_only, StyleSection::Visual), None);
+
+        let mut draft = LearnedStyleDraft {
+            name: "Gouache".into(),
+            render_line: "Soft gouache shapes on warm paper.".into(),
+            ..LearnedStyleDraft::default()
+        };
+        let line_only = LearnedStyleText::validate(draft.clone()).unwrap();
+        assert!(StyleSwitches::every_section_of(&line_only).is_on(StyleSection::Visual));
+        assert_eq!(
+            used.look(&line_only).unwrap().line(),
+            "Soft gouache shapes on warm paper."
+        );
+        assert_eq!(
+            used.acting(&line_only, StyleSection::Visual),
+            None,
+            "no notes"
+        );
+        assert!(used.acts(&line_only, StyleSection::Visual));
+        assert!(!used.acts(&notes_only, StyleSection::Visual));
+
+        *draft.section_mut(StyleSection::Visual) = "Wide shots, low camera.".into();
+        let both = LearnedStyleText::validate(draft).unwrap();
+        assert_eq!(
+            used.acting(&both, StyleSection::Visual),
+            Some("Wide shots, low camera.")
+        );
+        let off = StyleInUse {
+            switches: all.with(StyleSection::Visual, false),
+            ..used
+        };
+        assert_eq!(off.look(&both), None);
+        assert_eq!(off.acting(&both, StyleSection::Visual), None);
     }
 
     #[test]

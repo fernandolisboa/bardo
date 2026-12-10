@@ -345,7 +345,7 @@ impl WorldRepository for Database {
                     .channel()
                     .map(|id| id.to_string())
                     .unwrap_or_default(),
-                picture.look.notes().unwrap_or_default(),
+                picture.look.text().unwrap_or_default(),
                 picture.kept,
                 picture.id.to_string(),
             ],
@@ -361,7 +361,7 @@ impl WorldRepository for Database {
                 picture.item.to_string(),
                 picture.look.code(),
                 picture.look.channel().map(|id| id.to_string()),
-                picture.look.notes(),
+                picture.look.text(),
                 picture.file,
                 picture
                     .provenance

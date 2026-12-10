@@ -896,7 +896,8 @@ impl ProjectsScreen {
             return None;
         }
         let bardo = self.bardo.read(cx);
-        let style = bardo.text(Text::VisualStyleName(view.style));
+        let style =
+            crate::style_in_use::look_name(bardo, &view.style, view.learned_style.as_deref());
         let card = OutdatedScenes {
             id: "restyled",
             title: bardo.text_with(

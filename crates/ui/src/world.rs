@@ -543,7 +543,8 @@ impl WorldScreen {
         self.touched(cx);
     }
 
-    /// The look's name: a catalog style, or a channel's notes.
+    /// The look's name: a catalog style, a channel's notes, or a learned
+    /// look (`channel` is then the style's name).
     fn look_name(bardo: &Bardo, look: &Look, channel: &str) -> SharedString {
         match look {
             Look::Style(style) => tr(bardo, Text::VisualStyleName(StyleChoice::Catalog(*style))),
@@ -553,6 +554,12 @@ impl WorldScreen {
             Look::Notes { .. } => bardo
                 .text_with(Text::WorldPictureLookNotes, &[("channel", channel)])
                 .into(),
+            // `channel` holds the learned style's name here (#387).
+            Look::Learned(_) => crate::style_in_use::learned_look_name(
+                bardo,
+                (!channel.is_empty()).then_some(channel),
+            )
+            .into(),
         }
     }
 
