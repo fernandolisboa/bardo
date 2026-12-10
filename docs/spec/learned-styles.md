@@ -58,6 +58,14 @@ A learned style is created in the open project, or in the global library when no
 
 Deleting a style shows where it is used first, archived projects included, and with Visual in use how many videos and reference pictures are in its look. The channels and videos that used it go to *no style*; everything already written or drawn with it stays. A style, or one of its reference videos, is not deleted while a learning job of that style is queued or running.
 
+Settled with the screen's layout (#461), which changes no rule and nothing stored:
+
+- **New learned style** starts on two ways in, side by side (stacked where the window is narrow): **Learn from videos**, which holds the name, the files and links and *Create and learn* with what the run can cost, and **Write by hand**, which opens the name, the render line and the sections. With no project open on a project's Styles there is nothing to learn into, so it opens the fields. *Import from another project* and *Open item file…* stand under the two ways. Which of the two shows is decided in `app` (`NewStyleStep`).
+- A style opens under its name, with *Delete* beside it, and three tabs: **Text** (name, render line, sections, names kept out, suggested settings), **Reference videos** (the list, analyse, add) and **Use and sharing** (where it is used, *Bring into the project*, the sharing panel). A style just created by *Create and learn* opens on Reference videos; a control a tour or a pointer lights opens the tab that holds it (`StyleTab::holding`).
+- *Save* is on a bar pinned at the foot of the Text tab, out of the scroll. It is on only while the form differs from what is saved (for a new style, once it has a name); while it is off the bar says why, and after an action it says what happened. A save that changes the render line asks on the bar. What the bar says is decided in `app` (`SaveBar`).
+- While pending text waits, the Text tab's label counts it on every tab (*Text · 3 waiting*) and a line at the top of the tab counts it again with one button per waiting field, which scrolls to that field. A pending text keeps its place under its field.
+- A disabled *Create and learn* or *Add and learn* says beside itself the first thing missing, in the order the form asks: a name (new style), a video, a video that cannot be used, a cost that cannot be told, the confirmation for files, an open budget question (`LearnBlock`).
+
 ### What travels
 
 | With | Sections, render line, suggested settings | Names | Reference videos, analyses, measures, moments | Pending text | Board |

@@ -307,7 +307,7 @@ pub enum Control {
     /// Styles: the render line a drawing model reads. Lit by pointers
     /// only since the tour's step on the sections covers it (#384).
     StyleRenderLine,
-    /// Styles: Save and Delete, and where the style is used.
+    /// Styles: the bar at the foot of a learned style's text, with Save.
     StyleActions,
     /// Styles: a learned style's reference videos and *Add reference
     /// video* (#384).
@@ -1186,16 +1186,17 @@ pub const WORLD: Tour = {
     }
 };
 
-/// Styles: the two parts, the list, a learned style's sections and render
-/// line, saving and deleting it, its reference videos, and sharing it, in
-/// the order the form shows them, then where a style is put to use.
+/// Styles: the two parts, the list, then a learned style tab by tab
+/// (#461): its text (name, render line, sections) and the Save bar under
+/// it, its reference videos, its use and sharing; then where a style is
+/// put to use. The screen opens the tab that holds the lit control.
 pub const STYLES: Tour = {
     const AT: Destination = Destination::Styles;
     const PAGE: &str = "styles";
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Styles,
-        version: 5,
+        version: 6,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "parts", control(Control::StylesParts)).learn(PAGE, "parts"),

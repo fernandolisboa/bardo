@@ -409,48 +409,71 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
     };
 
     let body = match collection {
-        Some(collection) if collection.kind == CollectionKind::List => h_flex()
-            .flex_1()
-            .min_h_0()
-            .items_start()
-            .child(list_column(collection, fit.list(), cx))
-            .child(
-                v_flex()
-                    .id("screen-record")
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .overflow_y_scroll()
-                    .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
-                    .child(
-                        v_flex()
-                            .max_w(px(PAGE_WIDTH))
-                            .p_6()
-                            .gap_4()
-                            .children(lead)
-                            .children(notices)
-                            .children(inspector.map(|inspector| inspector_body(inspector, cx)))
-                            .children(content)
-                            .children(aside_under),
-                    ),
-            )
-            .when(!aside.is_empty(), |row| {
-                row.child(
+        Some(collection) if collection.kind == CollectionKind::List => {
+            // A pinned bar stays under the item's column, out of its scroll.
+            let mut inspector = inspector;
+            let pinned = inspector
+                .as_mut()
+                .and_then(|inspector| inspector.pinned.take());
+            h_flex()
+                .flex_1()
+                .min_h_0()
+                .items_start()
+                .child(list_column(collection, fit.list(), cx))
+                .child(
                     v_flex()
-                        .id("screen-aside")
-                        .w(px(ASIDE_WIDTH))
+                        .flex_1()
+                        .min_w_0()
                         .h_full()
-                        .flex_none()
-                        .overflow_y_scroll()
-                        .p_4()
-                        .gap_3()
-                        .bg(t.surface)
-                        .border_l(t.border_width)
-                        .border_color(t.border)
-                        .children(aside),
+                        .child(
+                            v_flex()
+                                .id("screen-record")
+                                .flex_1()
+                                .min_h_0()
+                                .overflow_y_scroll()
+                                .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
+                                .child(
+                                    v_flex()
+                                        .max_w(px(PAGE_WIDTH))
+                                        .p_6()
+                                        .gap_4()
+                                        .children(lead)
+                                        .children(notices)
+                                        .children(
+                                            inspector
+                                                .map(|inspector| inspector_body(inspector, cx)),
+                                        )
+                                        .children(content)
+                                        .children(aside_under),
+                                ),
+                        )
+                        .children(pinned.map(|pinned| {
+                            div()
+                                .flex_none()
+                                .bg(t.surface)
+                                .border_t(t.border_width)
+                                .border_color(t.border)
+                                .child(div().max_w(px(PAGE_WIDTH)).px_6().py_3().child(pinned))
+                        })),
                 )
-            })
-            .into_any_element(),
+                .when(!aside.is_empty(), |row| {
+                    row.child(
+                        v_flex()
+                            .id("screen-aside")
+                            .w(px(ASIDE_WIDTH))
+                            .h_full()
+                            .flex_none()
+                            .overflow_y_scroll()
+                            .p_4()
+                            .gap_3()
+                            .bg(t.surface)
+                            .border_l(t.border_width)
+                            .border_color(t.border)
+                            .children(aside),
+                    )
+                })
+                .into_any_element()
+        }
         collection @ Some(_) => {
             main_with_inspector(fit, lead, notices, collection, content, inspector, cx)
         }
@@ -763,6 +786,15 @@ fn main_with_inspector(
                         .border_color(t.border)
                         .child(footer)
                 }))
+                .children(inspector.pinned.map(|pinned| {
+                    div()
+                        .flex_none()
+                        .px_4()
+                        .py_2()
+                        .border_t(t.border_width)
+                        .border_color(t.border)
+                        .child(pinned)
+                }))
                 .tour_anchor(TourAnchor::Inspector, Side::Left, None)
         }))
         .into_any_element()
@@ -774,6 +806,7 @@ fn inspector_body(inspector: Inspector, _cx: &App) -> AnyElement {
         .children(inspector.title)
         .children(inspector.body)
         .children(inspector.footer)
+        .children(inspector.pinned)
         .tour_anchor(TourAnchor::Inspector, Side::Below, None)
         .into_any_element()
 }

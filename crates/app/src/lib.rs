@@ -98,6 +98,7 @@ mod showcase;
 mod stages;
 mod style_in_use;
 mod style_learning;
+mod style_screen;
 mod styles;
 mod take_analysis;
 mod templates;
@@ -322,6 +323,7 @@ pub use style_learning::{
     LearningError, LearningTarget, LearningView, ReferencePlan, ReferenceVideoState,
     ReferenceVideoView, excerpt_start,
 };
+pub use style_screen::{LearnBlock, LearnForm, NewStyleStep, SaveBar, StyleTab, waiting_fields};
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
 pub use themes::{SUGGESTIONS_PER_RUN, ThemeError, ThemesView};

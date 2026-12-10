@@ -5998,7 +5998,7 @@ catalog_hint = "Os visuais em que o Bardo pode desenhar um vídeo. Aqui você co
 catalog_words = "O que o Bardo acrescenta a cada imagem"
 catalog_words_hint = "Em inglês, porque é o que os modelos de desenho leem. O Bardo acrescenta este texto a cada imagem de cena, retrato do elenco e fundo de miniatura de um vídeo neste estilo."
 catalog_photographic = "As imagens dele parecem fotografia ou filme."
-empty = "Nenhum estilo aprendido ainda. Clique em Novo estilo aprendido e escreva um à mão."
+empty = "Nenhum estilo aprendido ainda. Clique em Novo estilo aprendido para aprender um com vídeos ou escrevê-lo à mão."
 not_loaded = "Não foi possível carregar os estilos."
 new = "Novo estilo aprendido"
 new_title = "Novo estilo aprendido"
@@ -6029,6 +6029,25 @@ use_video = "{project} › {channel} › {video}: estilo próprio"
 use_loose_video = "{video} (fora de projeto): estilo próprio"
 delete_used = "Estes canais e vídeos o usam e ficam sem estilo. Tudo o que já foi escrito com ele continua como está:"
 
+save_unchanged = "Sem alterações para salvar."
+save_changed = "Alterações ainda não salvas."
+not_created = "Ainda não criado."
+
+[styles.tab]
+text = "Texto"
+text_waiting = "Texto · {count} aguardando"
+reference = "Vídeos de referência"
+sharing = "Uso e compartilhamento"
+
+[styles.new_way]
+learn = "Aprender com vídeos"
+by_hand = "Escrever à mão"
+by_hand_hint = "Grátis: um estilo é texto. Dê um nome e escreva você mesmo a linha de renderização e as seções. Dá para aprendê-lo com vídeos depois."
+by_hand_start = "Escrever à mão"
+back = "Voltar às duas formas"
+typed_kept = "O que você escreveu à mão fica guardado e é salvo com o estilo."
+bring = "Ou traga um pronto"
+
 [styles.error]
 not_found = "Este estilo não existe mais."
 invalid = "Nada foi salvo: veja os campos marcados."
@@ -6051,7 +6070,7 @@ change_confirm = "Salvar a linha nova"
 delete_count = "O visual aprendido dele: vídeos que usam o estilo com imagens nele, {videos}; imagens de referência guardadas para ele, {pictures}. Elas continuam como estão; os vídeos que usavam o estilo desenham as próximas imagens no próprio estilo visual."
 
 [styles.reference]
-title = "Vídeos de referência"
+lead = "Os vídeos com que este estilo é aprendido, no máximo 8."
 hint = "Os vídeos com que este estilo é aprendido. O Bardo analisa um trecho de cada um e guarda o que foi escrito sobre ele: descrições, medidas e momentos. Nunca guarda o vídeo, o som nem uma transcrição."
 empty = "Nenhum vídeo de referência ainda. Adicione um arquivo de vídeo seu ou um link do YouTube para ser analisado."
 linked = "Uma cópia vinculada não guarda vídeos de referência nem aprende mais nada. Desvincule para torná-la deste projeto."
@@ -6091,7 +6110,7 @@ analyse_waiting = "Analisar os que estão sem análise"
 save_label = "Salvar rótulo"
 remove = "Remover"
 remove_hint = "Remove o vídeo de referência com a análise e as medidas. O texto do estilo não muda."
-added = "Adicionado. O Bardo analisa os vídeos e escreve o estilo em Tarefas; depois o texto espera acima pela sua revisão."
+added = "Adicionado. O Bardo analisa os vídeos e escreve o estilo em Tarefas; depois o texto espera na aba Texto pela sua revisão."
 started = "A análise e a escrita rodam em Tarefas."
 label_saved = "Rótulo salvo."
 removed = "Vídeo de referência removido."
@@ -6101,9 +6120,9 @@ moment = "{at} · {shows}"
 choose_files = "Escolher arquivos de vídeo"
 leave_out = "Deixar de fora"
 confirm_many = "Estes vídeos são meus, ou eu posso usá-los desta forma."
-new_hint = "Aprenda este estilo com arquivos de vídeo ou links do YouTube: adicione um ou mais, dê um nome ao estilo acima e clique em Criar e aprender. Ou escreva-o à mão e clique em Criar estilo."
+new_hint = "Adicione arquivos de vídeo seus ou links de vídeos públicos do YouTube. O Bardo manda analisar um trecho de cada um e escreve o estilo a partir deles, como texto para você revisar. O máximo que pode custar aparece antes de começar."
 create_and_learn = "Criar e aprender"
-learning_started = "Estilo criado. O Bardo analisa os vídeos e o escreve em Tarefas; depois o texto espera aqui pela sua revisão."
+learning_started = "Estilo criado. O Bardo analisa os vídeos e o escreve em Tarefas; depois o texto espera na aba Texto pela sua revisão."
 link = "Link do YouTube"
 link_hint = "O endereço de um vídeo público do YouTube. A API Gemini do Google assiste ao vídeo a partir dele; o Bardo em si não abre, não baixa e não guarda o vídeo."
 add_link = "Adicionar link"
@@ -6114,6 +6133,13 @@ estimates_title = "Estimativas"
 estimates_hint = "O Bardo não mede nada de um vídeo do YouTube: estes números são estimativas do modelo de análise ao assistir ao vídeo."
 estimated_shots = "Cerca de {rate} planos por minuto · plano médio de cerca de {average} s (estimativas do modelo)"
 failure_reason = "Detalhes: {reason}"
+
+[styles.reference.block]
+no_video = "Adicione antes um arquivo de vídeo ou um link do YouTube."
+unusable = "Corrija ou deixe de fora o vídeo marcado acima."
+no_cost = "O Bardo não consegue dizer quanto esta execução pode custar: veja acima."
+unconfirmed = "Marque a confirmação acima: nenhum arquivo é analisado sem ela."
+asked = "Responda à pergunta de orçamento abaixo."
 
 [styles.reference.state]
 analysing = "Em análise"
@@ -6215,29 +6241,31 @@ body = "Estilos visuais são o catálogo de visuais em que o Bardo desenha, aqui
 
 [tour.styles.list]
 title = "Seus estilos"
-body = "Os estilos do projeto aberto, as cópias vinculadas dele e os globais, que todo projeto pode usar. Escolha um para abrir, ou clique em Novo estilo aprendido."
+body = "Os estilos do projeto aberto, as cópias vinculadas dele e os globais, que todo projeto pode usar. Escolha um para abri-lo nas suas três abas. Novo estilo aprendido oferece duas formas de começar: aprender com vídeos ou escrever à mão."
 
 [tour.styles.sections]
-title = "Nome, seções e linha de renderização"
-body = "Seis seções de texto sobre técnica: Visual, Ritmo, Roteiro, Música, Narração e Temas. Qualquer uma pode ficar vazia. A linha de renderização é um parágrafo em inglês que um modelo de desenho lê, separada das notas de enquadramento da seção Visual. O nome é seu e nunca entra em um prompt. O texto que o Bardo escreveu espera abaixo do campo como texto pendente, para editar, aceitar ou descartar; até você aceitar, ele não entra em nenhum prompt."
+title = "A aba Texto: nome, linha de renderização e seções"
+body = "Seis seções de texto sobre técnica: Visual, Ritmo, Roteiro, Música, Narração e Temas. Qualquer uma pode ficar vazia. A linha de renderização é um parágrafo em inglês que um modelo de desenho lê, separada das notas de enquadramento da seção Visual. O nome é seu e nunca entra em um prompt. O texto que o Bardo escreveu espera abaixo do campo como texto pendente, para editar, aceitar ou descartar; uma linha no topo conta os textos que esperam e leva a cada um. Até você aceitar, ele não entra em nenhum prompt."
 
 [tour.styles.actions]
-title = "Salvar, e os nomes ficam de fora"
-body = "Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, marcas e artistas, e os nomes que os vídeos de referência citaram; o texto que tiver um fica marcado e não é salvo. Antes de excluir, ele mostra onde o estilo é usado."
+title = "Salvar sempre à mão, e os nomes ficam de fora"
+body = "Salvar fica no rodapé da aba Texto, por mais que você role, e acende quando algo mudou. Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, marcas e artistas, e os nomes que os vídeos de referência citaram; o texto que tiver um fica marcado e não é salvo. Excluir, ao lado do nome do estilo, mostra antes onde ele é usado."
 
 [tour.styles.reference]
 title = "Vídeos de referência"
-body = "Um estilo aprendido pode ser aprendido com vídeos: arquivos de vídeo seus, confirmados como seus para usar, ou links de vídeos públicos do YouTube, que a API Gemini do Google assiste a partir do endereço. Diga onde cada trecho começa: o Bardo manda analisar os trechos, guarda o que foi escrito sobre eles, nunca os vídeos, e escreve o estilo a partir deles como texto pendente. O preço mostrado antes de começar é o máximo que pode custar."
+body = "A aba Vídeos de referência. Um estilo aprendido pode ser aprendido com vídeos: arquivos de vídeo seus, confirmados como seus para usar, ou links de vídeos públicos do YouTube, que a API Gemini do Google assiste a partir do endereço. Diga onde cada trecho começa: o Bardo manda analisar os trechos, guarda o que foi escrito sobre eles, nunca os vídeos, e escreve o estilo a partir deles como texto pendente. O preço mostrado antes de começar é o máximo que pode custar."
 
 [tour.styles.sharing]
-title = "Compartilhar com outros projetos"
-body = "Marque um estilo como Compartilhável e outros projetos podem importá-lo, como cópia vinculada que segue cada mudança ou como cópia independente. Exportar copia para outro projeto, Tornar global move para a biblioteca global e Salvar em arquivo gera um arquivo para outro computador."
+title = "Uso e compartilhamento"
+body = "A aba Uso e compartilhamento lista onde o estilo é usado. Marque um estilo como Compartilhável e outros projetos podem importá-lo, como cópia vinculada que segue cada mudança ou como cópia independente. Exportar copia para outro projeto, Tornar global move para a biblioteca global e Salvar em arquivo gera um arquivo para outro computador."
 
 [tour.styles.use]
 title = "Pôr um estilo em uso"
 body = "Um estilo só age onde você liga. Em Canais, Estilo padrão dá ao canal um estilo aprendido e as seções em uso; nas configurações de um vídeo, Estilo deste vídeo segue o canal, escolhe outro estilo ou outras seções, ou nenhum. Com o Visual ligado, o vídeo é desenhado no visual aprendido do estilo, reconhecido pela linha de renderização: outra linha é outro visual, e o Bardo diz quantos vídeos isso atinge antes de salvá-la."
 
 [styles.pending]
+one = "1 texto esperando por você"
+many = "{count} textos esperando por você"
 gone = "Este texto pendente não existe mais."
 note = "O Bardo escreveu partes deste estilo a partir dos vídeos de referência. Cada uma espera abaixo do seu campo: edite se quiser e depois aceite ou descarte. Até você aceitar, ela não entra em nenhum prompt."
 title = "Escrito pelo Bardo, esperando por você"

@@ -1,7 +1,9 @@
 //! Styles screen (#382): the catalog of visual styles to browse, and the
 //! learned styles (ways of making videos written down as text) as a
-//! collection with the picked one's name, render line and six sections as
-//! its inspector. The same screen shows the open project's styles on
+//! collection with the picked one as its inspector, under three tabs
+//! (#461): its text (name, render line, six sections) with *Save* pinned
+//! at the foot, its reference videos, and where it is used and shared. A
+//! new style starts on two ways in: learn from videos, or write by hand. The same screen shows the open project's styles on
 //! Styles and the global library's on its Styles tab. Text Bardo wrote
 //! from reference videos (#385) waits below its field as pending text, to
 //! edit, accept or discard; the style's names and suggested settings show
@@ -9,6 +11,7 @@
 //! `bardo_app` and `bardo_domain`; this file maps the form to a
 //! `LearnedStyleDraft` and results back to the screen.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -19,8 +22,10 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, LearnedStyleError, LearnedStyleUse, LearningError,
-    LookUse, MainSave, PendingReview, SaveBlock, SharingError, Text, Tour, TourAnchor,
+    LookUse, MainSave, NewStyleStep, PendingReview, SaveBar, SaveBlock, SharingError, StyleTab,
+    Text, Tour, TourAnchor, waiting_fields,
 };
+use gpui_kit::component::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::tab::{Tab, TabBar};
@@ -29,8 +34,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
-    Window, div, px,
+    AnyElement, App, Bounds, ClickEvent, Div, Entity, EventEmitter, Pixels, ScrollHandle,
+    SharedString, Subscription, Window, canvas, div, point, px,
 };
 
 use crate::kit::{self, Tone};
@@ -85,6 +90,16 @@ enum Notice {
 /// [`PendingText::fields`]: the render line, then the six sections.
 const PENDING_FIELDS: usize = 7;
 
+/// The widths the style's parts start from: the fields and what sits
+/// beside them share a row where both fit and stack where they do not.
+const FIELDS_BASIS: f32 = 540.;
+const SIDE_BASIS: f32 = 240.;
+const LEARN_BASIS: f32 = 380.;
+/// The widest the fields grow with nothing beside them.
+const FIELDS_ALONE: f32 = 720.;
+/// The room left over a field *go to* scrolls to.
+const SPOT_MARGIN: f32 = 16.;
+
 fn pending_ix(field: StyleField) -> Option<usize> {
     PendingText::fields()
         .iter()
@@ -102,6 +117,14 @@ pub struct StylesScreen {
     /// Styles with no open project: nothing to show.
     no_project: bool,
     part: Part,
+    /// The tab the edited style shows (#461).
+    tab: StyleTab,
+    /// On a new style: the user chose to write it by hand.
+    by_hand: bool,
+    /// Where each field that takes pending text was drawn last, in the
+    /// order of [`PendingText::fields`]: the line that counts the texts
+    /// waiting scrolls to them.
+    pending_spots: Rc<RefCell<[Option<Bounds<Pixels>>; PENDING_FIELDS]>>,
     /// The catalog style whose words show.
     browsing: VisualStyle,
     styles: Vec<LearnedStyle>,
@@ -163,8 +186,9 @@ impl StylesScreen {
         let import =
             cx.new(|_| ImportPanel::new(bardo.clone(), "style-import", LibraryKind::Style));
         let form_scroll = ScrollHandle::new();
-        let reference =
-            cx.new(|cx| ReferenceSection::new(bardo.clone(), form_scroll.clone(), window, cx));
+        let reference = cx.new(|cx| {
+            ReferenceSection::new(bardo.clone(), form_scroll.clone(), name.clone(), window, cx)
+        });
         let pending_areas: [Entity<TextareaState>; PENDING_FIELDS] =
             std::array::from_fn(|_| cx.new(|cx| TextareaState::new(window, cx).auto_grow(2, 10)));
         let mut subscriptions = vec![
@@ -202,6 +226,9 @@ impl StylesScreen {
             owner: None,
             no_project: false,
             part: Part::Learned,
+            tab: StyleTab::Text,
+            by_hand: false,
+            pending_spots: Rc::default(),
             browsing: VisualStyle::ALL[0],
             styles: Vec::new(),
             load_failed: false,
@@ -389,6 +416,8 @@ impl StylesScreen {
 
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editing = None;
+        self.by_hand = false;
+        self.tab = StyleTab::Text;
         self.filled = None;
         self.uses.clear();
         self.reset_feedback();
@@ -412,6 +441,10 @@ impl StylesScreen {
         let Some(style) = self.style(id).cloned() else {
             return;
         };
+        // Another style opens on its text; the same one keeps its tab.
+        if self.editing != Some(id) {
+            self.tab = StyleTab::Text;
+        }
         self.editing = Some(id);
         self.show_sharing(cx);
         self.reset_feedback();
@@ -675,13 +708,22 @@ impl StylesScreen {
             Ok((style, _)) => {
                 self.reload_list(cx);
                 self.edit(style.id, window, cx);
+                // Where the learning shows as it runs.
+                self.tab = StyleTab::Reference;
                 self.reference
                     .update(cx, |reference, cx| reference.learning_started(style.id, cx));
             }
             Err(LearningError::OverBudget(estimate)) => self
                 .reference
                 .update(cx, |reference, cx| reference.ask_new(estimate, cx)),
-            Err(LearningError::Style(error)) => self.show_error(error),
+            Err(LearningError::Style(error)) => {
+                self.show_error(error);
+                // A marked field the ways do not show opens the fields,
+                // which then stay while it is fixed.
+                if self.new_step() == NewStyleStep::Fields {
+                    self.by_hand = true;
+                }
+            }
             Err(error) => self
                 .reference
                 .update(cx, |reference, cx| reference.new_failed(error, cx)),
@@ -1185,7 +1227,6 @@ impl StylesScreen {
                             guide::refs::STYLES_NAMES,
                         )),
                 )
-                .child(Self::muted(tr(bardo, Text::StyleNamesHint), cx))
                 .child(
                     div()
                         .text_sm()
@@ -1259,7 +1300,6 @@ impl StylesScreen {
                             guide::refs::STYLES_SUGGESTED,
                         )),
                 )
-                .child(Self::muted(tr(bardo, Text::StyleSuggestedHint), cx))
                 .children(rows.into_iter().filter_map(|(label, value)| {
                     let value = value?;
                     Some(
@@ -1499,51 +1539,69 @@ impl StylesScreen {
         })
     }
 
-    fn render_form(&self, cx: &mut Context<Self>) -> AnyElement {
-        let uses = self.render_uses(cx);
-        let delete = self
-            .confirm_delete
-            .clone()
-            .map(|uses| self.render_delete(&uses, cx));
-        // The card shows where the change was asked: under the render
-        // line's pending text for an accept, by the actions for a save.
-        let (accept_change, line_change) = match self.confirm_line {
-            Some((change @ LineChange::Accept(_), used)) => {
-                (Some(self.render_line_change(change, used, cx)), None)
-            }
-            Some((change, used)) => (None, Some(self.render_line_change(change, used, cx))),
-            None => (None, None),
+    fn show_tab(&mut self, tab: StyleTab, cx: &mut Context<Self>) {
+        if self.tab != tab {
+            // Another tab starts at its top.
+            self.form_scroll.set_offset(point(px(0.), px(0.)));
+        }
+        self.tab = tab;
+        cx.notify();
+    }
+
+    /// Scrolls the field whose pending text waits to the top of the form.
+    fn go_to_pending(&mut self, field: StyleField, cx: &mut Context<Self>) {
+        let at = pending_ix(field).and_then(|ix| self.pending_spots.borrow()[ix]);
+        let Some(at) = at else {
+            return;
         };
-        let bring = self.render_bring(cx);
-        let name_error = self.error_for(StyleField::Name, cx);
-        let line_error = self.error_for(StyleField::RenderLine, cx);
-        let section_errors =
-            StyleSection::ALL.map(|section| self.error_for(StyleField::Section(section), cx));
-        let line_pending = self.pending_card(StyleField::RenderLine, cx);
-        let section_pending =
-            StyleSection::ALL.map(|section| self.pending_card(StyleField::Section(section), cx));
-        let names = self.render_names(cx);
-        let suggested = self.render_suggested(cx);
-        let pending_note = (!self.pending.is_empty()).then(|| {
-            kit::notice(
-                Tone::Info,
-                tr(self.bardo.read(cx), Text::StylePendingNote),
-                cx,
+        let scroll = &self.form_scroll;
+        let (current, max) = (scroll.offset(), scroll.max_offset());
+        let wanted = current.y + scroll.bounds().top() - at.top() + px(SPOT_MARGIN);
+        scroll.set_offset(point(current.x, wanted.clamp(-max.y, px(0.))));
+        cx.notify();
+    }
+
+    /// `element` as the place *go to* scrolls to for `field`: an invisible
+    /// child records where it was drawn.
+    fn spot(&self, field: StyleField, element: impl IntoElement) -> Div {
+        let spots = Rc::clone(&self.pending_spots);
+        let ix = pending_ix(field);
+        div().relative().child(element).child(
+            canvas(
+                move |bounds, _, _| {
+                    if let Some(ix) = ix {
+                        spots.borrow_mut()[ix] = Some(bounds);
+                    }
+                },
+                |_, _, _, _| {},
             )
-        });
-        let linked = self.sharing.read(cx).is_linked();
-        let has_sharing = self.sharing.read(cx).has_content();
-        let global_note = self
-            .edited_style()
-            .filter(|style| self.scope == LibraryScope::Project && style.is_global())
-            .map(|_| library::global_note(self.bardo.read(cx), cx));
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full(),
+        )
+    }
+
+    /// What *New learned style* shows.
+    fn new_step(&self) -> NewStyleStep {
+        let marked = self
+            .field_errors
+            .iter()
+            .any(|error| error.field != StyleField::Name);
+        NewStyleStep::of(self.new_owner().is_some(), self.by_hand, marked)
+    }
+
+    /// Whether the render line or a section holds text, typed by hand.
+    fn wrote_by_hand(&self, cx: &App) -> bool {
+        let draft = self.draft(cx);
+        !draft.render_line.trim().is_empty()
+            || draft.sections.iter().any(|text| !text.trim().is_empty())
+    }
+
+    /// What the last action said, as a line.
+    fn notice_line(&self, cx: &App) -> Option<Div> {
         let bardo = self.bardo.read(cx);
-        let scroll = Some(&self.form_scroll);
-        let (title, action) = match self.editing {
-            Some(_) => (Text::LearnedStyleEditTitle, Text::LearnedStyleSave),
-            None => (Text::LearnedStyleNewTitle, Text::LearnedStyleCreate),
-        };
-        let notice = self.notice.as_ref().map(|notice| {
+        self.notice.as_ref().map(|notice| {
             let (tone, text): (Tone, SharedString) = match notice {
                 Notice::Saved => (Tone::Success, tr(bardo, Text::LearnedStyleSaved)),
                 Notice::Deleted(name) => (
@@ -1565,169 +1623,507 @@ impl StylesScreen {
                 Notice::Error(text) => (Tone::Danger, tr(bardo, *text)),
             };
             kit::notice(tone, text, cx)
-        });
-        // With no project open a new style has nowhere to be saved but
-        // the global library, so the main button creates it there and the
-        // top of the form says so (#464); a linked copy changes only in
-        // its original.
-        let main = MainSave::of(
-            SaveBlock::of(self.no_project, self.editing.is_some(), linked, false),
-            true,
-        );
-        let block = main.blocked();
-        let actions = h_flex()
-            .flex_wrap()
-            .gap_3()
-            .child(
-                Button::new("save-style")
-                    .primary()
-                    .label(tr(bardo, main.label(action)))
-                    .disabled(block.is_some())
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        if main == MainSave::CreateGlobal {
-                            this.create_global(window, cx);
-                        } else {
-                            this.save(window, cx);
-                        }
-                    })),
-            )
-            .when(self.editing.is_some(), |row| {
-                row.child(
-                    Button::new("delete-style")
-                        .ghost()
-                        .label(tr(bardo, Text::LearnedStyleDelete))
-                        .disabled(self.confirm_delete.is_some())
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            // The card lists where it is used first.
-                            this.read_uses(cx);
-                            this.read_look_use(cx);
-                            this.confirm_delete = Some(this.uses.clone());
-                            this.notice = None;
-                            cx.notify();
-                        })),
-                )
-            })
-            .child(guide::info(
+        })
+    }
+
+    fn name_field(&self, cx: &mut Context<Self>) -> AnyElement {
+        let error = self.error_for(StyleField::Name, cx);
+        let bardo = self.bardo.read(cx);
+        kit::field(
+            tr(bardo, Text::LearnedStyleName),
+            Some(guide::info(
                 bardo,
-                "style-names-info",
-                tr(bardo, Text::LearnedStyleNamesHint),
-                guide::refs::STYLES_NAMES,
-            ))
-            .children(notice.map(|notice| notice.flex_1().min_w_0()))
-            // A disabled save says why (#411).
-            .children(block.map(|block| library::save_block_note(bardo, block, cx)));
+                "style-name-info",
+                tr(bardo, Text::LearnedStyleNameHint),
+                guide::refs::STYLES_SECTIONS,
+            )),
+            Input::new(&self.name).into_any_element(),
+            error,
+        )
+        .into_any_element()
+    }
+
+    /// The name, the render line and the six sections, each with its
+    /// pending text under it. `accept_change`: the card an accepted render
+    /// line waits on, shown where it was asked.
+    fn render_fields(
+        &self,
+        accept_change: Option<AnyElement>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let name = self.name_field(cx);
+        let line_error = self.error_for(StyleField::RenderLine, cx);
+        let section_errors =
+            StyleSection::ALL.map(|section| self.error_for(StyleField::Section(section), cx));
+        let line_pending = self.pending_card(StyleField::RenderLine, cx);
+        let section_pending =
+            StyleSection::ALL.map(|section| self.pending_card(StyleField::Section(section), cx));
+        let bardo = self.bardo.read(cx);
+        let scroll = Some(&self.form_scroll);
         let sections = StyleSection::ALL
             .into_iter()
             .zip(&self.sections)
             .zip(section_errors)
             .zip(section_pending)
             .map(|(((section, area), error), pending)| {
-                v_flex()
-                    .gap_2()
-                    .child(kit::field(
-                        tr(bardo, Text::StyleSectionName(section)),
-                        None,
-                        Textarea::new(area).into_any_element(),
-                        error.or_else(|| {
-                            Some(
-                                div()
-                                    .text_xs()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child(tr(bardo, Text::StyleSectionHint(section)))
-                                    .into_any_element(),
-                            )
-                        }),
-                    ))
-                    .children(pending)
+                self.spot(
+                    StyleField::Section(section),
+                    v_flex()
+                        .gap_2()
+                        .child(kit::field(
+                            tr(bardo, Text::StyleSectionName(section)),
+                            None,
+                            Textarea::new(area).into_any_element(),
+                            error.or_else(|| {
+                                Some(
+                                    div()
+                                        .text_xs()
+                                        .text_color(cx.theme().muted_foreground)
+                                        .child(tr(bardo, Text::StyleSectionHint(section)))
+                                        .into_any_element(),
+                                )
+                            }),
+                        ))
+                        .children(pending),
+                )
             });
-        div()
+        kit::anchor_in(
+            TourAnchor::Control(Control::StyleSections),
+            v_flex()
+                .gap_4()
+                .child(
+                    kit::card(cx).p_4().gap_4().child(name).child(
+                        self.spot(
+                            StyleField::RenderLine,
+                            v_flex()
+                                .gap_4()
+                                .child(kit::anchor_in(
+                                    TourAnchor::Control(Control::StyleRenderLine),
+                                    kit::field(
+                                        tr(bardo, Text::LearnedStyleRenderLine),
+                                        Some(guide::info(
+                                            bardo,
+                                            "style-render-line-info",
+                                            tr(bardo, Text::LearnedStyleRenderLineHint),
+                                            guide::refs::STYLES_RENDER_LINE,
+                                        )),
+                                        Textarea::new(&self.render_line).into_any_element(),
+                                        line_error,
+                                    ),
+                                    scroll,
+                                ))
+                                .children(line_pending)
+                                .children(accept_change),
+                        ),
+                    ),
+                )
+                .child(
+                    kit::card(cx)
+                        .p_4()
+                        .gap_4()
+                        .child(kit::section_heading(tr(
+                            bardo,
+                            Text::LearnedStyleSectionsTitle,
+                        )))
+                        .children(sections),
+                ),
+            scroll,
+        )
+        .into_any_element()
+    }
+
+    /// The bar at the foot of a style's text: *Save*, on only while
+    /// something changed, and what the last action said. A save that
+    /// changes the render line asks here, where it was pressed.
+    fn save_bar(&self, cx: &mut Context<Self>) -> AnyElement {
+        let line_change = match self.confirm_line {
+            Some((change @ LineChange::Save, used)) => {
+                Some(self.render_line_change(change, used, cx))
+            }
+            _ => None,
+        };
+        let new = self.editing.is_none();
+        let linked = self.sharing.read(cx).is_linked();
+        // With no project open a new style has nowhere to be saved but
+        // the global library, so the button creates it there and the top
+        // of the form says so (#464); a linked copy changes only in its
+        // original.
+        let main = MainSave::of(SaveBlock::of(self.no_project, !new, linked, false), true);
+        let named = !self.name.read(cx).value().trim().is_empty();
+        let bar = SaveBar::of(main, self.dirty(cx), new, named);
+        let said = self.notice_line(cx);
+        let bardo = self.bardo.read(cx);
+        let action = if new {
+            Text::LearnedStyleCreate
+        } else {
+            Text::LearnedStyleSave
+        };
+        let note = said.map(IntoElement::into_any_element).unwrap_or_else(|| {
+            // A disabled save says why (#411).
+            Self::muted(tr(bardo, bar.note(new)), cx)
+        });
+        kit::anchor(
+            TourAnchor::Control(Control::StyleActions),
+            v_flex().gap_2().children(line_change).child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_3()
+                    .items_center()
+                    .child(
+                        Button::new("save-style")
+                            .primary()
+                            .label(tr(bardo, main.label(action)))
+                            .disabled(!bar.enabled())
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                if main == MainSave::CreateGlobal {
+                                    this.create_global(window, cx);
+                                } else {
+                                    this.save(window, cx);
+                                }
+                            })),
+                    )
+                    .child(guide::info(
+                        bardo,
+                        "style-names-info",
+                        tr(bardo, Text::LearnedStyleNamesHint),
+                        guide::refs::STYLES_NAMES,
+                    ))
+                    .child(div().flex_1().min_w_0().child(note)),
+            ),
+        )
+        .into_any_element()
+    }
+
+    /// The line over a style's text that counts the texts waiting, with
+    /// a way to each.
+    fn render_waiting(&self, waiting: &[StyleField], cx: &mut Context<Self>) -> Option<AnyElement> {
+        let line = self.bardo.read(cx).style_waiting_line(waiting.len())?;
+        let chips: Vec<AnyElement> =
+            waiting
+                .iter()
+                .enumerate()
+                .map(|(ix, field)| {
+                    let field = *field;
+                    let name = self.bardo.read(cx).style_field_name(field);
+                    Button::new(("pending-go", ix))
+                        .xsmall()
+                        .outline()
+                        .label(SharedString::from(name))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.go_to_pending(field, cx)
+                        }))
+                        .into_any_element()
+                })
+                .collect();
+        let bardo = self.bardo.read(cx);
+        Some(
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .items_center()
+                .child(
+                    div()
+                        .text_sm()
+                        .font_medium()
+                        .text_color(cx.theme().info)
+                        .child(SharedString::from(line)),
+                )
+                .child(guide::info(
+                    bardo,
+                    "style-pending-info",
+                    tr(bardo, Text::StylePendingNote),
+                    guide::refs::STYLES_PENDING,
+                ))
+                .children(chips)
+                .into_any_element(),
+        )
+    }
+
+    /// The Text tab: the fields, and beside them (under them where the
+    /// screen is narrow) the names kept out and the suggested settings.
+    fn render_text_tab(&self, waiting: &[StyleField], cx: &mut Context<Self>) -> AnyElement {
+        let accept_change = match self.confirm_line {
+            Some((change @ LineChange::Accept(_), used)) => {
+                Some(self.render_line_change(change, used, cx))
+            }
+            _ => None,
+        };
+        let waiting = self.render_waiting(waiting, cx);
+        let fields = self.render_fields(accept_change, cx);
+        let names = self.render_names(cx);
+        let suggested = self.render_suggested(cx);
+        let side = (names.is_some() || suggested.is_some()).then(|| {
+            v_flex()
+                .flex_grow(1.)
+                .flex_shrink(1.)
+                .flex_basis(px(SIDE_BASIS))
+                .min_w_0()
+                .gap_4()
+                .children(names)
+                .children(suggested)
+        });
+        let alone = side.is_none();
+        v_flex()
+            .gap_4()
+            .children(waiting)
             .child(
-                v_flex()
-                    .max_w(px(720.))
+                h_flex()
+                    .flex_wrap()
+                    .items_start()
                     .gap_4()
+                    .child(
+                        div()
+                            .flex_grow(1.)
+                            .flex_shrink(1.)
+                            .flex_basis(px(FIELDS_BASIS))
+                            .min_w_0()
+                            .when(alone, |fields| fields.max_w(px(FIELDS_ALONE)))
+                            .child(fields),
+                    )
+                    .children(side),
+            )
+            .into_any_element()
+    }
+
+    /// The Use and sharing tab: where the style is used, *Bring into the
+    /// project* for a global one, and its sharing.
+    fn render_sharing_tab(&self, cx: &mut Context<Self>) -> AnyElement {
+        let uses = self.render_uses(cx);
+        let bring = self.render_bring(cx);
+        let has_sharing = self.sharing.read(cx).has_content();
+        v_flex()
+            .max_w(px(FIELDS_ALONE))
+            .gap_4()
+            .children(uses.map(|uses| kit::card(cx).p_4().child(uses)))
+            .children(bring)
+            .when(has_sharing, |tab| {
+                tab.child(kit::anchor_in(
+                    TourAnchor::Control(Control::LibrarySharing),
+                    self.sharing.clone(),
+                    Some(&self.form_scroll),
+                ))
+            })
+            .into_any_element()
+    }
+
+    /// A learned style under its tabs, and the bar pinned under it.
+    fn render_style(&self, cx: &mut Context<Self>) -> (AnyElement, Option<AnyElement>) {
+        let Some(style) = self.edited_style() else {
+            return (div().into_any_element(), None);
+        };
+        let name = SharedString::from(style.name().to_owned());
+        let global_here = self.scope == LibraryScope::Project && style.is_global();
+        let tab = self.tab;
+        let delete = self
+            .confirm_delete
+            .clone()
+            .map(|uses| self.render_delete(&uses, cx));
+        let waiting = waiting_fields(&self.pending);
+        let (shown, pinned) = match tab {
+            StyleTab::Text => (self.render_text_tab(&waiting, cx), Some(self.save_bar(cx))),
+            StyleTab::Reference => (self.reference.clone().into_any_element(), None),
+            StyleTab::Sharing => (self.render_sharing_tab(cx), None),
+        };
+        // The bar says what the last action did; without it, the top does.
+        let said = pinned.is_none().then(|| self.notice_line(cx)).flatten();
+        let this = cx.entity().downgrade();
+        let bardo = self.bardo.read(cx);
+        let labels = StyleTab::ALL
+            .iter()
+            .map(|tab| SharedString::from(bardo.style_tab_label(*tab, waiting.len())))
+            .collect();
+        let tabs = kit::wrapping_tabs(
+            "style-tabs",
+            labels,
+            StyleTab::ALL
+                .iter()
+                .position(|known| *known == tab)
+                .unwrap_or_default(),
+            move |index, _, cx| {
+                if let Some(tab) = StyleTab::ALL.get(index) {
+                    let _ = this.update(cx, |this, cx| this.show_tab(*tab, cx));
+                }
+            },
+            cx,
+        );
+        let head = v_flex()
+            .gap_1()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        h_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap_1()
+                            .items_center()
+                            .child(kit::title(name).min_w_0())
+                            .child(guide::info(
+                                bardo,
+                                "style-form-info",
+                                tr(bardo, Text::LearnedStyleFormHint),
+                                guide::refs::STYLES_SECTIONS,
+                            )),
+                    )
+                    .child(
+                        Button::new("delete-style")
+                            .small()
+                            .ghost()
+                            .label(tr(bardo, Text::LearnedStyleDelete))
+                            .disabled(self.confirm_delete.is_some())
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                // The card lists where it is used first.
+                                this.read_uses(cx);
+                                this.read_look_use(cx);
+                                this.confirm_delete = Some(this.uses.clone());
+                                this.notice = None;
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .when(global_here, |head| {
+                head.child(library::global_note(bardo, cx))
+            });
+        let body = v_flex()
+            .gap_4()
+            .child(head)
+            .children(delete)
+            .children(said)
+            .child(tabs)
+            .child(shown)
+            .into_any_element();
+        (body, pinned)
+    }
+
+    /// *New learned style*: the two ways in side by side, or the fields
+    /// once the user chose to write, with the bar that creates it.
+    fn render_new(&self, cx: &mut Context<Self>) -> (AnyElement, Option<AnyElement>) {
+        let can_learn = self.new_owner().is_some();
+        let step = self.new_step();
+        let linked = self.sharing.read(cx).is_linked();
+        let main = MainSave::of(SaveBlock::of(self.no_project, false, linked, false), true);
+        let title = |bardo: &Bardo, cx: &App| {
+            v_flex()
+                .gap_1()
+                .child(kit::title(tr(bardo, Text::LearnedStyleNewTitle)))
+                .children(library::main_save_notice(bardo, main, cx))
+        };
+        match step {
+            NewStyleStep::Ways => {
+                let name = self.name_field(cx);
+                let kept = self.wrote_by_hand(cx);
+                let said = self.notice_line(cx);
+                // Importing needs a project to import into.
+                let import = (!self.no_project)
+                    .then(|| library::import_row(&self.import, None, cx))
+                    .flatten();
+                let bardo = self.bardo.read(cx);
+                let learn = kit::card(cx)
+                    .flex_grow(1.)
+                    .flex_shrink(1.)
+                    .flex_basis(px(LEARN_BASIS))
+                    .min_w_0()
+                    .p_4()
+                    .gap_3()
                     .child(
                         v_flex()
                             .gap_1()
-                            .child(kit::title(tr(bardo, title)))
-                            .child(Self::muted(tr(bardo, Text::LearnedStyleFormHint), cx))
-                            .children(global_note)
-                            .children(pending_note),
+                            .child(kit::section_heading(tr(bardo, Text::NewStyleLearnTitle)))
+                            .child(Self::muted(tr(bardo, Text::ReferenceVideoNewHint), cx)),
                     )
-                    .children(library::main_save_notice(bardo, main, cx))
-                    // Importing needs a project to import into.
-                    .children(
-                        (!self.no_project)
-                            .then(|| library::import_row(&self.import, bring, cx))
-                            .flatten(),
-                    )
-                    .child(kit::anchor_in(
-                        TourAnchor::Control(Control::StyleSections),
+                    .child(name)
+                    .when(kept, |card| {
+                        card.child(
+                            div()
+                                .text_xs()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(tr(bardo, Text::NewStyleTypedKept)),
+                        )
+                    })
+                    .child(self.reference.clone());
+                let by_hand = kit::card(cx)
+                    .flex_grow(1.)
+                    .flex_shrink(1.)
+                    .flex_basis(px(SIDE_BASIS))
+                    .min_w_0()
+                    .p_4()
+                    .gap_3()
+                    .child(
                         v_flex()
+                            .gap_1()
+                            .child(kit::section_heading(tr(bardo, Text::NewStyleByHandTitle)))
+                            .child(Self::muted(tr(bardo, Text::NewStyleByHandHint), cx)),
+                    )
+                    .child(
+                        h_flex().child(
+                            Button::new("style-by-hand")
+                                .outline()
+                                .label(tr(bardo, Text::NewStyleByHandStart))
+                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                    this.by_hand = true;
+                                    cx.notify();
+                                })),
+                        ),
+                    );
+                let body = v_flex()
+                    .gap_4()
+                    .child(title(bardo, cx))
+                    .children(said)
+                    .child(
+                        h_flex()
+                            .flex_wrap()
+                            .items_start()
                             .gap_4()
+                            .child(learn)
+                            .child(by_hand),
+                    )
+                    .children(import.map(|import| {
+                        v_flex()
+                            .gap_2()
                             .child(
-                                kit::card(cx)
-                                    .p_4()
-                                    .gap_4()
-                                    .child(kit::field(
-                                        tr(bardo, Text::LearnedStyleName),
-                                        Some(guide::info(
-                                            bardo,
-                                            "style-name-info",
-                                            tr(bardo, Text::LearnedStyleNameHint),
-                                            guide::refs::STYLES_SECTIONS,
-                                        )),
-                                        Input::new(&self.name).into_any_element(),
-                                        name_error,
-                                    ))
-                                    .child(kit::anchor_in(
-                                        TourAnchor::Control(Control::StyleRenderLine),
-                                        kit::field(
-                                            tr(bardo, Text::LearnedStyleRenderLine),
-                                            Some(guide::info(
-                                                bardo,
-                                                "style-render-line-info",
-                                                tr(bardo, Text::LearnedStyleRenderLineHint),
-                                                guide::refs::STYLES_RENDER_LINE,
-                                            )),
-                                            Textarea::new(&self.render_line).into_any_element(),
-                                            line_error,
-                                        ),
-                                        scroll,
-                                    ))
-                                    .children(line_pending)
-                                    .children(accept_change),
+                                div()
+                                    .text_sm()
+                                    .font_medium()
+                                    .child(tr(bardo, Text::NewStyleBringTitle)),
                             )
-                            .child(
-                                kit::card(cx)
-                                    .p_4()
-                                    .gap_4()
-                                    .child(kit::section_heading(tr(
-                                        bardo,
-                                        Text::LearnedStyleSectionsTitle,
-                                    )))
-                                    .children(sections),
+                            .child(import)
+                    }))
+                    .into_any_element();
+                (body, None)
+            }
+            NewStyleStep::Fields => {
+                let fields = self.render_fields(None, cx);
+                let bar = self.save_bar(cx);
+                let bardo = self.bardo.read(cx);
+                let body = v_flex()
+                    .max_w(px(FIELDS_ALONE))
+                    .gap_4()
+                    .child(title(bardo, cx))
+                    .when(can_learn, |body| {
+                        body.child(
+                            h_flex().child(
+                                Button::new("style-ways")
+                                    .small()
+                                    .ghost()
+                                    .icon(IconName::ChevronLeft)
+                                    .label(tr(bardo, Text::NewStyleBackToWays))
+                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                        this.by_hand = false;
+                                        this.field_errors.clear();
+                                        cx.notify();
+                                    })),
                             ),
-                        scroll,
-                    ))
-                    .children(names)
-                    .children(suggested)
-                    .children(line_change)
-                    .children(delete)
-                    .child(kit::anchor_in(
-                        TourAnchor::Control(Control::StyleActions),
-                        v_flex().gap_3().child(actions).children(uses),
-                        scroll,
-                    ))
-                    .child(self.reference.clone())
-                    .when(has_sharing, |form| {
-                        form.child(kit::anchor_in(
-                            TourAnchor::Control(Control::LibrarySharing),
-                            self.sharing.clone(),
-                            scroll,
-                        ))
-                    }),
-            )
-            .into_any_element()
+                        )
+                    })
+                    .child(fields)
+                    .when(!can_learn, |body| {
+                        body.child(Self::muted(tr(bardo, Text::ReferenceVideoCreateFirst), cx))
+                    })
+                    .into_any_element();
+                (body, Some(bar))
+            }
+        }
     }
 }
 
@@ -1745,10 +2141,23 @@ impl Render for StylesScreen {
         if toured {
             self.part = Part::Learned;
         }
+        // A lit control shows on the tab that holds it.
+        if let Some(TourAnchor::Control(control)) = self.bardo.read(cx).lit_anchor()
+            && let Some(tab) = StyleTab::holding(control)
+        {
+            self.tab = tab;
+        }
         let part = self.part;
-        let (collection, body) = match part {
-            Part::Visual => (self.catalog_collection(cx), self.render_catalog(cx)),
-            Part::Learned => (self.learned_collection(cx), self.render_form(cx)),
+        let (collection, body, pinned) = match part {
+            Part::Visual => (self.catalog_collection(cx), self.render_catalog(cx), None),
+            Part::Learned => {
+                let collection = self.learned_collection(cx);
+                let (body, pinned) = match self.editing {
+                    Some(_) => self.render_style(cx),
+                    None => self.render_new(cx),
+                };
+                (collection, body, pinned)
+            }
         };
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Styles, cx);
@@ -1808,7 +2217,9 @@ impl Render for StylesScreen {
         // The month's budgets past 80%, once for the screen (#462).
         parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
-        parts.inspector = Some(Inspector::new(vec![body]));
+        let mut inspector = Inspector::new(vec![body]);
+        inspector.pinned = pinned;
+        parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());
         layout::screen(parts, cx)
     }

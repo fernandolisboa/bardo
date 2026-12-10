@@ -16,8 +16,9 @@ use bardo_app::bardo_domain::{
     ReferenceVideoId, StyleSection, YouTubeVideo,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, LearningError, LearningTarget, LearningView,
-    ReferenceVideoState, ReferenceVideoView, SpendEstimate, Text, TourAnchor, excerpt_start,
+    Bardo, BudgetConsent, Control, LearnBlock, LearnForm, LearningError, LearningTarget,
+    LearningView, ReferenceVideoState, ReferenceVideoView, SpendEstimate, Text, TourAnchor,
+    excerpt_start,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
@@ -103,6 +104,9 @@ type Seen = Option<(JobId, JobState, u16, bool)>;
 pub struct ReferenceSection {
     bardo: Entity<Bardo>,
     scroll: ScrollHandle,
+    /// The Styles screen's name field: a new style needs a name before
+    /// *Create and learn* is on.
+    name: Entity<InputState>,
     style: Option<LearnedStyleId>,
     /// While a new style is written: where it would be saved, so its
     /// files can be chosen and their run estimated before it exists.
@@ -122,12 +126,14 @@ pub struct ReferenceSection {
     revision: u64,
     pick: Option<Task<()>>,
     _poll: Task<()>,
+    _name: Subscription,
 }
 
 impl ReferenceSection {
     pub fn new(
         bardo: Entity<Bardo>,
         scroll: ScrollHandle,
+        name: Entity<InputState>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -143,9 +149,16 @@ impl ReferenceSection {
             }
         });
         let revision = bardo.read(cx).jobs_revision();
+        // The start button follows the name as it is typed.
+        let named = cx.subscribe(&name, |_, _, event, cx| {
+            if matches!(event, InputEvent::Change) {
+                cx.notify();
+            }
+        });
         Self {
             bardo,
             scroll,
+            name,
             style: None,
             new_for: None,
             view: None,
@@ -160,6 +173,7 @@ impl ReferenceSection {
             revision,
             pick: None,
             _poll: poll,
+            _name: named,
         }
     }
 
@@ -1140,18 +1154,24 @@ impl ReferenceSection {
             .entries
             .iter()
             .any(|entry| matches!(entry.input, ReferenceInput::Link(_)));
-        // Only a file asks for the confirmation.
-        let ready = (form.confirmed || !files)
-            && !form.entries.is_empty()
-            && form
+        // What keeps the run from starting, said beside its button; only
+        // a file asks for the confirmation.
+        let block = LearnBlock::of(&LearnForm {
+            new_style: new,
+            named: !self.name.read(cx).value().trim().is_empty(),
+            videos: form.entries.len(),
+            usable: form
                 .entries
                 .iter()
-                .all(|entry| entry.length.is_ok() && entry.excerpt.is_ok())
-            && matches!(form.estimate, Some(Ok(_)))
-            && self.ask.is_none();
+                .all(|entry| entry.length.is_ok() && entry.excerpt.is_ok()),
+            priced: matches!(form.estimate, Some(Ok(_))),
+            files,
+            confirmed: form.confirmed,
+            asked: self.ask.is_some(),
+        });
         let (heading, hint, action) = if new {
             (
-                Text::ReferenceVideoCreateAndLearn,
+                Text::NewStyleLearnTitle,
                 Text::ReferenceVideoNewHint,
                 Text::ReferenceVideoCreateAndLearn,
             )
@@ -1162,15 +1182,19 @@ impl ReferenceSection {
                 Text::ReferenceVideoStartAdd,
             )
         };
-        kit::card(cx)
-            .p_4()
-            .gap_3()
-            .child(
+        // A new style's form sits in the card of its way in, which
+        // already says what it is.
+        let frame = if new {
+            v_flex().gap_3()
+        } else {
+            kit::card(cx).p_4().gap_3().child(
                 v_flex()
                     .gap_1()
                     .child(kit::section_heading(tr(bardo, heading)))
                     .child(Self::muted(tr(bardo, hint), cx)),
             )
+        };
+        frame
             .child(
                 h_flex()
                     .flex_wrap()
@@ -1260,13 +1284,15 @@ impl ReferenceSection {
             })
             .child(
                 h_flex()
+                    .flex_wrap()
                     .gap_2()
+                    .items_center()
                     .child(
                         Button::new("reference-start-add")
                             .small()
                             .primary()
                             .label(tr(bardo, action))
-                            .disabled(!ready)
+                            .disabled(block.is_some())
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.add(BudgetConsent::Ask, cx)
                             })),
@@ -1284,7 +1310,14 @@ impl ReferenceSection {
                                     cx.notify();
                                 })),
                         )
-                    }),
+                    })
+                    // A disabled start says what is missing (#461).
+                    .children(block.map(|block| {
+                        div()
+                            .flex_1()
+                            .min_w(px(160.))
+                            .child(Self::small(tr(bardo, block.reason()), cx))
+                    })),
             )
             .into_any_element()
     }
@@ -1331,17 +1364,24 @@ impl Render for ReferenceSection {
             Notice::Done(text) => kit::notice(Tone::Success, tr(bardo, *text), cx),
             Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, *text), cx),
         });
-        let heading = h_flex()
-            .gap_1()
-            .items_center()
-            .child(kit::section_heading(tr(bardo, Text::ReferenceVideosTitle)))
-            .child(guide::info(
-                bardo,
-                "reference-videos-info",
-                tr(bardo, Text::ReferenceVideosHint),
-                guide::refs::STYLES_REFERENCE,
-            ));
-        let mut card = kit::card(cx).p_4().gap_3().child(heading);
+        // The tab (or, for a new style, the card of its way in) names
+        // what this is: only a saved style's list keeps a line of its own.
+        let mut card = if view.is_some() {
+            kit::card(cx).p_4().gap_3().child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(Self::muted(tr(bardo, Text::ReferenceVideosLead), cx))
+                    .child(guide::info(
+                        bardo,
+                        "reference-videos-info",
+                        tr(bardo, Text::ReferenceVideosHint),
+                        guide::refs::STYLES_REFERENCE,
+                    )),
+            )
+        } else {
+            v_flex().gap_3()
+        };
         card =
             match &view {
                 None if self.load_failed => card.child(kit::notice(

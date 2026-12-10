@@ -428,41 +428,65 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
         Some(collection) if collection.kind == CollectionKind::Grid => {
             table_with_panel(fit, toolbar, notices, collection, content, inspector, cx)
         }
-        Some(collection) if collection.kind == CollectionKind::List => h_flex()
-            .flex_1()
-            .min_h_0()
-            .w_full()
-            .items_start()
-            .child(list_column(collection, fit.list(), cx))
-            .child(
-                v_flex()
-                    .id("screen-record")
-                    .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .overflow_y_scroll()
-                    .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
-                    .child(
-                        v_flex()
-                            .max_w(px(PAGE_WIDTH))
-                            .p_4()
-                            .gap_3()
-                            .children(toolbar)
-                            .children(notices)
-                            .children(inspector.map(|inspector| {
-                                v_flex()
-                                    .gap_3()
-                                    .children(inspector.title)
-                                    .children(inspector.body)
-                                    .children(inspector.footer)
-                                    .tour_anchor(TourAnchor::Inspector, Side::Below, None)
-                            }))
-                            .children(content)
-                            .children(aside_under),
-                    ),
-            )
-            .when(!aside.is_empty(), |row| row.child(aside_panel(aside, cx)))
-            .into_any_element(),
+        Some(collection) if collection.kind == CollectionKind::List => {
+            // A pinned bar stays under the item's column, out of its scroll.
+            let mut inspector = inspector;
+            let pinned = inspector
+                .as_mut()
+                .and_then(|inspector| inspector.pinned.take());
+            h_flex()
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .items_start()
+                .child(list_column(collection, fit.list(), cx))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(
+                            v_flex()
+                                .id("screen-record")
+                                .flex_1()
+                                .min_h_0()
+                                .overflow_y_scroll()
+                                .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
+                                .child(
+                                    v_flex()
+                                        .max_w(px(PAGE_WIDTH))
+                                        .p_4()
+                                        .gap_3()
+                                        .children(toolbar)
+                                        .children(notices)
+                                        .children(inspector.map(|inspector| {
+                                            v_flex()
+                                                .gap_3()
+                                                .children(inspector.title)
+                                                .children(inspector.body)
+                                                .children(inspector.footer)
+                                                .tour_anchor(
+                                                    TourAnchor::Inspector,
+                                                    Side::Below,
+                                                    None,
+                                                )
+                                        }))
+                                        .children(content)
+                                        .children(aside_under),
+                                ),
+                        )
+                        .children(pinned.map(|pinned| {
+                            div()
+                                .flex_none()
+                                .bg(t.surface)
+                                .border_t(t.border_width)
+                                .border_color(t.border)
+                                .child(div().max_w(px(PAGE_WIDTH)).px_4().py_2().child(pinned))
+                        })),
+                )
+                .when(!aside.is_empty(), |row| row.child(aside_panel(aside, cx)))
+                .into_any_element()
+        }
         collection @ Some(_) => {
             main_with_form(fit, toolbar, notices, collection, content, inspector, cx)
         }
@@ -1128,6 +1152,7 @@ fn panel(inspector: Inspector, hint: Option<KeysHint>, side: f32, cx: &App) -> A
         media,
         footer,
         scroll,
+        pinned,
     } = inspector;
     let mut main = Vec::new();
     let mut picture = None;
@@ -1177,7 +1202,8 @@ fn panel(inspector: Inspector, hint: Option<KeysHint>, side: f32, cx: &App) -> A
                         .flex_1()
                         .min_w_0()
                         .when_some(scroll, |main, scroll| main.track_scroll(&scroll))
-                        .children(main),
+                        .children(main)
+                        .children(pinned),
                 )
                 .children(picture.map(|picture| {
                     column("panel-media")
@@ -1240,6 +1266,7 @@ fn main_with_form(
                 .children(inspector.title)
                 .children(inspector.body)
                 .children(inspector.footer)
+                .children(inspector.pinned)
                 .tour_anchor(TourAnchor::Inspector, Side::Left, None)
         }))
         .into_any_element()
