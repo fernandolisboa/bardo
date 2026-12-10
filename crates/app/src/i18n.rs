@@ -3809,6 +3809,22 @@ pub enum Text {
     SettingsReuseThresholdNotSaved,
     /// The Dossier stage, Real facts with a photographic look (#444).
     DossierDrawnLookSuggestion,
+    /// A finish's name and what it does (#445).
+    FinishName(bardo_domain::Finish),
+    FinishHint(bardo_domain::Finish),
+    /// The editor's finish menu over the preview; placeholders: `{finish}`.
+    EditorFinishButton,
+    EditorFinishTitle,
+    EditorKeepAsIs,
+    EditorKeepAsIsHint,
+    /// A channel's default finish.
+    ChannelFinish,
+    ChannelFinishHint,
+    /// The Dossier stage's suggestion; placeholders: `{finish}`.
+    DossierFinishSuggestion,
+    /// Placeholders: `{finish}`.
+    DossierUseFinish,
+    DossierFinishNotApplied,
     /// A found scene takes no request (#444).
     SceneChatFound,
     /// The found media picked for a scene is not among the video's (#444).
@@ -9211,6 +9227,17 @@ impl Text {
             Text::SettingsReuseThresholdHint => "settings.reuse_threshold_hint",
             Text::SettingsReuseThresholdNotSaved => "settings.reuse_threshold_not_saved",
             Text::DossierDrawnLookSuggestion => "dossier.drawn_look",
+            Text::FinishName(value) => return format!("finish.name.{}", value.code()).into(),
+            Text::FinishHint(value) => return format!("finish.hint.{}", value.code()).into(),
+            Text::EditorFinishButton => "editor.finish.button",
+            Text::EditorFinishTitle => "editor.finish.title",
+            Text::EditorKeepAsIs => "editor.finish.keep",
+            Text::EditorKeepAsIsHint => "editor.finish.keep_hint",
+            Text::ChannelFinish => "channels.finish",
+            Text::ChannelFinishHint => "channels.finish_hint",
+            Text::DossierFinishSuggestion => "dossier.finish.suggestion",
+            Text::DossierUseFinish => "dossier.finish.use",
+            Text::DossierFinishNotApplied => "dossier.finish.not_applied",
             Text::SceneChatFound => "scenes.chat.error.found",
             Text::FoundNotInPool => "scenes.found.not_in_pool",
             Text::SceneKindLabel => "scenes.kind.label",
@@ -12339,6 +12366,19 @@ mod tests {
         texts.push(Text::SettingsReuseThresholdHint);
         texts.push(Text::SettingsReuseThresholdNotSaved);
         texts.push(Text::DossierDrawnLookSuggestion);
+        texts.extend(bardo_domain::Finish::ALL.map(Text::FinishName));
+        texts.extend(bardo_domain::Finish::ALL.map(Text::FinishHint));
+        texts.extend([
+            Text::EditorFinishButton,
+            Text::EditorFinishTitle,
+            Text::EditorKeepAsIs,
+            Text::EditorKeepAsIsHint,
+            Text::ChannelFinish,
+            Text::ChannelFinishHint,
+            Text::DossierFinishSuggestion,
+            Text::DossierUseFinish,
+            Text::DossierFinishNotApplied,
+        ]);
         texts.push(Text::SceneChatFound);
         texts.push(Text::FoundNotInPool);
         texts.push(Text::SceneKindLabel);

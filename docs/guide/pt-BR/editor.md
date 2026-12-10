@@ -135,6 +135,35 @@ A chave sobre a prévia define o formato do quadro do corte: 16:9 (horizontal) o
 
 No 9:16, um clipe cuja imagem é 16:9 é recortado dela. Selecione um clipe e deixe o cursor de reprodução nele: a prévia mostra a imagem inteira, escurecida fora da janela 9:16. Arraste a janela para escolher o que fica à vista, ou use o **Enquadramento** do inspetor: **Ajustar** mostra a imagem inteira com faixas em cima e embaixo, **Preencher** recorta no centro, e mover a janela deixa **Personalizado**. Um render 9:16 para uma rede também passa pela janela de recorte de cada clipe; um render 16:9 mostra cada imagem inteira, uma em pé com faixas nas laterais.
 
+<a id="finish"></a>
+## Acabamento
+
+O acabamento trata cada imagem do corte do mesmo jeito, desenhada, encontrada, importada ou atuada, para que imagens de origens diferentes pareçam um só vídeo. Vale na prévia e em todo render. **Acabamento** sobre a prévia mostra o acabamento do corte; ao clicar, a seleção é limpa e o inspetor lista os seis para escolher, com o que o atual faz. Trocar é uma edição que dá para desfazer. Um corte novo usa o [acabamento do canal](channels.md#finish); os canais começam com **Nenhum**, e os cortes feitos antes dos acabamentos ficam com **Nenhum**.
+
+Todo acabamento menos **Nenhum** primeiro **ajusta** cada clipe: desentrelaça quando a origem é entrelaçada, deixa os pixels quadrados e então escala e recorta para o quadro conforme o [enquadramento](#framing), nos 30 quadros por segundo do corte. O tratamento de cor vem depois, sobre a imagem já enquadrada.
+
+| Acabamento | O que faz | Filtros (FFmpeg) |
+|---|---|---|
+| **Nenhum** | Toca cada imagem como é, como os cortes antes dos acabamentos. | nenhum |
+| **Neutro** | Só ajusta. | nenhum depois do ajuste |
+| **Documental** | Aumenta um pouco o contraste e põe granulação fina. | `curves` (0,25→0,23, 0,75→0,77), `noise` 7 |
+| **Envelhecido** | Tira cor, põe granulação e uma vinheta leve, suaviza o foco. | `hue` saturação 0,6, `gblur` 0,7, `noise` 10, `vignette` π/10 |
+| **Cinematográfico** | Aumenta o contraste e divide tons: sombras frias, luzes quentes. | `curves` (0,25→0,21, 0,75→0,79), `colorbalance` |
+| **Vívido** | Aumenta saturação e contraste. | `curves` (0,25→0,22, 0,75→0,78), `hue` saturação 1,3 |
+
+O cartão de teste mostra cada acabamento num quadro 16:9 e num 9:16:
+
+![Nenhum: o cartão de teste como é](../images/finish-none.jpg)
+![Neutro: o mesmo, só ajustado](../images/finish-neutral.jpg)
+![Documental](../images/finish-documentary.jpg)
+![Envelhecido](../images/finish-aged.jpg)
+![Cinematográfico](../images/finish-cinematic.jpg)
+![Vívido](../images/finish-vivid.jpg)
+
+Para deixar um clipe de fora, selecione-o e ligue **Manter como está** no inspetor, que aparece enquanto o acabamento trata a cor: esse clipe só é ajustado, como em **Neutro**. Cada pedaço de um clipe dividido mantém a chave, e dois pedaços só se juntam de novo quando os dois estão iguais. O preto depois do último clipe e o cartão de créditos nunca são tratados.
+
+A prévia toca a partir de proxies, que são sempre desentrelaçados; por isso, em **Nenhum**, um arquivo entrelaçado só mostra o serrilhado no render.
+
 <a id="motion"></a>
 ## Movimento nas imagens
 

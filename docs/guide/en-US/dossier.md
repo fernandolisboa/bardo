@@ -186,6 +186,11 @@ Footage you import in the [editor](editor.md) is your own. The Media tab lists t
 
 Every credit already reaches each post that shows its file, in the post's text or on the credits card ([Credits](uploading.md#credits)). **Credits on screen** lists the found footage and the declared imports other than My own, each with its credit as the corner shows it; tick **Credit on screen while it plays** to also show it in the top-left corner of the picture for as long as the footage plays. It is off until you tick it, and the next render follows it: files rendered before keep what they show.
 
+<a id="finish"></a>
+## The Documentary finish
+
+Once the video's scene plan has [found scenes](scenes.md#found) and its cut has no [finish](editor.md#finish), the stage suggests **Documentary**, which grades drawn and found clips alike so they read as one video. **Use Documentary** applies it to the cut, which you can change back in the editor at any time; the suggestion shows once the video has a narration, for as long as the cut has no finish. Nothing is applied on its own.
+
 <a id="prompts"></a>
 ## What reaches the script and the scene plan
 

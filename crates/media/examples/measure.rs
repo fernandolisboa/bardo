@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use bardo_domain::Finish;
 use bardo_media::ffmpeg::{
     AudioClip, AudioTrack, ClipSource, Ffmpeg, FrameSize, Framing, LoudnessTarget, Output,
     ProxyCodec, ProxySettings, RenderPlan, VideoClip, VideoEncoder,
@@ -268,6 +269,7 @@ fn plan(clips: &[PathBuf], sources: &Sources) -> RenderPlan {
                 motion: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                finish: Finish::None,
             })
             .collect(),
         audio: vec![audio(&sources.voice, 0.0), audio(&sources.music, -12.0)],

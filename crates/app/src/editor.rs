@@ -51,13 +51,13 @@ use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
     AspectRatio, AudioLane, CaptionHighlight, CaptionSpan, CaptionStyle, DuckEnvelope, Ducking,
-    Edge, Edit, EditError, FPS, Framing, Generation, History, ItemRef, Job, JobKind, JobState,
-    LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind, MotionPattern,
-    MotionStrength, MotionView, Narration, NarrationId, NarrationRepository, PerformedClip,
-    PerformedPlace, PerformedSync, Picture, PlayedTransition, ProjectFiles, RepositoryError, Scene,
-    ScenePlanId, ScenePlanRepository, Shift, ThemeRepository, Timeline, TimelineRepository, Track,
-    Transition, VideoFormat, VideoItem, VideoProject, VideoProjectId, VideoSource, frame_at,
-    frame_time, min_length, nearest_frame, snap,
+    Edge, Edit, EditError, FPS, Finish, Framing, Generation, History, ItemRef, Job, JobKind,
+    JobState, LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion, MotionDefault, MotionKind,
+    MotionPattern, MotionStrength, MotionView, Narration, NarrationId, NarrationRepository,
+    PerformedClip, PerformedPlace, PerformedSync, Picture, PlayedTransition, ProjectFiles,
+    RepositoryError, Scene, ScenePlanId, ScenePlanRepository, Shift, ThemeRepository, Timeline,
+    TimelineRepository, Track, Transition, VideoFormat, VideoItem, VideoProject, VideoProjectId,
+    VideoSource, frame_at, frame_time, min_length, nearest_frame, snap,
 };
 use bardo_media::ffmpeg::{
     self, AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, Dip, Duck, FramePoll,
@@ -465,6 +465,14 @@ pub enum EditAction {
     SetCaptionHighlight(CaptionHighlight),
     /// Cuts for a frame of another shape.
     SetAspect(AspectRatio),
+    /// Grades every picture of the cut in another finish (#445).
+    SetFinish(Finish),
+    /// Keeps video clip `index` as it is under the cut's finish
+    /// (conformed only), or lets the finish grade it again.
+    SetKeptAsIs {
+        index: usize,
+        kept: bool,
+    },
     /// Sets how video clip `index` fills a 9:16 frame.
     SetFraming {
         index: usize,
@@ -848,6 +856,8 @@ impl Editor {
                 (Edit::SetCaptionHighlight(highlight), None)
             }
             EditAction::SetAspect(aspect) => (Edit::SetAspect(aspect), None),
+            EditAction::SetFinish(finish) => (Edit::SetFinish(finish), None),
+            EditAction::SetKeptAsIs { index, kept } => (Edit::SetKeptAsIs { index, kept }, None),
             EditAction::SetFraming { index, framing } => {
                 // A composed picture is always shown whole (#278).
                 let composed = self.view.clips.get(index).is_some_and(|clip| clip.composed);
@@ -964,6 +974,7 @@ impl Editor {
                     framing: Framing::default(),
                     transition: None,
                     motion: None,
+                    kept_as_is: false,
                 };
                 let (edit, covered) = timeline.cover(from, length, picture)?;
                 (edit, Some(Some(covered)))
@@ -1414,6 +1425,7 @@ pub(crate) fn timeline_plan(
                 motion,
                 slowed,
                 offset: item.source.from(),
+                finish: timeline.finish().for_clip(item.kept_as_is),
             }
         })
         .collect();
@@ -1429,6 +1441,7 @@ pub(crate) fn timeline_plan(
             motion: None,
             slowed: None,
             offset: Duration::ZERO,
+            finish: Finish::None,
         });
     }
     let mix = timeline.mix();
@@ -1589,11 +1602,17 @@ pub(crate) fn project_cut(
     let timeline = match restored {
         Some(timeline) => timeline.with_performed(performed.places.clone()),
         None => {
+            // It keeps the finish it had too, or takes the channel's.
+            let finish = saved.map_or_else(
+                || channel.map_or(Finish::None, |details| details.finish()),
+                |saved| saved.finish,
+            );
             let cut = Timeline::rough_cut(plan, narration, aspect)
                 .with_caption_style(caption_style)
                 .with_caption_highlight(caption_highlight)
                 .with_motion(motion)
-                .with_aspect(saved.map_or(aspect, |saved| saved.aspect));
+                .with_aspect(saved.map_or(aspect, |saved| saved.aspect))
+                .with_finish(finish);
             let cut = match music {
                 Some(music) => cut.use_music(None, music).unwrap_or(cut),
                 None => cut,
@@ -2051,6 +2070,53 @@ impl Bardo {
             editor.history.clear();
         }
         editor.update(view);
+        Ok(())
+    }
+
+    /// The finish the Dossier stage suggests for `project` (#445):
+    /// *Documentary* once its scene plan has found scenes and its cut, or
+    /// the cut it would start with, has none; `None` while the video has
+    /// no cut to grade (no scene plan or narration yet).
+    pub(crate) fn suggested_finish(
+        &self,
+        project: &VideoProject,
+    ) -> Result<Option<Finish>, RepositoryError> {
+        let Some(plan) = self.scene_plans.scene_plan(project.id)? else {
+            return Ok(None);
+        };
+        if self.narrations.narration(project.id)?.is_none() {
+            return Ok(None);
+        }
+        let current = match self.timelines.saved_timeline(project.id)? {
+            Some(saved) => saved.finish,
+            None => self
+                .video_details(project)?
+                .map_or(Finish::None, |details| details.finish()),
+        };
+        Ok(Finish::suggested(
+            plan.scenes().iter().any(Scene::is_found),
+            current,
+        ))
+    }
+
+    /// Grades `project`'s cut in `finish` and saves it, from outside the
+    /// editor: the Dossier stage's suggestion (#445). The cut the editor
+    /// would open is the one changed, so a cut never saved is saved now;
+    /// an open editor picks the change up on its next refresh, and the
+    /// user changes it back in the editor as any finish. A video with no
+    /// cut yet (no scene plan or narration) changes nothing.
+    pub fn apply_finish(&self, project: VideoProjectId, finish: Finish) -> Result<(), EditorError> {
+        let view = self.editor_view(project)?;
+        let (Some(mut timeline), Some(basis)) = (view.timeline, view.basis) else {
+            return Ok(());
+        };
+        match timeline.apply(&Edit::SetFinish(finish)) {
+            Ok(_) => {}
+            Err(EditError::NoChange) if !view.cut_outdated => return Ok(()),
+            Err(EditError::NoChange) => {}
+            Err(error) => return Err(error.into()),
+        }
+        self.save_cut(project, &timeline, basis)?;
         Ok(())
     }
 
@@ -3630,6 +3696,65 @@ mod tests {
         )
         .unwrap();
         assert_eq!(editor.preview_plan().unwrap().video[1].transition, None);
+    }
+
+    #[test]
+    fn a_new_cut_takes_the_channel_s_finish_and_each_clip_plays_graded_by_it() {
+        use bardo_domain::{ChannelDetails, ChannelDraft};
+        let h = Harness::new();
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        let mut channel = app.channels.get(project.channel.unwrap()).unwrap().unwrap();
+        channel.details = ChannelDetails::validate(ChannelDraft {
+            finish: Finish::Aged,
+            ..ChannelDraft::from(&channel.details)
+        })
+        .unwrap();
+        app.channels.save(&channel).unwrap();
+        let mut editor = app.open_editor(project.id).unwrap();
+        settle(&app, &mut editor);
+        let finish = |editor: &Editor| editor.view().timeline.as_ref().unwrap().finish();
+        assert_eq!(finish(&editor), Finish::Aged, "the channel's default");
+
+        // A clip kept as it is is conformed only; the rest take the
+        // finish, and the black after the last clip none.
+        app.edit(
+            &mut editor,
+            EditAction::SetKeptAsIs {
+                index: 0,
+                kept: true,
+            },
+        )
+        .unwrap();
+        let plan = playing_plan(&h, &mut editor);
+        let finishes: Vec<Finish> = plan.video.iter().map(|clip| clip.finish).collect();
+        assert_eq!(finishes[0], Finish::Neutral);
+        let drawn = editor.view().timeline.as_ref().unwrap().video().len();
+        assert!(
+            finishes[1..drawn].iter().all(|f| *f == Finish::Aged),
+            "{finishes:?}"
+        );
+        assert!(
+            finishes[drawn..].iter().all(|f| *f == Finish::None),
+            "{finishes:?}"
+        );
+
+        // The video's own finish is an edit: saved and undone like any.
+        app.edit(&mut editor, EditAction::SetFinish(Finish::Vivid))
+            .unwrap();
+        assert_eq!(finish(&app.open_editor(project.id).unwrap()), Finish::Vivid);
+        app.edit(&mut editor, EditAction::Undo).unwrap();
+        assert_eq!(finish(&editor), Finish::Aged);
+        app.edit(&mut editor, EditAction::Undo).unwrap();
+        assert!(!editor.view().timeline.as_ref().unwrap().video()[0].kept_as_is);
+        // A channel's later change leaves a saved cut alone.
+        channel.details = ChannelDetails::validate(ChannelDraft {
+            finish: Finish::Cinematic,
+            ..ChannelDraft::from(&channel.details)
+        })
+        .unwrap();
+        app.channels.save(&channel).unwrap();
+        assert_eq!(finish(&app.open_editor(project.id).unwrap()), Finish::Aged);
     }
 
     #[test]

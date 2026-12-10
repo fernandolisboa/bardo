@@ -1,7 +1,7 @@
 use bardo_domain::{
     Channel, ChannelDetails, ChannelDraft, ChannelId, ChannelRepository, ClipFit, ClipModelRef,
-    MotionDefault, PersonaId, ProfileId, ProjectId, Provider, RepositoryError, ResearchDepth,
-    StretchLimit, StyleChoice, Transition, TransitionKind, VideoSettings,
+    Finish, MotionDefault, PersonaId, ProfileId, ProjectId, Provider, RepositoryError,
+    ResearchDepth, StretchLimit, StyleChoice, Transition, TransitionKind, VideoSettings,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use uuid::Uuid;
@@ -12,7 +12,7 @@ const SELECT_CHANNEL: &str = "SELECT id, profile_id, name, niche, aesthetic_note
      country, default_persona_id, clip_provider, clip_model, caption_style, transition, \
      transition_frames, video_format, motion, motion_strength, caption_highlight, thumbnail_look, \
      take_provider, take_model, production_mode, visual_style, clip_fit, \
-     clip_stretch_percent, owner_project_id, research_depth \
+     clip_stretch_percent, owner_project_id, research_depth, finish \
      FROM channel";
 
 /// A channel row before its themes are attached.
@@ -34,6 +34,7 @@ struct ChannelRow {
     clip_fit: String,
     stretch_limit: u32,
     research_depth: Option<String>,
+    finish: String,
     draft: ChannelDraft,
 }
 
@@ -58,6 +59,7 @@ impl ChannelRow {
                 clip_fit: row.get(22)?,
                 stretch_limit: row.get(23)?,
                 research_depth: row.get(25)?,
+                finish: row.get(26)?,
                 draft: ChannelDraft {
                     name: row.get(2)?,
                     niche: row.get(3)?,
@@ -128,6 +130,8 @@ impl ChannelRow {
             .research_depth
             .as_deref()
             .and_then(ResearchDepth::from_code);
+        // A finish of a newer Bardo grades nothing.
+        draft.finish = Finish::from_code(&self.finish).unwrap_or_default();
         let (kind, frames) = self.transition;
         draft.transition = Transition::new(
             kind.parse::<TransitionKind>().map_err(boxed)?,
@@ -144,7 +148,7 @@ const SELECT_SETTINGS: &str = "SELECT project_id, project_id, name, niche, aesth
      language, country, default_persona_id, clip_provider, clip_model, caption_style, \
      transition, transition_frames, video_format, motion, motion_strength, caption_highlight, \
      thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, \
-     clip_stretch_percent, project_id, NULL, angle \
+     clip_stretch_percent, project_id, NULL, finish, angle \
      FROM video_settings WHERE project_id = ?1";
 
 /// The settings `video` holds itself, if any.
@@ -154,7 +158,7 @@ pub(crate) fn video_settings(
 ) -> Result<Option<VideoSettings>, RepositoryError> {
     let row = conn
         .query_row(SELECT_SETTINGS, [video], |row| {
-            Ok((ChannelRow::read(row)?, row.get::<_, String>(26)?))
+            Ok((ChannelRow::read(row)?, row.get::<_, String>(27)?))
         })
         .optional()
         .map_err(boxed)?;
@@ -179,9 +183,9 @@ pub(crate) fn save_video_settings(
              language, country, default_persona_id, clip_provider, clip_model, caption_style,
              transition, transition_frames, video_format, motion, motion_strength,
              caption_highlight, thumbnail_look, take_provider, take_model, production_mode,
-             visual_style, clip_fit, clip_stretch_percent)
+             visual_style, clip_fit, clip_stretch_percent, finish)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                 ?18, ?19, ?20, ?21, ?22, ?23, ?24)",
+                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)",
         params![
             video,
             settings.angle,
@@ -207,6 +211,7 @@ pub(crate) fn save_video_settings(
             details.style().code(),
             details.clip_fit().code(),
             details.stretch_limit().percent(),
+            details.finish().code(),
         ],
     )
     .map_err(boxed)?;
@@ -283,9 +288,9 @@ impl ChannelRepository for Database {
                                   motion_strength, caption_highlight, thumbnail_look,
                                   take_provider, take_model, production_mode, visual_style,
                                   clip_fit, clip_stretch_percent, owner_project_id,
-                                  research_depth)
+                                  research_depth, finish)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)
+                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)
              ON CONFLICT (id) DO UPDATE SET
                  owner_project_id = excluded.owner_project_id,
                  name = excluded.name,
@@ -311,6 +316,7 @@ impl ChannelRepository for Database {
                  clip_fit = excluded.clip_fit,
                  clip_stretch_percent = excluded.clip_stretch_percent,
                  research_depth = excluded.research_depth,
+                 finish = excluded.finish,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
             params![
                 id,
@@ -339,6 +345,7 @@ impl ChannelRepository for Database {
                 details.stretch_limit().percent(),
                 channel.project.to_string(),
                 details.research_depth().map(ResearchDepth::code),
+                details.finish().code(),
             ],
         )
         .map_err(boxed)?;
@@ -401,6 +408,7 @@ mod tests {
             clip_fit: ClipFit::Cover,
             stretch_limit: StretchLimit::new(25),
             research_depth: Some(ResearchDepth::Exhaustive),
+            finish: Finish::Documentary,
         })
         .unwrap();
         Channel::new(owner, crate::project::test_project(db, owner), details)
@@ -637,5 +645,32 @@ mod tests {
             .unwrap();
 
         assert!(db.get(saved.id).is_err());
+    }
+
+    #[test]
+    fn a_finish_of_a_newer_bardo_reads_as_none_and_older_channels_have_none() {
+        let (db, owner) = database_with_profile();
+        let saved = channel(&db, owner, "Space Archives");
+        ChannelRepository::save(&db, &saved).unwrap();
+        assert_eq!(
+            db.get(saved.id).unwrap().unwrap().details.finish(),
+            Finish::Documentary
+        );
+        let default: String = db
+            .conn()
+            .query_row(
+                "SELECT dflt_value FROM pragma_table_info('channel') WHERE name = 'finish'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(default, "'none'");
+        db.conn()
+            .execute("UPDATE channel SET finish = 'sepia'", [])
+            .unwrap();
+        assert_eq!(
+            db.get(saved.id).unwrap().unwrap().details.finish(),
+            Finish::None
+        );
     }
 }

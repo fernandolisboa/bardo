@@ -1233,6 +1233,7 @@ impl ControlPlayer {
                 motion: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                finish: bardo_domain::Finish::None,
             }],
             audio: vec![AudioTrack {
                 clips: vec![AudioClip {

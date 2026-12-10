@@ -474,14 +474,20 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// tables and the ShareAlike setting (#439), and the media pool's (#440)
 /// with the media review's model (#441), and attribution's columns and
 /// table (#442), and the custom banks' table (#443), and found scenes'
-/// columns (#444);
+/// columns (#444), and the finish's (#445);
 /// the media table's rebuild
 /// stays, as an older database's rows all fit it.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE user_profile DROP COLUMN reuse_threshold;
+        "ALTER TABLE localized_scene DROP COLUMN kept_as_is;
+         ALTER TABLE localization DROP COLUMN finish;
+         ALTER TABLE video_settings DROP COLUMN finish;
+         ALTER TABLE channel DROP COLUMN finish;
+         ALTER TABLE timeline_item DROP COLUMN kept_as_is;
+         ALTER TABLE timeline DROP COLUMN finish;
+         ALTER TABLE user_profile DROP COLUMN reuse_threshold;
          ALTER TABLE scene DROP COLUMN reconstruction;
          ALTER TABLE scene DROP COLUMN matches_neighbour;
          ALTER TABLE scene DROP COLUMN found_stretch_percent;

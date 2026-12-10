@@ -202,10 +202,12 @@ fn summary(guide: &Guide) -> String {
 /// links. A link that leads nowhere stays as written; the link check
 /// has already failed the build on it.
 fn page_markdown(guide: &Guide, page: &GuidePage, others: &[UiLanguage]) -> String {
+    // The guide's pictures go inline: the books carry no files but pages.
     let convert = |markdown: &str| {
-        map_links(markdown, |label, url| {
+        crate::guide::with_pictures(&map_links(markdown, |label, url| {
             web_link(guide, page, label, url).unwrap_or_else(|| format!("[{label}]({url})"))
-        })
+        }))
+        .into_owned()
     };
 
     let mut out = String::new();

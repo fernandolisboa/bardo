@@ -29,8 +29,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use crate::{
-    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DuckEnvelope, Edge, Framing,
-    MediaAsset, MediaKind, Mix, Motion, MotionDefault, MotionKind, Narration, NarrationId,
+    AspectRatio, AudioLane, CaptionHighlight, CaptionStyle, Captions, DuckEnvelope, Edge, Finish,
+    Framing, MediaAsset, MediaKind, Mix, Motion, MotionDefault, MotionKind, Narration, NarrationId,
     PlayedTransition, ProfileId, RepositoryError, SavedCaptions, Scene, ScenePlan, ScenePlanId,
     Transition, VideoProjectId,
 };
@@ -183,6 +183,8 @@ pub struct VideoItem {
     /// How the view moves over its picture while it shows; played on
     /// stills only ([`VideoItem::played_motion`]).
     pub motion: Option<Motion>,
+    /// Kept as it is (#445): conformed by the cut's finish, never graded.
+    pub kept_as_is: bool,
 }
 
 impl VideoItem {
@@ -254,6 +256,7 @@ impl VideoItem {
             framing: Framing::default(),
             transition: None,
             motion: None,
+            kept_as_is: false,
         })
     }
 }
@@ -326,6 +329,8 @@ pub struct Timeline {
     pub(crate) mix: Mix,
     pub(crate) captions: Captions,
     pub(crate) aspect: AspectRatio,
+    /// How every picture of the cut is graded (#445).
+    pub(crate) finish: Finish,
     /// Where the project's performed clips belong in the narration
     /// (`crate::PerformedPlace`): not saved with the cut, read with it.
     pub(crate) performed: Vec<crate::PerformedPlace>,
@@ -344,6 +349,7 @@ impl PartialEq for Timeline {
             mix,
             captions,
             aspect,
+            finish,
             performed: _,
             card: _,
         } = self;
@@ -354,6 +360,7 @@ impl PartialEq for Timeline {
             && *mix == other.mix
             && *captions == other.captions
             && *aspect == other.aspect
+            && *finish == other.finish
     }
 }
 
@@ -430,6 +437,7 @@ impl Timeline {
                     framing: Framing::default(),
                     transition: None,
                     motion: None,
+                    kept_as_is: false,
                 }
             })
             .collect();
@@ -451,6 +459,7 @@ impl Timeline {
             mix: Mix::default(),
             captions,
             aspect,
+            finish: Finish::None,
             performed: Vec::new(),
             card,
         }
@@ -510,6 +519,13 @@ impl Timeline {
                 item.motion = Some(motion.with_kind(MotionKind::ZoomIn));
             }
         }
+        self
+    }
+
+    /// This timeline in `finish` (a channel's default, or the finish a cut
+    /// left behind had, for a new cut).
+    pub fn with_finish(mut self, finish: Finish) -> Timeline {
+        self.finish = finish;
         self
     }
 
@@ -585,6 +601,7 @@ impl Timeline {
                     framing: item.framing,
                     transition: item.transition,
                     motion: item.motion,
+                    kept_as_is: item.kept_as_is,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
@@ -607,6 +624,7 @@ impl Timeline {
             mix: saved.mix,
             captions,
             aspect: saved.aspect,
+            finish: saved.finish,
             performed: Vec::new(),
             card: plan.end_card(),
         };
@@ -638,6 +656,7 @@ impl Timeline {
                     framing: item.framing,
                     transition: item.transition,
                     motion: item.motion,
+                    kept_as_is: item.kept_as_is,
                 })
                 .collect(),
             narration_items: self.narration.iter().map(SavedAudioItem::of).collect(),
@@ -651,6 +670,7 @@ impl Timeline {
                 highlight: self.captions.highlight,
             }),
             aspect: self.aspect,
+            finish: self.finish,
             updated_at: now,
         }
     }
@@ -715,6 +735,11 @@ impl Timeline {
     }
 
     /// The shape of the frame the cut is made for.
+    /// How every picture of the cut is graded.
+    pub fn finish(&self) -> Finish {
+        self.finish
+    }
+
     pub fn aspect(&self) -> AspectRatio {
         self.aspect
     }
@@ -1022,6 +1047,7 @@ pub struct SavedVideoItem {
     pub framing: Framing,
     pub transition: Option<Transition>,
     pub motion: Option<Motion>,
+    pub kept_as_is: bool,
 }
 
 /// An audio item as saved.
@@ -1081,6 +1107,8 @@ pub struct SavedTimeline {
     pub captions: Option<SavedCaptions>,
     /// The shape of the frame the cut is made for.
     pub aspect: AspectRatio,
+    /// How every picture of the cut is graded (#445).
+    pub finish: Finish,
     pub updated_at: SystemTime,
 }
 

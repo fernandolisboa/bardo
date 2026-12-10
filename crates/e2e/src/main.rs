@@ -292,6 +292,7 @@ fn seed_channel(bardo: &Bardo) -> anyhow::Result<Value> {
             clip_fit: Default::default(),
             stretch_limit: Default::default(),
             research_depth: None,
+            finish: bardo_domain::Finish::None,
         })
         .map_err(|error| anyhow!("creating the channel: {error:?}"))?;
     bardo

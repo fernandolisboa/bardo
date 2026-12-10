@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AudioLane, CarriedAudio, CarriedCut, Ducking, GenerationId, LaneMix, Localization,
+    AudioLane, CarriedAudio, CarriedCut, Ducking, Finish, GenerationId, LaneMix, Localization,
     LocalizationRepository, Mix, NewVersion, ProfileId, RepositoryError, SavedTimeline, SceneLook,
     ScenePlan, ScenePlanId, Script, SourceSentence, VideoProject, VideoProjectId,
 };
@@ -53,6 +53,7 @@ struct LocalizationRow {
     caption_style: String,
     caption_highlight: String,
     captions_shown: bool,
+    finish: String,
     duck_music: bool,
     duck_depth: i64,
     created_at: i64,
@@ -93,6 +94,7 @@ type SceneRow = (
     Option<i64>,
     Option<String>,
     Option<String>,
+    bool,
 );
 
 fn scenes(
@@ -102,7 +104,7 @@ fn scenes(
     let mut statement = conn
         .prepare(
             "SELECT sentence, shown, framing, crop_x, crop_y, transition, transition_frames,
-                 motion, motion_strength
+                 motion, motion_strength, kept_as_is
              FROM localized_scene WHERE project_id = ?1 ORDER BY position",
         )
         .map_err(boxed)?;
@@ -118,6 +120,7 @@ fn scenes(
                 row.get(6)?,
                 row.get(7)?,
                 row.get(8)?,
+                row.get(9)?,
             ))
         })
         .map_err(boxed)?
@@ -125,13 +128,16 @@ fn scenes(
         .map_err(boxed)?;
     let mut starts = Vec::with_capacity(rows.len());
     let mut looks = Vec::with_capacity(rows.len());
-    for (sentence, shown, kind, x, y, transition_kind, frames, motion_kind, strength) in rows {
+    for (sentence, shown, kind, x, y, transition_kind, frames, motion_kind, strength, kept_as_is) in
+        rows
+    {
         starts.push(index(sentence)?);
         looks.push(if shown {
             Some(SceneLook {
                 framing: framing(&kind, x, y)?,
                 motion: motion(motion_kind, strength)?,
                 transition: transition(transition_kind, frames)?,
+                kept_as_is,
             })
         } else {
             None
@@ -216,8 +222,8 @@ fn insert_localization(
         "INSERT INTO localization (project_id, profile_id, source_project_id, source_title,
              source_language, source_country, source_length_ms, plan_id, aspect,
              caption_style, caption_highlight, captions_shown, duck_music, duck_depth_tenths,
-             created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+             created_at, finish)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         params![
             project,
             localization.owner.to_string(),
@@ -234,6 +240,7 @@ fn insert_localization(
             cut.mix.ducking.on,
             cut.mix.ducking.depth.tenths(),
             to_unix_millis(localization.created_at),
+            cut.finish.code(),
         ],
     )
     .map_err(boxed)?;
@@ -257,8 +264,8 @@ fn insert_localization(
         let (motion, strength) = motion_columns(look.and_then(|look| look.motion));
         tx.execute(
             "INSERT INTO localized_scene (project_id, position, sentence, shown, framing, crop_x,
-                 crop_y, transition, transition_frames, motion, motion_strength)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                 crop_y, transition, transition_frames, motion, motion_strength, kept_as_is)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
                 project,
                 position(at)?,
@@ -271,6 +278,7 @@ fn insert_localization(
                 frames,
                 motion,
                 strength,
+                look.is_some_and(|look| look.kept_as_is),
             ],
         )
         .map_err(boxed)?;
@@ -352,7 +360,8 @@ impl LocalizationRepository for Database {
             .query_row(
                 "SELECT profile_id, source_project_id, source_title, source_language,
                      source_country, source_length_ms, plan_id, aspect, caption_style,
-                     caption_highlight, captions_shown, duck_music, duck_depth_tenths, created_at
+                     caption_highlight, captions_shown, duck_music, duck_depth_tenths, created_at,
+                     finish
                  FROM localization WHERE project_id = ?1",
                 [&id],
                 |row| {
@@ -371,6 +380,7 @@ impl LocalizationRepository for Database {
                         duck_music: row.get(11)?,
                         duck_depth: row.get(12)?,
                         created_at: row.get(13)?,
+                        finish: row.get(14)?,
                     })
                 },
             )
@@ -409,6 +419,8 @@ impl LocalizationRepository for Database {
                 caption_style: row.caption_style.parse().map_err(boxed)?,
                 caption_highlight: row.caption_highlight.parse().map_err(boxed)?,
                 captions_shown: row.captions_shown,
+                // A finish of a newer Bardo grades nothing.
+                finish: Finish::from_code(&row.finish).unwrap_or_default(),
             },
             created_at: from_unix_millis(row.created_at),
         }))
@@ -712,6 +724,7 @@ mod tests {
                         framing: Framing::Crop(CropPosition::new(10, 990)),
                         motion: Some(Motion::new(MotionKind::PanLeft, MotionStrength::Subtle)),
                         transition: None,
+                        kept_as_is: true,
                     }),
                     None,
                 ],
@@ -739,6 +752,7 @@ mod tests {
                 caption_style: CaptionStyle::Boxed,
                 caption_highlight: CaptionHighlight::default(),
                 captions_shown: false,
+                finish: Finish::Vivid,
             },
             created_at: time(1_800_000_015),
         };
@@ -877,6 +891,7 @@ mod tests {
                 framing: Framing::Fit,
                 transition: Some(Transition::new(TransitionKind::Crossfade, 12)),
                 motion: None,
+                kept_as_is: false,
             }],
             narration_items: Vec::new(),
             music_items: Vec::new(),
@@ -885,6 +900,7 @@ mod tests {
             captions: None,
             aspect: AspectRatio::Vertical,
             updated_at: time(1_800_000_030),
+            finish: Finish::None,
         };
         setup.db.place_scenes(&placed, &cut).unwrap();
         assert_eq!(

@@ -54,9 +54,16 @@ impl Ffmpeg {
             .arg("-i")
             .arg(path_arg(source))
             .args(["-map", "0:v:0", "-map", "0:a:0?"])
+            // Deinterlaced as it is built (#445): a smaller copy keeps no
+            // fields for the finish's conform to find, and combing would
+            // smear into it.
             .args([
                 "-vf",
-                &format!("scale=-2:{}:flags=bilinear", settings.height),
+                &format!(
+                    "{},scale=-2:{}:flags=bilinear",
+                    super::finish::DEINTERLACE,
+                    settings.height
+                ),
             ]);
         match settings.codec {
             ProxyCodec::Mjpeg => {

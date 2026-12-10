@@ -615,6 +615,11 @@ struct ChannelEntry {
     /// version does not know: the profile's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     research_depth: Option<String>,
+    /// The channel's default finish (#445). Missing from files made
+    /// before finishes, or one this version does not know: *None*, as
+    /// those channels' cuts were.
+    #[serde(default)]
+    finish: Option<String>,
     #[serde(default)]
     accounts: Vec<AccountEntry>,
     /// The default learned style (#383), by name: the style of that name
@@ -779,6 +784,11 @@ impl ChannelEntry {
                 .research_depth
                 .as_deref()
                 .and_then(bardo_domain::ResearchDepth::from_code),
+            finish: self
+                .finish
+                .as_deref()
+                .and_then(bardo_domain::Finish::from_code)
+                .unwrap_or_default(),
         })
     }
 
@@ -1235,6 +1245,7 @@ impl Bardo {
                 research_depth: details
                     .research_depth()
                     .map(|depth| depth.code().to_owned()),
+                finish: Some(details.finish().code().to_owned()),
                 accounts,
                 default_style: self.default_style_entry(channel.id),
             });
@@ -2065,6 +2076,7 @@ pub(crate) mod tests {
                 clip_fit: ClipFit::Cover,
                 stretch_limit: StretchLimit::new(25),
                 research_depth: Some(bardo_domain::ResearchDepth::Quick),
+                finish: bardo_domain::Finish::Aged,
                 ..ChannelDraft::default()
             })
             .unwrap();
@@ -2466,6 +2478,7 @@ pub(crate) mod tests {
             channel.details.research_depth(),
             Some(bardo_domain::ResearchDepth::Quick)
         );
+        assert_eq!(channel.details.finish(), bardo_domain::Finish::Aged);
         assert_eq!(channel.details.caption_highlight(), CaptionHighlight::Cyan);
         assert_eq!(channel.details.thumbnail_look(), ThumbnailLook::Banner);
         assert_eq!(

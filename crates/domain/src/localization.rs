@@ -13,9 +13,9 @@ use std::time::{Duration, SystemTime};
 use crate::narration::key;
 use crate::{
     AspectRatio, AudioItem, AudioLane, CaptionHighlight, CaptionStyle, ContentLanguage, Country,
-    Framing, GenerationId, MediaAsset, MediaKind, Mix, Motion, MusicTrack, Narration, Picture,
-    ProfileId, RepositoryError, Scene, ScenePlan, ScenePlanId, ScenePlanRecord, Script, Sentence,
-    Theme, Timeline, Transition, VideoProject, VideoProjectId, VideoSource, min_length,
+    Finish, Framing, GenerationId, MediaAsset, MediaKind, Mix, Motion, MusicTrack, Narration,
+    Picture, ProfileId, RepositoryError, Scene, ScenePlan, ScenePlanId, ScenePlanRecord, Script,
+    Sentence, Theme, Timeline, Transition, VideoProject, VideoProjectId, VideoSource, min_length,
     spoken_words,
 };
 
@@ -43,6 +43,8 @@ pub struct SceneLook {
     pub framing: Framing,
     pub motion: Option<Motion>,
     pub transition: Option<Transition>,
+    /// Kept as it is under the cut's finish (#445).
+    pub kept_as_is: bool,
 }
 
 /// A music or SFX item of the source cut, placed in narration time: where
@@ -73,6 +75,8 @@ pub struct CarriedCut {
     pub caption_style: CaptionStyle,
     pub caption_highlight: CaptionHighlight,
     pub captions_shown: bool,
+    /// The source cut's finish (#445).
+    pub finish: Finish,
 }
 
 impl CarriedCut {
@@ -93,6 +97,7 @@ impl CarriedCut {
                             framing: item.framing,
                             motion: item.motion,
                             transition: item.transition.filter(|_| index > 0),
+                            kept_as_is: item.kept_as_is,
                         }
                     })
                     .or_else(|| {
@@ -100,6 +105,7 @@ impl CarriedCut {
                             framing: Framing::default(),
                             motion: None,
                             transition: None,
+                            kept_as_is: false,
                         })
                     })
             })
@@ -127,6 +133,7 @@ impl CarriedCut {
             caption_style: timeline.captions.style,
             caption_highlight: timeline.captions.highlight,
             captions_shown: timeline.captions.shown,
+            finish: timeline.finish(),
         }
     }
 }
@@ -561,7 +568,8 @@ pub fn localized_cut(
 ) -> Timeline {
     let mut timeline = Timeline::rough_cut(plan, narration, cut.aspect)
         .with_caption_style(cut.caption_style)
-        .with_caption_highlight(cut.caption_highlight);
+        .with_caption_highlight(cut.caption_highlight)
+        .with_finish(cut.finish);
     timeline.captions.shown = cut.captions_shown;
     timeline.mix = cut.mix;
     let shown = |scene: Option<usize>| match scene {
@@ -580,6 +588,7 @@ pub fn localized_cut(
                 Some(look) => {
                     item.framing = look.framing;
                     item.motion = look.motion;
+                    item.kept_as_is = look.kept_as_is;
                     item.transition = look.transition.filter(|_| !video.is_empty());
                     item.duration += owed;
                     owed = Duration::ZERO;
@@ -1058,6 +1067,7 @@ mod tests {
                     framing: Framing::Crop(CropPosition::new(100, 900)),
                     motion: Some(zoom),
                     transition: None,
+                    kept_as_is: true,
                 }),
                 // The source cut left the second scene out.
                 None,
@@ -1065,6 +1075,7 @@ mod tests {
                     framing: Framing::Fit,
                     motion: None,
                     transition: Some(fade),
+                    kept_as_is: false,
                 }),
             ],
             audio: vec![
@@ -1077,6 +1088,7 @@ mod tests {
             caption_style: CaptionStyle::Punch,
             caption_highlight: CaptionHighlight::default(),
             captions_shown: false,
+            finish: Finish::Aged,
         };
         let map = localization(&source).time_map(&[ms(0), ms(1_500), ms(2_000)], ms(4_000));
         let media = [
@@ -1126,6 +1138,9 @@ mod tests {
         assert_eq!(timeline.mix(), &mix);
         assert_eq!(timeline.captions().style(), CaptionStyle::Punch);
         assert!(!timeline.captions().shown());
+        assert_eq!(timeline.finish(), Finish::Aged);
+        let kept: Vec<_> = timeline.video().iter().map(|i| i.kept_as_is).collect();
+        assert_eq!(kept, [true, false], "each scene kept as the source kept it");
 
         let music: Vec<_> = timeline
             .music()
@@ -1213,6 +1228,7 @@ mod tests {
                 framing: Framing::default(),
                 motion: None,
                 transition: None,
+                kept_as_is: false,
             }),
             "a rough cut's look"
         );

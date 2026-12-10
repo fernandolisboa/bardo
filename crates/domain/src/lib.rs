@@ -69,6 +69,7 @@ mod due;
 mod edit;
 mod end_card;
 mod files;
+mod finish;
 mod folders;
 mod format;
 mod found_frame;
@@ -287,6 +288,7 @@ pub use end_card::{
     MAX_CARD_SECOND_LINE, card_fingerprint, card_room, end_card_end,
 };
 pub use files::{ProjectFileError, ProjectFiles};
+pub use finish::{Finish, UnknownFinish};
 pub use folders::{
     DefaultBase, FolderMove, FolderMoveError, FolderPlaces, FolderRepository, GLOBAL_DIR,
     MAX_PROJECT_FOLDER_CHARS, MAX_VIDEO_SLUG_CHARS, PROJECT_MANIFEST, ProjectFolders,

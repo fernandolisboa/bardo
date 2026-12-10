@@ -403,6 +403,15 @@ Settled in the tenth slice (#444):
 
 A finish is a fixed set of media-sidecar filters, applied to every clip of the cut in the proxies and the render: drawn, found, imported and performed. Every finish but *None* also **conforms** each clip: scaled and cropped to the frame by its framing, at the cut's frame rate, deinterlaced when the source is interlaced, square pixels. *Documentary* lifts contrast lightly and adds fine grain; *Aged* lowers saturation, adds grain and a light vignette and softens; *Cinematic* adds contrast and a warm and cool split; *Vivid* adds saturation and contrast. A clip can be set to *Keep as it is* (conformed only). New channels default to *None*; the Dossier stage suggests *Documentary* for a video whose plan has found scenes, and the user applies it. The finish is part of the cut: saved and undoable. Its exact filters are fixed in its slice and shown on a test card in the guide.
 
+Settled in #445:
+
+- **Order.** The conform runs as a clip is read (deinterlace with `bwdif` on interlaced frames only, then square pixels by scaling on the source's sample aspect ratio), before its trim, slowing and the framing's scale and crop at the cut's 30 frames a second; the grade runs after the framing, so a clip is graded once, at the frame's size. A still is conformed without the deinterlace. The black after the last clip and the attribution card are never graded.
+- **Filters** (LGPL FFmpeg, no GPL filter such as `eq`): *Documentary* `curves=all='0/0 0.25/0.23 0.75/0.77 1/1',noise=c0s=7:c0f=t`; *Aged* `hue=s=0.6,gblur=sigma=0.7,noise=c0s=10:c0f=t,vignette=angle=PI/10`; *Cinematic* `curves=all='0/0 0.25/0.21 0.75/0.79 1/1',colorbalance=rs=-0.04:bs=0.06:rh=0.06:bh=-0.04`; *Vivid* `curves=all='0/0 0.25/0.22 0.75/0.78 1/1',hue=s=1.3`. *Neutral* and a clip kept as it is have the conform alone.
+- **Proxies** are always deinterlaced, whatever the finish, so the preview under *None* differs from the render only on an interlaced file's combing.
+- **Where it is kept.** The cut holds its finish and each clip's *Keep as it is*; a new cut, or one that starts over, takes the finish the saved cut had, else the video's settings' (the channel's, or a loose video's own). Two pieces of a split clip join only when both are kept the same way. A finish code a newer Bardo wrote reads as *None*, and a render plan with no finish is written as before, so renders made before finishes are not marked stale.
+- **The suggestion** shows on the Dossier stage once the video has a scene plan with found scenes and a narration (so a cut exists to grade), while that cut, or the cut it would start with, has *None*; *Use Documentary* grades the cut and saves it.
+- **Travel.** A version copies the cut's finish and each scene's *Keep as it is*; the settings file carries a channel's finish (missing or unknown: *None*); a backup carries it with the database, and a project package, which carries no cut, none.
+
 ## Follow-on clips
 
 *Start from the previous scene* on a drawn scene's clip, off unless the user turns it on.

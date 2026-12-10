@@ -380,6 +380,7 @@ mod tests {
             framing: Framing::default(),
             transition: None,
             motion: None,
+            kept_as_is: false,
         }
     }
 
