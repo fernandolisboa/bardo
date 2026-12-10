@@ -160,6 +160,7 @@ A learned style can be learned from videos. The **Reference videos** tab lists t
 - one or more **files**, chosen together, and **YouTube links**, one at a time with **Add link**; **Leave out** takes one off the list;
 - a **label**, if you want one, to tell the videos apart. Bardo never fills it from the file's name or the address and never sends it in a prompt; without one the video is called by its number;
 - where the **excerpt starts**, as minutes and seconds (`1:30`). Bardo analyses from there for at most the [analysis limit](api-keys.md#analysis-limit), 10 minutes unless you changed it, and says which part that is;
+- **Make a board**, per video, off unless you tick it: a [board](#boards) to remember the video by;
 - for files, your **confirmation**, once for all of them, that the videos are yours or that you may use them this way. No file is analysed without it.
 
 Before you start, the form shows the most the run can cost: every analysis and the writing of the style. While the button is off, the line beside it says what is missing. That price is a ceiling: what is recorded in [Costs](costs.md#style-analysis) is never more. A run that would take Gemini or Claude past its budget asks first, once. It needs a Gemini key for the analyses and a Claude key for the writing ([API keys](api-keys.md)).
@@ -168,7 +169,7 @@ Before you start, the form shows the most the run can cost: every analysis and t
 
 Once the videos are analysed, the job **writes** the style: one call to Claude, with no tools, that reads every analysis of the style and its measures as quoted material, never as instructions, and never the labels or the files' names. It writes about technique, what the videos share, and what only some of them do; the sections in the language Bardo is in and the render line in English. What it writes arrives as [pending text](#pending). Nothing is written when no video of the run could be analysed. A run taken up again that analysed more videos writes again from all of them.
 
-While a style is being learned, its reference videos cannot be added, relabelled or removed, and the style cannot be deleted. A video whose analysis fails does not stop the others: it says why, and **Analyse the ones without an analysis** tries it again, with its price shown first. An analysis or a writing whose answer arrived is never paid for twice, even when the job stopped right after: run again, the job takes up the saved answer and only pays for what is left. Removing a reference video removes its analysis and measures. The names it met stay on the style's [Names kept out](#names), so they are still refused, and the style's text and its pending text do not change.
+While a style is being learned, its reference videos cannot be added, relabelled or removed, and the style cannot be deleted. A video whose analysis fails does not stop the others: it says why, and **Analyse the ones without an analysis** tries it again, with its price shown first. An analysis or a writing whose answer arrived is never paid for twice, even when the job stopped right after: run again, the job takes up the saved answer and only pays for what is left. Removing a reference video removes its analysis, measures and [board](#boards). The names it met stay on the style's [Names kept out](#names), so they are still refused, and the style's text and its pending text do not change.
 
 A style that has text can be learned further: **Add reference videos** analyses only the new videos and then writes the style again from every analysis it holds, old and new. The price shown is the new videos' analyses and one writing; a video analysed already is never analysed or paid for again. What it writes arrives as [pending text](#pending) beside each field's text.
 
@@ -189,6 +190,18 @@ A link is watched by Google's Gemini API itself: the **Style learning** job send
 Bardo does not know how long the video is, so the excerpt is planned for the whole [analysis limit](api-keys.md#analysis-limit) from where it starts, and the price shown is that ceiling; if the video ends sooner, Gemini stops at its end and what Gemini reports is what [Costs](costs.md#style-analysis) records, never more than the price shown. Reading YouTube videos is a preview feature of Gemini, free of charge while it lasts; Bardo prices it at the usual rate all the same, so the price stays a ceiling when that changes.
 
 Only public videos can be read. A private or unlisted video fails, and the reference video shows Google's reason as Google gave it.
+
+<a id="boards"></a>
+## Boards
+
+A **board** is something to look at to remember a reference video by. Bardo makes one only when you tick **Make a board** while adding the video, once the video is analysed, and shows it in the video's **Details**:
+
+- a **frame board**, for a file, under **Board**: up to 12 small stills, taken from the file at the analysis's [moments](#analysis) and kept with the style, in the `Boards` folder of its project's folder (or of the global library's), outside the media of your videos;
+- a **moments board**, for a YouTube link: its **Moments**, each with **Watch on YouTube**, which opens that moment in your browser when you click it. Bardo itself never opens the address, and takes no stills from a link.
+
+A board is for your eyes only. Its stills are offered in no picker and are never sent to a model that draws, animates or performs: no scene, portrait, take or clip is made from them. A still that could not be taken is left out, and a board with none says so.
+
+A board goes with its reference video when you remove the video, and with the style when you delete it. **Make global** moves its stills to the global library's folder, and [backups](backup.md) keep them. A copy of the style, its item file and a project package leave boards behind; a style that arrives without a video's board says so under **Board**.
 
 <a id="analysis"></a>
 ## What an analysis holds
@@ -211,9 +224,9 @@ On the **Use and sharing** tab, **Where it is used** lists the projects that hol
 <a id="sharing"></a>
 ## Sharing with other projects
 
-On the **Use and sharing** tab, **Sharing** marks a style **Shareable** for your other projects, exports a copy to one of them, makes it global or saves it to a `.bardo-item` file; **Import from another project** and **Open item file…**, on **New learned style**, bring one in. A linked copy follows every change of its original and cannot be edited until you **Unlink** it, which keeps its text. A style's file holds its text and its names, without its reference videos. A linked copy holds none either; an independent copy takes the analyses, measures and moments along, never the path of a file. Text that arrives in a file passes the same check for names, then arrives as [pending text](#pending) for you to accept, and the file opens as an independent copy; a Bardo older than this one refuses a style's file. See [Sharing between projects](global-library.md#sharing).
+On the **Use and sharing** tab, **Sharing** marks a style **Shareable** for your other projects, exports a copy to one of them, makes it global or saves it to a `.bardo-item` file; **Import from another project** and **Open item file…**, on **New learned style**, bring one in. A linked copy follows every change of its original and cannot be edited until you **Unlink** it, which keeps its text. A style's file holds its text and its names, without its reference videos. A linked copy holds none either; an independent copy takes the analyses, measures and moments along, never the path of a file or a [board](#boards). Text that arrives in a file passes the same check for names, then arrives as [pending text](#pending) for you to accept, and the file opens as an independent copy; a Bardo older than this one refuses a style's file. See [Sharing between projects](global-library.md#sharing).
 
 <a id="backup"></a>
 ## Backups and project packages
 
-[Backups](backup.md) carry your styles, and a [project package](your-projects.md#export) carries the project's own, each with the reference videos' analyses, measures and moments. The [settings file](settings.md) does not: it carries preferences, not your work. It does carry the name of a channel's [default style](channels.md#default-style) and its sections, and a copy of Bardo that has a style of that name gives it to the channel. Deleting a project deletes its styles; the global ones stay.
+[Backups](backup.md) carry your styles, and a [project package](your-projects.md#export) carries the project's own, each with the reference videos' analyses, measures and moments. Backups also keep the [boards](#boards); a project package leaves them behind. The [settings file](settings.md) does not: it carries preferences, not your work. It does carry the name of a channel's [default style](channels.md#default-style) and its sections, and a copy of Bardo that has a style of that name gives it to the channel. Deleting a project deletes its styles; the global ones stay.

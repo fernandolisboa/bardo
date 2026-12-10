@@ -331,7 +331,15 @@ impl Bardo {
         if !confirmed && !uses.is_empty() {
             return Err(LearnedStyleError::InUse(uses));
         }
+        // Its boards' files go with it (#389), once its rows are gone.
+        let boards = self
+            .styles
+            .style(id)?
+            .map(|style| (style.owner_project, self.board_stills_of(&style)));
         self.styles.delete_style(id)?;
+        if let Some((owner, stills)) = boards {
+            self.remove_board_files(owner, &stills);
+        }
         tracing::info!("deleted a learned style");
         Ok(())
     }

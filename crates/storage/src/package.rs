@@ -60,7 +60,7 @@ const CHUNK: usize = 1024 * 1024;
 /// Tables that never travel: the profile's own, secrets' companions,
 /// caches and the queue's bookkeeping. `job` travels apart (done ones
 /// only), `user_profile` as the one row the records hang from.
-const LEFT_OUT: [&str; 17] = [
+const LEFT_OUT: [&str; 19] = [
     "user_profile",
     "job",
     "network_connection",
@@ -82,6 +82,10 @@ const LEFT_OUT: [&str; 17] = [
     "job_runner",
     // Files staged at a provider are this computer's to remove (#384).
     "provider_file",
+    // Boards are the user's to look at on this computer (#389); their
+    // folder is not packed either.
+    "reference_board",
+    "board_still",
 ];
 
 /// The library's items: owned by a project or global, carried when the

@@ -6,18 +6,19 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use bardo_domain::{
-    Analysed, Excerpt, LearnedStyleId, ProfileId, ProjectId, Provider, ProviderFile,
-    ProviderFileRepository, ReferenceVideo, ReferenceVideoId, ReferenceVideoRepository,
-    RepositoryError, StagedSource, VideoAnalysis, VideoMeasures, YouTubeVideo,
+    Analysed, Board, BoardStill, BoardStillId, Excerpt, LearnedStyleId, ProfileId, ProjectId,
+    Provider, ProviderFile, ProviderFileRepository, ReferenceVideo, ReferenceVideoId,
+    ReferenceVideoRepository, RepositoryError, StagedSource, VideoAnalysis, VideoMeasures,
+    YouTubeVideo,
 };
-use rusqlite::{Row, params};
+use rusqlite::{OptionalExtension, Row, params};
 use uuid::Uuid;
 
 use crate::{Database, boxed, from_unix_millis, to_unix_millis};
 
 const SELECT_VIDEO: &str = "SELECT id, style_id, file_name, length_ms, label, excerpt_start_ms, \
      excerpt_ms, confirmed_at, source, analysis, analysed_at, analysis_model, measured_ms, shots, \
-     average_shot_ms, median_shot_ms, loudness_tenths, failure, added_at, youtube_id, failure_reason \
+     average_shot_ms, median_shot_ms, loudness_tenths, failure, added_at, youtube_id, failure_reason, board \
      FROM reference_video";
 
 fn millis(duration: Duration) -> i64 {
@@ -51,6 +52,7 @@ struct VideoRow {
     added_at: i64,
     youtube_id: Option<String>,
     failure_reason: Option<String>,
+    board: bool,
 }
 
 impl VideoRow {
@@ -77,6 +79,7 @@ impl VideoRow {
             added_at: row.get(18)?,
             youtube_id: row.get(19)?,
             failure_reason: row.get(20)?,
+            board: row.get(21)?,
         })
     }
 
@@ -137,6 +140,7 @@ impl VideoRow {
         video.failure = self.failure;
         video.failure_reason = self.failure_reason;
         video.added_at = from_unix_millis(self.added_at);
+        video.board = self.board;
         Ok(video.with_label(&self.label))
     }
 }
@@ -150,9 +154,9 @@ impl ReferenceVideoRepository for Database {
                 "INSERT INTO reference_video (id, style_id, file_name, length_ms, label,
                      excerpt_start_ms, excerpt_ms, confirmed_at, source, analysis, analysed_at,
                      analysis_model, measured_ms, shots, average_shot_ms, median_shot_ms,
-                     loudness_tenths, failure, added_at, youtube_id, failure_reason)
+                     loudness_tenths, failure, added_at, youtube_id, failure_reason, board)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18, ?19, ?20, ?21)
+                         ?17, ?18, ?19, ?20, ?21, ?22)
                  ON CONFLICT (id) DO UPDATE SET
                      label = excluded.label,
                      source = excluded.source,
@@ -192,6 +196,7 @@ impl ReferenceVideoRepository for Database {
                     to_unix_millis(video.added_at),
                     video.link.as_ref().map(|link| link.id().to_owned()),
                     video.failure_reason,
+                    video.board,
                 ],
             )
             .map_err(boxed)?;
@@ -241,6 +246,77 @@ impl ReferenceVideoRepository for Database {
                 [id.to_string()],
             )
             .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn board(&self, video: ReferenceVideoId) -> Result<Option<Board>, RepositoryError> {
+        let conn = self.conn();
+        let made: Option<i64> = conn
+            .query_row(
+                "SELECT made_at FROM reference_board WHERE video_id = ?1",
+                [video.to_string()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(boxed)?;
+        let Some(made) = made else {
+            return Ok(None);
+        };
+        let mut statement = conn
+            .prepare(
+                "SELECT id, at_ms, file FROM board_still WHERE video_id = ?1
+                 ORDER BY at_ms, rowid",
+            )
+            .map_err(boxed)?;
+        let rows: Vec<(String, i64, String)> = statement
+            .query_map([video.to_string()], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            })
+            .map_err(boxed)?
+            .collect::<Result<_, _>>()
+            .map_err(boxed)?;
+        let stills = rows
+            .into_iter()
+            .map(|(id, at, file)| {
+                Ok(BoardStill {
+                    id: BoardStillId::from(Uuid::parse_str(&id).map_err(boxed)?),
+                    at: duration(at),
+                    file,
+                })
+            })
+            .collect::<Result<Vec<_>, RepositoryError>>()?;
+        Ok(Some(Board {
+            made_at: from_unix_millis(made),
+            stills,
+        }))
+    }
+
+    fn save_board(&self, video: ReferenceVideoId, board: &Board) -> Result<(), RepositoryError> {
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        tx.execute(
+            "DELETE FROM reference_board WHERE video_id = ?1",
+            [video.to_string()],
+        )
+        .map_err(boxed)?;
+        tx.execute(
+            "INSERT INTO reference_board (video_id, made_at) VALUES (?1, ?2)",
+            params![video.to_string(), to_unix_millis(board.made_at)],
+        )
+        .map_err(boxed)?;
+        for still in &board.stills {
+            tx.execute(
+                "INSERT INTO board_still (id, video_id, at_ms, file) VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    still.id.to_string(),
+                    video.to_string(),
+                    millis(still.at),
+                    still.file
+                ],
+            )
+            .map_err(boxed)?;
+        }
+        tx.commit().map_err(boxed)?;
         Ok(())
     }
 }
@@ -352,6 +428,7 @@ mod tests {
                 label: "Fast cuts".into(),
                 start: Duration::from_secs(30),
                 confirmed: true,
+                board: false,
             },
             Duration::from_secs(900),
             AnalysisLimit::DEFAULT,
@@ -421,6 +498,7 @@ mod tests {
                 label: String::new(),
                 start: Duration::from_secs(12),
                 confirmed: false,
+                board: false,
             },
             AnalysisLimit::DEFAULT,
             at(10),
@@ -558,6 +636,122 @@ mod tests {
         assert!(db.reference_videos(linked).unwrap().is_empty());
         // The original keeps its own.
         assert_eq!(db.reference_videos(style.id).unwrap().len(), 2);
+    }
+
+    fn board(stills: &[u64]) -> Board {
+        Board {
+            made_at: at(40),
+            stills: stills
+                .iter()
+                .map(|second| BoardStill::new(Duration::from_secs(*second)))
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn a_board_is_kept_with_its_stills_in_order_and_replaced_whole() {
+        let (db, _, style) = store();
+        let mut ticked = video(style, "a.mp4", 10);
+        ticked.board = true;
+        db.save_reference_video(&ticked).unwrap();
+        assert!(db.reference_video(ticked.id).unwrap().unwrap().board);
+        assert_eq!(db.board(ticked.id).unwrap(), None);
+
+        let first = board(&[40, 35]);
+        db.save_board(ticked.id, &first).unwrap();
+        let kept = db.board(ticked.id).unwrap().unwrap();
+        assert_eq!(kept.made_at, at(40));
+        let times: Vec<u64> = kept.stills.iter().map(|still| still.at.as_secs()).collect();
+        assert_eq!(times, [35, 40]);
+        assert_eq!(kept.stills[1], first.stills[0]);
+
+        db.save_board(ticked.id, &board(&[])).unwrap();
+        assert_eq!(db.board(ticked.id).unwrap().unwrap().stills, []);
+    }
+
+    #[test]
+    fn a_board_goes_with_its_reference_video_and_its_style() {
+        let (db, _, style) = store();
+        let one = video(style, "a.mp4", 10);
+        let two = video(style, "b.mp4", 11);
+        db.save_reference_video(&one).unwrap();
+        db.save_reference_video(&two).unwrap();
+        db.save_board(one.id, &board(&[31])).unwrap();
+        db.save_board(two.id, &board(&[32])).unwrap();
+        db.delete_reference_video(one.id).unwrap();
+        assert_eq!(db.board(one.id).unwrap(), None);
+        let count = |table: &str| -> i64 {
+            db.conn()
+                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+                    row.get(0)
+                })
+                .unwrap()
+        };
+        assert_eq!((count("reference_board"), count("board_still")), (1, 1));
+        db.delete_style(style).unwrap();
+        assert_eq!((count("reference_board"), count("board_still")), (0, 0));
+    }
+
+    #[test]
+    fn no_copy_of_a_style_carries_its_boards() {
+        use bardo_domain::{
+            CopyKind, LibraryItem, Project, ProjectColor, ProjectDetails, ProjectDraft,
+            ProjectRepository, SharingRepository,
+        };
+
+        let (db, owner, _) = store();
+        let project = |name: &str| {
+            let project = Project::new(
+                owner,
+                ProjectDetails::validate(ProjectDraft {
+                    name: name.into(),
+                    color: ProjectColor::Amber,
+                })
+                .unwrap(),
+                at(1),
+            );
+            db.save_project(&project).unwrap();
+            project.id
+        };
+        let (space, sea) = (project("Space"), project("Sea"));
+        let style = LearnedStyle::new(
+            owner,
+            Some(space),
+            LearnedStyleText::validate(LearnedStyleDraft {
+                name: "Quiet".into(),
+                ..LearnedStyleDraft::default()
+            })
+            .unwrap(),
+            at(2),
+        );
+        db.save_style(&style).unwrap();
+        let mut ticked = video(style.id, "a.mp4", 10);
+        ticked.board = true;
+        ticked.take_analysis(Analysed {
+            at: at(20),
+            model: "gemini-test".into(),
+            analysis: analysis(),
+        });
+        db.save_reference_video(&ticked).unwrap();
+        db.save_board(ticked.id, &board(&[35])).unwrap();
+        let item = LibraryItem::Style(style.id);
+        db.set_shareable(item, true).unwrap();
+        let copy = match db.copy_item(item, Some(sea), "Quiet", CopyKind::Independent, at(30)) {
+            Ok(LibraryItem::Style(id)) => id,
+            other => panic!("not a style: {other:?}"),
+        };
+        let copied = db.reference_videos(copy).unwrap();
+        assert_eq!(copied.len(), 1);
+        // Still ticked, so the copy says it arrived without its board.
+        assert!(copied[0].board);
+        assert_eq!(db.board(copied[0].id).unwrap(), None);
+        assert_eq!(
+            bardo_domain::BoardState::of(&copied[0], None),
+            bardo_domain::BoardState::LeftBehind
+        );
+        // Made global, the style keeps its board: it is the same style.
+        db.make_global(item, "Quiet", at(50)).unwrap();
+        assert_eq!(db.board(ticked.id).unwrap().unwrap().stills.len(), 1);
     }
 
     #[test]

@@ -65,6 +65,9 @@ pub enum SharingError {
     /// A world folder that cannot be reached holds the item's pictures.
     #[error("a world folder cannot be reached")]
     FolderUnreachable,
+    /// A learning job of the style is at work.
+    #[error("the style is learning")]
+    Learning,
     /// The file holds product pictures: the user confirms they may use
     /// them.
     #[error("the pictures' use was not confirmed")]
@@ -96,6 +99,7 @@ impl SharingError {
             SharingError::InvalidName => Text::SharingInvalidName,
             SharingError::UsedByProjects(_) => Text::SharingGlobalUsedBy,
             SharingError::FolderUnreachable => Text::SharingFolderUnreachable,
+            SharingError::Learning => Text::ReferenceVideoBusy,
             SharingError::NotConfirmed => Text::SharingConfirmPictures,
             SharingError::WrongKind => Text::SharingWrongKind,
             SharingError::File(error) => error.message(),
@@ -592,6 +596,12 @@ impl Bardo {
             return Err(SharingError::NotOwnItem);
         };
         self.refuse_linked(item)?;
+        if let LibraryItem::Style(id) = item
+            && self.style_is_learning(id)
+        {
+            // Its boards are being made in the project's folder.
+            return Err(SharingError::Learning);
+        }
         let name = self.copy_name(item, &facts, None, name)?;
         if !confirmed {
             let users = self.make_global_users(item)?;
@@ -605,13 +615,33 @@ impl Bardo {
                 .move_pictures(id, Some(project), None)
                 .map_err(|_| SharingError::FolderUnreachable)?;
         }
-        self.world_book
+        // A style's boards move with it (#389), copied first too.
+        let style = match item {
+            LibraryItem::Style(id) => self.styles.style(id).ok().flatten(),
+            _ => None,
+        };
+        if let Some(style) = &style {
+            self.copy_board_files(style, Some(project), None)
+                .map_err(|_| SharingError::FolderUnreachable)?;
+        }
+        if let Err(error) = self
+            .world_book
             .sharing
-            .make_global(item, &name, SystemTime::now())?;
+            .make_global(item, &name, SystemTime::now())
+        {
+            if let Some(style) = &style {
+                // The style stays in the project: its copies go.
+                self.forget_board_files(style, None);
+            }
+            return Err(error.into());
+        }
         if let LibraryItem::World(id) = item {
             // Its linked copies' files in their own folders only cost disk
             // space, and are left.
             self.world_book.forget_files(id, Some(project));
+        }
+        if let Some(style) = &style {
+            self.forget_board_files(style, Some(project));
         }
         tracing::info!("made a library item global");
         Ok(())

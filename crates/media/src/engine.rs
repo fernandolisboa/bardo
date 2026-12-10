@@ -107,6 +107,18 @@ pub trait MediaEngine: Send + Sync {
         max_bytes: u64,
     ) -> Result<(), MediaError>;
 
+    /// Writes a small still of a reference video's frame board (#389): the
+    /// frame of the video at `source` shown at `at`, at most `lines` high,
+    /// as a JPEG at `destination` within `max_bytes`.
+    fn board_still(
+        &self,
+        source: &Path,
+        at: Duration,
+        lines: u32,
+        destination: &Path,
+        max_bytes: u64,
+    ) -> Result<(), MediaError>;
+
     /// Writes one end of an AI bridge (#363) as a JPEG at `destination`,
     /// within `max_bytes`: a video's frame at `at`, or a still with none,
     /// covering `size` when given (`Ffmpeg::bridge_frame`).
@@ -360,6 +372,18 @@ impl MediaEngine for BundledFfmpeg {
     ) -> Result<(), MediaError> {
         self.ffmpeg()?
             .frame_picture(source, at, destination, max_bytes)
+    }
+
+    fn board_still(
+        &self,
+        source: &Path,
+        at: Duration,
+        lines: u32,
+        destination: &Path,
+        max_bytes: u64,
+    ) -> Result<(), MediaError> {
+        self.ffmpeg()?
+            .board_still(source, at, lines, destination, max_bytes)
     }
 
     fn extract_sound(

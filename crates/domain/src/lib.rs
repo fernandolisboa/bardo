@@ -49,6 +49,7 @@ mod appearance;
 mod attribution;
 mod backup;
 mod bank_description;
+mod board;
 mod bridge;
 mod budget;
 mod byteplus;
@@ -197,6 +198,10 @@ pub use bank_description::{
     REQUESTS_PER_MINUTE_DEFAULT, REQUESTS_PER_MINUTE_MAX, ResultFields, SearchTemplate,
     YamlFeature, claim_json, host_refusal, placeholders, read_claim,
 };
+pub use board::{
+    BOARD_STILL_LINES, Board, BoardState, BoardStill, BoardStillId, MAX_BOARD_STILL_BYTES,
+    MAX_BOARD_STILLS,
+};
 pub use bridge::{
     BRIDGE_NOTE_MAX_CHARS, BRIDGE_PROMPT, Bridge, BridgeCut, BridgeId, BridgeRefusal,
     BridgeRepository, BridgeSpan, FrameSource, bridge_frames, bridge_prompt,
@@ -291,8 +296,8 @@ pub use end_card::{
 pub use files::{ProjectFileError, ProjectFiles};
 pub use finish::{Finish, UnknownFinish};
 pub use folders::{
-    DefaultBase, FolderMove, FolderMoveError, FolderPlaces, FolderRepository, GLOBAL_DIR,
-    MAX_PROJECT_FOLDER_CHARS, MAX_VIDEO_SLUG_CHARS, PROJECT_MANIFEST, ProjectFolders,
+    BOARDS_DIR, DefaultBase, FolderMove, FolderMoveError, FolderPlaces, FolderRepository,
+    GLOBAL_DIR, MAX_PROJECT_FOLDER_CHARS, MAX_VIDEO_SLUG_CHARS, PROJECT_MANIFEST, ProjectFolders,
     ProjectManifest, VIDEOS_DIR, VideoFolder, VideoFolders, VideoToMove, WORLD_DIR,
     default_base_folder, is_synced, leaves_room, project_folder_name, safe_folder_name, short_id,
     video_folder_name,

@@ -474,7 +474,8 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// tables and the ShareAlike setting (#439), and the media pool's (#440)
 /// with the media review's model (#441), and attribution's columns and
 /// table (#442), and the custom banks' table (#443), and found scenes'
-/// columns (#444), and the finish's (#445), and follow-on clips' (#446);
+/// columns (#444), and the finish's (#445), and follow-on clips' (#446),
+/// and boards' tables (#389);
 /// the media table's rebuild
 /// stays, as an older database's rows all fit it.
 #[cfg(test)]
@@ -512,6 +513,7 @@ pub(crate) fn undo_for_tests(conn: &Connection) {
          ALTER TABLE channel DROP COLUMN research_depth;
          ALTER TABLE user_profile DROP COLUMN research_depth;
          DROP TABLE dossier_entry_source; DROP TABLE dossier_entry; DROP TABLE dossier;
+         DROP TABLE board_still; DROP TABLE reference_board;
          DROP TABLE style_pending; DROP TABLE provider_file; DROP TABLE reference_video;
          ALTER TABLE user_profile DROP COLUMN analysis_limit;
          DROP TABLE help_question;

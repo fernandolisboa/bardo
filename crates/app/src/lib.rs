@@ -319,6 +319,7 @@ pub use stages::{
     scene_states,
 };
 pub use style_in_use::{DefaultStyleView, StyleUseError, VideoStyleView};
+pub use style_learning::boards::{BoardView, MomentLink, StillView};
 pub use style_learning::{
     LearningError, LearningTarget, LearningView, ReferencePlan, ReferenceVideoState,
     ReferenceVideoView, excerpt_start,
@@ -1243,18 +1244,6 @@ impl Bardo {
             analyst: Arc::clone(&providers.analyst),
             staged_in_use: Arc::clone(&staged_in_use),
         };
-        let learning_handler = crate::style_learning::StyleLearningHandler {
-            owner: profile.id,
-            styles: Arc::clone(&styles),
-            videos: Arc::clone(&reference_videos),
-            provider_files: Arc::clone(&provider_files),
-            analyst: Arc::clone(&providers.analyst),
-            text: Arc::clone(&providers.text),
-            media: Arc::clone(&providers.media),
-            secrets: Arc::clone(&secrets),
-            costs: cost_book.clone(),
-            in_use: staged_in_use,
-        };
         let framing_handler = crate::look_framing::LookFramingHandler {
             personas: Arc::clone(&personas),
             media: Arc::clone(&providers.media),
@@ -1272,6 +1261,19 @@ impl Bardo {
             places: places.clone(),
             owner: profile.id,
             desk: Arc::default(),
+        };
+        let learning_handler = crate::style_learning::StyleLearningHandler {
+            owner: profile.id,
+            styles: Arc::clone(&styles),
+            videos: Arc::clone(&reference_videos),
+            provider_files: Arc::clone(&provider_files),
+            analyst: Arc::clone(&providers.analyst),
+            text: Arc::clone(&providers.text),
+            media: Arc::clone(&providers.media),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+            in_use: staged_in_use,
+            world: world_book.clone(),
         };
         let world_picture_handler = world::WorldPictureHandler {
             owner: profile.id,

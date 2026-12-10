@@ -91,6 +91,16 @@ impl YouTubeVideo {
     }
 }
 
+impl YouTubeVideo {
+    /// The address of the moment `at` from the video's start, as a
+    /// moments board links it (#389): the one address form with the time
+    /// in whole seconds. Opened by the user's browser on their click;
+    /// Bardo never requests it.
+    pub fn address_at(&self, at: std::time::Duration) -> String {
+        format!("{}&t={}s", self.address(), at.as_secs())
+    }
+}
+
 impl fmt::Display for YouTubeVideo {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.address())
@@ -132,6 +142,19 @@ mod tests {
                 "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
             );
         }
+    }
+
+    #[test]
+    fn a_moment_links_the_rebuilt_address_with_whole_seconds() {
+        let video = YouTubeVideo::parse("https://youtu.be/dQw4w9WgXcQ?si=x&t=99").unwrap();
+        assert_eq!(
+            video.address_at(std::time::Duration::from_millis(83_900)),
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=83s"
+        );
+        assert_eq!(
+            video.address_at(std::time::Duration::ZERO),
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=0s"
+        );
     }
 
     #[test]

@@ -92,6 +92,8 @@ As palavras que o Bardo usa, em termos simples.
 
 **Vídeo de referência**: um vídeo com que um estilo aprendido é aprendido: um arquivo de vídeo, seu ou que você pode usar desta forma, ou o link de um vídeo público do YouTube. O Bardo analisa um **trecho** dele, com no máximo o **limite de análise** (10 minutos por padrão), e guarda a **análise**, as **medidas** (ou, para um link, as **estimativas** do modelo) e os **momentos**, nunca o vídeo ([Vídeos de referência](styles.md#reference-videos), [Links do YouTube](styles.md#youtube-links)).
 
+**Mural**: o que o Bardo guarda para você lembrar de um vídeo de referência, só quando você marca **Fazer um mural**: imagens pequenas de um arquivo nos momentos dele, ou os momentos de um link para abrir no YouTube. Só para você ver: nunca é oferecido como imagem nem enviado a um modelo ([Murais](styles.md#boards)).
+
 **Estilo em uso**: o estilo aprendido com que um vídeo é feito e as seções dele que estão ligadas. Um canal pode ter um **estilo padrão**; um vídeo segue o canal, tem estilo próprio ou não tem nenhum ([Pôr um estilo em uso](styles.md#in-use)).
 
 **Linha de renderização**: a parte de um estilo aprendido que um modelo de desenho lê: um parágrafo em inglês sobre meio, traço, luz, textura e paleta ([A linha de renderização](styles.md#render-line)).
