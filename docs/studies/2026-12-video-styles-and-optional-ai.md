@@ -202,7 +202,7 @@ What stays is information and the user's own limits, not supervision: a run stop
 
 ### Spike: depth motion on stills
 
-Economy mode shows stills with zooms and pans. The depth model already shipped for takes (`crates/vision/src/depth.rs`) can give a still a slight parallax. The spike measures, on twenty drawn scenes of different visual styles, whether a displacement by depth (ffmpeg's `displace`, or a small mesh warp in tiny-skia) looks better than the current motion without tearing at edges, and how long it takes. If it passes, it becomes one more `Motion` (ADR-0019); if not, the idea is dropped.
+Economy mode shows stills with zooms and pans. The depth model already shipped for takes (`crates/vision/src/depth.rs`) can give a still a slight parallax. The spike measures, on twenty drawn scenes of different visual styles, whether a displacement by depth (ffmpeg's `displace`, or a small mesh warp in tiny-skia) looks better than the current motion without tearing at edges, and how long it takes. If it passes, it becomes one more `Motion` (ADR-0019); if not, the idea is dropped. **Outcome (2026-12-10):** passed with `displace` and a filtered depth map, as an option on the existing zooms and pans rather than a seventh motion, offered for 18 of the 26 styles; the mesh is dropped ([report](../spikes/depth-motion.md)).
 
 ## What is not worth it
 
@@ -311,7 +311,7 @@ Not filed. Each would be one issue and one thread. "Reviewers" are the lenses of
 | 9 | Footage map | The job, moments, search, add a stretch to the cut; estimate first; free without speech. | Fixtures for the transcriber; sidecar test on a sample file | correctness, architecture | Opus 5.5, medium; design review on Fable 5.2, medium |
 | 10 | Spec amendment and ADR: excerpts for commentary | `docs/spec/dossier.md` and a new ADR amending ADR-0056: the sixth basis, excerpts, purposes, the measures and their defaults, the record's layout, guide wording. | — | spec against ADR-0052 and ADR-0056, architecture | Fable 5.2, medium |
 | 11 | Excerpts for commentary | The basis in declared imports; excerpts from the footage map to the cut; purposes and tied sentences; the measures at Edit, the render review and the upload review; the record's export; guide and tour. | Unit tests in `domain` (measures, warnings); state tests in `app` | correctness, spec, design | Opus 5.5, medium; design review on Fable 5.2, medium |
-| 12 | Depth motion (only if ticket 2 passes) | One more motion on stills, in the editor and the channel's pattern. | Unit tests; golden frames | correctness | Opus 5.5, medium |
+| 12 | Depth motion (only if ticket 2 passes; it passed) | Depth as an option on the motions stills have, in the editor and the channel's pattern, as the spike's report describes. | Unit tests; golden frames | correctness | Opus 5.5, medium |
 
 Further tickets, each sized after its spike or spec:
 
