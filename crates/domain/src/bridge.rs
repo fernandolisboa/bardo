@@ -57,6 +57,11 @@ pub enum BridgeRefusal {
     /// its image.
     #[error("a picture around the cut has nothing to show")]
     NoPicture,
+    /// One of the two pictures was drawn by Bardo: a composed scene, a
+    /// product shot or an end card, none of which ever goes to a model
+    /// (ADR-0040 point 9, ADR-0057).
+    #[error("a picture around the cut was drawn by Bardo and never goes to a model")]
+    DrawnByBardo,
 }
 
 /// The stretch of the video track a bridge covers: the end of the picture

@@ -102,6 +102,7 @@ impl BridgeError {
             BridgeError::Refused(BridgeRefusal::NoCut) => Text::EditorBridgeNoCut,
             BridgeError::Refused(BridgeRefusal::TooLong) => Text::EditorBridgeTooLong,
             BridgeError::Refused(BridgeRefusal::NoPicture) => Text::EditorBridgeNoPicture,
+            BridgeError::Refused(BridgeRefusal::DrawnByBardo) => Text::EditorBridgeDrawnByBardo,
             BridgeError::FoundFrame(why) => Text::FoundFrameRefused(*why),
             BridgeError::NoModel => Text::EditorBridgeNoModel,
             BridgeError::NotOffered => Text::EditorBridgeNotOffered,
@@ -293,6 +294,9 @@ pub(crate) struct BridgeHandler {
     pub(crate) media_assets: Arc<dyn bardo_domain::MediaAssetRepository>,
     pub(crate) media_rights: Arc<dyn bardo_domain::MediaRightsRepository>,
     pub(crate) media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
+    /// What decides whether a frame was drawn by Bardo, which never goes
+    /// to a model (#472).
+    pub(crate) plans: Arc<dyn bardo_domain::ScenePlanRepository>,
 }
 
 impl JobHandler for BridgeHandler {
@@ -521,6 +525,29 @@ impl BridgeJob<'_> {
             }
             Some(_) => {}
         }
+        // A frame Bardo drew (a composed scene's clip, a product shot or an
+        // end card) never goes to a model (ADR-0040 point 9, ADR-0057):
+        // checked again before anything is staged, since the scene may
+        // have turned composed after the bridge was asked for (#472).
+        if self.run_of(ONLY).is_none_or(|run| run.staged.is_none()) {
+            let plan = self
+                .handler
+                .plans
+                .scene_plan(self.project)
+                .map_err(unexpected)?;
+            let drawn = plan.as_ref().is_some_and(|plan| {
+                [bridge.first.file(), bridge.last.file()]
+                    .into_iter()
+                    .any(|file| plan.drawn_by_bardo(file))
+            });
+            if drawn {
+                let failure = ProviderFailure::new(
+                    ProviderFailureKind::NotAllowed,
+                    "a frame of this bridge was drawn by Bardo and never goes to a video model",
+                );
+                return self.scene_failed(&order, failure, cx);
+            }
+        }
         // A frame of found media is checked again before anything is
         // staged: its review or licence may have changed since it was
         // asked for, or since a run that ended (#444).
@@ -741,6 +768,10 @@ impl Bardo {
                 return Ok(options);
             }
             Ok((first, last)) => {
+                if self.drawn_by_bardo(view.project.id, &[first.file(), last.file()])? {
+                    options.refusal = Some(BridgeRefusal::DrawnByBardo);
+                    return Ok(options);
+                }
                 options.found_frame =
                     self.found_frame_refusal(view.project.id, &[first.file(), last.file()])?;
                 if options.found_frame.is_some() {
@@ -844,6 +875,10 @@ impl Bardo {
             .bridge_span(ask.cut, ask.seconds)
             .map_err(BridgeError::Refused)?;
         let (first, last) = timeline.bridge_ends(&span).map_err(BridgeError::Refused)?;
+        // What Bardo drew never goes to a model (#472).
+        if self.drawn_by_bardo(project.id, &[first.file(), last.file()])? {
+            return Err(BridgeError::Refused(BridgeRefusal::DrawnByBardo));
+        }
         // Found media go to a video model only under their rules (#444).
         if let Some(why) = self.found_frame_refusal(project.id, &[first.file(), last.file()])? {
             return Err(BridgeError::FoundFrame(why));
@@ -973,6 +1008,20 @@ impl Bardo {
         self.refresh_editor(editor)?;
         editor.select(Some(ItemRef::video(placed.index)));
         Ok(())
+    }
+
+    /// Whether one of `files` is a picture or clip Bardo drew for a scene
+    /// of `project` (#472): a composed scene's clip, a product shot or an
+    /// end card, none of which ever goes to a model.
+    pub(crate) fn drawn_by_bardo(
+        &self,
+        project: VideoProjectId,
+        files: &[&str],
+    ) -> Result<bool, RepositoryError> {
+        let Some(plan) = self.scene_plans.scene_plan(project)? else {
+            return Ok(false);
+        };
+        Ok(files.iter().any(|file| plan.drawn_by_bardo(file)))
     }
 
     /// What decides where `project`'s frames may go (#444): its assets,

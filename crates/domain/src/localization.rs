@@ -531,11 +531,26 @@ pub fn place_scenes(
                 end
             }
             .max(scene.start);
+            let said = scene.text.split_whitespace().count();
             scene.text = if next > first {
                 text[timings[first].text.start..timings[next - 1].text.end].to_owned()
             } else {
                 String::new()
             };
+            // A composed scene's cues move to the words at the same place
+            // of the version's scene (#472): word k of the n it said
+            // becomes word round(k·m/n) of the m it says now.
+            let moved = scene.composition().and_then(|stored| {
+                let composition = stored.composition()?.clone();
+                let words = crate::SceneWords::of(text, &narration.words, scene.start, scene.end);
+                Some(crate::StoredComposition::of(
+                    composition.with_cues_moved(said, &words),
+                ))
+            });
+            if let Some(moved) = moved {
+                let clip = scene.composed_clip().cloned();
+                scene = scene.with_composition(Some(moved), clip);
+            }
             scene
         })
         .collect();
@@ -988,6 +1003,40 @@ mod tests {
         assert_eq!(placed.scenes()[1].duration(), Duration::ZERO);
         assert_eq!(placed.scenes()[1].text, "");
         assert_eq!(placed.scenes()[2].start, ms(1_500));
+    }
+
+    #[test]
+    fn a_placed_composed_scene_moves_its_cues_to_the_words_at_the_same_place() {
+        let mut records = vec![scene(0, 1_000), scene(1_000, 2_000), scene(2_000, 3_500)];
+        records[2].text = "Over there.".into();
+        let mut source = plan(records);
+        let composition = crate::Composition::read(
+            r#"{"format": 1, "design": "title", "title": "Far",
+                "title_cue": {"at": 1, "word": "there"}}"#,
+        )
+        .unwrap();
+        source
+            .set_scene_composed(2, Some(composition), SystemTime::UNIX_EPOCH)
+            .unwrap();
+        let narration = narrated("Um dois três. Quatro. Cinco seis sete oito.", 500);
+        let placed = place_scenes(
+            &source,
+            &[0, 1, 2],
+            &[0, 3, 4],
+            &narration,
+            SystemTime::UNIX_EPOCH,
+        );
+        let moved = placed.scenes()[2]
+            .composition()
+            .and_then(|stored| stored.composition())
+            .unwrap()
+            .clone();
+        // Word 1 of 2 is word round(1·4/2) = 2 of 4, and takes its text.
+        assert_eq!(
+            moved.to_json(),
+            r#"{"format":1,"design":"title","title":"Far","title_cue":{"at":2,"word":"sete"}}"#
+        );
+        assert!(placed.scenes()[2].is_composed_scene());
     }
 
     #[test]

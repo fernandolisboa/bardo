@@ -1078,6 +1078,9 @@ impl ChannelsScreen {
 
     fn draft(&self, cx: &App) -> ChannelDraft {
         ChannelDraft {
+            // Not on this form: a new channel takes its starting graphics,
+            // an edited one keeps its own.
+            graphics: None,
             name: self.name.read(cx).value().to_string(),
             niche: self.niche.read(cx).value().to_string(),
             themes: self

@@ -344,12 +344,15 @@ fn other_audience(channel: &Channel, language: ContentLanguage, country: Country
 /// portraits and the places, and which portraits each image was drawn
 /// with; nothing waiting for review, no failures and no clip of an image
 /// the scene no longer shows. A product shot keeps its look, naming the
-/// copy of its drawn backdrop that `backdrops` gives (#285).
+/// copy of its drawn backdrop that `backdrops` gives (#285). A composed
+/// scene keeps its composition, its entries renamed to their copies in
+/// `entries`, and no clip: the version composes it again (#472).
 pub(crate) fn copy_plan(
     plan: &ScenePlan,
     project: VideoProjectId,
     backdrops: &HashMap<BackdropId, BackdropId>,
     assets: &HashMap<MediaAssetId, MediaAssetId>,
+    entries: &HashMap<bardo_domain::DossierEntryId, bardo_domain::DossierEntryId>,
     now: SystemTime,
 ) -> ScenePlan {
     let copied_look = |look: ShotLook| ShotLook {
@@ -488,10 +491,14 @@ pub(crate) fn copy_plan(
                 })
             }))
             .with_found_marks(scene.matches_neighbour(), scene.is_reconstruction())
-            .with_follow_on(
-                scene.follows_on(),
-                scene.ends_on_image(),
-                scene.continues(),
+            .with_follow_on(scene.follows_on(), scene.ends_on_image(), scene.continues())
+            // Another language writes numbers otherwise and its words
+            // fall elsewhere: the version composes the scene again.
+            .with_composition(
+                scene
+                    .composition()
+                    .map(|composition| composition.clone().with_entries(entries)),
+                None,
             )
         })
         .collect();
@@ -918,7 +925,23 @@ impl LocalizationHandler {
                     }
                 })
                 .collect();
-            let new_plan = copy_plan(&plan, version, &backdrop_ids, &ids, now);
+            // A composition names the copy of the entry it named (#472).
+            let entry_ids: HashMap<_, _> = self
+                .dossiers
+                .dossier(source.id)
+                .map_err(unexpected)?
+                .map(|dossier| {
+                    dossier
+                        .entries()
+                        .iter()
+                        .map(|entry| {
+                            let copy = crate::dossiers::version_entry_id(version, entry.id);
+                            (entry.id, copy)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let new_plan = copy_plan(&plan, version, &backdrop_ids, &ids, &entry_ids, now);
             // What may be done with the copied media comes along (#439).
             let rights = self
                 .rights

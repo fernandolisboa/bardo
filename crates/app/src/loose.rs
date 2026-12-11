@@ -169,7 +169,7 @@ impl Bardo {
             ),
             None => None,
         };
-        let settings = VideoSettings::starting(&idea, source.as_ref(), |persona| {
+        let mut settings = VideoSettings::starting(&idea, source.as_ref(), |persona| {
             // Only global items appear in a loose video.
             self.personas
                 .get(persona)
@@ -177,6 +177,19 @@ impl Bardo {
                 .flatten()
                 .is_some_and(|found| found.owner_project.is_none())
         });
+        if source.is_none() {
+            // Like a new channel's: the first starting graphics no channel
+            // of the profile uses (#472).
+            let taken: Vec<bardo_domain::Graphics> = self
+                .channels
+                .list(self.profile.id)?
+                .iter()
+                .map(|channel| channel.details.graphics())
+                .collect();
+            settings.details = settings
+                .details
+                .with_graphics(bardo_domain::starting_graphics(&taken));
+        }
         let video = loose_video(self.profile.id, &idea, &settings, SystemTime::now());
         self.themes
             .start_loose(&video, &settings, &self.loose_videos_folder())?;
@@ -513,6 +526,28 @@ mod tests {
         let video = app.start_loose_video(draft(None)).unwrap();
         let own = app.own_video_settings(video.id).unwrap().unwrap();
         assert_eq!(own.details.default_persona(), None);
+        // No channel yet: the first starting graphics (#472); with one, the
+        // first it leaves free.
+        assert_eq!(
+            own.details.graphics(),
+            bardo_domain::STARTING_GRAPHICS[0].graphics
+        );
+        app.create_channel(bardo_domain::ChannelDraft {
+            name: "Canal".into(),
+            ..bardo_domain::ChannelDraft::default()
+        })
+        .unwrap();
+        let next = app
+            .start_loose_video(LooseVideoDraft {
+                title: "Another idea".into(),
+                ..draft(None)
+            })
+            .unwrap();
+        let next = app.own_video_settings(next.id).unwrap().unwrap();
+        assert_eq!(
+            next.details.graphics(),
+            bardo_domain::STARTING_GRAPHICS[1].graphics
+        );
         h.answer(SCRIPT.to_owned());
         done(
             &app,

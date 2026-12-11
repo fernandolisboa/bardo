@@ -119,7 +119,18 @@ impl Bardo {
     }
 
     fn new_channel_details(&self, draft: ChannelDraft) -> Result<ChannelDetails, ChannelError> {
-        let draft = self.with_current_clip_model(draft);
+        let mut draft = self.with_current_clip_model(draft);
+        if draft.graphics.is_none() {
+            // A new channel takes the first starting graphics no other
+            // channel of the profile uses yet (composed scenes spec).
+            let taken: Vec<bardo_domain::Graphics> = self
+                .channels
+                .list(self.profile.id)?
+                .iter()
+                .map(|other| other.details.graphics())
+                .collect();
+            draft.graphics = Some(bardo_domain::starting_graphics(&taken));
+        }
         let details = ChannelDetails::validate(draft).map_err(ChannelError::Invalid)?;
         self.ensure_name_free(&details, None)?;
         self.ensure_offered_clip_model(&details)?;
@@ -147,7 +158,9 @@ impl Bardo {
             .get(id)?
             .filter(|channel| channel.owner == self.profile.id)
             .ok_or(ChannelError::NotFound)?;
-        let draft = self.with_current_clip_model(draft);
+        let mut draft = self.with_current_clip_model(draft);
+        // A form that does not show the graphics keeps them as they are.
+        draft.graphics = draft.graphics.or(Some(channel.details.graphics()));
         let details = ChannelDetails::validate(draft).map_err(ChannelError::Invalid)?;
         self.ensure_name_free(&details, Some(id))?;
         self.ensure_own_persona(&details, channel.project)?;
@@ -314,7 +327,34 @@ mod tests {
             stretch_limit: Default::default(),
             research_depth: None,
             finish: Default::default(),
+            graphics: None,
         }
+    }
+
+    #[test]
+    fn each_new_channel_takes_the_first_starting_graphics_no_other_uses_and_keeps_them() {
+        use bardo_domain::STARTING_GRAPHICS;
+        let app = app();
+        let first = app.create_channel(draft("First")).unwrap();
+        let second = app.create_channel(draft("Second")).unwrap();
+        assert_eq!(first.details.graphics(), STARTING_GRAPHICS[0].graphics);
+        assert_eq!(second.details.graphics(), STARTING_GRAPHICS[1].graphics);
+        // A form that does not show them keeps them.
+        let edited = app
+            .update_channel(second.id, draft("Second, renamed"))
+            .unwrap();
+        assert_eq!(edited.details.graphics(), STARTING_GRAPHICS[1].graphics);
+        let chosen = STARTING_GRAPHICS[5].graphics;
+        let edited = app
+            .update_channel(
+                second.id,
+                ChannelDraft {
+                    graphics: Some(chosen),
+                    ..draft("Second")
+                },
+            )
+            .unwrap();
+        assert_eq!(edited.details.graphics(), chosen);
     }
 
     #[test]

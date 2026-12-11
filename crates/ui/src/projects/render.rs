@@ -499,6 +499,13 @@ impl ProjectsScreen {
                     .into_any_element(),
             );
         }
+        // Composed scenes wait for their clip (#472).
+        if review.scenes_to_compose {
+            notices.push(
+                kit::notice(Tone::Danger, tr(bardo, Text::RenderScenesToCompose), cx)
+                    .into_any_element(),
+            );
+        }
         notices.extend(review.gates.iter().map(|gate| gate_line(bardo, gate, cx)));
         notices.extend(super::found_scenes::reuse_notice(
             bardo,

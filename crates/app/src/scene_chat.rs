@@ -998,13 +998,14 @@ impl Bardo {
         }
     }
 
-    fn chat_availability(&self, plan: &ScenePlan, index: usize) -> ChatAvailability {
+    pub(crate) fn chat_availability(&self, plan: &ScenePlan, index: usize) -> ChatAvailability {
         let Ok(scene) = plan.scene(index) else {
             return ChatAvailability::NoImage;
         };
         if scene.is_found() {
             ChatAvailability::Found
-        } else if scene.is_composed() {
+        } else if scene.shows_composed_shot() || scene.is_composed_scene() {
+            // Drawn by Bardo: no chat proposes a new picture for it (#472).
             ChatAvailability::Composed
         } else if self.scenes_current(plan).is_err() {
             ChatAvailability::OutOfDate

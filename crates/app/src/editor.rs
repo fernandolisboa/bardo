@@ -1856,7 +1856,7 @@ impl Bardo {
                     image: scene
                         .filter(|scene| !scene.is_undrawn())
                         .and_then(|scene| scene.image().map(|image| image.generation.clone())),
-                    composed: scene.is_some_and(Scene::is_composed),
+                    composed: scene.is_some_and(Scene::shows_composed_shot),
                     clip: scene
                         .filter(|scene| is_clip && !scene.is_undrawn())
                         .and_then(|scene| scene.clip().map(|clip| clip.generation.clone())),

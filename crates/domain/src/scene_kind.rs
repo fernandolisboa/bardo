@@ -28,15 +28,21 @@ pub enum SceneKind {
     /// A picture or footage of the dossier's media, shown as it is (#444).
     /// Never in an ad, which has no dossier.
     Found,
+    /// Drawn by Bardo on the computer from its composition, in the
+    /// video's graphics, as a clip whose elements enter on the narration's
+    /// words (#472, ADR-0057). In any video, an ad's included, by hand
+    /// only: an ad's planner is never offered it.
+    Composed,
 }
 
 impl SceneKind {
-    pub const ALL: [SceneKind; 5] = [
+    pub const ALL: [SceneKind; 6] = [
         SceneKind::Drawn,
         SceneKind::ProductInUse,
         SceneKind::ProductShot,
         SceneKind::EndCard,
         SceneKind::Found,
+        SceneKind::Composed,
     ];
 
     /// Stable name: stored in the database and asked of the planner.
@@ -47,6 +53,7 @@ impl SceneKind {
             SceneKind::ProductShot => "product_shot",
             SceneKind::EndCard => "end_card",
             SceneKind::Found => "found",
+            SceneKind::Composed => "composed",
         }
     }
 
@@ -103,13 +110,15 @@ impl ProductPictures {
     /// Whether a scene of the product's ad may be of `kind`: a product
     /// shot needs an image, and the product in use a photo, since a
     /// screen is only ever shown as it is. An ad has no dossier, so no
-    /// found scene.
+    /// found scene. A composed scene is the user's to make by hand
+    /// ([`crate::ScenePlan::set_scene_composed`]), never the ad planner's,
+    /// so its plan request, schema and kind lines stay as they were.
     pub fn allows(&self, kind: SceneKind) -> bool {
         match kind {
             SceneKind::Drawn | SceneKind::EndCard => true,
             SceneKind::ProductShot => !self.0.is_empty(),
             SceneKind::ProductInUse => self.0.iter().any(|(_, kind)| kind.is_photo()),
-            SceneKind::Found => false,
+            SceneKind::Found | SceneKind::Composed => false,
         }
     }
 
@@ -142,6 +151,23 @@ pub struct ComposedShot {
     /// Tones of the product's image, for the user to build a backdrop
     /// from.
     pub tones: Vec<ShotColor>,
+}
+
+/// The clip Bardo made for a composed scene (#472): a file in the project
+/// folder, and what it was made for. It never came from a model and never
+/// goes to one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ComposedClip {
+    /// The file's name in the project folder.
+    pub file: String,
+    /// The fingerprint of what it was made from
+    /// ([`crate::composed_fingerprint`]): a scene that wants another reads
+    /// *To compose*.
+    pub fingerprint: String,
+    /// The frame's shape it was drawn in.
+    pub aspect: AspectRatio,
+    /// How long it runs.
+    pub length: Duration,
 }
 
 /// What a found scene shows (#444): a found asset or a declared import of
@@ -324,8 +350,9 @@ mod tests {
         assert_eq!(
             mixed.allowed(),
             SceneKind::ALL[..4],
-            "an ad has no found scene"
+            "an ad has no found scene, and its planner no composed one"
         );
+        assert!(!mixed.allows(SceneKind::Composed));
         assert_eq!(mixed.first(), mixed.at(0));
         assert!(mixed.has(mixed.at(1).unwrap()));
         assert!(!mixed.has(ProductImageId::new()));

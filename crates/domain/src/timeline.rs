@@ -121,7 +121,20 @@ impl VideoSource {
                 }
             };
         }
-        if scene.is_composed() {
+        // A composed scene (#472) plays the clip Bardo made for it, from its
+        // start; until there is one it shows nothing.
+        if scene.is_composed_scene() {
+            return match scene.composed_clip() {
+                Some(clip) => VideoSource::Clip {
+                    file: clip.file.clone(),
+                    length: clip.length,
+                    stretched_from: None,
+                    from: Duration::ZERO,
+                },
+                None => VideoSource::Missing,
+            };
+        }
+        if scene.shows_composed_shot() {
             return match scene.picture() {
                 Some(file) => VideoSource::Still(file.to_owned()),
                 None => VideoSource::Missing,
@@ -505,8 +518,14 @@ impl Timeline {
             let composed = item
                 .scene()
                 .and_then(|scene| plan.scenes().get(scene))
-                .is_some_and(Scene::is_composed);
-            if composed {
+                .is_some_and(Scene::shows_composed_shot);
+            // A composed scene's clip is drawn in the plan's shape and
+            // shown whole too (#472).
+            let drawn_whole = item
+                .scene()
+                .and_then(|scene| plan.scenes().get(scene))
+                .is_some_and(Scene::is_composed_scene);
+            if composed || drawn_whole {
                 item.framing = Framing::Fit;
             }
             // The end card holds still: its text is read, not toured.

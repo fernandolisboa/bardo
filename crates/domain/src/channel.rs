@@ -90,6 +90,13 @@ pub struct ChannelDraft {
     pub research_depth: Option<crate::ResearchDepth>,
     /// The finish the channel's new cuts start in (#445).
     pub finish: crate::Finish,
+    /// How the channel's composed scenes look (#472). `None` for a new
+    /// channel's starting graphics: the first no other channel of the
+    /// profile uses (`crate::starting_graphics`), which the app picks when
+    /// it creates the channel; on an edit, the graphics the channel has
+    /// (a form that does not show them keeps them); validated alone, the
+    /// first of the catalog.
+    pub graphics: Option<crate::Graphics>,
 }
 
 /// Why a draft is not a valid channel. One entry per offending field, so a
@@ -140,6 +147,7 @@ pub struct ChannelDetails {
     stretch_limit: StretchLimit,
     research_depth: Option<crate::ResearchDepth>,
     finish: crate::Finish,
+    graphics: crate::Graphics,
 }
 
 impl ChannelDetails {
@@ -209,6 +217,7 @@ impl ChannelDetails {
             stretch_limit: draft.stretch_limit,
             research_depth: draft.research_depth,
             finish: draft.finish,
+            graphics: draft.graphics.unwrap_or_default(),
         })
     }
 
@@ -316,6 +325,17 @@ impl ChannelDetails {
         self.finish
     }
 
+    /// How the channel's composed scenes look (#472), or a loose video's.
+    pub fn graphics(&self) -> crate::Graphics {
+        self.graphics
+    }
+
+    /// The same details with `graphics`.
+    pub fn with_graphics(mut self, graphics: crate::Graphics) -> Self {
+        self.graphics = graphics;
+        self
+    }
+
     /// The limit the channel's next clips stretch within; `None` when
     /// every clip covers its scene.
     pub fn clip_stretch(&self) -> Option<StretchLimit> {
@@ -357,6 +377,7 @@ impl From<&ChannelDetails> for ChannelDraft {
             stretch_limit: details.stretch_limit,
             research_depth: details.research_depth,
             finish: details.finish,
+            graphics: Some(details.graphics),
         }
     }
 }
@@ -569,8 +590,10 @@ mod tests {
             stretch_limit: StretchLimit::new(25),
             research_depth: None,
             finish: crate::Finish::Cinematic,
+            graphics: Some(crate::STARTING_GRAPHICS[3].graphics),
         })
         .unwrap();
+        assert_eq!(details.graphics(), crate::STARTING_GRAPHICS[3].graphics);
         assert_eq!(details.clip_fit(), ClipFit::Cover);
         assert_eq!(details.stretch_limit(), StretchLimit::new(25));
         assert_eq!(details.finish(), crate::Finish::Cinematic);

@@ -59,6 +59,7 @@ mod channel;
 mod chapters;
 mod claims_check;
 mod clip;
+mod composition;
 mod connection;
 mod control_video;
 mod cost;
@@ -77,6 +78,7 @@ mod format;
 mod found_frame;
 mod framing;
 mod generation;
+mod graphics;
 mod help_question;
 mod image;
 mod job;
@@ -243,6 +245,15 @@ pub use clip::{
     ClipVideo, CurrentClipModel, GeneratedClip, LastFrame, RetiredClipModel, StagedImage,
     StagedVideo, StretchLimit, clip_shape, current_clip_model, no_clip_edit, no_last_frame,
 };
+pub use composition::{
+    Bar, Body, COMPOSITION_FORMAT, COUNT, Composition, CompositionError, CompositionValue, Cue,
+    DRAWABLE_SIGNS, Decimal, Design, ENTRANCE, ElementMotion, Entrance, Event, KeyNumber, Line,
+    MAX_COMPOSITION_BYTES, MAX_CUE_WORD, NotDecimal, NumberMarks, NumberValue, Quotation,
+    RESERVED_DESIGNS, SETTLE, SceneWord, SceneWords, StoredComposition, TextRefusal, UNCUED_STEP,
+    ValueField, ValueFlag, ValueFlagged, check_values, composed_fingerprint, composition_text,
+    drawable_set, entrances, fold_word, holds_digit, is_drawable, limits as composition_limits,
+    number_tokens, quotation_in,
+};
 pub use connection::{
     AppCredentials, AppCredentialsFieldError, BrowserSignIn, ConnectedIdentity, ConnectionSecrets,
     ConnectionStatus, ConsentCallback, ConsentError, ConsentPages, ConsentReceiver, ConsentRequest,
@@ -312,6 +323,10 @@ pub use framing::{
     crop_window,
 };
 pub use generation::{Generation, GenerationId, TemplateUsed};
+pub use graphics::{
+    ContrastWarning, Corners, Graphics, GraphicsColours, LineWeight, PinnedGraphicsRepository, Rgb,
+    STARTING_GRAPHICS, StartingGraphics, TypePair, starting_graphics,
+};
 pub use help_question::{
     HelpConversationId, HelpConversationSummary, HelpModel, HelpQuestionId, HelpRepository,
     KEPT_HELP_CONVERSATIONS, SavedHelpQuestion, UnknownHelpModel,
@@ -512,14 +527,14 @@ pub use runner::{
     UnknownRunnerRole, running_since,
 };
 pub use scene::{
-    CastDraft, CastKind, CastMember, CastRecord, MAX_CAST, MAX_CAST_NAME_CHARS, MAX_PLACES,
-    MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD,
-    NoPendingClip, NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot,
-    OtherText, PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft,
-    PlaceRecord, PlanDraft, PortraitsUsed, ProductCheckError, ProductChecks, Scene, SceneClip,
-    SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan, ScenePlanId, ScenePlanRecord,
-    ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting, Sentence, scene_image_prompt,
-    sentences,
+    CastDraft, CastKind, CastMember, CastRecord, ComposeError, MAX_CAST, MAX_CAST_NAME_CHARS,
+    MAX_PLACES, MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS,
+    NEIGHBOUR_LOOK_LEAD, NoPendingClip, NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace,
+    NoSuchScene, OtherShot, OtherText, PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures,
+    Place, PlaceDraft, PlaceRecord, PlanDraft, PortraitsUsed, ProductCheckError, ProductChecks,
+    Scene, SceneClip, SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan, ScenePlanId,
+    ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting, Sentence,
+    scene_image_prompt, sentences,
 };
 pub use scene_chat::{
     Applied, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatEntry, ChatOption, ChatOptionKind,
@@ -527,7 +542,7 @@ pub use scene_chat::{
     ProposalError, SceneChatMessage, SceneChatMessageId, SceneChatRepository, Settled,
 };
 pub use scene_kind::{
-    ComposedShot, FoundShot, KindChange, ProductPictures, SceneKind, SceneKindError,
+    ComposedClip, ComposedShot, FoundShot, KindChange, ProductPictures, SceneKind, SceneKindError,
 };
 pub use scene_plan_size::ScenePlanSize;
 pub use schedule::{

@@ -23,6 +23,7 @@ mod export;
 mod export_files;
 mod files;
 mod folders;
+mod graphics;
 mod help_question;
 mod installers;
 mod job;

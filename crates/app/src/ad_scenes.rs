@@ -215,8 +215,10 @@ pub(crate) fn kind_lines(pictures: &ProductPictures) -> String {
                 SceneKind::EndCard => {
                     "the ad's last picture and only the last scene, over the call to action."
                 }
-                // An ad never shows found media (#444).
+                // An ad never shows found media (#444), and its planner is
+                // never offered a composed scene (#472): neither is listed.
                 SceneKind::Found => "found media, shown as it is.",
+                SceneKind::Composed => "a scene Bardo draws from a composition.",
             };
             format!("- {}: {what}", kind.code())
         })
@@ -1152,7 +1154,7 @@ pub(crate) mod ad_tests {
 
         for (index, image) in [(1, images[1].id), (3, images[0].id)] {
             let scene = plan.scene(index).unwrap();
-            assert!(scene.is_composed());
+            assert!(scene.shows_composed_shot());
             let shot = scene.shot().expect("composed by the plan's job");
             assert_eq!(shot.image, Some(image));
             assert_eq!(shot.aspect, bardo_domain::AspectRatio::Vertical);
@@ -1290,8 +1292,12 @@ pub(crate) mod ad_tests {
         );
         // With no image, the end card is a card of text (#281): composed
         // for free, never drawn.
-        assert!(plan.scenes()[..3].iter().all(|scene| !scene.is_composed()));
-        assert!(plan.scenes()[3].is_composed());
+        assert!(
+            plan.scenes()[..3]
+                .iter()
+                .all(|scene| !scene.shows_composed_shot())
+        );
+        assert!(plan.scenes()[3].shows_composed_shot());
         assert_eq!(plan.missing_images(), [0, 1, 2]);
         done(
             &app,
@@ -1351,7 +1357,11 @@ pub(crate) mod ad_tests {
         assert!(!job.payload().contains("\"ad\""));
         let plan = plan(&app, &project);
         assert_eq!(kinds(&plan), [SceneKind::Drawn, SceneKind::Drawn]);
-        assert!(plan.scenes().iter().all(|scene| !scene.is_composed()));
+        assert!(
+            plan.scenes()
+                .iter()
+                .all(|scene| !scene.shows_composed_shot())
+        );
         assert_eq!(plan.missing_images(), [0, 1]);
         // Its scenes have no kind to change.
         assert!(matches!(
@@ -2193,7 +2203,7 @@ pub(crate) mod ad_tests {
             .unwrap()
             .clone();
         let drawn_scene = (0..plan(&app, &project).scenes().len())
-            .find(|index| !plan_of(&app, &project, *index).is_composed())
+            .find(|index| !plan_of(&app, &project, *index).shows_composed_shot())
             .unwrap();
         // Asked for a drawn scene, nothing is kept.
         assert!(matches!(
@@ -2288,6 +2298,7 @@ pub(crate) mod ad_tests {
             bardo_domain::VideoProjectId::new(),
             &HashMap::from([(drawn, copy)]),
             &HashMap::new(),
+            &HashMap::new(),
             std::time::SystemTime::now(),
         );
         let copied = version.scene(1).unwrap();
@@ -2302,6 +2313,7 @@ pub(crate) mod ad_tests {
         let bare = crate::localization::copy_plan(
             &plan(&app, &project),
             bardo_domain::VideoProjectId::new(),
+            &HashMap::new(),
             &HashMap::new(),
             &HashMap::new(),
             std::time::SystemTime::now(),
