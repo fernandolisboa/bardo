@@ -47,7 +47,8 @@ One hang none of this ends (issue #501): now and then the upgrade job's
 runner freezes as a whole, 1-2 seconds after the published release first
 starts. No step or process on it runs any more, so only the job's own
 timeout ends it, and its logs are lost. That timeout is 12 minutes, four
-times a passing job.
+times a passing job. `rerun-frozen.yml` then re-runs that job once,
+so the pull request still gets a result.
 
 ## How the checks reach Bardo
 
