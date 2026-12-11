@@ -36,12 +36,25 @@ artifact upload and loses every log (issue #214). Each Checks step has a
 shorter timeout of its own, a setup that runs for 5 minutes is ended with a
 report beside its log (`*.hang.txt`), and a message to the wizard that gets
 no answer in 30 seconds fails the run instead of waiting on a hung window.
-The installer jobs also have a watchdog: after 10 minutes it writes what ran
+The installer jobs also have a watchdog: after 6 minutes it writes what ran
 and which windows were open to `hang.txt`, ends the installers and Bardo,
 and stops the run at its next wait; a run still stuck 3 minutes later is
 ended with everything it started (the run is in a job object of its own).
 `stages.txt` shows the stage the run had reached, and the run ends whatever
 it left running.
+
+A run can still hang where nothing inside it, nor the runner, can end it
+(issue #501): the runner then waits on the step's process until GitHub
+cancels the job. So the installer jobs do not run installer.ps1 as the
+step's process. `Supervise.ps1` starts it in a PowerShell process of its
+own, copies its output to the job's log (all of it is in `run.log`), and
+waits with a deadline of 10 minutes. Past the deadline it writes
+`supervisor.txt` (every process with its parent, the threads of the run's
+processes and what each waits on, the open windows, the .NET stacks of the
+run's PowerShell, the run's last lines), ends the run and what it started,
+and fails the step, which always ends and uploads the artifact. `-Trace`
+runs the script under `Set-PSDebug -Trace 1`, so `run.log` also holds every
+line it ran.
 
 ## How the checks reach Bardo
 
