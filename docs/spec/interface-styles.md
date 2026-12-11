@@ -205,7 +205,7 @@ Views are for the scenes of a video, on the Scenes and Clips stages (a `Grid` co
 | **Gallery** | One miniature per scene in the video's shape, 222 high when upright and 124 when wide, wrapping into rows; under each, its number, time and narration. Today's scene cards, with the picture in front. | In the style's inspector |
 | **Reading** | One row per scene: time, narration over the prompt, a small miniature | In place, in the list; no inspector shows |
 
-The view is chosen on the stage's toolbar and in Settings, for every video. The scene chat's *beside the scene* placement follows the picked scene: in the inspector, or inside the open scene in the reading view.
+The view is chosen on the stage's toolbar and in Settings, for every video. The style's own view is a property of the style; as built in #395, Bancada's own is the gallery (what its arrangement showed before), and the slice that gives Bancada its scenes stage may change it. The table shows the columns that fit beside the inspector and gives the rest up from the right: the prompt first, then the facts from the last; when fewer than two facts fit, one column with the scene's state takes their place, and the time gives way to it. Number, miniature and narration always show, and what gave way stays in the inspector. The scene chat's *beside the scene* placement follows the picked scene: in the inspector, or inside the open scene in the reading view.
 
 ### Styles and themes
 
@@ -380,7 +380,7 @@ Where things go:
 One at a time: all touch the kit, the parts and the texts.
 
 0. **#394 Spike: stock controls at each style's sizes.** Done (`docs/spikes/control-sizes.md`): the kit builds the stock controls and gives them a style's height and text role; the rem is the interface size and never a style's; the spacing scale is in rem units; tabular figures work in the styles' families, which are embedded as static files.
-1. **#395 Interface styles take the layouts' place.** `UiStyle` with Bancada, which starts as Workspace's arrangement; Studio retires and its scenes table stays as the table view, beside the gallery; stored layouts and the settings file migrate.
+1. **#395 Interface styles take the layouts' place.** `UiStyle` with Bancada, which starts as Workspace's arrangement; Studio retires and its scenes table stays as the table view, beside the gallery; stored layouts and the settings file migrate. Built: the style's own scenes view is the gallery for now, and the keys of the table sit behind an ⓘ on its column names until the help menu (#399).
 2. **#396 Design tokens: the type roles, heights and paddings by density, the four levels, read by the kit.** The pure function; the kit's text roles and sizes in rem units, its constructors for the stock button, input and select (which take a rank from the start, drawn as today's variants) and the test that draws them; the ratchet, counting what *How it enters the code* lists; Geist and Geist Mono embedded; base themes become colors only, with levels that differ.
 3. **#397 Kit families: button ranks, chip and fact, the segmented control, focus apart from selection, and one primary action per screen.** Actions and facts as data. The rem scope for the menus the library draws, tooltips at a role's size, and the other stock parts (checkbox, text area, button group).
 4. **#398 Bancada's shell: the compact navigation with counters, and the title bar with the jobs line.**

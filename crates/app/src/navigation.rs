@@ -1,6 +1,6 @@
 //! Where the user can go, grouped as the product is: the open project's
 //! places, then the global library; jobs, costs, the guide and settings
-//! sit apart. Every layout shows the same places in this order; only where
+//! sit apart. Every interface style shows the same places in this order; only where
 //! it draws them changes.
 
 use crate::Text;

@@ -62,7 +62,7 @@ O Bardo é feito com bibliotecas de código aberto. **Abrir os avisos** abre uma
 Quando algo der errado, **Exportar diagnóstico** salva um arquivo `.zip`, onde você escolher, para anexar a uma issue no [GitHub](https://github.com/fernandolisboa/bardo/issues). Ele traz:
 
 - os logs do Bardo e do agente em segundo plano, cada um com sua cópia anterior;
-- `system.txt`: as versões do Bardo, do FFmpeg e do Windows, o adaptador gráfico, o layout, o tema e o idioma, e a versão do banco de dados;
+- `system.txt`: as versões do Bardo, do FFmpeg e do Windows, o adaptador gráfico, o estilo da interface, a visualização das cenas, o tema e o idioma, e a versão do banco de dados;
 - `jobs.txt`: quantas tarefas há em cada estado, e as últimas falhas com seus motivos;
 - `accounts.txt`: se cada conta está conectada ou precisa reconectar.
 

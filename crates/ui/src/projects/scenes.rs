@@ -10,8 +10,8 @@
 
 use bardo_app::bardo_domain::{
     AnimatedScenes, AspectRatio, BackdropDirection, CastKind, CastMember, ChatTarget, ClipModel,
-    Job, JobState, ProductImageId, Scene, SceneClip, SceneImage, SceneKind, ShotBackdrop,
-    ShotColor, ShotLook, ShotPlacement, TemplateKind, VideoProjectId,
+    Job, JobState, ProductImageId, Scene, SceneClip, SceneImage, SceneKind, ScenesForm,
+    ShotBackdrop, ShotColor, ShotLook, ShotPlacement, TemplateKind, VideoProjectId,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -26,6 +26,7 @@ use gpui_kit::component::input::Textarea;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::tag::Tag;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Selectable as _, Sizable as _,
     StyledExt as _, h_flex, v_flex,
@@ -384,7 +385,30 @@ impl ProjectsScreen {
         }
     }
 
-    /// The filter, then what the stage does to every scene: plan them and
+    /// Saves how scenes are shown, for every video, and shows them that
+    /// way at once; a failed save says so with the stage's other errors.
+    fn set_scenes_view(
+        &mut self,
+        view: bardo_app::bardo_domain::ScenesView,
+        cx: &mut Context<Self>,
+    ) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            let saved = bardo.set_scenes_view(view);
+            cx.notify();
+            saved
+        });
+        match saved {
+            Ok(()) => {
+                let bardo = self.bardo.read(cx);
+                let (style, scenes) = (bardo.ui_style(), bardo.scenes_form());
+                crate::layout::show(style, scenes, cx);
+            }
+            Err(_) => self.scenes_error = Some(Text::ScenesViewNotSaved),
+        }
+        cx.notify();
+    }
+
+    /// The filter, the view, then what the stage does to every scene: plan them and
     /// draw the missing images, or animate the missing clips.
     fn scenes_toolbar(
         &self,
@@ -428,6 +452,38 @@ impl ProjectsScreen {
                     })),
             )
         });
+        // The scenes as a table or a gallery, for every video: the same
+        // choice as Settings › Appearance.
+        let shown = bardo.scenes_form();
+        let view_switch = (!states.is_empty()).then(|| {
+            let switch = TabBar::new("scenes-view")
+                .segmented()
+                .small()
+                .selected_index(
+                    ScenesForm::ALL
+                        .iter()
+                        .position(|form| *form == shown)
+                        .unwrap_or(0),
+                )
+                .children(
+                    ScenesForm::ALL
+                        .iter()
+                        .map(|form| Tab::new().label(tr(bardo, Text::ScenesViewName(form.view())))),
+                )
+                .on_click(cx.listener(|this, index: &usize, _, cx| {
+                    if let Some(form) = ScenesForm::ALL.get(*index) {
+                        this.set_scenes_view(form.view(), cx);
+                    }
+                }));
+            let name = tr(bardo, Text::ScenesViewSwitch);
+            kit::anchor(
+                TourAnchor::Control(Control::ScenesViewSwitch),
+                div()
+                    .id("scenes-view-switch")
+                    .child(switch)
+                    .tooltip(move |window, cx| Tooltip::new(name.clone()).build(window, cx)),
+            )
+        });
         // What the stage does to every scene, as one control a tour lights.
         let control = if stage == Stage::Clips {
             TourAnchor::Control(Control::ClipsAnimate)
@@ -447,6 +503,7 @@ impl ProjectsScreen {
             .flex_wrap()
             .items_center()
             .children(filter)
+            .children(view_switch)
             // Scenes without a narration yet (a new version's) say so in
             // their own notice.
             .when(

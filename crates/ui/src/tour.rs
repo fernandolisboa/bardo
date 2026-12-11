@@ -1,11 +1,11 @@
 //! The guided tour's mechanics (issue #105): where each [`TourAnchor`] is on
 //! screen, and the spotlight that dims the window around one of them.
 //!
-//! The layouts and screens tag what they draw ([`Anchored::tour_anchor`],
+//! The arrangements and screens tag what they draw ([`Anchored::tour_anchor`],
 //! [`crate::kit::anchor`]); each tag records its bounds while the window
 //! prepaints, into a map rebuilt every frame. The spotlight is drawn
 //! deferred, after everything else has prepainted, so it reads the bounds
-//! of the same frame: resizing the window or switching the layout, the
+//! of the same frame: resizing the window or switching the interface style, the
 //! theme or the language mid-tour only moves the light.
 
 use std::cell::RefCell;
@@ -38,7 +38,7 @@ pub struct Tagged {
     /// The part of `bounds` that an ancestor's scroll or clip leaves
     /// visible.
     pub visible: Bounds<Pixels>,
-    /// The side the layout leaves open around it ([`Side::Open`]).
+    /// The side the arrangement leaves open around it ([`Side::Open`]).
     pub facing: Side,
     /// The scroll that holds it, if any: the spotlight scrolls it into view.
     scroll: Option<ScrollHandle>,
@@ -105,10 +105,10 @@ fn probe(anchor: TourAnchor, facing: Side, scroll: Option<ScrollHandle>) -> impl
     .size_full()
 }
 
-/// Tags an element a layout draws with the anchor a tour points at.
+/// Tags an element an arrangement draws with the anchor a tour points at.
 /// Adds an invisible child that takes no space and no clicks.
 pub trait Anchored: ParentElement + Sized {
-    /// `facing` is the side its layout leaves open, where a step's card
+    /// `facing` is the side its arrangement leaves open, where a step's card
     /// goes; `scroll`, the scroll that holds it, so the tour can bring it
     /// into view.
     fn tour_anchor(self, anchor: TourAnchor, facing: Side, scroll: Option<&ScrollHandle>) -> Self {
@@ -586,7 +586,7 @@ fn place(
 
 #[cfg(test)]
 mod tests {
-    use bardo_app::bardo_domain::LayoutId;
+    use bardo_app::bardo_domain::UiStyle;
     use bardo_app::{CatalogPlace, Destination, Tour, WhenMissing};
 
     use super::*;
@@ -697,15 +697,14 @@ mod tests {
         );
     }
 
-    /// Each layout's source, by the layout it arranges.
-    fn layout_source(layout: LayoutId) -> &'static str {
-        match layout {
-            LayoutId::Workspace => include_str!("layout/workspace.rs"),
-            LayoutId::Studio => include_str!("layout/studio.rs"),
+    /// Each interface style's arrangement, as source.
+    fn style_source(style: UiStyle) -> &'static str {
+        match style {
+            UiStyle::Bancada => include_str!("layout/bancada.rs"),
         }
     }
 
-    /// The screens that tag their own controls, in every layout alike.
+    /// The screens that tag their own controls, in every style alike.
     const SCREENS: [&str; 50] = [
         include_str!("research.rs"),
         include_str!("themes.rs"),
@@ -759,7 +758,7 @@ mod tests {
         include_str!("parts.rs"),
     ];
 
-    /// How a layout tags `anchor`: a section's group and each place come
+    /// How an arrangement tags `anchor`: a section's group and each place come
     /// from the navigation it is handed, which holds every one.
     fn tag(anchor: TourAnchor) -> String {
         match anchor {
@@ -777,7 +776,7 @@ mod tests {
     }
 
     #[test]
-    fn every_anchor_a_tour_uses_is_tagged_in_every_layout() {
+    fn every_anchor_a_tour_uses_is_tagged_in_every_style() {
         for tour in Tour::ALL {
             for step in tour.steps {
                 let fallback = match step.when_missing {
@@ -795,10 +794,10 @@ mod tests {
                         );
                         continue;
                     }
-                    for layout in LayoutId::ALL {
+                    for style in UiStyle::ALL {
                         assert!(
-                            layout_source(layout).contains(&tag(anchor)),
-                            "{layout:?} does not tag {anchor:?} ({:?} step {})",
+                            style_source(*style).contains(&tag(anchor)),
+                            "{style:?} does not tag {anchor:?} ({:?} step {})",
                             tour.id,
                             step.key
                         );
@@ -823,10 +822,10 @@ mod tests {
                     );
                     continue;
                 }
-                for layout in LayoutId::ALL {
+                for style in UiStyle::ALL {
                     assert!(
-                        layout_source(layout).contains(&tag(anchor.anchor)),
-                        "{layout:?} does not tag {:?} ({})",
+                        style_source(*style).contains(&tag(anchor.anchor)),
+                        "{style:?} does not tag {:?} ({})",
                         anchor.anchor,
                         place.code()
                     );
@@ -835,13 +834,13 @@ mod tests {
         }
     }
 
-    /// The arms of the `match` a layout draws its pinned places with, as
+    /// The arms of the `match` an arrangement draws its pinned places with, as
     /// (the place an arm names, or `None` for `_`, and the arm's code).
     fn pinned_arms(source: &str) -> Vec<(Option<&str>, String)> {
         let start = ["nav.pinned.iter().map(", "for item in &nav.pinned {"]
             .iter()
             .find_map(|marker| source.find(marker))
-            .expect("the layout draws the pinned places");
+            .expect("the arrangement draws the pinned places");
         let mut arms: Vec<(Option<&str>, String)> = Vec::new();
         // Arms start at the first arm's indent; a `match` inside one is its
         // code.
@@ -872,22 +871,41 @@ mod tests {
     }
 
     #[test]
-    fn every_pinned_place_is_tagged_in_every_layout() {
-        // Each layout draws the pinned places its own way, one arm each.
-        for layout in LayoutId::ALL {
-            let arms = pinned_arms(layout_source(layout));
+    fn every_pinned_place_is_tagged_in_every_style() {
+        // Each style draws the pinned places its own way, one arm each.
+        for style in UiStyle::ALL {
+            let arms = pinned_arms(style_source(*style));
             for place in Destination::PINNED {
                 let name = format!("{place:?}");
                 let arm = arms
                     .iter()
                     .find(|(named, _)| *named == Some(name.as_str()))
                     .or_else(|| arms.iter().find(|(named, _)| named.is_none()))
-                    .unwrap_or_else(|| panic!("{layout:?} does not draw {name}"));
+                    .unwrap_or_else(|| panic!("{style:?} does not draw {name}"));
                 assert!(
                     arm.1.contains("TourAnchor::NavPlace("),
-                    "{layout:?} does not tag {name}"
+                    "{style:?} does not tag {name}"
                 );
             }
+        }
+    }
+
+    /// A tour lights the scenes as the collection whichever form shows
+    /// them: the gallery is tagged by the arrangement that lays it out,
+    /// the table tags itself.
+    #[test]
+    fn the_scenes_are_tagged_as_the_collection_in_every_form() {
+        let forms = include_str!("parts/scenes.rs");
+        let table = forms
+            .split("pub fn table(")
+            .nth(1)
+            .and_then(|rest| rest.split("\npub fn ").next())
+            .expect("the table of scenes");
+        assert!(table.contains("TourAnchor::Collection"));
+        for style in UiStyle::ALL {
+            let source = style_source(*style);
+            assert!(source.contains("scenes::gallery("), "{style:?}");
+            assert!(source.contains("scenes::table("), "{style:?}");
         }
     }
 }

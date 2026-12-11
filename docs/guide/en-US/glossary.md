@@ -218,7 +218,7 @@ The words Bardo uses, in plain terms.
 <a id="interface"></a>
 ## The app
 
-**Layout**: where each screen places its parts: Workspace or Studio. It never changes what a screen does.
+**Interface style**: where each screen places its parts and the shape they take. Bancada is the first; it took the place of the Workspace and Studio layouts. It never changes what a screen does, and never a color ([Settings](settings.md#interface-style)). Not a [visual style](channels.md#style), which is the look of a video's pictures.
 
 **Interface theme**: Bardo's colors, corners and font. Ten are included, from light and dark to high contrast and terminal looks.
 

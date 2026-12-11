@@ -1,6 +1,7 @@
 //! How the app's own interface looks: the interface theme and how the
-//! profile picks it (CONTEXT.md, "Interface theme"), and the layout that
-//! places every screen (CONTEXT.md, "Layout"). Not to be confused with
+//! profile picks it (CONTEXT.md, "Interface theme"), the interface style
+//! that places and shapes every screen (CONTEXT.md, "Interface style") and
+//! how a video's scenes are shown (CONTEXT.md, "Scenes view"). Not to be confused with
 //! `Theme`, a video idea.
 
 use std::fmt;
@@ -198,62 +199,159 @@ impl FromStr for UiThemePreference {
     }
 }
 
-/// Where the screens' parts go (CONTEXT.md, "Layout"). A layout moves
-/// things on screen and never changes what they do; the theme colors them.
-/// More layouts may come: each is a variant here and an arrangement in the
-/// interface, nothing else.
+/// Where every screen places its parts and how they are shaped
+/// (CONTEXT.md, "Interface style"). A style moves and shapes things on
+/// screen and never changes what they do; the theme colors them. More
+/// styles are meant to follow: each is a variant here, its values and an
+/// arrangement in the interface, nothing else, and nothing counts them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum LayoutId {
-    /// A sidebar by pillar, a stepper over the project, cards with an
-    /// inspector beside them.
+pub enum UiStyle {
+    /// A dense studio tool: a sidebar, a list with an inspector beside
+    /// it.
     #[default]
-    Workspace,
-    /// Denser: top tabs, compact stage tabs, tables with an inspector
-    /// below and a status bar.
-    Studio,
+    Bancada,
 }
 
-impl LayoutId {
-    pub const ALL: [LayoutId; 2] = [LayoutId::Workspace, LayoutId::Studio];
+impl UiStyle {
+    /// Every style, in the order they are offered.
+    pub const ALL: &'static [UiStyle] = &[UiStyle::Bancada];
 
-    /// Stable code, used in storage.
+    /// Stable code, used in storage and the settings file.
     pub fn code(self) -> &'static str {
         match self {
-            LayoutId::Workspace => "workspace",
-            LayoutId::Studio => "studio",
+            UiStyle::Bancada => "bancada",
         }
     }
 
-    /// Reads the stored form; a layout this version does not know (one
-    /// removed later, a hand-edited value) gives the default.
+    /// Reads the stored form; a style this version does not know (a
+    /// retired layout, one of a later version, a hand-edited value) gives
+    /// the default.
     pub fn from_code_or_default(code: &str) -> Self {
         code.parse().unwrap_or_default()
     }
+
+    /// How the style shows a video's scenes when the profile leaves the
+    /// choice to it ([`ScenesView::Style`]).
+    pub fn scenes(self) -> ScenesForm {
+        match self {
+            // Bancada starts as the retired Workspace layout, which
+            // showed scene cards.
+            UiStyle::Bancada => ScenesForm::Gallery,
+        }
+    }
 }
 
-impl fmt::Display for LayoutId {
+impl fmt::Display for UiStyle {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.code())
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("unknown layout: {0}")]
-pub struct UnknownLayout(pub String);
+#[error("unknown interface style: {0}")]
+pub struct UnknownUiStyle(pub String);
 
-impl FromStr for LayoutId {
-    type Err = UnknownLayout;
+impl FromStr for UiStyle {
+    type Err = UnknownUiStyle;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        LayoutId::ALL
-            .into_iter()
-            .find(|layout| layout.code() == s)
-            .ok_or_else(|| UnknownLayout(s.to_owned()))
+        UiStyle::ALL
+            .iter()
+            .copied()
+            .find(|style| style.code() == s)
+            .ok_or_else(|| UnknownUiStyle(s.to_owned()))
+    }
+}
+
+/// A way the scenes of a video are drawn on the Scenes and Clips stages
+/// (CONTEXT.md, "Scenes view").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ScenesForm {
+    /// One row per scene, its facts as columns.
+    Table,
+    /// One card per scene, the picture in front.
+    Gallery,
+}
+
+impl ScenesForm {
+    /// Every form, in the order they are offered.
+    pub const ALL: &'static [ScenesForm] = &[ScenesForm::Table, ScenesForm::Gallery];
+
+    /// The profile's choice that asks for this form.
+    pub fn view(self) -> ScenesView {
+        match self {
+            ScenesForm::Table => ScenesView::Table,
+            ScenesForm::Gallery => ScenesView::Gallery,
+        }
+    }
+}
+
+/// How the profile wants a video's scenes shown (CONTEXT.md, "Scenes
+/// view"): the interface style's own way, or one form in every style. A
+/// profile setting, for every video; it never changes what a scene does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ScenesView {
+    /// As the interface style shows them.
+    #[default]
+    Style,
+    Table,
+    Gallery,
+}
+
+impl ScenesView {
+    /// Every choice, in the order they are offered.
+    pub const ALL: &'static [ScenesView] =
+        &[ScenesView::Style, ScenesView::Table, ScenesView::Gallery];
+
+    /// Stable code, used in storage and the settings file.
+    pub fn code(self) -> &'static str {
+        match self {
+            ScenesView::Style => "style",
+            ScenesView::Table => "table",
+            ScenesView::Gallery => "gallery",
+        }
+    }
+
+    /// Reads the stored form; a view this version does not know gives the
+    /// default.
+    pub fn from_code_or_default(code: &str) -> Self {
+        code.parse().unwrap_or_default()
+    }
+
+    /// The form the scenes take under `style`.
+    pub fn form(self, style: UiStyle) -> ScenesForm {
+        match self {
+            ScenesView::Style => style.scenes(),
+            ScenesView::Table => ScenesForm::Table,
+            ScenesView::Gallery => ScenesForm::Gallery,
+        }
+    }
+}
+
+impl fmt::Display for ScenesView {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown scenes view: {0}")]
+pub struct UnknownScenesView(pub String);
+
+impl FromStr for ScenesView {
+    type Err = UnknownScenesView;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        ScenesView::ALL
+            .iter()
+            .copied()
+            .find(|view| view.code() == s)
+            .ok_or_else(|| UnknownScenesView(s.to_owned()))
     }
 }
 
 /// Where the scene chat opens (CONTEXT.md, "Chat placement"): a profile
-/// setting, like the layout, that moves the chat and never changes what
+/// setting, like the interface style, that moves the chat and never changes what
 /// it does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum ChatPlacement {
@@ -441,28 +539,80 @@ mod tests {
     }
 
     #[test]
-    fn layout_codes_round_trip_and_are_distinct() {
-        for layout in LayoutId::ALL {
-            assert_eq!(layout.code().parse::<LayoutId>(), Ok(layout));
+    fn style_codes_round_trip_and_are_distinct() {
+        for style in UiStyle::ALL {
+            assert_eq!(style.code().parse::<UiStyle>(), Ok(*style));
         }
-        assert_eq!(LayoutId::Workspace.code(), "workspace");
-        assert_eq!(LayoutId::Studio.code(), "studio");
+        let mut codes: Vec<_> = UiStyle::ALL.iter().map(|s| s.code()).collect();
+        codes.sort();
+        codes.dedup();
+        assert_eq!(codes.len(), UiStyle::ALL.len());
+        assert_eq!(UiStyle::Bancada.code(), "bancada");
     }
 
     #[test]
-    fn the_default_layout_is_workspace() {
-        assert_eq!(LayoutId::default(), LayoutId::Workspace);
+    fn the_default_style_is_the_first_offered() {
+        assert_eq!(UiStyle::default(), UiStyle::Bancada);
+        assert_eq!(UiStyle::ALL.first(), Some(&UiStyle::default()));
     }
 
     #[test]
-    fn unknown_layouts_fall_back_to_workspace() {
-        for code in ["", "Studio", "dashboard", "studio "] {
+    fn the_retired_layouts_and_unknown_styles_read_as_the_default() {
+        for code in [
+            "",
+            "workspace",
+            "studio",
+            "Bancada",
+            "dashboard",
+            "bancada ",
+        ] {
             assert_eq!(
-                LayoutId::from_code_or_default(code),
-                LayoutId::Workspace,
+                UiStyle::from_code_or_default(code),
+                UiStyle::default(),
                 "{code:?}"
             );
         }
-        assert_eq!(LayoutId::from_code_or_default("studio"), LayoutId::Studio);
+    }
+
+    #[test]
+    fn scenes_view_codes_round_trip_and_are_distinct() {
+        for view in ScenesView::ALL {
+            assert_eq!(view.code().parse::<ScenesView>(), Ok(*view));
+        }
+        let mut codes: Vec<_> = ScenesView::ALL.iter().map(|v| v.code()).collect();
+        codes.sort();
+        codes.dedup();
+        assert_eq!(codes.len(), ScenesView::ALL.len());
+    }
+
+    #[test]
+    fn scenes_are_shown_the_styles_way_unless_chosen_otherwise() {
+        assert_eq!(ScenesView::default(), ScenesView::Style);
+        for code in ["", "Table", "reading", "storyboard", "table "] {
+            assert_eq!(
+                ScenesView::from_code_or_default(code),
+                ScenesView::Style,
+                "{code:?}"
+            );
+        }
+        assert_eq!(ScenesView::from_code_or_default("table"), ScenesView::Table);
+    }
+
+    #[test]
+    fn a_chosen_view_holds_in_every_style_and_the_styles_own_is_the_styles() {
+        for style in UiStyle::ALL {
+            assert_eq!(ScenesView::Style.form(*style), style.scenes());
+            for form in ScenesForm::ALL {
+                assert_eq!(form.view().form(*style), *form);
+            }
+        }
+    }
+
+    #[test]
+    fn every_form_can_be_asked_for_and_only_the_styles_own_names_none() {
+        let asked: Vec<_> = ScenesForm::ALL.iter().map(|form| form.view()).collect();
+        for view in ScenesView::ALL {
+            assert_eq!(asked.contains(view), *view != ScenesView::Style, "{view}");
+        }
     }
 }

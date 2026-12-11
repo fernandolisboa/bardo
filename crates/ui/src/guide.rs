@@ -314,7 +314,8 @@ pub mod refs {
     pub const KEYS_KEPT: GuideRef = at("api-keys", "where-kept");
     pub const DECISION_ENGINE: GuideRef = at("api-keys", "decision-engine");
     pub const HIGGSFIELD_PLAN: GuideRef = at("api-keys", "higgsfield-plan");
-    pub const SETTINGS_LAYOUT: GuideRef = at("settings", "layout");
+    pub const SETTINGS_INTERFACE_STYLE: GuideRef = at("settings", "interface-style");
+    pub const SETTINGS_SCENES_VIEW: GuideRef = at("settings", "scenes-view");
     pub const SETTINGS_TOURS: GuideRef = at("settings", "tours");
     pub const SETTINGS_CHAT_PLACEMENT: GuideRef = at("settings", "chat-placement");
     pub const SETTINGS_HELP_MODEL: GuideRef = at("settings", "help-model");
@@ -337,7 +338,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 175] = [
+    pub const ALL: [GuideRef; 176] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -501,7 +502,8 @@ pub mod refs {
         KEYS_KEPT,
         DECISION_ENGINE,
         HIGGSFIELD_PLAN,
-        SETTINGS_LAYOUT,
+        SETTINGS_INTERFACE_STYLE,
+        SETTINGS_SCENES_VIEW,
         SETTINGS_TOURS,
         SETTINGS_CHAT_PLACEMENT,
         SETTINGS_HELP_MODEL,
@@ -639,7 +641,7 @@ pub fn missed_posts_tour(bardo: &Bardo, cx: &App) -> Option<AnyElement> {
 }
 
 /// A header's ⓘ and tour buttons. In a narrow window the row gives up
-/// its width before the title does (issue #142): the layouts put it after
+/// its width before the title does (issue #142): the arrangements put it after
 /// the title and let it drop below, and here the buttons, each with its
 /// "New", go one under the other when even that line is too short.
 fn tours_row() -> Div {
@@ -714,7 +716,8 @@ pub fn keys_hint(bardo: &Bardo, text: Text, section: GuideRef) -> KeysHint {
     }
 }
 
-/// The ⓘ of a [`KeysHint`], drawn by the layout that shows it.
+/// The ⓘ of a [`KeysHint`], drawn by the form of the collection that
+/// shows it (the table of scenes).
 pub fn keys_info(id: impl Into<ElementId>, hint: KeysHint) -> Popover {
     let section = hint.section;
     kit::info_more(id, None, hint.text, hint.more, move |window, cx| {

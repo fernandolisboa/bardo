@@ -218,7 +218,7 @@ As palavras que o Bardo usa, em termos simples.
 <a id="interface"></a>
 ## O app
 
-**Layout**: onde cada tela posiciona as suas partes: Workspace ou Studio. Nunca muda o que a tela faz.
+**Estilo da interface**: onde cada tela posiciona as suas partes e a forma que elas têm. A Bancada é o primeiro; entrou no lugar dos layouts Workspace e Studio. Nunca muda o que a tela faz, nem uma cor ([Configurações](settings.md#interface-style)). Não é um [estilo visual](channels.md#style), que é a aparência das imagens de um vídeo.
 
 **Tema da interface**: as cores, os cantos e a fonte do Bardo. São dez, de claros e escuros a alto contraste e visuais de terminal.
 

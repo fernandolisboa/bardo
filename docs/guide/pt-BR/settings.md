@@ -18,7 +18,7 @@ As abas ficam no alto da tela e passam para outra linha quando a janela é estre
 - **Chaves de API**: o motor de decisão e uma chave por provedor de IA, guardada no Gerenciador de Credenciais do Windows. Veja [Suas chaves de API](api-keys.md).
 - **Redes**: os apps com que o Bardo entra no YouTube, no Instagram e no TikTok. Veja [Credenciais de app das redes](app-credentials.md).
 - **Publicação**: se os Reels agendados saem com o Bardo fechado. Veja [Publicar com o Bardo fechado](background-agent.md).
-- **Aparência**: o layout, o tema, o idioma da interface, onde o chat da cena abre e os tours guiados, abaixo.
+- **Aparência**: o estilo da interface, o tema, o idioma da interface, como as cenas aparecem, onde o chat da cena abre e os tours guiados, abaixo.
 - **Métricas**: quando os números dos seus posts sincronizam sozinhos. Veja [Sincronizar métricas](metrics-sync.md).
 - **Armazenamento**: a pasta base, onde os projetos novos ganham a pasta deles. Veja [Armazenamento](storage.md).
 - **Backup**: o backup do seu trabalho, os backups automáticos semanais e a restauração. Veja [Backup e restauração](backup.md).
@@ -26,17 +26,18 @@ As abas ficam no alto da tela e passam para outra linha quando a janela é estre
 
 Cada aba tem o próprio tour: **Tour desta tela** no cabeçalho, ou Shift+F1, começa o da aba em que você está.
 
-<a id="layout"></a>
-## Layout
+<a id="interface-style"></a>
+## Estilo da interface
 
-O layout decide onde cada tela coloca as suas partes; as telas fazem as mesmas coisas em todo layout.
+O estilo da interface decide onde cada tela coloca as suas partes e a forma que elas têm; as telas fazem as mesmas coisas em todo estilo da interface, e o [tema](#theme) dá as cores.
 
-- **Workspace**: barra lateral por pilar, e cartões com os detalhes ao lado.
-- **Studio**: mais denso, com abas no topo, tabelas com os detalhes embaixo e uma barra de status.
+- **Bancada**: uma ferramenta de estúdio para sessões longas. Barra lateral com os lugares do projeto e a biblioteca global, e os detalhes ao lado do que você escolhe.
 
-Trocar mantém a tela e a seleção em que você está, e um tour em andamento continua no novo layout.
+Outros estilos da interface vão aparecer aqui. Trocar mantém a tela e a seleção em que você está, e um tour em andamento continua no novo estilo.
 
-A janela do Bardo vai até 640 × 600, metade de uma tela de notebook em escala de 150 %, para caber ao lado de outra janela. Numa janela estreita as telas abrem espaço em vez de cortar algo: a barra lateral do Workspace vira uma coluna de ícones (aponte para um para ver o nome), as colunas ao lado da tela estreitam e os resumos ao lado dela passam para baixo, o painel Tarefas abre por cima da tela em vez de ao lado, e as abas do Studio passam para mais linhas, um pilar de cada vez, toda aba inteira. O editor funciona em qualquer largura: numa janela estreita as abas do painel de cenas e mídia, as ferramentas e os controles de reprodução passam para mais linhas, mas a imagem tem mais espaço numa janela larga.
+A Bancada entra no lugar dos dois layouts anteriores, Workspace e Studio. Um perfil que usava qualquer um deles abre na Bancada com o seu tema, e um que usava o Studio continua com as cenas em tabela ([Visualização das cenas](#scenes-view)). O que a barra de status do Studio mostrava continua na barra lateral: as tarefas em andamento, embaixo de **Tarefas**, e o gasto do mês e os orçamentos, em **Custos**.
+
+A janela do Bardo vai até 640 × 600, metade de uma tela de notebook em escala de 150 %, para caber ao lado de outra janela. Numa janela estreita as telas abrem espaço em vez de cortar algo: a barra lateral vira uma coluna de ícones (aponte para um para ver o nome), as colunas ao lado da tela estreitam e os resumos ao lado dela passam para baixo, e o painel Tarefas abre por cima da tela em vez de ao lado. O editor funciona em qualquer largura: numa janela estreita as abas do painel de cenas e mídia, as ferramentas e os controles de reprodução passam para mais linhas, mas a imagem tem mais espaço numa janela larga.
 
 <a id="follow"></a>
 ## Seguir o Windows
@@ -61,6 +62,17 @@ Os temas de terminal desenham tudo numa fonte monoespaçada, com cantos retos. *
 ## Idioma da interface
 
 O idioma da interface define as palavras do próprio Bardo: as telas, as mensagens e este guia. Num perfil novo ele segue o Windows quando o Windows está em português, e fica em inglês nos outros casos. Ele não muda o que o Claude escreve para um canal: isso segue o idioma do próprio canal, definido em [Canais](channels.md#market).
+
+<a id="scenes-view"></a>
+## Visualização das cenas
+
+Como as etapas Cenas e Clipes mostram as cenas de um vídeo, em todos os vídeos:
+
+- **A do estilo da interface**: a visualização que o estilo da interface traz. Na Bancada, a galeria.
+- **Tabela**: uma linha por cena, com a imagem, o tempo, a narração e o prompt da imagem, e a imagem, o clipe, o modelo e o custo em colunas.
+- **Galeria**: um cartão por cena, com a imagem na frente.
+
+As duas etapas têm a mesma escolha acima das cenas ([Cenas](scenes.md#view)). Nas duas visualizações a cena escolhida abre ao lado das cenas, e ↑, ↓ e Enter funcionam do mesmo jeito ([Atalhos de teclado](shortcuts.md#lists)).
 
 <a id="chat-placement"></a>
 ## Chat da cena

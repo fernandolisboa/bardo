@@ -1,7 +1,7 @@
 use bardo_domain::{
-    AnalysisLimit, ChatPlacement, DecisionEngineId, HelpModel, LayoutId, MetricsSyncOnStart,
-    PrivacyConsent, ProfileId, ProfileRepository, RepositoryError, ResearchDepth, ReuseThreshold,
-    ReviewModel, Score, UiLanguage, UiThemePreference, UserProfile,
+    AnalysisLimit, ChatPlacement, DecisionEngineId, HelpModel, MetricsSyncOnStart, PrivacyConsent,
+    ProfileId, ProfileRepository, RepositoryError, ResearchDepth, ReuseThreshold, ReviewModel,
+    ScenesView, Score, UiLanguage, UiStyle, UiThemePreference, UserProfile,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -13,12 +13,12 @@ impl ProfileRepository for Database {
         let row = self
             .conn()
             .query_row(
-                "SELECT id, ui_language, ui_theme, ui_layout, metrics_sync, cut_suggestion_floor,
+                "SELECT id, ui_language, ui_theme, ui_style, metrics_sync, cut_suggestion_floor,
                         offer_screen_tours, background_agent, auto_backup, update_check,
                         privacy_version, privacy_accepted_at, decision_engine,
                         video_summary, chat_placement, help_model, analysis_limit,
                         research_depth, allow_share_alike, media_review_model,
-                        reuse_threshold
+                        reuse_threshold, scenes_view
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -45,6 +45,7 @@ impl ProfileRepository for Database {
                         row.get::<_, bool>(18)?,
                         row.get::<_, String>(19)?,
                         row.get::<_, i64>(20)?,
+                        row.get::<_, String>(21)?,
                     ))
                 },
             )
@@ -55,7 +56,7 @@ impl ProfileRepository for Database {
             id,
             ui_language,
             ui_theme,
-            ui_layout,
+            ui_style,
             metrics_sync,
             cut_floor,
             screen_tours,
@@ -73,6 +74,7 @@ impl ProfileRepository for Database {
             allow_share_alike,
             media_review_model,
             reuse_threshold,
+            scenes_view,
         )) = row
         else {
             return Ok(None);
@@ -81,7 +83,8 @@ impl ProfileRepository for Database {
             id: ProfileId::from(Uuid::parse_str(&id).map_err(boxed)?),
             ui_language: ui_language.parse::<UiLanguage>().map_err(boxed)?,
             ui_theme: UiThemePreference::from_code_or_default(&ui_theme),
-            ui_layout: LayoutId::from_code_or_default(&ui_layout),
+            ui_style: UiStyle::from_code_or_default(&ui_style),
+            scenes_view: ScenesView::from_code_or_default(&scenes_view),
             metrics_sync: MetricsSyncOnStart::from_code_or_default(&metrics_sync),
             cut_suggestion_floor: Score::new(u8::try_from(cut_floor).map_err(boxed)?),
             decision_engine: DecisionEngineId::from_code_or_default(&decision_engine),
@@ -110,20 +113,20 @@ impl ProfileRepository for Database {
     fn save(&self, profile: &UserProfile) -> Result<(), RepositoryError> {
         self.conn()
             .execute(
-                "INSERT INTO user_profile (id, ui_language, ui_theme, ui_layout, metrics_sync,
+                "INSERT INTO user_profile (id, ui_language, ui_theme, ui_style, metrics_sync,
                                            cut_suggestion_floor, offer_screen_tours,
                                            background_agent, auto_backup, update_check,
                                            privacy_version, privacy_accepted_at,
                                            decision_engine, video_summary, chat_placement,
                                            help_model, analysis_limit, research_depth,
                                            allow_share_alike, media_review_model,
-                                           reuse_threshold)
+                                           reuse_threshold, scenes_view)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18, ?19, ?20, ?21)
+                         ?17, ?18, ?19, ?20, ?21, ?22)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
-                     ui_layout = excluded.ui_layout,
+                     ui_style = excluded.ui_style,
                      metrics_sync = excluded.metrics_sync,
                      cut_suggestion_floor = excluded.cut_suggestion_floor,
                      offer_screen_tours = excluded.offer_screen_tours,
@@ -140,12 +143,13 @@ impl ProfileRepository for Database {
                      research_depth = excluded.research_depth,
                      allow_share_alike = excluded.allow_share_alike,
                      media_review_model = excluded.media_review_model,
-                     reuse_threshold = excluded.reuse_threshold",
+                     reuse_threshold = excluded.reuse_threshold,
+                     scenes_view = excluded.scenes_view",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
                     profile.ui_theme.code(),
-                    profile.ui_layout.code(),
+                    profile.ui_style.code(),
                     profile.metrics_sync.code(),
                     profile.cut_suggestion_floor.value(),
                     profile.offer_screen_tours,
@@ -165,6 +169,7 @@ impl ProfileRepository for Database {
                     profile.allow_share_alike,
                     profile.media_review_model.code(),
                     profile.reuse_threshold.percent(),
+                    profile.scenes_view.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -340,33 +345,39 @@ mod tests {
     }
 
     #[test]
-    fn layout_is_saved_and_loaded_back() {
+    fn style_and_scenes_view_are_saved_and_loaded_back() {
         let db = Database::open_in_memory().unwrap();
         let mut profile = UserProfile::new(UiLanguage::EnUs);
         db.save(&profile).unwrap();
-        assert_eq!(
-            db.load_default().unwrap().unwrap().ui_layout,
-            LayoutId::Workspace
-        );
+        let stored = db.load_default().unwrap().unwrap();
+        assert_eq!(stored.ui_style, UiStyle::default());
+        assert_eq!(stored.scenes_view, ScenesView::Style);
 
-        profile.ui_layout = LayoutId::Studio;
-        db.save(&profile).unwrap();
-        assert_eq!(db.load_default().unwrap(), Some(profile));
+        for view in ScenesView::ALL {
+            profile.scenes_view = *view;
+            for style in UiStyle::ALL {
+                profile.ui_style = *style;
+                db.save(&profile).unwrap();
+                assert_eq!(db.load_default().unwrap(), Some(profile.clone()));
+            }
+        }
     }
 
     #[test]
-    fn unknown_stored_layout_reads_as_workspace() {
+    fn unknown_stored_style_and_scenes_view_read_as_the_defaults() {
         let db = Database::open_in_memory().unwrap();
         let profile = UserProfile::new(UiLanguage::EnUs);
         db.save(&profile).unwrap();
         db.conn()
-            .execute("UPDATE user_profile SET ui_layout = 'dashboard'", [])
+            .execute(
+                "UPDATE user_profile SET ui_style = 'studio', scenes_view = 'storyboard'",
+                [],
+            )
             .unwrap();
 
-        assert_eq!(
-            db.load_default().unwrap().unwrap().ui_layout,
-            LayoutId::Workspace
-        );
+        let stored = db.load_default().unwrap().unwrap();
+        assert_eq!(stored.ui_style, UiStyle::default());
+        assert_eq!(stored.scenes_view, ScenesView::default());
     }
 
     #[test]

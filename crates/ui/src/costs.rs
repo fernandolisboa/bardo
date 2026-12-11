@@ -1184,8 +1184,8 @@ impl CostsScreen {
                         )))
                         .children(forget)
                 });
-        // The aside scrolls apart from the page in Studio, so the tour
-        // lights these where they are, without scrolling.
+        // An arrangement may scroll the aside apart from the page, so the
+        // tour lights these where they are, without scrolling.
         vec![
             projects,
             kit::anchor(

@@ -52,7 +52,7 @@ pub(crate) fn tr(bardo: &Bardo, text: Text) -> SharedString {
 }
 
 /// The main window: the navigation, the current screen, and the jobs panel
-/// beside it when open; where each goes is the layout's
+/// beside it when open; where each goes is the interface style's
 /// ([`crate::layout`]). `Bardo` lives in an entity so screens re-render
 /// when it changes (e.g. the language, set in Settings).
 pub struct Shell {
@@ -1383,7 +1383,7 @@ impl Shell {
             .into_any_element()
     }
 
-    /// The current screen in the layout, under the missed posts when any.
+    /// The current screen in its arrangement, under the missed posts when any.
     fn render_screens(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let navigation = self.navigation(cx);
         // A screen's header reads whether the global library shows it.
@@ -1417,7 +1417,7 @@ impl Shell {
         let jobs = self.jobs_open.then(|| self.jobs.clone().into_any_element());
         let mut shell = layout::shell(navigation, screen, jobs, cx);
         // A newer release, or YouTube waiting for the privacy policy: a bar
-        // over the screens, in both layouts.
+        // over the screens, in every style.
         let update = self.bardo.read(cx).update_banner();
         let privacy = self.bardo.read(cx).youtube_waits_for_privacy();
         let offer = self.bardo.read(cx).settings_offer().cloned();

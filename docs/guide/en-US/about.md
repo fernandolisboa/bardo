@@ -62,7 +62,7 @@ Bardo is built with open-source libraries. **Open the notices** opens one page, 
 When something goes wrong, **Export diagnostics** saves one `.zip` file, wherever you choose, to attach to an issue on [GitHub](https://github.com/fernandolisboa/bardo/issues). It holds:
 
 - Bardo's logs and the background agent's, each with its previous copy;
-- `system.txt`: the versions of Bardo, FFmpeg and Windows, the graphics adapter, the layout, theme and language, and the database version;
+- `system.txt`: the versions of Bardo, FFmpeg and Windows, the graphics adapter, the interface style, scenes view, theme and language, and the database version;
 - `jobs.txt`: how many jobs are in each state, and the last failures with their reasons;
 - `accounts.txt`: whether each account is connected or needs to reconnect.
 

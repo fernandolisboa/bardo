@@ -1,4 +1,4 @@
-# The look job (issue #166): every screen in both layouts, the ten themes
+# The look job (issue #166): every screen in every interface style, the ten themes
 # and both languages, photographed and checked, and the installed window
 # read from outside.
 #
@@ -97,7 +97,7 @@ function Invoke-Look {
     Test-Check 'look' 'every screen is drawn in its theme: the most common colour is one of its grounds' {
         @($seen.off_theme).Count -eq 0
     } { & $list $seen.off_theme }
-    Test-Check 'look' "each place looks unlike the others in its layout, theme, language and size ($($seen.groups) groups)" {
+    Test-Check 'look' "each place looks unlike the others in its interface style, theme, language and size ($($seen.groups) groups)" {
         @($seen.alike).Count -eq 0
     } { & $list $seen.alike }
     Test-Check 'look' "Portuguese and English differ on every place ($($seen.places_in_both_languages) places)" {

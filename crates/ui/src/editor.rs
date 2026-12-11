@@ -2061,7 +2061,7 @@ impl EditorScreen {
                     .track_scroll(&self.inspector_scroll)
                     .child(body),
             )
-            // The editor covers the layout, so it tags its own inspector.
+            // The editor covers the arrangement, so it tags its own inspector.
             .tour_anchor(TourAnchor::Inspector, Side::Left, None)
             .into_any_element()
     }

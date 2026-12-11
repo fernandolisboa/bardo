@@ -1,6 +1,6 @@
 //! The Guide screen (issue #106): the user guide inside the app. The table
 //! of contents (or the search results) is the collection, the page is the
-//! content, and "On this page" is the aside, so each layout places it as
+//! content, and "On this page" is the aside, so each interface style places it as
 //! it places any other screen. The pages are `bardo_app`'s [`Guide`],
 //! read from `docs/guide/`; this screen only draws them and follows their
 //! links.

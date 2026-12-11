@@ -404,12 +404,12 @@ pub fn field(
 }
 
 /// `element` tagged with the component a tour step points at (issue
-/// #105): a screen's own control, where the layouts tag its parts.
+/// #105): a screen's own control, where the arrangements tag its parts.
 pub fn anchor(anchor: TourAnchor, element: impl IntoElement) -> Div {
     anchor_in(anchor, element, None)
 }
 
-/// [`anchor`] for a control inside the scroll the screen hands its layout
+/// [`anchor`] for a control inside the scroll the screen hands its arrangement
 /// (`ScreenParts::scroll`): the tour scrolls it into view rather than
 /// taking it for missing.
 pub fn anchor_in(

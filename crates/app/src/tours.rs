@@ -2,8 +2,8 @@
 //! stays lit, and a card beside it says what it is and how to use it.
 //!
 //! A tour is a list of steps, each pointing at a [`TourAnchor`]: a name
-//! for a component that does not depend on the layout, so the same step
-//! lights the sidebar in Workspace and the top bar in Studio. The UI tells
+//! for a component that does not depend on the interface style, so the
+//! same step lights the navigation wherever a style draws it. The UI tells
 //! which anchors are on screen; everything else (where the run is, what a
 //! missing anchor turns into, what is saved) is decided here. Steps only
 //! explain: a tour never creates, changes or deletes the user's data.
@@ -29,7 +29,7 @@ use bardo_domain::{
 
 use crate::{AppError, Bardo, Destination, NavSection, SettingsTab, Stage, Text};
 
-/// A component a tour step can point at. The layouts tag the places and
+/// A component a tour step can point at. The arrangements tag the places and
 /// parts they draw, wherever they draw them; screens tag their own
 /// controls as later tours need them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -59,7 +59,7 @@ pub enum TourAnchor {
 }
 
 /// A screen's own control a tour step lights, where a part is too broad.
-/// The screen tags it with `kit::anchor`, in every layout alike.
+/// The screen tags it with `kit::anchor`, in every style alike.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Control {
     /// Research: the channel picker and the market it sets.
@@ -221,6 +221,8 @@ pub enum Control {
     ScenesPlan,
     /// Scenes: All and Pending over the scenes.
     ScenesFilter,
+    /// Scenes and Clips: the scenes as a table or as a gallery.
+    ScenesViewSwitch,
     /// Scenes: Who appears, the world's characters the video picked.
     WhoAppears,
     /// Scenes: a version's scenes, placed on its own narration.
@@ -480,8 +482,10 @@ pub enum Control {
     KeyTest,
     /// Settings › API keys: the first plan Bardo signs in to (ADR-0028).
     PlanCard,
-    /// Settings › Appearance: the layouts.
-    AppearanceLayout,
+    /// Settings › Appearance: the interface styles.
+    AppearanceStyle,
+    /// Settings › Appearance: how a video's scenes are shown.
+    AppearanceScenesView,
     /// Settings › Appearance: the interface themes.
     AppearanceTheme,
     /// Settings › Appearance: following Windows' light or dark mode.
@@ -554,7 +558,7 @@ pub enum TourPlace {
 /// room flips to the other one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
-    /// The side the layout leaves open around the component: right of a
+    /// The side the arrangement leaves open around the component: right of a
     /// sidebar, below a top bar.
     Open,
     Right,
@@ -564,7 +568,7 @@ pub enum Side {
 }
 
 /// What a step does when its component is not on screen (a screen with no
-/// items yet, a part the layout does not draw).
+/// items yet, a part the arrangement does not draw).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WhenMissing {
     /// Go on to the next step in the direction the user was going.
@@ -1620,7 +1624,7 @@ pub const MISSED: Tour = {
 pub const COSTS: Tour = {
     const AT: Destination = Destination::Costs;
     const PAGE: &str = "costs";
-    // The tab not shown (Workspace shows one at a time): its figure up top.
+    // The tab not shown (Bancada shows one at a time): its figure up top.
     const FIGURE: WhenMissing = WhenMissing::LightPart(TourAnchor::Summary);
     Tour {
         id: TourId::Costs,
@@ -1719,25 +1723,25 @@ pub const KEYS: Tour = {
     }
 };
 
-/// Settings › Appearance: the layout, the theme or following Windows, the
-/// interface language, where the scene chat opens, and the "new" mark on
-/// screens' tours.
+/// Settings › Appearance: the interface style, the theme or following
+/// Windows, the interface language, how scenes are shown, where the scene
+/// chat opens, and the "new" mark on screens' tours.
 pub const APPEARANCE: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Appearance);
     const PAGE: &str = "settings";
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Appearance,
-        version: 2,
+        version: 3,
         place: Some(AT),
         steps: &[
             TourStep::at("tab", TourAnchor::Toolbar)
                 .on(AT)
                 .learn(PAGE, "tabs"),
-            TourStep::at("layout", control(Control::AppearanceLayout))
+            TourStep::at("style", control(Control::AppearanceStyle))
                 .on(AT)
                 .missing(TAB)
-                .learn(PAGE, "layout"),
+                .learn(PAGE, "interface-style"),
             TourStep::at("follow", control(Control::AppearanceFollow))
                 .on(AT)
                 .missing(TAB)
@@ -3635,7 +3639,7 @@ mod tests {
 
     #[test]
     fn the_costs_tour_lights_the_figure_of_a_tab_not_shown() {
-        // Workspace shows the budgets or the rates, one at a time.
+        // Bancada shows the budgets or the rates, one at a time.
         let mut run = TourRun::new(&COSTS, 2, Destination::Videos);
         let shown = |anchor| anchor == TourAnchor::Summary;
         assert_eq!(run.spot(shown), Spot::Lit(TourAnchor::Summary));

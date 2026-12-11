@@ -376,7 +376,8 @@ impl Bardo {
             None => line("GPU adapter", "not reported"),
         }
         line("Renderer", &display.renderer);
-        line("Layout", profile.ui_layout.code());
+        line("Interface style", profile.ui_style.code());
+        line("Scenes view", profile.scenes_view.code());
         line("Scene chat", profile.chat_placement.code());
         line("Help model", profile.help_model.code());
         line("Media review model", profile.media_review_model.code());
@@ -796,7 +797,8 @@ mod tests {
             "GPU adapter: Fake Adapter 3000".into(),
             "GPU driver: 1.2.3".into(),
             "Renderer: DirectX 11".into(),
-            "Layout: workspace".into(),
+            "Interface style: bancada".into(),
+            "Scenes view: style".into(),
             "Theme: graphite (setting: system:paper:graphite)".into(),
             "Language: en-US".into(),
             "Decision engine: jev".into(),

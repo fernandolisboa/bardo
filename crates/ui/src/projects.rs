@@ -5,7 +5,7 @@
 //! a recording of) and play the narration with the spoken word highlighted;
 //! plan the scenes and draw their images; animate them into clips; open
 //! the editor. The stages and where each stands come from `bardo_app`
-//! ([`project_stages`]); the screen hands its parts to the layout
+//! ([`project_stages`]); the screen hands its parts to the arrangement
 //! ([`crate::layout`]). Generation runs as jobs in
 //! `bardo_app`; this view polls the job revision and re-reads the script,
 //! narration and scenes when it moves, and re-renders while the narration
@@ -191,7 +191,8 @@ pub struct ProjectsScreen {
     selected_scene: Option<usize>,
     /// Takes ↑/↓ and Enter over the scenes.
     scene_keys: FocusHandle,
-    /// Scrolls the scenes when a layout lists them in a scroll of their own.
+    /// Scrolls the scenes when their form (the table) lists them in a scroll
+    /// of its own.
     scene_scroll: ScrollHandle,
     /// Scrolls the Script and Narration pages, so a tour can bring their
     /// controls into view.

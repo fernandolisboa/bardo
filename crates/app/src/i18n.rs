@@ -17,13 +17,13 @@ use bardo_domain::{
     AnalysisPart, ApiKeyError, AppCredentialsFieldError, AspectRatio, BackdropDirection,
     CaptionHighlight, CaptionStyle, CaptureProblem, ChannelFieldError, ChatPlacement,
     ContentLanguage, Country, DateOrder, Decibels, DecisionEngineId, JobFailureKind, JobKind,
-    JobState, KeyCheckOutcome, LayoutId, LocalTime, LookDescriptionError, LookImageError,
-    MetadataProblem, Meter, MetricsSyncOnStart, Money, MoneyError, Month, MotionKind,
-    MotionStrength, MusicPromptFieldError, Network, NetworkAccountFieldError, NicheSeedError,
-    Outbound, PastedTokenError, PersonaFieldError, PostLinkError, ProductLayout, Provider,
-    RateFieldError, SceneFieldError, ScheduleProblem, Score, ScriptFieldError, Share,
+    JobState, KeyCheckOutcome, LocalTime, LookDescriptionError, LookImageError, MetadataProblem,
+    Meter, MetricsSyncOnStart, Money, MoneyError, Month, MotionKind, MotionStrength,
+    MusicPromptFieldError, Network, NetworkAccountFieldError, NicheSeedError, Outbound,
+    PastedTokenError, PersonaFieldError, PostLinkError, ProductLayout, Provider, RateFieldError,
+    SceneFieldError, ScenesForm, ScenesView, ScheduleProblem, Score, ScriptFieldError, Share,
     ShotPlacement, SignInFailureKind, TakeMode, TemplateKind, TemplateProblem, TemplateVariable,
-    ThemeFamily, ThemeFieldError, ThemeMode, TourId, TransitionKind, UiLanguage, UiTheme,
+    ThemeFamily, ThemeFieldError, ThemeMode, TourId, TransitionKind, UiLanguage, UiStyle, UiTheme,
     VideoFormat, Visibility, VoiceCategory, VoiceFlag,
 };
 use bardo_domain::{
@@ -2379,11 +2379,24 @@ pub enum Text {
     ConsentPageFailed,
     Details,
     NavBudgetsUsed,
-    AppearanceLayout,
-    AppearanceLayoutHint,
-    UiLayoutName(LayoutId),
-    UiLayoutDescription(LayoutId),
-    UiLayoutNotSaved,
+    /// Settings › Appearance: the interface style. On screen always
+    /// "Interface style", never "Style" alone (a visual style is a video's).
+    AppearanceStyle,
+    AppearanceStyleHint,
+    UiStyleName(UiStyle),
+    UiStyleDescription(UiStyle),
+    UiStyleNotSaved,
+    /// Settings › Appearance and the Scenes and Clips toolbars: how a
+    /// video's scenes are shown.
+    AppearanceScenesView,
+    AppearanceScenesViewHint,
+    ScenesViewName(ScenesView),
+    ScenesViewDescription(ScenesView),
+    /// What the style's own view is now: "now the gallery".
+    ScenesViewOfStyle(ScenesForm),
+    ScenesViewNotSaved,
+    /// The toolbar switch's name, for its tooltip and screen readers.
+    ScenesViewSwitch,
     /// Settings › Appearance: where the scene chat opens (#371).
     AppearanceChatPlacement,
     AppearanceChatPlacementHint,
@@ -7963,17 +7976,33 @@ impl Text {
             Text::ProviderKeysInfo => "provider_keys.info",
             Text::Details => "app.details",
             Text::NavBudgetsUsed => "nav.budgets_used",
-            Text::AppearanceLayout => "appearance.layout.title",
-            Text::AppearanceLayoutHint => "appearance.layout.hint",
-            Text::UiLayoutName(layout) => match layout {
-                LayoutId::Workspace => "ui_layout.workspace",
-                LayoutId::Studio => "ui_layout.studio",
+            Text::AppearanceStyle => "appearance.style.title",
+            Text::AppearanceStyleHint => "appearance.style.hint",
+            Text::UiStyleName(style) => match style {
+                UiStyle::Bancada => "ui_style.bancada",
             },
-            Text::UiLayoutDescription(layout) => match layout {
-                LayoutId::Workspace => "ui_layout.description.workspace",
-                LayoutId::Studio => "ui_layout.description.studio",
+            Text::UiStyleDescription(style) => match style {
+                UiStyle::Bancada => "ui_style.description.bancada",
             },
-            Text::UiLayoutNotSaved => "ui_layout.not_saved",
+            Text::UiStyleNotSaved => "ui_style.not_saved",
+            Text::AppearanceScenesView => "appearance.scenes_view.title",
+            Text::AppearanceScenesViewHint => "appearance.scenes_view.hint",
+            Text::ScenesViewName(view) => match view {
+                ScenesView::Style => "scenes_view.style",
+                ScenesView::Table => "scenes_view.table",
+                ScenesView::Gallery => "scenes_view.gallery",
+            },
+            Text::ScenesViewDescription(view) => match view {
+                ScenesView::Style => "scenes_view.description.style",
+                ScenesView::Table => "scenes_view.description.table",
+                ScenesView::Gallery => "scenes_view.description.gallery",
+            },
+            Text::ScenesViewOfStyle(form) => match form {
+                ScenesForm::Table => "scenes_view.of_style.table",
+                ScenesForm::Gallery => "scenes_view.of_style.gallery",
+            },
+            Text::ScenesViewNotSaved => "scenes_view.not_saved",
+            Text::ScenesViewSwitch => "scenes_view.switch",
             Text::AppearanceChatPlacement => "appearance.chat_placement.title",
             Text::AppearanceChatPlacementHint => "appearance.chat_placement.hint",
             Text::ChatPlacementName(placement) => match placement {
@@ -12035,9 +12064,13 @@ mod tests {
         );
         texts.push(Text::NavBudgetsUsed);
         texts.extend([
-            Text::AppearanceLayout,
-            Text::AppearanceLayoutHint,
-            Text::UiLayoutNotSaved,
+            Text::AppearanceStyle,
+            Text::AppearanceStyleHint,
+            Text::UiStyleNotSaved,
+            Text::AppearanceScenesView,
+            Text::AppearanceScenesViewHint,
+            Text::ScenesViewNotSaved,
+            Text::ScenesViewSwitch,
             Text::StatusJobs,
             Text::StatusOneJob,
             Text::StatusNoJobs,
@@ -12057,8 +12090,16 @@ mod tests {
             Text::CostsBriefNear,
             Text::CostsBriefUnpriced,
         ]);
-        texts.extend(LayoutId::ALL.map(Text::UiLayoutName));
-        texts.extend(LayoutId::ALL.map(Text::UiLayoutDescription));
+        texts.extend(UiStyle::ALL.iter().copied().map(Text::UiStyleName));
+        texts.extend(UiStyle::ALL.iter().copied().map(Text::UiStyleDescription));
+        texts.extend(ScenesView::ALL.iter().copied().map(Text::ScenesViewName));
+        texts.extend(
+            ScenesView::ALL
+                .iter()
+                .copied()
+                .map(Text::ScenesViewDescription),
+        );
+        texts.extend(ScenesForm::ALL.iter().copied().map(Text::ScenesViewOfStyle));
         texts.extend([
             Text::AppearanceChatPlacement,
             Text::AppearanceChatPlacementHint,

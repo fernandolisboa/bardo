@@ -121,17 +121,17 @@ use bardo_domain::{
     AdRepository, AgentTask, BackupStore, CaptureRepository, ChannelRepository, ChapterRepository,
     ChatPlacement, ClipGenerator, ConnectionSecrets, ConsentReceiver, CostRepository,
     CutSuggestionRepository, DecisionEngine, ExportFiles, ExportRepository, ImageGenerator,
-    InsightsReader, JobRepository, KeyChecker, LayoutId, LocalizationRepository, MarketData,
+    InsightsReader, JobRepository, KeyChecker, LocalizationRepository, MarketData,
     MediaAssetRepository, MusicGenerator, MusicPromptRepository, MusicTrackRepository,
     NarrationRepository, NetworkAccountRepository, NetworkConnectionRepository, NetworkSignIn,
     NicheResearchRepository, OwnerAnalytics, Persona, PersonaRepository, ProductRepository,
     ProfileRepository, ProjectFiles, ProjectRepository, PublicationRepository, RUNNER_ALIVE,
-    Redactor, RenderRepository, RepositoryError, RunnerRole, ScenePlanRepository, ScriptRepository,
-    SecretStore, SpeechAligner, SpeechSynthesizer, SpeechTranscriber, StagingRepository,
-    TemplateRepository, TextGenerator, ThemeRepository, ThumbnailRepository, TimelineRepository,
-    TourProgressRepository, UiLanguage, UiThemePreference, UserProfile, VideoStats, VideoUploader,
-    VoiceChanger, VoiceIsolator, VoiceLibrary, VoicePreviews, VoiceSampleStore, YouTubeDataStore,
-    Zone, running_since,
+    Redactor, RenderRepository, RepositoryError, RunnerRole, ScenePlanRepository, ScenesForm,
+    ScriptRepository, SecretStore, SpeechAligner, SpeechSynthesizer, SpeechTranscriber,
+    StagingRepository, TemplateRepository, TextGenerator, ThemeRepository, ThumbnailRepository,
+    TimelineRepository, TourProgressRepository, UiLanguage, UiStyle, UiThemePreference,
+    UserProfile, VideoStats, VideoUploader, VoiceChanger, VoiceIsolator, VoiceLibrary,
+    VoicePreviews, VoiceSampleStore, YouTubeDataStore, Zone, running_since,
 };
 use bardo_domain::{InstallerRunner, InstallerStore, PlanSignIn, ReleaseFeed, VisionModels};
 use bardo_media::{AudioOutput, MediaEngine};
@@ -1796,19 +1796,47 @@ impl Bardo {
         Ok(())
     }
 
-    /// Where the profile's screens place their parts.
-    pub fn ui_layout(&self) -> LayoutId {
-        self.profile.ui_layout
+    /// The interface style the profile's screens are arranged and shaped
+    /// in.
+    pub fn ui_style(&self) -> UiStyle {
+        self.profile.ui_style
     }
 
-    /// Changes the layout and remembers it. On failure the current layout
-    /// stays.
-    pub fn set_ui_layout(&mut self, layout: LayoutId) -> Result<(), AppError> {
-        if layout == self.profile.ui_layout {
+    /// Changes the interface style and remembers it. On failure the
+    /// current style stays.
+    pub fn set_ui_style(&mut self, style: UiStyle) -> Result<(), AppError> {
+        if style == self.profile.ui_style {
             return Ok(());
         }
         let updated = UserProfile {
-            ui_layout: layout,
+            ui_style: style,
+            ..self.profile.clone()
+        };
+        self.profiles.save(&updated)?;
+        self.profile = updated;
+        Ok(())
+    }
+
+    /// How the profile wants a video's scenes shown, as chosen: the
+    /// interface style's own way, or one form in every style.
+    pub fn scenes_view(&self) -> bardo_domain::ScenesView {
+        self.profile.scenes_view
+    }
+
+    /// The form a video's scenes take on the Scenes and Clips stages: the
+    /// chosen one, or the interface style's own.
+    pub fn scenes_form(&self) -> ScenesForm {
+        self.profile.scenes_view.form(self.profile.ui_style)
+    }
+
+    /// Changes how scenes are shown, for every video, and remembers it. On
+    /// failure the current view stays.
+    pub fn set_scenes_view(&mut self, view: bardo_domain::ScenesView) -> Result<(), AppError> {
+        if view == self.profile.scenes_view {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            scenes_view: view,
             ..self.profile.clone()
         };
         self.profiles.save(&updated)?;
@@ -4550,28 +4578,53 @@ mod tests {
     }
 
     #[test]
-    fn a_new_profile_uses_the_workspace_layout() {
+    fn a_new_profile_uses_the_default_style_and_its_scenes() {
         let app = start(&FakeProfiles::default(), None);
-        assert_eq!(app.ui_layout(), LayoutId::Workspace);
+        assert_eq!(app.ui_style(), UiStyle::default());
+        assert_eq!(app.scenes_view(), bardo_domain::ScenesView::Style);
+        assert_eq!(app.scenes_form(), UiStyle::default().scenes());
     }
 
     #[test]
-    fn layout_choice_survives_a_restart() {
+    fn every_style_can_be_chosen_and_survives_a_restart() {
+        for style in UiStyle::ALL {
+            let profiles = FakeProfiles::default();
+            start(&profiles, None).set_ui_style(*style).unwrap();
+            assert_eq!(start(&profiles, None).ui_style(), *style);
+        }
+    }
+
+    #[test]
+    fn the_scenes_view_holds_for_every_video_and_survives_a_restart() {
         let profiles = FakeProfiles::default();
-        start(&profiles, None)
-            .set_ui_layout(LayoutId::Studio)
+        let mut app = start(&profiles, None);
+
+        app.set_scenes_view(bardo_domain::ScenesView::Table)
             .unwrap();
-        assert_eq!(start(&profiles, None).ui_layout(), LayoutId::Studio);
+        assert_eq!(app.scenes_form(), ScenesForm::Table);
+        let again = start(&profiles, None);
+        assert_eq!(again.scenes_view(), bardo_domain::ScenesView::Table);
+        assert_eq!(again.scenes_form(), ScenesForm::Table);
+
+        app.set_scenes_view(bardo_domain::ScenesView::Gallery)
+            .unwrap();
+        assert_eq!(app.scenes_form(), ScenesForm::Gallery);
+        app.set_scenes_view(bardo_domain::ScenesView::Style)
+            .unwrap();
+        assert_eq!(app.scenes_form(), app.ui_style().scenes());
     }
 
     #[test]
-    fn failed_save_keeps_the_current_layout() {
+    fn failed_save_keeps_the_current_scenes_view() {
         let profiles = FakeProfiles::default();
         let mut app = start(&profiles, None);
         profiles.fail_saves.set(true);
 
-        assert!(app.set_ui_layout(LayoutId::Studio).is_err());
-        assert_eq!(app.ui_layout(), LayoutId::Workspace);
+        assert!(
+            app.set_scenes_view(bardo_domain::ScenesView::Table)
+                .is_err()
+        );
+        assert_eq!(app.scenes_view(), bardo_domain::ScenesView::Style);
     }
 
     #[test]
@@ -4630,7 +4683,8 @@ mod tests {
         let fixed = UiThemePreference::Fixed(bardo_domain::UiTheme::Brass);
         app.set_ui_theme(fixed).unwrap();
         assert_eq!(app.ui_theme(), fixed);
-        app.set_ui_layout(LayoutId::Studio).unwrap();
-        assert_eq!(app.ui_layout(), LayoutId::Studio);
+        app.set_scenes_view(bardo_domain::ScenesView::Table)
+            .unwrap();
+        assert_eq!(app.scenes_view(), bardo_domain::ScenesView::Table);
     }
 }

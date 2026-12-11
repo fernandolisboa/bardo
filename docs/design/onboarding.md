@@ -17,8 +17,8 @@ Tours run on the user's own data. There is no sample project: a step whose compo
 
 - **Scrim**: the content area (everything under the title bar) dimmed by the theme's `scrim` color, drawn as four rectangles around the lit component so the component itself stays at full contrast. Each theme sets its own `scrim` in `crates/app/data/themes.json` (`#RRGGBBAA`); the high contrast themes dim harder.
 - **Ring**: 2 px in the theme's focus color around the lit component, 4 px out, with the theme's corner radius (square in the terminal themes). 3 px in the high contrast themes.
-- **Card**: at most 360 px wide, on the side of the lit component the layout leaves open (right of the Workspace sidebar, below the Studio top bar), flipped to the other side when there is no room, then tried on the other axis, and kept 12 px inside the window. It shows "n of N" and "Esc closes", a title, at most three sentences, and Skip tour, Learn more (when the step has a guide section), Back (not on the first step), Next (Finish on the last). The terminal themes draw it in their monospace font, like everything else.
-- The light slides to the next component in 150 ms (ease out). A component inside a scroll (the Workspace sidebar, the Studio tabs) is scrolled into view first.
+- **Card**: at most 360 px wide, on the side of the lit component the interface style leaves open (right of Bancada's sidebar), flipped to the other side when there is no room, then tried on the other axis, and kept 12 px inside the window. It shows "n of N" and "Esc closes", a title, at most three sentences, and Skip tour, Learn more (when the step has a guide section), Back (not on the first step), Next (Finish on the last). The terminal themes draw it in their monospace font, like everything else.
+- The light slides to the next component in 150 ms (ease out). A component inside a scroll (Bancada's sidebar) is scrolled into view first.
 
 Every click outside the card is absorbed: a tour never changes data, and nothing under the scrim can be clicked by accident. Jobs keep running underneath.
 
@@ -52,7 +52,7 @@ A step names:
 - its **anchor** (the component it lights), or none for a card in the middle of the window;
 - optionally a **place** to open first (a screen, or a stage of the open video project), so its anchor is on screen;
 - its title and body texts, `tour.<tour>.<step>.title` and `.body` in both locale files;
-- the side its card prefers (or the side the layout leaves open);
+- the side its card prefers (or the side the interface style leaves open);
 - what to do when its anchor is missing.
 
 #### Missing components
@@ -67,12 +67,12 @@ A step names:
 
 A **tour anchor** names a component a tour can light. Anchors live in `bardo_app::TourAnchor` (no GPUI), and the UI tags what it draws:
 
-- **The layouts tag the parts**: each navigation group by pillar, each place (pinned ones included), the header, the stages, the toolbar, the collection, the inspector and the page content. Each layout tags them where it draws them, with the side it leaves open and the scroll that holds them.
-- **Screens tag their own controls** with `kit::anchor(TourAnchor::Control(Control::…), element)`. A control is drawn by its screen in both layouts, so the test checks that its screen tags it rather than each layout.
+- **The arrangements tag the parts**: each navigation group by pillar, each place (pinned ones included), the header, the stages, the toolbar, the collection, the inspector and the page content. Each interface style's arrangement tags them where it draws them, with the side it leaves open and the scroll that holds them.
+- **Screens tag their own controls** with `kit::anchor(TourAnchor::Control(Control::…), element)`. A control is drawn by its screen in every interface style, so the test checks that its screen tags it rather than each arrangement.
 
-A tag adds an invisible child that records the element's bounds while the window prepaints, into a per-window map rebuilt every frame. The spotlight is drawn deferred, above everything else (popovers and the missed posts list included), after the whole window has prepainted, so it reads the bounds of the same frame: resizing the window, or switching the layout, theme or language mid-tour, only moves the light.
+A tag adds an invisible child that records the element's bounds while the window prepaints, into a per-window map rebuilt every frame. The spotlight is drawn deferred, above everything else (popovers and the missed posts list included), after the whole window has prepainted, so it reads the bounds of the same frame: resizing the window, or switching the interface style, theme or language mid-tour, only moves the light.
 
-A test checks that every anchor a tour step uses is tagged in every layout.
+A test checks that every anchor a tour step uses is tagged in every interface style.
 
 ### Progress
 
@@ -97,7 +97,7 @@ Eight steps, each lighting the navigation, which every screen shows:
 
 ## The Guide place
 
-**Guide** is a pinned place next to Jobs, Costs and Settings: at the foot of the Workspace sidebar, between Jobs and Settings on the right of the Studio top bar. It opens a menu over the screen (the screen stays):
+**Guide** is a pinned place next to Jobs, Costs and Settings: at the foot of Bancada's sidebar. It opens a menu over the screen (the screen stays):
 
 - **User guide** (F1): opens the Guide screen;
 - **Welcome tour**, marked **New** until it is started or turned down, and again when its content changes;
@@ -136,7 +136,7 @@ The editor covers the whole window, so it carries its tours itself: **Editor tou
 - Every step holds the editor: playback pauses when a step or the guide shows, and nothing else changes; a test walks both parts and checks the cut, its undo history and the selection.
 - F1 in the editor opens the Guide screen over it, at the editor's page, under a bar with **Back to the editor**, which returns to the editor as it was. A tour card's **Learn more** does the same. A guide link to another place, or another tour (the welcome tour included), closes the editor first.
 
-The Render stage has a tour like the other stages ("something to show" is a cut to review): the figures (a new part anchor, tagged where each layout draws them), the targets, the picked target's checks, the toolbar and its last file.
+The Render stage has a tour like the other stages ("something to show" is a cut to review): the figures (a new part anchor, tagged where each arrangement draws them), the targets, the picked target's checks, the toolbar and its last file.
 
 ### Publishing
 
@@ -146,9 +146,9 @@ The Render stage has a tour like the other stages ("something to show" is a cut 
 
 ### Costs, Jobs and Settings
 
-- **Costs** always offers its tour: the month, the figures, the budgets (the warning from 80%, the question at 100%), the rates and the models without one, spend by channel and the most expensive videos. Workspace shows the budgets or the rates, one tab at a time: the step for the tab not shown lights its figure at the top instead. A month without spend shows the channels step in the middle and passes over the videos.
+- **Costs** always offers its tour: the month, the figures, the budgets (the warning from 80%, the question at 100%), the rates and the models without one, spend by channel and the most expensive videos. Bancada shows the budgets or the rates, one tab at a time: the step for the tab not shown lights its figure at the top instead. A month without spend shows the channels step in the middle and passes over the videos.
 - The **Jobs panel** sits beside the screen, so its tour is its own button, **Tour this panel**, shown once the panel holds a job (Shift+F1 stays the screen's). A step on the panel opens it rather than toggling it, and a link to `bardo:go/jobs` does the same. The progress, Cancel and Retry steps light the first job that has one, else the panel; nothing is cancelled or retried.
-- Every **Settings** tab has a tour: API keys (one key per provider, testing, where keys are kept, what of a key shows), Networks, Appearance (layout, theme, following Windows, interface language, the "new" mark) and Metrics (syncing on start, where the numbers show).
+- Every **Settings** tab has a tour: API keys (one key per provider, testing, where keys are kept, what of a key shows), Networks, Appearance (interface style, scenes view, theme, following Windows, interface language, the "new" mark) and Metrics (syncing on start, where the numbers show).
 
 ### Coverage
 
@@ -156,7 +156,7 @@ Every place has a guide page that names it as its `place` and a tour: each scree
 
 ## The Guide screen
 
-The user guide inside the app, built from the same screen parts as every other screen, so each layout places it like the rest:
+The user guide inside the app, built from the same screen parts as every other screen, so each interface style places it like the rest:
 
 - **Collection**: a search box over the contents, grouped by pillar (Getting started, Strategy, Production, Editing, Publishing, Costs and budgets, Reference; empty groups are left out). While a query is typed, the collection lists the matching sections instead, as "Page › Section" with a snippet around the first match.
 - **Content**: the page, rendered from Markdown. Links to other pages and sections open them and scroll to the section; `bardo:go/` links go to a place; `bardo:tour/` links start a tour; web links open in the browser.

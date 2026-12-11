@@ -482,7 +482,9 @@ fn fingerprint_trigger(sql: &str) -> String {
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE theme DROP COLUMN in_line_of;
+        "ALTER TABLE user_profile DROP COLUMN scenes_view;
+         ALTER TABLE user_profile RENAME COLUMN ui_style TO ui_layout;
+         ALTER TABLE theme DROP COLUMN in_line_of;
          ALTER TABLE video_project DROP COLUMN own_motion_strength;
          ALTER TABLE video_project DROP COLUMN own_motion;
          ALTER TABLE video_project DROP COLUMN own_transition_frames;
