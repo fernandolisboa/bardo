@@ -4,8 +4,8 @@ name: Re-run a frozen Windows job
 # GitHub cancels the job at its timeout (issue #501). A cancelled run wakes
 # nothing that waits for the checks to finish, so the pull request sits
 # with no result until someone looks. This re-runs a job that hit its
-# timeout, once; a run that a newer push cancelled is left alone. The
-# re-run usually passes, and its result arrives as usual.
+# timeout, once; a run that a newer push cancelled or superseded is left
+# alone. The re-run usually passes, and its result arrives as usual.
 
 on:
   workflow_run:
@@ -27,7 +27,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
+          # A re-run of a commit that is no longer its branch's head would
+          # join the newer run's concurrency group and cancel that run.
+          head=$(gh api "repos/$REPO/branches/$BRANCH" --jq .commit.sha 2>/dev/null || true)
+          if [ "$head" != "$SHA" ]; then
+            echo "$SHA is no longer the head of $BRANCH: left alone."
+            exit 0
+          fi
           timed_out=""
           for id in $(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "cancelled") | .id'); do
             if gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message' | grep -q 'exceeded the maximum execution time'; then
