@@ -28,7 +28,7 @@ use crate::spend::{budget_question, estimate_note};
 
 /// A small heading inside a card.
 fn heading(bardo: &Bardo, text: Text) -> Div {
-    div().text_sm().font_medium().child(tr(bardo, text))
+    div().text_sm().font_semibold().child(tr(bardo, text))
 }
 
 impl ProjectsScreen {
@@ -329,7 +329,7 @@ impl ProjectsScreen {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::CommercialTitle)),
                     )
                     .child(guide::info(

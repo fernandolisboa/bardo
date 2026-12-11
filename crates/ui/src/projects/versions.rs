@@ -246,7 +246,7 @@ impl ProjectsScreen {
                             .gap_0p5()
                             .child(
                                 div()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(SharedString::from(target.name.clone())),
                             )
                             .child(muted(cx, SharedString::from(line)))
@@ -267,7 +267,7 @@ impl ProjectsScreen {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::VersionsMade)),
                 )
                 .children(view.made.iter().map(|made| {

@@ -31,6 +31,8 @@ jobs:
         run: cargo fmt --all --check
       - name: GPUI dependency lint (only bardo-ui may depend on GPUI)
         run: cargo xtask lint-deps
+      - name: Size ratchet (sizes the interface writes by hand may only go down)
+        run: cargo xtask lint-sizes
       - name: Cache the pinned ffmpeg
         uses: actions/cache@v4
         with:

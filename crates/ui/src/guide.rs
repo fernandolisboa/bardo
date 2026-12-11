@@ -1149,20 +1149,13 @@ impl Guide {
     /// A card's frame: the surface, an outline that holds on the scrim,
     /// and the keyboard.
     fn frame(&self, width: f32, cx: &mut Context<Self>) -> gpui_kit::Stateful<gpui_kit::Div> {
-        let t = look(cx).tokens;
-        v_flex()
+        kit::overlay(cx)
             .id("guide-card")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
             .w(px(width))
             .p_4()
             .gap_2()
-            .bg(t.surface)
-            .text_color(t.text)
-            .border(t.border_width)
-            .border_color(t.border_strong)
-            .rounded(t.radius_lg)
-            .shadow_lg()
     }
 
     fn tour_card(&self, step: TourStepView, cx: &mut Context<Self>) -> AnyElement {
@@ -1410,19 +1403,13 @@ impl Guide {
         let problem = self
             .problem
             .map(|problem| kit::notice(kit::Tone::Danger, tr(bardo, problem), cx));
-        v_flex()
+        kit::overlay(cx)
             .id("guide-menu")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
             .w(px(MENU_WIDTH))
             .p_1()
             .gap_0p5()
-            .bg(t.raised)
-            .text_color(t.text)
-            .border(t.border_width)
-            .border_color(t.border_strong)
-            .rounded(t.radius_lg)
-            .shadow_lg()
             .children(rows)
             .children(problem.map(|problem| div().p_2().child(problem)))
             .into_any_element()

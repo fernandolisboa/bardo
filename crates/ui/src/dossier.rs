@@ -982,7 +982,7 @@ impl DossierPanel {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(SharedString::from(title.to_owned())),
                 )
                 .child(match angle {
@@ -1851,7 +1851,7 @@ impl DossierPanel {
             .gap_x_2()
             .gap_y_1()
             .items_center()
-            .child(faint(SharedString::from(heading)).font_medium())
+            .child(faint(SharedString::from(heading)).font_semibold())
             .child(kit::status(
                 state_tone,
                 tr(bardo, Text::DossierStateName(entry.state)),
@@ -2185,7 +2185,7 @@ impl DossierPanel {
                         div()
                             .pb_1()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(SharedString::from(bardo.text_with(
                                 Text::DossierGroup(mark),
                                 &[("n", &in_group.len().to_string())],

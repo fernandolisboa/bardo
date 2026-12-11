@@ -56,7 +56,7 @@ Ten interface themes, each checked for text contrast (the card says which WCAG l
 | High contrast | High contrast light, High contrast dark |
 | Terminal | Black Gold, Brass, Phosphor (dark), Phosphor Light |
 
-The terminal themes draw everything in a monospace font with square corners. **Always the same theme** ([show me](bardo:show/settings/appearance#appearance-theme)) keeps the one you click.
+A light or a dark theme is colors only: its font and the shape of its corners come from the [interface style](#interface-style) (Bancada draws in Geist, with figures in Geist Mono). The terminal themes draw everything in a monospace font with square corners, and the high contrast themes keep the Windows font and thicker outlines, in every interface style. **Always the same theme** ([show me](bardo:show/settings/appearance#appearance-theme)) keeps the one you click.
 
 <a id="language"></a>
 ## Interface language

@@ -21,6 +21,7 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, Download, GuidePlace, MediaPool, MediaReviewError,
     MediaReviewPlan, PoolItem, SettingsTab, SpendEstimate, Standing, Text, TourAnchor,
 };
+use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState};
@@ -32,8 +33,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Entity, FontWeight, Image, ImageFormat, ObjectFit,
-    SharedString, Task, Window, div, img, px,
+    AnyElement, App, ClickEvent, Div, Entity, Image, ImageFormat, ObjectFit, SharedString, Task,
+    Window, div, img, px,
 };
 
 use crate::guide;
@@ -540,7 +541,7 @@ impl MediaPoolPanel {
             .child(
                 div()
                     .text_sm()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_semibold()
                     .child(tr(bardo, Text::PoolTermsTitle)),
             )
             .child(guide::info(
@@ -944,7 +945,7 @@ impl MediaPoolPanel {
                 div()
                     .flex_none()
                     .text_xs()
-                    .font_weight(FontWeight::MEDIUM)
+                    .font_semibold()
                     .text_color(fit_tone.ink(cx))
                     .child(bardo.text_with(Text::ReviewFit, &[("fit", &review.fit.to_string())])),
             )
@@ -1221,17 +1222,13 @@ impl MediaPoolPanel {
             .child(
                 v_flex()
                     .gap_0p5()
-                    .child(
-                        div()
-                            .text_sm()
-                            .font_weight(FontWeight::MEDIUM)
-                            .min_w_0()
-                            .child(if candidate.title.is_empty() {
-                                bardo.text(Text::PoolUntitled).into_owned()
-                            } else {
-                                candidate.title.clone()
-                            }),
-                    )
+                    .child(div().text_sm().font_semibold().min_w_0().child(
+                        if candidate.title.is_empty() {
+                            bardo.text(Text::PoolUntitled).into_owned()
+                        } else {
+                            candidate.title.clone()
+                        },
+                    ))
                     .when(!candidate.author.is_empty(), |column| {
                         column.child(Self::small(
                             bardo.text_with(Text::PoolBy, &[("author", &candidate.author)]),

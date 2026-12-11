@@ -9,12 +9,11 @@ use bardo_app::{
     TourPlace,
 };
 use bardo_app::{LibraryTab, NavEntry};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, FocusHandle, ScrollHandle, SharedString, Subscription,
-    Task, Window, div, px,
+    Task, Window, div,
 };
 
 use crate::accounts::AccountsScreen;
@@ -26,7 +25,7 @@ use crate::editor::{EditorEvent, EditorScreen};
 use crate::guide::{Guide, GuideEvent, GuideHooks};
 use crate::guide_screen::{AskBardo, GuideScreen, GuideScreenEvent, OpenGuide, TourThisScreen};
 use crate::jobs::JobsPanel;
-use crate::kit::Tone;
+use crate::kit::{self, Tone};
 use crate::layout;
 use crate::library::{LibraryScope, ShowGlobal};
 use crate::missed::{MissedChanged, MissedPosts};
@@ -1354,18 +1353,19 @@ impl Shell {
     /// The Guide screen over the editor, under a bar that goes back to it.
     fn render_guide_over_editor(&self, cx: &mut Context<Self>) -> AnyElement {
         let t = look(cx).tokens;
-        let back = Button::new("guide-back-to-editor")
-            .ghost()
-            .small()
-            .icon(IconName::ChevronLeft)
-            .label(tr(self.bardo.read(cx), Text::GuideBackToEditor))
-            .on_click(cx.listener(|this, _, window, cx| this.back_to_editor(window, cx)));
+        let back = kit::button_with_icon(
+            "guide-back-to-editor",
+            IconName::ChevronLeft,
+            tr(self.bardo.read(cx), Text::GuideBackToEditor),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _, window, cx| this.back_to_editor(window, cx)));
         v_flex()
             .size_full()
             .bg(t.app)
             .child(
                 h_flex()
-                    .h(px(40.))
+                    .h(kit::scaled(40.))
                     .flex_none()
                     .px_3()
                     .items_center()

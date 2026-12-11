@@ -9,17 +9,18 @@
 
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::ScenesForm;
+use bardo_app::bardo_domain::{ScenesForm, ThemeFamily};
 use bardo_app::{Destination, NavSection, Side, Stage, StageState, TourAnchor};
+use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ElementId, Hsla, SharedString, div, px, relative};
+use gpui_kit::{AnyElement, App, ElementId, Hsla, SharedString, div, relative};
 
 use crate::appearance::look;
 use crate::icons;
-use crate::kit;
+use crate::kit::{self, TextRoles as _};
 use crate::parts::{
     Collection, CollectionKind, Figure, Header, Inspector, NavItem, Navigation, OnPick,
     ScreenParts, Sections, StageItem, Stages, Tile, scenes,
@@ -149,14 +150,20 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                badge: Option<AnyElement>| {
         let place = item.place;
         let pick = Rc::clone(&pick);
-        let icon = Icon::new(icons::destination(item.home)).size(px(16.));
+        let icon = Icon::new(icons::destination(item.home)).size(kit::scaled(16.));
         let row = nav_row(("nav", item.home as usize), selected, cx);
         let row = if rail {
             let tip = tip.unwrap_or_else(|| item.label.clone());
             row.relative()
                 .justify_center()
                 .child(icon)
-                .children(badge.map(|badge| div().absolute().top_0p5().right_0p5().child(badge)))
+                .children(badge.map(|badge| {
+                    div()
+                        .absolute()
+                        .top(kit::scaled(2.))
+                        .right(kit::scaled(2.))
+                        .child(badge)
+                }))
                 .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
         } else {
             row.child(icon)
@@ -176,7 +183,7 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
 
     let groups = nav.groups.iter().enumerate().map(|(ix, group)| {
         v_flex()
-            .gap_0p5()
+            .gap(kit::scaled(2.))
             .map(|column| {
                 // The global library sits under a rule: its one entry
                 // names it.
@@ -186,8 +193,8 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                             .px_2()
                             .pt_3()
                             .pb_1()
-                            .text_xs()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .text_caption()
+                            .font_semibold()
                             .text_color(t.text2)
                             .child(group.label.to_uppercase()),
                     )
@@ -219,14 +226,14 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
         Destination::Jobs => {
             let count = (nav.jobs > 0).then(|| {
                 div()
-                    .px_1p5()
-                    .min_w(px(20.))
+                    .px(kit::scaled(6.))
+                    .min_w(kit::scaled(20.))
                     .text_center()
                     .rounded(t.radius)
                     .bg(t.sunken)
                     .border(t.border_width)
                     .border_color(t.border)
-                    .text_xs()
+                    .text_caption()
                     .child(nav.jobs.to_string())
                     .into_any_element()
             });
@@ -239,7 +246,7 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                 div()
                     .px_2()
                     .pb_1()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.text2)
                     .child(nav.jobs_line.clone())
             });
@@ -263,7 +270,7 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
             let spent = nav.spent.clone().map(|spent| {
                 div()
                     .flex_none()
-                    .text_xs()
+                    .text_caption()
                     .font_family(cx.theme().mono_font_family.clone())
                     .child(spent)
                     .into_any_element()
@@ -281,7 +288,7 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                     .gap_1()
                     .child(
                         div()
-                            .h(px(4.))
+                            .h(kit::scaled(4.))
                             .w_full()
                             .rounded(t.radius)
                             .bg(t.sunken)
@@ -296,7 +303,7 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                     .when(!rail, |meter| {
                         meter.child(
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(t.text2)
                                 .child(budgets.line.clone()),
                         )
@@ -329,7 +336,7 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
     });
 
     v_flex()
-        .w(px(if rail { RAIL_WIDTH } else { SIDEBAR_WIDTH }))
+        .w(kit::scaled(if rail { RAIL_WIDTH } else { SIDEBAR_WIDTH }))
         .h_full()
         .flex_none()
         .bg(t.surface)
@@ -348,7 +355,7 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
         .child(
             v_flex()
                 .p_2()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .border_t(t.border_width)
                 .border_color(t.border)
                 .children(pinned),
@@ -365,17 +372,17 @@ fn nav_row(
     let t = look(cx).tokens;
     h_flex()
         .id(id)
-        .min_h(px(32.))
+        .min_h(kit::scaled(32.))
         .py_1()
         .px_2()
         .gap_2()
         .rounded(t.radius)
         .cursor_pointer()
-        .text_sm()
-        .font_weight(gpui_kit::FontWeight::MEDIUM)
+        .text_body()
         .map(|row| {
             if selected {
-                row.bg(t.selected).text_color(t.accent_text)
+                // The place on screen is told by tint, ink and weight.
+                row.bg(t.selected).text_color(t.accent_text).font_semibold()
             } else {
                 row.text_color(t.text2)
                     .hover(|row| row.bg(t.hover).text_color(t.text))
@@ -455,7 +462,7 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
                                 .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
                                 .child(
                                     v_flex()
-                                        .max_w(px(PAGE_WIDTH))
+                                        .max_w(kit::scaled(PAGE_WIDTH))
                                         .p_6()
                                         .gap_4()
                                         .children(lead)
@@ -474,14 +481,20 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
                                 .bg(t.surface)
                                 .border_t(t.border_width)
                                 .border_color(t.border)
-                                .child(div().max_w(px(PAGE_WIDTH)).px_6().py_3().child(pinned))
+                                .child(
+                                    div()
+                                        .max_w(kit::scaled(PAGE_WIDTH))
+                                        .px_6()
+                                        .py_3()
+                                        .child(pinned),
+                                )
                         })),
                 )
                 .when(!aside.is_empty(), |row| {
                     row.child(
                         v_flex()
                             .id("screen-aside")
-                            .w(px(ASIDE_WIDTH))
+                            .w(kit::scaled(ASIDE_WIDTH))
                             .h_full()
                             .flex_none()
                             .overflow_y_scroll()
@@ -521,7 +534,7 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .max_w(px(PAGE_WIDTH))
+                            .max_w(kit::scaled(PAGE_WIDTH))
                             .gap_4()
                             .children(content)
                             .children(aside_under),
@@ -529,7 +542,7 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
                     .when(!aside.is_empty(), |row| {
                         row.child(
                             v_flex()
-                                .w(px(ASIDE_WIDTH))
+                                .w(kit::scaled(ASIDE_WIDTH))
                                 .flex_none()
                                 .gap_3()
                                 .children(aside),
@@ -575,14 +588,14 @@ fn screen_header(header: Header, cx: &App) -> AnyElement {
         .child(
             v_flex()
                 .flex_1()
-                .min_w(px(TITLE_MIN_WIDTH))
-                .gap_0p5()
+                .min_w(kit::scaled(TITLE_MIN_WIDTH))
+                .gap(kit::scaled(2.))
                 .when(!trail.is_empty(), |column| {
                     column.child(
                         h_flex()
                             .gap_1()
                             .items_center()
-                            .text_xs()
+                            .text_caption()
                             .text_color(t.text2)
                             .children(trail),
                     )
@@ -597,8 +610,8 @@ fn screen_header(header: Header, cx: &App) -> AnyElement {
                         .items_center()
                         .child(
                             div()
-                                .text_xl()
-                                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                                .text_title()
+                                .font_semibold()
                                 .min_w_0()
                                 .child(header.title),
                         )
@@ -607,7 +620,7 @@ fn screen_header(header: Header, cx: &App) -> AnyElement {
                 .children(
                     header
                         .meta
-                        .map(|meta| div().text_xs().text_color(t.text2).child(meta)),
+                        .map(|meta| div().text_caption().text_color(t.text2).child(meta)),
                 ),
         )
         .child(
@@ -670,19 +683,20 @@ fn step(item: StageItem, current: Stage, on_pick: OnPick<Stage>, cx: &App) -> An
             t.sunken,
         ),
     };
-    let round = if t.radius == px(0.) { px(0.) } else { px(999.) };
+    // A terminal theme squares the stage's mark; its family says so.
+    let square = look(cx).theme.family() == ThemeFamily::Terminal;
     // Seven stages share the width: each takes its part, and its line
     // wraps rather than pushing the last ones out of sight; below a
     // readable width the steps go on to a second row (issue #73).
     h_flex()
         .id(("stage", stage as usize))
         .flex_1()
-        .min_w(px(STEP_MIN_WIDTH))
+        .min_w(kit::scaled(STEP_MIN_WIDTH))
         .items_start()
         .gap_2()
         .px_2()
         .pt_2()
-        .pb(px(10.))
+        .pb(kit::scaled(10.))
         .border_b_2()
         .border_color(if on {
             t.accent
@@ -696,32 +710,32 @@ fn step(item: StageItem, current: Stage, on_pick: OnPick<Stage>, cx: &App) -> An
         })
         .child(
             div()
-                .size(px(28.))
+                .size(kit::scaled(28.))
                 .flex_none()
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(round)
+                .map(|mark| if square { mark } else { mark.rounded_full() })
                 .bg(tint)
                 .when(locked || state == StageState::Open, |dot| {
                     dot.border(t.border_width).border_color(t.border)
                 })
-                .child(icon.size(px(14.)).text_color(ink)),
+                .child(icon.size(kit::scaled(14.)).text_color(ink)),
         )
         .child(
             v_flex()
                 .min_w_0()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .truncate()
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .font_semibold()
                         .text_color(if locked { t.text2 } else { t.text })
                         .child(item.name),
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(match state {
                             StageState::Attention => t.warning,
                             _ => t.text2,
@@ -815,7 +829,7 @@ fn main_with_inspector(
             let footer = inspector.footer;
             let scroll = inspector.scroll;
             v_flex()
-                .w(px(fit.inspector()))
+                .w(kit::scaled(fit.inspector()))
                 .h_full()
                 .flex_none()
                 .bg(t.surface)
@@ -910,8 +924,8 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
                 .px_2()
                 .pt_3()
                 .pb_1()
-                .text_xs()
-                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                .text_caption()
+                .font_semibold()
                 .text_color(t.text2)
                 .child(group.to_uppercase())
                 .into_any_element()
@@ -919,7 +933,7 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
         heading.into_iter().chain(std::iter::once(row(tile, cx)))
     });
     v_flex()
-        .w(px(width))
+        .w(kit::scaled(width))
         .h_full()
         .flex_none()
         .bg(t.surface)
@@ -969,7 +983,7 @@ fn row(tile: Tile, cx: &App) -> AnyElement {
                         .min_w_0()
                         .children(
                             tile.number
-                                .map(|number| div().text_sm().text_color(t.text2).child(number)),
+                                .map(|number| div().text_body().text_color(t.text2).child(number)),
                         )
                         .children(tile.title.map(|title| div().min_w_0().child(title))),
                 )
@@ -983,11 +997,11 @@ fn row(tile: Tile, cx: &App) -> AnyElement {
         )
         .children(
             tile.text
-                .map(|text| div().text_xs().text_color(t.text2).child(text)),
+                .map(|text| div().text_caption().text_color(t.text2).child(text)),
         )
         .children(
             tile.time
-                .map(|time| div().text_xs().text_color(t.text2).child(time)),
+                .map(|time| div().text_caption().text_color(t.text2).child(time)),
         )
         .on_click(move |event, window, cx| on_click(event, window, cx))
         .into_any_element()
@@ -1002,29 +1016,28 @@ fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
         .flex_wrap()
         .items_stretch()
         .children(summary.into_iter().map(|figure| {
-            kit::card(cx)
+            kit::panel(cx)
                 .flex_1()
-                .min_w(px(220.))
-                .p_4()
+                .min_w(kit::scaled(220.))
                 .gap_1()
                 .when_some(figure.tone, |card, tone| card.border_color(tone.ink(cx)))
-                .child(div().text_sm().text_color(t.text2).child(figure.label))
+                .child(div().text_body().text_color(t.text2).child(figure.label))
                 .child(
                     h_flex()
                         .gap_2()
                         .items_baseline()
                         .child(
                             div()
-                                .text_2xl()
-                                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                                .text_display()
+                                .font_semibold()
                                 .font_family(mono.clone())
                                 .child(figure.value),
                         )
-                        .children(figure.beside.map(|beside| {
-                            div()
-                                .font_weight(gpui_kit::FontWeight::MEDIUM)
-                                .child(beside)
-                        })),
+                        .children(
+                            figure
+                                .beside
+                                .map(|beside| div().font_semibold().child(beside)),
+                        ),
                 )
                 .children(figure.line)
         }))

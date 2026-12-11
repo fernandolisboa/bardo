@@ -1,0 +1,25 @@
+{
+  "bancada": {
+    "family": "Geist",
+    "figures": "Geist Mono",
+    "type": { "caption": 11, "body": 13, "heading": 15, "title": 18, "display": 24 },
+    "density": {
+      "compact": { "control": 24, "control_pad": 8, "row": 26, "row_miniature": 56, "panel": 12 },
+      "comfortable": { "control": 28, "control_pad": 10, "row": 30, "row_miniature": 64, "panel": 16 },
+      "spacious": { "control": 32, "control_pad": 12, "row": 34, "row_miniature": 72, "panel": 20 }
+    },
+    "corners": { "control": 5, "panel": 8 },
+    "outline": 1,
+    "levels": "tone-and-hairlines",
+    "overlay_shadow": {
+      "light": [
+        { "y": 8, "blur": 12, "spread": -4, "alpha": 0.18 },
+        { "y": 2, "blur": 3, "spread": 0, "alpha": 0.08 }
+      ],
+      "dark": [
+        { "y": 12, "blur": 16, "spread": -6, "alpha": 0.6 },
+        { "y": 2, "blur": 4, "spread": 0, "alpha": 0.4 }
+      ]
+    }
+  }
+}

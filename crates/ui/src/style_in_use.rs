@@ -666,7 +666,7 @@ impl StyleUsePanel {
                 ))
                 .into_any_element()
         } else if visual {
-            let label = |text: Text| div().text_xs().font_medium().child(tr(bardo, text));
+            let label = |text: Text| div().text_xs().font_semibold().child(tr(bardo, text));
             v_flex()
                 .gap_1()
                 .child(
@@ -755,7 +755,7 @@ impl StyleUsePanel {
                         .child(
                             div()
                                 .text_sm()
-                                .font_medium()
+                                .font_semibold()
                                 .child(tr(bardo, Text::StyleUseSectionsTitle)),
                         )
                         .when(self.draft.pick == Pick::Follow, |heading| {
@@ -956,7 +956,7 @@ impl StyleUsePanel {
             .child(
                 div()
                     .text_sm()
-                    .font_medium()
+                    .font_semibold()
                     .child(tr(bardo, Text::StyleSuggestedTitle)),
             )
             .child(guide::info(
@@ -1115,7 +1115,7 @@ impl StyleUsePanel {
         let heading = if self.is_channel() {
             div()
                 .text_sm()
-                .font_medium()
+                .font_semibold()
                 .child(tr(bardo, title))
                 .into_any_element()
         } else {

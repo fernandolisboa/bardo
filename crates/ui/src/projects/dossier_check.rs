@@ -78,7 +78,7 @@ fn check_findings(bardo: &Bardo, check: &DossierCheckView, outdated_hint: Text, 
                 }
                 None => kit::notice(Tone::Warning, tr(bardo, Text::ScriptDossierNoSentence), cx),
             })
-            .child(div().text_xs().font_medium().child(tr(bardo, flag)))
+            .child(div().text_xs().font_semibold().child(tr(bardo, flag)))
             .children(says)
     });
     v_flex()
@@ -91,7 +91,7 @@ fn check_findings(bardo: &Bardo, check: &DossierCheckView, outdated_hint: Text, 
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::ScriptDossierFlagsTitle)),
                 )
                 .children(flags)
@@ -149,7 +149,7 @@ impl ProjectsScreen {
             .flex_wrap()
             .child(
                 div()
-                    .font_medium()
+                    .font_semibold()
                     .child(tr(bardo, Text::ScriptDossierTitle)),
             )
             .children(check.map(|check| check_status(bardo, check, cx)))
@@ -272,7 +272,7 @@ impl ProjectsScreen {
                         .child(
                             div()
                                 .text_sm()
-                                .font_medium()
+                                .font_semibold()
                                 .child(tr(bardo, Text::ScriptDossierTitle)),
                         )
                         .child(check_status(bardo, check, cx)),

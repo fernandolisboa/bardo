@@ -1328,7 +1328,7 @@ impl ThemesScreen {
 fn field(label: SharedString, input: AnyElement) -> gpui_kit::Div {
     v_flex()
         .gap_1()
-        .child(div().text_sm().font_medium().child(label))
+        .child(div().text_sm().font_semibold().child(label))
         .child(input)
 }
 
@@ -1358,7 +1358,7 @@ pub(crate) fn reason(bardo: &Bardo, cx: &App, label: Text, reason: Reason) -> im
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(SharedString::from(reason.score.value().to_string())),
                 )
                 .child(div().text_xs().text_color(theme.muted_foreground).child(

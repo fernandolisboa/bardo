@@ -1,0 +1,529 @@
+//! An interface style's values (CONTEXT.md, "Interface style") and the
+//! one function that resolves *style × theme × accent × density* into what
+//! the interface paints with. Plain data, so every rule between a style and
+//! a theme is tested without a window. Nothing here counts the styles: a
+//! new one is an entry of `styles.json` (docs/spec/interface-styles.md,
+//! "Growing").
+
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+use bardo_domain::{Accent, Density, ThemeFamily, ThemeMode, UiStyle, UiTheme};
+use serde::Deserialize;
+
+use super::{Palette, Rgb, UiFont, palette};
+
+/// Every style's values, keyed by `UiStyle::code`.
+const STYLES: &str = include_str!("../../data/styles.json");
+
+/// The window's rem at 100% interface size, in px. The same in every
+/// style: a style's sizes are px at 100%, applied in rem units (the value
+/// over this), so they follow the interface size by themselves.
+pub const REM: f32 = 16.;
+
+/// No text is drawn smaller than this, in px.
+pub const SMALLEST_TEXT: f32 = 11.;
+
+/// What a terminal theme holds a style's title and display to, in px: a
+/// monospace family runs wide.
+const TERMINAL_TITLE: f32 = 20.;
+const TERMINAL_DISPLAY: f32 = 24.;
+
+/// A named text role of the type scale (CONTEXT.md, "Type scale").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TextRole {
+    /// Column heads, labels, counters, times, secondary lines.
+    Caption,
+    /// Everything else.
+    Body,
+    /// Titles of rows, cards, sections and the inspector.
+    Heading,
+    /// The screen's title.
+    Title,
+    /// A featured title or figure.
+    Display,
+}
+
+impl TextRole {
+    /// Every role, from the smallest.
+    pub const ALL: [TextRole; 5] = [
+        TextRole::Caption,
+        TextRole::Body,
+        TextRole::Heading,
+        TextRole::Title,
+        TextRole::Display,
+    ];
+}
+
+/// The size of each text role, in px at 100% interface size.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct TypeScale {
+    pub caption: f32,
+    pub body: f32,
+    pub heading: f32,
+    pub title: f32,
+    pub display: f32,
+}
+
+impl TypeScale {
+    /// `role`'s size, in px at 100% interface size.
+    pub fn size(&self, role: TextRole) -> f32 {
+        match role {
+            TextRole::Caption => self.caption,
+            TextRole::Body => self.body,
+            TextRole::Heading => self.heading,
+            TextRole::Title => self.title,
+            TextRole::Display => self.display,
+        }
+    }
+
+    fn map(self, each: impl Fn(TextRole, f32) -> f32) -> TypeScale {
+        TypeScale {
+            caption: each(TextRole::Caption, self.caption),
+            body: each(TextRole::Body, self.body),
+            heading: each(TextRole::Heading, self.heading),
+            title: each(TextRole::Title, self.title),
+            display: each(TextRole::Display, self.display),
+        }
+    }
+}
+
+/// What a density sets (CONTEXT.md, "Density"), in px at 100% interface
+/// size. Never a text size.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Sizes {
+    /// The height of a button, an input and a select.
+    pub control: f32,
+    /// A control's padding on each side.
+    pub control_pad: f32,
+    /// The height of a row of a list or a table.
+    pub row: f32,
+    /// The height of a row that carries a miniature.
+    pub row_miniature: f32,
+    /// A panel's padding, and the gap between what it holds.
+    pub panel: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+struct Corners {
+    control: f32,
+    panel: f32,
+}
+
+/// How a style tells the surface levels apart (CONTEXT.md, "Surface
+/// level").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SurfaceManner {
+    /// A tone per level and a hairline between two things of the same
+    /// level; a shadow under overlays only.
+    ToneAndHairlines,
+}
+
+/// One layer of a shadow: black at `alpha`, straight down by `y`.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct ShadowLayer {
+    pub y: f32,
+    pub blur: f32,
+    pub spread: f32,
+    /// 0 (none) to 1 (black).
+    pub alpha: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+struct OverlayShadow {
+    light: Vec<ShadowLayer>,
+    dark: Vec<ShadowLayer>,
+}
+
+/// One interface style's values, as `styles.json` holds them.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+struct StyleValues {
+    /// The family of every text.
+    family: String,
+    /// The family of figures in columns (prices, times, counts).
+    figures: String,
+    #[serde(rename = "type")]
+    text: TypeScale,
+    /// Keyed by `Density::code`.
+    density: HashMap<String, Sizes>,
+    corners: Corners,
+    /// The width of hairlines and outlines.
+    outline: f32,
+    levels: SurfaceManner,
+    overlay_shadow: OverlayShadow,
+}
+
+fn values(style: UiStyle) -> &'static StyleValues {
+    static VALUES: OnceLock<HashMap<String, StyleValues>> = OnceLock::new();
+    let values = VALUES.get_or_init(|| {
+        serde_json::from_str(STYLES).expect("the embedded styles are valid (tested)")
+    });
+    &values[style.code()]
+}
+
+/// The four surface levels (CONTEXT.md, "Surface level"), each one step
+/// above the one before. A well or a field is not a level: it is the
+/// theme's sunken tone, inside any of them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Levels {
+    /// The window.
+    pub ground: Rgb,
+    pub panel: Rgb,
+    /// A card, a chosen segment.
+    pub raised: Rgb,
+    /// Menus, popovers, dialogs.
+    pub overlay: Rgb,
+}
+
+impl Levels {
+    /// The levels, from the window up.
+    pub fn all(&self) -> [Rgb; 4] {
+        [self.ground, self.panel, self.raised, self.overlay]
+    }
+}
+
+/// What the interface paints with: a style's shapes and sizes under one
+/// theme, accent and density.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Resolved {
+    /// The theme's colors. The accent is the palette's own while the only
+    /// accent is the automatic one.
+    pub colors: &'static Palette,
+    pub levels: Levels,
+    /// The family of every text.
+    pub family: UiFont,
+    /// The family of figures in columns.
+    pub figures: UiFont,
+    /// The text roles, in px at 100% interface size.
+    pub text: TypeScale,
+    /// The window's rem, in px.
+    pub rem: f32,
+    /// Heights and paddings, in px at 100% interface size.
+    pub sizes: Sizes,
+    /// Corner radius of controls and wells, in px.
+    pub radius: f32,
+    /// Corner radius of panels and cards, in px.
+    pub radius_panel: f32,
+    /// Width of hairlines and outlines, in px.
+    pub outline: f32,
+    pub manner: SurfaceManner,
+    /// The shadow under an overlay, outermost layer first. Empty where an
+    /// outline stands in for it: terminal and high contrast themes.
+    pub overlay_shadow: Vec<ShadowLayer>,
+}
+
+impl Resolved {
+    /// `px` at 100% interface size, in rem units: how every size of a
+    /// style and every text role is applied.
+    pub fn rems(&self, px: f32) -> f32 {
+        px / REM
+    }
+
+    /// `role`'s size in rem units.
+    pub fn text_rems(&self, role: TextRole) -> f32 {
+        self.rems(self.text.size(role))
+    }
+}
+
+/// Resolves what the interface paints with.
+///
+/// - A base theme is colors alone: corners, the outline's width and the
+///   families are the style's.
+/// - A terminal theme stays a whole theme in every style: square corners,
+///   its own family for text and figures, frames in place of shadows, and
+///   the style's title and display held to 20 and 24 px.
+/// - A high contrast theme keeps its corners, its thicker outlines and its
+///   font, and draws an outline where a style draws a shadow.
+/// - A density moves heights and paddings, never a text size.
+///
+/// The theme's family says which of these apply, never one of its values.
+pub fn resolve(style: UiStyle, theme: UiTheme, accent: Accent, density: Density) -> Resolved {
+    let values = values(style);
+    let colors = palette(theme);
+    let family = theme.family();
+    // The only accent leaves the theme's own untouched.
+    let Accent::Automatic = accent;
+    let text = values.text.map(|role, size| {
+        let size = match (family, role) {
+            (ThemeFamily::Terminal, TextRole::Title) => size.min(TERMINAL_TITLE),
+            (ThemeFamily::Terminal, TextRole::Display) => size.min(TERMINAL_DISPLAY),
+            _ => size,
+        };
+        size.max(SMALLEST_TEXT)
+    });
+    let own_font = colors.font.clone();
+    let figures = match &own_font {
+        // A theme's own family draws its figures too.
+        Some(font) => font.clone(),
+        None => UiFont::Embedded(values.figures.clone()),
+    };
+    let radius = colors.radius.map(f32::from);
+    let overlay_shadow = match (family, theme.mode()) {
+        (ThemeFamily::Terminal | ThemeFamily::HighContrast, _) => Vec::new(),
+        (ThemeFamily::Base, ThemeMode::Light) => values.overlay_shadow.light.clone(),
+        (ThemeFamily::Base, ThemeMode::Dark) => values.overlay_shadow.dark.clone(),
+    };
+    Resolved {
+        colors,
+        levels: Levels {
+            ground: colors.app,
+            panel: colors.surface,
+            raised: colors.raised,
+            overlay: colors.overlay,
+        },
+        family: own_font.unwrap_or_else(|| UiFont::Embedded(values.family.clone())),
+        figures,
+        text,
+        rem: REM,
+        sizes: values.density[density.code()],
+        radius: radius.unwrap_or(values.corners.control),
+        // A theme's own corners round its panels as it always did: a
+        // little more than its controls, and square stays square.
+        radius_panel: match radius {
+            Some(radius) if radius > 0. => radius + 2.,
+            Some(_) => 0.,
+            None => values.corners.panel,
+        },
+        outline: colors.border_width.map_or(values.outline, f32::from),
+        manner: values.levels,
+        overlay_shadow,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn every_look() -> impl Iterator<Item = (UiStyle, UiTheme, Density)> {
+        UiStyle::ALL.iter().flat_map(|&style| {
+            UiTheme::ALL.into_iter().flat_map(move |theme| {
+                Density::ALL
+                    .into_iter()
+                    .map(move |density| (style, theme, density))
+            })
+        })
+    }
+
+    fn of_family(family: ThemeFamily) -> impl Iterator<Item = UiTheme> {
+        UiTheme::ALL
+            .into_iter()
+            .filter(move |theme| theme.family() == family)
+    }
+
+    #[test]
+    fn every_style_has_its_values_for_every_density() {
+        let embedded: HashMap<String, StyleValues> = serde_json::from_str(STYLES).unwrap();
+        assert_eq!(embedded.len(), UiStyle::ALL.len());
+        for &style in UiStyle::ALL {
+            let values = values(style);
+            assert_eq!(values.density.len(), Density::ALL.len(), "{style}");
+            for density in Density::ALL {
+                assert!(
+                    values.density.contains_key(density.code()),
+                    "{style} {density}"
+                );
+            }
+            for layer in values
+                .overlay_shadow
+                .light
+                .iter()
+                .chain(&values.overlay_shadow.dark)
+            {
+                assert!((0.0..=1.0).contains(&layer.alpha), "{style}");
+                assert!(layer.blur >= 0., "{style}");
+            }
+            assert!(!values.overlay_shadow.light.is_empty(), "{style}");
+            assert!(!values.overlay_shadow.dark.is_empty(), "{style}");
+        }
+    }
+
+    #[test]
+    fn bancada_is_the_spec_table() {
+        let at = |density| resolve(UiStyle::Bancada, UiTheme::Paper, Accent::Automatic, density);
+        let heights = Density::ALL.map(|density| at(density).sizes.control);
+        assert_eq!(heights, [24., 28., 32.]);
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.row),
+            [26., 30., 34.]
+        );
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.row_miniature),
+            [56., 64., 72.]
+        );
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.panel),
+            [12., 16., 20.]
+        );
+        let look = at(Density::Comfortable);
+        assert_eq!(
+            TextRole::ALL.map(|role| look.text.size(role)),
+            [11., 13., 15., 18., 24.]
+        );
+        assert_eq!((look.radius, look.radius_panel), (5., 8.));
+        assert_eq!(look.family, UiFont::Embedded("Geist".into()));
+        assert_eq!(look.figures, UiFont::Embedded("Geist Mono".into()));
+        assert_eq!(look.rem, 16.);
+        assert_eq!(look.text_rems(TextRole::Body), 13. / 16.);
+    }
+
+    #[test]
+    fn a_base_theme_is_colors_only_and_takes_its_shape_from_the_style() {
+        for theme in of_family(ThemeFamily::Base) {
+            let p = palette(theme);
+            assert_eq!(
+                (p.radius, p.border_width, &p.font),
+                (None, None, &None),
+                "{theme}"
+            );
+        }
+        for &style in UiStyle::ALL {
+            let values = values(style);
+            for theme in of_family(ThemeFamily::Base) {
+                let look = resolve(style, theme, Accent::Automatic, Density::default());
+                assert_eq!(look.radius, values.corners.control, "{style} {theme}");
+                assert_eq!(look.radius_panel, values.corners.panel, "{style} {theme}");
+                assert_eq!(look.outline, values.outline, "{style} {theme}");
+                assert_eq!(look.family, UiFont::Embedded(values.family.clone()));
+                assert_eq!(look.figures, UiFont::Embedded(values.figures.clone()));
+                assert!(!look.overlay_shadow.is_empty(), "{style} {theme}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_terminal_theme_keeps_square_corners_and_its_family_in_every_style() {
+        for (style, theme, density) in every_look() {
+            if theme.family() != ThemeFamily::Terminal {
+                continue;
+            }
+            let look = resolve(style, theme, Accent::Automatic, density);
+            assert_eq!(
+                (look.radius, look.radius_panel),
+                (0., 0.),
+                "{style} {theme}"
+            );
+            let own = palette(theme)
+                .font
+                .clone()
+                .expect("a terminal theme has a font");
+            assert!(matches!(own, UiFont::Embedded(_)), "{theme}");
+            assert_eq!(look.family, own, "{style} {theme}");
+            assert_eq!(look.figures, own, "{style} {theme}");
+            // Frames stand in for shadows.
+            assert!(look.overlay_shadow.is_empty(), "{style} {theme}");
+            assert!(
+                look.text.title <= 20. && look.text.display <= 24.,
+                "{style} {theme}"
+            );
+        }
+    }
+
+    #[test]
+    fn high_contrast_draws_no_shadow_and_keeps_its_outlines() {
+        for (style, theme, density) in every_look() {
+            if theme.family() != ThemeFamily::HighContrast {
+                continue;
+            }
+            let look = resolve(style, theme, Accent::Automatic, density);
+            assert!(look.overlay_shadow.is_empty(), "{style} {theme}");
+            assert_eq!(look.outline, 2., "{style} {theme}");
+            assert_eq!(look.family, UiFont::System, "{style} {theme}");
+            assert_eq!(look.figures, UiFont::System, "{style} {theme}");
+            assert!(look.radius > 0., "{style} {theme}");
+        }
+    }
+
+    #[test]
+    fn a_density_never_changes_a_text_size_or_a_color() {
+        for &style in UiStyle::ALL {
+            for theme in UiTheme::ALL {
+                let at = |density| resolve(style, theme, Accent::Automatic, density);
+                let comfortable = at(Density::Comfortable);
+                for density in Density::ALL {
+                    let look = at(density);
+                    assert_eq!(look.text, comfortable.text, "{style} {theme} {density}");
+                    assert_eq!(look.family, comfortable.family);
+                    assert_eq!(look.levels, comfortable.levels);
+                    assert_eq!(look.radius, comfortable.radius);
+                    assert_eq!(look.rem, comfortable.rem);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_looser_density_is_never_tighter() {
+        for &style in UiStyle::ALL {
+            let sizes = Density::ALL
+                .map(|density| resolve(style, UiTheme::Paper, Accent::Automatic, density).sizes);
+            for pair in sizes.windows(2) {
+                let (tight, loose) = (pair[0], pair[1]);
+                assert!(tight.control < loose.control, "{style}");
+                assert!(tight.control_pad <= loose.control_pad, "{style}");
+                assert!(tight.row < loose.row, "{style}");
+                assert!(tight.row_miniature < loose.row_miniature, "{style}");
+                assert!(tight.panel < loose.panel, "{style}");
+            }
+            for size in sizes {
+                // A row holds a line of body text; a control its label.
+                assert!(size.row > values(style).text.body, "{style}");
+                assert!(size.control > values(style).text.body, "{style}");
+            }
+        }
+    }
+
+    #[test]
+    fn no_text_role_is_under_eleven_px_and_roles_grow_in_order() {
+        for (style, theme, density) in every_look() {
+            let look = resolve(style, theme, Accent::Automatic, density);
+            let sizes = TextRole::ALL.map(|role| look.text.size(role));
+            assert!(sizes[0] >= SMALLEST_TEXT, "{style} {theme}");
+            assert!(
+                sizes.windows(2).all(|pair| pair[0] < pair[1]),
+                "{style} {theme}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_four_levels_differ_in_every_base_theme() {
+        for theme in of_family(ThemeFamily::Base) {
+            let look = resolve(
+                UiStyle::default(),
+                theme,
+                Accent::Automatic,
+                Density::default(),
+            );
+            let levels = look.levels.all();
+            // Each level is one step lighter than the one under it, in
+            // light and in dark themes alike.
+            for pair in levels.windows(2) {
+                assert!(
+                    pair[0].luminance() < pair[1].luminance(),
+                    "{theme}: {:06X} is not under {:06X}",
+                    pair[0].0,
+                    pair[1].0
+                );
+            }
+            // A hovered row is told from whichever level it lies on.
+            for level in levels {
+                assert_ne!(level, look.colors.hover, "{theme}");
+                assert_ne!(level, look.colors.sunken, "{theme}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_levels_are_the_same_in_every_style() {
+        for (style, theme, density) in every_look() {
+            let look = resolve(style, theme, Accent::Automatic, density);
+            let p = palette(theme);
+            assert_eq!(
+                look.levels.all(),
+                [p.app, p.surface, p.raised, p.overlay],
+                "{style} {theme}"
+            );
+        }
+    }
+}

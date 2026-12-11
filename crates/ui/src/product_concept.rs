@@ -302,7 +302,7 @@ impl ConceptSection {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::ConceptNewTitle)),
                             )
                             .child(

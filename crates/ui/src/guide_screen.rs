@@ -27,6 +27,7 @@ use bardo_app::{
     HelpAskError, HelpDeleteError, HelpPage, HelpPointer, HelpSent, HelpTurn, KeyState,
     PendingState, PointerTarget, SettingsTab, SpendEstimate, Step, Text, TurnView,
 };
+use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState, MoveDown, MoveUp};
 use gpui_kit::component::text::{TextView, TextViewStyle};
@@ -1351,7 +1352,7 @@ impl GuideScreen {
                             .bg(t.selected)
                             .text_color(t.text)
                             .text_xs()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_semibold()
                             .flex()
                             .items_center()
                             .justify_center()
@@ -1432,7 +1433,7 @@ impl GuideScreen {
                     .child(
                         div()
                             .text_xs()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_semibold()
                             .text_color(t.text2)
                             .child(tr(bardo, Text::HelpAnswerSources).to_uppercase()),
                     )
@@ -1714,7 +1715,7 @@ impl GuideScreen {
                             .px_2()
                             .pb_1()
                             .text_xs()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_semibold()
                             .text_color(t.text2)
                             .child(tr(bardo, Text::GuideOnThisPage).to_uppercase()),
                     )
@@ -1825,7 +1826,7 @@ fn question_bubble(question: &str, cx: &App) -> AnyElement {
         .border(t.border_width)
         .border_color(t.border)
         .text_sm()
-        .font_weight(gpui_kit::FontWeight::MEDIUM)
+        .font_semibold()
         .text_color(t.text)
         .child(SharedString::from(question.to_owned()))
         .into_any_element()

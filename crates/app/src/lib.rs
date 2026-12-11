@@ -152,7 +152,10 @@ pub use ad_briefs::{BriefClaimRow, BriefError, BriefStanding, BriefView};
 pub use ad_publishing::{AdPublishing, PostsCheckView};
 pub use ad_scenes::{KindChanged, SceneKinds, ShotImage};
 pub use agent::{AgentError, AgentStatus, AgentWork};
-pub use appearance::{EditorPalette, Palette, Rgb, Rgba, TrackColors, UiFont, palette};
+pub use appearance::{
+    EditorPalette, Levels, Palette, REM, Resolved, Rgb, Rgba, SMALLEST_TEXT, ShadowLayer, Sizes,
+    SurfaceManner, TextRole, TrackColors, TypeScale, UiFont, palette, resolve,
+};
 pub use backup::{
     AutomaticBackups, BackupCheck, BackupJob, BackupStartError, BackupView, MediaSizeCheck,
     RESTART_HOLD, RESTORE_HOLD, RestoreBlock, RestoreReview, SetUpAgain, backup_error_text,

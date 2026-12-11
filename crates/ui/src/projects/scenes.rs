@@ -786,7 +786,7 @@ impl ProjectsScreen {
                     .flex_1()
                     .gap_1()
                     .items_center()
-                    .child(div().font_medium().child(tr(bardo, Text::FitScenesTitle)))
+                    .child(div().font_semibold().child(tr(bardo, Text::FitScenesTitle)))
                     .child(guide::info(
                         bardo,
                         "fit-scenes-info",
@@ -847,7 +847,11 @@ impl ProjectsScreen {
                         .flex_1()
                         .gap_1()
                         .items_center()
-                        .child(div().font_medium().child(tr(bardo, Text::PlaceScenesTitle)))
+                        .child(
+                            div()
+                                .font_semibold()
+                                .child(tr(bardo, Text::PlaceScenesTitle)),
+                        )
                         .child(guide::info(
                             bardo,
                             "place-scenes-info",
@@ -926,7 +930,7 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::PlacedScenesTitle)),
                     )
                     .child(guide::info(
@@ -1031,7 +1035,7 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
-                            .font_medium()
+                            .font_semibold()
                             .child(SharedString::from(outdated.title)),
                     )
                     .child(guide::info(
@@ -1572,7 +1576,7 @@ impl ProjectsScreen {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::ScenePendingTitle)),
                             )
                             .child(guide::info(
@@ -3388,7 +3392,7 @@ impl ProjectsScreen {
                         .child(
                             div()
                                 .text_sm()
-                                .font_medium()
+                                .font_semibold()
                                 .child(tr(bardo, Text::ScenePendingClipTitle)),
                         )
                         .child(Tag::secondary().small().child(record(clip)))

@@ -923,7 +923,7 @@ impl ProjectsScreen {
                     .child(
                         div()
                             .text_xs()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::CaptureVoice)),
                     )
                     .child(
@@ -1269,7 +1269,7 @@ impl ProjectsScreen {
                         .gap_2()
                         .flex_wrap()
                         .items_center()
-                        .child(div().text_sm().font_medium().child(SharedString::from(
+                        .child(div().text_sm().font_semibold().child(SharedString::from(
                             bardo.text_with(Text::CaptureTake, &[("n", &(index + 1).to_string())]),
                         )))
                         .child(div().text_xs().text_color(theme.muted_foreground).child(
@@ -1567,7 +1567,7 @@ impl ProjectsScreen {
                 .child(
                     div()
                         .text_xs()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::ControlTitle)),
                 )
                 .when(index == 0, |row| {
@@ -1792,7 +1792,7 @@ impl ProjectsScreen {
                 .child(
                     div()
                         .text_xs()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::PerformedTitle)),
                 )
                 .children(info(
@@ -1868,7 +1868,7 @@ impl ProjectsScreen {
                 .child(
                     div()
                         .text_xs()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::TakePromptLabel)),
                 )
                 .children(info(
@@ -2506,7 +2506,7 @@ impl ProjectsScreen {
                     .child(
                         div()
                             .text_xs()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::PreflightTitle)),
                     )
                     .when(index == 0, |row| {

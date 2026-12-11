@@ -7,8 +7,10 @@
 use std::fmt;
 use std::str::FromStr;
 
-/// One of the interface themes Bardo ships. A theme is colors, corner
-/// radius, border width and font; it never moves anything on screen.
+/// One of the interface themes Bardo ships. A base theme is colors
+/// alone; a terminal or high contrast theme also keeps corners, an
+/// outline width and a font of its own in every interface style. A theme
+/// never moves anything on screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum UiTheme {
     Paper,
@@ -30,10 +32,12 @@ pub enum ThemeMode {
     Dark,
 }
 
-/// The theme's family: `Base` themes share the amber accent and rounded
-/// corners; `Terminal` themes bring their own accent, square corners,
-/// framed panels and a monospace font. High contrast is a base theme with
-/// stronger pairs.
+/// The theme's family: `Base` themes share the amber accent and take
+/// their corners and font from the interface style; `Terminal` themes
+/// bring their own accent, square corners, framed panels and a monospace
+/// font; high contrast themes stronger pairs and thicker outlines. The
+/// family, never a value such as a radius of zero, says which rules a
+/// theme follows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThemeFamily {
     Base,
@@ -263,6 +267,70 @@ impl FromStr for UiStyle {
     }
 }
 
+/// How much fits on screen (CONTEXT.md, "Density"): the heights of rows
+/// and controls, paddings and gaps, which an interface style gives for
+/// each. Never a type size.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Density {
+    Compact,
+    #[default]
+    Comfortable,
+    Spacious,
+}
+
+impl Density {
+    /// Every density, from the tightest.
+    pub const ALL: [Density; 3] = [Density::Compact, Density::Comfortable, Density::Spacious];
+
+    /// Stable code, the key of a style's values for this density.
+    pub fn code(self) -> &'static str {
+        match self {
+            Density::Compact => "compact",
+            Density::Comfortable => "comfortable",
+            Density::Spacious => "spacious",
+        }
+    }
+
+    /// Reads the stored form; a value this version does not know gives
+    /// the default.
+    pub fn from_code_or_default(code: &str) -> Self {
+        code.parse().unwrap_or_default()
+    }
+}
+
+impl fmt::Display for Density {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown density: {0}")]
+pub struct UnknownDensity(pub String);
+
+impl FromStr for Density {
+    type Err = UnknownDensity;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Density::ALL
+            .into_iter()
+            .find(|density| density.code() == s)
+            .ok_or_else(|| UnknownDensity(s.to_owned()))
+    }
+}
+
+/// The color of the primary action and of what is chosen (CONTEXT.md,
+/// "Accent"). Only the style's own choice exists for now; the project
+/// colors and the open project's color join it with the Appearance
+/// choices, as more variants.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Accent {
+    /// What the interface style picks: the theme's own accent in
+    /// Bancada.
+    #[default]
+    Automatic,
+}
+
 /// A way the scenes of a video are drawn on the Scenes and Clips stages
 /// (CONTEXT.md, "Scenes view").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -426,6 +494,18 @@ impl FromStr for ChatPlacement {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn density_codes_round_trip_and_an_unknown_one_reads_as_comfortable() {
+        for density in Density::ALL {
+            assert_eq!(density.code().parse(), Ok(density));
+        }
+        assert_eq!(Density::default(), Density::Comfortable);
+        for code in ["", "Compact", "dense", "comfortable "] {
+            assert_eq!(Density::from_code_or_default(code), Density::Comfortable);
+        }
+        assert_eq!(Density::from_code_or_default("spacious"), Density::Spacious);
+    }
 
     #[test]
     fn chat_placement_codes_round_trip_and_are_distinct() {
