@@ -5,6 +5,7 @@
 - Issue: #433
 - Spec: `docs/spec/dossier.md`
 - Amends: ADR-0040 point 1 (scene kinds are no longer for ads only)
+- Amended by: ADR-0058 point 9 (point 1: with the user's *Use found media* on a run ahead, the run may approve a reviewed candidate warned of nothing, under an offered licence, at a fit of 70 or more, marked *not reviewed*)
 - Builds on: imported media, scene kinds of ads (ADR-0040), stretched clips (ADR-0033), AI bridges (ADR-0050), clip edits (ADR-0051), learned styles never download a network's video (ADR-0052), visual styles applied by Bardo (ADR-0032), the settings file (ADR-0014), YouTube data retention and the privacy policy (ADR-0012), the synthetic-content disclosure
 
 ## Context
