@@ -78,10 +78,12 @@ jobs:
     name: Installer (${{ matrix.scenario }})
     needs: build
     runs-on: windows-latest
-    # A passing job takes about 3 minutes. The Checks step ends a stuck run
-    # itself (Supervise.ps1), well before this timeout: a job that hits its
-    # timeout is killed before the artifact upload, and loses every log.
-    timeout-minutes: 20
+    # A passing job takes about 3 minutes. Now and then the upgrade's runner
+    # freezes as a whole, 1-2 s after the published release first starts
+    # (issue #501): nothing on it can end the job then, only this timeout,
+    # so it is kept short. The Checks step's shorter timeout and the
+    # watchdog still end a run that hangs on its own, with its logs.
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -108,20 +110,15 @@ jobs:
           }
       - name: Checks
         shell: pwsh
-        # The run goes on in a process of its own (issue #501): its watchdog
-        # stops it after 6 minutes, the supervisor ends it after 10 and the
-        # step ends either way, so the artifact below is always uploaded.
-        timeout-minutes: 13
-        run: |
-          $out = (New-Item -ItemType Directory -Force e2e-out).FullName
-          ./e2e/windows/Supervise.ps1 -Script e2e/windows/installer.ps1 -Out $out -Minutes 10 -Parameters @{
-            Scenario = '${{ matrix.scenario }}'
-            Setup    = (Get-ChildItem build/Bardo-Setup-*.exe | Select-Object -First 1).FullName
-            Program  = (Resolve-Path build/Bardo/bardo.exe).Path
-            Previous = $(if (Test-Path previous) { (Get-ChildItem previous/Bardo-Setup-*-x64.exe | Select-Object -First 1).FullName } else { '' })
-            Out      = $out
-          }
-          exit $LASTEXITCODE
+        # installer.ps1's watchdog ends a stuck run after 6 minutes.
+        timeout-minutes: 9
+        run: >
+          ./e2e/windows/installer.ps1
+          -Scenario ${{ matrix.scenario }}
+          -Setup (Get-ChildItem build/Bardo-Setup-*.exe | Select-Object -First 1).FullName
+          -Program build/Bardo/bardo.exe
+          -Previous $(if (Test-Path previous) { (Get-ChildItem previous/Bardo-Setup-*-x64.exe | Select-Object -First 1).FullName } else { '' })
+          -Out e2e-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:

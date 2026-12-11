@@ -43,18 +43,11 @@ ended with everything it started (the run is in a job object of its own).
 `stages.txt` shows the stage the run had reached, and the run ends whatever
 it left running.
 
-A run can still hang where nothing inside it, nor the runner, can end it
-(issue #501): the runner then waits on the step's process until GitHub
-cancels the job. So the installer jobs do not run installer.ps1 as the
-step's process. `Supervise.ps1` starts it in a PowerShell process of its
-own, copies its output to the job's log (all of it is in `run.log`), and
-waits with a deadline of 10 minutes. Past the deadline it writes
-`supervisor.txt` (every process with its parent, the threads of the run's
-processes and what each waits on, the open windows, the .NET stacks of the
-run's PowerShell, the run's last lines), ends the run and what it started,
-and fails the step, which always ends and uploads the artifact. `-Trace`
-runs the script under `Set-PSDebug -Trace 1`, so `run.log` also holds every
-line it ran.
+One hang none of this ends (issue #501): now and then the upgrade job's
+runner freezes as a whole, 1-2 seconds after the published release first
+starts. No step or process on it runs any more, so only the job's own
+timeout ends it, and its logs are lost. That timeout is 12 minutes, four
+times a passing job.
 
 ## How the checks reach Bardo
 
