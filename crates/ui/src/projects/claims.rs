@@ -63,7 +63,7 @@ fn claims_running(bardo: &Bardo) -> Div {
 /// `outdated_hint` says what to do about a check that is out of date.
 fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, cx: &App) -> Div {
     let theme = cx.theme();
-    let label = |text: Text| div().text_sm().font_medium().child(tr(bardo, text));
+    let label = |text: Text| div().text_sm().font_semibold().child(tr(bardo, text));
     let lines = |claims: &[String]| {
         v_flex().gap_1().children(claims.iter().map(|claim| {
             h_flex()
@@ -172,7 +172,7 @@ impl ProjectsScreen {
             .flex_wrap()
             .child(
                 div()
-                    .font_medium()
+                    .font_semibold()
                     .child(tr(bardo, Text::ScriptClaimsTitle)),
             )
             .children(check.map(|check| claims_status(bardo, check, cx)))
@@ -287,7 +287,7 @@ impl ProjectsScreen {
                         .child(
                             div()
                                 .text_sm()
-                                .font_medium()
+                                .font_semibold()
                                 .child(tr(bardo, Text::ScriptClaimsTitle)),
                         )
                         .child(claims_status(bardo, check, cx)),

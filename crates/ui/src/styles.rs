@@ -1122,7 +1122,7 @@ impl StylesScreen {
                         .child(
                             div()
                                 .text_sm()
-                                .font_medium()
+                                .font_semibold()
                                 .child(tr(bardo, Text::PendingTextTitle)),
                         )
                         .child(guide::info(
@@ -1198,7 +1198,7 @@ impl StylesScreen {
                     (!sentences.is_empty()).then(|| {
                         v_flex()
                             .gap_1()
-                            .child(div().text_xs().font_medium().child(tr(bardo, label)))
+                            .child(div().text_xs().font_semibold().child(tr(bardo, label)))
                             .children(sentences.iter().map(|sentence| {
                                 h_flex()
                                     .gap_1()
@@ -1399,7 +1399,7 @@ impl StylesScreen {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::LearnedStyleUses)),
                 )
                 .children(lines)
@@ -1874,7 +1874,7 @@ impl StylesScreen {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .text_color(cx.theme().info)
                         .child(SharedString::from(line)),
                 )
@@ -2135,7 +2135,7 @@ impl StylesScreen {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::NewStyleBringTitle)),
                             )
                             .child(import)

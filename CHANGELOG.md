@@ -13,6 +13,13 @@ installer, and its notes there are the section below.
   first style. The Workspace and Studio layouts are gone: a profile on either
   opens in Bancada with its theme. The jobs line Studio's status bar showed
   is under **Jobs** in the sidebar.
+- **Bancada in Geist, with surfaces that read apart** (#396): the base themes
+  are colors only and take their font and corners from the interface style,
+  so Bancada draws in **Geist** (figures in Geist Mono), both shipped with
+  the app, in two weights. Each base theme has four surface levels (ground,
+  panel, raised, overlay) that differ, and floating panels cast a shadow.
+  The terminal and high contrast themes keep their own font, corners and
+  flat surfaces.
 - **Scenes as a table or a gallery** (#395): the Scenes and Clips stages
   show a video's scenes as a **table** (Studio's, with its columns and keys)
   or a **gallery** of cards, chosen above the scenes or in Settings ›

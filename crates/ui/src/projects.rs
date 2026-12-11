@@ -2804,14 +2804,13 @@ impl ProjectsScreen {
                     .tooltip(tr(bardo, Text::ProjectSettingsClose))
                     .on_click(close),
             );
-        let card = kit::card(cx)
+        let card = kit::overlay(cx)
             .w(px(640.))
             .max_w_full()
             .max_h_full()
             .p_4()
             .gap_3()
             .border_color(t.accent_edge)
-            .shadow_lg()
             .child(heading)
             .child(
                 v_flex()
@@ -3101,7 +3100,7 @@ impl ProjectsScreen {
             Some(script) => v_flex()
                 .gap_2()
                 .when(script.pending().is_some(), |body| {
-                    body.child(div().font_medium().child(tr(bardo, Text::ScriptCurrent)))
+                    body.child(div().font_semibold().child(tr(bardo, Text::ScriptCurrent)))
                 })
                 .child(tagged(
                     TourAnchor::Control(Control::ScriptBody),
@@ -3306,7 +3305,7 @@ impl ProjectsScreen {
                     .gap_1()
                     .child(
                         div()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::ScriptPendingTitle)),
                     )
                     .child(guide::info(
@@ -3381,7 +3380,7 @@ impl ProjectsScreen {
         let prompt_block = |label: Text, text: &str| {
             v_flex()
                 .gap_1()
-                .child(div().text_xs().font_medium().child(tr(bardo, label)))
+                .child(div().text_xs().font_semibold().child(tr(bardo, label)))
                 .child(
                     kit::well(cx)
                         .text_xs()
@@ -3847,7 +3846,7 @@ impl ProjectsScreen {
             .child(
                 div()
                     .text_sm()
-                    .font_medium()
+                    .font_semibold()
                     .child(SharedString::from(format!(
                         "{} / {}",
                         clock(position),

@@ -366,7 +366,7 @@ impl ProjectKeysPanel {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::BytePlusFieldLabel(field))),
                 )
                 .child(Input::new(input))
@@ -498,7 +498,7 @@ impl ProjectKeysPanel {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::ProjectBudgetLabel)),
                     )
                     .child(guide::info(

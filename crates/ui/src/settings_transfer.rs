@@ -497,7 +497,7 @@ impl SettingsFilePanel {
                     .child(
                         div()
                             .text_sm()
-                            .font_weight(gpui_kit::FontWeight::MEDIUM)
+                            .font_semibold()
                             .child(tr(bardo, group_name(group))),
                     )
                     .children(hint)
@@ -873,7 +873,7 @@ pub fn banner(
                     div()
                         .min_w_0()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .text_color(t.text)
                         .child(text),
                 ),

@@ -397,7 +397,7 @@ impl BackupPanel {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::BackupSetUpAgain)),
                     )
                     .child(v_flex().gap_2().children(rows));

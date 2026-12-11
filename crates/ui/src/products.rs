@@ -1503,7 +1503,7 @@ impl ProductsScreen {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(SharedString::from(count)),
                     )
                     .child(guide::info(
@@ -1620,7 +1620,7 @@ impl ProductsScreen {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::ProductLogoTitle)),
                     )
                     .child(guide::info(

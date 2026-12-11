@@ -324,7 +324,7 @@ impl ResearchScreen {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::ResearchChannel)),
                     )
                     .child(kit::channel_pick(
@@ -349,7 +349,7 @@ impl ResearchScreen {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::ResearchSeeds)),
                             )
                             .child(guide::info(
@@ -507,7 +507,7 @@ impl ResearchScreen {
                     )
                     .child(
                         div()
-                            .font_medium()
+                            .font_semibold()
                             .child(SharedString::from(row.niche.label().to_owned())),
                     ),
             )
@@ -590,7 +590,7 @@ impl ResearchScreen {
                                 .child(
                                     div()
                                         .text_sm()
-                                        .font_medium()
+                                        .font_semibold()
                                         .child(SharedString::from(value)),
                                 )
                         })),

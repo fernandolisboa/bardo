@@ -6,6 +6,7 @@
 
 use bardo_app::bardo_domain::VideoProjectId;
 use bardo_app::{Bardo, Control, Destination, NextStep, OverviewView, Stage, Text, TourAnchor};
+use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -235,7 +236,7 @@ impl OverviewScreen {
                     .gap_2()
                     .child(
                         div()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_semibold()
                             .child(SharedString::from(video.title.clone())),
                     )
                     .child(h_flex().gap_1p5().flex_wrap().children(chips))
@@ -305,7 +306,7 @@ impl OverviewScreen {
             div()
                 .text_xs()
                 .text_color(t.text2)
-                .font_weight(gpui_kit::FontWeight::MEDIUM)
+                .font_semibold()
                 .child(tr(bardo, text))
         };
         let channels = view.channels.iter().map(|channel| {
@@ -361,7 +362,7 @@ impl OverviewScreen {
                     v_flex().gap_1().child(label(Text::OverviewSpent)).child(
                         div()
                             .text_lg()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_semibold()
                             .child(SharedString::from(bardo.money(view.spent))),
                     ),
                 )

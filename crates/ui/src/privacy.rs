@@ -95,7 +95,7 @@ pub fn banner(bardo: &Entity<Bardo>, cx: &App) -> AnyElement {
                     div()
                         .min_w_0()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .text_color(t.text)
                         .child(tr(read, Text::PrivacyBanner)),
                 ),

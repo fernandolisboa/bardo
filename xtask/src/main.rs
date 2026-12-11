@@ -3,6 +3,10 @@
 //! `cargo xtask lint-deps`: fails if any workspace crate other than `bardo-ui`
 //! depends on GPUI, directly or transitively, in any dependency kind (ADR-0001).
 //!
+//! `cargo xtask lint-sizes [--list] [--record]`: the size ratchet of the
+//! interface styles (issue #396): two counts of sizes the interface crate
+//! writes by hand, each of which may only go down.
+//!
 //! `cargo xtask fetch-ffmpeg`: downloads the pinned ffmpeg build into
 //! `.ffmpeg/bin` (ADR-0007).
 //!
@@ -19,13 +23,15 @@ mod deps;
 mod ffmpeg;
 mod models;
 mod package;
+mod sizes;
 
 use std::process::ExitCode;
 
 use anyhow::Context as _;
 use cargo_metadata::{CargoOpt, MetadataCommand};
 
-const USAGE: &str = "usage: cargo xtask <lint-deps | fetch-ffmpeg [--archive <path>] | \
+const USAGE: &str = "usage: cargo xtask <lint-deps | lint-sizes [--list] [--record] | \
+                     fetch-ffmpeg [--archive <path>] | \
                      fetch-models [--dir <path>] | \
                      package [--no-build] [--no-installer] [--tag <vX.Y.Z>] | \
                      mirror-ffmpeg <dir>>";
@@ -37,6 +43,10 @@ fn main() -> anyhow::Result<ExitCode> {
         .context("xtask lives inside the workspace")?;
     match task.as_deref() {
         Some("lint-deps") => lint_deps(),
+        Some("lint-sizes") => {
+            let args: Vec<String> = std::env::args().skip(2).collect();
+            sizes::lint(workspace, &args)
+        }
         Some("package") => {
             let args: Vec<String> = std::env::args().skip(2).collect();
             package::package(workspace, &package::Options::parse(&args)?)?;

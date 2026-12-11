@@ -1,6 +1,6 @@
 [package]
 name = "xtask"
-description = "Repository tasks: `cargo xtask lint-deps`, `fetch-ffmpeg`, `fetch-models`, `package`, `mirror-ffmpeg`."
+description = "Repository tasks: `cargo xtask lint-deps`, `lint-sizes`, `fetch-ffmpeg`, `fetch-models`, `package`, `mirror-ffmpeg`."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 cargo_metadata = "0.23"
+regex = "1"
 serde.workspace = true
 sha2 = "0.10"
 toml.workspace = true

@@ -703,7 +703,7 @@ impl AnglesSection {
                             .min_w_0()
                             .child(
                                 div()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(SharedString::from(idea.title().to_owned())),
                             )
                             .when(!idea.angle().is_empty(), |text| {

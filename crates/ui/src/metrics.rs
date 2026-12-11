@@ -19,6 +19,7 @@ use bardo_app::{
     Bardo, Control, CutRetention, MetricsStatus, OwnerAccess, PublishedPost, SetupTarget, Side,
     Text, TourAnchor, UploadState,
 };
+use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::progress::Progress;
@@ -142,7 +143,7 @@ fn stat_row(stats: Vec<Div>) -> Div {
 fn figure_value(text: SharedString, cx: &App) -> AnyElement {
     div()
         .text_lg()
-        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+        .font_semibold()
         .font_family(
             gpui_kit::component::ActiveTheme::theme(cx)
                 .mono_font_family
@@ -531,7 +532,7 @@ pub fn retention(
                     .child(
                         div()
                             .text_xs()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_semibold()
                             .child(tr(bardo, Text::MetricsRetention)),
                     )
                     .child(guide::info(
@@ -603,7 +604,7 @@ pub fn history(bardo: &Bardo, post: &PublishedPost, cx: &App) -> Option<Div> {
             .child(
                 div()
                     .text_xs()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_semibold()
                     .child(tr(bardo, Text::MetricsHistory)),
             )
             .children(rows),
@@ -1143,7 +1144,7 @@ pub fn drops(
                     .child(
                         div()
                             .text_xs()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_semibold()
                             .child(drop_when(bardo, drop)),
                     )
                     .child(
@@ -1172,7 +1173,7 @@ pub fn drops(
                 .child(
                     div()
                         .text_xs()
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .font_semibold()
                         .child(tr(bardo, Text::RetentionDrops)),
                 )
                 .child(guide::info(

@@ -1215,7 +1215,7 @@ impl SettingsScreen {
                 .flex_1()
                 .min_w(px(240.))
                 .gap_1()
-                .child(div().text_sm().font_medium().child(tr(bardo, label)))
+                .child(div().text_sm().font_semibold().child(tr(bardo, label)))
                 .child(Input::new(input))
                 .children(field_error(fields))
         };
@@ -1579,7 +1579,7 @@ impl SettingsScreen {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::BytePlusFieldLabel(field))),
                 )
                 .child(Input::new(self.byteplus.input(field)))
@@ -1756,7 +1756,8 @@ impl SettingsScreen {
                                     .child(tr(bardo, Text::ProviderPurpose(provider))),
                             )
                             .children(
-                                account.map(|account| div().text_sm().font_medium().child(account)),
+                                account
+                                    .map(|account| div().text_sm().font_semibold().child(account)),
                             ),
                     )
                     .child(div().flex_none().child(state)),
@@ -2117,7 +2118,7 @@ impl SettingsScreen {
                     v_flex()
                         .flex_1()
                         .min_w(px(240.))
-                        .child(div().font_medium().child(tr(bardo, title)))
+                        .child(div().font_semibold().child(tr(bardo, title)))
                         .child(div().text_xs().text_color(t.text2).child(tr(bardo, hint))),
                 )
         };
@@ -2436,7 +2437,7 @@ impl SettingsScreen {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::AgentQuestion)),
                 )
                 .child(
@@ -2581,7 +2582,7 @@ impl SettingsScreen {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(bardo.text_with(Text::AboutVersion, &[("version", about.version)])),
                 )
                 .child(body(bardo.text(Text::AboutSummary).into_owned()))
@@ -3264,7 +3265,7 @@ impl SettingsScreen {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::UiStyleName(style))),
                             ),
                     )
@@ -3285,7 +3286,10 @@ impl SettingsScreen {
         let t = look(cx).tokens;
         let p = bardo_app::palette(theme);
         let c = |value: bardo_app::Rgb| -> Hsla { rgb(value.0).into() };
-        let radius = px(f32::from(p.radius));
+        // The corners the theme draws with under the style on screen: its
+        // own for a terminal or high contrast theme, the style's otherwise.
+        let now = look(cx);
+        let radius = px(bardo_app::resolve(now.style, theme, now.accent, now.density).radius);
         let bar = |width: f32, color: Hsla| div().h(px(5.)).w(px(width)).rounded(radius).bg(color);
         let preview = h_flex()
             .h(px(70.))
@@ -3365,7 +3369,7 @@ impl SettingsScreen {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .whitespace_nowrap()
                             .overflow_hidden()
                             .text_ellipsis()

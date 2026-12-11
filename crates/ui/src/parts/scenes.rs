@@ -5,14 +5,16 @@
 //! beside them; which one shows is not a screen's to ask.
 
 use bardo_app::{Side, TourAnchor};
+use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, Hsla, div, hsla, px};
+use gpui_kit::{AnyElement, App, Div, Hsla, div, hsla};
 
 use super::{Collection, Tile, take_keys};
 use crate::appearance::look;
 use crate::guide;
 use crate::icons;
+use crate::kit::{self, TextRoles as _};
 use crate::tour::Anchored as _;
 
 const ROW_HEIGHT: f32 = 48.;
@@ -160,17 +162,17 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
     let stated = shown.status;
     let facts = &facts[..shown.facts];
 
-    let cell = |width: f32| div().w(px(width)).flex_none();
+    let cell = |width: f32| div().w(kit::scaled(width)).flex_none();
     let heading = |text: Option<gpui_kit::SharedString>| {
         text.map(|text| text.to_uppercase()).unwrap_or_default()
     };
     let head = h_flex()
         .px_4()
-        .h(px(HEAD_HEIGHT))
+        .h(kit::scaled(HEAD_HEIGHT))
         .gap_3()
         .items_center()
-        .text_xs()
-        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+        .text_caption()
+        .font_semibold()
         .text_color(t.text2)
         .border_b(t.border_width)
         .border_color(t.border)
@@ -223,10 +225,10 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             .id(id)
             .flex_none()
             .px_4()
-            .h(px(ROW_HEIGHT))
+            .h(kit::scaled(ROW_HEIGHT))
             .gap_3()
             .items_center()
-            .text_sm()
+            .text_body()
             .relative()
             .border_b(t.border_width)
             .border_color(t.border)
@@ -241,7 +243,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             .when(numbered, |row| {
                 row.child(
                     cell(NUMBER_WIDTH)
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .font_family(mono.clone())
                         .children(number),
@@ -250,8 +252,8 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             .when(pictured, |row| {
                 row.child(
                     div()
-                        .w(px(THUMB_WIDTH))
-                        .h(px(THUMB_HEIGHT))
+                        .w(kit::scaled(THUMB_WIDTH))
+                        .h(kit::scaled(THUMB_HEIGHT))
                         .flex_none()
                         .relative()
                         .overflow_hidden()
@@ -266,7 +268,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                             Some(picture) => thumb.child(div().absolute().inset_0().child(picture)),
                             None => thumb.child(
                                 Icon::new(icons::Lucide::Image)
-                                    .size(px(14.))
+                                    .size(kit::scaled(14.))
                                     .text_color(t.text2),
                             ),
                         }),
@@ -275,7 +277,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             .when(timed, |row| {
                 row.child(
                     cell(TIME_WIDTH)
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .font_family(mono.clone())
                         .children(time),
@@ -286,12 +288,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .children(title.map(|title| {
-                        div()
-                            .font_weight(gpui_kit::FontWeight::MEDIUM)
-                            .truncate()
-                            .child(title)
-                    }))
+                    .children(title.map(|title| div().font_semibold().truncate().child(title)))
                     .children(text.map(|text| div().truncate().child(text))),
             )
             .when(detailed, |row| {
@@ -332,7 +329,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
     let scroll = keys.as_ref().map(|keys| keys.scroll.clone());
     take_keys(v_flex().id(id), keys)
         .flex_1()
-        .min_h(px(HEAD_HEIGHT + ROWS_AT_LEAST * ROW_HEIGHT))
+        .min_h(kit::scaled(HEAD_HEIGHT + ROWS_AT_LEAST * ROW_HEIGHT))
         .w_full()
         .when(!controls.is_empty(), |table| {
             table.child(
@@ -367,7 +364,7 @@ fn selection_bar(color: Hsla) -> Div {
         .left_0()
         .top_0()
         .bottom_0()
-        .w(px(3.))
+        .w(kit::scaled(3.))
         .bg(color)
 }
 
@@ -400,11 +397,11 @@ fn card(tile: Tile, cx: &App) -> AnyElement {
     let overlay = |text| {
         div()
             .absolute()
-            .px_1p5()
+            .px(kit::scaled(6.))
             .rounded(t.radius)
             .bg(scrim)
             .text_color(gpui_kit::white())
-            .text_xs()
+            .text_caption()
             .font_family(cx.theme().mono_font_family.clone())
             .child(text)
     };
@@ -413,7 +410,7 @@ fn card(tile: Tile, cx: &App) -> AnyElement {
         .min_w_0()
         .bg(t.surface)
         .border(if tile.selected {
-            px(2.)
+            kit::fixed(2.)
         } else {
             t.border_width
         })
@@ -449,17 +446,13 @@ fn card(tile: Tile, cx: &App) -> AnyElement {
                     v_flex()
                         .flex_1()
                         .min_w_0()
-                        .children(tile.title.map(|title| {
-                            div()
-                                .text_sm()
-                                .font_weight(gpui_kit::FontWeight::MEDIUM)
-                                .child(title)
-                        }))
                         .children(
-                            tile.text.map(|text| {
-                                div().text_sm().line_clamp(2).text_ellipsis().child(text)
-                            }),
-                        ),
+                            tile.title
+                                .map(|title| div().text_body().font_semibold().child(title)),
+                        )
+                        .children(tile.text.map(|text| {
+                            div().text_body().line_clamp(2).text_ellipsis().child(text)
+                        })),
                 ),
         )
         .on_click(move |event, window, cx| on_click(event, window, cx))
