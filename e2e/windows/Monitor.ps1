@@ -31,6 +31,7 @@ function Send {
     }
 }
 
+$defender = try { $status = Get-MpComputerStatus; "Defender real-time $($status.RealTimeProtectionEnabled), mode $($status.AMRunningMode)" } catch { "Defender status unreadable: $($_.Exception.Message)" }
 $check = Send Post $api @{ name = "monitor: $Name"; head_sha = $Sha; status = 'in_progress'; output = @{ title = 'starting'; summary = 'starting' } }
 if (-not $check) { exit 1 }
 $uri = "$api/$($check.id)"
@@ -64,7 +65,7 @@ while (-not (Test-Path $Stop) -and ((Get-Date) - $started).TotalMinutes -lt 25) 
         $free = [int]($os.FreePhysicalMemory / 1024)
         $lines.Add("memory free $free MB of $([int]($os.TotalVisibleMemorySize / 1024)) MB; virtual free $([int]($os.FreeVirtualMemory / 1024)) MB; processes $($os.NumberOfProcesses)")
         $load = Get-CimInstance Win32_Processor -OperationTimeoutSec 10 | Measure-Object -Property LoadPercentage -Average
-        $lines.Add("processor $([int]$load.Average)%")
+        $lines.Add("processor $([int]$load.Average)%; $defender")
         foreach ($disk in Get-CimInstance Win32_LogicalDisk -Filter 'DriveType = 3' -OperationTimeoutSec 10) {
             $lines.Add("disk $($disk.DeviceID) free $([int]($disk.FreeSpace / 1MB)) MB")
         }
@@ -77,6 +78,10 @@ while (-not (Test-Path $Stop) -and ((Get-Date) - $started).TotalMinutes -lt 25) 
         foreach ($line in Tail (Join-Path $Out 'run.log') 6 '^DEBUG: ') { $lines.Add("  $line") }
         $lines.Add('run.log (trace):')
         foreach ($line in Tail (Join-Path $Out 'run.log') 3) { $lines.Add("  $($line.Substring(0, [Math]::Min(200, $line.Length)))") }
+        foreach ($setupLog in Get-ChildItem $Out -Filter '*.log' -ErrorAction SilentlyContinue | Where-Object Name -notmatch '^run' | Sort-Object LastWriteTime | Select-Object -Last 1) {
+            $lines.Add("$($setupLog.Name) (written $($setupLog.LastWriteTime.ToString('HH:mm:ss'))):")
+            foreach ($line in Tail $setupLog.FullName 3) { $lines.Add("  $line") }
+        }
         $lines.Add('')
         $lines.Add('busiest processes since the last report (cpu s, working set MB, handles, threads):')
         $rows = foreach ($process in Get-Process) {
@@ -91,7 +96,7 @@ while (-not (Test-Path $Stop) -and ((Get-Date) - $started).TotalMinutes -lt 25) 
         }
         $lines.Add('')
         $lines.Add('runner, shells, Bardo, installers (threads by state):')
-        foreach ($p in Get-Process | Where-Object { $_.ProcessName -match '^(Runner\.|pwsh|bardo|Bardo-Setup|unins|_iu|schtasks|WerFault|conhost)' }) {
+        foreach ($p in Get-Process | Where-Object { $_.ProcessName -match '^(Runner\.|pwsh|bardo|Bardo-Setup|unins|_iu|schtasks|WerFault|MsMpEng|MpDefender|TiWorker|TrustedInstaller)' }) {
             $states = $p.Threads | Group-Object { if ($_.ThreadState -eq 'Wait') { "Wait:$($_.WaitReason)" } else { "$($_.ThreadState)" } } |
                 ForEach-Object { "$($_.Name)=$($_.Count)" }
             $cpuTotal = try { $p.TotalProcessorTime.TotalSeconds.ToString('0.0') } catch { '?' }
@@ -106,6 +111,8 @@ while (-not (Test-Path $Stop) -and ((Get-Date) - $started).TotalMinutes -lt 25) 
     }
     $summary = '```' + "`n" + ($lines -join "`n") + "`n" + '```'
     [void](Send Patch $uri @{ output = @{ title = $(if ($title) { $title } else { 'report' }); summary = $summary } })
-    Start-Sleep -Seconds 20
+    # Closer together while an installer runs, where the freezes came.
+    $installing = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^(Bardo-Setup|unins|_iu)' }).Count -gt 0
+    Start-Sleep -Seconds $(if ($installing) { 5 } else { 20 })
 }
 [void](Send Patch $uri @{ status = 'completed'; conclusion = 'neutral' })
