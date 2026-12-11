@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: read
+  # The monitor's check runs.
+  checks: write
 
 concurrency:
   group: stress-501-${{ github.ref }}
@@ -103,6 +105,22 @@ jobs:
           if ((Get-FileHash -Algorithm SHA256 $installer.FullName).Hash -ne $expected) {
             throw "$($installer.Name) does not match its published SHA-256"
           }
+      - name: Start the monitor (outside the step's process tree)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $out = (New-Item -ItemType Directory -Force e2e-out).FullName
+          $token = Join-Path $env:RUNNER_TEMP 'monitor-token.txt'
+          Set-Content -NoNewline -Path $token -Value $env:GH_TOKEN
+          $stop = Join-Path $env:RUNNER_TEMP 'monitor.stop'
+          $script = (Resolve-Path e2e/windows/Monitor.ps1).Path
+          $pwsh = (Get-Process -Id $PID).Path
+          $line = "`"$pwsh`" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" -Name ${{ matrix.trace }}-${{ matrix.round }} -Out `"$out`" -TokenFile `"$token`" -Repository $env:GITHUB_REPOSITORY -Sha ${{ github.event.pull_request.head.sha }} -Stop `"$stop`""
+          $startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
+          $result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $line; ProcessStartupInformation = $startup }
+          if ($result.ReturnValue -ne 0) { throw "Win32_Process.Create returned $($result.ReturnValue)" }
+          Write-Host "monitor process $($result.ProcessId)"
       - name: Checks
         shell: pwsh
         # The run goes on in a process of its own (issue #501): its watchdog
@@ -119,9 +137,64 @@ jobs:
             Out      = $out
           }
           exit $LASTEXITCODE
+      - name: Stop the monitor
+        if: always()
+        shell: pwsh
+        run: Set-Content -Path (Join-Path $env:RUNNER_TEMP 'monitor.stop') -Value stop
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: stress-${{ matrix.scenario }}-${{ matrix.trace }}-${{ matrix.round }}
           path: e2e-out
 
+
+  planted:
+    name: Planted hang (the supervisor ends it)
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: e2e
+      - uses: actions/download-artifact@v4
+        with:
+          name: bardo-build
+          path: build
+      - name: The latest published release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --repo $env:GITHUB_REPOSITORY --dir previous --pattern 'Bardo-Setup-*-x64.exe*'
+      # A one-minute deadline ends the upgrade in the middle, with Bardo,
+      # its agent or an installer running.
+      - name: Checks
+        id: checks
+        continue-on-error: true
+        shell: pwsh
+        timeout-minutes: 13
+        run: |
+          $out = (New-Item -ItemType Directory -Force e2e-out).FullName
+          ./e2e/windows/Supervise.ps1 -Script e2e/windows/installer.ps1 -Out $out -Minutes 1 -Trace -Parameters @{
+            Scenario = 'upgrade'
+            Setup    = (Get-ChildItem build/Bardo-Setup-*.exe | Select-Object -First 1).FullName
+            Program  = (Resolve-Path build/Bardo/bardo.exe).Path
+            Previous = (Get-ChildItem previous/Bardo-Setup-*-x64.exe | Select-Object -First 1).FullName
+            Out      = $out
+          }
+          exit $LASTEXITCODE
+      - name: The supervisor failed the step, reported and ended the run
+        shell: pwsh
+        run: |
+          if ('${{ steps.checks.outcome }}' -ne 'failure') { throw 'the step did not fail' }
+          $report = Get-Content -Raw e2e-out/supervisor.txt
+          foreach ($needle in 'did not end within 1 minutes', ' thread ', 'Visible windows', 'dotnet-stack report -p', 'Stages:') {
+            if (-not $report.Contains($needle)) { throw "supervisor.txt lacks '$needle'" }
+          }
+          $left = @(Get-Process bardo, pwsh -ErrorAction SilentlyContinue | Where-Object Id -ne $PID)
+          if ($left) { throw "still running: $(($left | ForEach-Object { "$($_.ProcessName) $($_.Id)" }) -join ', ')" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planted
+          path: e2e-out
