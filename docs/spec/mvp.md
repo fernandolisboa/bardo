@@ -12,7 +12,7 @@ One user can go from "which niche?" to a published Short on YouTube, TikTok and 
 
 - AI suggests, the user decides. Every generated artifact is editable before it is used.
 - Irreversible actions (final render, upload, publish) show a review screen and need an explicit confirmation.
-- Amended by ADR-0058 (`docs/spec/run-ahead.md`): on a video the user runs ahead, up to the stage the user marks and on risks the user accepted, Bardo takes these steps itself and marks what it made or accepted *not reviewed*. Everywhere else both rules above stand.
+- Amended by ADR-0058 (`docs/spec/run-ahead.md`): on a video the user runs ahead, up to the stage the user marks and on risks the user accepted, Bardo takes these steps itself and shows what it made or accepted as *unseen*. Everywhere else both rules above stand.
 - Originality: script, narration and editing are produced per video. No reupload or compilation features.
 - Nothing blocks the UI; long work is a job with progress, cancel and resume.
 - UI strings in pt-BR and en-US from day one.

@@ -4,7 +4,7 @@
 - Date: 2026-12-03
 - Issue: #433
 - Spec: `docs/spec/dossier.md`
-- Amended by: ADR-0058 (point 8: on a video the user runs ahead, the run's confirmation of a waiting entry counts as the user's, and the entry is marked *not reviewed*)
+- Amended by: ADR-0058 (points 7 and 8: on a video the user runs ahead, the run ahead's confirmation of a suggested entry its own research or bible wrote counts as the user's, and the entry is *unseen*)
 - Builds on: web research behind a port and reviewed before use (ADR-0037), paid calls sent once (ADR-0030), a stopped job gives up its request (ADR-0034), text jobs at work on the same thing (ADR-0036), the claims check of ad scripts (#276), learned styles' sections added to prompts (ADR-0052), the visual name floor (ADR-0032)
 
 ## Context
