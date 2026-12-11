@@ -78,10 +78,12 @@ jobs:
     name: Installer (${{ matrix.scenario }})
     needs: build
     runs-on: windows-latest
-    # A hung wizard or process fails the job instead of holding it for hours.
-    # Each Checks step has a shorter timeout of its own: a job that hits its
-    # timeout is killed before the artifact upload, and loses every log.
-    timeout-minutes: 30
+    # A passing job takes about 3 minutes. Now and then the upgrade's runner
+    # freezes as a whole, 1-2 s after the published release first starts
+    # (issue #501): nothing on it can end the job then, only this timeout,
+    # so it is kept short. The Checks step's shorter timeout and the
+    # watchdog still end a run that hangs on its own, with its logs.
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -108,8 +110,8 @@ jobs:
           }
       - name: Checks
         shell: pwsh
-        # installer.ps1's watchdog ends a stuck run after 10 minutes.
-        timeout-minutes: 20
+        # installer.ps1's watchdog ends a stuck run after 6 minutes.
+        timeout-minutes: 9
         run: >
           ./e2e/windows/installer.ps1
           -Scenario ${{ matrix.scenario }}

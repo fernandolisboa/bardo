@@ -36,12 +36,19 @@ artifact upload and loses every log (issue #214). Each Checks step has a
 shorter timeout of its own, a setup that runs for 5 minutes is ended with a
 report beside its log (`*.hang.txt`), and a message to the wizard that gets
 no answer in 30 seconds fails the run instead of waiting on a hung window.
-The installer jobs also have a watchdog: after 10 minutes it writes what ran
+The installer jobs also have a watchdog: after 6 minutes it writes what ran
 and which windows were open to `hang.txt`, ends the installers and Bardo,
 and stops the run at its next wait; a run still stuck 3 minutes later is
 ended with everything it started (the run is in a job object of its own).
 `stages.txt` shows the stage the run had reached, and the run ends whatever
 it left running.
+
+One hang none of this ends (issue #501): now and then the upgrade job's
+runner freezes as a whole, 1-2 seconds after the published release first
+starts. No step or process on it runs any more, so only the job's own
+timeout ends it, and its logs are lost. That timeout is 12 minutes, four
+times a passing job. `rerun-frozen.yml` then re-runs that job once,
+so the pull request still gets a result.
 
 ## How the checks reach Bardo
 
