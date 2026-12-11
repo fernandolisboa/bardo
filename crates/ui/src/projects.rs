@@ -648,6 +648,8 @@ impl ProjectsScreen {
             window,
             |this, _, _: &StyleUseChanged, window, cx| {
                 this.load(window, cx);
+                // Apply to this video may have set the format (#390).
+                this.fill_format(window, cx);
                 cx.notify();
             },
         ));

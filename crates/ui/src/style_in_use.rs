@@ -9,7 +9,7 @@ use bardo_app::bardo_domain::{
     ChannelId, LearnedStyle, LearnedStyleId, StyleInUse, StyleSection, StyleSwitches,
     VideoProjectId, VideoStyle, can_act,
 };
-use bardo_app::{Bardo, GuideRef, LookUse, Text};
+use bardo_app::{Bardo, GuideRef, LookUse, Suggestions, Text, setting_label};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -54,6 +54,10 @@ const FOLLOWERS_NAMED: usize = 5;
 /// The style in use was saved: whoever shows it reads it again.
 pub struct StyleUseChanged;
 
+/// A style's suggested settings were written to the channel (#390): its
+/// form shows them.
+pub struct SuggestionsApplied;
+
 /// Whose style in use the panel holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StyleTarget {
@@ -96,6 +100,10 @@ type PickSelect = Entity<SelectState<SearchableVec<PickChoice>>>;
 enum Notice {
     Saved,
     NowOwn,
+    /// The suggested settings were applied (#390).
+    Applied,
+    /// The video follows its channel's cut settings again.
+    Cleared,
     Error(Text),
 }
 
@@ -132,10 +140,16 @@ pub struct StyleUsePanel {
     /// (#387): the style whose look it leaves, or else takes, and what is
     /// drawn in that look.
     look_change: Option<(LearnedStyleId, LookUse)>,
+    /// What *Apply* does with the suggestions of the style in effect
+    /// (#390); `None` without a style.
+    suggestions: Option<Suggestions>,
+    /// The video holds captions, a transition or motion of its own.
+    own_cut: bool,
     _subscriptions: Vec<Subscription>,
 }
 
 impl EventEmitter<StyleUseChanged> for StyleUsePanel {}
+impl EventEmitter<SuggestionsApplied> for StyleUsePanel {}
 
 impl StyleUsePanel {
     pub fn new(bardo: Entity<Bardo>) -> Self {
@@ -158,6 +172,8 @@ impl StyleUsePanel {
             select: None,
             notice: None,
             look_change: None,
+            suggestions: None,
+            own_cut: false,
             _subscriptions: Vec::new(),
         }
     }
@@ -186,6 +202,7 @@ impl StyleUsePanel {
         }
         self.fill_select(window, cx);
         self.measure_look_change(cx);
+        self.read_suggestions(cx);
         cx.notify();
     }
 
@@ -355,6 +372,78 @@ impl StyleUsePanel {
         self.draft = Choice { pick, switches };
         self.notice = None;
         self.measure_look_change(cx);
+        self.read_suggestions(cx);
+        cx.notify();
+    }
+
+    /// Reads what *Apply* would do with the style in effect, and whether
+    /// the video holds cut settings of its own.
+    fn read_suggestions(&mut self, cx: &mut Context<Self>) {
+        let style = self.in_effect().map(|used| used.style);
+        let bardo = self.bardo.read(cx);
+        self.own_cut = match self.target {
+            Some(StyleTarget::Video(video)) => {
+                bardo.own_cut(video).is_ok_and(|own| !own.is_empty())
+            }
+            _ => false,
+        };
+        self.suggestions = match (self.target, style) {
+            (Some(StyleTarget::Channel(channel)), Some(style)) => {
+                bardo.channel_suggestions(channel, style).ok()
+            }
+            (Some(StyleTarget::Video(video)), Some(style)) => {
+                bardo.video_suggestions(video, style).ok()
+            }
+            _ => None,
+        };
+    }
+
+    /// Writes the suggestions of the style in effect to the channel or
+    /// the video.
+    fn apply(&mut self, cx: &mut Context<Self>) {
+        if self.dirty() {
+            return;
+        }
+        let (Some(target), Some(style)) = (self.target, self.in_effect().map(|used| used.style))
+        else {
+            return;
+        };
+        let bardo = self.bardo.read(cx);
+        let result = match target {
+            StyleTarget::Channel(channel) => bardo
+                .apply_suggestions_to_channel(channel, style)
+                .map(|_| ()),
+            StyleTarget::Video(video) => bardo.apply_suggestions_to_video(video, style).map(|_| ()),
+        };
+        self.notice = Some(match &result {
+            Ok(()) => Notice::Applied,
+            Err(error) => Notice::Error(error.message()),
+        });
+        self.read_suggestions(cx);
+        if result.is_ok() {
+            match target {
+                StyleTarget::Channel(_) => cx.emit(SuggestionsApplied),
+                StyleTarget::Video(_) => cx.emit(StyleUseChanged),
+            }
+        }
+        cx.notify();
+    }
+
+    /// The video follows its channel's captions, transition and motion
+    /// again.
+    fn clear_own_cut(&mut self, cx: &mut Context<Self>) {
+        let Some(StyleTarget::Video(video)) = self.target else {
+            return;
+        };
+        let result = self.bardo.read(cx).clear_own_cut(video);
+        self.notice = Some(match &result {
+            Ok(()) => Notice::Cleared,
+            Err(error) => Notice::Error(error.message()),
+        });
+        self.read_suggestions(cx);
+        if result.is_ok() {
+            cx.emit(StyleUseChanged);
+        }
         cx.notify();
     }
 
@@ -426,6 +515,7 @@ impl StyleUsePanel {
             self.fill_select(window, cx);
         }
         self.measure_look_change(cx);
+        self.read_suggestions(cx);
         cx.notify();
     }
 
@@ -463,6 +553,7 @@ impl StyleUsePanel {
                 self.read(cx);
                 self.fill_select(window, cx);
                 self.look_change = None;
+                self.read_suggestions(cx);
                 self.notice = Some(Notice::Saved);
                 cx.emit(StyleUseChanged);
             }
@@ -475,6 +566,7 @@ impl StyleUsePanel {
                     self.draft = draft;
                 }
                 self.fill_select(window, cx);
+                self.read_suggestions(cx);
                 self.notice = Some(Notice::Error(error.message()));
             }
         }
@@ -487,6 +579,7 @@ impl StyleUsePanel {
         self.look_change = None;
         self.open = false;
         self.fill_select(window, cx);
+        self.read_suggestions(cx);
         cx.notify();
     }
 
@@ -755,6 +848,10 @@ impl StyleUsePanel {
             Notice::Saved if self.is_channel() => (Tone::Success, Text::StyleUseSavedChannel),
             Notice::Saved => (Tone::Success, Text::StyleUseSaved),
             Notice::NowOwn => (Tone::Neutral, Text::StyleUseNowOwn),
+            Notice::Applied if self.is_channel() => (Tone::Success, Text::StyleAppliedChannel),
+            Notice::Applied => (Tone::Success, Text::StyleAppliedVideo),
+            Notice::Cleared if self.has_channel => (Tone::Success, Text::StyleApplyCleared),
+            Notice::Cleared => (Tone::Success, Text::StyleApplyClearedLoose),
             Notice::Error(text) => (Tone::Danger, text),
         };
         Some(
@@ -767,6 +864,8 @@ impl StyleUsePanel {
     /// The picker, the sections and Save.
     fn render_choice(&self, cx: &mut Context<Self>) -> AnyElement {
         let sections = self.render_sections(cx);
+        let suggestions = self.render_suggestions(cx);
+        let own_cut = self.render_own_cut(cx);
         let followers = self.render_followers(cx);
         let notice = self.render_notice(cx);
         let bardo = self.bardo.read(cx);
@@ -801,6 +900,8 @@ impl StyleUsePanel {
                     .children(none_yet),
             )
             .children(sections)
+            .children(suggestions)
+            .children(own_cut)
             .children(followers)
             .child(
                 h_flex()
@@ -839,6 +940,158 @@ impl StyleUsePanel {
                     .children(notice),
             )
             .into_any_element()
+    }
+
+    /// The suggested settings of the style in effect, each now and as
+    /// suggested with the line of the analyses it comes from, and *Apply*
+    /// (#390). Nothing without a style, or when it suggests nothing.
+    fn render_suggestions(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let suggestions = self.suggestions.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        let muted = cx.theme().muted_foreground;
+        let small = |text: Text| div().text_xs().text_color(muted).child(tr(bardo, text));
+        let heading = h_flex()
+            .gap_1()
+            .items_center()
+            .child(
+                div()
+                    .text_sm()
+                    .font_medium()
+                    .child(tr(bardo, Text::StyleSuggestedTitle)),
+            )
+            .child(guide::info(
+                bardo,
+                "style-use-suggested-info",
+                tr(bardo, Text::StyleSuggestedHint),
+                guide::refs::STYLES_APPLY,
+            ));
+        if suggestions.rows.is_empty() {
+            return Some(
+                v_flex()
+                    .gap_1()
+                    .child(heading)
+                    .child(small(Text::StyleApplyNone))
+                    .into_any_element(),
+            );
+        }
+        let rows = suggestions.rows.iter().map(|row| {
+            let now = bardo.text(row.now).into_owned();
+            let value = if row.changes {
+                bardo.text_with(
+                    Text::StyleApplyChange,
+                    &[("now", &now), ("suggested", &bardo.text(row.suggested))],
+                )
+            } else {
+                bardo.text_with(Text::StyleApplySame, &[("now", &now)])
+            };
+            v_flex()
+                .gap_0p5()
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .text_sm()
+                        .child(
+                            div()
+                                .text_color(muted)
+                                .child(tr(bardo, setting_label(row.setting))),
+                        )
+                        .child(
+                            div()
+                                .when(!row.changes, |value| value.text_color(muted))
+                                .child(SharedString::from(value)),
+                        ),
+                )
+                .children(row.reason.as_ref().map(|reason| {
+                    div()
+                        .text_xs()
+                        .italic()
+                        .text_color(muted)
+                        .child(SharedString::from(reason.clone()))
+                }))
+        });
+        // Apply acts with the style as saved: a pick not saved yet waits.
+        let unsaved = self.dirty();
+        let changes = suggestions.changes_anything();
+        let (label, hint) = if self.is_channel() {
+            (Text::StyleApplyChannel, Text::StyleApplyChannelHint)
+        } else {
+            (Text::StyleApplyVideo, Text::StyleApplyVideoHint)
+        };
+        Some(
+            kit::well(cx)
+                .child(
+                    v_flex()
+                        .gap_2()
+                        .child(heading)
+                        .children(rows)
+                        .child(small(hint))
+                        .child(small(Text::StyleApplyNarration))
+                        .when(suggestions.cut_built, |block| {
+                            block.child(
+                                kit::notice(Tone::Warning, tr(bardo, Text::StyleApplyCutBuilt), cx)
+                                    .text_xs(),
+                            )
+                        })
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .items_center()
+                                .flex_wrap()
+                                .child(
+                                    Button::new("style-apply")
+                                        .outline()
+                                        .small()
+                                        .label(tr(bardo, label))
+                                        .disabled(!changes || unsaved)
+                                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                            this.apply(cx)
+                                        })),
+                                )
+                                .when(unsaved, |row| row.child(small(Text::StyleApplySaveFirst)))
+                                .when(!changes && !unsaved, |row| {
+                                    row.child(small(Text::StyleApplyNothing))
+                                }),
+                        ),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// A video's own captions, transition and motion, with the way back
+    /// to its channel's (#390).
+    fn render_own_cut(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.is_channel() || !self.own_cut {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let back = if self.has_channel {
+            Text::StyleApplyClear
+        } else {
+            Text::StyleApplyClearLoose
+        };
+        Some(
+            h_flex()
+                .gap_2()
+                .items_center()
+                .flex_wrap()
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(tr(bardo, Text::StyleApplyOwnCut)),
+                )
+                .child(
+                    Button::new("style-own-cut-clear")
+                        .ghost()
+                        .xsmall()
+                        .label(tr(bardo, back))
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.clear_own_cut(cx)),
+                        ),
+                )
+                .into_any_element(),
+        )
     }
 
     /// The title with its ⓘ.

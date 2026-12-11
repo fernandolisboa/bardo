@@ -3681,7 +3681,7 @@ body = "Shorts são verticais, têm menos de um minuto e servem para todas as re
 
 [tour.channels.defaults]
 title = "Modelo de vídeo, legendas e transições"
-body = "O modelo que anima as imagens das cenas do canal em clipes, escolhido por provedor, modelo, versão e variante, e se um clipe um pouco mais curto que a cena fica em câmera lenta para caber, e em quanto, para você pagar menos segundos. Depois, o visual das legendas nos projetos novos e a cor em que acende a palavra falada, e a transição que o editor põe num corte. Qualquer cena pode escolher outro modelo, qualquer projeto outras legendas e qualquer corte outra transição. Abaixo do formulário, Estilo padrão dá ao canal um estilo aprendido com que os vídeos dele começam."
+body = "O modelo que anima as imagens das cenas do canal em clipes, escolhido por provedor, modelo, versão e variante, e se um clipe um pouco mais curto que a cena fica em câmera lenta para caber, e em quanto, para você pagar menos segundos. Depois, o visual das legendas nos projetos novos e a cor em que acende a palavra falada, e a transição que o editor põe num corte. Qualquer cena pode escolher outro modelo, qualquer projeto outras legendas e qualquer corte outra transição. Abaixo do formulário, Estilo padrão dá ao canal um estilo aprendido com que os vídeos dele começam, e Aplicar a este canal grava aqui os ajustes sugeridos do estilo."
 
 [tour.channels.accounts]
 title = "Contas de rede"
@@ -6276,7 +6276,7 @@ body = "A aba Uso e compartilhamento lista onde o estilo é usado. Marque um est
 
 [tour.styles.use]
 title = "Pôr um estilo em uso"
-body = "Um estilo só age onde você liga. Em Canais, Estilo padrão dá ao canal um estilo aprendido e as seções em uso; nas configurações de um vídeo, Estilo deste vídeo segue o canal, escolhe outro estilo ou outras seções, ou nenhum. Com o Visual ligado, o vídeo é desenhado no visual aprendido do estilo, reconhecido pela linha de renderização: outra linha é outro visual, e o Bardo diz quantos vídeos isso atinge antes de salvá-la."
+body = "Um estilo só age onde você liga. Em Canais, Estilo padrão dá ao canal um estilo aprendido e as seções em uso; nas configurações de um vídeo, Estilo deste vídeo segue o canal, escolhe outro estilo ou outras seções, ou nenhum. Com o Visual ligado, o vídeo é desenhado no visual aprendido do estilo, reconhecido pela linha de renderização: outra linha é outro visual, e o Bardo diz quantos vídeos isso atinge antes de salvá-la. Os ajustes sugeridos do estilo só chegam a um canal ou vídeo com Aplicar ali."
 
 [styles.pending]
 one = "1 texto esperando por você"
@@ -6307,13 +6307,32 @@ refuse = "Recusar de novo"
 
 [styles.suggested]
 title = "Ajustes sugeridos"
-hint = "O que os vídeos de referência indicam entre os ajustes do próprio Bardo. Mostrado aqui como texto: nada é aplicado a um canal ou vídeo."
+hint = "O que os vídeos de referência indicam entre os ajustes do próprio Bardo, cada um com o que as análises viram. Nada chega a um canal ou vídeo até você clicar em Aplicar no Estilo padrão dele ou em Estilo deste vídeo."
 format = "Formato"
 captions = "Estilo de legenda"
 highlight = "Palavra falada"
 transition = "Transição"
 motion = "Movimento nas imagens"
 strength = "Intensidade do movimento"
+apply_channel = "Aplicar a este canal"
+apply_video = "Aplicar a este vídeo"
+apply_channel_hint = "Grava estes ajustes no canal. Os vídeos com ajustes próprios, e todo corte já montado, ficam como estão."
+apply_video_hint = "Define o formato do vídeo e dá a ele legendas, transição e movimento próprios. O canal não muda."
+cut_built = "O corte deste vídeo já está montado e não muda: ele mantém o que tinha. Um novo corte bruto começa com estes."
+nothing = "Já está assim: nada a aplicar."
+none = "Este estilo não sugere ajustes."
+narration = "As notas de entrega da seção Narração continuam como texto: nada é aplicado a um narrador."
+applied_channel = "Aplicado ao canal."
+applied_video = "Aplicado a este vídeo."
+own_cut = "Este vídeo tem legendas, transição ou movimento próprios."
+clear = "Seguir o canal de novo"
+clear_loose = "Voltar ao que o vídeo tinha no início"
+cleared = "O vídeo volta a seguir as legendas, a transição e o movimento do canal."
+cleared_loose = "O vídeo voltou às legendas, à transição e ao movimento que tinha no início."
+failed = "Os ajustes não foram aplicados."
+save_first = "Salve a escolha de estilo primeiro: Aplicar usa o estilo salvo."
+change = "{now} → {suggested}"
+same = "{now} · já está assim"
 
 [ask]
 row = "Pergunte ao Bardo"

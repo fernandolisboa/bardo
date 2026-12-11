@@ -5046,6 +5046,42 @@ mod tests {
     }
 
     #[test]
+    fn a_video_s_own_cut_settings_start_its_rough_cut_and_its_channel_keeps_its_own() {
+        use bardo_domain::{
+            MotionDefault, MotionKind, MotionPattern, MotionStrength, OwnCut, ThemeRepository,
+            Transition, TransitionKind,
+        };
+        let h = Harness::new();
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        channel_captions(&app, &project, CaptionStyle::Clean);
+        let channel = app.channels.get(project.channel.unwrap()).unwrap().unwrap();
+        let own = OwnCut {
+            caption_style: Some(CaptionStyle::Punch),
+            caption_highlight: Some(CaptionHighlight::Pink),
+            transition: Some(Transition::new(TransitionKind::SlideUp, 12)),
+            motion: Some(MotionDefault::new(
+                MotionPattern::Same(MotionKind::PanLeft),
+                MotionStrength::Strong,
+            )),
+        };
+        app.themes.set_own_cut(project.id, &own).unwrap();
+
+        let mut editor = app.open_editor(project.id).unwrap();
+        settle(&app, &mut editor);
+        let view = editor.view();
+        let captions = view.timeline.as_ref().unwrap().captions();
+        assert_eq!(captions.style(), CaptionStyle::Punch);
+        assert_eq!(captions.highlight(), CaptionHighlight::Pink);
+        assert_eq!(view.transition, own.transition.unwrap());
+        assert_eq!(view.motion, own.motion.unwrap());
+        // The channel holds what it held.
+        let stored = app.channels.get(channel.id).unwrap().unwrap();
+        assert_eq!(stored.details, channel.details);
+        assert_eq!(stored.details.caption_style(), CaptionStyle::Clean);
+    }
+
+    #[test]
     fn a_new_cut_lights_the_spoken_word_in_its_channel_s_colour() {
         use bardo_domain::{ChannelDetails, ChannelDraft};
         let h = Harness::new();

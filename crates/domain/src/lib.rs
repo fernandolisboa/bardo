@@ -98,6 +98,7 @@ mod music_track;
 mod narration;
 mod network;
 mod network_account;
+mod own_cut;
 mod owner_metrics;
 mod package;
 mod performance;
@@ -401,6 +402,7 @@ pub use network_account::{
     MetadataDefaults, NetworkAccount, NetworkAccountDetails, NetworkAccountDraft,
     NetworkAccountFieldError, NetworkAccountId, NetworkAccountRepository, RenderSettingsDraft,
 };
+pub use own_cut::OwnCut;
 pub use owner_metrics::{
     AnalyticsError, AnalyticsErrorKind, Earnings, Monetization, MoneyReport, OwnerAnalytics,
     OwnerMetrics, OwnerReading, ReportPeriod, RetentionCurve, RetentionPoint, Share, VideoReport,
@@ -549,7 +551,9 @@ pub use speech::{
 };
 pub use staging::{StagedUpload, StagingRepository};
 pub use style_use::{StyleInUse, StyleSwitches, VideoStyle, can_act};
-pub use style_writing::{PendingChange, PendingText, SuggestedSettings, WrittenStyle};
+pub use style_writing::{
+    PendingChange, PendingText, SuggestedSetting, SuggestedSettings, WrittenStyle,
+};
 pub use take_analysis::{
     ANALYSIS_CHUNK_FRAMES, AnalysisPart, BLENDSHAPE_NAMES, DEPTH_FAR_PERMILLE, DEPTH_NEAR_PERMILLE,
     DepthEstimator, DepthHistogram, DepthMap, DepthRange, DepthScale, Device, EDGE_MARGIN,

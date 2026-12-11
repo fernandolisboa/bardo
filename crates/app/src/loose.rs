@@ -92,11 +92,17 @@ pub(crate) fn details_of(
         Some(id) => channels.get(id)?,
         None => None,
     };
-    Ok(match (themes.video_settings(video.id)?, channel) {
+    let details = match (themes.video_settings(video.id)?, channel) {
         (Some(own), Some(channel)) => Some(own.under(&channel.details)),
         (Some(own), None) => Some(own.details),
         (None, channel) => channel.map(|channel| channel.details),
-    })
+    };
+    // The captions, transition and motion a video holds itself (#390) win
+    // over both.
+    let Some(details) = details else {
+        return Ok(None);
+    };
+    Ok(Some(themes.own_cut(video.id)?.over(&details)))
 }
 
 impl Bardo {

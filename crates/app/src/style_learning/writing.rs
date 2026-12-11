@@ -38,8 +38,9 @@ of them do.
 - When the analyses say nothing about a section, leave it empty or say in one sentence what could \
 not be told.
 - Each section is plain prose of at most 1,200 characters, written in the language you are told. \
-- `visual`: the framing notes: kinds of shot, composition, how the camera sits, text and graphics \
-on screen. Not the medium, line or palette: those go in `render_line`.
+- `visual`: the framing notes: kinds of shot, composition, how the camera sits. Not the medium, \
+line or palette: those go in `render_line`. Not the text on screen: Bardo writes no text on its \
+pictures, so what the videos show as text goes to the suggested caption style and highlight.
 - `render_line`: one paragraph in English, of at most 600 characters, for an image model: the \
 medium, line, light, texture and palette of the pictures. No name, no subject, no instruction to \
 the model, and not the name of a known art style as its first words.
@@ -54,8 +55,10 @@ speaks.
 terms.
 - `suggested_settings`: Bardo's own choices that fit the videos: `format` (`short` for vertical \
 videos under about a minute, `long` for landscape videos of several minutes), the caption style \
-and highlight, the transition between scenes, the motion on still pictures and its strength. \
-`unsure` where the analyses do not tell.";
+and highlight (chosen from the text the videos show on screen), the transition between scenes, \
+the motion on still pictures and its strength. `unsure` where the analyses do not tell. Under \
+`why`, for each setting, one line of at most 200 characters, in the language you are told, of \
+what the analyses saw that points to it; empty where it is `unsure`.";
 
 /// The most characters a reference video adds to the request: its six
 /// observations and subject at their caps, its names and its numbers.

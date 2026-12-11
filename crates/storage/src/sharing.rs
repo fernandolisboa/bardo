@@ -475,14 +475,20 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// with the media review's model (#441), and attribution's columns and
 /// table (#442), and the custom banks' table (#443), and found scenes'
 /// columns (#444), and the finish's (#445), and follow-on clips' (#446),
-/// and boards' tables (#389);
+/// and boards' tables (#389), and a video's own cut settings (#390);
 /// the media table's rebuild
 /// stays, as an older database's rows all fit it.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE scene_clip DROP COLUMN follows_at_ns;
+        "ALTER TABLE video_project DROP COLUMN own_motion_strength;
+         ALTER TABLE video_project DROP COLUMN own_motion;
+         ALTER TABLE video_project DROP COLUMN own_transition_frames;
+         ALTER TABLE video_project DROP COLUMN own_transition;
+         ALTER TABLE video_project DROP COLUMN own_caption_highlight;
+         ALTER TABLE video_project DROP COLUMN own_caption_style;
+         ALTER TABLE scene_clip DROP COLUMN follows_at_ns;
          ALTER TABLE scene_clip DROP COLUMN follows_file;
          ALTER TABLE scene DROP COLUMN continues;
          ALTER TABLE scene DROP COLUMN ends_on_image;

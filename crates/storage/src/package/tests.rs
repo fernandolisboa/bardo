@@ -1351,3 +1351,32 @@ fn the_styles_in_use_travel_with_the_global_style_they_point_at() {
         ("own".into(), "Atlas".into(), "music".into(), Some(project))
     );
 }
+
+#[test]
+fn a_video_s_own_cut_settings_travel_with_it() {
+    use bardo_domain::{
+        CaptionStyle, MotionDefault, MotionPattern, MotionStrength, OwnCut, ThemeRepository,
+        Transition, TransitionKind,
+    };
+    let source = source();
+    let own = OwnCut {
+        caption_style: Some(CaptionStyle::Punch),
+        caption_highlight: None,
+        transition: Some(Transition::new(TransitionKind::FadeWhite, 9)),
+        motion: Some(MotionDefault::new(
+            MotionPattern::Varied,
+            MotionStrength::Subtle,
+        )),
+    };
+    source.db.set_own_cut(source.seeded.video, &own).unwrap();
+    let (package, _) = source.export();
+
+    let (db, imported) = import_into_clean(&source, package);
+    imported.unwrap();
+    let video: String = db
+        .conn()
+        .query_row("SELECT id FROM video_project", [], |row| row.get(0))
+        .unwrap();
+    let video = bardo_domain::VideoProjectId::from(uuid::Uuid::parse_str(&video).unwrap());
+    assert_eq!(db.own_cut(video).unwrap(), own);
+}

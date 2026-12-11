@@ -1,4 +1,8 @@
 use bardo_domain::{
+    CaptionHighlight, CaptionStyle, MotionDefault, MotionPattern, OwnCut, Transition,
+    TransitionKind,
+};
+use bardo_domain::{
     ChannelId, Confidence, EvidenceScope, JobId, Money, Niche, PerformanceEvidence,
     PerformanceReason, PersonaId, ProductId, ProductionMode, ProfileId, Reason, RepositoryError,
     Score, SpendCap, StyleChoice, Theme, ThemeId, ThemeIdea, ThemeRanking, ThemeRecord,
@@ -628,6 +632,81 @@ impl ThemeRepository for Database {
             .map_err(boxed)?;
         Ok(())
     }
+
+    fn own_cut(&self, id: VideoProjectId) -> Result<OwnCut, RepositoryError> {
+        type Row = (
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<i64>,
+            Option<String>,
+            Option<String>,
+        );
+        let row: Option<Row> = self
+            .conn()
+            .query_row(
+                "SELECT own_caption_style, own_caption_highlight, own_transition,
+                        own_transition_frames, own_motion, own_motion_strength
+                 FROM video_project WHERE id = ?1",
+                [id.to_string()],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                        row.get(5)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(boxed)?;
+        let Some((style, highlight, transition, frames, motion, strength)) = row else {
+            return Ok(OwnCut::default());
+        };
+        // A code of a newer Bardo follows the channel: the video still
+        // opens.
+        fn parsed<T: std::str::FromStr>(code: Option<String>) -> Option<T> {
+            code.and_then(|code| code.parse().ok())
+        }
+        Ok(OwnCut {
+            caption_style: parsed(style),
+            caption_highlight: parsed(highlight),
+            transition: match (parsed::<TransitionKind>(transition), frames) {
+                (Some(kind), Some(frames)) => Some(Transition::new(
+                    kind,
+                    u32::try_from(frames).unwrap_or(Transition::DEFAULT_FRAMES),
+                )),
+                _ => None,
+            },
+            motion: match (parsed::<MotionPattern>(motion), parsed(strength)) {
+                (Some(pattern), Some(strength)) => Some(MotionDefault::new(pattern, strength)),
+                _ => None,
+            },
+        })
+    }
+
+    fn set_own_cut(&self, id: VideoProjectId, own: &OwnCut) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE video_project SET own_caption_style = ?2, own_caption_highlight = ?3,
+                     own_transition = ?4, own_transition_frames = ?5, own_motion = ?6,
+                     own_motion_strength = ?7
+                 WHERE id = ?1",
+                params![
+                    id.to_string(),
+                    own.caption_style.map(CaptionStyle::code),
+                    own.caption_highlight.map(CaptionHighlight::code),
+                    own.transition.map(|transition| transition.kind.code()),
+                    own.transition.map(|transition| transition.frames()),
+                    own.motion.map(|motion| motion.pattern.code()),
+                    own.motion.map(|motion| motion.strength.code()),
+                ],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
 }
 
 /// A cap as stored.
@@ -1013,6 +1092,54 @@ mod tests {
             .execute("UPDATE video_project SET visual_style = 'holo-9000'", [])
             .unwrap();
         assert_eq!(stored(), Some(StyleChoice::FromNotes));
+    }
+
+    #[test]
+    fn a_project_keeps_its_own_cut_settings_or_follows_its_channel() {
+        let (db, channel) = setup();
+        let mut approved = theme(&channel, "The lost cosmonauts", 0);
+        db.save_themes(std::slice::from_ref(&approved)).unwrap();
+        let project = approved.approve(time(1_800_000_200)).unwrap();
+        db.start_project(&approved, &project).unwrap();
+        assert_eq!(db.own_cut(project.id).unwrap(), OwnCut::default());
+
+        let own = OwnCut {
+            caption_style: Some(CaptionStyle::Punch),
+            caption_highlight: Some(CaptionHighlight::Off),
+            transition: Some(Transition::new(TransitionKind::SlideUp, 21)),
+            motion: Some(MotionDefault::new(
+                MotionPattern::Same(bardo_domain::MotionKind::PanLeft),
+                bardo_domain::MotionStrength::Strong,
+            )),
+        };
+        db.set_own_cut(project.id, &own).unwrap();
+        assert_eq!(db.own_cut(project.id).unwrap(), own);
+        let half = OwnCut {
+            caption_style: Some(CaptionStyle::Boxed),
+            ..OwnCut::default()
+        };
+        db.set_own_cut(project.id, &half).unwrap();
+        assert_eq!(db.own_cut(project.id).unwrap(), half);
+        db.set_own_cut(project.id, &OwnCut::default()).unwrap();
+        assert_eq!(db.own_cut(project.id).unwrap(), OwnCut::default());
+
+        // A code this version does not know follows the channel.
+        db.set_own_cut(project.id, &own).unwrap();
+        db.conn()
+            .execute(
+                "UPDATE video_project SET own_caption_style = 'neon', own_motion = 'spin'",
+                [],
+            )
+            .unwrap();
+        let read = db.own_cut(project.id).unwrap();
+        assert_eq!(read.caption_style, None);
+        assert_eq!(read.motion, None);
+        assert_eq!(read.transition, own.transition);
+        // A video not found holds nothing of its own.
+        assert_eq!(
+            db.own_cut(VideoProjectId::new()).unwrap(),
+            OwnCut::default()
+        );
     }
 
     #[test]

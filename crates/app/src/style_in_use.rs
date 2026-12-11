@@ -36,6 +36,9 @@ pub enum StyleUseError {
     /// An ad takes no learned style yet.
     #[error("an ad takes no learned style")]
     AdVideo,
+    /// The channel did not take the suggested settings (#390).
+    #[error("the suggested settings were not applied")]
+    NotApplied,
     #[error(transparent)]
     Repository(#[from] RepositoryError),
 }
@@ -56,6 +59,7 @@ impl StyleUseError {
             StyleUseError::StyleNotFound => Text::LearnedStyleNotFound,
             StyleUseError::AnotherProjects => Text::StyleUseAnotherProjects,
             StyleUseError::AdVideo => Text::StyleUseAdVideo,
+            StyleUseError::NotApplied => Text::StyleApplyFailed,
             StyleUseError::Repository(_) => Text::StyleUseNotSaved,
         }
     }
