@@ -2,7 +2,7 @@
 
 Native Windows desktop app to create and operate faceless ("dark") channels across YouTube, TikTok, Instagram Reels, X and Kick.
 
-AI-assisted, not automatic: AI speeds up research, scripting, media generation and cut suggestions; the user decides, adjusts and finalizes. Single-user and offline-first: everything runs on the user's machine and secrets stay local.
+AI-assisted, and automatic only where the user asks for it: AI speeds up research, scripting, media generation and cut suggestions; the user decides, adjusts and finalizes, or chooses how far a video may run ahead on its own ([ADR-0058](docs/adr/0058-a-video-runs-ahead-only-as-far-as-the-user-chooses-on-accepted-risks.md)). Single-user and offline-first: everything runs on the user's machine and secrets stay local.
 
 - User guide: [fernandolisboa.github.io/bardo](https://fernandolisboa.github.io/bardo/) (English and Portuguese; source in [`docs/guide/`](docs/guide/))
 - Domain vocabulary: [`docs/CONTEXT.md`](docs/CONTEXT.md)

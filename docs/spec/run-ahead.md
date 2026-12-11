@@ -1,0 +1,275 @@
+# Run ahead spec
+
+- Status: Proposed. Defaults chosen on 2026-12-11; each slice may revisit its own details before it starts.
+- Date: 2026-12-11
+- Parent issue: #485 (tracking issue #468)
+- Study: `docs/studies/2026-12-video-styles-and-optional-ai.md`, section *Run ahead*
+- Builds on: a video's stages and its next step (Overview), production modes and the whole-video estimate (#248), the spend cap (#268), budgets and project budgets, paid calls sent once (ADR-0030), a stopped job gives up its request (ADR-0034), text jobs at work on the same thing (ADR-0036), no scene without its portraits (ADR-0035), the dossier and its check (ADR-0055), found media (ADR-0056), the claims check (ADR-0039), the product check (ADR-0042), the ad review (ADR-0045), the render review and quality gates, the upload review, due times and the background agent (ADR-0006, #87), projects and archived videos (ADR-0047, #336)
+- Decision record: ADR-0058 (`docs/adr/0058-a-video-runs-ahead-only-as-far-as-the-user-chooses-on-accepted-risks.md`)
+
+## Goal
+
+Making a video in Bardo is a chain of steps, each started and looked at by hand: write the script, read it, narrate, plan the scenes, draw, animate, render, write the posts, export, upload. For a channel that posts often, most of those looks end in a click on what came out. The user should be able to say "take this video as far as the render" (or as far as the post) and come back to a video that is there, with everything Bardo did on its own listed for a look afterwards.
+
+**Run ahead** is that option. On one video, the user chooses the last stage Bardo may reach, reads what may happen and accepts it, and Bardo takes each next step by itself until it gets there, or until something stops it that would have stopped the user too.
+
+## Principles
+
+- **Automatic only where the user asked for it.** Nothing runs ahead unless the user started it, on that video, with the risks accepted. It is never a default, a setting that starts itself, a schedule or a template. This replaces "AI-assisted, never automatic" (ADR-0058); everywhere no run ahead is going, Bardo works as before.
+- **The user's choice and the user's responsibility.** How far a run ahead goes is the user's to choose, Publish included. Bardo says plainly what may happen and keeps the ticked acceptance with its time; it adds no lock of its own on top.
+- **The user's own limits hold.** The video's spend cap, the monthly budgets and a model with no price stop a run ahead where they would ask the user. A check that would stop the user stops it. A failed job stops it.
+- **The same steps, through the same doors.** A run ahead takes the step the Overview shows as the video's next step, through the same calls a stage makes, with the same estimates, checks and job rules. It has no path to a provider of its own.
+- **Nothing paid twice.** ADR-0030 is unchanged: a run ahead never retries a failed paid job and never takes the same step twice for the same things.
+- **Everything taken for the user says so.** What a run ahead made or accepted is **unseen** and listed until the user looks.
+- **It adds and never takes away.** A run ahead never changes settings, templates or library items, never discards or replaces what the user made or reviewed, and never answers a question that Bardo or a network asks the user by name.
+
+## Vocabulary
+
+Each slice adds its terms to `docs/CONTEXT.md` when it lands. The names avoid words Bardo already uses: *run* alone (a dossier's research run, the run of a job, a runner, the run that publishes a due post), *finish* (a video's grade, #445), *target* (a render target), *mark* (a dossier entry's mark), *flag* (what a check says about a sentence), *warning* (a candidate's), *unreviewed* (a candidate the media review has not read), *report* (an Analytics report, a spike's report), *reach* (an Instagram insight) and *review* alone (a stage's review step).
+
+| Term | Meaning |
+| --- | --- |
+| **Run ahead** | Bardo taking a video's next steps by itself, up to a **last stage** the user chose, on **accepted risks** (*Adiantar* in Portuguese). Also one such run ahead of a video, from *Start* to its end: a video has at most one going at a time and keeps the ones that ended. |
+| **Last stage** | The stage a run ahead goes through, included: any stage of the video after the one it is at, up to Publish. With Publish, a run ahead writes the post texts and exports; it **posts** only where the user also chose posting. |
+| **Posting** (run ahead) | The choice, inside Publish, to upload or schedule the video to some of the channel's network accounts without an upload review, with the settings the run form holds per account. Takes a tick of its own. |
+| **Risk statement** | What the run form says may happen, in plain words, versioned. |
+| **Accepted risks** | The tick on *I accept these risks* under the risk statement, kept with the run ahead: when it was ticked and under which version; with posting, the second tick and its time. |
+| **Halt** | Why a run ahead ended before its last stage, with what the user can do about it: a limit, a check, a failed or cancelled job, a step only the user takes, *Stop*, or the video gone. A halted run ahead can be continued, except when the video is gone. |
+| **Unseen** | The state of anything a run ahead made or accepted for the user (dossier entries, a script, the narration, the plan, portraits, pictures, clips, renders, post texts, posts) until the user marks it seen, edits it or replaces it (*Não visto* in Portuguese). Shown on the thing itself and in the **unseen list**. |
+| **Unseen list** | A video's list of what is unseen, grouped by stage, with what its runs ahead went past (open check flags, quality-gate warnings, the reuse notice, licence conditions, a cut never opened in the editor) and what they posted. |
+
+## Where it lives
+
+- **On the video.** A *Run ahead…* button (*Adiantar…*) beside the video's stages opens the **run form**. While a run ahead is going, a **run strip** across the video's stages shows the last stage, the step at work (*Clips, 7 of 12*), the video's spend against its cap with the run's share apart (*US$ 3.10 of US$ 5.00, US$ 2.40 in this run*) and *Stop*. After it ends, the strip shows *Reached Render* or the halt with its reason, *Continue* (when it can) and *Unseen (n)*, until the user closes it.
+- **On the Overview.** A video with a run ahead going shows *Running ahead: Clips* in place of its next step; a halted one shows *Halted: would pass the spend cap* with *Continue*.
+- **In Jobs.** Every job a run ahead started shows *Run ahead* beside its kind.
+- **On the stages.** Each stage with something unseen shows the count beside its state; each thing shows *Unseen* where it is shown (an entry's row, the script, the narration, a scene's picture and clip, a render target, a network's post text, a publication).
+- **The unseen list** opens from the strip, from the counts and from the Publish stage.
+- **On Themes** (slice 6): *Approve and run ahead…* beside *Approve* creates the video as *Approve* does and opens the run form on it.
+
+The run form and the list are dialogs of the video, not places of their own: no navigation entry, no Settings tab.
+
+## Starting a run ahead
+
+### The run form
+
+From top to bottom:
+
+1. **Last stage**: the video's stages after the one it is at, in order, Publish last; stages the video skips (Dossier when the video has none and no research is chosen, Brief) are not offered. It starts at Render the first time and at the channel's last choice after that.
+2. **Before the script** (shown on a narrated video that is not an ad, while its dossier holds no confirmed entry): *Research the topic first*, off unless ticked, with the marks (as *Start the dossier* asks them) and the research depth (the channel's, else the profile's); *Write the story bible* when *Fiction* is ticked. With neither, the run ahead starts at Script.
+3. **Checks**: *Halt when the script has flagged statements* (on unless unticked). On, open flags of the dossier check (or of an ad's claims check) on the script the run ahead wrote halt it before the narration; off, it goes on and lists them.
+4. **Money**: the video's spend cap (editable here, as on the video's settings), what the video has spent, and what the rest of the video would cost in its production mode (the whole-video estimate, plus the research ceiling and the post texts when they are in the run ahead). When the estimate passes the cap, the form says at which stage the run ahead would likely halt; it does not keep it from starting.
+5. **Posting** (shown when the last stage is Publish and the video has a channel): one row per network account of the channel that Bardo uploads to, with the settings its upload review would ask (see *Posting*). Kick and a loose video have none: Publish exports only.
+6. **The risk statement**, then *I accept these risks*; with any account ticked for posting, the posting statement and *I accept that Bardo posts this video without my review*.
+7. *Start*, enabled once the ticks that apply are ticked.
+
+The form remembers its last choices per channel (last stage, the research choice and depth, the check, each account's posting settings). It never remembers which accounts were ticked for posting, nor a risk tick.
+
+### The risk statement
+
+In the interface language, plain, and versioned (the version is kept with the ticks, so a changed text asks again on the next run ahead):
+
+- Bardo will take the steps up to *{last stage}* without showing them to you, and pay for work nobody looked at first.
+- Before each paid step Bardo checks its estimate against the video's cap (*US$ 5.00*) and stops when it would pass it; an estimate can be short, so the video can end a little over. *Or, with no cap:* The video has no spend cap: only the monthly budgets you set stop the run, and a provider with no budget is not stopped at all.
+- A step whose answer is lost may still be charged, and is not sent again (as always).
+- What models write and draw is used as it comes: a fact can be wrong, a script can say what the dossier does not back, a picture can show a wrong face, stray text or a logo.
+- Everything the run makes or accepts is marked *Unseen* and listed, so you can look at it afterwards.
+- You can stop it at any time.
+
+The posting statement adds:
+
+- Bardo will upload this video to *{accounts}* without an upload review: a video nobody watched goes out on your accounts, under your name.
+- The networks' rules (AI labels, reused content, made for kids, ads) apply to it as to any post; a post that breaks them can be removed or count against the channel.
+
+### What starts
+
+*Start* saves the run ahead (its last stage, choices, accepted risks and the time) and decides at once. Starting is refused, with the reason on the form, while the video has a run ahead going, is archived, is posted or scheduled already, or its project is archived or its folder cannot be found; and on a video whose narration is a performance capture's, whose takes and performed clips are the user's to make.
+
+## How a run ahead goes
+
+### The loop
+
+A run ahead decides one of: take the next step, wait, halt, or end. It decides again when a job of the video ends (completed, failed or cancelled), when the user changes the video, when *Continue* is pressed and when Bardo opens. It **waits** while any job of the video is queued or running, its own or one the user started. Otherwise it reads the video's **next step**, the same one the Overview shows; a step past the last stage ends the run ahead as *reached*.
+
+| Next step | What the run ahead does |
+| --- | --- |
+| Review the dossier's waiting entries | Confirms those its own research or bible wrote, those holding a digit included (which *Confirm all waiting* leaves for one by one), each unseen; halts (*Yours to do*) when entries the user left waiting before it started are among them. |
+| Write the script | Starts the script job (with the dossier check or the claims check it runs). The script it saves is unseen. |
+| Review a new script, review new images | Halts (*Yours to do*): a script or picture waits for review only when another is in use, so accepting it would replace work. |
+| Rewrite the script after the brief changed; record again; plan again | Halts (*Yours to do*): these replace work. |
+| Confirm the brief, decide changed claims, complete the brief, fix takes | Halts (*Yours to do*). |
+| Record the narration | Starts the narration job with the video's narrator, as the stage would. |
+| Plan the scenes | Starts the plan job. |
+| Place a version's scenes | Places them, as the stage's call does (free, no job). |
+| Draw images | Starts the image job for the scenes to draw (portraits first, as the job does). Scenes marked *older face* are not missing and stay as they are. |
+| Review new clips | Accepts the clips its own clip job made (a scene's first clip waits for review too); halts on any that were waiting before it started. |
+| Animate clips | Starts the clip job for the scenes the production mode animates. |
+| Build the cut | Halts (*Yours to do*): the video has no cut to render yet. |
+| Render, render again | Renders every target the render review would offer, under *Rendering* below. |
+| Export, export again | Writes the post texts first when they are missing, then exports every network, under *Writing the posts and exporting*. |
+| Resume a render or an export | Resumes it from its checkpoint (free). It is reached only after *Continue*, since the failure or cancel that left it halted the run ahead first. |
+| Export the rest | Halts (*Blocked*): a network was left out of the export, as the next sections say. |
+| Post | With posting chosen: starts the uploads of every ticked account at once, under *Posting*. Without: the run ahead has reached Publish. |
+| Waiting on a post; posted | Ends as *reached* when the run ahead's own uploads made it so; otherwise ends as *Gone* (the user posted or scheduled it). |
+
+A new kind of next step that this table does not name halts as *Yours to do* until a slice gives it a row.
+
+The dossier's first steps come before Script when the form asked for them and the dossier does not have them yet: a new dossier is started with the chosen marks, the research runs at the chosen depth with no instruction, then the bible with no wish. Their waiting entries then come up as the next step.
+
+### What becomes unseen
+
+Everything a run ahead's own jobs and calls save, and everything it confirms or accepts, is **unseen**:
+
+| Stage | Unseen | Seen when |
+| --- | --- | --- |
+| Dossier | each entry it confirmed (those holding a digit listed first) | the user edits it, re-marks it or marks it seen |
+| Script | the script (and its check) | an edit, a new script the user accepts, *Mark seen* |
+| Narration | the narration | a new narration, *Mark seen* |
+| Scenes | the plan, each cast portrait, each scene's picture | an edit of the plan, a new picture the user accepts, *Mark seen* |
+| Clips | each clip | a new clip the user accepts, *Mark seen* |
+| Render | each rendered file, with the warnings its gates raised | a new render the user confirms, *Mark seen* |
+| Publish | each network's post text; each post it made | an edit of the text; for a post, *Mark seen* only |
+
+The state belongs to the thing: a version copies it with what it copies, a project package and a backup carry it, and it goes when the thing goes. *Mark all seen* on the list asks first. Marking something seen changes nothing else.
+
+The **unseen list** shows, by stage, each thing with when it was made, what its job cost, *Open* (where it is shown) and *Mark seen*; then what the runs ahead went past: open flags of the dossier check and the claims check, quality-gate warnings, the reuse notice, licence conditions and custom banks' licence claims, a cut rendered without being opened in the editor; and the posts with their links. When the user later posts the video by hand, the upload review and the export say how many things are unseen, with a link to the list; they never block.
+
+### What halts it
+
+A run ahead halts at the step where the same cause would stop the user, and says what to do:
+
+| Halt | When | What the user does |
+| --- | --- | --- |
+| **Spend cap** | the next paid step's estimate would take the video's spend past its cap (what the cap question would ask) | raise the cap, change the mode, or go on by hand; *Continue* |
+| **Budget** | a monthly budget (the app's or the project's) for that provider is reached | raise it, or wait; *Continue* |
+| **No price** | the step calls a model no rate covers | set its price in Costs; *Continue* |
+| **Check** | *Halt when the script has flagged statements* is on and the script it wrote has open flags | look at the flags; edit, check again or *Continue* |
+| **Job failed** | a job it started failed, a lost answer included, or ended with things it could not do (a portrait missing, a clip the provider declined, an image refused) | read the failure; retry from Jobs, change the scene, or go on by hand; *Continue* |
+| **Stopped** | the user pressed *Stop*, or cancelled one of its jobs in Jobs | *Continue* |
+| **No step twice** | the next step after a step it took is the same step for the same things (images still to draw for the same scenes, the same entries still waiting) | as *Job failed* |
+| **Yours to do** | a step the table above leaves to the user, or one that would replace work | do it; *Continue* |
+| **Blocked** | the render review blocks every target or the cut has missing media; the export leaves a network out or refuses (a text over a limit, the ad review, attribution); every ticked account's upload is refused (see *Posting*) | fix the cause; *Continue* |
+| **Gone** | the video was deleted or archived, left its channel, its channel moved to another project, or the user posted or scheduled it | nothing: it ends |
+
+A halt is kept with the run ahead, and the strip and the Overview show it until the user continues, starts another run ahead or closes it. *Continue* keeps the last stage, choices and accepted risks, and decides again; changing any of them is a new run ahead, with new ticks. A halt is never answered by the run ahead: it never presses the cap question's *Go on*, never retries a job, never ticks an ad review item.
+
+### Stopping, and the user working beside it
+
+*Stop* halts the run ahead: nothing new starts. A job it already started is left to end; what it saves lands as it would for the user's own job (a first script or picture is saved, a clip waits for review) and is unseen, since the run ahead started it; nothing waiting is accepted. Cancelling that job in Jobs is the user's choice, with the usual rules (ADR-0034), and halts the run ahead as *Stopped* if it is still going. A job of the run ahead that the user retries from Jobs stays its job: its spend counts in the run ahead's share, and what it saves is unseen.
+
+The user can work on the video while a run ahead goes. The run ahead waits while the user's jobs run, and decides from the video as the user left it; what the user made, accepted or edited is the user's and is not unseen.
+
+### Rendering
+
+A run ahead renders, in their presets, every network account of the channel (every file target of a loose video), as the render review lists them, replacing the last file of each as a render from the stage does: a rendered file is made from the cut and is free to make again. A target a quality gate blocks (over the network's length, no working encoder) is left out and listed; when every target is blocked, or the cut has missing media (which renders black), the run ahead halts (*Blocked*). The other gates' warnings (reframed output, captions off, a silent mix, loudness, peaks, a long video for an unverified YouTube account) are listed with the render and do not halt.
+
+### Writing the posts and exporting
+
+When the post texts are missing, the run ahead starts the metadata job, as *Write* on the Publish stage does; an ad's post-text check runs inside it. Chapters go in as the stage would put them; a long video's YouTube post takes the thumbnail only when one is saved (the run ahead draws none). Then it exports every network, one export job, replacing a last export as the stage does. A network whose text breaks a limit is left out of the export by the stage's own rule, so the run ahead halts (*Blocked*) until the text is fixed; so does an export the ad review or the attribution refuses.
+
+### Posting
+
+Only with posting chosen, after the export, the run ahead builds each ticked account's **upload review** exactly as the screen does and starts its upload with the form's settings in place of the user's clicks, all accounts in the same step:
+
+| Network | Settings the form holds (each starts as the review would) |
+| --- | --- |
+| YouTube | visibility (the account's default), publish now or at a time, made for kids (off), send the saved thumbnail (on) |
+| Instagram Reels | publish now or at a time (a due time), *Also show in Feed* (on), the cover frame (the start) |
+| TikTok | nothing: a draft goes to the creator's inbox, to be finished in the TikTok app |
+| X | publish now or at a time (a due time); the post's price is shown |
+
+The synthetic-content disclosure is what the review sets (on when its rules say so); a run ahead never turns it off. An account the review blocks (not connected, reconnect needed, specs, the drafts cap, credits or attribution missing, an ad review item, a publication it would replace, a publish time already past, the X budget reached, YouTube's privacy policy not accepted, a long video for an unverified YouTube account) is left out and listed; the others go. When every ticked account is blocked, it halts (*Blocked*). Scheduled posts and due times then follow their own rules: the background agent sends a due post while Bardo is closed if it is on, and a missed post is never sent on its own. Each post is unseen until the user marks it seen.
+
+Before slice 5 is built, its thread reads again the developer terms of each network Bardo uploads to (YouTube API Services, the Meta Platform Terms, the X developer and automation rules, TikTok's Content Posting API) for any rule that a person act on each upload. A network whose terms ask it gets no posting row, and the spec and ADR-0058 say so; that is a network's rule, not Bardo's lock.
+
+## What a run ahead never does
+
+- Change a setting of any kind: the profile's, a channel's (production mode, defaults, accounts), the video's settings other than the cap the user typed in the form, keys, budgets, prices, appearance.
+- Change a template, a persona, a product, a World item or anything in the Global library; save anything to the World; pick who appears; apply a learned style's suggestions.
+- Discard or replace what the user made or reviewed: no new script, narration, plan, picture or clip over one in use, no publication replaced, nothing deleted. Rendered files and export folders, made again for free from the cut and the texts, are the only things it makes over.
+- Approve a media candidate or declare an import (slice 7 adds one narrow exception, only when the user ticks it).
+- Take a step that ADR-0039 to ADR-0046 leave to the user: confirm a brief, keep or drop changed claims, make a product check, acknowledge an ad review item, choose a commercial disclosure.
+- Use the scene chat, a clip edit, an AI bridge, a follow-on clip, a cut suggestion or *Draw again*.
+- Retry a failed paid job, send a lost call again, or answer a budget or cap question.
+- Link a manual post, or mark a video posted.
+- Start another run ahead, on this video or any other.
+
+## Runs ahead, jobs and the background agent
+
+- **Where it runs.** A run ahead advances only in Bardo's window, in the runner that holds the job queue. When Bardo closes, it stays *going*: its jobs resume as they always do when Bardo opens, and it decides again then. A paid text, image or speech call that was in flight when Bardo closed fails its job as a lost answer (ADR-0030), which halts it; clips and takes resume by their request ids as always.
+- **The background agent is unchanged.** It runs due posts while Bardo is closed, a run ahead's scheduled posts among them, and nothing else. Letting it carry a run ahead while Bardo is closed is not in this feature.
+- **Jobs.** A run ahead starts its jobs through the same calls the stages make, so ADR-0034 and ADR-0036 hold, and the queue's own retries of a request that never left go on as always. A job it started records its id; that is how Jobs shows *Run ahead* and how its share of the video's spend is summed (its jobs' cost records, kept under the video as always). No new cost purpose and no change to cost records.
+- **Several videos.** Each video has at most one run ahead going; several videos may run ahead at once, and their jobs share the queue as any jobs do.
+- **Money.** Before each paid step, the run ahead asks the same question the stage would (the cap, the budget, the price) and halts where the stage would ask. A clip's cost is recorded when the provider accepts it, as always, so clips being made count against the cap.
+
+## What is kept
+
+| Record | Holds |
+| --- | --- |
+| Run ahead | the video, the last stage, the choices (research and depth, the bible, the check, the posting rows and their settings), the accepted risks (time, statement version; the posting tick and its time), the state (*going*, *halted* with its halt, *reached*), when it started, continued and ended |
+| Run ahead step | the run ahead, the step taken, the job it started (none for a call), when |
+| Unseen | the thing (by kind and id), the run ahead that made or accepted it, when, and when and how it was seen |
+
+In the database, from one migration (the next free number on `main` when slice 1 starts). They travel with the video:
+
+| With | Runs ahead and steps | Unseen |
+| --- | --- | --- |
+| A version in another language (ADR-0023) | no | copied with the things a version copies |
+| A project package | no (a package carries no jobs or costs) | yes, without the run ahead it came from |
+| A backup | yes | yes |
+| The settings file | the form's remembered choices per channel | no |
+
+Deleting a video deletes its runs ahead and unseen states. A backup restored with a run ahead *going* brings it back halted (*Stopped*), as uploads under way come back failed, so nothing starts on its own after a restore.
+
+## Privacy
+
+A run ahead sends nothing a stage does not send: the same jobs, to the same providers. The privacy policy is unchanged.
+
+## With the interface styles and Ask Bardo
+
+Run ahead lands while the interface is redrawn (#393), under that spec's rules for work that lands meanwhile: it builds on the kit and the parts on `main` the day a slice starts, writes no size by hand once the ratchet exists (#396), uses only the tokens' colours and never asks which style is on. Until the layouts retire (#395) every screen change works in both layouts, in all ten themes and down to the narrow shell (640 × 600); afterwards, in every style. The run strip and the counts sit on a video's stage list, a shared piece; the slices that draw name it in their issues and run between the redesign's slices, never beside one.
+
+The run form and the unseen list are dialogs, not places, so the place catalog of Ask Bardo (#418) gains no entry; the help **situation** (#420) gains one line for the open video: running ahead through a stage, at which step, or halted with the halt's kind (never its detail).
+
+Each slice that draws updates the guide (a new *Run ahead* page under Production, in both languages, and the pages of the stages it touches) and the tours in the same PR.
+
+## Testing
+
+- **Domain**: the decision from a next step and a run ahead (take, wait, halt, end) for every step kind, with a test that lists every kind so a new one cannot be missed; the last stage and what it lets through; *No step twice*; which results are accepted (its own clips and entries only) and which halt; the halt kinds and what *Continue* keeps; the statement version; posting settings per network and their defaults.
+- **App** (state tests with in-memory fakes, as the MVP spec says): a run ahead from Script to Render on a fake project, each job started through the stage's own call, and the unseen states it leaves; a halt at the cap, at a budget, at an unpriced model, at a failed job, at a lost answer, at a cancelled job, at a flagged script with the check on, and none with it off; waiting while a job the user started runs; the user accepting a clip mid-run leaves it seen; *Stop* leaves the running job to end and accepts nothing; Bardo closing and opening mid-run; no setting, template or library row written (the tables compared before and after); nothing uploaded without posting chosen and ticked; an upload block leaving out only its account.
+- **Storage**: the migration, the travel rules, a restore bringing a going run ahead back halted.
+- **Real key** (the regression pass's real-key session): one Short run ahead to Publish with posting to a private YouTube upload, its spend against its cap and estimate, and the unseen list afterwards.
+- **Windows** (the regression pass's Windows session): a run ahead closed mid-clips and continued on opening; the strip and the list in every interface style.
+
+## Not in this feature
+
+- Starting runs ahead by themselves: on a schedule, from a channel setting, on new themes, or several themes at once.
+- The background agent carrying a run ahead while Bardo is closed.
+- Telling the user outside Bardo that a run ahead halted or reached its stage.
+- Quality judged by a model before accepting (the picture check stays deferred, as the study says).
+- Choosing among several results (drawing two and keeping the better one).
+- Videos narrated by a performance capture.
+- Approving found media, beyond slice 7's narrow option.
+
+## Acceptance
+
+- No run ahead starts without the user's *Start* on that video with the risks ticked; posting never happens without its own tick and an account ticked.
+- A run ahead takes only the steps the video's next step shows, through the stages' own calls, with their estimates and checks, and goes no further than its last stage.
+- It halts where the same cause would stop the user: the spend cap, a budget, an unpriced model, a check that blocks, a failed or cancelled job, a step that is the user's or that would replace work, an export or upload block; with the check on, a flagged script.
+- No paid job is retried by a run ahead, no lost call is sent again, and no step is taken twice for the same things.
+- Everything a run ahead made or accepted is unseen on the thing and in the list until the user marks it seen, edits or replaces it; what the user did during a run ahead is not unseen.
+- A run ahead never writes a setting, template or library item, never discards or replaces what the user made or reviewed, and never takes a step ADR-0039 to ADR-0046 leave to the user.
+- *Stop* starts nothing new and accepts nothing.
+- The privacy policy is unchanged; guide pages and tours updated in the same PR as each screen change (coverage test in `crates/app/src/guide.rs`); pt-BR and en-US; new terms in `docs/CONTEXT.md`.
+
+## Slices
+
+In order; they share the run ahead record, the run strip and the stage list, so one runs at a time. One fresh thread each, each a sub-issue of #468 (filed as #506 to #512). Each slice that adds a kind of unseen thing extends the travel rules for it.
+
+1. **#506 Run ahead through the script**: the run ahead, step and unseen records (the migration); the decision of each next step, every step after Script halting as *Yours to do* for now; the run form with Dossier and Script as last stages, the research and bible choices, the check, the money line, the risk statement and its tick; the loop on job end, on change and on opening, and the wait on any job of the video; halts for the cap, budgets, prices, failed and cancelled jobs, the check, *No step twice*, *Yours to do*, *Stop* and *Gone*; *Continue*; the strip, the Overview line, the Jobs tag, the counts and *Unseen* on Dossier and Script, the unseen list; the situation line; the guide page and tour. Draws.
+2. **#507 Narration, scenes and clips** (after 1): the narration, plan, placing, portrait, image and clip steps; accepting its own clips and halting on others; *older face* left alone; unseen on those stages; the last stage offered up to Clips.
+3. **#508 Render** (after 2): the render of every unblocked target, the missing-media halt, gates' warnings and the unopened cut in the list, unseen renders; the last stage up to Render.
+4. **#509 Post texts and export** (after 3): the metadata step, the ad's post-text check, chapters and a saved thumbnail as the stage does, the export of every network, the halts for a text over a limit, the ad review and attribution, unseen post texts; Publish as a last stage without posting; the count on the manual upload review and export.
+5. **#510 Posting** (after 4): first, the developer terms read again as *Posting* says; then the posting rows and their settings per network, the posting statement and its tick, uploads and due times through the upload review's own rules, each block leaving out its account, never replacing a publication, the posts in the list.
+6. **#511 Approve and run ahead** (after 1; most useful after 5): the button on Themes, creating the video as *Approve* does and opening the form.
+7. **#512 Found media in a run ahead** (after 2; may be left out): *Use found media* in the form when *Research the topic first* is ticked: after the research, the media search with the dossier's terms (free), the media review of what it found within its ceiling, and approval of candidates the review read, under a licence Bardo offers, with no warning, at a fit of 70 or more, at most 30, each unseen, then their downloads; the plan may then use them, with their attribution as always. This is the one case in which a run ahead approves found media; ADR-0058 point 9 amends ADR-0056 point 1 for it.
