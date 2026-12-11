@@ -24,10 +24,10 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     ApiKey, AppCredentials, BankCode, BankKey, Budget, CaptionHighlight, ChannelDraft,
     ChatPlacement, ClipFit, ClipModelRef, ConnectedIdentity, ConnectionStatus, DecisionEngineId,
-    LayoutId, Meter, MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount,
-    NetworkAccountDraft, NetworkConnection, Persona, Product, ProductBrief, ProductDraft,
-    ProductKind, ProductOwnership, ProductionMode, Provider, Rate, Resolution, Score, StretchLimit,
-    StyleChoice, ThumbnailLook, TokenSet, Transition, UiLanguage, UiThemePreference, VideoFormat,
+    Meter, MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount, NetworkAccountDraft,
+    NetworkConnection, Persona, Product, ProductBrief, ProductDraft, ProductKind, ProductOwnership,
+    ProductionMode, Provider, Rate, Resolution, ScenesView, Score, StretchLimit, StyleChoice,
+    ThumbnailLook, TokenSet, Transition, UiLanguage, UiStyle, UiThemePreference, VideoFormat,
     VoiceFlag,
 };
 use serde::{Deserialize, Serialize};
@@ -382,8 +382,13 @@ struct PreferencesEntry {
     language: Option<String>,
     #[serde(default)]
     theme: Option<String>,
+    /// The interface style. A file written before styles carries a
+    /// `layout` instead, which is not read: it never changes the style.
     #[serde(default)]
-    layout: Option<String>,
+    style: Option<String>,
+    /// How a video's scenes are shown.
+    #[serde(default)]
+    scenes_view: Option<String>,
     #[serde(default)]
     metrics_sync: Option<String>,
     #[serde(default)]
@@ -1093,7 +1098,8 @@ impl Bardo {
             contents.preferences = Some(PreferencesEntry {
                 language: Some(profile.ui_language.tag().to_owned()),
                 theme: Some(profile.ui_theme.code()),
-                layout: Some(profile.ui_layout.code().to_owned()),
+                style: Some(profile.ui_style.code().to_owned()),
+                scenes_view: Some(profile.scenes_view.code().to_owned()),
                 metrics_sync: Some(profile.metrics_sync.code().to_owned()),
                 cut_suggestion_floor: Some(profile.cut_suggestion_floor.value()),
                 screen_tours: Some(profile.offer_screen_tours),
@@ -1563,11 +1569,20 @@ impl Bardo {
                 self.set_ui_theme(theme).map_err(failed)?;
             }
         }
-        if let Some(code) = &entry.layout {
-            let layout = LayoutId::from_code_or_default(code);
-            if layout.code() == code {
-                self.set_ui_layout(layout).map_err(failed)?;
-            }
+        // A style or a view this copy does not know keeps the current one.
+        if let Some(style) = entry
+            .style
+            .as_deref()
+            .and_then(|code| code.parse::<UiStyle>().ok())
+        {
+            self.set_ui_style(style).map_err(failed)?;
+        }
+        if let Some(view) = entry
+            .scenes_view
+            .as_deref()
+            .and_then(|code| code.parse::<ScenesView>().ok())
+        {
+            self.set_scenes_view(view).map_err(failed)?;
         }
         if let Some(code) = &entry.metrics_sync {
             let sync = MetricsSyncOnStart::from_code_or_default(code);
@@ -2030,7 +2045,7 @@ pub(crate) mod tests {
         app.set_ui_language(UiLanguage::PtBr).unwrap();
         app.set_ui_theme(UiThemePreference::Fixed(UiTheme::Slate))
             .unwrap();
-        app.set_ui_layout(LayoutId::Studio).unwrap();
+        app.set_scenes_view(ScenesView::Table).unwrap();
         app.set_auto_backup(false).unwrap();
         app.set_video_summary_shown(false).unwrap();
         app.set_chat_placement(ChatPlacement::Floating).unwrap();
@@ -2417,7 +2432,8 @@ pub(crate) mod tests {
         );
         assert_eq!(other.profile().ui_language, UiLanguage::PtBr);
         assert_eq!(other.ui_theme(), UiThemePreference::Fixed(UiTheme::Slate));
-        assert_eq!(other.ui_layout(), LayoutId::Studio);
+        assert_eq!(other.ui_style(), app.ui_style());
+        assert_eq!(other.scenes_view(), ScenesView::Table);
         assert!(!other.profile().auto_backup);
         assert!(!other.video_summary_shown());
         assert_eq!(other.chat_placement(), ChatPlacement::Floating);
@@ -2991,7 +3007,7 @@ pub(crate) mod tests {
     #[test]
     fn a_decision_engine_this_copy_lacks_keeps_its_own() {
         let json = serde_json::json!({
-            "preferences": {"layout": "studio", "decision_engine": "retired"},
+            "preferences": {"chat_placement": "floating", "decision_engine": "retired"},
         });
         let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
         let h = Harness::new();
@@ -3000,8 +3016,59 @@ pub(crate) mod tests {
         let choices = app.settings_to_import(&file);
         let outcome = app.import_settings(&file, &items(&choices));
         assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
-        assert_eq!(app.ui_layout(), LayoutId::Studio);
+        assert_eq!(app.chat_placement(), ChatPlacement::Floating);
         assert_eq!(app.decision_engine(), DecisionEngineId::Jev);
+    }
+
+    #[test]
+    fn a_file_from_before_styles_changes_neither_the_style_nor_the_scenes_view() {
+        for layout in ["studio", "workspace"] {
+            let json = serde_json::json!({
+                "preferences": {"layout": layout, "theme": "fixed:slate"},
+            });
+            let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
+            let h = Harness::new();
+            let mut app = h.start();
+            app.set_scenes_view(ScenesView::Gallery).unwrap();
+            let file = open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap();
+            let choices = app.settings_to_import(&file);
+            let outcome = app.import_settings(&file, &items(&choices));
+            assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
+            assert_eq!(app.ui_theme(), UiThemePreference::Fixed(UiTheme::Slate));
+            assert_eq!(app.ui_style(), UiStyle::default(), "{layout}");
+            assert_eq!(app.scenes_view(), ScenesView::Gallery, "{layout}");
+        }
+    }
+
+    #[test]
+    fn a_style_or_a_scenes_view_this_copy_lacks_keeps_its_own() {
+        let json = serde_json::json!({
+            "preferences": {"style": "palco", "scenes_view": "reading"},
+        });
+        let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
+        let h = Harness::new();
+        let mut app = h.start();
+        app.set_scenes_view(ScenesView::Table).unwrap();
+        let file = open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap();
+        let choices = app.settings_to_import(&file);
+        let outcome = app.import_settings(&file, &items(&choices));
+        assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
+        assert_eq!(app.ui_style(), UiStyle::default());
+        assert_eq!(app.scenes_view(), ScenesView::Table);
+    }
+
+    #[test]
+    fn the_file_writes_the_style_and_the_scenes_view_and_no_layout() {
+        let dir = tempfile::tempdir().unwrap();
+        let h = Harness::new();
+        let mut app = h.start();
+        app.set_scenes_view(ScenesView::Table).unwrap();
+        let path = export(&app, &[SettingsItem::Preferences], dir.path());
+        let file = open(&app, &path);
+        let json = serde_json::to_value(file.contents.preferences.as_ref().unwrap()).unwrap();
+        assert_eq!(json["style"], app.ui_style().code());
+        assert_eq!(json["scenes_view"], "table");
+        assert!(json.get("layout").is_none());
     }
 
     #[test]

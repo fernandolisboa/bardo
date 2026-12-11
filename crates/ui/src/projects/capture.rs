@@ -3,7 +3,7 @@
 //! its takes. The file is read off the UI thread before anything is paid;
 //! the import card asks whose voice the speech takes and for the user's
 //! word that the recording shows only them. The takes and their cuts come
-//! from `bardo_app`; this view lays them out the same in every layout.
+//! from `bardo_app`; this view lays them out the same in every style.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};

@@ -1,6 +1,6 @@
 # Projects: screens
 
-The four screens the projects spec (`docs/spec/projects.md`) was designed with, in the Workspace layout and a dark theme. Labels are shown in pt-BR, as the user sees them, with the en-US label in parentheses. The Studio layout places the same parts in its top tabs and status bar.
+The four screens the projects spec (`docs/spec/projects.md`) was designed with, in the arrangement Bancada starts from and a dark theme. Labels are shown in pt-BR, as the user sees them, with the en-US label in parentheses.
 
 ## 1. Overview of a project
 

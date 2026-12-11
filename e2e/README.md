@@ -24,7 +24,7 @@ regardless.
 | Installer (fresh) | Walks the wizard on a clean machine, uninstalls and reinstalls. |
 | Installer (upgrade) | Installs the latest published release, then this build over it, silently and through the wizard. |
 | App | Installs this build and drives it through `bardo-e2e`. |
-| Look | Photographs every screen in both layouts, both languages and the ten themes through the showcase build, checks the screenshots, and reads the installed window (title, icon, smallest size, idle processor). |
+| Look | Photographs every screen in every interface style, both languages and the ten themes, and the scenes in each of their views, through the showcase build, checks the screenshots, and reads the installed window (title, icon, smallest size, idle processor). |
 | Media | Installs this build and works the editor, Render and Publish stages with the bundled ffmpeg on a seeded project: proxies, renders in both frame shapes, cancel and resume, export, imports. |
 
 Each job writes `results.json` (one row per check), screenshots and Bardo's
@@ -81,17 +81,21 @@ it left running.
 `cargo build -p bardo-ui --release --features showcase` builds a `bardo.exe`
 that, started with `--showcase <folder>`, walks through every shot of
 `bardo_app::Shot::plan`: every place (screens, project stages, Settings tabs,
-the editor, the Guide) in both layouts and both languages at 1000 × 700, the
-ten themes on four busy places, and every place again at 640 × 600. It sets
-the layout, theme and language as Settings does and goes to the place as a
-guide link does. For each shot it writes `<shot>.json` once the shot has
+the editor, the Guide) in every interface style and both languages at
+1000 × 700, the Scenes and Clips stages in every scenes view (the table and
+the gallery), the ten themes on four busy places and on the scenes in each
+view, and every place again at 640 × 600. The plan is built style by style
+(`Shot::plan_of`), so the job can be split per style when a second one
+lands. It sets the interface style, the scenes view, theme and language as
+Settings does and goes to the place as a guide link does. For each shot it writes `<shot>.json` once the shot has
 settled; the job photographs the window's inner area to `<shot>.png`; Bardo
 moves on, and writes `finished.json` after the last. The feature is never in
 a build users get.
 
 `check-shots` fails a screenshot that is one flat colour, is not the size
 asked for, or whose most common colour is not one of its theme's grounds; two
-places that look the same in one layout, theme, language and size; and a
+places that look the same in one interface style, theme, language and size
+(the scenes in a chosen view count as a place of their own); and a
 place that looks the same in both languages.
 
 ## Checks by script step
@@ -112,7 +116,7 @@ place that looks the same in both languages.
 | S13.06, S13.09–S13.12 | App | Backup with media and the agent running; the data lock; restore at the next start; rollback with a project folder in use; restore without the keys lists what to set up again. |
 | S13.13 | Installer (fresh) | Uninstall refused with the window open; with the agent running it removes the task and program but keeps data; reinstall finds the projects; an install never opened leaves no database. |
 | S13.14 | Installer (fresh) | The Import settings page on a first install; `setup-choices.toml` keeps the answers in UTF-8. |
-| S2.05 | Look | Every screen, in every layout, theme, language and size, draws without a GPU. |
+| S2.05 | Look | Every screen, in every interface style, theme, language and size, draws without a GPU. |
 | S2.07 | Look | Idle on a still screen, the installed Bardo uses under 20% of a core under software rendering. |
 | S12.05 | Look | The window's title is the interface language's at every shot. |
 | S12.07 | Look | `bardo.exe` and its window carry an icon. |

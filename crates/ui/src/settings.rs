@@ -2,7 +2,7 @@
 //! card per provider to save, replace, test and remove its key; the
 //! Networks tab keeps the OAuth app credentials Bardo signs in to networks
 //! with; the Publishing tab turns the
-//! background agent on and off; the Appearance tab picks the layout,
+//! background agent on and off; the Appearance tab picks the interface style,
 //! the theme and the interface language; the Metrics tab picks when a
 //! start syncs public post numbers; the Backup tab backs up and restores
 //! (`crate::backup`); the About tab shows the version and exports
@@ -17,9 +17,9 @@ use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
     AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
-    BytePlusFieldError, ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LayoutId,
-    LicenceCode, MetricsSyncOnStart, Network, Provider, ResearchDepth, ReuseThreshold, ReviewModel,
-    ThemeFamily, ThemeMode, UiLanguage, UiTheme, UiThemePreference,
+    BytePlusFieldError, ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LicenceCode,
+    MetricsSyncOnStart, Network, Provider, ResearchDepth, ReuseThreshold, ReviewModel, ScenesView,
+    ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme, UiThemePreference,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
@@ -679,19 +679,41 @@ impl SettingsScreen {
         cx.notify();
     }
 
-    /// Saves the layout and arranges every screen in it at once.
-    fn set_layout(&mut self, chosen: LayoutId, cx: &mut Context<Self>) {
+    /// Saves the interface style and arranges every screen in it at once.
+    fn set_style(&mut self, chosen: UiStyle, cx: &mut Context<Self>) {
         let result = self.bardo.update(cx, |bardo, cx| {
-            let result = bardo.set_ui_layout(chosen);
+            let result = bardo.set_ui_style(chosen);
             cx.notify();
             result
         });
         match result {
             Ok(()) => {
                 self.appearance_error = None;
-                layout::show(chosen, cx);
+                let bardo = self.bardo.read(cx);
+                let (style, scenes) = (bardo.ui_style(), bardo.scenes_form());
+                layout::show(style, scenes, cx);
             }
-            Err(_) => self.appearance_error = Some(Text::UiLayoutNotSaved),
+            Err(_) => self.appearance_error = Some(Text::UiStyleNotSaved),
+        }
+        cx.notify();
+    }
+
+    /// Saves how a video's scenes are shown; the Scenes and Clips stages
+    /// show them that way at once.
+    fn set_scenes_view(&mut self, chosen: ScenesView, cx: &mut Context<Self>) {
+        let result = self.bardo.update(cx, |bardo, cx| {
+            let result = bardo.set_scenes_view(chosen);
+            cx.notify();
+            result
+        });
+        match result {
+            Ok(()) => {
+                self.appearance_error = None;
+                let bardo = self.bardo.read(cx);
+                let (style, scenes) = (bardo.ui_style(), bardo.scenes_form());
+                layout::show(style, scenes, cx);
+            }
+            Err(_) => self.appearance_error = Some(Text::ScenesViewNotSaved),
         }
         cx.notify();
     }
@@ -2055,10 +2077,11 @@ impl SettingsScreen {
     }
 
     fn render_appearance(&self, cx: &mut Context<Self>) -> AnyElement {
-        let chosen_layout = self.bardo.read(cx).ui_layout();
-        let layouts: Vec<AnyElement> = LayoutId::ALL
-            .into_iter()
-            .map(|layout| self.layout_card(layout, layout == chosen_layout, cx))
+        // One card per interface style, however many there are.
+        let chosen_style = self.bardo.read(cx).ui_style();
+        let styles: Vec<AnyElement> = UiStyle::ALL
+            .iter()
+            .map(|style| self.style_card(*style, *style == chosen_style, cx))
             .collect();
         let cards: Vec<AnyElement> = {
             let fixed = match self.bardo.read(cx).ui_theme() {
@@ -2179,22 +2202,22 @@ impl SettingsScreen {
         let part = |anchor: TourAnchor, children: Vec<AnyElement>| {
             kit::anchor_in(anchor, v_flex().gap_3().children(children), scroll)
         };
-        let layout_part = part(
-            TourAnchor::Control(Control::AppearanceLayout),
+        let style_part = part(
+            TourAnchor::Control(Control::AppearanceStyle),
             vec![
-                kit::section_heading(tr(bardo, Text::AppearanceLayout))
+                kit::section_heading(tr(bardo, Text::AppearanceStyle))
                     .child(guide::info(
                         bardo,
-                        "layout-info",
-                        tr(bardo, Text::AppearanceLayoutHint),
-                        guide::refs::SETTINGS_LAYOUT,
+                        "interface-style-info",
+                        tr(bardo, Text::AppearanceStyleHint),
+                        guide::refs::SETTINGS_INTERFACE_STYLE,
                     ))
                     .into_any_element(),
                 h_flex()
                     .flex_wrap()
                     .items_stretch()
                     .gap_3()
-                    .children(layouts)
+                    .children(styles)
                     .into_any_element(),
             ],
         );
@@ -2221,6 +2244,51 @@ impl SettingsScreen {
             vec![
                 kit::section_heading(tr(bardo, Text::UiLanguageLabel)).into_any_element(),
                 h_flex().child(language_switch).into_any_element(),
+            ],
+        );
+        // How a video's scenes are shown: the choice, and what it shows.
+        let scenes_view = bardo.scenes_view();
+        let scenes_part = part(
+            TourAnchor::Control(Control::AppearanceScenesView),
+            vec![
+                kit::section_heading(tr(bardo, Text::AppearanceScenesView))
+                    .child(guide::info(
+                        bardo,
+                        "scenes-view-info",
+                        tr(bardo, Text::AppearanceScenesViewHint),
+                        guide::refs::SETTINGS_SCENES_VIEW,
+                    ))
+                    .into_any_element(),
+                h_flex()
+                    .flex_wrap()
+                    .child(
+                        ButtonGroup::new("scenes-view")
+                            .outline()
+                            .children(ScenesView::ALL.iter().map(|choice| {
+                                Button::new(choice.code())
+                                    .label(tr(bardo, Text::ScenesViewName(*choice)))
+                                    .selected(*choice == scenes_view)
+                            }))
+                            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
+                                if let Some(choice) =
+                                    clicked.first().and_then(|&i| ScenesView::ALL.get(i))
+                                {
+                                    this.set_scenes_view(*choice, cx);
+                                }
+                            })),
+                    )
+                    .into_any_element(),
+                h_flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .text_xs()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::ScenesViewDescription(scenes_view)))
+                    // The style's own view says which one that is now.
+                    .when(scenes_view == ScenesView::Style, |line| {
+                        line.child(tr(bardo, Text::ScenesViewOfStyle(bardo.scenes_form())))
+                    })
+                    .into_any_element(),
             ],
         );
         // Where the scene chat opens (#371): the choice, and what it does.
@@ -2333,12 +2401,14 @@ impl SettingsScreen {
                 self.appearance_error
                     .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
             )
-            .child(layout_part)
+            .child(style_part)
             .child(div().h_2())
             .child(follow_part)
             .child(theme_part)
             .child(div().h_2())
             .child(language_part)
+            .child(div().h_2())
+            .child(scenes_part)
             .child(div().h_2())
             .child(chat_part)
             .child(div().h_2())
@@ -3128,25 +3198,14 @@ impl SettingsScreen {
             .into_any_element()
     }
 
-    /// A layout as a sketch of where things go, its name and one line.
-    fn layout_card(&self, layout: LayoutId, chosen: bool, cx: &mut Context<Self>) -> AnyElement {
+    /// An interface style as a sketch of where things go, its name and one
+    /// line.
+    fn style_card(&self, style: UiStyle, chosen: bool, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let block = |color: Hsla| div().rounded(t.radius).bg(color);
-        let rows = |count: usize| {
-            v_flex().gap_1().children((0..count).map(|ix| {
-                h_flex()
-                    .gap_1()
-                    .child(block(t.text2).w(px(10.)).h(px(6.)))
-                    .child(
-                        block(if ix == 1 { t.accent } else { t.border_strong })
-                            .flex_1()
-                            .h(px(6.)),
-                    )
-            }))
-        };
-        let sketch = match layout {
-            LayoutId::Workspace => h_flex()
+        let sketch = match style {
+            UiStyle::Bancada => h_flex()
                 .size_full()
                 .gap_1p5()
                 .child(
@@ -3176,32 +3235,9 @@ impl SettingsScreen {
                 )
                 .child(block(t.surface).w(px(40.)).h_full())
                 .into_any_element(),
-            LayoutId::Studio => v_flex()
-                .size_full()
-                .gap_1()
-                .child(
-                    h_flex()
-                        .gap_1()
-                        .p_1()
-                        .bg(t.surface)
-                        .child(block(t.accent).w(px(14.)).h(px(5.)))
-                        .children((0..4).map(|_| block(t.border_strong).w(px(18.)).h(px(5.)))),
-                )
-                .child(div().flex_1().px_1().child(rows(3)))
-                .child(
-                    h_flex()
-                        .h(px(20.))
-                        .gap_1()
-                        .p_1()
-                        .bg(t.surface)
-                        .child(block(t.sunken).flex_1().h_full())
-                        .child(block(t.sunken).flex_1().h_full())
-                        .child(block(t.sunken).w(px(24.)).h_full()),
-                )
-                .into_any_element(),
         };
         v_flex()
-            .id(("layout-card", layout as usize))
+            .id(("interface-style-card", style as usize))
             .w(px(260.))
             .overflow_hidden()
             .rounded(t.radius_lg)
@@ -3211,7 +3247,7 @@ impl SettingsScreen {
             .bg(t.surface)
             .cursor_pointer()
             .hover(|card| card.border_color(t.accent_edge))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.set_layout(layout, cx)))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.set_style(style, cx)))
             .child(div().h(px(84.)).p_2().bg(t.app).child(sketch))
             .child(
                 v_flex()
@@ -3229,14 +3265,14 @@ impl SettingsScreen {
                                 div()
                                     .text_sm()
                                     .font_medium()
-                                    .child(tr(bardo, Text::UiLayoutName(layout))),
+                                    .child(tr(bardo, Text::UiStyleName(style))),
                             ),
                     )
                     .child(
                         div()
                             .text_xs()
                             .text_color(t.text2)
-                            .child(tr(bardo, Text::UiLayoutDescription(layout))),
+                            .child(tr(bardo, Text::UiStyleDescription(style))),
                     ),
             )
             .into_any_element()

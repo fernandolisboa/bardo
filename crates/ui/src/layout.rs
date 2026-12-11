@@ -1,41 +1,67 @@
-//! Arrangements: where a layout places the parts of [`crate::parts`].
-//! They place and frame, and decide nothing: every click, state and text
-//! comes in with the parts. The profile's [`LayoutId`] picks one; a new
-//! layout is a variant there, a module here and an arm in each switch.
+//! Arrangements: where an interface style places the parts of
+//! [`crate::parts`]. They place and frame, and decide nothing: every
+//! click, state and text comes in with the parts. The profile's
+//! [`UiStyle`] picks one; a new style is a variant there, a module here
+//! and an arm in each switch, and no screen changes.
+//!
+//! A video's scenes (a [`CollectionKind::Grid`]) have ready forms every
+//! style draws from: the table and the gallery ([`ScenesForm`]). Which one
+//! shows is the profile's scenes view, or the style's own.
 
-mod studio;
-mod workspace;
+mod bancada;
 
-use bardo_app::Step;
-use bardo_app::bardo_domain::LayoutId;
+use bardo_app::bardo_domain::{ScenesForm, UiStyle};
 use gpui_kit::component::v_flex;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, Global, KeyDownEvent, Stateful, div, px};
+use gpui_kit::{AnyElement, App, Div, Global, div, px};
 
-use crate::parts::{CollectionKeys, Navigation, PlaceTabs, ScreenParts};
+use crate::parts::{Navigation, PlaceTabs, ScreenParts};
 
-/// The layout on screen.
-struct Current(LayoutId);
+/// The interface style on screen, and the form a video's scenes take.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Current {
+    style: UiStyle,
+    scenes: ScenesForm,
+}
 
 impl Global for Current {}
 
-/// The layout every screen is arranged in.
-pub fn current(cx: &App) -> LayoutId {
-    cx.try_global::<Current>()
-        .map_or_else(LayoutId::default, |current| current.0)
+fn shown(cx: &App) -> Current {
+    cx.try_global::<Current>().copied().unwrap_or_else(|| {
+        let style = UiStyle::default();
+        Current {
+            style,
+            scenes: style.scenes(),
+        }
+    })
 }
 
-/// Arranges every window in `layout` from the next frame on. Screens keep
-/// their state (the place, the selection), so only where things go changes.
-pub fn show(layout: LayoutId, cx: &mut App) {
-    if cx
-        .try_global::<Current>()
-        .is_some_and(|current| current.0 == layout)
-    {
+/// The interface style every screen is arranged in.
+pub fn current(cx: &App) -> UiStyle {
+    shown(cx).style
+}
+
+/// The form a video's scenes are drawn in.
+pub(crate) fn scenes_form(cx: &App) -> ScenesForm {
+    shown(cx).scenes
+}
+
+/// Arranges every window in `style`, with a video's scenes as `scenes`,
+/// from the next frame on. Screens keep their state (the place, the
+/// selection), so only where things go changes.
+pub fn show(style: UiStyle, scenes: ScenesForm, cx: &mut App) {
+    let wanted = Current { style, scenes };
+    if cx.try_global::<Current>() == Some(&wanted) {
         return;
     }
-    cx.set_global(Current(layout));
+    cx.set_global(wanted);
     cx.refresh_windows();
+}
+
+/// Arranges every window as `bardo`'s profile asks: its interface style
+/// and its scenes view.
+pub fn follow(bardo: &bardo_app::Bardo, cx: &mut App) {
+    show(bardo.ui_style(), bardo.scenes_form(), cx);
 }
 
 /// The jobs panel's width.
@@ -45,7 +71,7 @@ pub const JOBS_WIDTH: f32 = 360.;
 /// squeezing it (issue #153).
 const SCREEN_MIN_BESIDE_JOBS: f32 = 640.;
 
-/// What a layout fits its columns to: the window's width, in logical
+/// What an arrangement fits its columns to: the window's width, in logical
 /// pixels, and whether the jobs panel is open. The shell sets it as it
 /// draws, before the screens draw.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -134,8 +160,7 @@ pub fn shell(
     cx: &App,
 ) -> AnyElement {
     match current(cx) {
-        LayoutId::Workspace => workspace::shell(navigation, screen, jobs, cx),
-        LayoutId::Studio => studio::shell(navigation, screen, jobs, cx),
+        UiStyle::Bancada => bancada::shell(navigation, screen, jobs, cx),
     }
 }
 
@@ -144,8 +169,7 @@ pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
     let dock = parts.dock.take();
     let overlay = parts.overlay.take();
     let screen = match current(cx) {
-        LayoutId::Workspace => workspace::screen(parts, cx),
-        LayoutId::Studio => studio::screen(parts, cx),
+        UiStyle::Bancada => bancada::screen(parts, cx),
     };
     if dock.is_none() && overlay.is_none() {
         return screen;
@@ -160,7 +184,7 @@ pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
 }
 
 /// The narrowest and the shortest window the scene chat docks at the
-/// bottom or floats in (#371): below them, as in Workspace's rail of
+/// bottom or floats in (#371): below them, as with Bancada's rail of
 /// icons, the screen has no room to spare and the chat shows beside the
 /// scene.
 const CHAT_PLACED_FROM: f32 = 960.;
@@ -178,10 +202,8 @@ pub fn narrow_for_chat(cx: &App) -> bool {
     room.window < CHAT_PLACED_FROM || room.height < CHAT_PLACED_FROM_HEIGHT
 }
 
-/// `items` taking ↑/↓ and Enter while focused; a click on them focuses
-/// them.
 /// Places under one entry, as tabs under a header (Research and Themes,
-/// the global library's): the same in every layout.
+/// the global library's): the same in every style.
 fn place_tabs(tabs: PlaceTabs) -> AnyElement {
     use gpui_kit::component::tab::{Tab, TabBar};
     let PlaceTabs {
@@ -201,30 +223,6 @@ fn place_tabs(tabs: PlaceTabs) -> AnyElement {
         Some(anchor) => crate::kit::anchor(anchor, bar).into_any_element(),
         None => bar.into_any_element(),
     }
-}
-
-fn take_keys(items: Stateful<Div>, keys: Option<CollectionKeys>) -> Stateful<Div> {
-    let Some(keys) = keys else {
-        return items;
-    };
-    items
-        .track_focus(&keys.focus)
-        .on_key_down(move |event: &KeyDownEvent, window, cx| {
-            let stroke = &event.keystroke;
-            if stroke.modifiers.modified() {
-                return;
-            }
-            match stroke.key.as_str() {
-                "up" => (keys.on_step)(Step::Previous, window, cx),
-                "down" => (keys.on_step)(Step::Next, window, cx),
-                "enter" => match &keys.on_enter {
-                    Some(enter) => enter(window, cx),
-                    None => return,
-                },
-                _ => return,
-            }
-            cx.stop_propagation();
-        })
 }
 
 #[cfg(test)]

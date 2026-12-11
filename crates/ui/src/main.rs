@@ -236,7 +236,7 @@ fn main() -> anyhow::Result<()> {
             appearance::init(bardo.ui_theme(), cx);
             editor::init(cx);
             guide_screen::init(cx);
-            layout::show(bardo.ui_layout(), cx);
+            layout::follow(&bardo, cx);
             let title = SharedString::from(bardo.text(bardo_app::Text::AppName).into_owned());
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
@@ -252,8 +252,8 @@ fn main() -> anyhow::Result<()> {
                     ..Default::default()
                 }),
                 app_owns_titlebar_drag: true,
-                // The narrowest window every screen is checked at in both
-                // layouts: half of a 1920-pixel-wide screen at 100 % scale,
+                // The narrowest window every screen is checked at in every
+                // style: half of a 1920-pixel-wide screen at 100 % scale,
                 // where Windows snaps two windows side by side (issue #151).
                 // Laptop snap halves are narrower; issue #153 lowers it.
                 window_min_size: Some(size(px(MIN_WIDTH), px(MIN_HEIGHT))),

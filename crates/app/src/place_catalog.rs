@@ -116,6 +116,12 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceHelpModel,
     ),
+    // The Appearance tour holds its seven steps; the scenes view is named
+    // by pointers on its own (#395).
+    (
+        GuidePlace::Settings(SettingsTab::Appearance),
+        Control::AppearanceScenesView,
+    ),
     // The Script tour's checks step lights the dossier check only in
     // place of an ad's claims check, so pointers name it on their own
     // (#438).
@@ -126,6 +132,10 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // The Scenes tour holds its seven steps; a found scene's choice is
     // named by pointers on its own (#444).
     (GuidePlace::Stage(Stage::Scenes), Control::SceneFound),
+    // Nor has it a step for the switch between the table and the gallery,
+    // which the Clips stage shows too (#395).
+    (GuidePlace::Stage(Stage::Scenes), Control::ScenesViewSwitch),
+    (GuidePlace::Stage(Stage::Clips), Control::ScenesViewSwitch),
     // The Themes tour holds its seven steps; ideas in the line of a
     // learned style are named by pointers on their own (#391).
     (
@@ -357,7 +367,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 218] = [
+    pub const ALL: [Control; 220] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -428,6 +438,7 @@ impl Control {
         Control::CaptureRemove,
         Control::ScenesPlan,
         Control::ScenesFilter,
+        Control::ScenesViewSwitch,
         Control::WhoAppears,
         Control::ScenesPlace,
         Control::SceneRedraw,
@@ -549,7 +560,8 @@ impl Control {
         Control::KeySetup,
         Control::KeyTest,
         Control::PlanCard,
-        Control::AppearanceLayout,
+        Control::AppearanceStyle,
+        Control::AppearanceScenesView,
         Control::AppearanceTheme,
         Control::AppearanceFollow,
         Control::AppearanceLanguage,
@@ -653,6 +665,7 @@ impl Control {
             Control::CaptureRemove => "capture-remove",
             Control::ScenesPlan => "scenes-plan",
             Control::ScenesFilter => "scenes-filter",
+            Control::ScenesViewSwitch => "scenes-view",
             Control::WhoAppears => "who-appears",
             Control::ScenesPlace => "scenes-place",
             Control::SceneRedraw => "scene-redraw",
@@ -774,7 +787,8 @@ impl Control {
             Control::KeySetup => "key-setup",
             Control::KeyTest => "key-test",
             Control::PlanCard => "plan-card",
-            Control::AppearanceLayout => "appearance-layout",
+            Control::AppearanceStyle => "appearance-interface-style",
+            Control::AppearanceScenesView => "appearance-scenes-view",
             Control::AppearanceTheme => "appearance-theme",
             Control::AppearanceFollow => "appearance-follow",
             Control::AppearanceLanguage => "appearance-language",
@@ -807,7 +821,7 @@ impl Control {
 
 impl TourAnchor {
     /// Every anchor: the navigation's sections and places, the parts the
-    /// layouts tag, and every control.
+    /// arrangements tag, and every control.
     pub fn all() -> Vec<TourAnchor> {
         let groups = NavSection::ALL.into_iter().map(TourAnchor::NavGroup);
         let places = Destination::ALL.into_iter().map(TourAnchor::NavPlace);

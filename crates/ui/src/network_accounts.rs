@@ -235,7 +235,7 @@ pub struct NetworkAccountsPanel {
     pasting: Option<NetworkAccountId>,
     token_error: Option<Text>,
     /// The scroll the panel sits in, so the tour brings its cards into
-    /// view; the screen hands it to its layout.
+    /// view; the screen hands it to its arrangement.
     scroll: ScrollHandle,
     _subscriptions: Vec<Subscription>,
 }

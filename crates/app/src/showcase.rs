@@ -1,11 +1,14 @@
 //! The look job's walk through Bardo's screens (issue #166): every place in
-//! both layouts and both languages, the ten themes on a few busy places,
-//! and every place again in the narrowest window. A build of `bardo-ui`
+//! every interface style and both languages, the ten themes on a few busy
+//! places, the scenes in each of their views, and every place again in
+//! the narrowest window. A build of `bardo-ui`
 //! with its `showcase` feature shows the shots one after another; the
 //! job's script takes each screenshot and checks it against what the shot
 //! expects. Nothing here runs in a build a user gets.
 
-use bardo_domain::{LayoutId, ThemeMode, UiLanguage, UiTheme, UiThemePreference};
+use bardo_domain::{
+    ScenesForm, ScenesView, ThemeMode, UiLanguage, UiStyle, UiTheme, UiThemePreference,
+};
 use serde::Serialize;
 
 use crate::{Destination, EditorPalette, GuidePlace, SettingsTab, Stage, palette};
@@ -72,15 +75,26 @@ impl ShotSize {
     };
 }
 
-/// One screenshot: a place in a layout, theme, language and window size.
+/// One screenshot: a place in an interface style, theme, language and
+/// window size, with the scenes shown the style's way or in a chosen view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Shot {
-    pub layout: LayoutId,
+    pub style: UiStyle,
     pub theme: UiTheme,
     pub language: UiLanguage,
     pub size: ShotSize,
     pub place: ShowcasePlace,
+    /// How scenes are shown: the style's own way but on the shots of
+    /// [`SCENES_PLACES`] taken once per other view.
+    pub scenes: ScenesView,
 }
+
+/// The places that show a video's scenes, which the walk photographs in
+/// every scenes view.
+pub const SCENES_PLACES: [ShowcasePlace; 2] = [
+    ShowcasePlace::Place(GuidePlace::Stage(Stage::Scenes)),
+    ShowcasePlace::Place(GuidePlace::Stage(Stage::Clips)),
+];
 
 /// The theme the places and narrow shots are taken in: the one a light
 /// system shows a new profile.
@@ -98,48 +112,96 @@ pub const THEMED_PLACES: [ShowcasePlace; 4] = [
 ];
 
 impl Shot {
-    /// The shots in the order they are shown, each once: every place in
-    /// both layouts and languages; every theme on [`THEMED_PLACES`] in
-    /// both layouts; every place in both layouts at the narrowest size, in
-    /// Portuguese, whose words run longest.
+    /// The shots in the order they are shown, each once, style by style
+    /// (the look job may run one style at a time): every place in both
+    /// languages; the scenes in every view the style does not show by
+    /// itself; every theme on [`THEMED_PLACES`]; every place at the
+    /// narrowest size, in Portuguese, whose words run longest. Nothing
+    /// counts the styles or the views: a new one adds its shots.
     pub fn plan() -> Vec<Shot> {
+        UiStyle::ALL
+            .iter()
+            .flat_map(|style| Shot::plan_of(*style))
+            .collect()
+    }
+
+    /// The shots of one style.
+    pub fn plan_of(style: UiStyle) -> Vec<Shot> {
         let base = base_theme();
+        let shot = |theme, language, size, place, scenes| Shot {
+            style,
+            theme,
+            language,
+            size,
+            place,
+            scenes,
+        };
+        // The views that draw the scenes another way than the style's own.
+        let other_views = || {
+            ScenesForm::ALL
+                .iter()
+                .filter(move |form| **form != style.scenes())
+                .map(|form| form.view())
+        };
         let mut shots = Vec::new();
         for language in UiLanguage::ALL {
-            for layout in LayoutId::ALL {
-                for place in ShowcasePlace::all() {
-                    shots.push(Shot {
-                        layout,
-                        theme: base,
-                        language,
-                        size: ShotSize::WIDE,
-                        place,
-                    });
-                }
-            }
-        }
-        for layout in LayoutId::ALL {
-            for theme in UiTheme::ALL {
-                for place in THEMED_PLACES {
-                    shots.push(Shot {
-                        layout,
-                        theme,
-                        language: UiLanguage::EnUs,
-                        size: ShotSize::WIDE,
-                        place,
-                    });
-                }
-            }
-        }
-        for layout in LayoutId::ALL {
             for place in ShowcasePlace::all() {
-                shots.push(Shot {
-                    layout,
-                    theme: base,
-                    language: UiLanguage::PtBr,
-                    size: ShotSize::NARROW,
+                shots.push(shot(
+                    base,
+                    language,
+                    ShotSize::WIDE,
                     place,
-                });
+                    ScenesView::Style,
+                ));
+            }
+            for view in other_views() {
+                for place in SCENES_PLACES {
+                    shots.push(shot(base, language, ShotSize::WIDE, place, view));
+                }
+            }
+        }
+        for theme in UiTheme::ALL {
+            for place in THEMED_PLACES {
+                shots.push(shot(
+                    theme,
+                    UiLanguage::EnUs,
+                    ShotSize::WIDE,
+                    place,
+                    ScenesView::Style,
+                ));
+            }
+            // Every scenes view in every theme, on the Scenes stage.
+            for view in other_views() {
+                shots.push(shot(
+                    theme,
+                    UiLanguage::EnUs,
+                    ShotSize::WIDE,
+                    SCENES_PLACES[0],
+                    view,
+                ));
+            }
+            if !THEMED_PLACES.contains(&SCENES_PLACES[0]) {
+                shots.push(shot(
+                    theme,
+                    UiLanguage::EnUs,
+                    ShotSize::WIDE,
+                    SCENES_PLACES[0],
+                    ScenesView::Style,
+                ));
+            }
+        }
+        for place in ShowcasePlace::all() {
+            shots.push(shot(
+                base,
+                UiLanguage::PtBr,
+                ShotSize::NARROW,
+                place,
+                ScenesView::Style,
+            ));
+        }
+        for view in other_views() {
+            for place in SCENES_PLACES {
+                shots.push(shot(base, UiLanguage::PtBr, ShotSize::NARROW, place, view));
             }
         }
         let mut seen = std::collections::HashSet::new();
@@ -147,17 +209,26 @@ impl Shot {
         shots
     }
 
+    /// The place as files and checks name it: the place's code, and the
+    /// scenes view when the shot picks one (`projects-scenes-table`).
+    pub fn place_code(&self) -> String {
+        match self.scenes {
+            ScenesView::Style => self.place.code(),
+            view => format!("{}-{}", self.place.code(), view.code()),
+        }
+    }
+
     /// Its file name, without the extension:
-    /// `workspace-paper-en-US-1000x700-settings-keys`.
+    /// `bancada-paper-en-US-1000x700-settings-keys`.
     pub fn name(&self) -> String {
         format!(
             "{}-{}-{}-{}x{}-{}",
-            self.layout.code(),
+            self.style.code(),
             self.theme.code(),
             self.language.tag(),
             self.size.width,
             self.size.height,
-            self.place.code()
+            self.place_code()
         )
     }
 
@@ -174,10 +245,10 @@ impl Shot {
         };
         ShotReady {
             name: self.name(),
-            layout: self.layout.code(),
+            style: self.style.code(),
             theme: self.theme.code(),
             language: self.language.tag(),
-            place: self.place.code(),
+            place: self.place_code(),
             width: self.size.width,
             height: self.size.height,
             title: title.to_owned(),
@@ -190,9 +261,10 @@ impl Shot {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ShotReady {
     pub name: String,
-    pub layout: &'static str,
+    pub style: &'static str,
     pub theme: &'static str,
     pub language: &'static str,
+    /// The place, with the scenes view when the shot picks one.
     pub place: String,
     pub width: u32,
     pub height: u32,
@@ -208,17 +280,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_place_is_shown_in_both_layouts_and_languages() {
+    fn every_place_is_shown_in_every_style_and_both_languages() {
         let plan = Shot::plan();
         for language in UiLanguage::ALL {
-            for layout in LayoutId::ALL {
+            for style in UiStyle::ALL {
                 for place in ShowcasePlace::all() {
                     assert!(
                         plan.iter().any(|shot| shot.language == language
-                            && shot.layout == layout
+                            && shot.style == *style
                             && shot.place == place
+                            && shot.scenes == ScenesView::Style
                             && shot.size == ShotSize::WIDE),
-                        "{language:?} {layout:?} {place:?}"
+                        "{language:?} {style:?} {place:?}"
                     );
                 }
             }
@@ -226,16 +299,16 @@ mod tests {
     }
 
     #[test]
-    fn every_theme_is_shown_in_both_layouts() {
+    fn every_theme_is_shown_in_every_style() {
         let plan = Shot::plan();
         for theme in UiTheme::ALL {
-            for layout in LayoutId::ALL {
+            for style in UiStyle::ALL {
                 for place in THEMED_PLACES {
                     assert!(
                         plan.iter().any(|shot| shot.theme == theme
-                            && shot.layout == layout
+                            && shot.style == *style
                             && shot.place == place),
-                        "{theme:?} {layout:?} {place:?}"
+                        "{theme:?} {style:?} {place:?}"
                     );
                 }
             }
@@ -245,13 +318,88 @@ mod tests {
     #[test]
     fn every_place_is_shown_at_the_narrowest_size() {
         let plan = Shot::plan();
-        for layout in LayoutId::ALL {
+        for style in UiStyle::ALL {
             for place in ShowcasePlace::all() {
-                assert!(plan.iter().any(|shot| shot.layout == layout
+                assert!(plan.iter().any(|shot| shot.style == *style
                     && shot.place == place
                     && shot.size == ShotSize::NARROW));
             }
         }
+    }
+
+    /// The form a shot draws the scenes in.
+    fn form(shot: &Shot) -> ScenesForm {
+        shot.scenes.form(shot.style)
+    }
+
+    #[test]
+    fn the_scenes_are_shown_in_every_form_in_every_style_language_size_and_theme() {
+        let plan = Shot::plan();
+        for style in UiStyle::ALL {
+            for wanted in ScenesForm::ALL {
+                for place in SCENES_PLACES {
+                    for language in UiLanguage::ALL {
+                        assert!(
+                            plan.iter().any(|shot| shot.style == *style
+                                && shot.place == place
+                                && shot.language == language
+                                && shot.size == ShotSize::WIDE
+                                && form(shot) == *wanted),
+                            "{style:?} {wanted:?} {place:?} {language:?}"
+                        );
+                    }
+                    assert!(
+                        plan.iter().any(|shot| shot.style == *style
+                            && shot.place == place
+                            && shot.size == ShotSize::NARROW
+                            && form(shot) == *wanted),
+                        "{style:?} {wanted:?} {place:?} narrow"
+                    );
+                }
+                for theme in UiTheme::ALL {
+                    assert!(
+                        plan.iter().any(|shot| shot.style == *style
+                            && shot.theme == theme
+                            && shot.place == SCENES_PLACES[0]
+                            && form(shot) == *wanted),
+                        "{style:?} {wanted:?} {theme:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn no_form_of_the_scenes_is_photographed_twice_under_two_views() {
+        let plan = Shot::plan();
+        let mut seen = std::collections::HashSet::new();
+        for shot in &plan {
+            assert!(
+                seen.insert((
+                    shot.style,
+                    shot.theme,
+                    shot.language,
+                    shot.size,
+                    shot.place,
+                    form(shot)
+                )),
+                "{}",
+                shot.name()
+            );
+        }
+    }
+
+    #[test]
+    fn a_styles_shots_are_the_plans_and_stay_together() {
+        let plan = Shot::plan();
+        let mut at = 0;
+        for style in UiStyle::ALL {
+            let own = Shot::plan_of(*style);
+            assert!(own.iter().all(|shot| shot.style == *style));
+            assert_eq!(&plan[at..at + own.len()], own.as_slice());
+            at += own.len();
+        }
+        assert_eq!(at, plan.len());
     }
 
     #[test]
@@ -284,18 +432,38 @@ mod tests {
     #[test]
     fn a_ready_shot_carries_its_themes_grounds() {
         let shot = Shot {
-            layout: LayoutId::Studio,
+            style: UiStyle::Bancada,
             theme: UiTheme::BlackGold,
             language: UiLanguage::PtBr,
             size: ShotSize::NARROW,
             place: ShowcasePlace::Guide,
+            scenes: ScenesView::Style,
         };
         let ready = shot.ready("Bardo");
-        assert_eq!(ready.name, "studio-black-gold-pt-BR-640x600-guide");
+        assert_eq!(ready.name, "bancada-black-gold-pt-BR-640x600-guide");
+        assert_eq!(ready.style, "bancada");
+        assert_eq!(ready.place, "guide");
         assert_eq!(ready.title, "Bardo");
         let app = palette(UiTheme::BlackGold).app;
         assert_eq!(ready.grounds[0], format!("#{:06X}", app.0));
         assert_eq!(ready.grounds.len(), 4);
+    }
+
+    #[test]
+    fn a_shot_of_a_chosen_scenes_view_says_so_in_its_name_and_place() {
+        let shot = Shot {
+            style: UiStyle::Bancada,
+            theme: UiTheme::Paper,
+            language: UiLanguage::EnUs,
+            size: ShotSize::WIDE,
+            place: SCENES_PLACES[0],
+            scenes: ScenesView::Table,
+        };
+        assert_eq!(
+            shot.name(),
+            "bancada-paper-en-US-1000x700-videos-scenes-table"
+        );
+        assert_eq!(shot.ready("Bardo").place, "videos-scenes-table");
     }
 
     /// The screenshot check tells themes apart by their window ground.

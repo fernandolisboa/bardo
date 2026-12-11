@@ -179,8 +179,9 @@ pub use ad_review::{
 };
 pub use agent_task::{AgentTask, AgentTaskError};
 pub use appearance::{
-    ChatPlacement, LayoutId, ThemeFamily, ThemeMode, UiTheme, UiThemePreference,
-    UnknownChatPlacement, UnknownLayout, UnknownUiTheme, UnknownUiThemePreference,
+    ChatPlacement, ScenesForm, ScenesView, ThemeFamily, ThemeMode, UiStyle, UiTheme,
+    UiThemePreference, UnknownChatPlacement, UnknownScenesView, UnknownUiStyle, UnknownUiTheme,
+    UnknownUiThemePreference,
 };
 pub use attribution::{
     CARD_ADVANCE, CARD_LINE_HEIGHT, CARD_PAGE_LEAST, CARD_SIDE, CARD_TEXT, CARD_TOP, CardPage,

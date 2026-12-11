@@ -1,8 +1,8 @@
 //! `bardo --showcase <folder>`, in a build with the `showcase` feature
 //! only: the look job's walk through the screens (issue #166, see
 //! e2e/README.md). The window shows each shot of [`Shot::plan`] in turn,
-//! the way a person would get there (Settings' own calls for the layout,
-//! theme and language, guide links for the place), then hands over to the
+//! the way a person would get there (Settings' own calls for the interface
+//! style, the scenes view, theme and language, guide links for the place), then hands over to the
 //! job's script through files in `folder`:
 //!
 //! 1. Bardo writes `<shot>.json` ([`bardo_app::ShotReady`]) once the shot
@@ -111,7 +111,8 @@ fn show(shot: &Shot, shell: &Entity<Shell>, window: &mut Window, cx: &mut App) {
         let saved = bardo
             .set_ui_language(shot.language)
             .and_then(|()| bardo.set_ui_theme(UiThemePreference::Fixed(shot.theme)))
-            .and_then(|()| bardo.set_ui_layout(shot.layout));
+            .and_then(|()| bardo.set_ui_style(shot.style))
+            .and_then(|()| bardo.set_scenes_view(shot.scenes));
         cx.notify();
         saved
     });
@@ -119,7 +120,7 @@ fn show(shot: &Shot, shell: &Entity<Shell>, window: &mut Window, cx: &mut App) {
         tracing::warn!("the showcase could not save the shot's appearance: {error}");
     }
     appearance::show(shot.theme, cx);
-    layout::show(shot.layout, cx);
+    layout::show(shot.style, shot.scenes.form(shot.style), cx);
     let wanted = size(px(shot.size.width as f32), px(shot.size.height as f32));
     if window.viewport_size() != wanted {
         window.resize(wanted);

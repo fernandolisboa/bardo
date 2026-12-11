@@ -18,7 +18,7 @@ The tabs run across the top of the screen and go onto another line when the wind
 - **API keys**: the decision engine, and one key per AI provider, kept in Windows Credential Manager. See [Your API keys](api-keys.md).
 - **Networks**: the apps Bardo signs in to YouTube, Instagram and TikTok with. See [Network app credentials](app-credentials.md).
 - **Publishing**: whether scheduled Reels go out while Bardo is closed. See [Publishing while Bardo is closed](background-agent.md).
-- **Appearance**: the layout, the theme, the interface language, where the scene chat opens and the guided tours, below.
+- **Appearance**: the interface style, the theme, the interface language, how scenes are shown, where the scene chat opens and the guided tours, below.
 - **Metrics**: when your posts' numbers sync by themselves. See [Syncing metrics](metrics-sync.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
 - **Backup**: backing up your work, the weekly automatic backups and restoring. See [Backup and restore](backup.md).
@@ -26,17 +26,18 @@ The tabs run across the top of the screen and go onto another line when the wind
 
 Each tab has its own tour: **Tour this screen** in the header, or Shift+F1, starts the one of the tab you are on.
 
-<a id="layout"></a>
-## Layout
+<a id="interface-style"></a>
+## Interface style
 
-The layout decides where every screen places its parts; the screens do the same things in every layout.
+The interface style decides where every screen places its parts and the shape they take; the screens do the same things in every interface style, and the [theme](#theme) colors them.
 
-- **Workspace**: a sidebar by pillar, and cards with the details beside them.
-- **Studio**: denser, with tabs across the top, tables with the details below, and a status bar.
+- **Bancada**: a studio tool for long sessions. A sidebar with the project's places and the global library, and the details beside what you pick.
 
-Switching keeps the screen and the selection you are on, and a tour running at the time goes on in the new layout.
+More interface styles will join it here. Switching keeps the screen and the selection you are on, and a tour running at the time goes on in the new style.
 
-Bardo's window goes down to 640 × 600, half of a laptop screen at 150 % scale, so it fits beside another window. In a narrow window the screens make room rather than cut anything: Workspace's sidebar becomes a column of icons (point at one for its name), the columns beside a screen narrow and the summaries beside it go under it, the Jobs panel opens over the screen rather than beside it, and Studio's tabs go onto more lines, a pillar at a time, every tab whole. The editor works at any width: in a narrow window its bin tabs, tools and transport go onto more lines, but its picture has the most room in a wide window.
+Bancada takes the place of the two earlier layouts, Workspace and Studio. A profile that used either opens in Bancada with its theme, and one that used Studio keeps its scenes as a table ([Scenes view](#scenes-view)). What Studio's status bar showed stays in the sidebar: the jobs running, under **Jobs**, and the month's spending and budgets, at **Costs**.
+
+Bardo's window goes down to 640 × 600, half of a laptop screen at 150 % scale, so it fits beside another window. In a narrow window the screens make room rather than cut anything: the sidebar becomes a column of icons (point at one for its name), the columns beside a screen narrow and the summaries beside it go under it, and the Jobs panel opens over the screen rather than beside it. The editor works at any width: in a narrow window its bin tabs, tools and transport go onto more lines, but its picture has the most room in a wide window.
 
 <a id="follow"></a>
 ## Following Windows
@@ -61,6 +62,17 @@ The terminal themes draw everything in a monospace font with square corners. **A
 ## Interface language
 
 The interface language sets Bardo's own words: the screens, the messages and this guide. On a new profile it follows Windows when Windows is in Portuguese, and is English otherwise. It does not change what Claude writes for a channel: that follows the channel's own language, set on [Channels](channels.md#market).
+
+<a id="scenes-view"></a>
+## Scenes view
+
+How the Scenes and Clips stages show a video's scenes, in every video:
+
+- **The interface style's**: the view the interface style brings with it. In Bancada, the gallery.
+- **Table**: one row per scene, with its picture, time, narration and image prompt, and the image, clip, model and cost in columns.
+- **Gallery**: one card per scene, with its picture in front.
+
+Both stages have the same choice above the scenes ([Scenes](scenes.md#view)). In either view the picked scene opens beside the scenes, and ↑, ↓ and Enter work the same ([Keyboard shortcuts](shortcuts.md#lists)).
 
 <a id="chat-placement"></a>
 ## Scene chat

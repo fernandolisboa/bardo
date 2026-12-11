@@ -7,8 +7,10 @@
 //! - Sized: it is as large as the shot asked the window to be.
 //! - In its theme: its most common colour is one of the theme's grounds,
 //!   so the theme was applied to the whole window.
-//! - Its own place: no two places of one layout, theme, language and size
-//!   look the same, so each navigation went somewhere.
+//! - Its own place: no two places of one interface style, theme, language
+//!   and size look the same, so each navigation went somewhere. The scenes
+//!   in a chosen view are a place of their own (`projects-scenes-table`),
+//!   so a view that changed nothing is caught too.
 //! - In its language: Portuguese and English shots of a place differ.
 
 use std::collections::HashMap;
@@ -26,7 +28,7 @@ const FEWEST_COLOURS: usize = 8;
 
 struct Shot {
     name: String,
-    layout: String,
+    style: String,
     theme: String,
     language: String,
     place: String,
@@ -56,7 +58,7 @@ impl Shot {
             .collect();
         Ok(Shot {
             name: text("name")?,
-            layout: text("layout")?,
+            style: text("style")?,
             theme: text("theme")?,
             language: text("language")?,
             place: text("place")?,
@@ -69,7 +71,7 @@ impl Shot {
     /// The shots that should look alike but for their place.
     fn group(&self) -> (String, String, String, u32, u32) {
         (
-            self.layout.clone(),
+            self.style.clone(),
             self.theme.clone(),
             self.language.clone(),
             self.width,
@@ -188,7 +190,7 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
     for (shot, seen) in &shots {
         by_place
             .entry((
-                shot.layout.clone(),
+                shot.style.clone(),
                 shot.theme.clone(),
                 shot.width,
                 shot.height,

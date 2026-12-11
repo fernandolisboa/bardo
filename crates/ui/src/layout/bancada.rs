@@ -1,24 +1,28 @@
-//! The Workspace layout (direction B of spike #52): a sidebar with the
-//! project's places and the global library, with jobs, costs, the guide and settings pinned at its foot;
-//! each screen's header on top, the project stages as a stepper under it;
-//! a grid of cards (or a feed) with the inspector in a right column, or a
-//! list beside the record it opens.
+//! Bancada, the first interface style: a studio tool for long sessions.
+//! It starts as the arrangement of the retired Workspace layout: a sidebar
+//! with the project's places and the global library, with jobs, costs, the
+//! guide and settings pinned at its foot; each screen's header on top, the
+//! project stages as a stepper under it; a collection (or a feed) with the
+//! inspector in a right column, or a list beside the record it opens. A
+//! video's scenes are the gallery or the table of [`crate::parts::scenes`],
+//! with the inspector beside either.
 
 use std::rc::Rc;
 
+use bardo_app::bardo_domain::ScenesForm;
 use bardo_app::{Destination, NavSection, Side, Stage, StageState, TourAnchor};
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ElementId, Hsla, SharedString, div, hsla, px, relative};
+use gpui_kit::{AnyElement, App, ElementId, Hsla, SharedString, div, px, relative};
 
 use crate::appearance::look;
 use crate::icons;
 use crate::kit;
 use crate::parts::{
     Collection, CollectionKind, Figure, Header, Inspector, NavItem, Navigation, OnPick,
-    ScreenParts, Sections, StageItem, Stages, Tile,
+    ScreenParts, Sections, StageItem, Stages, Tile, scenes,
 };
 use crate::tour::Anchored as _;
 
@@ -54,8 +58,12 @@ const CARD_MIN_WIDTH: f32 = 160.;
 /// The space between cards, and around the main column's content.
 const GRID_GAP: f32 = 12.;
 const MAIN_PADDING: f32 = 16.;
+/// The most of the main column's height that what leads a stage (its
+/// toolbar, its notices) takes over a table of scenes; past it the lead
+/// scrolls by itself, so the rows never lose their room.
+const TABLE_LEAD_AT_MOST: f32 = 0.5;
 
-/// How the layout fits the room it has (issue #153).
+/// How the arrangement fits the room it has (issue #153).
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Fit {
     /// The sidebar as a rail of icons.
@@ -223,8 +231,21 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                     .into_any_element()
             });
             let (count, badge) = if rail { (None, count) } else { (count, None) };
+            // The jobs as a line ("2 jobs running") under the entry while
+            // any is queued or running, and in the rail's tooltip: what the
+            // retired Studio layout kept in its status bar.
             let tip = (nav.jobs > 0).then(|| nav.jobs_line.clone());
-            row(item, nav.jobs_open, count, tip, badge)
+            let line = (!rail && nav.jobs > 0).then(|| {
+                div()
+                    .px_2()
+                    .pb_1()
+                    .text_xs()
+                    .text_color(t.text2)
+                    .child(nav.jobs_line.clone())
+            });
+            v_flex()
+                .child(row(item, nav.jobs_open, count, tip, badge))
+                .children(line)
                 .tour_anchor(TourAnchor::NavPlace(item.place), Side::Right, None)
                 .into_any_element()
         }
@@ -735,13 +756,42 @@ fn main_with_inspector(
     cx: &App,
 ) -> AnyElement {
     let t = &look(cx).tokens;
-    let columns = fit.grid_columns(inspector.is_some());
-    let items = collection.map(|collection| collection_body(collection, columns, cx));
-    h_flex()
-        .flex_1()
-        .min_h_0()
-        .items_start()
-        .child(
+    // A video's scenes as a table: what leads the stage keeps to the top
+    // (and scrolls by itself when it is tall), the rows scroll under their
+    // column names, and the inspector stays beside them.
+    let table = collection
+        .as_ref()
+        .is_some_and(|collection| collection.kind == CollectionKind::Grid)
+        && super::scenes_form(cx) == ScenesForm::Table;
+    let main = match collection {
+        Some(collection) if table => {
+            let led = !lead.is_empty() || !notices.is_empty();
+            let width = fit.screen - inspector.as_ref().map_or(0., |_| fit.inspector());
+            v_flex()
+                .id("screen-main")
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .when(led, |main| {
+                    main.child(
+                        v_flex()
+                            .id("screen-lead")
+                            .flex_shrink(1.)
+                            .max_h(relative(TABLE_LEAD_AT_MOST))
+                            .overflow_y_scroll()
+                            .p_4()
+                            .gap_3()
+                            .border_b(t.border_width)
+                            .border_color(t.border)
+                            .children(lead)
+                            .children(notices),
+                    )
+                })
+                .child(scenes::table(collection, content, width, cx))
+        }
+        collection => {
+            let columns = fit.grid_columns(inspector.is_some());
+            let items = collection.map(|collection| collection_body(collection, columns, cx));
             v_flex()
                 .id("screen-main")
                 .flex_1()
@@ -753,8 +803,14 @@ fn main_with_inspector(
                 .children(lead)
                 .children(notices)
                 .children(items)
-                .children(content),
-        )
+                .children(content)
+        }
+    };
+    h_flex()
+        .flex_1()
+        .min_h_0()
+        .items_start()
+        .child(main)
         .children(inspector.map(|inspector| {
             let footer = inspector.footer;
             let scroll = inspector.scroll;
@@ -824,12 +880,7 @@ fn collection_body(collection: Collection, columns: u16, cx: &App) -> AnyElement
     let items: AnyElement = if empty {
         div().children(collection.empty).into_any_element()
     } else if collection.kind == CollectionKind::Grid {
-        div()
-            .grid()
-            .grid_cols(columns)
-            .gap_3()
-            .children(collection.tiles.into_iter().map(|tile| card(tile, cx)))
-            .into_any_element()
+        scenes::gallery(collection.tiles, columns, cx)
     } else {
         v_flex()
             .gap_3()
@@ -839,7 +890,7 @@ fn collection_body(collection: Collection, columns: u16, cx: &App) -> AnyElement
     };
     // Its full height in the scrolling column: shrunk to the column's,
     // the cards' pictures collapse (issue #153).
-    super::take_keys(v_flex().id(collection.id), collection.keys)
+    crate::parts::take_keys(v_flex().id(collection.id), collection.keys)
         .flex_none()
         .gap_3()
         .children(controls)
@@ -885,7 +936,7 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
             )
         })
         .child(
-            super::take_keys(v_flex().id(collection.id), collection.keys)
+            crate::parts::take_keys(v_flex().id(collection.id), collection.keys)
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
@@ -899,91 +950,6 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
                 .children(collection.cards),
         )
         .tour_anchor(TourAnchor::Collection, Side::Right, None)
-        .into_any_element()
-}
-
-/// A tile as a card: its picture with the number, time and state over
-/// it, then its marks and two lines of text.
-fn card(tile: Tile, cx: &App) -> AnyElement {
-    let t = &look(cx).tokens;
-    let on_click = tile.on_click;
-    let edge = if tile.selected {
-        t.accent
-    } else if tile.failed {
-        t.danger
-    } else if tile.attention {
-        t.accent_edge
-    } else {
-        t.frame
-    };
-    // Over a picture, in every theme.
-    let scrim = hsla(0., 0., 0., 0.62);
-    let overlay = |text| {
-        div()
-            .absolute()
-            .px_1p5()
-            .rounded(t.radius)
-            .bg(scrim)
-            .text_color(gpui_kit::white())
-            .text_xs()
-            .font_family(cx.theme().mono_font_family.clone())
-            .child(text)
-    };
-    v_flex()
-        .id(tile.id)
-        .min_w_0()
-        .bg(t.surface)
-        .border(if tile.selected {
-            px(2.)
-        } else {
-            t.border_width
-        })
-        .border_color(edge)
-        .rounded(t.radius_lg)
-        .overflow_hidden()
-        .cursor_pointer()
-        .child(
-            div()
-                .relative()
-                .w_full()
-                .aspect_ratio(16. / 9.)
-                .bg(t.sunken)
-                .overflow_hidden()
-                .children(
-                    tile.picture
-                        .map(|picture| div().absolute().inset_0().child(picture)),
-                )
-                .children(tile.number.map(|number| overlay(number).top_2().left_2()))
-                .children(tile.time.map(|time| overlay(time).bottom_2().left_2()))
-                .children(
-                    tile.status
-                        .map(|status| div().absolute().top_2().right_2().child(status)),
-                ),
-        )
-        .child(
-            h_flex()
-                .p_2()
-                .gap_2()
-                .items_start()
-                .child(h_flex().flex_none().gap_1().children(tile.marks))
-                .child(
-                    v_flex()
-                        .flex_1()
-                        .min_w_0()
-                        .children(tile.title.map(|title| {
-                            div()
-                                .text_sm()
-                                .font_weight(gpui_kit::FontWeight::MEDIUM)
-                                .child(title)
-                        }))
-                        .children(
-                            tile.text.map(|text| {
-                                div().text_sm().line_clamp(2).text_ellipsis().child(text)
-                            }),
-                        ),
-                ),
-        )
-        .on_click(move |event, window, cx| on_click(event, window, cx))
         .into_any_element()
 }
 

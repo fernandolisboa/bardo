@@ -116,6 +116,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0112_boards.sql"),
     include_str!("../migrations/0113_own_cut.sql"),
     include_str!("../migrations/0114_theme_in_line_of.sql"),
+    include_str!("../migrations/0115_ui_style.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
@@ -722,6 +723,47 @@ mod tests {
                 [],
             )
             .is_err()
+        );
+    }
+
+    #[test]
+    fn profiles_on_a_retired_layout_move_to_bancada_and_studio_keeps_its_table() {
+        let before = MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("RENAME COLUMN ui_layout TO ui_style"))
+            .expect("the migration that turns the layout into the style");
+        let mut conn = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..before] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", before as i64)
+            .unwrap();
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language, ui_theme, ui_layout)
+             VALUES ('w', 'en-US', 'fixed:brass', 'workspace'),
+                    ('s', 'pt-BR', 'fixed:slate', 'studio'),
+                    ('x', 'en-US', 'system:paper:graphite', 'dashboard');",
+        )
+        .unwrap();
+
+        run(&mut conn).unwrap();
+
+        let profile = |id: &str| -> (String, String, String) {
+            conn.query_row(
+                "SELECT ui_style, scenes_view, ui_theme FROM user_profile WHERE id = ?1",
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap()
+        };
+        let stored = |style: &str, view: &str, theme: &str| {
+            (style.to_owned(), view.to_owned(), theme.to_owned())
+        };
+        assert_eq!(profile("w"), stored("bancada", "style", "fixed:brass"));
+        assert_eq!(profile("s"), stored("bancada", "table", "fixed:slate"));
+        assert_eq!(
+            profile("x"),
+            stored("bancada", "style", "system:paper:graphite")
         );
     }
 

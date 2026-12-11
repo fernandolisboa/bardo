@@ -5,8 +5,9 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::{
-    AnalysisLimit, ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, HelpModel, LayoutId,
-    MetricsSyncOnStart, PrivacyConsent, RepositoryError, Score, UiThemePreference,
+    AnalysisLimit, ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, HelpModel,
+    MetricsSyncOnStart, PrivacyConsent, RepositoryError, ScenesView, Score, UiStyle,
+    UiThemePreference,
 };
 
 /// Identifies a user profile. Every entity carries the owning profile so more
@@ -89,7 +90,11 @@ pub struct UserProfile {
     pub id: ProfileId,
     pub ui_language: UiLanguage,
     pub ui_theme: UiThemePreference,
-    pub ui_layout: LayoutId,
+    /// The interface style every screen is arranged and shaped in.
+    pub ui_style: UiStyle,
+    /// How a video's scenes are shown: the style's own way until the user
+    /// picks the table or the gallery.
+    pub scenes_view: ScenesView,
     /// When a start syncs publication metrics by itself.
     pub metrics_sync: MetricsSyncOnStart,
     /// The score a cut suggestion needs to show unless the user asks for
@@ -146,7 +151,8 @@ impl UserProfile {
             id: ProfileId::new(),
             ui_language,
             ui_theme: UiThemePreference::default(),
-            ui_layout: LayoutId::default(),
+            ui_style: UiStyle::default(),
+            scenes_view: ScenesView::default(),
             metrics_sync: MetricsSyncOnStart::default(),
             cut_suggestion_floor: DEFAULT_CUT_FLOOR,
             decision_engine: DecisionEngineId::default(),

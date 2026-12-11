@@ -1,6 +1,6 @@
 //! A video project's stages, from script to publishing, and where each
 //! stands: done, partly done, waiting on the user, open, or locked until
-//! an earlier stage gives it something to work on. Every layout shows the
+//! an earlier stage gives it something to work on. Every interface style shows the
 //! same stages and states; this decides them from the project's views.
 
 use std::time::Duration;

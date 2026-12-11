@@ -33,6 +33,16 @@ Cancelar o plano em [Tarefas](jobs.md#cancel) para ele em instantes: o Bardo fec
 
 As cenas aparecem em ordem, cada uma com o tempo, a imagem e como está: **A gerar**, **Revisar**, **Falhou** ou pronta. Escolha uma cena para vê-la inteira; ↑ e ↓ percorrem as cenas, e Enter usa a nova imagem de uma cena em revisão.
 
+<a id="view"></a>
+## Tabela ou galeria
+
+Acima das cenas, **Tabela** e **Galeria** escolhem como elas aparecem, aqui e na etapa [Clipes](clips.md), em todos os vídeos:
+
+- **Tabela**: uma linha por cena, com a imagem, o tempo, a narração e o prompt da imagem, e a imagem, o clipe, o modelo e o custo em colunas. As linhas rolam embaixo dos nomes das colunas, e o ⓘ no fim dos nomes diz o que as teclas fazem. Numa janela estreita demais para todas as colunas, elas saem da direita para a esquerda: primeiro o prompt da imagem, depois o custo, o modelo e o clipe; quando cabem menos de duas dessas, uma coluna com o estado de cada cena entra no lugar delas. O que saiu está na cena escolhida, ao lado da tabela.
+- **Galeria**: um cartão por cena, com a imagem na frente, e o número, o tempo e o estado por cima dela.
+
+Nas duas a cena escolhida abre ao lado das cenas, e ↑, ↓ e Enter fazem o mesmo. A escolha também está em [Configurações › Aparência](settings.md#scenes-view), onde **A do estilo da interface** deixa a decisão com o estilo da interface.
+
 <a id="scene"></a>
 ## Uma cena
 

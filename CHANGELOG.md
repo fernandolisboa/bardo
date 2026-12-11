@@ -6,6 +6,23 @@ installer, and its notes there are the section below.
 
 ## Unreleased
 
+### Appearance
+
+- **Interface styles take the layouts' place** (#395): Settings › Appearance
+  has **Interface style** where the layout was, with **Bancada** as the
+  first style. The Workspace and Studio layouts are gone: a profile on either
+  opens in Bancada with its theme. The jobs line Studio's status bar showed
+  is under **Jobs** in the sidebar.
+- **Scenes as a table or a gallery** (#395): the Scenes and Clips stages
+  show a video's scenes as a **table** (Studio's, with its columns and keys)
+  or a **gallery** of cards, chosen above the scenes or in Settings ›
+  Appearance under **Scenes view**; the inspector stays beside both. A
+  profile that was on Studio starts on the table. A narrow table gives up
+  columns from the right and shows each scene's state instead; the inspector
+  keeps what gave way.
+- A settings file carries the interface style and the scenes view. A file
+  from an earlier version imports as before and changes neither.
+
 ### Guide
 
 - **Ask Bardo** (#422): the Guide's field also takes a question in your own

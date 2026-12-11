@@ -1,11 +1,15 @@
 //! The parts every screen is made of, apart from where they go (issue
 //! #60). A screen builds its parts (they hold its behavior: the clicks,
-//! the state shown, the explanations) and hands them to the current
-//! layout's arrangement in [`crate::layout`], which only places them. A
-//! second layout reuses the parts as they are and places them its own way.
+//! the state shown, the explanations) and hands them to the interface
+//! style's arrangement in [`crate::layout`], which only places them.
+//! Another style reuses the parts as they are and places them its own way.
+//! The ready forms of a part that styles choose between live beside it
+//! ([`scenes`]).
 //!
 //! What a part shows comes from `bardo_app` (the navigation, the project
 //! stages, the month's spend); nothing here decides anything.
+
+pub mod scenes;
 
 use std::rc::Rc;
 
@@ -15,7 +19,8 @@ use bardo_app::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ElementId, FocusHandle, ScrollHandle, SharedString, Window,
+    AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, KeyDownEvent, ScrollHandle,
+    SharedString, Stateful, Window,
 };
 
 use crate::shell::tr;
@@ -50,15 +55,15 @@ pub struct ScreenParts {
     /// The page's figures (spent, budgets in alert), above its content.
     pub summary: Vec<Figure>,
     /// Parts of the content shown one at a time or all together, as the
-    /// layout prefers; after `content`.
+    /// style prefers; after `content`.
     pub sections: Option<Sections>,
     /// The scroll that holds the content, when the screen moves it itself
-    /// (the guide goes to a section); the layout tracks it on the scroll
+    /// (the guide goes to a section); the arrangement tracks it on the scroll
     /// it draws a page's content in, or a list's beside it. Grids and
     /// forms do not take it.
     pub scroll: Option<ScrollHandle>,
     /// A dock under the whole screen, as wide as it: the scene chat at the
-    /// bottom (#371). Every layout puts it there.
+    /// bottom (#371). Every style puts it there.
     pub dock: Option<AnyElement>,
     /// What floats over the screen, placed by itself (a deferred, anchored
     /// element): the floating scene chat (#371).
@@ -351,9 +356,35 @@ pub struct CollectionKeys {
     pub on_enter: Option<OnKey>,
     /// What the keys do, behind an ⓘ.
     pub hint: Option<KeysHint>,
-    /// Scrolls the items, when a layout gives them a scroll of their own,
+    /// Scrolls the items, when an arrangement gives them a scroll of their own,
     /// so the screen can bring the selected one into view.
     pub scroll: ScrollHandle,
+}
+
+/// `items` taking ↑/↓ and Enter while focused; a click on them focuses
+/// them.
+pub(crate) fn take_keys(items: Stateful<Div>, keys: Option<CollectionKeys>) -> Stateful<Div> {
+    let Some(keys) = keys else {
+        return items;
+    };
+    items
+        .track_focus(&keys.focus)
+        .on_key_down(move |event: &KeyDownEvent, window, cx| {
+            let stroke = &event.keystroke;
+            if stroke.modifiers.modified() {
+                return;
+            }
+            match stroke.key.as_str() {
+                "up" => (keys.on_step)(Step::Previous, window, cx),
+                "down" => (keys.on_step)(Step::Next, window, cx),
+                "enter" => match &keys.on_enter {
+                    Some(enter) => enter(window, cx),
+                    None => return,
+                },
+                _ => return,
+            }
+            cx.stop_propagation();
+        })
 }
 
 /// What the keys over a collection do, as its ⓘ says it: the text, the
@@ -413,16 +444,16 @@ pub struct Inspector {
     pub title: Option<AnyElement>,
     pub body: Vec<AnyElement>,
     /// Which part of `body` is the item's picture, or its current and new
-    /// one side by side; a layout may set it apart.
+    /// one side by side; a style may set it apart.
     pub media: Option<usize>,
     /// Pinned at the bottom: provenance behind "Generation details".
     pub footer: Option<AnyElement>,
     /// The scroll that holds `body` (but not a picture set apart), when the
-    /// screen tags controls in it for a tour: the layout tracks it where it
+    /// screen tags controls in it for a tour: the arrangement tracks it where it
     /// scrolls the inspector on its own, beside a grid or under a table.
     pub scroll: Option<ScrollHandle>,
     /// A bar kept in sight at the foot of the item while its body scrolls:
-    /// a long form's *Save* (#461). Beside a list, and in Workspace's
+    /// a long form's *Save* (#461). Beside a list, and in Bancada's
     /// inspector column, it stays under the item's scroll; the other
     /// arrangements draw it after the footer, inside what scrolls.
     pub pinned: Option<AnyElement>,
@@ -453,7 +484,7 @@ pub struct Navigation {
     pub jobs_open: bool,
     /// Whether the Guide's menu is open.
     pub guide_open: bool,
-    /// The places' scroll, when a layout scrolls them; the shell keeps it.
+    /// The places' scroll, when an arrangement scrolls them; the shell keeps it.
     pub scroll: ScrollHandle,
     /// Jobs queued or running.
     pub jobs: usize,

@@ -2321,9 +2321,13 @@ publish = "Depois da publicação"
 brief = "Depois de confirmar o briefing"
 dossier = "Depois do dossiê"
 
-[appearance.layout]
-title = "Layout"
-hint = "Onde cada tela coloca suas partes. As telas fazem as mesmas coisas em todo layout; trocar mantém a tela e a seleção em que você está."
+[appearance.style]
+title = "Estilo da interface"
+hint = "Onde cada tela coloca suas partes e a forma que elas têm. As telas fazem as mesmas coisas em todo estilo da interface; trocar mantém a tela e a seleção em que você está."
+
+[appearance.scenes_view]
+title = "Visualização das cenas"
+hint = "Como as etapas Cenas e Clipes mostram as cenas de um vídeo, em todos os vídeos. As duas etapas têm a mesma escolha, acima das cenas."
 
 [appearance.chat_placement]
 title = "Chat da cena"
@@ -2340,14 +2344,28 @@ beside = "Nos detalhes da cena, sob a imagem ou o clipe."
 bottom = "Um painel sob as cenas, da largura da tela. Arraste a borda de cima para mudar a altura."
 floating = "Uma caixa ao lado da cena escolhida. Arraste-a para onde quiser."
 
-[ui_layout]
-workspace = "Workspace"
-studio = "Studio"
-not_saved = "Não foi possível salvar o layout. Tente de novo."
+[ui_style]
+bancada = "Bancada"
+not_saved = "Não foi possível salvar o estilo da interface. Tente de novo."
 
-[ui_layout.description]
-workspace = "Barra lateral por projeto e biblioteca, cartões com os detalhes ao lado."
-studio = "Mais denso: abas no topo, tabelas com os detalhes embaixo, barra de status."
+[ui_style.description]
+bancada = "Uma ferramenta de estúdio para sessões longas: barra lateral com os lugares do projeto, e os detalhes ao lado do que você escolhe."
+
+[scenes_view]
+style = "A do estilo da interface"
+table = "Tabela"
+gallery = "Galeria"
+switch = "Visualização das cenas"
+not_saved = "Não foi possível salvar como as cenas aparecem. Tente de novo."
+
+[scenes_view.description]
+style = "A visualização que o estilo da interface escolhido traz."
+table = "Uma linha por cena, com imagem, clipe, modelo e custo em colunas."
+gallery = "Um cartão por cena, com a imagem na frente."
+
+[scenes_view.of_style]
+table = "Agora: a tabela."
+gallery = "Agora: a galeria."
 
 [status]
 jobs = "{n} tarefas em andamento"
@@ -3905,9 +3923,9 @@ name = "Tour de Aparência"
 title = "Aparência"
 body = "Como o Bardo aparece e fala, salvo no seu perfil assim que você muda."
 
-[tour.appearance.layout]
-title = "Layout"
-body = "O Workspace tem barra lateral com os lugares do projeto e cartões; o Studio é mais denso, com abas no topo e tabelas. Toda tela faz as mesmas coisas nos dois, e trocar mantém você onde está."
+[tour.appearance.style]
+title = "Estilo da interface"
+body = "Onde cada tela coloca suas partes e a forma que elas têm. A Bancada é uma ferramenta de estúdio: barra lateral com os lugares do projeto, e os detalhes ao lado do que você escolhe. Outros estilos da interface vão aparecer aqui; toda tela faz as mesmas coisas em cada um, e trocar mantém você onde está."
 
 [tour.appearance.theme]
 title = "Temas"
@@ -4081,6 +4099,8 @@ script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
 scene_found = "O que mostra"
 themes_in_line = "Sugerir na linha de um estilo"
+scenes_view = "Tabela ou galeria"
+appearance_scenes_view = "Visualização das cenas"
 
 [pointer_body]
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
@@ -4090,6 +4110,8 @@ script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dos
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
 themes_in_line = "Propõe ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência. Aparece quando um estilo do projeto, ou um global, tem seção Temas."
 scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada, ou mídia encontrada entre as mídias aprovadas do dossiê e as importações declaradas, mostrada como é e nunca desenhada nem animada. Para filmagem encontrada, de onde ela toca."
+scenes_view = "Mostra as cenas em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, ou em galeria, com cartões e a imagem na frente. A escolha vale para todos os vídeos e também está em Configurações › Aparência. Aparece quando o vídeo já tem cenas."
+appearance_scenes_view = "Como as etapas Cenas e Clipes mostram as cenas de um vídeo: em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, ou em galeria, com cartões e a imagem na frente. As duas etapas têm a mesma escolha, acima das cenas."
 
 [pointer_card]
 got_it = "Entendi"

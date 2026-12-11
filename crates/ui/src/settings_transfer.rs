@@ -387,11 +387,12 @@ impl SettingsFilePanel {
             cx.notify();
             outcome
         });
-        // The theme and the layout may have come in with the preferences.
+        // The theme, the interface style and the scenes view may have come
+        // in with the preferences.
         let bardo = self.bardo.read(cx);
-        let (theme, chosen) = (bardo.ui_theme(), bardo.ui_layout());
+        let (theme, style, scenes) = (bardo.ui_theme(), bardo.ui_style(), bardo.scenes_form());
         appearance::follow(theme, appearance::system_mode(window), cx);
-        layout::show(chosen, cx);
+        layout::show(style, scenes, cx);
         // The file's secrets go as the opened file drops.
         self.import = Import::Done(outcome);
         cx.notify();
