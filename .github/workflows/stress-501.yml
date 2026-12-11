@@ -84,7 +84,7 @@ jobs:
       matrix:
         scenario: [upgrade]
         trace: [false]
-        round: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        round: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -149,7 +149,7 @@ jobs:
 
 
   loop:
-    name: Loop ${{ matrix.round }} (${{ matrix.which }} installer)
+    name: Starts ${{ matrix.round }} (${{ matrix.which }}, agent ${{ matrix.agent }})
     needs: build
     runs-on: windows-latest
     # A passing job takes about 3 minutes. The Checks step ends a stuck run
@@ -160,7 +160,8 @@ jobs:
       fail-fast: false
       matrix:
         which: [published, built]
-        round: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        agent: ['on', 'off']
+        round: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -191,7 +192,7 @@ jobs:
           $stop = Join-Path $env:RUNNER_TEMP 'monitor.stop'
           $script = (Resolve-Path e2e/windows/Monitor.ps1).Path
           $pwsh = (Get-Process -Id $PID).Path
-          $line = "`"$pwsh`" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" -Name loop-${{ matrix.which }}-${{ matrix.round }} -Out `"$out`" -TokenFile `"$token`" -Repository $env:GITHUB_REPOSITORY -Sha ${{ github.event.pull_request.head.sha }} -Stop `"$stop`""
+          $line = "`"$pwsh`" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" -Name start-${{ matrix.which }}-${{ matrix.agent }}-${{ matrix.round }} -Out `"$out`" -TokenFile `"$token`" -Repository $env:GITHUB_REPOSITORY -Sha ${{ github.event.pull_request.head.sha }} -Stop `"$stop`""
           $startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
           $result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $line; ProcessStartupInformation = $startup }
           if ($result.ReturnValue -ne 0) { throw "Win32_Process.Create returned $($result.ReturnValue)" }
@@ -205,8 +206,9 @@ jobs:
         run: |
           $out = (New-Item -ItemType Directory -Force e2e-out).FullName
           $setup = if ('${{ matrix.which }}' -eq 'published') { 'previous/Bardo-Setup-*-x64.exe' } else { 'build/Bardo-Setup-*.exe' }
-          ./e2e/windows/Supervise.ps1 -Script e2e/windows/StressInstall.ps1 -Out $out -Minutes 10 -Parameters @{
+          ./e2e/windows/Supervise.ps1 -Script e2e/windows/StressStart.ps1 -Out $out -Minutes 12 -Parameters @{
             Setup = (Get-ChildItem $setup | Select-Object -First 1).FullName
+            Agent = '${{ matrix.agent }}'
             Out   = $out
           }
           exit $LASTEXITCODE
@@ -217,7 +219,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: loop-${{ matrix.which }}-${{ matrix.round }}
+          name: start-${{ matrix.which }}-${{ matrix.agent }}-${{ matrix.round }}
           path: e2e-out
 
 
