@@ -331,7 +331,7 @@ pub use style_settings::{
 };
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
 pub use templates::{TemplateError, TemplateInUse, default_template};
-pub use themes::{SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
+pub use themes::{LineStyle, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
 pub use thumbnails::{
     BackgroundChoice, ThumbnailComposer, ThumbnailEdit, ThumbnailError, ThumbnailView,
 };

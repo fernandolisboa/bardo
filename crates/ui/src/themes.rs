@@ -6,8 +6,8 @@
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    Channel, ChannelId, JobKind, JobState, NicheScores, PerformanceEvidence, Reason, Theme,
-    ThemeFieldError, ThemeId, ThemeStatus,
+    Channel, ChannelId, JobKind, JobState, LearnedStyleId, NicheScores, PerformanceEvidence,
+    Reason, Theme, ThemeFieldError, ThemeId, ThemeStatus,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, SUGGESTIONS_PER_RUN, SpendEstimate, Text,
@@ -68,6 +68,17 @@ struct OwnIdea {
     error: Option<Text>,
 }
 
+/// A run the screen can start.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Run {
+    /// *Suggest themes*: propose and rank.
+    Suggest,
+    /// *Rank again*: rank the ideas waiting.
+    Rank,
+    /// *Suggest in the line of a style* (#391), from this learned style.
+    InLine(LearnedStyleId),
+}
+
 /// The idea being edited, and what was wrong with the last save.
 struct Editing {
     id: ThemeId,
@@ -95,9 +106,10 @@ pub struct ThemesScreen {
     /// Approved ideas whose video was deleted, which may start another
     /// (#336).
     without_video: std::collections::HashSet<ThemeId>,
-    /// A run held back at a budget: whether it only ranks, and what it
-    /// would cost.
-    budget_ask: Option<(bool, SpendEstimate)>,
+    /// A run held back at a budget, and what it would cost.
+    budget_ask: Option<(Run, SpendEstimate)>,
+    /// *Suggest in the line of a style*'s style pick, while open.
+    in_line: Option<ChoiceSelect<LearnedStyleId>>,
     /// *Write my own idea*, while open.
     own_idea: Option<OwnIdea>,
     /// The last idea the user wrote was added.
@@ -171,6 +183,7 @@ impl ThemesScreen {
             who_appears,
             without_video: Default::default(),
             budget_ask: None,
+            in_line: None,
             own_idea: None,
             own_saved: false,
             revision,
@@ -224,6 +237,7 @@ impl ThemesScreen {
 
     fn select(&mut self, id: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
         self.budget_ask = None;
+        self.in_line = None;
         self.own_idea = None;
         self.own_saved = false;
         self.selected = Some(id);
@@ -309,7 +323,7 @@ impl ThemesScreen {
             .is_some_and(|job| job.state().is_active())
     }
 
-    fn suggest(&mut self, rank_only: bool, consent: BudgetConsent, cx: &mut Context<Self>) {
+    fn suggest(&mut self, run: Run, consent: BudgetConsent, cx: &mut Context<Self>) {
         self.budget_ask = None;
         let (Some(id), Some(niche)) = (self.selected, self.niche.clone()) else {
             self.error = Some(Text::ThemesPickNiche);
@@ -317,15 +331,18 @@ impl ThemesScreen {
             return;
         };
         let bardo = self.bardo.read(cx);
-        let result = if rank_only {
-            bardo.rank_themes(id, &niche, consent)
-        } else {
-            bardo.suggest_themes(id, &niche, consent)
+        let result = match run {
+            Run::Rank => bardo.rank_themes(id, &niche, consent),
+            Run::Suggest => bardo.suggest_themes(id, &niche, consent),
+            Run::InLine(style) => bardo.suggest_themes_in_line_of(id, &niche, style, consent),
         };
         self.error = match result {
-            Ok(_) => None,
+            Ok(_) => {
+                self.in_line = None;
+                None
+            }
             Err(ThemeError::OverBudget(estimate)) => {
-                self.budget_ask = Some((rank_only, estimate));
+                self.budget_ask = Some((run, estimate));
                 None
             }
             Err(error) => Some(error.message()),
@@ -554,11 +571,130 @@ impl ThemesScreen {
             .into_any_element()
     }
 
-    fn render_controls(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    /// Opens *Suggest in the line of a style* on the channel's default
+    /// style, or the first one on offer.
+    fn open_in_line(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(view) = &self.view else {
+            return;
+        };
+        let choices = SearchableVec::new(
+            view.line_styles
+                .iter()
+                .map(|style| Choice {
+                    value: style.id,
+                    title: SharedString::from(style.name.clone()),
+                })
+                .collect::<Vec<_>>(),
+        );
+        let first = view
+            .line_default
+            .or_else(|| view.line_styles.first().map(|style| style.id));
+        self.in_line = Some(cx.new(|cx| {
+            let mut select = SelectState::new(choices, None, window, cx);
+            if let Some(id) = first {
+                select.set_selected_value(&id, window, cx);
+            }
+            select
+        }));
+        self.budget_ask = None;
+        cx.notify();
+    }
+
+    /// *Suggest in the line of a style*: its button, or the style pick
+    /// with Suggest and Cancel while open.
+    fn render_in_line(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
+        let info = guide::info(
+            bardo,
+            "themes-in-line-info",
+            SharedString::from(bardo.text_with(
+                Text::SuggestInLineHint,
+                &[("n", &SUGGESTIONS_PER_RUN.to_string())],
+            )),
+            guide::refs::THEMES_IN_LINE,
+        );
+        let Some(select) = &self.in_line else {
+            return h_flex()
+                .gap_2()
+                .items_center()
+                .child(
+                    Button::new("suggest-in-line")
+                        .outline()
+                        .label(tr(bardo, Text::SuggestInLine))
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.open_in_line(window, cx)
+                        })),
+                )
+                .child(info)
+                .into_any_element();
+        };
+        v_flex()
+            .gap_2()
+            .p_3()
+            .rounded(look(cx).tokens.radius)
+            .border_1()
+            .border_color(cx.theme().border)
+            .child(
+                h_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::section_heading(tr(bardo, Text::SuggestInLine)))
+                    .child(info),
+            )
+            .child(field(
+                tr(bardo, Text::InLineStyle),
+                Select::new(select).small().into_any_element(),
+            ))
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        Button::new("in-line-start")
+                            .primary()
+                            .small()
+                            .label(tr(bardo, Text::InLineStart))
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                // Read when clicked: picking a style
+                                // redraws the pick, not this screen.
+                                let style = this
+                                    .in_line
+                                    .as_ref()
+                                    .and_then(|select| select.read(cx).selected_value().copied());
+                                if let Some(style) = style {
+                                    this.suggest(Run::InLine(style), BudgetConsent::Ask, cx)
+                                }
+                            })),
+                    )
+                    .child(
+                        Button::new("in-line-cancel")
+                            .ghost()
+                            .small()
+                            .label(tr(bardo, Text::InLineCancel))
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.in_line = None;
+                                this.budget_ask = None;
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    fn render_controls(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let view = self.view.as_ref();
         let has_niche = view.is_some_and(|view| view.niche.is_some());
         let running = self.running();
+        // Offered once a learned style has a Themes section (#391).
+        let in_line = (has_niche
+            && !running
+            && view.is_some_and(|view| !view.line_styles.is_empty()))
+        .then(|| {
+            kit::anchor(
+                TourAnchor::Control(Control::ThemesInLine),
+                self.render_in_line(cx),
+            )
+        });
+        let bardo = self.bardo.read(cx);
         let unranked = view.map_or(0, |view| view.unranked);
         let before_history = view.map_or(0, |view| view.before_history);
         let waiting = unranked + before_history;
@@ -606,7 +742,7 @@ impl ThemesScreen {
                                 .primary()
                                 .label(tr(bardo, Text::SuggestThemes))
                                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                    this.suggest(false, BudgetConsent::Ask, cx)
+                                    this.suggest(Run::Suggest, BudgetConsent::Ask, cx)
                                 })),
                         )
                         .when(waiting > 0, |row| {
@@ -615,7 +751,7 @@ impl ThemesScreen {
                                     .outline()
                                     .label(tr(bardo, Text::RankThemes))
                                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                        this.suggest(true, BudgetConsent::Ask, cx)
+                                        this.suggest(Run::Rank, BudgetConsent::Ask, cx)
                                     })),
                             )
                         })
@@ -630,6 +766,7 @@ impl ThemesScreen {
                         )),
                 ))
             })
+            .children(in_line)
             .children(view.filter(|_| has_niche && !running).and_then(|view| {
                 estimate_note(bardo, &view.suggest_estimate, Text::EstimateCost, cx)
             }))
@@ -655,15 +792,15 @@ impl ThemesScreen {
                     .filter(|_| waiting > 0 && !running)
                     .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx)),
             )
-            .children(self.budget_ask.as_ref().map(|(rank_only, estimate)| {
-                let rank_only = *rank_only;
+            .children(self.budget_ask.as_ref().map(|(run, estimate)| {
+                let run = *run;
                 budget_question(
                     "themes-budget",
                     bardo,
                     estimate,
                     cx,
                     cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.suggest(rank_only, BudgetConsent::Confirmed, cx)
+                        this.suggest(run, BudgetConsent::Confirmed, cx)
                     }),
                     cx.listener(|this, _: &ClickEvent, _, cx| {
                         this.budget_ask = None;
@@ -917,7 +1054,17 @@ impl ThemesScreen {
                             .text_color(theme.muted_foreground)
                             .child(SharedString::from(idea.idea().angle().to_owned())),
                     )
-                }),
+                })
+                // The learned style it was suggested in the line of (#391).
+                .children(idea.in_line_of.as_deref().map(|style| {
+                    div()
+                        .w_full()
+                        .text_xs()
+                        .text_color(theme.muted_foreground)
+                        .child(SharedString::from(
+                            bardo.text_with(Text::ThemeInLineOf, &[("style", style)]),
+                        ))
+                })),
         );
 
         let reasons: AnyElement = match idea.ranking() {

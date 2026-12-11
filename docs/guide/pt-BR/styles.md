@@ -137,7 +137,7 @@ Um estilo aprendido só age onde você liga, e só pelas seções que você liga
 - Um canal pode ter um **Estilo padrão**: em [Canais](channels.md#default-style), abaixo do formulário, escolha um estilo aprendido e as seções em uso. É opcional.
 - Todo vídeo tem **Estilo deste vídeo**, nas [configurações](projects.md#learned-style) dele: segue o padrão do canal, tem um estilo próprio com as próprias seções ou não tem nenhum.
 
-Cinco seções têm chave, e cada uma vai para um lugar. **Visual** desenha o vídeo no [visual aprendido](#learned-look) do estilo, **Roteiro** e **Narração** vão para o prompt do roteiro, **Ritmo** para o plano de cenas e **Música** para o prompt de música. Uma seção sem texto não tem o que ligar; o Visual precisa de uma linha de renderização aceita (texto pendente não conta). Temas é para a etapa de ideias.
+Cinco seções têm chave, e cada uma vai para um lugar. **Visual** desenha o vídeo no [visual aprendido](#learned-look) do estilo, **Roteiro** e **Narração** vão para o prompt do roteiro, **Ritmo** para o plano de cenas e **Música** para o prompt de música. Uma seção sem texto não tem o que ligar; o Visual precisa de uma linha de renderização aceita (texto pendente não conta). Temas é para a etapa de ideias: [Sugerir na linha de um estilo](themes-ranking.md#in-line), em Temas.
 
 O texto de uma seção ligada entra depois do prompt, sob um título que diz para que serve; um [modelo](templates.md#variables) que coloca a variável da seção decide onde o texto entra. Onde o narrador e o estilo discordam, o tom do narrador decide as palavras e o estilo decide a estrutura. Com todas as seções desligadas, nada é acrescentado.
 

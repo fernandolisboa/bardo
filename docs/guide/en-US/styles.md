@@ -137,7 +137,7 @@ A learned style acts only where you switch it on, and only through the sections 
 - A channel may have a **Default style**: on [Channels](channels.md#default-style), under the form, pick a learned style and the sections in use. It is optional.
 - Every video has **Style for this video**, in its [settings](projects.md#learned-style): it follows its channel's default, holds a style of its own with its own sections, or has none.
 
-Five sections have a switch, and each goes to one place. **Visual** draws the video in the style's [learned look](#learned-look), **Script** and **Narration** go into the script prompt, **Pacing** into the scene plan and **Music** into the music prompt. A section with no text has nothing to switch on; Visual needs a render line, accepted (pending text does not count). Themes is for the ideas step.
+Five sections have a switch, and each goes to one place. **Visual** draws the video in the style's [learned look](#learned-look), **Script** and **Narration** go into the script prompt, **Pacing** into the scene plan and **Music** into the music prompt. A section with no text has nothing to switch on; Visual needs a render line, accepted (pending text does not count). Themes is for the ideas step: [Suggest in the line of a style](themes-ranking.md#in-line) on Themes.
 
 A switched-on section's text is added after the prompt, under a heading that says what it is for; a [template](templates.md#variables) that places the section's variable decides where the text goes instead. Where the narrator and the style disagree, the narrator's tone decides the wording and the style decides the structure. With every section off, nothing is added.
 

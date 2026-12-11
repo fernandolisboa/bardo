@@ -72,6 +72,8 @@ pub enum Control {
     ThemesPick,
     /// Themes: Suggest themes and Rank again.
     ThemesSuggest,
+    /// Themes: *Suggest in the line of a style* and its style pick.
+    ThemesInLine,
     /// Themes: the first idea's title, priority and confidence.
     ThemeIdea,
     /// Themes: the reasons behind the first idea's ranking.
@@ -782,7 +784,7 @@ pub const THEMES: Tour = {
     const IDEAS: WhenMissing = WhenMissing::LightPart(TourAnchor::Collection);
     Tour {
         id: TourId::Themes,
-        version: 2,
+        version: 3,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "pick", TourAnchor::Control(Control::ThemesPick))

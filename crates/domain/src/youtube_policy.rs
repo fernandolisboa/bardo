@@ -51,7 +51,10 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// Version 13: the policy says what a clip that starts from the scene
 /// before sends its video model: that scene's last frame, found media's
 /// only under the bridge's rules, and the scene's image as its end (#446).
-pub const PRIVACY_POLICY_VERSION: u32 = 13;
+/// Version 14: the policy says what a suggestion in the line of a learned
+/// style sends Claude: the style's Themes section and its reference
+/// videos' subjects, with the names it keeps out masked (#391).
+pub const PRIVACY_POLICY_VERSION: u32 = 14;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

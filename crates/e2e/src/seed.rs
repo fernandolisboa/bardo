@@ -1080,6 +1080,11 @@ fn ranked_ideas(
             position as u32,
             None,
         );
+        // Two came from Suggest in the line of a style (#391), the
+        // channel's default style seeded below.
+        if matches!(position, 1 | 3) {
+            theme = theme.in_line_of("Deep-space documentary");
+        }
         // The last one was ranked before the channel had any history.
         let performance = evidence
             .filter(|_| position < 5)

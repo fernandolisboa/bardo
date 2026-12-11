@@ -651,12 +651,22 @@ pick_niche = "Escolha um nicho primeiro."
 busy = "Ainda há ideias sendo propostas ou ranqueadas para este canal, ou uma tarefa cancelada ainda está parando."
 nothing_to_rank = "Todas as ideias deste nicho já estão ranqueadas."
 not_loaded = "Não foi possível carregar as ideias."
+style_without_themes = "Este estilo não tem seção Temas para sugerir. Escreva uma em Estilos antes."
+style_holds_name = "A seção Temas deste estilo tem um nome que o estilo deixa de fora. Tire-o, ou permita-o em Temas, em Estilos antes."
 
 [themes.error.missing_key]
 claude = "Salve uma chave do Claude em Configurações para receber ideias."
 typesafe = "Salve uma chave da TypeSafe em Configurações para ranquear as ideias."
 
+[themes.in_line]
+button = "Sugerir na linha de um estilo"
+hint = "O Claude propõe {n} ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência; o motor de decisão as ranqueia como ranqueia qualquer uma."
+style = "Estilo aprendido"
+start = "Sugerir"
+cancel = "Cancelar"
+
 [theme]
+in_line_of = "Na linha de {style}"
 priority = "Prioridade"
 confidence = "Confiança"
 fit = "Encaixe"
@@ -3236,7 +3246,7 @@ body = "As ideias são escritas para um canal e um dos nichos dele: o nicho do p
 
 [tour.themes.suggest]
 title = "Sugerir temas"
-body = "O Claude propõe ideias de vídeo para o nicho e depois o motor de decisão as ranqueia. O botão Ranquear de novo só ranqueia as ideias que estão esperando, como as que você editou. O custo aparece antes de qualquer execução."
+body = "O Claude propõe ideias de vídeo para o nicho e depois o motor de decisão as ranqueia. O botão Ranquear de novo só ranqueia as ideias que estão esperando, como as que você editou. Quando um estilo aprendido tem seção Temas, Sugerir na linha de um estilo propõe ideias no território dele, sem recontar o assunto de um vídeo de referência. O custo aparece antes de qualquer execução."
 
 [tour.themes.idea]
 title = "Uma ideia e sua prioridade"
@@ -4070,6 +4080,7 @@ analysis_limit = "Limite de análise"
 script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
 scene_found = "O que mostra"
+themes_in_line = "Sugerir na linha de um estilo"
 
 [pointer_body]
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
@@ -4077,6 +4088,7 @@ style_render_line = "O que um estilo aprendido define para a renderização dos 
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
 script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
+themes_in_line = "Propõe ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência. Aparece quando um estilo do projeto, ou um global, tem seção Temas."
 scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada, ou mídia encontrada entre as mídias aprovadas do dossiê e as importações declaradas, mostrada como é e nunca desenhada nem animada. Para filmagem encontrada, de onde ela toca."
 
 [pointer_card]

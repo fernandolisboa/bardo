@@ -126,6 +126,12 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // The Scenes tour holds its seven steps; a found scene's choice is
     // named by pointers on its own (#444).
     (GuidePlace::Stage(Stage::Scenes), Control::SceneFound),
+    // The Themes tour holds its seven steps; ideas in the line of a
+    // learned style are named by pointers on their own (#391).
+    (
+        GuidePlace::Screen(Destination::Themes),
+        Control::ThemesInLine,
+    ),
 ];
 
 /// The pointer-only controls, each once: their names and what they do
@@ -351,12 +357,13 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 217] = [
+    pub const ALL: [Control; 218] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
         Control::ThemesPick,
         Control::ThemesSuggest,
+        Control::ThemesInLine,
         Control::ThemeIdea,
         Control::ThemeReasons,
         Control::ThemeActions,
@@ -581,6 +588,7 @@ impl Control {
             Control::ResearchRun => "research-run",
             Control::ThemesPick => "themes-pick",
             Control::ThemesSuggest => "themes-suggest",
+            Control::ThemesInLine => "themes-in-line",
             Control::ThemeIdea => "theme-idea",
             Control::ThemeReasons => "theme-reasons",
             Control::ThemeActions => "theme-actions",
