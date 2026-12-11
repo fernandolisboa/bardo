@@ -139,6 +139,7 @@ pub mod refs {
     pub const RESEARCH_RUN: GuideRef = at("niche-research", "run");
     pub const RESEARCH_SCORES: GuideRef = at("niche-research", "scores");
     pub const THEMES_SUGGEST: GuideRef = at("themes-ranking", "suggest");
+    pub const THEMES_IN_LINE: GuideRef = at("themes-ranking", "in-line");
     pub const THEMES_REASONS: GuideRef = at("themes-ranking", "reasons");
     pub const PERFORMANCE_LINK: GuideRef = at("performance-metrics", "link");
     pub const PERFORMANCE_POSTS: GuideRef = at("performance-metrics", "posts");
@@ -336,11 +337,12 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 174] = [
+    pub const ALL: [GuideRef; 175] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
         THEMES_SUGGEST,
+        THEMES_IN_LINE,
         THEMES_REASONS,
         PERFORMANCE_LINK,
         PERFORMANCE_POSTS,

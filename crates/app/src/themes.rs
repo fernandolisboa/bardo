@@ -7,6 +7,11 @@
 //! job proposes, saves the ideas and then ranks them; a ranking job only
 //! ranks the niche's themes that have no ranking (e.g. after an edit).
 //!
+//! *Suggest in the line of a style* (#391, ADR-0052) adds a learned
+//! style's Themes section to Claude's request, with the subjects of its
+//! reference videos as ones not to retell, and marks the ideas with the
+//! style's name. A plain suggestion's request is what it always was.
+//!
 //! Once the channel has published videos with a first week of metrics
 //! (PRD story 82), the engine also reads how they did and scores a fourth
 //! reason, past performance; without history the ranking is the same as
@@ -17,12 +22,12 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, Channel, ChannelId, CostPurpose, DecisionEngineId, Decisions, EvidenceScope, Job,
-    JobFailure, JobFailureKind, JobId, JobKind, Niche, NicheScores, NicheSeedError,
-    PastPerformance, PerformanceEvidence, PerformanceReason, ProfileId, Progress, Provider,
-    ProviderFailure, Question, Questions, Reason, RepositoryError, SecretStore, Standing, Stop,
-    TextEffort, TextFormat, TextGenerator, TextRequest, Theme, ThemeFieldError, ThemeId, ThemeIdea,
-    ThemeNotSuggested, ThemeRanking, ThemeRepository, ThemeStatus, UiLanguage, VideoProject,
-    rank_themes,
+    JobFailure, JobFailureKind, JobId, JobKind, LearnedStyle, LearnedStyleId, Niche, NicheScores,
+    NicheSeedError, PastPerformance, PerformanceEvidence, PerformanceReason, ProfileId, Progress,
+    Provider, ProviderFailure, Question, Questions, Reason, RepositoryError, SecretStore, Standing,
+    Stop, StyleField, StyleSection, TextEffort, TextFormat, TextGenerator, TextRequest, Theme,
+    ThemeFieldError, ThemeId, ThemeIdea, ThemeNotSuggested, ThemeRanking, ThemeRepository,
+    ThemeStatus, UiLanguage, VideoProject, rank_themes,
 };
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +47,9 @@ const PROPOSED: &str = "proposed";
 /// The channel's newest published videos the engine reads; older ones
 /// still count in the averages.
 const MAX_PAST_VIDEOS: usize = 40;
+/// The most reference video subjects a request in the line of a style
+/// lists as not to retell.
+const MAX_SUBJECTS_TO_AVOID: usize = 40;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ThemeError {
@@ -64,6 +72,16 @@ pub enum ThemeError {
     Busy,
     #[error("no theme is waiting for a ranking")]
     NothingToRank,
+    /// The learned style is gone, another profile's or another project's.
+    #[error("style not found")]
+    StyleNotFound,
+    /// The learned style's Themes section is empty.
+    #[error("the style has no Themes section")]
+    StyleWithoutThemes,
+    /// The learned style's Themes section holds a name the style refuses
+    /// there (its list grew after the text was saved).
+    #[error("the style's Themes section holds a name it refuses")]
+    StyleHoldsName,
     /// The work would reach a provider's budget; the screen asks before
     /// starting it with `BudgetConsent::Confirmed`.
     #[error("over budget")]
@@ -85,6 +103,9 @@ impl ThemeError {
             ThemeError::MissingKey(provider) => Text::ThemesMissingKey(*provider),
             ThemeError::Busy => Text::ThemesBusy,
             ThemeError::NothingToRank => Text::ThemesNothingToRank,
+            ThemeError::StyleNotFound => Text::LearnedStyleNotFound,
+            ThemeError::StyleWithoutThemes => Text::ThemesStyleWithoutThemes,
+            ThemeError::StyleHoldsName => Text::ThemesStyleHoldsName,
             ThemeError::OverBudget(_) => Text::BudgetReachedTitle,
             ThemeError::Repository(_) => Text::ThemeNotSaved,
         }
@@ -130,6 +151,67 @@ pub struct ThemesView {
     /// How the channel's published videos did, as a ranking of the niche
     /// would show it now; `None` until one has a first week of metrics.
     pub past: Option<PerformanceEvidence>,
+    /// The learned styles ideas can be suggested in the line of: the
+    /// channel's project's own and the global ones with a Themes section,
+    /// by name.
+    pub line_styles: Vec<LineStyle>,
+    /// The one to offer first: the channel's default style, when it is
+    /// among them.
+    pub line_default: Option<LearnedStyleId>,
+}
+
+/// A learned style ideas can be suggested in the line of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LineStyle {
+    pub id: LearnedStyleId,
+    pub name: String,
+}
+
+/// What a suggestion in the line of a style adds to Claude's request,
+/// fixed when the job starts so a resumed job asks the same.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct ThemesLine {
+    /// The style's name, for the ideas to show; it reaches no prompt.
+    style: String,
+    /// The style's Themes section.
+    themes: String,
+    /// Its reference videos' own subjects, with every name the style
+    /// refuses in Themes masked.
+    retold: Vec<String>,
+}
+
+impl ThemesLine {
+    /// What `style` adds to a request; its Themes text must be there and
+    /// hold no name the style refuses in that section.
+    fn of(style: &LearnedStyle, subjects: &[&str]) -> Result<Self, ThemeError> {
+        let field = StyleField::Section(StyleSection::Themes);
+        let themes = style.text.section(StyleSection::Themes);
+        if themes.trim().is_empty() {
+            return Err(ThemeError::StyleWithoutThemes);
+        }
+        if bardo_domain::floor_name_in(themes).is_some()
+            || style.names.held_in(field, themes).is_some()
+        {
+            return Err(ThemeError::StyleHoldsName);
+        }
+        let mut retold: Vec<String> = Vec::new();
+        for subject in subjects {
+            let masked = style.names.masked(field, subject.trim());
+            if masked.chars().any(char::is_alphanumeric)
+                && !retold
+                    .iter()
+                    .any(|known| known.eq_ignore_ascii_case(&masked))
+                && retold.len() < MAX_SUBJECTS_TO_AVOID
+            {
+                retold.push(masked);
+            }
+        }
+        Ok(Self {
+            style: style.name().to_owned(),
+            themes: themes.to_owned(),
+            retold,
+        })
+    }
 }
 
 /// The paid calls of a suggestion run: Claude proposes, `engine` ranks.
@@ -369,6 +451,10 @@ struct ThemePayload {
     /// the setting existed have none and rank with the default.
     #[serde(default)]
     engine: String,
+    /// The learned style the ideas are suggested in the line of (#391);
+    /// absent from a plain suggestion's payload and a ranking's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    line: Option<ThemesLine>,
 }
 
 impl ThemePayload {
@@ -436,7 +522,12 @@ struct Proposal {
     angle: String,
 }
 
-fn proposal_request(brief: &Brief, niche: &Niche, avoid: &[&str]) -> TextRequest {
+fn proposal_request(
+    brief: &Brief,
+    niche: &Niche,
+    avoid: &[&str],
+    line: Option<&ThemesLine>,
+) -> TextRequest {
     let instructions = format!(
         "You develop video ideas for a faceless YouTube channel: narration over visuals, no \
          on-camera host. Every idea is one specific story, question or event, not a broad \
@@ -450,6 +541,24 @@ fn proposal_request(brief: &Brief, niche: &Niche, avoid: &[&str]) -> TextRequest
         prompt.push_str("\n\nAlready proposed for this channel; do not repeat or rephrase:\n");
         for title in avoid {
             prompt.push_str(&format!("- {title}\n"));
+        }
+    }
+    if let Some(line) = line {
+        prompt.push_str(&format!(
+            "\n\nPropose these ideas in the territory of a way of making videos the channel \
+             learned: its subjects, its kinds of angle, its patterns of title and hook. Take the \
+             territory, not any one video: every idea is a new subject of the channel's own. \
+             The territory, as written down:\n<style_themes>\n{}\n</style_themes>",
+            line.themes.trim()
+        ));
+        if !line.retold.is_empty() {
+            prompt.push_str(
+                "\n\nSubjects of the videos this way was learned from; never retell one, \
+                 never propose one again in other words (… stands for a name left out):\n",
+            );
+            for subject in &line.retold {
+                prompt.push_str(&format!("- {subject}\n"));
+            }
         }
     }
     prompt.push_str(&format!(
@@ -677,7 +786,7 @@ impl ThemeHandler {
             .collect();
 
         let key = self.key(Provider::Claude)?;
-        let request = proposal_request(&payload.brief, niche, &avoid);
+        let request = proposal_request(&payload.brief, niche, &avoid, payload.line.as_ref());
         let paid_call = PlannedCall::text(CostPurpose::ThemeIdeas, &request);
         let generated = {
             let _paying = self.costs.paying(job, &paid_call, Some(channel), None)?;
@@ -709,7 +818,7 @@ impl ThemeHandler {
             .into_iter()
             .enumerate()
             .map(|(position, idea)| {
-                Theme::suggested(
+                let theme = Theme::suggested(
                     self.owner,
                     channel,
                     niche.clone(),
@@ -717,7 +826,11 @@ impl ThemeHandler {
                     now,
                     position as u32,
                     Some(job),
-                )
+                );
+                match &payload.line {
+                    Some(line) => theme.in_line_of(&line.style),
+                    None => theme,
+                }
             })
             .collect();
         self.themes.save_themes(&themes).map_err(unexpected)
@@ -977,12 +1090,14 @@ impl Bardo {
         kind: JobKind,
         channel: &Channel,
         niche: &Niche,
+        line: Option<ThemesLine>,
     ) -> Result<JobId, ThemeError> {
         let payload = ThemePayload {
             channel: channel.id.to_string(),
             niche: niche.label().to_owned(),
             brief: self.brief(channel, niche)?,
             engine: self.decision_engine().code().to_owned(),
+            line,
         };
         let job = Job::new(self.profile.id, kind, payload.to_json());
         Ok(self.jobs.enqueue(job)?)
@@ -1006,6 +1121,7 @@ impl Bardo {
         let mut projects = self.themes.projects(channel.id)?;
         projects.retain(|project| !project.is_ad());
         let suggest_estimate = self.estimate(&suggestion_calls(self.decision_engine()))?;
+        let (line_styles, line_default) = self.line_styles(&channel)?;
         let Some(niche) = niche else {
             return Ok(ThemesView {
                 niches,
@@ -1020,6 +1136,8 @@ impl Bardo {
                 suggest_estimate,
                 rank_estimate: None,
                 past: None,
+                line_styles,
+                line_default,
             });
         };
 
@@ -1066,6 +1184,8 @@ impl Bardo {
                 0 => None,
                 n => Some(self.estimate(&[ranking_call(self.decision_engine(), n)])?),
             },
+            line_styles,
+            line_default,
         })
     }
 
@@ -1095,7 +1215,68 @@ impl Bardo {
         self.ensure_key(Provider::Claude)?;
         self.ensure_key(engine.provider())?;
         self.theme_budget(&suggestion_calls(engine), consent)?;
-        self.enqueue_theme_job(JobKind::ThemeSuggestion, &channel, &niche)
+        self.enqueue_theme_job(JobKind::ThemeSuggestion, &channel, &niche, None)
+    }
+
+    /// The learned styles `channel`'s ideas can be suggested in the line
+    /// of, and the one to offer first.
+    fn line_styles(
+        &self,
+        channel: &Channel,
+    ) -> Result<(Vec<LineStyle>, Option<LearnedStyleId>), ThemeError> {
+        let styles: Vec<LineStyle> = self
+            .learned_styles(Some(channel.project))
+            .map_err(|crate::AppError::Repository(error)| ThemeError::Repository(error))?
+            .into_iter()
+            .filter(|style| !style.text.section(StyleSection::Themes).trim().is_empty())
+            .map(|style| LineStyle {
+                id: style.id,
+                name: style.name().to_owned(),
+            })
+            .collect();
+        let default = self
+            .channel_default(channel.id)?
+            .map(|used| used.style)
+            .filter(|id| styles.iter().any(|style| style.id == *id));
+        Ok((styles, default))
+    }
+
+    /// Starts a job in which Claude proposes ideas for the niche in the
+    /// territory of `style`'s Themes section, never retelling one of its
+    /// reference videos' subjects, and the decision engine ranks them as
+    /// it ranks any. The ideas show the style's name; nothing is set on a
+    /// video made from one. Past Claude's or the engine's budget it needs
+    /// `consent`.
+    pub fn suggest_themes_in_line_of(
+        &self,
+        channel: ChannelId,
+        niche: &str,
+        style: LearnedStyleId,
+        consent: BudgetConsent,
+    ) -> Result<JobId, ThemeError> {
+        let channel = self.theme_channel(channel)?;
+        let niche = Niche::new(niche).map_err(ThemeError::InvalidNiche)?;
+        let style = self
+            .styles
+            .style(style)?
+            .filter(|style| {
+                style.owner == self.profile.id
+                    && crate::usable_in(style.owner_project, Some(channel.project))
+            })
+            .ok_or(ThemeError::StyleNotFound)?;
+        let videos = self.reference_videos.reference_videos(style.id)?;
+        let subjects: Vec<&str> = videos
+            .iter()
+            .filter_map(|video| video.analysed.as_ref())
+            .map(|analysed| analysed.analysis.subject())
+            .collect();
+        let line = ThemesLine::of(&style, &subjects)?;
+        self.ensure_idle(channel.id)?;
+        let engine = self.decision_engine();
+        self.ensure_key(Provider::Claude)?;
+        self.ensure_key(engine.provider())?;
+        self.theme_budget(&suggestion_calls(engine), consent)?;
+        self.enqueue_theme_job(JobKind::ThemeSuggestion, &channel, &niche, Some(line))
     }
 
     /// Starts a job ranking the niche's suggested themes that have no
@@ -1127,7 +1308,7 @@ impl Bardo {
         let engine = self.decision_engine();
         self.ensure_key(engine.provider())?;
         self.theme_budget(&[ranking_call(engine, waiting)], consent)?;
-        self.enqueue_theme_job(JobKind::ThemeRanking, &channel, &niche)
+        self.enqueue_theme_job(JobKind::ThemeRanking, &channel, &niche, None)
     }
 
     /// Replaces a suggested theme's text. A changed text loses its ranking
@@ -2515,5 +2696,284 @@ mod tests {
         assert_eq!(h.text.requests().len(), 1);
         let view = app.themes(channel.id, None).unwrap();
         assert_eq!((view.themes.len(), view.unranked), (SUGGESTIONS_PER_RUN, 0));
+    }
+
+    /// A learned style of the channel's project with `themes` as its
+    /// Themes section, the names `refused` on its list, and a reference
+    /// video about each of `subjects`.
+    fn line_style(
+        h: &Harness,
+        app: &Bardo,
+        channel: &Channel,
+        name: &str,
+        themes: &str,
+        refused: &[&str],
+        subjects: &[&str],
+    ) -> LearnedStyle {
+        use bardo_domain::{
+            Analysed, AnalysisLimit, LearnedStyleDraft, LearnedStyleRepository, ReferenceInput,
+            ReferenceVideo, ReferenceVideoDraft, ReferenceVideoRepository, StyleNames,
+            VideoAnalysis,
+        };
+        let mut draft = LearnedStyleDraft {
+            name: name.into(),
+            ..LearnedStyleDraft::default()
+        };
+        *draft.section_mut(StyleSection::Themes) = themes.into();
+        *draft.section_mut(StyleSection::Script) = "Opens on a question.".into();
+        let mut style = app
+            .create_learned_style(Some(channel.project), draft)
+            .unwrap();
+        let mut names = StyleNames::default();
+        names.add(refused.iter().copied());
+        h.db.save_style_names(style.id, &names).unwrap();
+        style.names = names;
+        for subject in subjects {
+            let mut video = ReferenceVideo::from_file(
+                style.id,
+                &ReferenceVideoDraft {
+                    input: ReferenceInput::File("/videos/reference.mp4".into()),
+                    label: "A reference".into(),
+                    start: Duration::ZERO,
+                    confirmed: true,
+                    board: false,
+                },
+                Duration::from_secs(300),
+                AnalysisLimit::DEFAULT,
+                SystemTime::UNIX_EPOCH,
+            )
+            .unwrap();
+            let excerpt = video.excerpt;
+            video.take_analysis(Analysed {
+                at: SystemTime::UNIX_EPOCH,
+                model: "gemini-test".into(),
+                analysis: VideoAnalysis::read(
+                    &serde_json::json!({
+                        "visual": "Paper on a desk.", "pacing": "", "script": "", "music": "",
+                        "narration": "", "themes": "", "subject": subject,
+                        "names": [], "moments": [], "music_share_percent": 0,
+                    })
+                    .to_string(),
+                    excerpt,
+                )
+                .unwrap(),
+            });
+            h.db.save_reference_video(&video).unwrap();
+        }
+        style
+    }
+
+    fn suggest_in_line(app: &Bardo, channel: &Channel, style: &LearnedStyle) -> Job {
+        let id = app
+            .suggest_themes_in_line_of(
+                channel.id,
+                channel.details.niche(),
+                style.id,
+                BudgetConsent::Ask,
+            )
+            .unwrap();
+        wait_done(app, id)
+    }
+
+    const TERRITORY: &str = "Everyday objects and the inventions behind their shape; titles \
+                             that ask why, hooks that open on a common mistake.";
+
+    #[test]
+    fn a_plain_suggestion_asks_byte_for_byte_as_before_even_with_a_default_style() {
+        use bardo_domain::{StyleInUse, StyleSwitches};
+
+        let without = Harness::new();
+        let app = without.start_with_keys();
+        suggest(&app, &channel(&app, "space history"));
+        let before = without.text.requests();
+
+        let with = Harness::new();
+        let app = with.start_with_keys();
+        let channel = channel(&app, "space history");
+        let style = line_style(&with, &app, &channel, "Quiet", TERRITORY, &[], &["Bread."]);
+        app.set_default_style(
+            channel.id,
+            Some(StyleInUse {
+                style: style.id,
+                switches: StyleSwitches::every_section_of(&style.text),
+            }),
+        )
+        .unwrap();
+        let job = suggest(&app, &channel);
+
+        assert_eq!(with.text.requests(), before);
+        assert!(!job.payload().contains("\"line\""), "{}", job.payload());
+        let view = app.themes(channel.id, None).unwrap();
+        assert!(view.themes.iter().all(|theme| theme.in_line_of.is_none()));
+        assert_eq!(view.line_default, Some(style.id));
+    }
+
+    #[test]
+    fn a_suggestion_in_the_line_of_a_style_holds_its_themes_and_no_name_it_refuses() {
+        let h = Harness::new();
+        let app = h.start_with_keys();
+        let channel = channel(&app, "space history");
+        let style = line_style(
+            &h,
+            &app,
+            &channel,
+            "Paper desk explainers",
+            TERRITORY,
+            &["Gem Office Supplies", "Night Owl"],
+            &[
+                "How Gem Office Supplies gave the paper clip its shape.",
+                "Why the pencil is yellow, by Night-Owl.",
+                "Night Owl",
+                "",
+            ],
+        );
+
+        let job = suggest_in_line(&app, &channel, &style);
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+
+        let requests = h.text.requests();
+        assert_eq!(requests.len(), 1);
+        let prompt = &requests[0].prompt;
+        assert!(prompt.contains(TERRITORY), "{prompt}");
+        assert!(
+            prompt.contains("- How … gave the paper clip its shape.\n"),
+            "{prompt}"
+        );
+        assert!(
+            prompt.contains("- Why the pencil is yellow, by ….\n"),
+            "{prompt}"
+        );
+        assert_eq!(
+            prompt.matches("\n- ").count(),
+            2,
+            "no empty or name-only subject"
+        );
+        for refused in ["Gem Office", "Night", "Owl", "Paper desk explainers"] {
+            assert!(!prompt.contains(refused), "{refused}: {prompt}");
+        }
+        // The rest is the plain request, and the ranking is as any.
+        assert!(prompt.contains("Space Archives") && prompt.contains("Propose 10 video ideas"));
+        let (state, questions) = &h.decisions.calls()[0];
+        assert!(!state.contains("territory") && !state.contains(TERRITORY));
+        assert_eq!(questions.len(), 3 * SUGGESTIONS_PER_RUN);
+
+        let view = app.themes(channel.id, None).unwrap();
+        assert_eq!(view.themes.len(), SUGGESTIONS_PER_RUN);
+        assert_eq!(view.unranked, 0);
+        assert!(
+            view.themes
+                .iter()
+                .all(|theme| theme.in_line_of.as_deref() == Some("Paper desk explainers"))
+        );
+        // Nothing is set on a video made from one.
+        let video = app.approve_theme(view.themes[0].id).unwrap();
+        assert_eq!(
+            app.style_for_video(video.id).unwrap().choice,
+            bardo_domain::VideoStyle::FollowChannel
+        );
+    }
+
+    #[test]
+    fn a_style_without_themes_or_with_a_name_it_refuses_there_suggests_nothing() {
+        let h = Harness::new();
+        let app = h.start_with_keys();
+        let channel = channel(&app, "space history");
+        let empty = line_style(&h, &app, &channel, "Empty", " ", &[], &[]);
+        let named = line_style(
+            &h,
+            &app,
+            &channel,
+            "Named",
+            "Stories like the ones on Night Owl.",
+            &["Night Owl"],
+            &[],
+        );
+        let ask = |style: &LearnedStyle| {
+            app.suggest_themes_in_line_of(channel.id, "space history", style.id, BudgetConsent::Ask)
+        };
+        assert!(matches!(ask(&empty), Err(ThemeError::StyleWithoutThemes)));
+        assert!(matches!(ask(&named), Err(ThemeError::StyleHoldsName)));
+
+        // Allowed in Themes, the name may stay.
+        app.allow_style_name(named.id, StyleSection::Themes, "Night Owl")
+            .unwrap();
+        let id = ask(&named).unwrap();
+        assert_eq!(wait_done(&app, id).state(), JobState::Done);
+        assert!(h.text.requests()[0].prompt.contains("Night Owl"));
+
+        // Only styles with a Themes section are offered, by name.
+        let view = app.themes(channel.id, None).unwrap();
+        let offered: Vec<&str> = view.line_styles.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(offered, ["Named"]);
+        assert_eq!(view.line_default, None);
+    }
+
+    #[test]
+    fn another_projects_style_cannot_be_suggested_from() {
+        let h = Harness::new();
+        let app = h.start_with_keys();
+        let channel = channel(&app, "space history");
+        let other = app
+            .create_project(bardo_domain::ProjectDraft {
+                name: "Other".into(),
+                ..bardo_domain::ProjectDraft::default()
+            })
+            .unwrap();
+        let mut draft = bardo_domain::LearnedStyleDraft {
+            name: "Theirs".into(),
+            ..bardo_domain::LearnedStyleDraft::default()
+        };
+        *draft.section_mut(StyleSection::Themes) = TERRITORY.into();
+        let theirs = app.create_learned_style(Some(other.id), draft).unwrap();
+        assert!(matches!(
+            app.suggest_themes_in_line_of(
+                channel.id,
+                "space history",
+                theirs.id,
+                BudgetConsent::Ask
+            ),
+            Err(ThemeError::StyleNotFound)
+        ));
+        assert!(app.themes(channel.id, None).unwrap().line_styles.is_empty());
+        assert!(h.text.requests().is_empty());
+    }
+
+    #[test]
+    fn a_cancelled_suggestion_in_the_line_of_a_style_is_reused_and_not_paid_twice() {
+        use crate::testing::arriving;
+        use bardo_domain::CostRepository;
+
+        let h = Harness::new();
+        let app = h.start_with_keys();
+        let channel = channel(&app, "space history");
+        let style = line_style(&h, &app, &channel, "Quiet", TERRITORY, &[], &["Bread."]);
+        let id = arriving::cancelled(&app, &h.text, || {
+            app.suggest_themes_in_line_of(
+                channel.id,
+                channel.details.niche(),
+                style.id,
+                BudgetConsent::Ask,
+            )
+            .unwrap()
+        });
+        arriving::lands(&app, &h.text, id);
+        assert_eq!(arriving::retried(&app, id).state(), JobState::Done);
+
+        assert_eq!(h.text.requests().len(), 1, "Claude is asked once");
+        let costs =
+            h.db.costs_between(app.profile().id, SystemTime::UNIX_EPOCH, SystemTime::now())
+                .unwrap();
+        let ideas = costs
+            .iter()
+            .filter(|cost| cost.purpose == CostPurpose::ThemeIdeas)
+            .count();
+        assert_eq!(ideas, 1, "paid once");
+        let view = app.themes(channel.id, None).unwrap();
+        assert_eq!((view.themes.len(), view.unranked), (SUGGESTIONS_PER_RUN, 0));
+        assert!(
+            view.themes
+                .iter()
+                .all(|theme| theme.in_line_of.as_deref() == Some("Quiet"))
+        );
     }
 }

@@ -651,12 +651,22 @@ pick_niche = "Pick a niche first."
 busy = "Ideas are still being proposed or ranked for this channel, or a cancelled job is still stopping."
 nothing_to_rank = "Every idea of this niche already has a ranking."
 not_loaded = "Could not load the ideas."
+style_without_themes = "This style has no Themes section to suggest from. Write one on Styles first."
+style_holds_name = "This style's Themes section holds a name the style keeps out. Remove it, or allow it in Themes, on Styles first."
 
 [themes.error.missing_key]
 claude = "Save a Claude key under Settings to have ideas proposed."
 typesafe = "Save a TypeSafe key under Settings to have ideas ranked."
 
+[themes.in_line]
+button = "Suggest in the line of a style"
+hint = "Claude proposes {n} new ideas in the territory of a learned style's Themes section, never retelling a reference video's subject; the decision engine ranks them as it ranks any."
+style = "Learned style"
+start = "Suggest"
+cancel = "Cancel"
+
 [theme]
+in_line_of = "In the line of {style}"
 priority = "Priority"
 confidence = "Confidence"
 fit = "Fit"
@@ -3236,7 +3246,7 @@ body = "Ideas are written for one channel and one of its niches: the channel's o
 
 [tour.themes.suggest]
 title = "Suggest themes"
-body = "Claude proposes video ideas for the niche, then the decision engine ranks them. Rank again ranks the ideas still waiting, such as ones you edited. The cost shows before anything runs."
+body = "Claude proposes video ideas for the niche, then the decision engine ranks them. Rank again ranks the ideas still waiting, such as ones you edited. When a learned style has a Themes section, Suggest in the line of a style proposes ideas in its territory, never retelling a reference video's subject. The cost shows before anything runs."
 
 [tour.themes.idea]
 title = "An idea and its priority"
@@ -4070,6 +4080,7 @@ analysis_limit = "Analysis limit"
 script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
 scene_found = "What it shows"
+themes_in_line = "Suggest in the line of a style"
 
 [pointer_body]
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
@@ -4077,6 +4088,7 @@ style_render_line = "What a learned style sets for the render of the videos that
 analysis_limit = "The most minutes of one reference video Bardo analyses when it learns a style. A longer video is analysed as an excerpt of this length."
 script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
+themes_in_line = "Proposes new ideas in the territory of a learned style's Themes section, never retelling a reference video's subject. Shown when a style of the project, or a global one, has a Themes section."
 scene_found = "On a picked scene of a video that is no ad: drawn, or found media from the dossier's approved media and declared imports, shown as it is and never drawn or animated. For found footage, where it plays from."
 
 [pointer_card]

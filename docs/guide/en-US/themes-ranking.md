@@ -24,6 +24,15 @@ Ideas are written for one channel and one niche. The niches to choose from are t
 
 A ranking is made from YouTube data, so it goes with that data 30 days after it was made: the idea stays, waiting to be ranked again ([Privacy policy](privacy.md#kept)).
 
+<a id="in-line"></a>
+## Suggest in the line of a style
+
+**Suggest in the line of a style** ([show me](bardo:show/themes#themes-in-line)) shows beside **Suggest themes** when a [learned style](styles.md) of the project, or a global one, has a **Themes** section. Pick the style (the channel's [default style](channels.md#default-style) comes first when it has one) and **Suggest**: Claude proposes 10 new ideas in the style's territory, its subjects, kinds of angle and patterns of title and hook, written for the channel as any suggestion is. The subjects of the style's reference videos go with the request as ones never to retell, with every name the style keeps out of Themes left out ([Names kept out](styles.md#names)). The style's own name is not sent.
+
+The decision engine ranks these ideas as it ranks any, with the same reasons. Each card says **In the line of** and the style's name, as it was named then. Approving one starts a video as any idea does: the style is not set on it, so the video follows its channel's default style or the one you choose for it ([Style for this video](projects.md#learned-style)). A plain **Suggest themes** asks Claude exactly what it asked before, even on a channel with a default style.
+
+When the Themes section holds a name the style keeps out (a newer reference video added it to the list), nothing is asked until you remove it, or allow it in Themes, on [Styles](styles.md#names).
+
 <a id="own-idea"></a>
 ## Write my own idea
 

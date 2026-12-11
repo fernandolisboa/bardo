@@ -252,7 +252,10 @@ impl Bardo {
 
     /// The channel's default while its style is still there and the
     /// profile's own.
-    fn channel_default(&self, channel: ChannelId) -> Result<Option<StyleInUse>, RepositoryError> {
+    pub(crate) fn channel_default(
+        &self,
+        channel: ChannelId,
+    ) -> Result<Option<StyleInUse>, RepositoryError> {
         Ok(match self.styles.channel_style(channel)? {
             Some(used) if self.style_of(used)?.is_some() => Some(used),
             _ => None,

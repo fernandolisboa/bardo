@@ -24,6 +24,15 @@ As ideias são escritas para um canal e um nicho. Os nichos disponíveis são os
 
 Um ranqueamento é feito com dados do YouTube, então vai embora junto com eles 30 dias depois de feito: a ideia fica, esperando ser ranqueada de novo ([Política de privacidade](privacy.md#kept)).
 
+<a id="in-line"></a>
+## Sugerir na linha de um estilo
+
+**Sugerir na linha de um estilo** ([mostrar](bardo:show/themes#themes-in-line)) aparece ao lado de **Sugerir temas** quando um [estilo aprendido](styles.md) do projeto, ou um global, tem seção **Temas**. Escolha o estilo (o [estilo padrão](channels.md#default-style) do canal vem primeiro quando ele tem um) e clique em **Sugerir**: o Claude propõe 10 ideias novas no território do estilo, os assuntos, os tipos de ângulo e os padrões de título e de gancho, escritas para o canal como qualquer sugestão. Os assuntos dos vídeos de referência do estilo vão junto no pedido como assuntos que nunca devem ser recontados, sem nenhum nome que o estilo deixa de fora de Temas ([Os nomes ficam de fora](styles.md#names)). O nome do próprio estilo não é enviado.
+
+O motor de decisão ranqueia essas ideias como ranqueia qualquer uma, com os mesmos motivos. Cada cartão diz **Na linha de** e o nome do estilo, como ele se chamava então. Aprovar uma inicia um vídeo como qualquer ideia: o estilo não é definido nele, então o vídeo segue o estilo padrão do canal ou o que você escolher para ele ([Estilo deste vídeo](projects.md#learned-style)). Um **Sugerir temas** simples pede ao Claude exatamente o que pedia antes, mesmo num canal com estilo padrão.
+
+Quando a seção Temas tem um nome que o estilo deixa de fora (um vídeo de referência mais novo o pôs na lista), nada é pedido até você tirá-lo, ou permiti-lo em Temas, em [Estilos](styles.md#names).
+
 <a id="own-idea"></a>
 ## Escrever minha ideia
 

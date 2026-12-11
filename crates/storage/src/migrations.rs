@@ -115,6 +115,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0111_follow_on.sql"),
     include_str!("../migrations/0112_boards.sql"),
     include_str!("../migrations/0113_own_cut.sql"),
+    include_str!("../migrations/0114_theme_in_line_of.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's

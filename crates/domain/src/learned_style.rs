@@ -87,6 +87,32 @@ fn words(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// The words of `text` as [`words`] reads them, each with where it runs
+/// in `text`: a character that takes no room inside a word stays part
+/// of it, as it does for [`words`].
+fn word_spans(text: &str) -> Vec<(std::ops::Range<usize>, String)> {
+    let mut spans: Vec<(std::ops::Range<usize>, String)> = Vec::new();
+    let mut current: Option<(std::ops::Range<usize>, String)> = None;
+    for (at, c) in text.char_indices() {
+        let end = at + c.len_utf8();
+        match plain(c) {
+            None => {
+                if let Some((range, _)) = &mut current {
+                    range.end = end;
+                }
+            }
+            Some(p) if p.is_alphanumeric() => {
+                let (range, word) = current.get_or_insert_with(|| (at..at, String::new()));
+                range.end = end;
+                word.extend(p.to_lowercase());
+            }
+            Some(_) => spans.extend(current.take()),
+        }
+    }
+    spans.extend(current);
+    spans
+}
+
 /// The first name of the floor that `text` holds, as whole words in any
 /// case: *an allegory* holds none, *Disney's* and *van-Gogh* do.
 pub fn floor_name_in(text: &str) -> Option<&'static str> {
@@ -460,6 +486,62 @@ impl StyleNames {
                 !name.is_empty() && text.windows(name.len()).any(|run| run == name.as_slice())
             })
             .map(String::as_str)
+    }
+
+    /// `text` with every name it holds that is refused in `field` (one
+    /// of the list not allowed there, or one of the floor) put out of
+    /// sight as `…`: a reference video's subject listed in a request,
+    /// so the request can say what not to retell without naming it. The
+    /// rest of the text is kept as it is.
+    pub fn masked(&self, field: StyleField, text: &str) -> String {
+        let spans = word_spans(text);
+        let found: Vec<&str> = spans.iter().map(|(_, word)| word.as_str()).collect();
+        let allowed: &[String] = match field {
+            StyleField::Section(section) => self.allowed(section),
+            StyleField::RenderLine | StyleField::Name => &[],
+        };
+        let refused = self
+            .names
+            .iter()
+            .filter(|name| allowed.iter().all(|known| words(known) != words(name)))
+            .map(|name| words(name))
+            .chain(NAME_FLOOR.into_iter().map(words));
+        let mut hidden = vec![false; found.len()];
+        for name in refused {
+            if name.is_empty() || name.len() > found.len() {
+                continue;
+            }
+            for start in 0..=found.len() - name.len() {
+                if found[start..start + name.len()]
+                    .iter()
+                    .zip(&name)
+                    .all(|(word, part)| *word == part)
+                {
+                    hidden[start..start + name.len()].fill(true);
+                }
+            }
+        }
+        let mut masked = String::with_capacity(text.len());
+        let mut from = 0;
+        let mut ix = 0;
+        while ix < spans.len() {
+            if !hidden[ix] {
+                ix += 1;
+                continue;
+            }
+            let start = spans[ix].0.start;
+            let mut end = spans[ix].0.end;
+            while ix + 1 < spans.len() && hidden[ix + 1] {
+                ix += 1;
+                end = spans[ix].0.end;
+            }
+            masked.push_str(&text[from..start]);
+            masked.push('…');
+            from = end;
+            ix += 1;
+        }
+        masked.push_str(&text[from..]);
+        masked
     }
 
     /// The list as it is stored; empty for no name.
@@ -988,6 +1070,42 @@ mod tests {
                 problem: StyleProblem::HoldsListedName("Night Owl".into())
             }]
         );
+    }
+
+    #[test]
+    fn a_text_is_masked_where_it_holds_a_name_refused_in_the_field() {
+        let mut list = listed(&["Night Owl", "Orion", "Gem Office Supplies"]);
+        list.allow(StyleSection::Themes, "Orion").unwrap();
+        let themes = StyleField::Section(StyleSection::Themes);
+        assert_eq!(
+            list.masked(
+                themes,
+                "How Gem Office Supplies made the clip, by Night-Owl."
+            ),
+            "How … made the clip, by …."
+        );
+        // A name allowed in the field stays; elsewhere it goes.
+        assert_eq!(list.masked(themes, "Orion at dusk"), "Orion at dusk");
+        assert_eq!(
+            list.masked(StyleField::Section(StyleSection::Script), "Orion at dusk"),
+            "… at dusk"
+        );
+        // The floor is masked whatever the list says, in any case and
+        // through a character that takes no room.
+        assert_eq!(
+            list.masked(themes, "Like DISNEY's castle, or Dis\u{200B}ney"),
+            "Like …'s castle, or …"
+        );
+        // Whole words only, and nothing else of the text changes.
+        assert_eq!(
+            list.masked(themes, "Orionids  and night owls!"),
+            "Orionids  and night owls!"
+        );
+        assert_eq!(
+            StyleNames::default().masked(themes, "Pixar lamps"),
+            "… lamps"
+        );
+        assert_eq!(list.masked(themes, ""), "");
     }
 
     #[test]

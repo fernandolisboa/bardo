@@ -18,7 +18,7 @@ const SELECT_THEME: &str = "SELECT id, profile_id, channel_id, niche, title, ang
         fit_score, fit_confidence, trend_score, trend_confidence,
         competition_score, competition_confidence, ranked_by, ranked_at,
         performance_score, performance_confidence, performance_scope, performance_views,
-        performance_videos, performance_projected, performance_basis
+        performance_videos, performance_projected, performance_basis, in_line_of
     FROM theme";
 
 pub(crate) const SELECT_PROJECT: &str = "SELECT id, profile_id, channel_id, niche, theme_id, title, created_at, persona_id, \
@@ -60,6 +60,7 @@ struct ThemeRow {
     ranked_by: Option<String>,
     ranked_at: Option<i64>,
     performance: PerformanceRow,
+    in_line_of: Option<String>,
 }
 
 /// The past performance columns, all NULL or all set.
@@ -127,6 +128,7 @@ impl ThemeRow {
                 projected: row.get(23)?,
                 basis: row.get(24)?,
             },
+            in_line_of: row.get(25)?,
         })
     }
 
@@ -169,6 +171,7 @@ impl ThemeRow {
                 .map(uuid)
                 .transpose()?
                 .map(JobId::from),
+            in_line_of: self.in_line_of,
         }))
     }
 }
@@ -192,9 +195,9 @@ pub(crate) fn upsert_theme(tx: &Transaction<'_>, theme: &Theme) -> Result<(), Re
              fit_score, fit_confidence, trend_score, trend_confidence,
              competition_score, competition_confidence, ranked_by, ranked_at,
              performance_score, performance_confidence, performance_scope, performance_views,
-             performance_videos, performance_projected, performance_basis)
+             performance_videos, performance_projected, performance_basis, in_line_of)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18,
-             ?19, ?20, ?21, ?22, ?23, ?24, ?25)
+             ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)
          ON CONFLICT (id) DO UPDATE SET
              niche = excluded.niche,
              title = excluded.title,
@@ -241,6 +244,7 @@ pub(crate) fn upsert_theme(tx: &Transaction<'_>, theme: &Theme) -> Result<(), Re
             evidence.map(|e| i64::from(e.videos)),
             evidence.map(|e| i64::from(e.projected)),
             evidence.map(|e| i64::from(e.basis)),
+            theme.in_line_of.as_deref(),
         ],
     )
     .map_err(boxed)?;
@@ -850,6 +854,24 @@ mod tests {
             model: "jev-1.13.0".into(),
             ranked_at: time(1_800_000_100),
         }
+    }
+
+    #[test]
+    fn a_theme_keeps_the_style_it_was_suggested_in_the_line_of() {
+        let (db, channel) = setup();
+        let plain = theme(&channel, "Apollo 11", 0);
+        let mut lined = theme(&channel, "Gemini 8", 1).in_line_of("Quiet explainer");
+        db.save_themes(&[plain.clone(), lined.clone()]).unwrap();
+        assert_eq!(db.theme(plain.id).unwrap().unwrap().in_line_of, None);
+        assert_eq!(db.theme(lined.id).unwrap(), Some(lined.clone()));
+
+        // Set once: a later save, ranked or edited, never changes it.
+        lined.rank(ranking()).unwrap();
+        lined.in_line_of = None;
+        db.save_themes(std::slice::from_ref(&lined)).unwrap();
+        let read = db.theme(lined.id).unwrap().unwrap();
+        assert!(read.ranking().is_some());
+        assert_eq!(read.in_line_of.as_deref(), Some("Quiet explainer"));
     }
 
     #[test]

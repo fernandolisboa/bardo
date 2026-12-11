@@ -245,6 +245,10 @@ pub struct Theme {
     pub position: u32,
     /// The job that proposed it, so a resumed job does not propose twice.
     pub suggestion_job: Option<JobId>,
+    /// The name of the learned style it was suggested in the line of
+    /// (#391), as the style was named then; `None` for a plain
+    /// suggestion and an idea the user wrote. Shown to the user only.
+    pub in_line_of: Option<String>,
 }
 
 /// Every stored field of a theme, for adapters that rebuild one.
@@ -260,6 +264,7 @@ pub struct ThemeRecord {
     pub suggested_at: SystemTime,
     pub position: u32,
     pub suggestion_job: Option<JobId>,
+    pub in_line_of: Option<String>,
 }
 
 impl Theme {
@@ -284,7 +289,16 @@ impl Theme {
             suggested_at,
             position,
             suggestion_job,
+            in_line_of: None,
         }
+    }
+
+    /// The theme, marked as suggested in the line of the style named
+    /// `style`.
+    #[must_use]
+    pub fn in_line_of(mut self, style: &str) -> Self {
+        self.in_line_of = Some(style.to_owned());
+        self
     }
 
     pub fn restore(record: ThemeRecord) -> Self {
@@ -299,6 +313,7 @@ impl Theme {
             suggested_at: record.suggested_at,
             position: record.position,
             suggestion_job: record.suggestion_job,
+            in_line_of: record.in_line_of,
         }
     }
 
