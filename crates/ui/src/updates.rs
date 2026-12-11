@@ -122,7 +122,7 @@ pub fn banner(
                     div()
                         .min_w_0()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .text_color(t.text)
                         .child(read.text_with(
                             Text::UpdateAvailable,
@@ -329,7 +329,7 @@ impl UpdateCard {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::UpdateWhatsNew)),
                 )
                 .child(
@@ -857,14 +857,13 @@ impl Render for UpdateNotes {
                     .tooltip(tr(bardo, Text::UpdateNotesClose))
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx))),
             );
-        let card = kit::card(cx)
+        let card = kit::overlay(cx)
             .w(px(640.))
             .max_w_full()
             .max_h_full()
             .p_4()
             .gap_3()
             .border_color(t.accent_edge)
-            .shadow_lg()
             .child(header)
             .child(v_flex().flex_shrink_1().min_h_0().child(self.card.clone()));
         // Over the screens, which take no clicks while it is up.

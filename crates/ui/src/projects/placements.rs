@@ -127,7 +127,7 @@ fn label(text: SharedString) -> gpui_kit::Div {
 
 /// A small heading inside the card.
 fn heading(bardo: &Bardo, text: Text) -> gpui_kit::Div {
-    div().text_sm().font_medium().child(tr(bardo, text))
+    div().text_sm().font_semibold().child(tr(bardo, text))
 }
 
 impl ProjectsScreen {
@@ -513,7 +513,7 @@ impl ProjectsScreen {
                     .child(
                         div()
                             .text_xs()
-                            .font_medium()
+                            .font_semibold()
                             .child(SharedString::from(name)),
                     )
                     .children(

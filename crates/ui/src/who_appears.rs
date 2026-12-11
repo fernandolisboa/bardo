@@ -209,7 +209,7 @@ impl WhoAppearsPanel {
                     .flex_wrap()
                     .child(
                         div()
-                            .font_medium()
+                            .font_semibold()
                             .child(SharedString::from(picked.character.name().to_owned())),
                     )
                     .child(Self::owner_tag(bardo, &picked.character, cx))
@@ -349,7 +349,7 @@ impl WhoAppearsPanel {
         let label = |text: SharedString| {
             div()
                 .text_xs()
-                .font_medium()
+                .font_semibold()
                 .text_color(theme.muted_foreground)
                 .child(text)
         };

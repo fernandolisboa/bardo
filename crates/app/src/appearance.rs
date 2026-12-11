@@ -1,9 +1,19 @@
-//! The interface themes' colors (issue #59) and the editor's palette under
-//! each of them. Plain data so contrast is checked without a window; the UI
-//! maps it onto its toolkit.
+//! The interface themes' colors (issue #59), the editor's palette under
+//! each of them, and (in `style`) an interface style's values with the
+//! function that resolves style, theme, accent and density into what the
+//! interface paints with. Plain data so contrast and every rule between a
+//! style and a theme are checked without a window; the UI maps it onto its
+//! toolkit.
+
+mod style;
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
+
+pub use style::{
+    Levels, REM, Resolved, SMALLEST_TEXT, ShadowLayer, Sizes, SurfaceManner, TextRole, TypeScale,
+    resolve,
+};
 
 use bardo_domain::{ThemeFamily, ThemeMode, UiTheme};
 use serde::{Deserialize, Deserializer};
@@ -107,17 +117,21 @@ impl<'de> Deserialize<'de> for UiFont {
     }
 }
 
-/// One theme's semantic tokens. Surfaces go from darkest to lightest in
-/// dark themes (`sunken` < `app` < `surface` < `raised`) and the other way
-/// in light ones, so cards stand off the ground and wells sink into cards.
+/// One theme's semantic tokens. The four surface levels (`app`, `surface`,
+/// `raised`, `overlay`) each stand one step above the one before, and
+/// `sunken` is the tone of wells and fields inside any of them. A base
+/// theme is colors alone; a terminal or high contrast theme also keeps its
+/// corners, its outline's width and its font in every interface style.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Palette {
     /// The window's ground.
     pub app: Rgb,
-    /// Cards and panels.
+    /// Panels.
     pub surface: Rgb,
-    /// Controls and menus above a surface.
+    /// Cards and controls above a surface.
     pub raised: Rgb,
+    /// Menus, popovers and dialogs, above everything else.
+    pub overlay: Rgb,
     /// Wells: prompts, read-only text, inputs.
     pub sunken: Rgb,
     pub hover: Rgb,
@@ -153,11 +167,17 @@ pub struct Palette {
     /// What dims the window around the component a guided tour lights:
     /// stronger in high contrast.
     pub scrim: Rgba,
-    /// Corner radius of controls, in px (0 in terminal themes).
-    pub radius: u8,
-    /// Outline width in px (2 in high contrast).
-    pub border_width: u8,
-    pub font: UiFont,
+    /// Corner radius of controls, in px, where the theme keeps its own
+    /// (0 in terminal themes); a base theme takes the style's.
+    #[serde(default)]
+    pub radius: Option<u8>,
+    /// Outline width in px, where the theme keeps its own (2 in high
+    /// contrast); a base theme takes the style's.
+    #[serde(default)]
+    pub border_width: Option<u8>,
+    /// The theme's own font; a base theme takes the style's families.
+    #[serde(default)]
+    pub font: Option<UiFont>,
 }
 
 /// The tokens of `theme`.
@@ -350,9 +370,18 @@ mod tests {
             let p = palette(theme);
             let dark = p.text.luminance() > p.surface.luminance();
             assert_eq!(dark, theme.mode() == ThemeMode::Dark, "{theme}");
+            // A base theme is colors alone; the others keep their shape.
+            let shaped = theme.family() != ThemeFamily::Base;
+            assert_eq!(p.radius.is_some(), shaped, "{theme}");
+            assert_eq!(p.border_width.is_some(), shaped, "{theme}");
+            assert_eq!(p.font.is_some(), shaped, "{theme}");
             let terminal = theme.family() == ThemeFamily::Terminal;
-            assert_eq!(p.radius == 0, terminal, "{theme}");
-            assert_eq!(matches!(p.font, UiFont::Embedded(_)), terminal, "{theme}");
+            assert_eq!(p.radius == Some(0), terminal, "{theme}");
+            assert_eq!(
+                matches!(p.font, Some(UiFont::Embedded(_))),
+                terminal,
+                "{theme}"
+            );
         }
         let embedded: HashMap<String, serde_json::Value> = serde_json::from_str(THEMES).unwrap();
         assert_eq!(embedded.len(), UiTheme::ALL.len());
@@ -363,7 +392,19 @@ mod tests {
         for theme in UiTheme::ALL {
             let p = palette(theme);
             let text = text_minimum(theme);
-            let grounds = [("surface", p.surface), ("app", p.app), ("sunken", p.sunken)];
+            let grounds = [
+                ("surface", p.surface),
+                ("app", p.app),
+                ("sunken", p.sunken),
+                ("raised", p.raised),
+                ("overlay", p.overlay),
+            ];
+            let levels = [
+                ("surface", p.surface),
+                ("app", p.app),
+                ("raised", p.raised),
+                ("overlay", p.overlay),
+            ];
             let inks = [
                 ("text", p.text),
                 ("text2", p.text2),
@@ -387,9 +428,10 @@ mod tests {
                 ("info", p.info, p.info_bg),
             ];
             for (name, ink, tint) in statuses {
-                // Notices sit on the app ground, chips on their tint.
-                assert_contrast(theme, &format!("{name} on surface"), ink, p.surface, text);
-                assert_contrast(theme, &format!("{name} on app"), ink, p.app, text);
+                // Notices sit on any level, chips on their tint.
+                for (level_name, level) in levels {
+                    assert_contrast(theme, &format!("{name} on {level_name}"), ink, level, text);
+                }
                 assert_contrast(theme, &format!("{name} on its tint"), ink, tint, text);
             }
             // A selected chip: accent text on the selected tint.
@@ -398,13 +440,20 @@ mod tests {
             // gpui-kit fills a dark theme's inputs with 30% of the control
             // outline over the card.
             if theme.mode() == ThemeMode::Dark {
-                let fill = p.border_strong.over(p.surface, 0.3);
-                for (name, ink) in [("text", p.text), ("text2", p.text2)] {
-                    assert_contrast(theme, &format!("{name} in an input"), ink, fill, text);
+                for (level_name, level) in [
+                    ("surface", p.surface),
+                    ("raised", p.raised),
+                    ("overlay", p.overlay),
+                ] {
+                    let fill = p.border_strong.over(level, 0.3);
+                    for (name, ink) in [("text", p.text), ("text2", p.text2)] {
+                        let what = format!("{name} in an input on {level_name}");
+                        assert_contrast(theme, &what, ink, fill, text);
+                    }
                 }
             }
             assert_contrast(theme, "accent ink on accent", p.on_accent, p.accent, text);
-            for (ground_name, ground) in [("surface", p.surface), ("app", p.app)] {
+            for (ground_name, ground) in levels {
                 let control = format!("control outline on {ground_name}");
                 assert_contrast(theme, &control, p.border_strong, ground, 3.0);
                 let ring = format!("focus ring on {ground_name}");

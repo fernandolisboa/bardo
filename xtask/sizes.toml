@@ -1,0 +1,12 @@
+# The size ratchet (`cargo xtask lint-sizes`; xtask/src/sizes.rs says what
+# each count holds). Sizes the interface crate still writes by hand. Each
+# number may only go down: lower it with `cargo xtask lint-sizes --record`
+# in the change that removes a size, and never raise it.
+
+# Text sizes, weights off the scale, paddings and gaps off the scale, and
+# stock controls built outside the kit. Zero before a second interface
+# style or a density can be chosen.
+first = 1628
+
+# Other sizes in literal px. Zero before the interface size is offered.
+second = 232

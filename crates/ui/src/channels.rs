@@ -13,6 +13,7 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::ProjectId;
 use bardo_app::{Bardo, ChannelError, Control, Destination, GuideRef, MoveBlock, Text, TourAnchor};
+use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -807,7 +808,7 @@ impl ChannelsScreen {
         let line = h_flex()
             .gap_2()
             .items_center()
-            .child(kit::project_swatch(project.details.color(), px(10.)))
+            .child(kit::project_swatch(project.details.color(), 10.))
             .child(
                 div()
                     .flex_1()
@@ -830,15 +831,11 @@ impl ChannelsScreen {
             });
         let panel = self.moving.as_ref().map(|moving| {
             let channel_name = channel.details.name().to_owned();
-            let mut body = v_flex().gap_3().child(
-                div()
-                    .text_sm()
-                    .font_weight(gpui_kit::FontWeight::MEDIUM)
-                    .child(SharedString::from(bardo.text_with(
-                        Text::MoveChannelTitle,
-                        &[("channel", &channel_name)],
-                    ))),
-            );
+            let mut body = v_flex()
+                .gap_3()
+                .child(div().text_sm().font_semibold().child(SharedString::from(
+                    bardo.text_with(Text::MoveChannelTitle, &[("channel", &channel_name)]),
+                )));
             if !moving.blocks.is_empty() {
                 body = body.child(
                     kit::notice(Tone::Warning, tr(bardo, Text::MoveChannelBlocked), cx).child(
@@ -1672,7 +1669,7 @@ impl ChannelsScreen {
         card.child(
             div()
                 .text_sm()
-                .font_weight(gpui_kit::FontWeight::MEDIUM)
+                .font_semibold()
                 .child(tr(bardo, Text::StyleUseChannelTitle)),
         )
         .child(

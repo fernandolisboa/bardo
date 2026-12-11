@@ -735,7 +735,7 @@ impl ReferenceSection {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::ReferenceVideoMeasuresTitle)),
                             )
                             .child(guide::info(
@@ -797,7 +797,7 @@ impl ReferenceSection {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::ReferenceVideoEstimatesTitle)),
                             )
                             .child(guide::info(
@@ -820,7 +820,7 @@ impl ReferenceSection {
         let said = |title: SharedString, text: &str| {
             v_flex()
                 .gap_0p5()
-                .child(div().text_sm().font_medium().child(title))
+                .child(div().text_sm().font_semibold().child(title))
                 .child(if text.is_empty() {
                     Self::muted(tr(bardo, Text::ReferenceVideoNothingObserved), cx)
                 } else {
@@ -835,7 +835,7 @@ impl ReferenceSection {
             .child(
                 div()
                     .text_sm()
-                    .font_medium()
+                    .font_semibold()
                     .child(tr(bardo, Text::ReferenceVideoAnalysisTitle)),
             )
             .child(Self::small(
@@ -903,7 +903,7 @@ impl ReferenceSection {
                 .collect();
         let moments_title = div()
             .text_sm()
-            .font_medium()
+            .font_semibold()
             .child(tr(bardo, Text::ReferenceVideoMomentsTitle));
         body = body.child(
             v_flex()
@@ -936,7 +936,7 @@ impl ReferenceSection {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::ReferenceVideoNames)),
                     )
                     .child(
@@ -1031,7 +1031,7 @@ impl ReferenceSection {
                         .child(
                             div()
                                 .text_sm()
-                                .font_medium()
+                                .font_semibold()
                                 .child(tr(bardo, Text::ReferenceVideoBoardTitle)),
                         )
                         .child(guide::info(
@@ -1170,7 +1170,7 @@ impl ReferenceSection {
                             .flex_1()
                             .min_w(px(180.))
                             .gap_0p5()
-                            .child(div().text_sm().font_medium().child(name))
+                            .child(div().text_sm().font_semibold().child(name))
                             .child(Self::small(excerpt, cx)),
                     )
                     .child(Self::state_chip(bardo, shown.state, cx))
@@ -1253,7 +1253,14 @@ impl ReferenceSection {
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(div().flex_1().min_w_0().text_sm().font_medium().child(file))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_sm()
+                            .font_semibold()
+                            .child(file),
+                    )
                     .child(
                         Button::new(("reference-leave-out", ix))
                             .xsmall()

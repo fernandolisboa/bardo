@@ -10,6 +10,7 @@
 //! zooms the window itself, and leaves the buttons to the window manager
 //! when it draws its own decorations.
 
+use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{Icon, IconName, InteractiveElementExt as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -19,6 +20,7 @@ use gpui_kit::{
 
 use crate::appearance::{EditorColor, editor_color, look};
 use crate::brand::{Ink, Lockup};
+use crate::kit::{self, TextRoles as _};
 
 /// Height of the bar.
 pub(crate) const HEIGHT: Pixels = px(32.);
@@ -113,18 +115,18 @@ impl RenderOnce for TitleBar {
         let brand = h_flex()
             .pl_3()
             // Room for the traffic lights, which macOS keeps drawing.
-            .when(cfg!(target_os = "macos"), |brand| brand.pl(px(80.)))
+            .when(cfg!(target_os = "macos"), |brand| brand.pl(kit::fixed(80.)))
             .items_center()
             .gap_2()
             .child(Lockup::new(MARK, colors.mark, colors.text))
             .children(self.dev.map(|label| {
                 div()
-                    .px_1p5()
-                    .rounded(px(4.))
+                    .px(kit::scaled(6.))
+                    .rounded(kit::fixed(4.))
                     .border_1()
                     .border_color(colors.border)
-                    .text_xs()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .text_caption()
+                    .font_semibold()
                     .child(label)
             }));
         let drag = drag_area("title-bar-drag", window, cx)
@@ -274,7 +276,7 @@ fn button(which: Button, colors: Colors) -> AnyElement {
         .items_center()
         .justify_center()
         .hover(move |style| style.bg(hover).text_color(ink))
-        .child(Icon::new(which.icon()).size(px(14.)))
+        .child(Icon::new(which.icon()).size(kit::scaled(14.)))
         // Windows presses the button itself, from the area it reports.
         .when(cfg!(target_os = "windows"), |button| {
             button.window_control_area(which.area())

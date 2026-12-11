@@ -12,7 +12,7 @@ use bardo_app::{
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::progress::Progress;
-use gpui_kit::component::select::{Select, SelectEvent};
+use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{
     ActiveTheme as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
@@ -206,7 +206,7 @@ impl JobsPanel {
             .child(
                 div()
                     .text_sm()
-                    .font_medium()
+                    .font_semibold()
                     .child(tr(bardo, Text::JobKindName(job.kind()))),
             )
             .child({
@@ -498,7 +498,7 @@ impl Render for JobsPanel {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::TestJobsTitle)),
                     )
                     .child(guide::info(
@@ -573,7 +573,7 @@ impl Render for JobsPanel {
                         kit::field(
                             tr(bardo, Text::FilterProjectLabel),
                             None,
-                            Select::new(&self.filter_select).small().into_any_element(),
+                            kit::select(&self.filter_select).into_any_element(),
                             None,
                         ),
                         Some(&self.scroll),

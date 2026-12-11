@@ -1,37 +1,60 @@
-//! Applies an interface theme (issue #59): maps Bardo's tokens onto
+//! Applies an interface theme (issue #59) under the interface style on
+//! screen (issue #396): resolves style, theme, accent and density into what
+//! the interface paints with (`bardo_app::resolve`), maps it onto
 //! gpui-kit's theme, which every stock component reads, and keeps the
-//! tokens gpui-kit lacks (status tints, frames, the accent edge, the editor's
-//! palette) in the `Look` global that Bardo's own elements read through
-//! [`look`].
+//! tokens gpui-kit lacks (status tints, frames, the accent edge, the text
+//! roles, the density's heights and paddings, the overlay's shadow, the
+//! editor's palette) in the `Look` global that Bardo's own elements read
+//! through [`look`].
 
 use std::borrow::Cow;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{ThemeFamily, ThemeMode, UiTheme, UiThemePreference};
-use bardo_app::{EditorPalette, Palette, Rgb, UiFont};
+use bardo_app::bardo_domain::{Accent, Density, ThemeMode, UiStyle, UiTheme, UiThemePreference};
+use bardo_app::{EditorPalette, Palette, Resolved, Rgb, TextRole, UiFont};
 use gpui_kit::component::{Theme, ThemeConfig, ThemeConfigColors};
-use gpui_kit::{App, Global, Hsla, Pixels, SharedString, Window, WindowAppearance, px, rgb};
+use gpui_kit::{
+    App, BoxShadow, Global, Hsla, Pixels, Rems, SharedString, Window, WindowAppearance, hsla, px,
+    rems, rgb,
+};
 
-/// JetBrains Mono, the family terminal themes draw their interface in,
-/// embedded so it renders the same on every machine (OFL, `fonts/`).
-const MONO_FONTS: [&[u8]; 4] = [
+/// The families Bardo embeds so they render the same on every machine,
+/// each as static files, one per weight: a variable file's weight is not
+/// applied by the text system GPUI uses on Linux (#394). All under the SIL
+/// Open Font License, whose text sits beside the files in `fonts/`.
+///
+/// - JetBrains Mono: what terminal themes draw their interface in.
+/// - Geist and Geist Mono: Bancada's text and its figures, regular and
+///   semibold, the type scale's two weights.
+const EMBEDDED_FONTS: [&[u8]; 8] = [
     include_bytes!("../fonts/JetBrainsMono-Regular.ttf"),
     include_bytes!("../fonts/JetBrainsMono-Medium.ttf"),
     include_bytes!("../fonts/JetBrainsMono-SemiBold.ttf"),
     include_bytes!("../fonts/JetBrainsMono-Bold.ttf"),
+    include_bytes!("../fonts/Geist-Regular.ttf"),
+    include_bytes!("../fonts/Geist-SemiBold.ttf"),
+    include_bytes!("../fonts/GeistMono-Regular.ttf"),
+    include_bytes!("../fonts/GeistMono-SemiBold.ttf"),
 ];
 
 fn color(value: Rgb) -> Hsla {
     rgb(value.0).into()
 }
 
-/// A theme's tokens, ready to paint with.
+/// What the interface paints with, ready for GPUI: the theme's colors and
+/// the style's shapes and sizes. Sizes are in rem units, so they follow the
+/// window's rem (the interface size).
 #[derive(Debug, Clone, Copy)]
 pub struct Tokens {
+    /// The four surface levels, each a step above the one before: the
+    /// window's ground, a panel, what is raised on it (a card, a chosen
+    /// segment) and an overlay (menus, popovers, dialogs).
     pub app: Hsla,
     pub surface: Hsla,
     pub raised: Hsla,
+    pub overlay: Hsla,
+    /// Wells and fields, inside any level.
     pub sunken: Hsla,
     pub hover: Hsla,
     pub selected: Hsla,
@@ -62,15 +85,38 @@ pub struct Tokens {
     pub radius_lg: Pixels,
     /// Outline width of cards, wells and chips.
     pub border_width: Pixels,
+    /// The size of each text role.
+    pub caption: Rems,
+    pub body: Rems,
+    pub heading: Rems,
+    pub title: Rems,
+    pub display: Rems,
+    /// The height of a button, an input and a select, by the density.
+    pub control: Rems,
+    /// A control's padding on each side.
+    pub control_pad: Rems,
+    /// The height of a row of a list.
+    pub row: Rems,
+    /// The height of a row that carries a miniature.
+    #[expect(
+        dead_code,
+        reason = "read by the rows with a miniature, which the video list and the scenes table gain"
+    )]
+    pub row_miniature: Rems,
+    /// A panel's padding and the gap between what it holds.
+    pub panel: Rems,
 }
 
 impl Tokens {
-    fn new(p: &Palette) -> Self {
-        let radius = f32::from(p.radius);
+    fn new(look: &Resolved) -> Self {
+        let p: &Palette = look.colors;
+        let size = |px: f32| rems(look.rems(px));
+        let role = |role: TextRole| rems(look.text_rems(role));
         Self {
-            app: color(p.app),
-            surface: color(p.surface),
-            raised: color(p.raised),
+            app: color(look.levels.ground),
+            surface: color(look.levels.panel),
+            raised: color(look.levels.raised),
+            overlay: color(look.levels.overlay),
             sunken: color(p.sunken),
             hover: color(p.hover),
             selected: color(p.selected),
@@ -93,12 +139,46 @@ impl Tokens {
             info_bg: color(p.info_bg),
             focus: color(p.focus),
             scrim: color(p.scrim.rgb).opacity(f32::from(p.scrim.alpha) / 255.),
-            radius: px(radius),
-            // Cards round a little more than controls; square stays square.
-            radius_lg: px(if radius == 0. { 0. } else { radius + 2. }),
-            border_width: px(f32::from(p.border_width)),
+            // Corners and outlines stay in px at every interface size.
+            radius: px(look.radius),
+            radius_lg: px(look.radius_panel),
+            border_width: px(look.outline),
+            caption: role(TextRole::Caption),
+            body: role(TextRole::Body),
+            heading: role(TextRole::Heading),
+            title: role(TextRole::Title),
+            display: role(TextRole::Display),
+            control: size(look.sizes.control),
+            control_pad: size(look.sizes.control_pad),
+            row: size(look.sizes.row),
+            row_miniature: size(look.sizes.row_miniature),
+            panel: size(look.sizes.panel),
         }
     }
+
+    /// `role`'s size.
+    pub fn text(&self, role: TextRole) -> Rems {
+        match role {
+            TextRole::Caption => self.caption,
+            TextRole::Body => self.body,
+            TextRole::Heading => self.heading,
+            TextRole::Title => self.title,
+            TextRole::Display => self.display,
+        }
+    }
+}
+
+/// The shadow under an overlay, as GPUI draws it. Its sizes stay in px at
+/// every interface size, like corners.
+fn shadow(look: &Resolved) -> Vec<BoxShadow> {
+    look.overlay_shadow
+        .iter()
+        .map(|layer| {
+            BoxShadow::new(px(0.), px(layer.y), hsla(0., 0., 0., layer.alpha))
+                .blur_radius(px(layer.blur))
+                .spread_radius(px(layer.spread))
+        })
+        .collect()
 }
 
 /// The editor's palette (`docs/design/editor.md`), ready to paint with.
@@ -221,6 +301,48 @@ thread_local! {
     static EDITOR: Cell<Option<EditorTokens>> = const { Cell::new(None) };
 }
 
+thread_local! {
+    /// The tokens on screen, mirrored from [`Look`] so the kit's text
+    /// roles and sizes apply without an `App` in hand (a `Styled` helper
+    /// has none). Only [`show`] writes it, on the UI thread, before
+    /// windows refresh.
+    static TOKENS: Cell<Option<Tokens>> = const { Cell::new(None) };
+    /// Whether the library's Medium size class suits the style's
+    /// controls; Small otherwise. See [`medium_controls`].
+    static MEDIUM_CONTROLS: Cell<bool> = const { Cell::new(false) };
+    /// The shadow under an overlay; see [`overlay_shadow`].
+    static OVERLAY_SHADOW: RefCell<Vec<BoxShadow>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The shadow under an overlay (a menu, a popover, a dialog, a panel that
+/// lies over the screen): the interface style's, one token every overlay
+/// Bardo draws reads. Empty under terminal and high contrast themes, where
+/// the overlay's outline stands in for it.
+pub fn overlay_shadow() -> Vec<BoxShadow> {
+    OVERLAY_SHADOW.with_borrow(Clone::clone)
+}
+
+/// The tokens on screen. Before any theme is shown (a test that draws no
+/// window), the default look's.
+pub fn tokens() -> Tokens {
+    TOKENS.get().unwrap_or_else(|| {
+        Tokens::new(&bardo_app::resolve(
+            UiStyle::default(),
+            UiTheme::Graphite,
+            Accent::default(),
+            Density::default(),
+        ))
+    })
+}
+
+/// The library's size class the kit builds a stock control from, which
+/// still sets its icon and inner gaps: Medium when the style's comfortable
+/// control is taller than 32 px, Small otherwise, the same at every
+/// density (#394).
+pub fn medium_controls() -> bool {
+    MEDIUM_CONTROLS.get()
+}
+
 /// An editor palette role in the current theme.
 pub fn editor_color(role: EditorColor) -> Hsla {
     let tokens = EDITOR
@@ -229,14 +351,24 @@ pub fn editor_color(role: EditorColor) -> Hsla {
     tokens.get(role)
 }
 
-/// The theme on screen and everything Bardo paints with besides gpui-kit.
+/// The look on screen (interface style, theme, accent and density) and
+/// everything Bardo paints with besides gpui-kit.
 pub struct Look {
+    pub style: UiStyle,
     pub theme: UiTheme,
+    pub accent: Accent,
+    pub density: Density,
     pub tokens: Tokens,
-    /// The platform's interface and monospace families, which base themes
-    /// keep (a terminal theme replaces both while it is on).
+    /// The platform's interface and monospace families, for a theme that
+    /// asks for the system's font (high contrast).
     system_font: SharedString,
     system_mono: SharedString,
+}
+
+impl Look {
+    fn resolved(&self) -> Resolved {
+        bardo_app::resolve(self.style, self.theme, self.accent, self.density)
+    }
 }
 
 impl Global for Look {}
@@ -259,13 +391,16 @@ fn mode_of(appearance: WindowAppearance) -> ThemeMode {
     }
 }
 
-/// Embeds the terminal font and shows the theme `preference` picks for the
-/// system's current appearance. Call once, after `gpui_kit::init`.
-pub fn init(preference: UiThemePreference, cx: &mut App) {
-    let fonts = MONO_FONTS.iter().map(|&font| Cow::Borrowed(font)).collect();
+/// Embeds Bardo's fonts and shows `style` in the theme `preference` picks
+/// for the system's current appearance. Call once, after `gpui_kit::init`.
+pub fn init(style: UiStyle, preference: UiThemePreference, cx: &mut App) {
+    let fonts = EMBEDDED_FONTS
+        .iter()
+        .map(|&font| Cow::Borrowed(font))
+        .collect();
     if let Err(error) = cx.text_system().add_fonts(fonts) {
-        // Terminal themes then fall back to the platform's fonts.
-        tracing::warn!("could not load the terminal theme font: {error}");
+        // Text then falls back to the platform's fonts.
+        tracing::warn!("could not load the embedded fonts: {error}");
     }
     let theme = Theme::global(cx);
     let system_font = theme.font_family.clone();
@@ -273,13 +408,43 @@ pub fn init(preference: UiThemePreference, cx: &mut App) {
     // A first guess before any window exists; the shell confirms it with
     // its window's appearance once it opens.
     let chosen = preference.resolve(mode_of(cx.window_appearance()));
+    // Accent and density stay at their defaults until the Appearance
+    // choices store them.
+    let (accent, density) = (Accent::default(), Density::default());
+    let resolved = bardo_app::resolve(style, chosen, accent, density);
     cx.set_global(Look {
+        style,
         theme: chosen,
-        tokens: Tokens::new(bardo_app::palette(chosen)),
+        accent,
+        density,
+        tokens: Tokens::new(&resolved),
         system_font,
         system_mono,
     });
     show(chosen, cx);
+}
+
+/// Repaints every window in `style`'s shapes and sizes, keeping the
+/// theme.
+pub fn restyle(style: UiStyle, cx: &mut App) {
+    if cx
+        .try_global::<Look>()
+        .is_some_and(|look| look.style != style)
+    {
+        cx.global_mut::<Look>().style = style;
+        show(look(cx).theme, cx);
+    }
+}
+
+/// Repaints every window at `density`, keeping the style and the theme.
+/// Only the kit's test moves it until the Appearance choices store a
+/// density.
+#[cfg(test)]
+pub fn set_density(density: Density, cx: &mut App) {
+    if density != look(cx).density {
+        cx.global_mut::<Look>().density = density;
+        show(look(cx).theme, cx);
+    }
 }
 
 /// Shows the theme `preference` picks while the system is in `mode`.
@@ -290,14 +455,22 @@ pub fn follow(preference: UiThemePreference, mode: ThemeMode, cx: &mut App) {
     }
 }
 
-/// Repaints every window in `theme`.
+/// Repaints every window in `theme`, under the style and density on
+/// screen.
 pub fn show(theme: UiTheme, cx: &mut App) {
     let look = cx.global_mut::<Look>();
     look.theme = theme;
-    look.tokens = Tokens::new(bardo_app::palette(theme));
+    let resolved = look.resolved();
+    look.tokens = Tokens::new(&resolved);
+    OVERLAY_SHADOW.set(shadow(&resolved));
+    TOKENS.set(Some(look.tokens));
+    let comfortable =
+        bardo_app::resolve(look.style, theme, look.accent, Density::Comfortable).sizes;
+    MEDIUM_CONTROLS.set(comfortable.control > 32.);
     EDITOR.set(Some(EditorTokens::new(&EditorPalette::for_theme(theme))));
     let config = Rc::new(config(
         theme,
+        &resolved,
         look.system_font.clone(),
         look.system_mono.clone(),
     ));
@@ -309,15 +482,20 @@ fn hex(value: Rgb) -> Option<SharedString> {
     Some(format!("#{:06X}", value.0).into())
 }
 
-/// The gpui-kit theme for `theme`: Bardo's tokens on gpui-kit's keys.
-fn config(theme: UiTheme, system_font: SharedString, system_mono: SharedString) -> ThemeConfig {
-    let p = bardo_app::palette(theme);
-    let terminal = theme.family() == ThemeFamily::Terminal;
-    let (font, mono) = match &p.font {
-        UiFont::Embedded(family) => (SharedString::from(family.clone()), family.clone().into()),
-        UiFont::System => (system_font, system_mono),
+/// The gpui-kit theme for `theme` as `look` resolved it: Bardo's tokens on
+/// gpui-kit's keys.
+fn config(
+    theme: UiTheme,
+    look: &Resolved,
+    system_font: SharedString,
+    system_mono: SharedString,
+) -> ThemeConfig {
+    let family = |font: &UiFont, system: SharedString| match font {
+        UiFont::Embedded(family) => SharedString::from(family.clone()),
+        UiFont::System => system,
     };
-    let radius = usize::from(p.radius);
+    let font = family(&look.family, system_font);
+    let mono = family(&look.figures, system_mono);
     ThemeConfig {
         is_default: false,
         name: SharedString::new_static(theme.code()),
@@ -325,16 +503,19 @@ fn config(theme: UiTheme, system_font: SharedString, system_mono: SharedString) 
             ThemeMode::Light => gpui_kit::component::ThemeMode::Light,
             ThemeMode::Dark => gpui_kit::component::ThemeMode::Dark,
         },
-        font_size: None,
+        // The library sets the window's rem from this on every frame: the
+        // rem is the interface size and never a style's (#394).
+        font_size: Some(look.rem),
         font_family: Some(font),
         mono_font_family: Some(mono),
         mono_font_size: None,
-        radius: Some(radius),
-        radius_lg: Some(if radius == 0 { 0 } else { radius + 2 }),
-        // Soft shadows only lift light base cards; terminal and dark
-        // themes separate surfaces by tone and frame alone.
-        shadow: Some(!terminal && theme.mode() == ThemeMode::Light),
-        colors: colors(p),
+        radius: Some(look.radius.round() as usize),
+        radius_lg: Some(look.radius_panel.round() as usize),
+        // The library's own soft shadows go where the style's overlay
+        // shadow does; terminal and high contrast themes separate
+        // surfaces by tone, frame and outline alone.
+        shadow: Some(!look.overlay_shadow.is_empty()),
+        colors: colors(look.colors),
         highlight: None,
     }
 }
@@ -356,7 +537,7 @@ fn colors(p: &Palette) -> ThemeConfigColors {
     c.group_box = hex(p.surface);
     c.group_box_foreground = hex(p.text);
     c.group_box_title_foreground = hex(p.text2);
-    c.popover = hex(p.raised);
+    c.popover = hex(p.overlay);
     c.popover_foreground = hex(p.text);
     c.primary = hex(p.accent);
     c.primary_foreground = hex(p.on_accent);

@@ -570,7 +570,7 @@ impl LookSection {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::LookPendingTitle)),
                             )
                             .child(
@@ -854,7 +854,7 @@ impl LookSection {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::LookAssetTitle)),
                 )
                 .child(guide::info(
@@ -1014,7 +1014,7 @@ impl Render for LookSection {
             .child(
                 div()
                     .text_sm()
-                    .font_medium()
+                    .font_semibold()
                     .child(tr(bardo, Text::LookTitle)),
             )
             .child(guide::info(

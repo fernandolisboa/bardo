@@ -451,7 +451,7 @@ impl ProjectsScreen {
             div()
                 .pt_1()
                 .text_sm()
-                .font_medium()
+                .font_semibold()
                 .child(SharedString::from(bardo.text_with(
                     Text::BriefClaimsLeftOut,
                     &[("n", &view.available.len().to_string())],

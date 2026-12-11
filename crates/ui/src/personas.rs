@@ -1090,7 +1090,7 @@ impl PersonasScreen {
                                 .items_baseline()
                                 .child(
                                     div()
-                                        .font_medium()
+                                        .font_semibold()
                                         .child(SharedString::from(voice.name().to_owned())),
                                 )
                                 .child(div().text_xs().text_color(theme.muted_foreground).child(
@@ -1190,7 +1190,7 @@ impl PersonasScreen {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::PersonaVoice)),
                             )
                             .child(guide::info(
@@ -1310,7 +1310,7 @@ impl PersonasScreen {
                                 .justify_between()
                                 .gap_2()
                                 .child(h_flex().gap_1().min_w_0().child(preview).child(
-                                    div().font_medium().child(SharedString::from(
+                                    div().font_semibold().child(SharedString::from(
                                         voice.reference.name().to_owned(),
                                     )),
                                 ))
@@ -1354,7 +1354,7 @@ impl PersonasScreen {
                     .px_3()
                     .pt_2()
                     .text_xs()
-                    .font_medium()
+                    .font_semibold()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::VoicesTitle)),
             )
@@ -1401,7 +1401,7 @@ impl PersonasScreen {
                                         guide::refs::PERSONAS_PRESETS,
                                     )),
                             )
-                            .child(div().text_sm().font_medium().child(SharedString::from(
+                            .child(div().text_sm().font_semibold().child(SharedString::from(
                                 bardo.text_with(Text::PresetPercent, &[("n", &value.to_string())]),
                             ))),
                     )
@@ -1419,7 +1419,7 @@ impl PersonasScreen {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::PersonaPresets)),
                     )
                     .child(guide::info(
@@ -1533,7 +1533,7 @@ impl PersonasScreen {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(tr(bardo, Text::VoiceSampleTitle)),
                     )
                     .child(guide::info(

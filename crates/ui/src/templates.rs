@@ -403,7 +403,7 @@ impl TemplatesScreen {
                 .w_full()
                 .pt_1()
                 .text_sm()
-                .font_medium()
+                .font_semibold()
                 .child(tr(bardo, Text::TemplateVersionsTitle))
                 .into_any_element(),
         ))
@@ -464,7 +464,7 @@ impl TemplatesScreen {
                             .w(px(150.))
                             .flex_none()
                             .text_xs()
-                            .font_medium()
+                            .font_semibold()
                             .text_color(look(cx).tokens.accent_text)
                             .child(SharedString::from(variable.placeholder())),
                     )
@@ -592,7 +592,7 @@ impl TemplatesScreen {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::TemplateVariablesTitle)),
                             )
                             .child(guide::info(

@@ -492,7 +492,7 @@ impl ProjectsScreen {
             .child(
                 div()
                     .text_sm()
-                    .font_medium()
+                    .font_semibold()
                     .child(tr(bardo, Text::MusicTrackHeading)),
             )
             .children(
@@ -616,7 +616,7 @@ impl ProjectsScreen {
                     .child(
                         div()
                             .text_sm()
-                            .font_medium()
+                            .font_semibold()
                             .child(track.asset.name.clone()),
                     )
                     .child(muted(cx, details.into())),

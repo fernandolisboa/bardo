@@ -11,6 +11,7 @@ use bardo_app::bardo_domain::{
     LicenceReading, PageChange, Placement, VideoProjectId, is_https, on_a_network,
 };
 use bardo_app::{Bardo, Control, ExportTarget, PageCheck, PageCheckItem, Text, TourAnchor};
+use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
@@ -112,7 +113,7 @@ impl ProjectsScreen {
             .child(
                 div()
                     .text_xs()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_semibold()
                     .child(tr(bardo, Text::CreditsTitle)),
             )
             .child(guide::info(
@@ -140,7 +141,7 @@ impl ProjectsScreen {
                 .child(
                     div()
                         .text_xs()
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .font_semibold()
                         .child(tr(bardo, Text::CreditsClaimsTitle)),
                 )
                 .children(target.claims.iter().map(|claim| {

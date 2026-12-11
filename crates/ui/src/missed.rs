@@ -390,7 +390,7 @@ impl Render for MissedPosts {
             .collect();
         let bardo = self.bardo.read(cx);
         let tokens = &look(cx).tokens;
-        let card = kit::card(cx)
+        let card = kit::overlay(cx)
             .relative()
             .w(px(560.))
             .max_w_full()
@@ -398,7 +398,6 @@ impl Render for MissedPosts {
             .p_4()
             .gap_3()
             .border_color(tokens.accent_edge)
-            .shadow_lg()
             .tour_anchor(TourAnchor::Control(Control::MissedList), Side::Right, None)
             .child(
                 h_flex()

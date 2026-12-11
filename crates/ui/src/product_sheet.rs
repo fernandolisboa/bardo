@@ -1297,7 +1297,7 @@ impl SheetSection {
             listed.push(
                 div()
                     .text_sm()
-                    .font_medium()
+                    .font_semibold()
                     .child(heading)
                     .into_any_element(),
             );

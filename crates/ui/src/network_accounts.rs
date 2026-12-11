@@ -1202,7 +1202,7 @@ impl NetworkAccountsPanel {
             .child(
                 div()
                     .text_sm()
-                    .font_medium()
+                    .font_semibold()
                     .child(tr(bardo, Text::ConnectionTokenLabel(network))),
             )
             .child(
@@ -1290,7 +1290,7 @@ impl NetworkAccountsPanel {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(SharedString::from(choice.name.clone())),
                             )
                             .child(div().text_xs().text_color(tokens.text2).child(
@@ -1564,7 +1564,7 @@ impl NetworkAccountsPanel {
                 .flex_1()
                 .min_w_0()
                 .gap_1()
-                .child(div().text_sm().font_medium().child(tr(bardo, label)))
+                .child(div().text_sm().font_semibold().child(tr(bardo, label)))
                 .child(control)
                 .children(below)
         };

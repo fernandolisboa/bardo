@@ -33,10 +33,13 @@ showcase = ["dep:serde", "dep:serde_json"]
 [build-dependencies]
 embed-resource = "3"
 
-# For examples/preview_probe.rs, a frame-to-screen measurement (issue #18).
+# For examples/preview_probe.rs, a frame-to-screen measurement (issue #18),
+# and the tests.
 [dev-dependencies]
 bardo-media.workspace = true
 cpu-time = "1"
+# The kit's test draws the stock controls in a headless window (issue #396).
+gpui-kit = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

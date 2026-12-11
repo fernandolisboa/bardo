@@ -15,7 +15,7 @@ use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::searchable_list::SearchableVec;
-use gpui_kit::component::select::{Select, SelectEvent};
+use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{
     ActiveTheme as _, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
@@ -1059,7 +1059,7 @@ impl CostsScreen {
                 .py_1()
                 .items_center()
                 .child(match row.color {
-                    Some(color) => kit::project_swatch(color, px(8.)),
+                    Some(color) => kit::project_swatch(color, 8.),
                     None => div().size(px(8.)).flex_none(),
                 })
                 .child(div().flex_1().min_w_0().child(spend_line(
@@ -1080,7 +1080,7 @@ impl CostsScreen {
                 .child(kit::field(
                     tr(bardo, Text::FilterProjectLabel),
                     None,
-                    Select::new(&self.filter_select).small().into_any_element(),
+                    kit::select(&self.filter_select).into_any_element(),
                     None,
                 )),
         )
@@ -1304,7 +1304,7 @@ impl CostsScreen {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(SharedString::from(bardo.price(rate.price))),
                 )
                 .child(
@@ -1361,7 +1361,7 @@ impl CostsScreen {
                             .child(
                                 div()
                                     .text_sm()
-                                    .font_medium()
+                                    .font_semibold()
                                     .child(tr(bardo, Text::ProviderName(rate.provider))),
                             )
                             .children(tag),
@@ -1414,7 +1414,7 @@ impl CostsScreen {
         kit::card(cx)
             .p_3()
             .gap_2()
-            .child(div().font_medium().child(tr(bardo, Text::AddRateTitle)))
+            .child(div().font_semibold().child(tr(bardo, Text::AddRateTitle)))
             .child(labeled(
                 cx,
                 tr(bardo, Text::RateProvider),
@@ -1556,7 +1556,7 @@ fn spend_line(
         .child(
             div()
                 .text_sm()
-                .font_medium()
+                .font_semibold()
                 .child(SharedString::from(amount)),
         )
         .into_any_element()

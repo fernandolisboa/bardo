@@ -22,7 +22,7 @@ param(
     [Parameter(Mandatory)][string]$Out,
     # How long the scenario may run before the watchdog ends it (a passing
     # run takes about two minutes).
-    [int]$WatchdogMinutes = 10
+    [int]$WatchdogMinutes = 6
 )
 
 $ErrorActionPreference = 'Stop'

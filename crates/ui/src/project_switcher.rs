@@ -28,19 +28,20 @@ use bardo_app::{
     ArchivedProject, Bardo, Control, FolderOpened, PackageChoice, PackageOffer, Removable, Text,
     TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::StyledExt as _;
+use gpui_kit::component::button::Button;
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::popover::Popover;
-use gpui_kit::component::{Disableable as _, Icon, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, PathPromptOptions, SharedString,
-    Subscription, Task, Window, div, px,
+    Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
-use crate::kit;
+use crate::kit::{self, TextRoles as _};
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::shell::tr;
 
@@ -225,10 +226,10 @@ impl ProjectSwitcher {
             .items_center()
             .rounded(t.radius)
             .cursor_pointer()
-            .text_sm()
+            .text_body()
             .when(selected, |row| row.bg(t.selected))
             .when(!selected, |row| row.hover(|row| row.bg(t.hover)))
-            .child(Icon::new(IconName::Inbox).size(px(12.)))
+            .child(Icon::new(IconName::Inbox).size(kit::scaled(12.)))
             .child(
                 v_flex()
                     .flex_1()
@@ -236,12 +237,10 @@ impl ProjectSwitcher {
                     .child(
                         div()
                             .truncate()
-                            .when(selected, |name| {
-                                name.font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                            })
+                            .when(selected, |name| name.font_semibold())
                             .child(tr(bardo, Text::LooseSwitcherRow)),
                     )
-                    .child(div().text_xs().text_color(t.text2).truncate().child(
+                    .child(div().text_caption().text_color(t.text2).truncate().child(
                         SharedString::from(loose_count_text(bardo, bardo.loose_video_count())),
                     )),
             )
@@ -687,26 +686,21 @@ impl ProjectSwitcher {
             None if bardo.loose_open() => tr(bardo, Text::LooseSwitcherRow),
             None => tr(bardo, Text::SwitcherNoProject),
         };
-        Button::new("project-switcher")
-            .ghost()
-            .xsmall()
-            .tooltip(tr(bardo, Text::SwitcherOpen))
-            .child(
-                h_flex()
-                    .gap_1p5()
-                    .items_center()
-                    .max_w(px(260.))
-                    .children(
-                        open.map(|project| kit::project_swatch(project.details.color(), px(10.))),
-                    )
-                    .child(
-                        div()
-                            .truncate()
-                            .font_weight(gpui_kit::FontWeight::MEDIUM)
-                            .child(label),
-                    )
-                    .child(Icon::new(IconName::ChevronsUpDown).size(px(12.))),
-            )
+        kit::button_holding(
+            "project-switcher",
+            tr(bardo, Text::SwitcherOpen),
+            kit::Rank::Quiet,
+        )
+        .tooltip(tr(bardo, Text::SwitcherOpen))
+        .child(
+            h_flex()
+                .gap(kit::scaled(6.))
+                .items_center()
+                .max_w(kit::scaled(260.))
+                .children(open.map(|project| kit::project_swatch(project.details.color(), 10.)))
+                .child(div().truncate().text_body().font_semibold().child(label))
+                .child(Icon::new(IconName::ChevronsUpDown).size(kit::scaled(12.))),
+        )
     }
 
     /// How many channels the open project has, beside the button.
@@ -715,7 +709,7 @@ impl ProjectSwitcher {
         if bardo.loose_open() {
             return Some(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(look(cx).tokens.text2)
                     .whitespace_nowrap()
                     .child(SharedString::from(loose_count_text(
@@ -732,7 +726,7 @@ impl ProjectSwitcher {
             .unwrap_or(0);
         Some(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(look(cx).tokens.text2)
                 .whitespace_nowrap()
                 .child(SharedString::from(channel_count_text(bardo, count)))
@@ -765,28 +759,30 @@ impl ProjectSwitcher {
             } else {
                 (IconName::Star, Text::SwitcherStar)
             };
-            Button::new(SharedString::from(format!("project-star-{key}")))
-                .ghost()
-                .xsmall()
-                .icon(icon)
-                .tooltip(tr(bardo, label))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    cx.stop_propagation();
-                    this.star(id, !starred, cx);
-                }))
-                .into_any_element()
+            kit::icon_button(
+                SharedString::from(format!("project-star-{key}")),
+                icon,
+                tr(bardo, label),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                this.star(id, !starred, cx);
+            }))
+            .into_any_element()
         });
         let up = favorite_at.filter(|at| *at > 0).map(|at| {
-            Button::new(SharedString::from(format!("project-up-{key}")))
-                .ghost()
-                .xsmall()
-                .icon(IconName::ArrowUp)
-                .tooltip(tr(bardo, Text::SwitcherMoveUp))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    cx.stop_propagation();
-                    this.move_up(id, at - 1, cx);
-                }))
-                .into_any_element()
+            kit::icon_button(
+                SharedString::from(format!("project-up-{key}")),
+                IconName::ArrowUp,
+                tr(bardo, Text::SwitcherMoveUp),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                this.move_up(id, at - 1, cx);
+            }))
+            .into_any_element()
         });
         let opened = match project.opened_at {
             Some(_) => None,
@@ -796,9 +792,9 @@ impl ProjectSwitcher {
             h_flex()
                 .gap_1()
                 .items_center()
-                .text_xs()
+                .text_caption()
                 .text_color(t.warning)
-                .child(Icon::new(IconName::TriangleAlert).size(px(12.)))
+                .child(Icon::new(IconName::TriangleAlert).size(kit::scaled(12.)))
                 .child(tr(bardo, Text::FolderNotFound))
         });
         h_flex()
@@ -809,10 +805,10 @@ impl ProjectSwitcher {
             .items_center()
             .rounded(t.radius)
             .cursor_pointer()
-            .text_sm()
+            .text_body()
             .when(selected, |row| row.bg(t.selected))
             .when(!selected, |row| row.hover(|row| row.bg(t.hover)))
-            .child(kit::project_swatch(project.details.color(), px(10.)))
+            .child(kit::project_swatch(project.details.color(), 10.))
             .child(
                 v_flex()
                     .flex_1()
@@ -820,12 +816,10 @@ impl ProjectSwitcher {
                     .child(
                         div()
                             .truncate()
-                            .when(selected, |name| {
-                                name.font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                            })
+                            .when(selected, |name| name.font_semibold())
                             .child(SharedString::from(project.name().to_owned())),
                     )
-                    .child(div().text_xs().text_color(t.text2).truncate().child(
+                    .child(div().text_caption().text_color(t.text2).truncate().child(
                         SharedString::from(match opened {
                             Some(never) => {
                                 format!("{} · {never}", channel_count_text(bardo, count))
@@ -849,13 +843,13 @@ impl ProjectSwitcher {
         }
         Some(
             v_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .child(
                     div()
                         .px_2()
                         .pt_1()
-                        .text_xs()
-                        .font_weight(gpui_kit::FontWeight::MEDIUM)
+                        .text_caption()
+                        .font_semibold()
                         .text_color(look(cx).tokens.text2)
                         .child(tr(self.bardo.read(cx), title)),
                 )
@@ -976,24 +970,27 @@ impl ProjectSwitcher {
                         .flex_wrap()
                         .when(missing, |row| {
                             row.child(
-                                Button::new("project-locate")
-                                    .small()
-                                    .label(tr(bardo, Text::LocateFolder))
-                                    .on_click(cx.listener(
-                                        move |this, _: &ClickEvent, window, cx| {
-                                            this.locate(id, window, cx);
-                                        },
-                                    )),
+                                kit::button(
+                                    "project-locate",
+                                    tr(bardo, Text::LocateFolder),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.locate(id, window, cx);
+                                    },
+                                )),
                             )
                         })
                         .when(!missing, |row| {
                             row.child(
-                                Button::new("project-show-folder")
-                                    .ghost()
-                                    .small()
-                                    .icon(IconName::FolderOpen)
-                                    .label(tr(bardo, Text::ShowFolder))
-                                    .on_click(move |_, _, cx| cx.open_with_system(&show)),
+                                kit::button_with_icon(
+                                    "project-show-folder",
+                                    IconName::FolderOpen,
+                                    tr(bardo, Text::ShowFolder),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(move |_, _, cx| cx.open_with_system(&show)),
                             )
                         }),
                 )
@@ -1014,45 +1011,53 @@ impl ProjectSwitcher {
                 .gap_1()
                 .flex_wrap()
                 .child(
-                    Button::new("project-keys")
-                        .ghost()
-                        .small()
-                        .icon(IconName::Settings)
-                        .label(tr(bardo, Text::SwitcherProjectKeys))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button_with_icon(
+                        "project-keys",
+                        IconName::Settings,
+                        tr(bardo, Text::SwitcherProjectKeys),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.set_open(false, window, cx);
                             crate::guide::go(
                                 bardo_app::GuidePlace::Settings(bardo_app::SettingsTab::Project),
                                 window,
                                 cx,
                             );
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    Button::new("project-export")
-                        .ghost()
-                        .small()
-                        .icon(IconName::ArrowUp)
-                        .label(tr(
+                    kit::button_with_icon(
+                        "project-export",
+                        IconName::ArrowUp,
+                        tr(
                             bardo,
                             if exporting {
                                 Text::SwitcherExporting
                             } else {
                                 Text::SwitcherExportProject
                             },
-                        ))
-                        .disabled(exporting || self.picking.is_some())
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        ),
+                        kit::Rank::Quiet,
+                    )
+                    .disabled(exporting || self.picking.is_some())
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             this.export(id, &export_name, cx);
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    Button::new("project-archive")
-                        .ghost()
-                        .small()
-                        .icon(IconName::Inbox)
-                        .label(tr(bardo, Text::SwitcherArchiveProject))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button_with_icon(
+                        "project-archive",
+                        IconName::Inbox,
+                        tr(bardo, Text::SwitcherArchiveProject),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.start_removal(
                                 id,
                                 archive_name.clone(),
@@ -1060,17 +1065,21 @@ impl ProjectSwitcher {
                                 window,
                                 cx,
                             );
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    Button::new("project-delete")
-                        .ghost()
-                        .small()
-                        .icon(IconName::Delete)
-                        .label(tr(bardo, Text::SwitcherDeleteProject))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button_with_icon(
+                        "project-delete",
+                        IconName::Delete,
+                        tr(bardo, Text::SwitcherDeleteProject),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.start_removal(id, name.clone(), RemovalMode::Delete, window, cx);
-                        })),
+                        },
+                    )),
                 )
         });
         let archived_count = bardo
@@ -1083,11 +1092,11 @@ impl ProjectSwitcher {
         ));
         v_flex()
             .gap_2()
-            .child(Input::new(&self.search).small().cleanable(true))
+            .child(kit::input(&self.search).cleanable(true))
             .child(
                 v_flex()
                     .id("project-switcher-list")
-                    .max_h(px(380.))
+                    .max_h(kit::scaled(380.))
                     .overflow_y_scroll()
                     .gap_2()
                     .children(self.group(Text::SwitcherFavorites, favorites, cx))
@@ -1098,7 +1107,7 @@ impl ProjectSwitcher {
                         div()
                             .px_2()
                             .py_1()
-                            .text_sm()
+                            .text_body()
                             .text_color(t.text2)
                             .child(text)
                     })),
@@ -1113,46 +1122,58 @@ impl ProjectSwitcher {
                     .gap_1()
                     .flex_wrap()
                     .child(
-                        Button::new("project-new")
-                            .ghost()
-                            .small()
-                            .icon(IconName::Plus)
-                            .label(new_label)
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button_with_icon(
+                            "project-new",
+                            IconName::Plus,
+                            new_label,
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.start_new(window, cx);
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("project-archived")
-                            .ghost()
-                            .small()
-                            .icon(IconName::Inbox)
-                            .label(archived_label)
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button_with_icon(
+                            "project-archived",
+                            IconName::Inbox,
+                            archived_label,
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.show_archived(true, cx);
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("project-import")
-                            .ghost()
-                            .small()
-                            .icon(IconName::ArrowDown)
-                            .label(tr(bardo, Text::SwitcherImportPackage))
-                            .disabled(self.picking.is_some())
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button_with_icon(
+                            "project-import",
+                            IconName::ArrowDown,
+                            tr(bardo, Text::SwitcherImportPackage),
+                            kit::Rank::Quiet,
+                        )
+                        .disabled(self.picking.is_some())
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.start_import(window, cx);
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("project-open-folder")
-                            .ghost()
-                            .small()
-                            .icon(IconName::FolderOpen)
-                            .label(tr(bardo, Text::SwitcherOpenFolder))
-                            .disabled(self.picking.is_some())
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button_with_icon(
+                            "project-open-folder",
+                            IconName::FolderOpen,
+                            tr(bardo, Text::SwitcherOpenFolder),
+                            kit::Rank::Quiet,
+                        )
+                        .disabled(self.picking.is_some())
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.open_folder(window, cx);
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1172,7 +1193,7 @@ impl ProjectSwitcher {
         let empty = rows.is_empty().then(|| {
             div()
                 .px_2()
-                .text_sm()
+                .text_body()
                 .text_color(t.text2)
                 .child(tr(bardo, Text::ArchivedProjectsEmpty))
         });
@@ -1186,27 +1207,30 @@ impl ProjectSwitcher {
                     .gap_1()
                     .items_center()
                     .child(
-                        Button::new("project-archived-back")
-                            .ghost()
-                            .xsmall()
-                            .icon(IconName::ChevronLeft)
-                            .tooltip(tr(bardo, Text::SwitcherBack))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::icon_button(
+                            "project-archived-back",
+                            IconName::ChevronLeft,
+                            tr(bardo, Text::SwitcherBack),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.show_archived(false, cx);
-                            })),
+                            },
+                        )),
                     )
                     .child(kit::section_heading(tr(bardo, Text::ArchivedProjectsTitle))),
             )
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::ArchivedProjectsHint)),
             )
             .child(
                 v_flex()
                     .id("project-archived-list")
-                    .max_h(px(380.))
+                    .max_h(kit::scaled(380.))
                     .overflow_y_scroll()
                     .gap_1()
                     .children(rows)
@@ -1239,36 +1263,40 @@ impl ProjectSwitcher {
             .gap_2()
             .items_center()
             .rounded(t.radius)
-            .text_sm()
-            .child(kit::project_swatch(project.details.color(), px(10.)))
+            .text_body()
+            .child(kit::project_swatch(project.details.color(), 10.))
             .child(
                 v_flex()
                     .flex_1()
                     .min_w_0()
                     .child(div().truncate().child(SharedString::from(name.clone())))
-                    .children(state.map(|state| div().text_xs().text_color(t.text2).child(state))),
+                    .children(
+                        state.map(|state| div().text_caption().text_color(t.text2).child(state)),
+                    ),
             )
             .child(
-                Button::new(SharedString::from(format!("project-unarchive-{key}")))
-                    .ghost()
-                    .xsmall()
-                    .icon(IconName::Undo)
-                    .label(tr(bardo, Text::Unarchive))
-                    .disabled(busy)
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.unarchive(id, cx);
-                    })),
+                kit::button_with_icon(
+                    SharedString::from(format!("project-unarchive-{key}")),
+                    IconName::Undo,
+                    tr(bardo, Text::Unarchive),
+                    kit::Rank::Quiet,
+                )
+                .disabled(busy)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.unarchive(id, cx);
+                })),
             )
             .child(
-                Button::new(SharedString::from(format!("project-delete-{key}")))
-                    .ghost()
-                    .xsmall()
-                    .icon(IconName::Delete)
-                    .tooltip(tr(bardo, Text::DeleteAction))
-                    .disabled(busy)
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.start_removal(id, name.clone(), RemovalMode::Delete, window, cx);
-                    })),
+                kit::icon_button(
+                    SharedString::from(format!("project-delete-{key}")),
+                    IconName::Delete,
+                    tr(bardo, Text::DeleteAction),
+                    kit::Rank::Quiet,
+                )
+                .disabled(busy)
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.start_removal(id, name.clone(), RemovalMode::Delete, window, cx);
+                })),
             )
             .into_any_element()
     }
@@ -1285,7 +1313,7 @@ impl ProjectSwitcher {
                         "project-color-{}",
                         color.code()
                     )))
-                    .p(px(3.))
+                    .p(kit::scaled(3.))
                     .rounded_full()
                     .border_2()
                     .border_color(if picked {
@@ -1301,7 +1329,7 @@ impl ProjectSwitcher {
                                 .build(window, cx)
                         }
                     })
-                    .child(kit::project_swatch(color, px(16.)))
+                    .child(kit::project_swatch(color, 16.))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.pick_color(color, cx);
                     }))
@@ -1310,7 +1338,7 @@ impl ProjectSwitcher {
             .collect();
         let error = form.error.map(|error| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(t.danger)
                 .child(tr(bardo, error))
                 .into_any_element()
@@ -1338,24 +1366,27 @@ impl ProjectSwitcher {
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(t.text2)
                                 .truncate()
                                 .child(SharedString::from(folder.display().to_string())),
                         )
                         .child(
-                            Button::new("project-new-folder")
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::ProjectFolderChoose))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                "project-new-folder",
+                                tr(bardo, Text::ProjectFolderChoose),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
                                     this.choose_place(window, cx);
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::ProjectFolderHint)),
                 )
@@ -1367,14 +1398,14 @@ impl ProjectSwitcher {
             .child(kit::section_heading(tr(bardo, Text::NewProjectTitle)))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::NewProjectHint)),
             )
             .child(kit::field(
                 tr(bardo, Text::ProjectNameLabel),
                 None,
-                Input::new(&form.name).small().into_any_element(),
+                kit::input(&form.name).into_any_element(),
                 error,
             ))
             .child(kit::field(
@@ -1393,22 +1424,28 @@ impl ProjectSwitcher {
                     .gap_2()
                     .justify_end()
                     .child(
-                        Button::new("project-new-cancel")
-                            .ghost()
-                            .small()
-                            .label(tr(bardo, Text::ProjectFormCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "project-new-cancel",
+                            tr(bardo, Text::ProjectFormCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.cancel_new(window, cx);
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("project-new-create")
-                            .primary()
-                            .small()
-                            .label(tr(bardo, Text::CreateProject))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "project-new-create",
+                            tr(bardo, Text::CreateProject),
+                            kit::Rank::Primary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.create(window, cx);
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1426,7 +1463,7 @@ impl ProjectSwitcher {
         let manifest = &form.offer.manifest;
         let error = form.error.map(|error| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(t.danger)
                 .child(tr(bardo, error))
                 .into_any_element()
@@ -1450,7 +1487,7 @@ impl ProjectSwitcher {
                         "project-import-color-{}",
                         color.code()
                     )))
-                    .p(px(3.))
+                    .p(kit::scaled(3.))
                     .rounded_full()
                     .border_2()
                     .border_color(if picked {
@@ -1459,7 +1496,7 @@ impl ProjectSwitcher {
                         gpui_kit::transparent_black()
                     })
                     .cursor_pointer()
-                    .child(kit::project_swatch(color, px(16.)))
+                    .child(kit::project_swatch(color, 16.))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         if let Some(form) = &mut this.import {
                             form.color = color;
@@ -1495,7 +1532,7 @@ impl ProjectSwitcher {
                     .children(templates)
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(t.text2)
                             .child(tr(bardo, Text::ImportPackageTemplatesHint)),
                     )
@@ -1507,13 +1544,13 @@ impl ProjectSwitcher {
         v_flex()
             .id("project-import")
             .gap_3()
-            .max_h(px(520.))
+            .max_h(kit::scaled(520.))
             .overflow_y_scroll()
             .child(kit::section_heading(title))
             .child(
                 v_flex()
                     .gap_1()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.text2)
                     .child(SharedString::from(bardo.package_from_text(manifest)))
                     .child(SharedString::from(bardo.package_contents_text(manifest)))
@@ -1522,7 +1559,7 @@ impl ProjectSwitcher {
             .child(kit::field(
                 tr(bardo, Text::ProjectNameLabel),
                 None,
-                Input::new(&form.name).small().into_any_element(),
+                kit::input(&form.name).into_any_element(),
                 error,
             ))
             .child(kit::field(
@@ -1545,19 +1582,22 @@ impl ProjectSwitcher {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_xs()
+                            .text_caption()
                             .text_color(t.text2)
                             .truncate()
                             .child(SharedString::from(folder.display().to_string())),
                     )
                     .child(
-                        Button::new("project-import-folder")
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, Text::ProjectFolderChoose))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "project-import-folder",
+                            tr(bardo, Text::ProjectFolderChoose),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.choose_place(window, cx);
-                            })),
+                            },
+                        )),
                     )
                     .into_any_element(),
                 None,
@@ -1568,22 +1608,28 @@ impl ProjectSwitcher {
                     .gap_2()
                     .justify_end()
                     .child(
-                        Button::new("project-import-cancel")
-                            .ghost()
-                            .small()
-                            .label(tr(bardo, Text::ProjectFormCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "project-import-cancel",
+                            tr(bardo, Text::ProjectFormCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.cancel_import(window, cx);
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("project-import-confirm")
-                            .primary()
-                            .small()
-                            .label(tr(bardo, Text::ImportPackageConfirm))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "project-import-confirm",
+                            tr(bardo, Text::ImportPackageConfirm),
+                            kit::Rank::Primary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.import(window, cx);
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1598,7 +1644,7 @@ impl ProjectSwitcher {
             (None, None) if self.archived => self.render_archived(cx),
             (None, None) => self.render_list(cx),
         };
-        div().w(px(WIDTH)).child(body).into_any_element()
+        div().w(kit::scaled(WIDTH)).child(body).into_any_element()
     }
 }
 

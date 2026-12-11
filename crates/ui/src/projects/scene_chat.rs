@@ -20,6 +20,7 @@ use bardo_app::{
     AppliedState, BudgetConsent, ChatAvailability, ChatLine, Control, SceneChatView, SceneError,
     SpendEstimate, Text, TourAnchor,
 };
+use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Textarea, TextareaState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
@@ -631,18 +632,13 @@ impl ProjectsScreen {
                 }),
             )
             .on_drag(FloatMove, |_, _, _, cx| cx.new(|_| NoDragPreview));
-        let float = v_flex()
+        let float = kit::overlay(cx)
             .id("scene-chat-float")
             .relative()
             .w(px(FLOAT_WIDTH))
             .max_h(px(FLOAT_MAX_HEIGHT))
             .occlude()
-            .bg(tokens.surface)
-            .text_color(tokens.text)
-            .border(tokens.border_width)
             .border_color(tokens.frame)
-            .rounded(tokens.radius_lg)
-            .shadow_lg()
             .on_drag_move(
                 cx.listener(|this, event: &DragMoveEvent<FloatMove>, _, cx| {
                     if let Some((down, from)) = this.scene_chat.float_drag {
@@ -750,12 +746,7 @@ impl ProjectsScreen {
             .gap_2()
             .items_center()
             .flex_wrap()
-            .child(
-                div()
-                    .text_sm()
-                    .font_weight(gpui_kit::FontWeight::MEDIUM)
-                    .child(tr(bardo, title)),
-            )
+            .child(div().text_sm().font_semibold().child(tr(bardo, title)))
             .child(guide::info(
                 bardo,
                 ("scene-chat-info", index),
@@ -1037,10 +1028,7 @@ impl ProjectsScreen {
                                         .items_center()
                                         .flex_wrap()
                                         .child(
-                                            div()
-                                                .text_sm()
-                                                .font_weight(gpui_kit::FontWeight::MEDIUM)
-                                                .child(tr(bardo, name)),
+                                            div().text_sm().font_semibold().child(tr(bardo, name)),
                                         )
                                         .when(recommended, |row| {
                                             row.child(kit::status(

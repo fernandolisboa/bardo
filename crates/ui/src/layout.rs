@@ -13,7 +13,7 @@ mod bancada;
 use bardo_app::bardo_domain::{ScenesForm, UiStyle};
 use gpui_kit::component::v_flex;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, Global, div, px};
+use gpui_kit::{AnyElement, App, Div, Global, div};
 
 use crate::parts::{Navigation, PlaceTabs, ScreenParts};
 
@@ -50,6 +50,8 @@ pub(crate) fn scenes_form(cx: &App) -> ScenesForm {
 /// from the next frame on. Screens keep their state (the place, the
 /// selection), so only where things go changes.
 pub fn show(style: UiStyle, scenes: ScenesForm, cx: &mut App) {
+    // The style's shapes and sizes come with its arrangement.
+    crate::appearance::restyle(style, cx);
     let wanted = Current { style, scenes };
     if cx.try_global::<Current>() == Some(&wanted) {
         return;
@@ -144,8 +146,8 @@ pub fn screen_area(
                 .top_0()
                 .right_0()
                 .h_full()
-                .w(px(JOBS_WIDTH))
-                .shadow_lg()
+                .w(crate::kit::scaled(JOBS_WIDTH))
+                .shadow(crate::kit::overlay_shadow())
                 .child(jobs)
         }));
     (area, beside)

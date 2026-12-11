@@ -1275,7 +1275,7 @@ impl WorldScreen {
                             .object_fit(ObjectFit::Contain),
                     ),
             )
-            .child(div().text_sm().font_medium().child(look))
+            .child(div().text_sm().font_semibold().child(look))
             .when(!kept, |col| {
                 col.child(h_flex().child(kit::status(
                     Tone::Warning,
@@ -1456,7 +1456,7 @@ impl WorldScreen {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::CharacterBelongings)),
                 )
                 .child(Self::muted(text, cx))
@@ -1510,7 +1510,7 @@ impl WorldScreen {
                 .child(
                     div()
                         .text_sm()
-                        .font_medium()
+                        .font_semibold()
                         .child(tr(bardo, Text::CharacterUses)),
                 )
                 .child(Self::muted(text, cx))
