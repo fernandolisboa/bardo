@@ -1488,10 +1488,8 @@ impl SceneHandler {
             .map_err(|_| unexpected(format!("unknown frame shape {}", payload.aspect)))?;
         let style = &payload.look();
         // Portraits drawn on the way to a scene are counted as they come.
-        let mut total = payload.portraits.len()
-            + payload.shots.len()
-            + payload.composed.len()
-            + payload.scenes.len();
+        // Composed clips are counted as they are tried.
+        let mut total = payload.portraits.len() + payload.shots.len() + payload.scenes.len();
         let mut failed: Vec<JobFailure> = Vec::new();
         // The scenes left undrawn for lack of a portrait, by scene number,
         // under the people whose portrait is missing.
@@ -1533,6 +1531,76 @@ impl SceneHandler {
                 None => Ok(()),
             }
         };
+        // Product shots first: they are free and need no key (#278).
+        let product = payload
+            .product
+            .as_deref()
+            .map(id::<ProductId>)
+            .transpose()?;
+        for &index in &payload.shots {
+            if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
+                return Ok(());
+            }
+            if let Some(product) = product {
+                match self.compose_shot(project, plan_id, index, aspect, product) {
+                    Ok(()) => {}
+                    Err(failure) if failure.kind == JobFailureKind::Files => failed.push(failure),
+                    Err(failure) => return Err(failure),
+                }
+            }
+            step(&mut cx, &mut done, total)?;
+        }
+        // Composed clips next, free too and before any picture paid for
+        // (#503): the scenes listed when the job was started, then any
+        // other that waits by now. A scene is tried once for what it
+        // holds; one changed meanwhile is tried again.
+        if let Some(look) = &payload.compose_look {
+            let mut tried: Vec<(usize, String)> = Vec::new();
+            loop {
+                let Some(plan) = self.saved_plan(project, plan_id)? else {
+                    return Ok(());
+                };
+                let narration = self.narrations.narration(project).map_err(unexpected)?;
+                let next = payload
+                    .composed
+                    .iter()
+                    .copied()
+                    .chain(0..plan.scenes().len())
+                    .find_map(|index| {
+                        let scene = plan.scenes().get(index)?;
+                        let order =
+                            crate::composed_scenes::ClipOrder::of(scene, narration.as_ref(), look)?;
+                        let wanted = (index, order.fingerprint.clone());
+                        (scene.needs_composing(Some(&order.fingerprint))
+                            && !tried.contains(&wanted))
+                        .then_some(wanted)
+                    });
+                let Some(next) = next else {
+                    break;
+                };
+                let index = next.0;
+                tried.push(next);
+                total += 1;
+                if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
+                    return Ok(());
+                }
+                match self.compose_clip(project, plan_id, index, look, cx.as_deref(), (done, total))
+                {
+                    Ok(crate::composed_scenes::Composed::Done) => {}
+                    Ok(crate::composed_scenes::Composed::Stopped) => return Ok(()),
+                    Err(failure)
+                        if matches!(
+                            failure.kind,
+                            JobFailureKind::Files | JobFailureKind::Media
+                        ) =>
+                    {
+                        failed.push(failure)
+                    }
+                    Err(failure) => return Err(failure),
+                }
+                step(&mut cx, &mut done, total)?;
+            }
+        }
         for &member in &payload.portraits {
             let Some(plan) = self.saved_plan(project, plan_id)? else {
                 return Ok(());
@@ -1559,78 +1627,6 @@ impl SceneHandler {
                 self.draw_portrait(key, project, plan_id, (member, style), job, &mut failed)?;
             }
             step(&mut cx, &mut done, total)?;
-        }
-        // Product shots first: they are free and need no key (#278).
-        let product = payload
-            .product
-            .as_deref()
-            .map(id::<ProductId>)
-            .transpose()?;
-        for &index in &payload.shots {
-            if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
-                return Ok(());
-            }
-            if let Some(product) = product {
-                match self.compose_shot(project, plan_id, index, aspect, product) {
-                    Ok(()) => {}
-                    Err(failure) if failure.kind == JobFailureKind::Files => failed.push(failure),
-                    Err(failure) => return Err(failure),
-                }
-            }
-            step(&mut cx, &mut done, total)?;
-        }
-        // Composed clips next: free too (#503). The scenes listed when the
-        // job was started, then any other that waits by now.
-        if let Some(look) = &payload.compose_look {
-            let mut tried: Vec<usize> = Vec::new();
-            loop {
-                let Some(plan) = self.saved_plan(project, plan_id)? else {
-                    return Ok(());
-                };
-                let narration = self.narrations.narration(project).map_err(unexpected)?;
-                let next = payload
-                    .composed
-                    .iter()
-                    .copied()
-                    .chain(0..plan.scenes().len())
-                    .find(|index| {
-                        !tried.contains(index)
-                            && plan.scenes().get(*index).is_some_and(|scene| {
-                                crate::composed_scenes::ClipOrder::of(
-                                    scene,
-                                    narration.as_ref(),
-                                    look,
-                                )
-                                .is_some_and(|order| {
-                                    scene.needs_composing(Some(&order.fingerprint))
-                                })
-                            })
-                    });
-                let Some(index) = next else {
-                    break;
-                };
-                tried.push(index);
-                if !payload.composed.contains(&index) {
-                    total += 1;
-                }
-                if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
-                    return Ok(());
-                }
-                match self.compose_clip(project, plan_id, index, look, cx.as_deref()) {
-                    Ok(crate::composed_scenes::Composed::Done) => {}
-                    Ok(crate::composed_scenes::Composed::Stopped) => return Ok(()),
-                    Err(failure)
-                        if matches!(
-                            failure.kind,
-                            JobFailureKind::Files | JobFailureKind::Media
-                        ) =>
-                    {
-                        failed.push(failure)
-                    }
-                    Err(failure) => return Err(failure),
-                }
-                step(&mut cx, &mut done, total)?;
-            }
         }
         for (position, &index) in payload.scenes.iter().enumerate() {
             // A new plan replaced this one: its scenes are gone.

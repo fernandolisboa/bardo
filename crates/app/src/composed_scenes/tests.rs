@@ -115,14 +115,11 @@ fn a_composed_scene_waits_to_compose_until_its_clip_is_made_for_what_it_holds() 
         .wanted_fingerprints(&project, &plan(&app, &project))
         .unwrap();
     assert_eq!(wanted[0], None, "a drawn scene wants no composed clip");
-    // The review started composing it (#503).
-    settle(&app);
-    assert_eq!(
-        plan(&app, &project).scenes()[1]
-            .composed_clip()
-            .map(|clip| clip.fingerprint.clone()),
-        wanted[1]
+    assert!(
+        app.jobs().iter().all(|job| !job.state().is_active()),
+        "reading starts nothing"
     );
+    add_clip(&app, &project, 1, wanted[1].clone().unwrap());
     let view = app.scenes(project.id).unwrap();
     assert!(view.to_compose.is_empty());
     assert_eq!(scene_states(&view, Stage::Scenes)[1], SceneState::Done);
@@ -292,16 +289,13 @@ fn the_scene_images_job_composes_a_composed_scene_for_free() {
 }
 
 #[test]
-fn composing_starts_by_itself_when_a_scene_waits_and_a_new_clip_replaces_the_old() {
+fn a_new_clip_replaces_the_old_and_a_fitted_plan_composes_again_by_itself() {
     let h = Harness::new();
     let app = h.start();
     let (project, _) = h.drawn_project(&app);
     compose(&app, &project, 1, title());
     let paid = h.images.requests.lock().unwrap().len();
-
-    // The render review notices the scene that waits and composes it.
-    assert!(app.render_review(project.id).unwrap().scenes_to_compose);
-    settle(&app);
+    done(&app, app.compose_waiting(project.id).unwrap().unwrap());
     let first = plan(&app, &project).scenes()[1]
         .composed_clip()
         .cloned()
@@ -316,16 +310,27 @@ fn composing_starts_by_itself_when_a_scene_waits_and_a_new_clip_replaces_the_old
         1,
         Composition::read(r#"{"format": 1, "design": "title", "title": "Pioneer"}"#).unwrap(),
     );
-    let id = app.compose_waiting(project.id).unwrap().unwrap();
-    done(&app, id);
+    done(&app, app.compose_waiting(project.id).unwrap().unwrap());
     let second = plan(&app, &project).scenes()[1]
         .composed_clip()
         .cloned()
         .unwrap();
     assert_ne!(second.file, first.file);
     assert_ne!(second.fingerprint, first.fingerprint);
+
+    // A new narration of the same text, fitted: the scene's length moves,
+    // and the scene is composed again with no user action.
+    crate::scenes::tests::narrate_again(&h, &app, &project, std::time::Duration::from_secs(4));
+    app.fit_scenes(project.id).unwrap();
+    settle(&app);
+    let third = plan(&app, &project).scenes()[1]
+        .composed_clip()
+        .cloned()
+        .unwrap();
+    assert_ne!(third.fingerprint, second.fingerprint);
+    assert_eq!(third.length, plan(&app, &project).scenes()[1].duration());
     assert!(app.scenes(project.id).unwrap().to_compose.is_empty());
-    assert_eq!(h.media.composed.lock().unwrap().len(), 2);
+    assert_eq!(h.media.composed.lock().unwrap().len(), 3);
     assert_eq!(
         h.images.requests.lock().unwrap().len(),
         paid,
@@ -402,7 +407,7 @@ fn a_clip_that_fails_fails_the_scene_and_keeps_the_clip_it_had() {
     );
     assert_eq!(app.scenes(project.id).unwrap().to_compose, vec![1]);
 
-    // The review does not try again by itself: the user does, from Scenes.
+    // Nothing tries again by itself: the user does, from Scenes.
     let jobs = app.jobs().len();
     assert!(app.render_review(project.id).unwrap().scenes_to_compose);
     assert_eq!(app.jobs().len(), jobs);

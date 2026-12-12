@@ -4,7 +4,6 @@
 //! every element has settled, every frame is the same: it is drawn once
 //! and written for the rest of the clip.
 
-use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Duration;
@@ -61,12 +60,20 @@ pub fn draw_clip(
     let mut written = 0;
     let report = |written: usize| monitor.progress(written as f32 / frames as f32);
     std::thread::scope(|scope| -> Result<(), ComposeError> {
-        let (send, receive) =
-            mpsc::sync_channel::<Result<(usize, Vec<u8>), RenderError>>(threads * 2);
+        // Frame `index` is drawn by worker `index % threads`, which sends
+        // it on its own channel: reading the channels in turn writes the
+        // frames in order, and at most two frames a worker wait, whatever
+        // a worker's pace. Written buffers go back to be drawn into.
+        let mut frames_in = Vec::with_capacity(threads);
+        let mut buffers_out = Vec::with_capacity(threads);
+        let mut workers = Vec::with_capacity(threads);
         for worker in 0..threads {
-            let send = send.clone();
+            let (send, receive) = mpsc::sync_channel::<Result<Vec<u8>, RenderError>>(2);
+            let (give_back, take_back) = mpsc::channel::<Vec<u8>>();
+            frames_in.push(receive);
+            buffers_out.push(give_back);
             let stop = &stop;
-            scope.spawn(move || {
+            workers.push(scope.spawn(move || {
                 let mut renderer =
                     match Renderer::new(layout.size(), layout.room(), layout.type_pair()) {
                         Ok(renderer) => renderer,
@@ -79,39 +86,46 @@ pub fn draw_clip(
                     if stop.load(Ordering::Relaxed) {
                         return;
                     }
-                    let frame = renderer.draw(&layout.frame(frame_time(index))).to_vec();
-                    if send.send(Ok((index, frame))).is_err() {
+                    let drawn = renderer.draw(&layout.frame(frame_time(index)));
+                    let mut frame = take_back.try_recv().unwrap_or_default();
+                    frame.clear();
+                    frame.extend_from_slice(drawn);
+                    if send.send(Ok(frame)).is_err() {
                         return;
                     }
                 }
-            });
+            }));
         }
-        drop(send);
-        let mut waiting: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
         let result = (|| {
             while written < still {
-                let (index, frame) = match receive.recv() {
+                let worker = written % threads;
+                let frame = match frames_in[worker].recv() {
                     Ok(frame) => frame?,
-                    // Every worker ended early: one could not start.
-                    Err(_) => return Err(ComposeError::Render(RenderError::Size)),
+                    // The worker ended early: it panicked.
+                    Err(_) => return Err(ComposeError::Render(RenderError::Worker)),
                 };
-                waiting.insert(index, frame);
-                while let Some(frame) = waiting.remove(&written) {
-                    if monitor.should_stop() {
-                        return Err(ComposeError::Cancelled);
-                    }
-                    sink.write(&frame)?;
-                    written += 1;
-                    report(written);
+                if monitor.should_stop() {
+                    return Err(ComposeError::Cancelled);
                 }
+                sink.write(&frame)?;
+                let _ = buffers_out[worker].send(frame);
+                written += 1;
+                report(written);
             }
             Ok(())
         })();
         if result.is_err() {
             stop.store(true, Ordering::Relaxed);
         }
-        drop(receive);
-        result
+        drop(frames_in);
+        // A worker that panicked is a failed clip, never a panic in the
+        // job.
+        let joined: Vec<_> = workers.into_iter().map(|worker| worker.join()).collect();
+        let panicked = joined.iter().any(Result::is_err);
+        match result {
+            Ok(()) if panicked => Err(ComposeError::Render(RenderError::Worker)),
+            result => result,
+        }
     })?;
     if written < frames {
         let mut renderer = Renderer::new(layout.size(), layout.room(), layout.type_pair())?;

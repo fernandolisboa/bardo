@@ -70,7 +70,7 @@ mod graphics_json {
 
 mod language_code {
     use bardo_domain::ContentLanguage;
-    use serde::{Deserialize, Deserializer, Serializer};
+    use serde::{Deserialize, Deserializer, Serializer, de::Error};
 
     pub fn serialize<S: Serializer>(language: &ContentLanguage, to: S) -> Result<S::Ok, S::Error> {
         to.serialize_str(language.code())
@@ -78,10 +78,10 @@ mod language_code {
 
     pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<ContentLanguage, D::Error> {
         let code = String::deserialize(from)?;
-        Ok(ContentLanguage::ALL
+        ContentLanguage::ALL
             .into_iter()
             .find(|language| language.code() == code)
-            .unwrap_or_default())
+            .ok_or_else(|| D::Error::custom("unknown language"))
     }
 }
 
@@ -158,6 +158,9 @@ pub(crate) fn draw_composed(
         },
         &mut shaper,
     );
+    if shaper.missing_glyph() {
+        return Err(ComposeError::Render(RenderError::MissingGlyph));
+    }
     let encoder = media.encoders()?.software(VideoCodec::H264)?;
     let sink = media.composed_writer(destination, layout.size(), encoder)?;
     draw_clip(&layout, order.length, MAX_THREADS, sink, monitor)
@@ -174,6 +177,7 @@ impl SceneHandler {
         index: usize,
         look: &ComposeLook,
         cx: Option<&JobContext>,
+        (done, total): (usize, usize),
     ) -> Result<Composed, JobFailure> {
         let unexpected = |error: RepositoryError| JobFailure::unexpected(error.to_string());
         let Some(plan) = self.saved_plan(project, plan_id)? else {
@@ -195,7 +199,7 @@ impl SceneHandler {
             &order,
             look.aspect.into(),
             &path,
-            &JobMonitor(cx),
+            &JobMonitor { cx, done, total },
         ) {
             Ok(()) => {}
             Err(ComposeError::Cancelled) => return Ok(Composed::Stopped),
@@ -224,7 +228,7 @@ impl SceneHandler {
             return Ok(Composed::Done);
         };
         let clip = ComposedClip {
-            file,
+            file: file.clone(),
             fingerprint: order.fingerprint,
             aspect: look.aspect,
             length: order.length,
@@ -232,7 +236,10 @@ impl SceneHandler {
         let unused = plan
             .add_composed_clip(index, clip, SystemTime::now())
             .map_err(|error| JobFailure::unexpected(error.to_string()))?;
-        self.plans.save_scene(&plan, index).map_err(unexpected)?;
+        if let Err(error) = self.plans.save_scene(&plan, index) {
+            crate::proxies::remove_media(self.files.as_ref(), project, &file);
+            return Err(unexpected(error));
+        }
         if let Some(unused) = unused {
             crate::proxies::remove_media(self.files.as_ref(), project, &unused.file);
         }
@@ -240,12 +247,24 @@ impl SceneHandler {
     }
 }
 
-/// Asks a running job whether to stop.
-struct JobMonitor<'a>(Option<&'a JobContext>);
+/// Asks a running job whether to stop, and shows it the frames written
+/// as a share of the step it is on (`done` of `total`).
+struct JobMonitor<'a> {
+    cx: Option<&'a JobContext>,
+    done: usize,
+    total: usize,
+}
 
 impl Monitor for JobMonitor<'_> {
     fn should_stop(&self) -> bool {
-        self.0.is_some_and(JobContext::should_stop)
+        self.cx.is_some_and(JobContext::should_stop)
+    }
+
+    fn progress(&self, fraction: f32) {
+        if let Some(cx) = self.cx {
+            let done = self.done as u64 * 1000 + (fraction.clamp(0.0, 1.0) * 1000.0) as u64;
+            cx.report_progress(bardo_domain::Progress::of(done, self.total as u64 * 1000));
+        }
     }
 }
 
@@ -361,28 +380,18 @@ impl Bardo {
             return Ok(None);
         };
         let video = self.scenes_project(project)?;
-        if self.scenes_to_compose(&video, &plan)?.is_empty() {
+        // A composition this Bardo cannot read waits for a newer one: no
+        // job is started for it.
+        let readable = |index: &usize| {
+            plan.scenes()[*index]
+                .composition()
+                .and_then(|stored| stored.composition())
+                .is_some()
+        };
+        if !self.scenes_to_compose(&video, &plan)?.iter().any(readable) {
             return Ok(None);
         }
         Ok(Some(self.compose_scenes(&plan, &video, Vec::new())?))
-    }
-
-    /// [`Bardo::compose_waiting_quietly`], unless a composed scene that
-    /// waits failed the last time: it waits for the user to try again.
-    pub(crate) fn compose_waiting_unless_failed(&self, project: VideoProjectId) {
-        let failed = || -> Result<bool, SceneError> {
-            let Some(plan) = self.scene_plans.scene_plan(project)? else {
-                return Ok(false);
-            };
-            let video = self.scenes_project(project)?;
-            Ok(self
-                .scenes_to_compose(&video, &plan)?
-                .into_iter()
-                .any(|index| plan.scenes()[index].failure().is_some()))
-        };
-        if !failed().unwrap_or(true) {
-            self.compose_waiting_quietly(project);
-        }
     }
 
     /// [`Bardo::compose_waiting`] where nothing waits for its answer: what

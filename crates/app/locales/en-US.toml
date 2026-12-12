@@ -2437,7 +2437,7 @@ resume = "Resume"
 product_unchecked = "Check the product in every scene of the product in use on Scenes, or use the real image there, before rendering."
 product_unchecked_scenes = "The product is not checked in: scene {scenes}. Check it on Scenes, or use the real image there."
 end_card_out_of_date = "The end card shows an older design, or is not composed yet. Compose it on Scenes before rendering: it is free."
-scenes_to_compose = "Some composed scenes wait for their clip. Bardo composes them by itself, for free, and the render waits for them. If one failed, make the scene images again on Scenes."
+scenes_to_compose = "Some composed scenes wait for their clip, and the render waits for them. Bardo composes a scene by itself, for free, when it changes. If one was stopped or failed, make the scene images again on Scenes."
 
 [render.settings]
 title = "This video's settings"

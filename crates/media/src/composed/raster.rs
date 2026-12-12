@@ -3,6 +3,7 @@
 //! everything but the ground cut to the composed room.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use harfrust::font::glyph::outline::{DrawMemory, DrawOptions, PathSink};
 use tiny_skia::{
@@ -22,7 +23,7 @@ pub struct Renderer {
     shaper: Shaper,
     /// Glyph outlines in font units, y up; `None` for a glyph with none
     /// (a space).
-    outlines: HashMap<(Face, u32), Option<Path>>,
+    outlines: HashMap<(Face, u32), Option<Arc<Path>>>,
 }
 
 /// A frame that cannot be drawn.
@@ -32,6 +33,10 @@ pub enum RenderError {
     Size,
     #[error(transparent)]
     Font(#[from] BadFont),
+    #[error("a drawing thread stopped unexpectedly")]
+    Worker,
+    #[error("a text has a letter its font cannot draw")]
+    MissingGlyph,
 }
 
 impl Renderer {
@@ -52,7 +57,7 @@ impl Renderer {
         })
     }
 
-    fn outline(&mut self, face: Face, glyph: u32) -> Option<Path> {
+    fn outline(&mut self, face: Face, glyph: u32) -> Option<Arc<Path>> {
         if let Some(path) = self.outlines.get(&(face, glyph)) {
             return path.clone();
         }
@@ -67,7 +72,11 @@ impl Renderer {
                     .draw(&DrawOptions::new(), DrawMemory::Scratch, &mut sink)
                     .is_ok()
             });
-        let path = if drawn { sink.0.finish() } else { None };
+        let path = if drawn {
+            sink.0.finish().map(Arc::new)
+        } else {
+            None
+        };
         self.outlines.insert((face, glyph), path.clone());
         path
     }

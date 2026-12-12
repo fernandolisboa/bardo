@@ -707,13 +707,6 @@ impl Bardo {
             .unwrap_or_default();
         let end_card_waits = self.end_card_waits(project)?;
         let scenes_to_compose = self.scenes_wait_to_compose(project)?;
-        // They are composed by themselves, for free (#503): the review is
-        // where a clip that waits is noticed, so it starts them unless a
-        // scene job runs or one of them failed (the user tries again from
-        // Scenes).
-        if scenes_to_compose {
-            self.compose_waiting_unless_failed(project);
-        }
         let synthetic_reasons =
             self.synthetic_reasons_of(&view.project, timeline, scene_plan.as_ref())?;
         let mut review = RenderReview {

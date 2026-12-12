@@ -190,8 +190,27 @@ impl Layout {
             language: scene.language,
             pieces: Vec::new(),
             misfits: Vec::new(),
+            squeeze: 1.0,
+            overflow: false,
         };
-        builder.lay_out(scene.composition);
+        // Laid out again with the title and footnote smaller while the
+        // body does not fit the height they leave it.
+        loop {
+            builder.lay_out(scene.composition);
+            if !builder.overflow {
+                break;
+            }
+            if builder.squeeze <= 0.3 {
+                builder
+                    .misfits
+                    .push("the elements are taller than the room".to_owned());
+                break;
+            }
+            builder.squeeze *= 0.8;
+            builder.pieces.clear();
+            builder.misfits.clear();
+            builder.overflow = false;
+        }
         let misfits = builder.misfits;
         Layout {
             size: scene.shape.size(),
@@ -458,6 +477,13 @@ struct Builder<'s> {
     language: ContentLanguage,
     pieces: Vec<Piece>,
     misfits: Vec<String>,
+    /// What the title, the comparison's unit and the footnote are sized
+    /// by: below 1 when the body did not fit the room's height beside
+    /// them.
+    squeeze: f32,
+    /// Whether a body's elements, at their floors, were taller than the
+    /// room left for them.
+    overflow: bool,
 }
 
 /// A fitted text and the face it is in.
@@ -488,6 +514,38 @@ impl Builder<'_> {
 
     /// Fitted as `rule` says with its size `scale` times smaller, never
     /// under its floor.
+    /// `text` with every digit the display face's widest: what a number
+    /// is fitted on, so that none of the numbers it counts through is
+    /// wider than the room it was given.
+    fn widest_digits(&mut self, text: &str) -> String {
+        let widest = ('0'..='9')
+            .map(|digit| {
+                (
+                    digit,
+                    self.shaper.width(Face::Display, 100.0, &digit.to_string()),
+                )
+            })
+            .fold(
+                ('0', f32::MIN),
+                |best, next| if next.1 > best.1 { next } else { best },
+            )
+            .0;
+        text.chars()
+            .map(|c| if c.is_ascii_digit() { widest } else { c })
+            .collect()
+    }
+
+    /// The width of a block's widest line.
+    fn block_width(&mut self, block: &Block) -> f32 {
+        let (face, size) = (block.face, block.size());
+        block
+            .fitted
+            .lines
+            .iter()
+            .map(|line| self.shaper.width(face, size, line))
+            .fold(0.0, f32::max)
+    }
+
     fn fit_scaled(
         &mut self,
         face: Face,
@@ -571,7 +629,13 @@ impl Builder<'_> {
         // The footnote sits at the room's bottom from the first frame.
         let mut bottom = room.bottom();
         if let Some(footnote) = &composition.footnote {
-            let block = self.fit(Face::Text, footnote, rules::FOOTNOTE, room.width);
+            let block = self.fit_scaled(
+                Face::Text,
+                footnote,
+                rules::FOOTNOTE,
+                self.squeeze,
+                room.width,
+            );
             let top = room.bottom() - self.height(&block);
             let muted = self.muted;
             self.place(
@@ -581,7 +645,7 @@ impl Builder<'_> {
                 Slide::Still,
                 muted,
             );
-            bottom = top - self.u(24.0);
+            bottom = top - self.u(24.0) * self.squeeze;
         }
         let mut element = 0;
         match &composition.body {
@@ -612,10 +676,11 @@ impl Builder<'_> {
         }
         let mut top = room.y;
         if let Some(title) = &composition.title {
-            let block = self.fit(Face::Display, title, rules::TITLE, room.width);
+            let block =
+                self.fit_scaled(Face::Display, title, rules::TITLE, self.squeeze, room.width);
             let (ink, rise) = (self.ink, self.rise());
             self.place(&block, (room.x, top, Anchor::Left), Some(0), rise, ink);
-            top += self.height(&block) + self.u(30.0);
+            top += self.height(&block) + self.u(30.0) * self.squeeze;
             element = 1;
         }
         match &composition.body {
@@ -633,7 +698,8 @@ impl Builder<'_> {
                 grouping,
             } => {
                 if let Some(unit) = unit {
-                    let block = self.fit(Face::Text, unit, rules::UNIT, room.width);
+                    let block =
+                        self.fit_scaled(Face::Text, unit, rules::UNIT, self.squeeze, room.width);
                     let (muted, rise) = (self.muted, self.rise());
                     self.place(
                         &block,
@@ -642,7 +708,7 @@ impl Builder<'_> {
                         rise,
                         muted,
                     );
-                    top += self.height(&block) + self.u(28.0);
+                    top += self.height(&block) + self.u(28.0) * self.squeeze;
                 }
                 let area = Area {
                     y: top,
@@ -704,6 +770,7 @@ impl Builder<'_> {
                 self.misfits.truncate(before);
                 continue;
             }
+            self.overflow |= height > area.height + 0.5;
             break (title, subtitle, height, rule, gap);
         };
         let mut top = area.y + ((area.height - height) / 2.0).max(0.0);
@@ -749,10 +816,14 @@ impl Builder<'_> {
             "{prefix}{}",
             number.value.written(self.language, number.grouping)
         );
+        let measured = match number.count {
+            true => self.widest_digits(&settled),
+            false => settled.clone(),
+        };
         let mut scale = 1.0;
         let before = self.misfits.len();
         let (big, unit, caption, height) = loop {
-            let big = self.fit_scaled(Face::Display, &settled, rules::NUMBER, scale, area.width);
+            let big = self.fit_scaled(Face::Display, &measured, rules::NUMBER, scale, area.width);
             let unit = number.unit.as_deref().map(|unit| {
                 self.fit_scaled(Face::Text, unit, rules::NUMBER_UNIT, scale, area.width)
             });
@@ -771,6 +842,7 @@ impl Builder<'_> {
                 self.misfits.truncate(before);
                 continue;
             }
+            self.overflow |= height > area.height + 0.5;
             break (big, unit, caption, height);
         };
         let mut top = area.y + ((area.height - height) / 2.0).max(0.0);
@@ -856,9 +928,11 @@ impl Builder<'_> {
                 .map(|bar| {
                     let label =
                         self.fit_scaled(Face::Text, &bar.label, label_rule, scale, label_width);
+                    let written = bar.value.written(self.language, grouping);
+                    let measured = self.widest_digits(&written);
                     let value = self.fit_scaled(
                         Face::Display,
-                        &bar.value.written(self.language, grouping),
+                        &measured,
                         rules::BAR_VALUE,
                         scale,
                         value_width,
@@ -883,6 +957,7 @@ impl Builder<'_> {
                 self.misfits.truncate(before);
                 continue;
             }
+            self.overflow |= total > area.height + 0.5;
             let mut top = area.y + ((area.height - total) / 2.0).max(0.0);
             let (ink, muted, accent, rise) = (self.ink, self.muted, self.accent, self.rise());
             for (index, (bar, row)) in items.iter().zip(&rows).enumerate() {
@@ -979,6 +1054,7 @@ impl Builder<'_> {
                 self.misfits.truncate(before);
                 continue;
             }
+            self.overflow |= total > area.height + 0.5;
             let mut top = area.y + ((area.height - total) / 2.0).max(0.0);
             let (ink, accent) = (self.ink, self.accent);
             let slide = Slide::Right(self.u(48.0));
@@ -1059,6 +1135,7 @@ impl Builder<'_> {
                 self.misfits.truncate(before);
                 continue;
             }
+            self.overflow |= total > area.height + 0.5;
             let mut top = area.y + ((area.height - total) / 2.0).max(0.0);
             let mut stops = Vec::new();
             let mut tops = Vec::new();
@@ -1095,16 +1172,29 @@ impl Builder<'_> {
         let dot = self.u(14.0);
         let count = events.len();
         let slot = area.width / count as f32;
-        let box_width = (slot * 2.0).min(area.width) * 0.94;
+        // The events above the line share the room's width evenly, and so
+        // do those below: each box is its share, so no two boxes on a side
+        // ever meet. Its text is centred on its dot as far as the box
+        // allows.
+        let boxes: Vec<(f32, f32)> = (0..count)
+            .map(|index| {
+                let side = count.div_ceil(2) - (index % 2) * (count % 2);
+                let share = area.width / side.max(1) as f32;
+                let left = area.x + share * (index / 2) as f32;
+                (left, share)
+            })
+            .collect();
         let mut scale = 1.0;
         let before = self.misfits.len();
         loop {
             let blocks: Vec<(Block, Block)> = events
                 .iter()
-                .map(|(when, text)| {
+                .zip(&boxes)
+                .map(|((when, text), &(_, share))| {
+                    let width = share * 0.94;
                     (
-                        self.fit_scaled(Face::Display, when, rules::WHEN, scale, box_width),
-                        self.fit_scaled(Face::Text, text, rules::EVENT_WIDE, scale, box_width),
+                        self.fit_scaled(Face::Display, when, rules::WHEN, scale, width),
+                        self.fit_scaled(Face::Text, text, rules::EVENT_WIDE, scale, width),
                     )
                 })
                 .collect();
@@ -1130,6 +1220,7 @@ impl Builder<'_> {
                 self.misfits.truncate(before);
                 continue;
             }
+            self.overflow |= total > area.height + 0.5;
             let line_y = area.y + ((area.height - total) / 2.0).max(0.0) + above + gap + dot;
             let stops: Vec<(f32, f32)> = (0..count)
                 .map(|index| (area.x + slot * (index as f32 + 0.5), line_y))
@@ -1149,10 +1240,12 @@ impl Builder<'_> {
                         radius: dot,
                     },
                 });
-                // The box centred on its dot, kept inside the room.
-                let centre = stops[index]
-                    .0
-                    .clamp(area.x + box_width / 2.0, area.right() - box_width / 2.0);
+                let (left, share) = boxes[index];
+                let half = self.block_width(when).max(self.block_width(text)) / 2.0;
+                let centre = match half * 2.0 < share {
+                    true => stops[index].0.clamp(left + half, left + share - half),
+                    false => left + share / 2.0,
+                };
                 let top = match index % 2 {
                     0 => line_y - dot - gap - height(self, block),
                     _ => line_y + dot + gap,
@@ -1223,6 +1316,7 @@ impl Builder<'_> {
                 self.misfits.truncate(before);
                 continue;
             }
+            self.overflow |= height > area.height + 0.5;
             break (block, by, role, mark, mark_height, height);
         };
         let mut top = area.y + ((area.height - height) / 2.0).max(0.0);

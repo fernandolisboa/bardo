@@ -543,3 +543,63 @@ fn golden_frames_match_byte_for_byte() {
         assert_eq!(stored, made);
     }
 }
+
+/// The box each settled text takes: left, right, top and bottom.
+fn text_boxes(
+    ops: &[Op],
+    shaper: &mut Shaper,
+    pair: bardo_domain::TypePair,
+) -> Vec<(f32, f32, f32, f32, String)> {
+    ops.iter()
+        .filter_map(|op| match op {
+            Op::Text {
+                face,
+                size,
+                x,
+                y,
+                anchor,
+                text,
+                ..
+            } => {
+                let width = shaper.width(*face, *size, text);
+                let left = match anchor {
+                    Anchor::Left => *x,
+                    Anchor::Centre => x - width / 2.0,
+                    Anchor::Right => x - width,
+                };
+                let top = y - size * face.ascent(pair);
+                Some((left, left + width, top, *y, text.clone()))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn no_two_texts_of_a_settled_frame_overlap() {
+    let pair = graphics().type_pair;
+    let mut shaper = Shaper::new(pair).unwrap();
+    let letter = widest(&mut shaper, Face::Text);
+    let mut failures = Vec::new();
+    for design in Design::ALL {
+        for composition in [
+            sample(design, ContentLanguage::English),
+            longest(design, letter),
+        ] {
+            for shape in FrameShape::ALL {
+                let layout = layout_in(&composition, &graphics(), ContentLanguage::English, shape);
+                let boxes = text_boxes(&layout.frame(LENGTH), &mut shaper, pair);
+                for (index, a) in boxes.iter().enumerate() {
+                    for b in &boxes[index + 1..] {
+                        let across = a.0 < b.1 - 0.5 && b.0 < a.1 - 0.5;
+                        let down = a.2 < b.3 - 0.5 && b.2 < a.3 - 0.5;
+                        if across && down && a.4 != "\u{201c}" && b.4 != "\u{201c}" {
+                            failures.push(format!("{design:?} {shape:?}: {a:?} / {b:?}"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}

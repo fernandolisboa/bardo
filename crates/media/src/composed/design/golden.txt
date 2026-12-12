@@ -34,10 +34,10 @@ timeline-9x16-pt-entering 80b8647e9550580a
 timeline-9x16-pt-settled a84827633737fdec
 timeline-9x16-en-entering 62929feb05a9aa85
 timeline-9x16-en-settled ea6c0ddbb79b56d9
-timeline-16x9-pt-entering a8e40af1f8d3a718
-timeline-16x9-pt-settled 11a751eebb6a5aca
-timeline-16x9-en-entering 7a2726d1ac0bc191
-timeline-16x9-en-settled ffd56839b5cb2596
+timeline-16x9-pt-entering 6ec134e816760abe
+timeline-16x9-pt-settled a21ad30df7d2b596
+timeline-16x9-en-entering 514c067fb2763d60
+timeline-16x9-en-settled bafea1201c520c14
 quote-9x16-pt-entering 3a5f995ae1965120
 quote-9x16-pt-settled e0a423ec8cc5a3a9
 quote-9x16-en-entering 6204ea39a926245a

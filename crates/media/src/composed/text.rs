@@ -76,8 +76,11 @@ impl Run {
 pub struct Shaper {
     pair: TypePair,
     fonts: [Font; 2],
-    cache: HashMap<(Face, String), Arc<Run>>,
+    /// Runs by face (display, text) and string.
+    cache: [HashMap<String, Arc<Run>>; 2],
     buffer: Option<Buffer>,
+    /// Whether a string shaped so far had a letter its font lacks.
+    missing_glyph: bool,
 }
 
 /// A font file Bardo ships that does not read as a font.
@@ -91,8 +94,9 @@ impl Shaper {
         Ok(Shaper {
             pair,
             fonts: [font(Face::Display)?, font(Face::Text)?],
-            cache: HashMap::new(),
+            cache: [HashMap::new(), HashMap::new()],
             buffer: Some(Buffer::new()),
+            missing_glyph: false,
         })
     }
 
@@ -113,12 +117,23 @@ impl Shaper {
 
     /// `text` shaped in `face`, cached.
     pub fn shape(&mut self, face: Face, text: &str) -> Arc<Run> {
-        if let Some(run) = self.cache.get(&(face, text.to_owned())) {
+        let slot = match face {
+            Face::Display => 0,
+            Face::Text => 1,
+        };
+        if let Some(run) = self.cache[slot].get(text) {
             return run.clone();
         }
         let run = Arc::new(self.shape_uncached(face, text));
-        self.cache.insert((face, text.to_owned()), run.clone());
+        self.missing_glyph |= !run.complete();
+        self.cache[slot].insert(text.to_owned(), run.clone());
         run
+    }
+
+    /// Whether a string shaped so far had a letter its font lacks: the
+    /// drawable set keeps that from happening, and a clip refuses it.
+    pub fn missing_glyph(&self) -> bool {
+        self.missing_glyph
     }
 
     fn shape_uncached(&mut self, face: Face, text: &str) -> Run {
