@@ -103,6 +103,9 @@ function Invoke-Look {
     Test-Check 'look' 'a screen''s header and a video''s stage strip are one line in every window, in both languages' {
         @($seen.wrapped).Count -eq 0
     } { & $list $seen.wrapped }
+    Test-Check 'look' 'a header''s title is whole or at least 160 px wide, down to 640 x 600' {
+        @($seen.crowded_header).Count -eq 0
+    } { & $list $seen.crowded_header }
     Test-Check 'look' 'a video''s scenes start within 180 px of the window''s top at 1000 x 700, notices aside' {
         @($seen.low_collection).Count -eq 0
     } { & $list $seen.low_collection }

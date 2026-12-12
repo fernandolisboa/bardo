@@ -40,9 +40,11 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{Channel, ProjectColor};
 use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
+#[cfg(feature = "showcase")]
+pub use bars::title_on_screen;
 pub use bars::{FactsMore, StripStage, Tabs, header_line, more_menu, stage_strip, tab_row};
 pub use families::{
-    RowLook, Segment, action, chip, chip_with, chosen_mark, fact, facts, focus_ring,
+    RowLook, Segment, action, action_icon, chip, chip_with, chosen_mark, fact, facts, focus_ring,
     focus_ring_while, segmented,
 };
 use gpui_kit::component::IndexPath;

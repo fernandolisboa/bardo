@@ -968,11 +968,11 @@ impl Shell {
         let bardo = self.bardo.read(cx);
         let stage_tour = self.stage_tour(cx);
         let screen_tour = self.screen_tour(cx);
-        // The label names the tour Shift+F1 starts: the stage's, else the
-        // screen's.
+        // The label names a tour that is new: the stage's, which Shift+F1
+        // starts, else the screen's.
         let help_label = match (stage_tour, screen_tour) {
             (Some(tour), _) if tour.new => Some(tr(bardo, Text::TourThisStage)),
-            (None, Some(tour)) if tour.new => Some(tr(bardo, Text::TourThisScreen)),
+            (_, Some(tour)) if tour.new => Some(tr(bardo, Text::TourThisScreen)),
             _ => None,
         };
         layout::Bars {

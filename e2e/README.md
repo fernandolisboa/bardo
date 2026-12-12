@@ -103,7 +103,8 @@ a build users get.
 asked for, or whose most common colour is not one of its theme's grounds; a
 navigation wider than its interface style gives it, in a base theme (an
 entry's name that no longer fits); a header or a stage strip taller than
-one line of its interface style; a video's scenes that start more than
+one line of its interface style; a header whose title is cut
+to less than 160 px; a video's scenes that start more than
 180 px from the top of a 1000 px wide window once no notice is over them; two
 places that look the same in one interface style, theme, language and size
 (the scenes in a chosen view count as a place of their own); and a

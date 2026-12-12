@@ -88,7 +88,7 @@ At the bottom and floating, the chat follows the scene you pick, so picking anot
 <a id="tours"></a>
 ## Hints
 
-Every screen, stage and Settings tab has a tour of its own, which never starts by itself. With **Offer tours on new screens** on, the help button of a screen reads **Tour this screen** until you take or skip its tour, and the tour is marked **New** in the help menu; turned off, the button is always the **?** alone and the tours stay in its menu. **Reset tours**, in the help menu, shows every tour as never seen and offers the welcome tour again.
+Every screen, stage and Settings tab has a tour of its own, which never starts by itself. With **Offer tours on new screens** on, the help button of a screen reads **Tour this screen** until you take or skip its tour (in a window from 960 px wide), and the tour is marked **New** in the help menu; turned off, the button is always the **?** alone and the tours stay in its menu. **Reset tours**, in the help menu, shows every tour as never seen and offers the welcome tour again.
 
 <a id="help-model"></a>
 ## Ask Bardo

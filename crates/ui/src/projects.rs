@@ -4003,7 +4003,11 @@ impl Render for ProjectsScreen {
             return layout::screen(parts, cx);
         }
         let mut parts = ScreenParts::new(self.header(cx));
+        // The cap and the budgets speak over every stage (#366, #462),
+        // and while the stages load.
+        let spend = self.spend_notices(cx);
         let Some(stages) = self.stages() else {
+            parts.notices = spend;
             let bardo = self.bardo.read(cx);
             match self.error {
                 Some(error) => parts
@@ -4074,9 +4078,6 @@ impl Render for ProjectsScreen {
                 }))
                 .collect();
         parts.notices.splice(0..0, general);
-        // The cap and the budgets speak over every stage (#366, #462).
-        let spend = self.spend_notices(cx);
-        let bardo = self.bardo.read(cx);
         parts.notices.splice(0..0, spend);
         // An archived video says it is read-only; the dialog leads (#336).
         if self.project.is_some_and(|id| self.archived.contains(&id)) {

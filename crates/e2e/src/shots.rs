@@ -46,6 +46,8 @@ struct Shot {
     /// Where the collection starts once no notice is over it: under the
     /// last of the screen's bars.
     start: Option<u32>,
+    /// The width the header's title was given and the one it needs.
+    header_title: Option<(u32, u32)>,
 }
 
 /// A bar as a shot saw it.
@@ -74,6 +76,9 @@ impl Bar {
 /// over it (issue #399).
 const SCENES_WINDOW: u32 = 1000;
 const SCENES_START_AT_MOST: u32 = 180;
+/// The shortest a header's title may be cut to
+/// (`bardo_app::TITLE_AT_LEAST`).
+const TITLE_AT_LEAST: u32 = 160;
 
 impl Shot {
     fn read(json: &Path) -> anyhow::Result<Shot> {
@@ -110,6 +115,13 @@ impl Shot {
             start: value["start"]
                 .as_u64()
                 .and_then(|top| u32::try_from(top).ok()),
+            header_title: (|| {
+                let title = value.get("header_title")?;
+                Some((
+                    u32::try_from(title.get("shown")?.as_u64()?).ok()?,
+                    u32::try_from(title.get("needs")?.as_u64()?).ok()?,
+                ))
+            })(),
         })
     }
 
@@ -120,6 +132,15 @@ impl Shot {
             .filter(|(_, bar)| bar.is_some_and(Bar::wrapped))
             .map(|(name, _)| name)
             .collect()
+    }
+
+    /// The width the header's title was given, when that is less than
+    /// it may be cut to: the header's end, which never yields, took the
+    /// room. A title that needs less than the minimum shows whole.
+    fn crowded_header(&self) -> Option<u32> {
+        let (shown, needs) = self.header_title?;
+        // A pixel of rounding either way is not a cut.
+        (shown + 1 < needs.min(TITLE_AT_LEAST)).then_some(shown)
     }
 
     /// Where a video's scenes start with no notice over them, when that
@@ -259,9 +280,17 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
     // a video's scenes room to start high.
     let mut wrapped = Vec::new();
     let mut low_collection = Vec::new();
+    let mut crowded_header = Vec::new();
     for (shot, _) in &shots {
         for bar in shot.wrapped() {
             wrapped.push(json!({ "shot": shot.name, "bar": bar }));
+        }
+        if let Some(room) = shot.crowded_header() {
+            crowded_header.push(json!({
+                "shot": shot.name,
+                "title": room,
+                "at_least": TITLE_AT_LEAST,
+            }));
         }
         if let Some(start) = shot.low_collection() {
             low_collection.push(json!({
@@ -320,6 +349,7 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
         "off_theme": off_theme,
         "wide_navigation": wide_navigation,
         "wrapped": wrapped,
+        "crowded_header": crowded_header,
         "low_collection": low_collection,
         "alike": alike,
         "same_in_both_languages": same_in_both_languages,
@@ -359,6 +389,7 @@ mod tests {
                 line: 44,
             }),
             start: Some(168),
+            header_title: Some((160, 312)),
         }
     }
 
@@ -379,6 +410,22 @@ mod tests {
         // A screen with no strip has none to wrap.
         seen.strip = None;
         assert_eq!(seen.wrapped(), ["header"]);
+    }
+
+    #[test]
+    fn a_header_whose_end_leaves_the_title_no_room_is_crowded() {
+        let mut seen = shot("videos-scenes", 640);
+        assert_eq!(seen.crowded_header(), None);
+        seen.header_title = Some((96, 312));
+        assert_eq!(seen.crowded_header(), Some(96));
+        // A short title shows whole in less than the minimum.
+        seen.header_title = Some((62, 62));
+        assert_eq!(seen.crowded_header(), None);
+        seen.header_title = Some((40, 62));
+        assert_eq!(seen.crowded_header(), Some(40));
+        // The editor has no header to crowd.
+        seen.header_title = None;
+        assert_eq!(seen.crowded_header(), None);
     }
 
     #[test]

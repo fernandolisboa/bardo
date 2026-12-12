@@ -283,6 +283,10 @@ impl Shot {
             collection: seen.collection.map(|top| top.round() as u32),
             notices: seen.notices.round() as u32,
             start: seen.start.map(|start| start.round() as u32),
+            header_title: seen.title.map(|(shown, needs)| HeaderTitle {
+                shown: shown.round() as u32,
+                needs: needs.round() as u32,
+            }),
         }
     }
 }
@@ -329,6 +333,16 @@ pub struct ShotReady {
     /// ...and where it starts once no notice is over it: under the last
     /// of the bars. `None` on a screen whose toolbar is not a bar.
     pub start: Option<u32>,
+    /// The header's title: the width it was given and the width it
+    /// needs whole. It may be shortened, never under 160 px.
+    pub header_title: Option<HeaderTitle>,
+}
+
+/// A header's title on screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct HeaderTitle {
+    pub shown: u32,
+    pub needs: u32,
 }
 
 /// What the window reports of its bars once a shot is on screen, in px
@@ -343,6 +357,8 @@ pub struct BarsSeen {
     pub collection: Option<f32>,
     pub notices: f32,
     pub start: Option<f32>,
+    /// The width the header's title was given, and the one it needs.
+    pub title: Option<(f32, f32)>,
 }
 
 /// A bar on screen: where it starts, how tall it is, and the height of
@@ -535,6 +551,7 @@ mod tests {
             collection: Some(172.6),
             notices: 0.,
             start: Some(168.4),
+            title: Some((160.2, 312.)),
         };
         let ready = shot.ready("Bardo", Some(Lead::NextStep), 1, seen);
         // The bars as the window saw them, beside the line their style
@@ -550,6 +567,13 @@ mod tests {
         assert_eq!(ready.strip.map(|strip| strip.line), Some(44));
         assert_eq!((ready.collection, ready.notices), (Some(173), 0));
         assert_eq!(ready.start, Some(168));
+        assert_eq!(
+            ready.header_title,
+            Some(HeaderTitle {
+                shown: 160,
+                needs: 312
+            })
+        );
         assert_eq!(ready.name, "bancada-black-gold-pt-BR-640x600-guide");
         // A window this narrow has the rail; a wide one the whole
         // navigation, at the width the shot saw it take.

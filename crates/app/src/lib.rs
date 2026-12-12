@@ -323,7 +323,7 @@ pub use settings_transfer::{
 };
 pub use sharing::{ItemSharing, PictureFollowing, SharingError};
 pub use shortcuts::{SHORTCUTS, Shortcut, ShortcutGroup};
-pub use showcase::{Bar, BarsSeen, Shot, ShotReady, ShotSize, ShowcasePlace};
+pub use showcase::{Bar, BarsSeen, HeaderTitle, Shot, ShotReady, ShotSize, ShowcasePlace};
 pub use stages::{
     SceneState, Stage, StageNote, StageState, StageStatus, opening_stage, project_stages,
     scene_states,

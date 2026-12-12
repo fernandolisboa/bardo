@@ -23,7 +23,7 @@ use gpui_kit::component::{
     Disableable as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex,
 };
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Div, FocusHandle, Hsla, SharedString, Window, div};
+use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, SharedString, Window, div};
 
 use super::{Asked, Rank, TextRoles as _, Tipped as _, Tone, control_class, fixed, scaled};
 use crate::appearance::{Tokens, look, tokens};
@@ -250,6 +250,33 @@ pub fn segmented<S: Into<Segment>>(
         .border_color(t.border)
         .rounded(t.radius)
         .children(buttons)
+}
+
+/// An action as its icon alone (a plus when it has none), its label in
+/// the tooltip and to screen readers: what a header draws where the
+/// title needs the room. An action that says why it cannot run keeps its
+/// whole form, since its tooltip is the reason.
+pub fn action_icon(action: &Action, cx: &App) -> AnyElement {
+    if action.disabled.is_some() || action.estimate.is_some() {
+        return self::action(action, cx).into_any_element();
+    }
+    let asked = match action.asked {
+        Asked::Lead(_) if action.held => Asked::Rank(Rank::Secondary),
+        asked => asked,
+    };
+    let on_click = action.on_click.clone();
+    let button = super::icon_button(
+        action.id.clone(),
+        action.icon.clone().unwrap_or(IconName::Plus),
+        action.label.clone(),
+        asked,
+    )
+    .disabled(action.held)
+    .on_click(move |event, window, cx| on_click(event, window, cx));
+    match action.anchor {
+        Some(anchor) => super::anchor(anchor, button).into_any_element(),
+        None => button.into_any_element(),
+    }
 }
 
 /// How a row of a list or a table is drawn, by whether it is the chosen

@@ -192,6 +192,7 @@ pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
         collection: collection.map(|(top, _)| top),
         notices,
         start,
+        title: header.map(|_| crate::kit::title_on_screen()),
     }
 }
 

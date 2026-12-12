@@ -766,6 +766,7 @@ fn screen_header(header: Header, cx: &App) -> AnyElement {
         tabs,
     } = header;
     let height = kit::scaled_px(t.bars.header);
+    let compact = super::window_class(cx) == WindowClass::Narrow && !controls.is_empty();
     let start = kit::header_line(height, trail, title, facts, on_facts, super::facts_more(cx));
     let end = h_flex()
         .flex_none()
@@ -774,7 +775,15 @@ fn screen_header(header: Header, cx: &App) -> AnyElement {
         .children(controls)
         .child(help_button(help, cx))
         .children(more.map(kit::more_menu))
-        .children(actions.iter().map(|action| kit::action(action, cx)));
+        // In a narrow window, beside the screen's own controls, an
+        // action keeps its icon alone: the title needs the room.
+        .children(actions.iter().map(|action| {
+            if compact {
+                kit::action_icon(action, cx)
+            } else {
+                kit::action(action, cx).into_any_element()
+            }
+        }));
     let row = h_flex()
         .flex_none()
         .w_full()

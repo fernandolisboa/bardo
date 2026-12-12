@@ -30,6 +30,20 @@ const MARK: f32 = 14.;
 /// their values in one line.
 pub type FactsMore = Rc<dyn Fn(usize, &str) -> SharedString>;
 
+#[cfg(feature = "showcase")]
+thread_local! {
+    /// The width the last header's title was given, and the width it
+    /// needs whole.
+    static TITLE_SEEN: std::cell::Cell<(f32, f32)> = const { std::cell::Cell::new((0., 0.)) };
+}
+
+/// For the look job's walk: the width the header's title was given and
+/// the one it needs whole.
+#[cfg(feature = "showcase")]
+pub fn title_on_screen() -> (f32, f32) {
+    TITLE_SEEN.get()
+}
+
 /// The start of a header's line: the way here, the title, then the
 /// facts. The title shortens to `TITLE_AT_LEAST` before a fact leaves;
 /// facts leave from the right behind a "+N" that shows them (and runs
@@ -96,6 +110,11 @@ pub fn header_line(
             more_needs.into(),
             gap.into(),
         );
+        #[cfg(feature = "showcase")]
+        TITLE_SEEN.set((
+            fit.title.min(f32::from(room - before)).max(0.),
+            title_needs.into(),
+        ));
         pieces.push(Piece::held(title, Pixels::from(fit.title)));
         drawn.truncate(fit.facts);
         pieces.extend(drawn.into_iter().map(Piece::whole));
@@ -193,7 +212,12 @@ fn facts_behind(facts: &[Fact], on_facts: Option<OnClick>, facts_more: &FactsMor
         .bg(t.sunken)
         .text_caption()
         .text_color(t.text2)
+        // A fact that needs the user keeps its tone behind the count.
+        .when(facts.iter().any(|fact| fact.warns), |more| {
+            more.text_color(t.warning)
+        })
         .child(SharedString::from(format!("+{}", facts.len())))
+        .aria_label(name.clone())
         .tooltip(tip(name))
         .when_some(on_facts, |more, on_facts| {
             more.cursor_pointer()
@@ -465,6 +489,9 @@ fn strip_stage(ix: usize, stage: &StripStage, form: StageForm, height: Pixels) -
                     .child(stage.fact.clone()),
             )
         })
+        // The name and the fact reach a screen reader whatever the room
+        // left on screen.
+        .aria_label(said.clone())
         .tooltip(tip(said))
         .into_any_element()
 }
