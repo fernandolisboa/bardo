@@ -11,7 +11,7 @@ When you know what you want but not where Bardo does it, ask in your own words. 
 <a id="asking"></a>
 ## Asking a question
 
-Type in the Guide's field, **Search the guide or ask a question**: F1 opens it, and so do **Ctrl+F1** from any screen but the editor and **Ask Bardo…** in the Guide menu. While you type, the guide's best matching sections are listed, free and without going online. Above them, the **Ask Bardo** row names the model and the most the question can cost (*under $0.01*).
+Type in the Guide's field, **Search the guide or ask a question**: F1 opens it, and so do **Ctrl+F1** from any screen but the editor and **Ask Bardo…** in the help menu, behind the **?** in every screen's header. While you type, the guide's best matching sections are listed, free and without going online. Above them, the **Ask Bardo** row names the model and the most the question can cost (*under $0.01*).
 
 Enter never asks: it opens the highlighted section, as it always did. To ask, press **Ctrl+Enter**, click the row, or move onto it with the arrows and press Enter. A question you already asked in the same words is listed first, as **Your earlier answer**, and shows again at no cost.
 

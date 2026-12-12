@@ -546,18 +546,9 @@ impl Render for PerformanceScreen {
         self.refresh_over(cx);
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Performance, cx);
-        let info = guide::info(
-            bardo,
-            "performance-info",
+        header.help.explain(
             tr(bardo, Text::PerformanceInfo),
-            guide::refs::PERFORMANCE_LINK,
-        );
-        header.info = guide::header_info(
-            bardo,
-            Destination::Performance,
-            self.has_content(),
-            Some(info.into_any_element()),
-            cx,
+            Some(guide::refs::PERFORMANCE_LINK),
         );
         if self.channels.is_empty() {
             let mut parts = ScreenParts::new(header);

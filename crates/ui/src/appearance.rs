@@ -12,7 +12,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{Accent, Density, ThemeMode, UiStyle, UiTheme, UiThemePreference};
-use bardo_app::{Columns, EditorPalette, Palette, Resolved, Rgb, TextRole, UiFont};
+use bardo_app::{Bars, Columns, EditorPalette, Palette, Resolved, Rgb, TextRole, UiFont};
 use gpui_kit::component::{Theme, ThemeConfig, ThemeConfigColors};
 use gpui_kit::{
     App, BoxShadow, Global, Hsla, Pixels, Rems, SharedString, Window, WindowAppearance, hsla, px,
@@ -114,6 +114,9 @@ pub struct Tokens {
     /// inspector, the aside), in px at 100% interface size: an
     /// arrangement fits them to the window before it applies them.
     pub columns: Columns,
+    /// The heights of the bars over a screen (the header, the tab row, the
+    /// stage strip, the toolbar), in px at 100% interface size.
+    pub bars: Bars,
 }
 
 impl Tokens {
@@ -165,6 +168,7 @@ impl Tokens {
             row_miniature: size(look.sizes.row_miniature),
             panel: size(look.sizes.panel),
             columns: look.columns,
+            bars: look.bars,
         }
     }
 

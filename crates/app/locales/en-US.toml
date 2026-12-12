@@ -3208,7 +3208,7 @@ name = "Welcome tour"
 
 [tour.welcome.intro]
 title = "Welcome to Bardo"
-body = "In two minutes this tour shows where everything is. Use Next or the arrow keys to move, and Esc to leave at any time. Resume tour in the Guide brings you back to where you stopped."
+body = "In two minutes this tour shows where everything is. Use Next or the arrow keys to move, and Esc to leave at any time. Resume tour, in the help menu of any screen, brings you back to where you stopped."
 
 [tour.welcome.projects]
 title = "Your projects"
@@ -3235,8 +3235,12 @@ title = "Costs and budgets"
 body = "What you spent this month, with a mark when a budget is nearly spent. Point at it for how much of your budgets is used, and set a monthly budget for each provider on the Costs screen."
 
 [tour.welcome.guide]
-title = "Guide and tours"
-body = "Come back here to take this tour again, resume one you closed, see the keyboard shortcuts, read the user guide or ask Bardo a question. F1 opens the guide from any screen, Ctrl+F1 asks."
+title = "Guide"
+body = "The user guide, page by page, with a field that searches it or takes a question for Bardo. F1 opens the guide from any screen, Ctrl+F1 asks."
+
+[tour.welcome.help]
+title = "Help on every screen"
+body = "This button says what the screen is for and holds its tour, this welcome tour, a tour you closed, the keyboard shortcuts and Ask Bardo. It shows a label while the screen's tour is new. Shift+F1 starts the tour of the screen."
 
 [tour.research]
 name = "Research tour"
@@ -3324,11 +3328,11 @@ name = "Videos tour"
 
 [tour.projects.switcher]
 title = "Your video"
-body = "The video you are working on, with the menu that switches to another video of the channel. The channel picker beside Videos lists another channel's videos. On the right, Show archived lists the archived videos, and the ⋯ menu shows the video's folder, archives it or deletes it."
+body = "The video you are working on, with the menu that switches to another video of the channel. The channel picker beside Videos lists another channel's videos. On the right, the ⋯ menu lists the archived videos with Show archived, shows the video's folder, archives it or deletes it."
 
 [tour.projects.narrator]
 title = "Who narrates it"
-body = "The narrator reads this video's narration and shapes its script. It is the channel's default persona unless you pick another one for this video only. The summary under the title, when shown, says who it is."
+body = "The narrator reads this video's narration and shapes its script. It is the channel's default persona unless you pick another one for this video only. The first fact beside the title says who it is."
 
 [tour.projects.format]
 title = "Short or long, and how long"
@@ -3340,11 +3344,11 @@ body = "The mode says which scenes become AI clips and with which model: Economy
 
 [tour.projects.edit]
 title = "Change the settings"
-body = "Edit opens this video's settings in a popup: narrator, format, length, visual style, mode and spend cap, each with its ⓘ, and Style for this video, the learned style it is made with. The summary updates as you change them. The arrow at the end of the buttons on the right collapses the summary for every video, to give the stages more room."
+body = "Edit opens this video's settings in a popup: narrator, format, length, visual style, mode and spend cap, each with its ⓘ, and Style for this video, the learned style it is made with. The facts beside the title update as you change them, and a click on one opens the same popup."
 
 [tour.projects.stages]
 title = "Its stages"
-body = "Script, narration, scenes, clips, edit, render and publish, in order. The line under each stage says where it stands: done, generating, to review, out of date, or what it waits for. Each opens as soon as the one before gives it something to work on, and what was made from an earlier stage that later changed shows as out of date."
+body = "Script, narration, scenes, clips, edit, render and publish, in order. The mark before each stage and the fact after its name say where it stands: done, generating, to review, out of date, or what it waits for. Each opens as soon as the one before gives it something to work on, and what was made from an earlier stage that later changed shows as out of date."
 
 [tour.projects.loose]
 title = "Loose videos"
@@ -3951,7 +3955,7 @@ body = "Where Adjust with AI opens the scene chat: beside the scene, in a dock a
 
 [tour.appearance.tours]
 title = "Tours on new screens"
-body = "Marks a screen's Tour this screen as New until you take or skip its tour. Tours never start on their own. Under it, choose which model answers Ask Bardo."
+body = "Hints: the help button of a screen reads Tour this screen until you take or skip its tour. Tours never start on their own. Under it, choose which model answers Ask Bardo."
 
 
 [tour.metrics-sync]
@@ -4126,10 +4130,19 @@ offer_videos = "Show where to open a video"
 offer_instead = "Show it on {place}"
 back_to_answer = "Back to the answer"
 
+[help]
+button = "Help"
+
+[tabs]
+more = "More tabs"
+
+[header]
+facts_more = "{n} more: {facts}"
+
 [tours_setting]
-title = "Guided tours"
+title = "Hints"
 offer = "Offer tours on new screens"
-hint = "Marks a screen's “Tour this screen” button as new until you take or skip its tour. Tours never start on their own."
+hint = "The help button of a screen reads “Tour this screen” until you take or skip its tour. Tours never start on their own."
 not_saved = "Couldn't save the setting. Try again."
 
 [shortcuts]
@@ -4151,7 +4164,7 @@ guide_pick = "Open the highlighted page"
 guide_clear = "Clear the search"
 tour_next = "Next step"
 tour_back = "Previous step"
-tour_close = "Close the tour (resume it from the Guide) or a show me card"
+tour_close = "Close the tour (resume it from the help menu) or a show me card"
 tour_buttons = "Move between the card's buttons"
 list_move = "Select the previous or next item"
 list_accept = "Accept what the selected item waits on"

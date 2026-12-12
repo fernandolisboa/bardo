@@ -18,13 +18,13 @@ The tabs run across the top of the screen and go onto another line when the wind
 - **API keys**: the decision engine, and one key per AI provider, kept in Windows Credential Manager. See [Your API keys](api-keys.md).
 - **Networks**: the apps Bardo signs in to YouTube, Instagram and TikTok with. See [Network app credentials](app-credentials.md).
 - **Publishing**: whether scheduled Reels go out while Bardo is closed. See [Publishing while Bardo is closed](background-agent.md).
-- **Appearance**: the interface style, the theme, the interface language, how scenes are shown, where the scene chat opens and the guided tours, below.
+- **Appearance**: the interface style, the theme, the interface language, how scenes are shown, where the scene chat opens and the hints, below.
 - **Metrics**: when your posts' numbers sync by themselves. See [Syncing metrics](metrics-sync.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
 - **Backup**: backing up your work, the weekly automatic backups and restoring. See [Backup and restore](backup.md).
 - **About**: Bardo's version, updates, the FFmpeg it ships, the third-party notices and the diagnostics export. See [About Bardo](about.md).
 
-Each tab has its own tour: **Tour this screen** in the header, or Shift+F1, starts the one of the tab you are on.
+The tabs are one row under the header; the ones a narrow window has no room for wait in the **⋯** at its end. Each tab has its own tour: **Tour this screen** in the help menu (the **?** in the header), or Shift+F1, starts the one of the tab you are on.
 
 <a id="interface-style"></a>
 ## Interface style
@@ -86,9 +86,9 @@ Where **Adjust with AI** opens the [scene chat](scenes.md#chat), on the Scenes a
 At the bottom and floating, the chat follows the scene you pick, so picking another scene shows that scene's chat. The chat's header has the same choice, in the menu beside **Back to the scene**, and either place saves the choice for your profile. In a small window (under 960 pixels wide or 700 tall) the dock and the box would cover the scenes, so the chat shows beside the scene and says so; making the window bigger puts it back where you chose.
 
 <a id="tours"></a>
-## Guided tours
+## Hints
 
-Every screen, stage and Settings tab has a tour of its own, which never starts by itself. **Offer tours on new screens** marks a screen's **Tour this screen** as **New** until you take or skip its tour; turned off, the mark never shows and the button stays. **Reset tours**, in the Guide menu, shows every tour as never seen and offers the welcome tour again. In a narrow window the tour buttons and their marks go under the screen's title rather than cut it short.
+Every screen, stage and Settings tab has a tour of its own, which never starts by itself. With **Offer tours on new screens** on, the help button of a screen reads **Tour this screen** until you take or skip its tour (in a window from 960 px wide), and the tour is marked **New** in the help menu; turned off, the button is always the **?** alone and the tours stay in its menu. **Reset tours**, in the help menu, shows every tour as never seen and offers the welcome tour again.
 
 <a id="help-model"></a>
 ## Ask Bardo

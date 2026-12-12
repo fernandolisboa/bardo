@@ -34,6 +34,7 @@ pub mod dossiers;
 mod editor;
 mod end_cards;
 mod export;
+mod fit;
 mod folders;
 mod formats;
 mod found_scenes;
@@ -155,8 +156,9 @@ pub use ad_publishing::{AdPublishing, PostsCheckView};
 pub use ad_scenes::{KindChanged, SceneKinds, ShotImage};
 pub use agent::{AgentError, AgentStatus, AgentWork};
 pub use appearance::{
-    Columns, EditorPalette, Levels, Palette, REM, Resolved, Rgb, Rgba, SMALLEST_TEXT, ShadowLayer,
-    Sizes, SurfaceManner, TextRole, TrackColors, TypeScale, UiFont, WindowClass, palette, resolve,
+    Bars, Columns, EditorPalette, Levels, Palette, REM, Resolved, Rgb, Rgba, SMALLEST_TEXT,
+    ShadowLayer, Sizes, SurfaceManner, TextRole, TrackColors, TypeScale, UiFont, WindowClass,
+    palette, resolve,
 };
 pub use backup::{
     AutomaticBackups, BackupCheck, BackupJob, BackupStartError, BackupView, MediaSizeCheck,
@@ -216,6 +218,7 @@ pub use export::{
     ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, LicenceClaim,
     export_job_networks,
 };
+pub use fit::{HeaderFit, StageForm, StageNeeds, TITLE_AT_LEAST, fit_header, fit_strip, fit_tabs};
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
 pub use found_scenes::FoundMedia;
 pub use guide::{
@@ -320,7 +323,7 @@ pub use settings_transfer::{
 };
 pub use sharing::{ItemSharing, PictureFollowing, SharingError};
 pub use shortcuts::{SHORTCUTS, Shortcut, ShortcutGroup};
-pub use showcase::{Shot, ShotReady, ShotSize, ShowcasePlace};
+pub use showcase::{Bar, BarsSeen, HeaderTitle, Shot, ShotReady, ShotSize, ShowcasePlace};
 pub use stages::{
     SceneState, Stage, StageNote, StageState, StageStatus, opening_stage, project_stages,
     scene_states,

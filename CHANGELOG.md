@@ -56,6 +56,24 @@ installer, and its notes there are the section below.
   960 px the sidebar is a rail of icons and the details lie over the right
   side of the list, shown when you pick an item and put away with **Close
   the details** or Esc (**Show the details** brings them back).
+- **A one-line header on every screen** (#399): where you are, the title and
+  the screen's facts on one line, then the help button, a **⋯** menu and the
+  screen's main action. Nothing wraps: a narrow window shortens the title,
+  then keeps the last facts behind **+N**. A video's settings summary is now
+  its facts (a click on one, or the pencil, opens the settings), the arrow
+  that collapsed the summary is gone, and **Show archived** and **Move to a
+  project…** are in the **⋯** menu.
+- **One help button per screen** (#399): the **?** in the header opens the
+  menu the Guide entry used to open, starting with what the screen is for,
+  then its tours, the user guide, Ask Bardo and the shortcuts. It reads
+  **Tour this screen** while that tour is new. The sidebar's **Guide** opens
+  the guide itself, and the tours setting is named **Hints**.
+- **Tabs and stages on one row** (#399): Settings, the Global library and a
+  learned style show their tabs on a single row, with the ones a narrow
+  window has no room for in a **⋯** at its end. A video's stages are a
+  strip of one row: each stage has a mark for its state (done, generating,
+  needs you, partly made, open, locked, optional), so the state never rests
+  on color, and stages far from the open one give up their text first.
 - **Keyboard focus has its own ring** (#397), apart from the selection: a
   chosen row in a list, the scenes table or the gallery shows a ring in the
   theme's focus color while the keyboard drives it. Under high contrast what

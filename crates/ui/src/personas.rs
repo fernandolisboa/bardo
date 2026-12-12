@@ -38,7 +38,7 @@ use std::collections::HashMap;
 
 use crate::kit::{self, Tone};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
-use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
+use crate::parts::{Action, Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
 use crate::persona_look::LookSection;
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
@@ -1918,36 +1918,24 @@ impl Render for PersonasScreen {
         let form = self.render_form(cx).into_any_element();
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Narrators, cx);
-        let info = guide::info(
-            bardo,
-            "personas-info",
+        header.help.explain(
             tr(bardo, Text::PersonasHint),
-            guide::refs::PERSONAS_LIBRARY,
-        )
-        .into_any_element();
-        header.info = guide::header_info(
-            bardo,
-            Destination::Narrators,
-            self.has_content(),
-            Some(info),
-            cx,
+            Some(guide::refs::PERSONAS_LIBRARY),
         );
         header.actions = vec![
-            kit::button(
+            Action::on(
                 "import-persona",
                 tr(bardo, Text::ImportPersona),
                 kit::Rank::Secondary,
+                cx.listener(|this, _: &ClickEvent, _, cx| this.import(cx)),
             )
-            .disabled(self.dialog.is_some() || self.no_project)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.import(cx)))
-            .into_any_element(),
-            kit::button(
+            .held(self.dialog.is_some() || self.no_project),
+            Action::on(
                 "new-persona",
                 tr(bardo, Text::NewPersona),
                 kit::Lead::Create,
-            )
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)))
-            .into_any_element(),
+                cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+            ),
         ];
         let mut parts = ScreenParts::new(header);
         // The month's budgets past 80%, once for the screen (#462).

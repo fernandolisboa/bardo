@@ -13,7 +13,6 @@ use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, div, hsla};
 
 use super::{Collection, Tile, take_keys};
 use crate::appearance::look;
-use crate::guide;
 use crate::icons;
 use crate::kit::{self, TextRoles as _};
 use crate::tour::Anchored as _;
@@ -100,8 +99,8 @@ fn columns(width: f32, offered: Offered) -> Columns {
 
 /// The table: the items as rows under their column names, the rows
 /// scrolling under the names, then `after` (provenance of the whole
-/// collection). What the keys over the rows do sits behind an ⓘ at the end
-/// of the names. It takes the height it is given, never less than a few
+/// collection). What the keys over the rows do is a sentence of the
+/// screen's help. It takes the height it is given, never less than a few
 /// rows, and shows the columns that fit in `width` ([`columns`]).
 pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
@@ -114,10 +113,6 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
         keys,
         ..
     } = collection;
-    let hint = keys
-        .as_ref()
-        .and_then(|keys| keys.hint.clone())
-        .map(|hint| guide::keys_info("table-keys", hint));
     let after = (!after.is_empty()).then(|| v_flex().px_4().py_2().gap_2().children(after));
     let Some(first) = tiles.first() else {
         return v_flex()
@@ -362,7 +357,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                     .children(controls),
             )
         })
-        .child(head.flex_none().children(hint))
+        .child(head.flex_none())
         .child(
             v_flex()
                 .id("table-rows")

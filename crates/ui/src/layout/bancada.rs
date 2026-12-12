@@ -9,26 +9,23 @@
 
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{ScenesForm, ThemeFamily};
-use bardo_app::{
-    Columns, Destination, NavSection, Side, Stage, StageState, TourAnchor, WindowClass,
-};
-use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::tab::{Tab, TabBar};
-use gpui_kit::component::{ActiveTheme as _, Icon, IconName, h_flex, v_flex};
+use bardo_app::bardo_domain::ScenesForm;
+use bardo_app::{Columns, Destination, NavSection, Side, StageState, TourAnchor, WindowClass};
+use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
+use gpui_kit::component::{Selectable as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ElementId, FocusHandle, Font, FontFeatures, FontStyle, FontWeight, Hsla,
+    AnyElement, App, ElementId, FocusHandle, Font, FontFeatures, FontStyle, FontWeight,
     KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Rems, SharedString, TextRun, Window, div,
     relative,
 };
 
 use crate::appearance::look;
 use crate::icons;
-use crate::kit::{self, TextRoles as _};
+use crate::kit::{self, TextRoles as _, Tipped as _};
 use crate::parts::{
-    Collection, CollectionKind, Figure, Header, Inspector, NavItem, Navigation, OnPick,
-    ScreenParts, Sections, StageItem, Stages, Tile, scenes,
+    Collection, CollectionKind, Figure, Header, Help, Inspector, NavItem, Navigation, ScreenParts,
+    Sections, Stages, Tile, scenes,
 };
 use crate::tour::Anchored as _;
 
@@ -46,11 +43,6 @@ const LIST_WIDTH: f32 = 300.;
 const COMPACT_LIST_WIDTH: f32 = 240.;
 /// The longest a page's text runs.
 const PAGE_WIDTH: f32 = 920.;
-/// The narrowest a screen's title column gets, with the way here above
-/// it ("Ideas", "Videos › channel").
-const TITLE_MIN_WIDTH: f32 = 320.;
-/// The narrowest a project stage gets before the stepper scrolls.
-const STEP_MIN_WIDTH: f32 = 132.;
 /// The most cards per row of a grid.
 const GRID_COLUMNS: u16 = 3;
 /// The narrowest a card gets before the grid drops a column.
@@ -252,6 +244,58 @@ pub(super) fn navigation_on_screen(cx: &App) -> f32 {
     Fit::on_screen(cx).nav
 }
 
+#[cfg(feature = "showcase")]
+thread_local! {
+    /// The height the screen's notices showed when they were last painted.
+    static NOTICES: std::cell::Cell<f32> = const { std::cell::Cell::new(0.) };
+    /// Where the toolbar's bar ended when it was last painted, from the
+    /// window's top; zero on a screen with none.
+    static BARS_END: std::cell::Cell<f32> = const { std::cell::Cell::new(0.) };
+    /// What the arrangement leaves between that bar and the collection
+    /// when no notice is between them.
+    static BEFORE_COLLECTION: std::cell::Cell<f32> = const { std::cell::Cell::new(0.) };
+}
+
+/// For the look job's walk: the height of the notices in sight, and
+/// where the collection starts once no notice is over it (`None` on a
+/// screen whose toolbar is not a bar).
+#[cfg(feature = "showcase")]
+pub(super) fn lead_on_screen() -> (f32, Option<f32>) {
+    let end = BARS_END.get();
+    (
+        NOTICES.get(),
+        (end > 0.).then(|| end + BEFORE_COLLECTION.get()),
+    )
+}
+
+/// The screen's notices as one block, as far apart as the parts around
+/// them (a page's are `wide` apart).
+fn noticed(notices: Vec<AnyElement>, wide: bool) -> Option<AnyElement> {
+    if notices.is_empty() {
+        return None;
+    }
+    let block = v_flex()
+        .relative()
+        .flex_none()
+        .map(|block| if wide { block.gap_4() } else { block.gap_3() })
+        .children(notices);
+    #[cfg(feature = "showcase")]
+    let block = block.child(
+        gpui_kit::canvas(
+            |bounds, window, _| {
+                let seen = bounds.intersect(&window.content_mask().bounds);
+                NOTICES.set(seen.size.height.into());
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full(),
+    );
+    Some(block.into_any_element())
+}
+
 /// The side of the mark a budget that warns puts before the month's
 /// spending.
 const BUDGET_MARK: f32 = 12.;
@@ -444,17 +488,9 @@ fn sidebar(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
                 .tour_anchor(TourAnchor::NavPlace(item.place), Side::Right, None)
                 .into_any_element()
         }
-        _ => {
-            // The Guide opens a menu over the screen, which stays; the
-            // menu's "User guide" opens the Guide screen.
-            let selected = match item.place {
-                Destination::Guide => nav.guide_open || nav.current == Destination::Guide,
-                place => nav.current == place,
-            };
-            row(item, selected, None, None, None)
-                .tour_anchor(TourAnchor::NavPlace(item.place), Side::Right, None)
-                .into_any_element()
-        }
+        _ => row(item, nav.current == item.place, None, None, None)
+            .tour_anchor(TourAnchor::NavPlace(item.place), Side::Right, None)
+            .into_any_element(),
     });
 
     v_flex()
@@ -515,7 +551,7 @@ fn nav_row(
 
 pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
     let ScreenParts {
-        header,
+        mut header,
         stages,
         toolbar,
         notices,
@@ -531,7 +567,21 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
     } = parts;
     let t = &look(cx).tokens;
     let fit = Fit::on_screen(cx);
-    let staged = stages.is_some();
+    #[cfg(feature = "showcase")]
+    {
+        NOTICES.set(0.);
+        BARS_END.set(0.);
+    }
+    // What the keys over the collection do is one more sentence of the
+    // help menu.
+    let mut collection = collection;
+    if let Some(hint) = collection
+        .as_mut()
+        .and_then(|collection| collection.keys.as_mut())
+        .and_then(|keys| keys.hint.take())
+    {
+        header.help.explain(hint.text, Some(hint.section));
+    }
     // The figures as cards, the toolbar, then the sections as tabs over
     // the one shown.
     let mut lead: Vec<AnyElement> = Vec::new();
@@ -543,11 +593,22 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
     }
     // In the scroll like the figures, so a tour scrolled down to the
     // inspector brings it back into view.
+    // Over a collection with its inspector the toolbar is a bar of its
+    // own, under the stage strip and out of the scroll.
+    let barred = collection
+        .as_ref()
+        .map_or(inspector.is_some(), |collection| {
+            collection.kind != CollectionKind::List
+        });
+    let mut toolbar = toolbar;
+    let bar = toolbar
+        .take_if(|_| barred)
+        .map(|toolbar| toolbar_bar(toolbar, cx));
     lead.extend(toolbar.map(|toolbar| {
         kit::anchor_in(TourAnchor::Toolbar, toolbar, scroll.as_ref()).into_any_element()
     }));
     if let Some(sections) = sections {
-        let (tabs, shown) = section_tabs(sections);
+        let (tabs, shown) = section_tabs(sections, cx);
         lead.push(tabs);
         content.extend(shown);
     }
@@ -589,7 +650,7 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
                                         .p_6()
                                         .gap_4()
                                         .children(lead)
-                                        .children(notices)
+                                        .children(noticed(notices, true))
                                         .children(
                                             inspector
                                                 .map(|inspector| inspector_body(inspector, cx)),
@@ -632,10 +693,10 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
                 .into_any_element()
         }
         collection @ Some(_) => {
-            main_with_inspector(fit, lead, notices, collection, content, inspector, cx)
+            main_with_inspector(fit, bar, lead, notices, collection, content, inspector, cx)
         }
         None if inspector.is_some() => {
-            main_with_inspector(fit, lead, notices, None, content, inspector, cx)
+            main_with_inspector(fit, bar, lead, notices, None, content, inspector, cx)
         }
         None => v_flex()
             .id("screen-page")
@@ -645,10 +706,10 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
             .when_some(scroll, |page, scroll| page.track_scroll(&scroll))
             .px_6()
             .pb_6()
-            .when(staged, |page| page.pt_4())
+            .pt_4()
             .gap_4()
             .children(lead)
-            .children(notices)
+            .children(noticed(notices, true))
             .child(
                 h_flex()
                     .gap_4()
@@ -686,186 +747,124 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
+/// The header: one line, a panel's tone apart from the ground under it.
+/// From its start the way here, the title and the facts, which give way
+/// in that order; at its end, at the width they need, the screen's
+/// controls, the help button, the *more* menu and the actions. The tab
+/// row of a place with tabs goes under it.
 fn screen_header(header: Header, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
-    let mut trail = Vec::new();
-    for (ix, crumb) in header.trail.into_iter().enumerate() {
-        if ix > 0 {
-            trail.push(div().child("›").into_any_element());
-        }
-        trail.push(crumb);
-    }
-    let bar = header.bar;
-    let tabs = header.tabs;
-    // The title's column never gets narrower than TITLE_MIN_WIDTH: in a
-    // narrow window the actions drop below it instead (issue #142).
+    let Header {
+        trail,
+        title,
+        facts,
+        on_facts,
+        help,
+        more,
+        controls,
+        actions,
+        tabs,
+    } = header;
+    let height = kit::scaled_px(t.bars.header);
+    let compact = super::window_class(cx) == WindowClass::Narrow && !controls.is_empty();
+    let start = kit::header_line(height, trail, title, facts, on_facts, super::facts_more(cx));
+    let end = h_flex()
+        .flex_none()
+        .h_full()
+        .gap_2()
+        .children(controls)
+        .child(help_button(help, cx))
+        .children(more.map(kit::more_menu))
+        // In a narrow window, beside the screen's own controls, an
+        // action keeps its icon alone: the title needs the room.
+        .children(actions.iter().map(|action| {
+            if compact {
+                kit::action_icon(action, cx)
+            } else {
+                kit::action(action, cx).into_any_element()
+            }
+        }));
     let row = h_flex()
         .flex_none()
-        .flex_wrap()
-        .px_6()
-        .pt_4()
-        .pb_3()
-        .gap_x_4()
-        .gap_y_2()
-        .items_center()
-        .child(
-            v_flex()
-                .flex_1()
-                .min_w(kit::scaled(TITLE_MIN_WIDTH))
-                .gap(kit::scaled(2.))
-                .when(!trail.is_empty(), |column| {
-                    column.child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .text_caption()
-                            .text_color(t.text2)
-                            .children(trail),
-                    )
-                })
-                // The ⓘ and tour buttons follow the title while both fit,
-                // and drop below it otherwise: they never cut the title.
-                .child(
-                    h_flex()
-                        .flex_wrap()
-                        .gap_x_2()
-                        .gap_y_1()
-                        .items_center()
-                        .child(
-                            div()
-                                .text_title()
-                                .font_semibold()
-                                .min_w_0()
-                                .child(header.title),
-                        )
-                        .children(header.info),
-                )
-                .children(
-                    header
-                        .meta
-                        .map(|meta| div().text_caption().text_color(t.text2).child(meta)),
-                ),
-        )
-        .child(
-            h_flex()
-                .flex_none()
-                .ml_auto()
-                .max_w_full()
-                // Actions too wide for one line wrap instead of running off
-                // the window.
-                .flex_wrap()
-                .gap_2()
-                .items_center()
-                .children(header.actions),
-        );
-    // The bar (a video's summary) runs the full width under the title (#330).
+        .w_full()
+        .h(height)
+        .px_4()
+        .gap_3()
+        .overflow_hidden()
+        .child(start)
+        .child(end)
+        .tour_anchor(TourAnchor::Header, Side::Below, None);
     v_flex()
         .flex_none()
+        .w_full()
         .child(row)
-        .children(bar.map(|bar| div().px_6().pb_3().child(bar)))
-        .children(tabs.map(|tabs| div().px_6().child(super::place_tabs(tabs))))
-        .tour_anchor(TourAnchor::Header, Side::Below, None)
+        .children(tabs.map(|tabs| div().px_4().child(super::place_tabs(tabs, cx))))
         .into_any_element()
 }
 
+/// The screen's one help button: its icon, and beside it the name of the
+/// screen's tour while that is new. It opens the help menu, which starts
+/// with what the screen says of itself.
+fn help_button(help: Help, cx: &App) -> AnyElement {
+    let words = super::bars(cx);
+    let lines = help.lines;
+    let open = move |_: &gpui_kit::ClickEvent, window: &mut Window, cx: &mut App| {
+        crate::guide::open_help(lines.clone(), window, cx);
+    };
+    let icon = Icon::new(icons::Lucide::CircleQuestionMark);
+    // A narrow window keeps the icon alone: the title needs the room,
+    // and the tour's name is the menu's first row.
+    let narrow = super::window_class(cx) == WindowClass::Narrow;
+    let button = match words.help_label.filter(|_| !narrow) {
+        Some(label) => kit::button_with_icon("screen-help", icon, label, kit::Rank::Quiet)
+            .selected(words.help_open)
+            .on_click(open)
+            .tip_as("screen-help-tip", words.help)
+            .into_any_element(),
+        None => kit::icon_button("screen-help", icon, words.help, kit::Rank::Quiet)
+            .with_button(|button| button.selected(words.help_open))
+            .on_click(open)
+            .into_any_element(),
+    };
+    kit::anchor(TourAnchor::Help, button).into_any_element()
+}
+
+/// A video's stages as a strip: one row, a panel with a hairline under
+/// it. What each stage shows in the room there is, the kit decides.
 fn stepper(stages: Stages, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
-    let steps = stages
+    let height = kit::scaled_px(t.bars.strip);
+    let on_pick = stages.on_pick;
+    let current = stages.current;
+    let items = stages
         .items
         .into_iter()
-        .map(|item| step(item, stages.current, Rc::clone(&stages.on_pick), cx));
+        .map(|item| {
+            let stage = item.status.stage;
+            let on_pick = Rc::clone(&on_pick);
+            kit::StripStage {
+                name: item.name,
+                fact: item.note,
+                state: item.status.state,
+                current: stage == current,
+                on_pick: (item.status.state != StageState::Locked).then(|| {
+                    Rc::new(move |window: &mut Window, cx: &mut App| on_pick(stage, window, cx))
+                        as Rc<dyn Fn(&mut Window, &mut App)>
+                }),
+            }
+        })
+        .collect();
     h_flex()
         .flex_none()
-        .flex_wrap()
-        .px_6()
-        .gap_1()
-        .border_b(t.border_width)
-        .border_color(t.border)
-        .children(steps)
-        .tour_anchor(TourAnchor::Stages, Side::Below, None)
-        .into_any_element()
-}
-
-fn step(item: StageItem, current: Stage, on_pick: OnPick<Stage>, cx: &App) -> AnyElement {
-    let t = &look(cx).tokens;
-    let stage = item.status.stage;
-    let state = item.status.state;
-    let on = stage == current;
-    let locked = state == StageState::Locked;
-    let (icon, ink, tint): (Icon, Hsla, Hsla) = match state {
-        _ if on => (Icon::new(icons::stage(stage)), t.on_accent, t.accent),
-        StageState::Done => (Icon::new(IconName::Check), t.success, t.success_bg),
-        StageState::Working => (Icon::new(IconName::LoaderCircle), t.info, t.info_bg),
-        StageState::Attention => (Icon::new(IconName::TriangleAlert), t.warning, t.warning_bg),
-        StageState::Partial | StageState::Open | StageState::Optional => {
-            (Icon::new(icons::stage(stage)), t.text2, t.sunken)
-        }
-        StageState::Locked => (
-            Icon::new(gpui_kit::assets::IconName::Lock),
-            t.text2,
-            t.sunken,
-        ),
-    };
-    // A terminal theme squares the stage's mark; its family says so.
-    let square = look(cx).theme.family() == ThemeFamily::Terminal;
-    // Seven stages share the width: each takes its part, and its line
-    // wraps rather than pushing the last ones out of sight; below a
-    // readable width the steps go on to a second row (issue #73).
-    h_flex()
-        .id(("stage", stage as usize))
-        .flex_1()
-        .min_w(kit::scaled(STEP_MIN_WIDTH))
-        .items_start()
-        .gap_2()
+        .w_full()
+        .h(height)
         .px_2()
-        .pt_2()
-        .pb(kit::scaled(10.))
-        .border_b_2()
-        .border_color(if on {
-            t.accent
-        } else {
-            gpui_kit::transparent_black()
-        })
-        .when(!locked, |step| {
-            step.cursor_pointer()
-                .hover(|step| step.bg(t.hover))
-                .on_click(move |_, window, cx| on_pick(stage, window, cx))
-        })
-        .child(
-            div()
-                .size(kit::scaled(28.))
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .map(|mark| if square { mark } else { mark.rounded_full() })
-                .bg(tint)
-                .when(locked || state == StageState::Open, |dot| {
-                    dot.border(t.border_width).border_color(t.border)
-                })
-                .child(icon.size(kit::scaled(14.)).text_color(ink)),
-        )
-        .child(
-            v_flex()
-                .min_w_0()
-                .child(
-                    div()
-                        .text_body()
-                        .truncate()
-                        .font_semibold()
-                        .text_color(if locked { t.text2 } else { t.text })
-                        .child(item.name),
-                )
-                .child(
-                    div()
-                        .text_caption()
-                        .text_color(match state {
-                            StageState::Attention => t.warning,
-                            _ => t.text2,
-                        })
-                        .child(item.note),
-                ),
-        )
+        .bg(t.surface)
+        .border_y(t.border_width)
+        .border_color(t.border)
+        .overflow_hidden()
+        .child(kit::stage_strip(items, height - t.border_width * 2.))
+        .tour_anchor(TourAnchor::Stages, Side::Below, None)
         .into_any_element()
 }
 
@@ -883,8 +882,43 @@ fn aside_under(aside: Vec<AnyElement>, cx: &App) -> AnyElement {
 }
 
 /// The main column, with the inspector on the right when there is one.
+/// The toolbar as a bar: a line as high as the style's toolbar, a
+/// hairline under it. What a screen puts in it that needs more than the
+/// line (an estimate under an action) makes it taller, never cut.
+fn toolbar_bar(toolbar: AnyElement, cx: &App) -> AnyElement {
+    let t = &look(cx).tokens;
+    let bar = h_flex()
+        .relative()
+        .flex_none()
+        .min_h(kit::scaled(t.bars.toolbar))
+        .px_4()
+        .py_1()
+        .items_center()
+        .border_b(t.border_width)
+        .border_color(t.border)
+        .child(div().flex_1().min_w_0().child(toolbar))
+        .tour_anchor(TourAnchor::Toolbar, Side::Below, None);
+    #[cfg(feature = "showcase")]
+    let bar = bar.child(
+        gpui_kit::canvas(
+            |bounds, _, _| BARS_END.set(f32::from(bounds.origin.y + bounds.size.height)),
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full(),
+    );
+    bar.into_any_element()
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the parts of a screen, each placed once"
+)]
 fn main_with_inspector(
     fit: Fit,
+    bar: Option<AnyElement>,
     lead: Vec<AnyElement>,
     notices: Vec<AnyElement>,
     collection: Option<Collection>,
@@ -904,11 +938,14 @@ fn main_with_inspector(
         Some(collection) if table => {
             let led = !lead.is_empty() || !notices.is_empty();
             let width = fit.main(inspector.is_some());
+            #[cfg(feature = "showcase")]
+            BEFORE_COLLECTION.set(0.);
             v_flex()
                 .id("screen-main")
                 .flex_1()
                 .min_w_0()
                 .h_full()
+                .children(bar)
                 .when(led, |main| {
                     main.child(
                         v_flex()
@@ -921,7 +958,7 @@ fn main_with_inspector(
                             .border_b(t.border_width)
                             .border_color(t.border)
                             .children(lead)
-                            .children(notices),
+                            .children(noticed(notices, false)),
                     )
                 })
                 .child(scenes::table(collection, content, width, cx))
@@ -929,18 +966,29 @@ fn main_with_inspector(
         collection => {
             let columns = fit.grid_columns(inspector.is_some());
             let items = collection.map(|collection| collection_body(collection, columns, cx));
+            #[cfg(feature = "showcase")]
+            BEFORE_COLLECTION.set(12.);
             v_flex()
                 .id("screen-main")
                 .flex_1()
                 .min_w_0()
                 .h_full()
-                .overflow_y_scroll()
-                .p_4()
-                .gap_3()
-                .children(lead)
-                .children(notices)
-                .children(items)
-                .children(content)
+                .children(bar)
+                .child(
+                    v_flex()
+                        .id("screen-main-scroll")
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .px_4()
+                        .pb_4()
+                        .pt_3()
+                        .gap_3()
+                        .children(lead)
+                        .children(noticed(notices, false))
+                        .children(items)
+                        .children(content),
+                )
         }
     };
     // In a narrow window the inspector lies over the collection's right
@@ -1300,25 +1348,32 @@ fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
 }
 
 /// The sections as tabs, and the one shown.
-fn section_tabs(sections: Sections) -> (AnyElement, Option<AnyElement>) {
+fn section_tabs(sections: Sections, cx: &App) -> (AnyElement, Option<AnyElement>) {
     let Sections {
-        id,
         items,
         selected,
         on_pick,
     } = sections;
-    let mut bar = TabBar::new(id).underline().selected_index(selected);
+    let mut labels = Vec::new();
     let mut shown = None;
     for (ix, section) in items.into_iter().enumerate() {
-        bar = bar.child(Tab::new().label(section.title));
+        labels.push(section.title);
         if ix == selected {
             shown = Some(section.body);
         }
     }
-    let bar = bar
-        .on_click(move |ix: &usize, window, cx| on_pick(*ix, window, cx))
-        .into_any_element();
-    (bar, shown)
+    let row = kit::tab_row(
+        kit::Tabs {
+            id: "section-tabs",
+            labels,
+            selected,
+            on_pick,
+            more: super::bars(cx).tabs_more,
+        },
+        cx,
+    )
+    .into_any_element();
+    (row, shown)
 }
 
 #[cfg(test)]

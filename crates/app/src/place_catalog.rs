@@ -833,6 +833,7 @@ impl TourAnchor {
             TourAnchor::Inspector,
             TourAnchor::Content,
             TourAnchor::Summary,
+            TourAnchor::Help,
         ];
         let controls = Control::ALL.into_iter().map(TourAnchor::Control);
         groups.chain(places).chain(parts).chain(controls).collect()
@@ -858,6 +859,7 @@ impl TourAnchor {
             TourAnchor::Inspector => "inspector".to_owned(),
             TourAnchor::Content => "content".to_owned(),
             TourAnchor::Summary => "summary".to_owned(),
+            TourAnchor::Help => "help".to_owned(),
             TourAnchor::Control(control) => control.code().to_owned(),
         }
     }
@@ -1207,6 +1209,7 @@ mod tests {
                 "nav-jobs",
                 "nav-costs",
                 "nav-guide",
+                "help",
             ]
         );
     }

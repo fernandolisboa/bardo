@@ -130,19 +130,9 @@ impl Render for AccountsScreen {
         let collection = self.collection(cx);
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Accounts, cx);
-        let info = guide::info(
-            bardo,
-            "accounts-info",
+        header.help.explain(
             tr(bardo, Text::ChannelAccountsHint),
-            guide::refs::ACCOUNTS_ONE,
-        )
-        .into_any_element();
-        header.info = guide::header_info(
-            bardo,
-            Destination::Accounts,
-            self.has_content(cx),
-            Some(info),
-            cx,
+            Some(guide::refs::ACCOUNTS_ONE),
         );
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);

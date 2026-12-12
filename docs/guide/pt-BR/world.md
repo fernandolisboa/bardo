@@ -24,7 +24,7 @@ O nome é único por tipo: um lugar e um objeto podem se chamar *Da Rosa*.
 <a id="characters"></a>
 ## Seus personagens
 
-A lista guarda os itens da aba aberta, do projeto aberto (ou da biblioteca global, na aba dela). **Novo personagem**, **Novo lugar** ou **Novo objeto** abre um formulário vazio; escolher um item o abre para edição. Os arquivados ficam escondidos até você marcar **Mostrar arquivados**. O nome de um item é único entre os itens do mesmo tipo e do mesmo dono, arquivados incluídos, sem diferenciar maiúsculas: um projeto e a biblioteca global podem ter, cada um, uma Rosa.
+A lista guarda os itens da aba aberta, do projeto aberto (ou da biblioteca global, na aba dela). **Novo personagem**, **Novo lugar** ou **Novo objeto** abre um formulário vazio; escolher um item o abre para edição. Os arquivados ficam escondidos até você marcar **Mostrar arquivados**, no menu **⋯** do cabeçalho. O nome de um item é único entre os itens do mesmo tipo e do mesmo dono, arquivados incluídos, sem diferenciar maiúsculas: um projeto e a biblioteca global podem ter, cada um, uma Rosa.
 
 <a id="appearance"></a>
 ## Aparência e notas

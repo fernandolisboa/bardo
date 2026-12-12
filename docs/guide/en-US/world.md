@@ -24,7 +24,7 @@ A name is unique per kind: a place and an object may both be called *Rosa's*.
 <a id="characters"></a>
 ## Your characters
 
-The list holds the items of the open tab, of the open project (or of the global library, on its tab). **New character**, **New place** or **New object** opens an empty form; picking an item opens it for editing. Archived items are hidden until you tick **Show archived**. An item's name is unique among the items of the same kind and the same owner, archived ones included, ignoring case: a project and the global library may each have a Rosa.
+The list holds the items of the open tab, of the open project (or of the global library, on its tab). **New character**, **New place** or **New object** opens an empty form; picking an item opens it for editing. Archived items are hidden until you tick **Show archived**, in the **⋯** menu of the header. An item's name is unique among the items of the same kind and the same owner, archived ones included, ignoring case: a project and the global library may each have a Rosa.
 
 <a id="appearance"></a>
 ## Appearance and notes

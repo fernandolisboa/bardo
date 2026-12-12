@@ -3208,7 +3208,7 @@ name = "Tour de boas-vindas"
 
 [tour.welcome.intro]
 title = "Boas-vindas ao Bardo"
-body = "Em dois minutos, este tour mostra onde fica cada coisa. Avance com Próximo ou com as setas do teclado e saia quando quiser com Esc. Retomar tour, no Guia, volta para onde você parou."
+body = "Em dois minutos, este tour mostra onde fica cada coisa. Avance com Próximo ou com as setas do teclado e saia quando quiser com Esc. Retomar tour, no menu de ajuda de qualquer tela, volta para onde você parou."
 
 [tour.welcome.projects]
 title = "Seus projetos"
@@ -3235,8 +3235,12 @@ title = "Custos e orçamentos"
 body = "Quanto você gastou neste mês, com uma marca quando um orçamento está quase no fim. Aponte para ele para ver quanto dos seus orçamentos já foi usado, e defina um orçamento mensal para cada provedor na tela Custos."
 
 [tour.welcome.guide]
-title = "Guia e tours"
-body = "Volte aqui para refazer este tour, retomar um que você fechou, ver os atalhos de teclado, ler o guia do usuário ou fazer uma pergunta ao Bardo. F1 abre o guia em qualquer tela, Ctrl+F1 pergunta."
+title = "Guia"
+body = "O guia do usuário, página por página, com um campo que busca nele ou leva uma pergunta ao Bardo. F1 abre o guia em qualquer tela, Ctrl+F1 pergunta."
+
+[tour.welcome.help]
+title = "Ajuda em toda tela"
+body = "Este botão diz para que serve a tela e guarda o tour dela, este tour de boas-vindas, um tour que você fechou, os atalhos de teclado e o Pergunte ao Bardo. Ele mostra um rótulo enquanto o tour da tela é novo. Shift+F1 começa o tour da tela."
 
 [tour.research]
 name = "Tour da Pesquisa"
@@ -3324,11 +3328,11 @@ name = "Tour dos Vídeos"
 
 [tour.projects.switcher]
 title = "Seu vídeo"
-body = "O vídeo em que você está trabalhando, com o menu que troca para outro vídeo do canal. O seletor de canal ao lado de Vídeos lista os vídeos de outro canal. À direita, Mostrar arquivados lista os vídeos arquivados, e o menu ⋯ mostra a pasta do vídeo, arquiva ou exclui."
+body = "O vídeo em que você está trabalhando, com o menu que troca para outro vídeo do canal. O seletor de canal ao lado de Vídeos lista os vídeos de outro canal. À direita, o menu ⋯ lista os vídeos arquivados com Mostrar arquivados, mostra a pasta do vídeo, arquiva ou exclui."
 
 [tour.projects.narrator]
 title = "Quem narra"
-body = "O narrador lê a narração deste vídeo e dá forma ao roteiro. É a persona padrão do canal, a menos que você escolha outra só para este vídeo. O resumo sob o título, quando aberto, mostra quem é."
+body = "O narrador lê a narração deste vídeo e dá forma ao roteiro. É a persona padrão do canal, a menos que você escolha outra só para este vídeo. O primeiro fato ao lado do título mostra quem é."
 
 [tour.projects.format]
 title = "Short ou longo, e quanto dura"
@@ -3340,11 +3344,11 @@ body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico 
 
 [tour.projects.edit]
 title = "Mudar as configurações"
-body = "Editar abre as configurações deste vídeo numa janela: narrador, formato, duração, estilo visual, modo e teto de gasto, cada um com o seu ⓘ, e Estilo deste vídeo, o estilo aprendido com que ele é feito. O resumo acompanha o que você muda. A seta no fim dos botões à direita recolhe o resumo de todos os vídeos, para sobrar mais espaço para as etapas."
+body = "Editar abre as configurações deste vídeo numa janela: narrador, formato, duração, estilo visual, modo e teto de gasto, cada um com o seu ⓘ, e Estilo deste vídeo, o estilo aprendido com que ele é feito. Os fatos ao lado do título acompanham o que você muda, e um clique em um deles abre a mesma janela."
 
 [tour.projects.stages]
 title = "As etapas"
-body = "Roteiro, narração, cenas, clipes, edição, render e publicação, nessa ordem. A linha sob cada etapa diz como ela está: pronta, gerando, para revisar, desatualizada ou o que ela espera. Cada uma se abre assim que a anterior lhe dá com o que trabalhar, e o que foi feito a partir de uma etapa anterior que mudou depois aparece como desatualizado."
+body = "Roteiro, narração, cenas, clipes, edição, render e publicação, nessa ordem. A marca antes de cada etapa e o fato depois do nome dizem como ela está: pronta, gerando, para revisar, desatualizada ou o que ela espera. Cada uma se abre assim que a anterior lhe dá com o que trabalhar, e o que foi feito a partir de uma etapa anterior que mudou depois aparece como desatualizado."
 
 [tour.projects.loose]
 title = "Vídeos avulsos"
@@ -3951,7 +3955,7 @@ body = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel emb
 
 [tour.appearance.tours]
 title = "Tours em telas novas"
-body = "Marca o Tour desta tela de uma tela como Novo até você fazer ou pular o tour dela. Os tours nunca começam sozinhos. Abaixo, escolha qual modelo responde o Pergunte ao Bardo."
+body = "Dicas: o botão de ajuda de uma tela mostra Tour desta tela até você fazer ou pular o tour dela. Os tours nunca começam sozinhos. Abaixo, escolha qual modelo responde o Pergunte ao Bardo."
 
 
 [tour.metrics-sync]
@@ -4126,10 +4130,19 @@ offer_videos = "Mostrar onde abrir um vídeo"
 offer_instead = "Mostrar em: {place}"
 back_to_answer = "Voltar à resposta"
 
+[help]
+button = "Ajuda"
+
+[tabs]
+more = "Mais abas"
+
+[header]
+facts_more = "Mais {n}: {facts}"
+
 [tours_setting]
-title = "Tours guiados"
+title = "Dicas"
 offer = "Oferecer tours em telas novas"
-hint = "Marca o botão “Tour desta tela” como novo até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
+hint = "O botão de ajuda de uma tela mostra “Tour desta tela” até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
 not_saved = "Não foi possível salvar a configuração. Tente de novo."
 
 [shortcuts]
@@ -4151,7 +4164,7 @@ guide_pick = "Abrir a página destacada"
 guide_clear = "Limpar a busca"
 tour_next = "Próximo passo"
 tour_back = "Passo anterior"
-tour_close = "Fechar o tour (dá para retomar pelo Guia) ou um cartão de mostrar"
+tour_close = "Fechar o tour (dá para retomar pelo menu de ajuda) ou um cartão de mostrar"
 tour_buttons = "Passar pelos botões do cartão"
 list_move = "Selecionar o item anterior ou o próximo"
 list_accept = "Aceitar o que o item selecionado espera"

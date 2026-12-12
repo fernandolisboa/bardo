@@ -33,7 +33,9 @@ use gpui_kit::{
 use crate::ad_angles::{AnglesSection, OpenProject};
 use crate::kit::{self, Tone};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
-use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
+use crate::parts::{
+    Action, Collection, CollectionKind, Header, Inspector, More, MoreItem, ScreenParts, Tile,
+};
 use crate::product_concept::ConceptSection;
 use crate::product_sheet::SheetSection;
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
@@ -2172,54 +2174,44 @@ impl Render for ProductsScreen {
         let archived = self.archived_count();
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Products, cx);
-        let info = guide::info(
-            bardo,
-            "products-info",
+        header.help.explain(
             tr(bardo, Text::ProductsHint),
-            guide::refs::PRODUCTS_LIBRARY,
-        )
-        .into_any_element();
-        header.info = guide::header_info(
-            bardo,
-            Destination::Products,
-            self.has_content(),
-            Some(info),
-            cx,
+            Some(guide::refs::PRODUCTS_LIBRARY),
         );
-        let mut actions = Vec::new();
+        // The archived ones show from the *more* menu.
         if archived > 0 {
-            actions.push(
-                kit::checkbox(
-                    "show-archived-products",
-                    SharedString::from(
-                        bardo
-                            .text_with(Text::ProductsShowArchived, &[("n", &archived.to_string())]),
-                    ),
-                    self.show_archived,
-                )
-                .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                    this.show_archived = *checked;
-                    cx.notify();
-                }))
-                .into_any_element(),
-            );
+            let screen = cx.entity().downgrade();
+            header.more = Some(More {
+                id: "products-more".into(),
+                name: tr(bardo, Text::VideoMoreActions),
+                items: vec![
+                    MoreItem::new(
+                        SharedString::from(bardo.text_with(
+                            Text::ProductsShowArchived,
+                            &[("n", &archived.to_string())],
+                        )),
+                        None,
+                        move |_, cx| {
+                            let _ = screen.update(cx, |this, cx| {
+                                this.show_archived = !this.show_archived;
+                                cx.notify();
+                            });
+                        },
+                    )
+                    .checked(self.show_archived),
+                ],
+            });
         }
         // A pointer-only anchor (#418): help answers point at it.
-        actions.push(
-            kit::anchor(
-                TourAnchor::Control(Control::NewProduct),
-                kit::button(
-                    "new-product",
-                    tr(bardo, Text::NewProduct),
-                    kit::Lead::Create,
-                )
-                .on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
-                ),
+        header.actions.push(
+            Action::on(
+                "new-product",
+                tr(bardo, Text::NewProduct),
+                kit::Lead::Create,
+                cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
             )
-            .into_any_element(),
+            .anchor(TourAnchor::Control(Control::NewProduct)),
         );
-        header.actions = actions;
         let mut parts = ScreenParts::new(header);
         // The month's budgets past 80%, once for the screen (#462).
         parts.notices.extend(crate::spend::budget_notice(bardo, cx));

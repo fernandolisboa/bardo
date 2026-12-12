@@ -239,16 +239,17 @@ impl Shot {
         title: &str,
         primary: Option<Lead>,
         also_asked: usize,
-        navigation: f32,
+        seen: BarsSeen,
     ) -> ShotReady {
-        // What the style gives the navigation in a window this wide.
-        let columns = crate::resolve(
+        // What the style gives the navigation in a window this wide, and
+        // its bars.
+        let resolved = crate::resolve(
             self.style,
             self.theme,
             bardo_domain::Accent::Automatic,
             bardo_domain::Density::Comfortable,
-        )
-        .columns;
+        );
+        let (columns, bars) = (resolved.columns, resolved.bars);
         let navigation_style = if crate::WindowClass::of(self.size.width as f32).navigation_whole()
         {
             columns.navigation
@@ -275,8 +276,17 @@ impl Shot {
             grounds: grounds.map(|color| format!("#{:06X}", color.0)).to_vec(),
             primary: primary.map(Lead::code),
             also_asked,
-            navigation: navigation.round() as u32,
+            navigation: seen.navigation.round() as u32,
             navigation_style: navigation_style.round() as u32,
+            header: seen.header.map(|span| Bar::seen(span, bars.header)),
+            strip: seen.strip.map(|span| Bar::seen(span, bars.strip)),
+            collection: seen.collection.map(|top| top.round() as u32),
+            notices: seen.notices.round() as u32,
+            start: seen.start.map(|start| start.round() as u32),
+            header_title: seen.title.map(|(shown, needs)| HeaderTitle {
+                shown: shown.round() as u32,
+                needs: needs.round() as u32,
+            }),
         }
     }
 }
@@ -311,6 +321,63 @@ pub struct ShotReady {
     /// a terminal theme, whose monospace family runs wide, never in a
     /// base theme.
     pub navigation_style: u32,
+    /// The screen's header and a video's stage strip (issue #399): each
+    /// one line, as tall as its interface style says.
+    pub header: Option<Bar>,
+    pub strip: Option<Bar>,
+    /// Where the screen's collection starts, from the window's top...
+    pub collection: Option<u32>,
+    /// ...how tall the notices over it show: they push it down, and
+    /// are not the bars' doing...
+    pub notices: u32,
+    /// ...and where it starts once no notice is over it: under the last
+    /// of the bars. `None` on a screen whose toolbar is not a bar.
+    pub start: Option<u32>,
+    /// The header's title: the width it was given and the width it
+    /// needs whole. It may be shortened, never under 160 px.
+    pub header_title: Option<HeaderTitle>,
+}
+
+/// A header's title on screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct HeaderTitle {
+    pub shown: u32,
+    pub needs: u32,
+}
+
+/// What the window reports of its bars once a shot is on screen, in px
+/// at 100% interface size: the navigation's width, the header's and the
+/// stage strip's top and height, where the collection starts, how tall
+/// the notices over it show and where it starts with no notice.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct BarsSeen {
+    pub navigation: f32,
+    pub header: Option<(f32, f32)>,
+    pub strip: Option<(f32, f32)>,
+    pub collection: Option<f32>,
+    pub notices: f32,
+    pub start: Option<f32>,
+    /// The width the header's title was given, and the one it needs.
+    pub title: Option<(f32, f32)>,
+}
+
+/// A bar on screen: where it starts, how tall it is, and the height of
+/// one line of it in its interface style. Taller than a line, it wrapped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Bar {
+    pub top: u32,
+    pub height: u32,
+    pub line: u32,
+}
+
+impl Bar {
+    fn seen((top, height): (f32, f32), line: f32) -> Bar {
+        Bar {
+            top: top.round() as u32,
+            height: height.round() as u32,
+            line: line.round() as u32,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -477,7 +544,36 @@ mod tests {
             place: ShowcasePlace::Guide,
             scenes: ScenesView::Style,
         };
-        let ready = shot.ready("Bardo", Some(Lead::NextStep), 1, 48.);
+        let seen = BarsSeen {
+            navigation: 48.,
+            header: Some((36., 48.4)),
+            strip: Some((84., 44.)),
+            collection: Some(172.6),
+            notices: 0.,
+            start: Some(168.4),
+            title: Some((160.2, 312.)),
+        };
+        let ready = shot.ready("Bardo", Some(Lead::NextStep), 1, seen);
+        // The bars as the window saw them, beside the line their style
+        // gives each.
+        assert_eq!(
+            ready.header,
+            Some(Bar {
+                top: 36,
+                height: 48,
+                line: 48
+            })
+        );
+        assert_eq!(ready.strip.map(|strip| strip.line), Some(44));
+        assert_eq!((ready.collection, ready.notices), (Some(173), 0));
+        assert_eq!(ready.start, Some(168));
+        assert_eq!(
+            ready.header_title,
+            Some(HeaderTitle {
+                shown: 160,
+                needs: 312
+            })
+        );
         assert_eq!(ready.name, "bancada-black-gold-pt-BR-640x600-guide");
         // A window this narrow has the rail; a wide one the whole
         // navigation, at the width the shot saw it take.
@@ -486,7 +582,16 @@ mod tests {
             size: ShotSize::WIDE,
             ..shot
         }
-        .ready("Bardo", None, 0, 231.4);
+        .ready(
+            "Bardo",
+            None,
+            0,
+            BarsSeen {
+                navigation: 231.4,
+                ..BarsSeen::default()
+            },
+        );
+        assert_eq!((wide.header, wide.collection), (None, None));
         assert_eq!((wide.navigation, wide.navigation_style), (231, 204));
         assert_eq!((ready.primary, ready.also_asked), (Some("next-step"), 1));
         assert_eq!(ready.style, "bancada");
@@ -512,7 +617,7 @@ mod tests {
             "bancada-paper-en-US-1000x700-videos-scenes-table"
         );
         assert_eq!(
-            shot.ready("Bardo", None, 0, 204.).place,
+            shot.ready("Bardo", None, 0, BarsSeen::default()).place,
             "videos-scenes-table"
         );
     }

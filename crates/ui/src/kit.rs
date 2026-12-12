@@ -29,8 +29,10 @@
 //!
 //! `cargo xtask lint-sizes` holds the rest of the interface to it.
 
+mod bars;
 mod families;
 pub mod lead;
+mod line;
 mod stock;
 
 use std::rc::Rc;
@@ -38,8 +40,11 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{Channel, ProjectColor};
 use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
+#[cfg(feature = "showcase")]
+pub use bars::title_on_screen;
+pub use bars::{FactsMore, StripStage, Tabs, header_line, more_menu, stage_strip, tab_row};
 pub use families::{
-    RowLook, Segment, action, chip, chip_with, chosen_mark, fact, facts, focus_ring,
+    RowLook, Segment, action, action_icon, chip, chip_with, chosen_mark, fact, facts, focus_ring,
     focus_ring_while, segmented,
 };
 use gpui_kit::component::IndexPath;
@@ -695,74 +700,6 @@ pub fn anchor_in(
         .relative()
         .child(element)
         .tour_anchor(anchor, Side::Below, scroll)
-}
-
-/// A row of underline tabs that wraps onto another line where the stock
-/// tab bar would cut its last tabs (#464): every tab stays in sight and
-/// in reach, down to the narrow shell. It draws as the stock underline
-/// bar does: a hairline under each line, the picked tab in the active
-/// text color over a bar in the primary color.
-pub fn wrapping_tabs(
-    id: &'static str,
-    labels: Vec<SharedString>,
-    selected: usize,
-    on_pick: impl Fn(usize, &mut Window, &mut App) + 'static,
-    cx: &App,
-) -> AnyElement {
-    use gpui_kit::component::ActiveTheme as _;
-    let theme = cx.theme();
-    let on_pick = Rc::new(on_pick);
-    let tabs = labels.into_iter().enumerate().map(|(ix, label)| {
-        let picked = ix == selected;
-        let on_pick = Rc::clone(&on_pick);
-        div()
-            .id((id, ix))
-            .flex_none()
-            .h_9()
-            .pr_4()
-            .border_b_1()
-            .border_color(theme.border)
-            .cursor_pointer()
-            .text_body()
-            .text_color(if picked {
-                theme.tab_active_foreground
-            } else {
-                theme.tab_foreground
-            })
-            .when(!picked, |tab| {
-                tab.hover(|tab| tab.text_color(theme.tab_active_foreground))
-            })
-            .child(
-                div()
-                    .relative()
-                    .h_full()
-                    .flex()
-                    .items_center()
-                    .whitespace_nowrap()
-                    .child(label)
-                    .when(picked, |inner| {
-                        inner.child(
-                            div()
-                                .absolute()
-                                .left_0()
-                                .right_0()
-                                .bottom_0()
-                                .h(fixed(2.))
-                                .bg(theme.primary),
-                        )
-                    }),
-            )
-            .on_click(move |_, window, cx| on_pick(ix, window, cx))
-    });
-    // The hairline runs on to the row's edge after the last tab.
-    let rest = div().flex_1().h_9().border_b_1().border_color(theme.border);
-    h_flex()
-        .id(id)
-        .w_full()
-        .flex_wrap()
-        .children(tabs)
-        .child(rest)
-        .into_any_element()
 }
 
 #[cfg(test)]

@@ -641,19 +641,9 @@ impl Render for TemplatesScreen {
         let editor = self.render_editor(cx).into_any_element();
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Templates, cx);
-        let info = guide::info(
-            bardo,
-            "templates-info",
+        header.help.explain(
             tr(bardo, Text::TemplatesHint),
-            guide::refs::TEMPLATES_VERSIONS,
-        )
-        .into_any_element();
-        header.info = guide::header_info(
-            bardo,
-            Destination::Templates,
-            self.has_content(),
-            Some(info),
-            cx,
+            Some(guide::refs::TEMPLATES_VERSIONS),
         );
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);

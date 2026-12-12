@@ -345,7 +345,11 @@ impl Shell {
         let section_shell = cx.entity().downgrade();
         let setup_shell = cx.entity().downgrade();
         let go_shell = cx.entity().downgrade();
+        let help_shell = cx.entity().downgrade();
         cx.set_global(GuideHooks {
+            help: Rc::new(move |lines, _, cx| {
+                let _ = help_shell.update(cx, |shell, cx| shell.toggle_help(lines, cx));
+            }),
             tour: Rc::new(move |tour, window, cx| {
                 let _ =
                     tour_shell.update(cx, |shell, cx| shell.start_screen_tour(tour, window, cx));
@@ -503,12 +507,11 @@ impl Shell {
             cx.notify();
             return;
         }
+        // The Guide entry opens the guide, as F1 does; the menu it used
+        // to open is behind every screen's help button (#399).
         if place == Destination::Guide {
-            let screen_tour = self.screen_tour(cx);
-            let stage_tour = self.stage_tour(cx);
-            self.guide.update(cx, |guide, cx| {
-                guide.toggle_menu(screen_tour, stage_tour, cx)
-            });
+            self.guide.update(cx, |guide, cx| guide.close_cards(cx));
+            self.open_guide(window, cx);
             return;
         }
         // A video's settings popup stays with its screen (#366).
@@ -676,7 +679,10 @@ impl Shell {
                 bardo.decline_tour_offer(never);
                 None
             }
-            GuideEvent::Reset | GuideEvent::OpenGuide | GuideEvent::AskBardo => None,
+            GuideEvent::Reset
+            | GuideEvent::OpenGuide
+            | GuideEvent::AskBardo
+            | GuideEvent::Section(_) => None,
             GuideEvent::PointerDone => {
                 bardo.close_pointer();
                 None
@@ -708,6 +714,7 @@ impl Shell {
         self.guide.update(cx, |guide, cx| guide.moved(cx));
         match event {
             GuideEvent::OpenGuide => self.open_guide(window, cx),
+            GuideEvent::Section(section) => self.open_section(section, window, cx),
             GuideEvent::AskBardo => self.ask_bardo(window, cx),
             GuideEvent::PointerBack(conversation) => self.back_to_answer(conversation, window, cx),
             GuideEvent::PointerFollow(target) => self.show_pointer(target, window, cx),
@@ -926,6 +933,54 @@ impl Shell {
                 self.guide.update(cx, |guide, cx| guide.close_cards(cx));
                 self.open_guide(window, cx);
             }
+        }
+    }
+
+    /// A screen's help button: opens or closes the help menu, with what
+    /// the screen says of itself and the tours of what is on screen.
+    fn toggle_help(&mut self, lines: Vec<crate::parts::HelpLine>, cx: &mut Context<Self>) {
+        let asked = crate::guide::HelpMenu {
+            lines,
+            screen_tour: self.screen_tour(cx),
+            stage_tour: self.stage_tour(cx),
+            panel_tour: self.panel_tour(cx),
+        };
+        self.guide
+            .update(cx, |guide, cx| guide.toggle_menu(asked, cx));
+    }
+
+    /// The tour the Jobs panel offers while it is open with jobs to show.
+    fn panel_tour(&self, cx: &App) -> Option<ScreenTour> {
+        if !self.jobs_open {
+            return None;
+        }
+        let has_content = self.jobs.read(cx).has_content();
+        self.bardo
+            .read(cx)
+            .place_tour(TourPlace::Screen(Destination::Jobs), has_content)
+    }
+
+    /// What the bars of every screen say this frame: the help button's
+    /// name, its label while the tour of the stage or the screen on
+    /// display is new, and the names of what holds the tabs and the facts
+    /// a line has no room for.
+    fn bars(&self, cx: &App) -> layout::Bars {
+        let bardo = self.bardo.read(cx);
+        let stage_tour = self.stage_tour(cx);
+        let screen_tour = self.screen_tour(cx);
+        // The label names a tour that is new: the stage's, which Shift+F1
+        // starts, else the screen's.
+        let help_label = match (stage_tour, screen_tour) {
+            (Some(tour), _) if tour.new => Some(tr(bardo, Text::TourThisStage)),
+            (_, Some(tour)) if tour.new => Some(tr(bardo, Text::TourThisScreen)),
+            _ => None,
+        };
+        layout::Bars {
+            help: tr(bardo, Text::HelpButton),
+            help_label,
+            help_open: self.guide.read(cx).is_menu_open(),
+            tabs_more: tr(bardo, Text::TabsMore),
+            facts_more: tr(bardo, Text::HeaderFactsMore),
         }
     }
 
@@ -1272,7 +1327,6 @@ impl Shell {
             }
         }
         navigation.jobs_open = self.jobs_open;
-        navigation.guide_open = self.guide.read(cx).is_menu_open();
         navigation.scroll = self.nav_scroll.clone();
         navigation.jobs = self.jobs.read(cx).active();
         navigation.jobs_line = jobs_line(bardo, navigation.jobs);
@@ -1326,6 +1380,8 @@ impl Render for Shell {
             )
         };
         layout::set_inspector_over(close, open, guided, cx);
+        let bars = self.bars(cx);
+        layout::set_bars(bars, cx);
         // The jobs line, while the window has the room for it; in a
         // narrower one the navigation's Jobs entry says the same.
         let jobs_line = room.class().navigation_whole().then(|| {

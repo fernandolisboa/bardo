@@ -3372,6 +3372,12 @@ pub enum Text {
     TourThisList,
     /// The Jobs panel's tour button.
     TourThisPanel,
+    /// The help button's name (#399).
+    HelpButton,
+    /// The menu that holds the tabs a row has no room for.
+    TabsMore,
+    /// What a header's "+N" holds: "{n} more: {facts}".
+    HeaderFactsMore,
     /// A project stage's button, and the Guide menu row, that start its
     /// tour.
     TourThisStage,
@@ -5914,6 +5920,9 @@ impl Text {
             Text::TourThisScreen => "tour.this_screen",
             Text::TourThisList => "tour.this_list",
             Text::TourThisPanel => "tour.this_panel",
+            Text::HelpButton => "help.button",
+            Text::TabsMore => "tabs.more",
+            Text::HeaderFactsMore => "header.facts_more",
             Text::TourThisStage => "tour.this_stage",
             Text::GuideMoreInGuide => "guide.more",
             Text::GuideBackToEditor => "guide.back_to_editor",
@@ -13578,6 +13587,9 @@ mod tests {
             Text::TourThisScreen,
             Text::TourThisList,
             Text::TourThisPanel,
+            Text::HelpButton,
+            Text::TabsMore,
+            Text::HeaderFactsMore,
             Text::TourThisStage,
             Text::GuideMoreInGuide,
             Text::GuideBackToEditor,

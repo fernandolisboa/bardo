@@ -39,7 +39,46 @@ struct Shot {
     /// gives it in a window this wide.
     navigation: u32,
     navigation_style: u32,
+    /// The header and a video's stage strip: the height each takes and
+    /// the height of one line of it (issue #399).
+    header: Option<Bar>,
+    strip: Option<Bar>,
+    /// Where the collection starts once no notice is over it: under the
+    /// last of the screen's bars.
+    start: Option<u32>,
+    /// The width the header's title was given and the one it needs.
+    header_title: Option<(u32, u32)>,
 }
+
+/// A bar as a shot saw it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Bar {
+    height: u32,
+    line: u32,
+}
+
+impl Bar {
+    fn read(value: &Value) -> Option<Bar> {
+        Some(Bar {
+            height: u32::try_from(value.get("height")?.as_u64()?).ok()?,
+            line: u32::try_from(value.get("line")?.as_u64()?).ok()?,
+        })
+    }
+
+    /// Taller than its line (by more than a hairline): it wrapped.
+    fn wrapped(self) -> bool {
+        self.height > self.line + 2
+    }
+}
+
+/// The widest window the scenes' collection is held to its start in, and
+/// how far from the window's top it may start once no notice is
+/// over it (issue #399).
+const SCENES_WINDOW: u32 = 1000;
+const SCENES_START_AT_MOST: u32 = 180;
+/// The shortest a header's title may be cut to
+/// (`bardo_app::TITLE_AT_LEAST`).
+const TITLE_AT_LEAST: u32 = 160;
 
 impl Shot {
     fn read(json: &Path) -> anyhow::Result<Shot> {
@@ -71,7 +110,46 @@ impl Shot {
             grounds,
             navigation: number("navigation")?,
             navigation_style: number("navigation_style")?,
+            header: Bar::read(&value["header"]),
+            strip: Bar::read(&value["strip"]),
+            start: value["start"]
+                .as_u64()
+                .and_then(|top| u32::try_from(top).ok()),
+            header_title: (|| {
+                let title = value.get("header_title")?;
+                Some((
+                    u32::try_from(title.get("shown")?.as_u64()?).ok()?,
+                    u32::try_from(title.get("needs")?.as_u64()?).ok()?,
+                ))
+            })(),
         })
+    }
+
+    /// The bars of this shot that take more than one line.
+    fn wrapped(&self) -> Vec<&'static str> {
+        [("header", self.header), ("strip", self.strip)]
+            .into_iter()
+            .filter(|(_, bar)| bar.is_some_and(Bar::wrapped))
+            .map(|(name, _)| name)
+            .collect()
+    }
+
+    /// The width the header's title was given, when that is less than
+    /// it may be cut to: the header's end, which never yields, took the
+    /// room. A title that needs less than the minimum shows whole.
+    fn crowded_header(&self) -> Option<u32> {
+        let (shown, needs) = self.header_title?;
+        // A pixel of rounding either way is not a cut.
+        (shown + 1 < needs.min(TITLE_AT_LEAST)).then_some(shown)
+    }
+
+    /// Where a video's scenes start with no notice over them, when that
+    /// is lower than the bars should leave them in a window this wide,
+    /// or unknown: the scenes always have their bars.
+    fn low_collection(&self) -> Option<Option<u32>> {
+        let scenes = self.place.starts_with("videos-scenes") && self.width == SCENES_WINDOW;
+        let low = self.start.is_none_or(|start| start > SCENES_START_AT_MOST);
+        (scenes && low).then_some(self.start)
     }
 
     /// The shots that should look alike but for their place.
@@ -198,6 +276,31 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
         }
     }
 
+    // A header or a stage strip is one line in every window, and leaves
+    // a video's scenes room to start high.
+    let mut wrapped = Vec::new();
+    let mut low_collection = Vec::new();
+    let mut crowded_header = Vec::new();
+    for (shot, _) in &shots {
+        for bar in shot.wrapped() {
+            wrapped.push(json!({ "shot": shot.name, "bar": bar }));
+        }
+        if let Some(room) = shot.crowded_header() {
+            crowded_header.push(json!({
+                "shot": shot.name,
+                "title": room,
+                "at_least": TITLE_AT_LEAST,
+            }));
+        }
+        if let Some(start) = shot.low_collection() {
+            low_collection.push(json!({
+                "shot": shot.name,
+                "starts": start,
+                "at_most": SCENES_START_AT_MOST,
+            }));
+        }
+    }
+
     let mut alike = Vec::new();
     let mut by_look: HashMap<_, Vec<&str>> = HashMap::new();
     for (shot, seen) in &shots {
@@ -245,6 +348,9 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
         "wrong_size": wrong_size,
         "off_theme": off_theme,
         "wide_navigation": wide_navigation,
+        "wrapped": wrapped,
+        "crowded_header": crowded_header,
+        "low_collection": low_collection,
         "alike": alike,
         "same_in_both_languages": same_in_both_languages,
     }))
@@ -260,5 +366,95 @@ mod tests {
         assert_eq!(hex([0xF4, 0xF1, 0xEA]), "#F4F1EA");
         assert!(near([10, 10, 10], [13, 7, 10]));
         assert!(!near([10, 10, 10], [14, 10, 10]));
+    }
+
+    fn shot(place: &str, width: u32) -> Shot {
+        Shot {
+            name: format!("bancada-paper-en-US-{width}x700-{place}"),
+            style: "bancada".into(),
+            theme: "paper".into(),
+            language: "en-US".into(),
+            place: place.into(),
+            width,
+            height: 700,
+            grounds: Vec::new(),
+            navigation: 204,
+            navigation_style: 204,
+            header: Some(Bar {
+                height: 48,
+                line: 48,
+            }),
+            strip: Some(Bar {
+                height: 45,
+                line: 44,
+            }),
+            start: Some(168),
+            header_title: Some((160, 312)),
+        }
+    }
+
+    #[test]
+    fn a_bar_taller_than_its_line_wrapped() {
+        let mut seen = shot("videos-scenes", 1000);
+        assert!(seen.wrapped().is_empty());
+        seen.strip = Some(Bar {
+            height: 92,
+            line: 44,
+        });
+        assert_eq!(seen.wrapped(), ["strip"]);
+        seen.header = Some(Bar {
+            height: 96,
+            line: 48,
+        });
+        assert_eq!(seen.wrapped(), ["header", "strip"]);
+        // A screen with no strip has none to wrap.
+        seen.strip = None;
+        assert_eq!(seen.wrapped(), ["header"]);
+    }
+
+    #[test]
+    fn a_header_whose_end_leaves_the_title_no_room_is_crowded() {
+        let mut seen = shot("videos-scenes", 640);
+        assert_eq!(seen.crowded_header(), None);
+        seen.header_title = Some((96, 312));
+        assert_eq!(seen.crowded_header(), Some(96));
+        // A short title shows whole in less than the minimum.
+        seen.header_title = Some((62, 62));
+        assert_eq!(seen.crowded_header(), None);
+        seen.header_title = Some((40, 62));
+        assert_eq!(seen.crowded_header(), Some(40));
+        // The editor has no header to crowd.
+        seen.header_title = None;
+        assert_eq!(seen.crowded_header(), None);
+    }
+
+    #[test]
+    fn the_scenes_start_high_under_their_bars() {
+        let mut seen = shot("videos-scenes-table", 1000);
+        assert_eq!(seen.low_collection(), None);
+        seen.start = Some(180);
+        assert_eq!(seen.low_collection(), None);
+        seen.start = Some(214);
+        assert_eq!(seen.low_collection(), Some(Some(214)));
+        // The scenes with no bar over them were not measured: that fails.
+        seen.start = None;
+        assert_eq!(seen.low_collection(), Some(None));
+        // Only the scenes are held to it, and only in the wide window.
+        assert_eq!(
+            Shot {
+                start: Some(300),
+                ..shot("themes", 1000)
+            }
+            .low_collection(),
+            None
+        );
+        assert_eq!(
+            Shot {
+                start: Some(300),
+                ..shot("videos-scenes", 640)
+            }
+            .low_collection(),
+            None
+        );
     }
 }

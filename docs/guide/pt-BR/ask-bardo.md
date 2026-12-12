@@ -11,7 +11,7 @@ Quando você sabe o que quer, mas não onde o Bardo faz isso, pergunte com suas 
 <a id="asking"></a>
 ## Fazer uma pergunta
 
-Digite no campo do Guia, **Buscar no guia ou fazer uma pergunta**: o F1 abre o campo, e também o **Ctrl+F1** de qualquer tela menos o editor e **Pergunte ao Bardo…** no menu do Guia. Enquanto você digita, as seções do guia que mais combinam aparecem, de graça e sem acessar a internet. Acima delas, a linha **Pergunte ao Bardo** mostra o modelo e o máximo que a pergunta pode custar (*menos de US$ 0,01*).
+Digite no campo do Guia, **Buscar no guia ou fazer uma pergunta**: o F1 abre o campo, e também o **Ctrl+F1** de qualquer tela menos o editor e **Pergunte ao Bardo…** no menu de ajuda, atrás do **?** no cabeçalho de toda tela. Enquanto você digita, as seções do guia que mais combinam aparecem, de graça e sem acessar a internet. Acima delas, a linha **Pergunte ao Bardo** mostra o modelo e o máximo que a pergunta pode custar (*menos de US$ 0,01*).
 
 O Enter nunca pergunta: ele abre a seção destacada, como sempre. Para perguntar, use **Ctrl+Enter**, clique na linha, ou chegue nela com as setas e pressione Enter. Uma pergunta que você já fez com as mesmas palavras aparece primeiro, como **Sua resposta anterior**, e é mostrada de novo sem custo.
 

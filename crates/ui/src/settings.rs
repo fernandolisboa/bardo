@@ -14,6 +14,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
@@ -24,7 +25,7 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
     GuideLink, GuidePlace, GuideRef, KeyState, PlanError, PlanState, PlanStatus, ProviderKeyStatus,
-    SettingsTab, SetupTarget, Text, TourAnchor, TourPlace,
+    SettingsTab, SetupTarget, Text, TourAnchor,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
@@ -44,7 +45,7 @@ use gpui_kit::{
 use crate::appearance::{self, look};
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
-use crate::parts::{Header, ScreenParts};
+use crate::parts::{Header, PlaceTabs, ScreenParts};
 use crate::shell::tr;
 use crate::{guide, layout};
 
@@ -3493,31 +3494,28 @@ impl Render for SettingsScreen {
             (tab, _) => self.render_tab(tab, cx),
         };
         let bardo = self.bardo.read(cx);
-        // Eleven tabs: the row wraps rather than cut the last ones (#464).
+        // Eleven tabs on one row: the ones with no room wait in its
+        // menu, the one on screen never among them (#399).
         let labels = SettingsTab::ALL
             .iter()
             .map(|tab| tr(bardo, tab.label()))
             .collect();
         let this = cx.entity().downgrade();
-        let tabs = kit::wrapping_tabs(
-            "settings-tabs",
-            labels,
-            SettingsTab::ALL
+        let mut header = Header::place(bardo, Destination::Settings, cx);
+        header.tabs = Some(PlaceTabs {
+            items: labels,
+            selected: SettingsTab::ALL
                 .iter()
                 .position(|tab| *tab == self.tab)
                 .unwrap_or(0),
-            move |index, _, cx| {
+            on_pick: Rc::new(move |index, _, cx| {
                 if let Some(tab) = SettingsTab::ALL.get(index) {
                     let _ = this.update(cx, |this, cx| this.show_tab(*tab, cx));
                 }
-            },
-            cx,
-        );
-
-        let mut header = Header::place(bardo, Destination::Settings, cx);
-        header.info = guide::place_info(bardo, TourPlace::Settings(self.tab), None, cx);
+            }),
+            anchor: Some(TourAnchor::Toolbar),
+        });
         let mut parts = ScreenParts::new(header);
-        parts.toolbar = Some(tabs);
         parts.content = vec![body];
         parts.scroll = Some(self.scroll.clone());
         layout::screen(parts, cx)
