@@ -583,6 +583,17 @@ pub(crate) fn add_unplaced_dossier(
 
 /// Copies the source's dossier to a new version in another language: the
 /// entries stay as they are.
+/// The id the copy of `entry` takes in `version`'s dossier: new for the
+/// version, and always the same for the pair, so a version's compositions
+/// name their entries' copies even when the dossier is copied after the
+/// plan, on a retry (#472).
+pub(crate) fn version_entry_id(version: VideoProjectId, entry: DossierEntryId) -> DossierEntryId {
+    let mixed = version.as_uuid().as_u128() ^ entry.as_uuid().as_u128();
+    uuid::Builder::from_random_bytes(mixed.to_be_bytes())
+        .into_uuid()
+        .into()
+}
+
 pub(crate) fn carry_dossier_to_version(
     dossiers: &dyn DossierRepository,
     source: VideoProjectId,
@@ -596,8 +607,10 @@ pub(crate) fn carry_dossier_to_version(
         .iter()
         // A version is of the same project: an entry saved to the World
         // stays linked to it.
+        // Each copy takes the id the version's compositions name (#472),
+        // the same however often the copy is made.
         .map(|entry| bardo_domain::DossierEntry {
-            id: DossierEntryId::new(),
+            id: version_entry_id(version, entry.id),
             ..entry.clone()
         })
         .collect();
@@ -1242,6 +1255,15 @@ mod tests {
         assert_eq!(copy.entries().len(), 1);
         assert_eq!(copy.entries()[0].text, from.entries()[0].text);
         assert_ne!(copy.entries()[0].id, from.entries()[0].id);
+        // The same id however often it is copied, as a version's
+        // compositions name it (#472).
+        assert_eq!(
+            copy.entries()[0].id,
+            version_entry_id(version.id, from.entries()[0].id)
+        );
+        carry_dossier_to_version(&*app.dossiers, source.id, version.id).unwrap();
+        let again = app.dossiers.dossier(version.id).unwrap().unwrap();
+        assert_eq!(again.entries()[0].id, copy.entries()[0].id);
         // Each changes on its own afterwards.
         let id = copy.entries()[0].id;
         app.delete_dossier_entry(version.id, id).unwrap();

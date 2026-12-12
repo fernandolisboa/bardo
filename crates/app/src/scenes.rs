@@ -306,6 +306,10 @@ pub struct ScenesView {
     /// The composed scenes that wait for their picture in the video's
     /// frame: Bardo makes those for free.
     pub missing_shots: Vec<usize>,
+    /// The composed scenes that wait for their clip (*To compose*, #472):
+    /// none yet, or one made for what the scene no longer holds. They hold
+    /// the Scenes stage and the render.
+    pub to_compose: Vec<usize>,
     /// The pictures of the world's places and objects (#338) that drawing
     /// the scenes without an image pays for: those with none for the
     /// video's look yet.
@@ -2579,6 +2583,10 @@ impl Bardo {
             Some(plan) => self.missing_shots(&project, plan, aspect)?,
             None => Vec::new(),
         };
+        let to_compose = match &plan {
+            Some(plan) => self.scenes_to_compose(&project, plan)?,
+            None => Vec::new(),
+        };
         let kinds = self.scene_kinds(project.id)?;
         let style = &self.video_look(&project)?;
         let learned_style = match style.learned() {
@@ -2669,6 +2677,7 @@ impl Bardo {
             missing_world_pictures,
             kinds,
             missing_shots,
+            to_compose,
             found,
             real_facts,
         })
@@ -3328,7 +3337,7 @@ impl Bardo {
     ) -> Result<JobId, SceneError> {
         let plan = self.own_plan(project)?;
         // A composed scene's picture is made again by composing it, free.
-        if plan.scene(index)?.is_composed() {
+        if plan.scene(index)?.shows_composed_shot() {
             return self.draw_scenes(&plan, Vec::new(), Vec::new(), vec![index], consent);
         }
         self.draw_scenes(&plan, vec![index], Vec::new(), Vec::new(), consent)

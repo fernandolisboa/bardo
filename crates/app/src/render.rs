@@ -68,6 +68,9 @@ pub enum RenderError {
     /// The end card waits to be composed with its current design (#281).
     #[error("the end card is out of date")]
     EndCardOutOfDate,
+    /// Composed scenes wait for their clip (*To compose*, #472).
+    #[error("composed scenes wait for their clip")]
+    ScenesToCompose,
     /// A render of this project is running or waiting.
     #[error("the project is already rendering")]
     AlreadyRendering,
@@ -97,6 +100,7 @@ impl RenderError {
             RenderError::CutChanged => Text::RenderCutChanged,
             RenderError::ProductUnchecked => Text::RenderProductUnchecked,
             RenderError::EndCardOutOfDate => Text::RenderEndCardOutOfDate,
+            RenderError::ScenesToCompose => Text::RenderScenesToCompose,
             RenderError::AlreadyRendering => Text::RenderAlreadyRunning,
             RenderError::Exporting => Text::RenderWhileExporting,
             RenderError::Uploading => Text::RenderWhileUploading,
@@ -196,6 +200,9 @@ pub struct RenderReview {
     /// The end card waits to be composed with its current design (#281):
     /// no render starts until it is.
     pub end_card_waits: bool,
+    /// Composed scenes wait for their clip (#472, *To compose*): no
+    /// render starts until each has one made for what it holds.
+    pub scenes_to_compose: bool,
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does. Its notice never blocks.
     pub reuse: Option<crate::ReuseNotice>,
@@ -234,7 +241,11 @@ impl RenderReview {
     /// The targets the user may pick: checked, with nothing blocking.
     pub fn renderable(&self) -> Vec<NetworkAccountId> {
         // Nothing while the product in use waits for its check (#279).
-        if !self.is_checked() || !self.unchecked_products.is_empty() || self.end_card_waits {
+        if !self.is_checked()
+            || !self.unchecked_products.is_empty()
+            || self.end_card_waits
+            || self.scenes_to_compose
+        {
             return Vec::new();
         }
         self.targets
@@ -695,6 +706,7 @@ impl Bardo {
             .map(|plan| plan.unchecked_products())
             .unwrap_or_default();
         let end_card_waits = self.end_card_waits(project)?;
+        let scenes_to_compose = self.scenes_wait_to_compose(project)?;
         let synthetic_reasons =
             self.synthetic_reasons_of(&view.project, timeline, scene_plan.as_ref())?;
         let mut review = RenderReview {
@@ -707,6 +719,7 @@ impl Bardo {
             targets,
             unchecked_products,
             end_card_waits,
+            scenes_to_compose,
             encoders: None,
             plans,
             credited,
@@ -760,6 +773,9 @@ impl Bardo {
         }
         if self.end_card_waits(review.project)? {
             return Err(RenderError::EndCardOutOfDate);
+        }
+        if self.scenes_wait_to_compose(review.project)? {
+            return Err(RenderError::ScenesToCompose);
         }
         let targets: Vec<&RenderTarget> = review
             .targets

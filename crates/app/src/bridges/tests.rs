@@ -590,3 +590,56 @@ fn a_retried_bridge_job_asks_about_what_it_has_left_to_pay() {
     assert_eq!(calls[0].purpose, CostPurpose::BridgeClip);
     assert_eq!(calls[0].video_seconds, Some(3));
 }
+
+#[test]
+fn a_cut_beside_a_clip_bardo_composed_offers_no_bridge_and_refuses_one() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, editor) = opened(&h, &app);
+    app.save_rate(Provider::Higgsfield, "fake/", Meter::VideoSeconds, "0.10")
+        .unwrap();
+    assert_eq!(app.bridge_options(&editor, 1).unwrap().refusal, None);
+    let timeline = editor.view().timeline.clone().unwrap();
+    let at = bardo_domain::nearest_frame(timeline.video()[1].at);
+    let (first, _) = timeline
+        .bridge_ends(&bardo_domain::BridgeSpan {
+            cut: 1,
+            from: at.saturating_sub(1),
+            to: at + 1,
+        })
+        .unwrap();
+    // The scene before the cut turns composed and plays a clip Bardo made
+    // (#472): that file is never sent to a video model.
+    let mut plan = app.scene_plans.scene_plan(project.id).unwrap().unwrap();
+    let composition =
+        bardo_domain::Composition::read(r#"{"format": 1, "design": "title", "title": "Voyager"}"#)
+            .unwrap();
+    plan.set_scene_composed(0, Some(composition), std::time::SystemTime::now())
+        .unwrap();
+    plan.add_composed_clip(
+        0,
+        bardo_domain::ComposedClip {
+            file: first.file().to_owned(),
+            fingerprint: "made".into(),
+            aspect: AspectRatio::Landscape,
+            length: Duration::from_secs(3),
+        },
+        std::time::SystemTime::now(),
+    )
+    .unwrap();
+    app.scene_plans.save_scene_plan(&plan).unwrap();
+
+    assert_eq!(
+        app.bridge_options(&editor, 1).unwrap().refusal,
+        Some(BridgeRefusal::DrawnByBardo)
+    );
+    let mut editor = editor;
+    assert!(matches!(
+        app.make_bridge(&mut editor, ask(1, 3, "a slow pan"), BudgetConsent::Ask),
+        Err(BridgeError::Refused(BridgeRefusal::DrawnByBardo))
+    ));
+    assert!(
+        h.clips.requests.lock().unwrap().is_empty(),
+        "nothing was sent"
+    );
+}

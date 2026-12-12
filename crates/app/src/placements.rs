@@ -479,7 +479,7 @@ impl Bardo {
             let Some(clip) = render.video.get_mut(index) else {
                 continue;
             };
-            if let Some(scene) = scene.filter(|scene| scene.is_composed()) {
+            if let Some(scene) = scene.filter(|scene| scene.shows_composed_shot()) {
                 // Composed again in the shape: the product and text whole.
                 if let (Some(source), Picture::Scene(at)) = (scene.picture(), &item.picture) {
                     let file = composed_file(shape, source);

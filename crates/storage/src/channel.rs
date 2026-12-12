@@ -1,6 +1,6 @@
 use bardo_domain::{
     Channel, ChannelDetails, ChannelDraft, ChannelId, ChannelRepository, ClipFit, ClipModelRef,
-    Finish, MotionDefault, PersonaId, ProfileId, ProjectId, Provider, RepositoryError,
+    Finish, Graphics, MotionDefault, PersonaId, ProfileId, ProjectId, Provider, RepositoryError,
     ResearchDepth, StretchLimit, StyleChoice, Transition, TransitionKind, VideoSettings,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -12,7 +12,7 @@ const SELECT_CHANNEL: &str = "SELECT id, profile_id, name, niche, aesthetic_note
      country, default_persona_id, clip_provider, clip_model, caption_style, transition, \
      transition_frames, video_format, motion, motion_strength, caption_highlight, thumbnail_look, \
      take_provider, take_model, production_mode, visual_style, clip_fit, \
-     clip_stretch_percent, owner_project_id, research_depth, finish \
+     clip_stretch_percent, owner_project_id, research_depth, finish, graphics \
      FROM channel";
 
 /// A channel row before its themes are attached.
@@ -35,6 +35,7 @@ struct ChannelRow {
     stretch_limit: u32,
     research_depth: Option<String>,
     finish: String,
+    graphics: String,
     draft: ChannelDraft,
 }
 
@@ -60,6 +61,7 @@ impl ChannelRow {
                 stretch_limit: row.get(23)?,
                 research_depth: row.get(25)?,
                 finish: row.get(26)?,
+                graphics: row.get(27)?,
                 draft: ChannelDraft {
                     name: row.get(2)?,
                     niche: row.get(3)?,
@@ -132,6 +134,9 @@ impl ChannelRow {
             .and_then(ResearchDepth::from_code);
         // A finish of a newer Bardo grades nothing.
         draft.finish = Finish::from_code(&self.finish).unwrap_or_default();
+        // Graphics of a newer Bardo (a type pair this one does not ship), or
+        // none yet, read as the first starting graphics.
+        draft.graphics = Some(Graphics::from_json(&self.graphics).unwrap_or_default());
         let (kind, frames) = self.transition;
         draft.transition = Transition::new(
             kind.parse::<TransitionKind>().map_err(boxed)?,
@@ -148,7 +153,7 @@ const SELECT_SETTINGS: &str = "SELECT project_id, project_id, name, niche, aesth
      language, country, default_persona_id, clip_provider, clip_model, caption_style, \
      transition, transition_frames, video_format, motion, motion_strength, caption_highlight, \
      thumbnail_look, take_provider, take_model, production_mode, visual_style, clip_fit, \
-     clip_stretch_percent, project_id, NULL, finish, angle \
+     clip_stretch_percent, project_id, NULL, finish, graphics, angle \
      FROM video_settings WHERE project_id = ?1";
 
 /// The settings `video` holds itself, if any.
@@ -158,7 +163,7 @@ pub(crate) fn video_settings(
 ) -> Result<Option<VideoSettings>, RepositoryError> {
     let row = conn
         .query_row(SELECT_SETTINGS, [video], |row| {
-            Ok((ChannelRow::read(row)?, row.get::<_, String>(27)?))
+            Ok((ChannelRow::read(row)?, row.get::<_, String>(28)?))
         })
         .optional()
         .map_err(boxed)?;
@@ -183,9 +188,9 @@ pub(crate) fn save_video_settings(
              language, country, default_persona_id, clip_provider, clip_model, caption_style,
              transition, transition_frames, video_format, motion, motion_strength,
              caption_highlight, thumbnail_look, take_provider, take_model, production_mode,
-             visual_style, clip_fit, clip_stretch_percent, finish)
+             visual_style, clip_fit, clip_stretch_percent, finish, graphics)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)",
+                 ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)",
         params![
             video,
             settings.angle,
@@ -212,6 +217,7 @@ pub(crate) fn save_video_settings(
             details.clip_fit().code(),
             details.stretch_limit().percent(),
             details.finish().code(),
+            details.graphics().to_json(),
         ],
     )
     .map_err(boxed)?;
@@ -288,9 +294,9 @@ impl ChannelRepository for Database {
                                   motion_strength, caption_highlight, thumbnail_look,
                                   take_provider, take_model, production_mode, visual_style,
                                   clip_fit, clip_stretch_percent, owner_project_id,
-                                  research_depth, finish)
+                                  research_depth, finish, graphics)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)
+                     ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28)
              ON CONFLICT (id) DO UPDATE SET
                  owner_project_id = excluded.owner_project_id,
                  name = excluded.name,
@@ -317,6 +323,7 @@ impl ChannelRepository for Database {
                  clip_stretch_percent = excluded.clip_stretch_percent,
                  research_depth = excluded.research_depth,
                  finish = excluded.finish,
+                 graphics = excluded.graphics,
                  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
             params![
                 id,
@@ -346,6 +353,7 @@ impl ChannelRepository for Database {
                 channel.project.to_string(),
                 details.research_depth().map(ResearchDepth::code),
                 details.finish().code(),
+                details.graphics().to_json(),
             ],
         )
         .map_err(boxed)?;
@@ -409,6 +417,7 @@ mod tests {
             stretch_limit: StretchLimit::new(25),
             research_depth: Some(ResearchDepth::Exhaustive),
             finish: Finish::Documentary,
+            graphics: Some(bardo_domain::STARTING_GRAPHICS[5].graphics),
         })
         .unwrap();
         Channel::new(owner, crate::project::test_project(db, owner), details)
@@ -672,5 +681,79 @@ mod tests {
             db.get(saved.id).unwrap().unwrap().details.finish(),
             Finish::None
         );
+    }
+
+    #[test]
+    fn a_channels_graphics_are_kept_and_a_newer_bardos_read_as_the_first() {
+        let (db, owner) = database_with_profile();
+        let saved = channel(&db, owner, "Space Archives");
+        ChannelRepository::save(&db, &saved).unwrap();
+        let read = db.get(saved.id).unwrap().unwrap();
+        assert_eq!(
+            read.details.graphics(),
+            bardo_domain::STARTING_GRAPHICS[5].graphics
+        );
+        assert_eq!(read, saved);
+        db.conn()
+            .execute(
+                "UPDATE channel SET graphics = replace(graphics, 'poster', 'inter')",
+                [],
+            )
+            .unwrap();
+        assert_eq!(
+            db.get(saved.id).unwrap().unwrap().details.graphics(),
+            Graphics::default()
+        );
+    }
+
+    #[test]
+    fn the_migration_gives_each_channel_and_loose_video_its_starting_graphics() {
+        let migration = include_str!("../migrations/0116_composed_scenes.sql");
+        let start = migration.find("CREATE TEMP TABLE").unwrap();
+        let end = migration.find("DROP TABLE starting_graphics;").unwrap();
+        let assign = &migration[start..end + "DROP TABLE starting_graphics;".len()];
+        let (db, owner) = database_with_profile();
+        let mut made = Vec::new();
+        for index in 0..10 {
+            let channel = channel(&db, owner, &format!("Channel {index}"));
+            ChannelRepository::save(&db, &channel).unwrap();
+            made.push(channel.id);
+        }
+        // A second profile counts its own channels.
+        let other = UserProfile::new(UiLanguage::EnUs);
+        ProfileRepository::save(&db, &other).unwrap();
+        let theirs = channel(&db, other.id, "Theirs");
+        ChannelRepository::save(&db, &theirs).unwrap();
+        db.conn()
+            .execute_batch(&format!("UPDATE channel SET graphics = ''; {assign}"))
+            .unwrap();
+        let graphics = |id| db.get(id).unwrap().unwrap().details.graphics();
+        let starting = |index: usize| bardo_domain::STARTING_GRAPHICS[index].graphics;
+        for (index, id) in made.iter().enumerate() {
+            let expected = if index < 8 {
+                starting(index)
+            } else {
+                starting(0)
+            };
+            assert_eq!(graphics(*id), expected, "channel {index}");
+        }
+        assert_eq!(graphics(theirs.id), starting(0));
+        // Every text is the catalog's own.
+        let texts: Vec<String> = db
+            .conn()
+            .prepare("SELECT DISTINCT graphics FROM channel")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        for text in texts {
+            assert!(
+                bardo_domain::STARTING_GRAPHICS
+                    .iter()
+                    .any(|start| start.graphics.to_json() == text),
+                "{text}"
+            );
+        }
     }
 }

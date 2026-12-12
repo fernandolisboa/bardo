@@ -1233,7 +1233,7 @@ impl ProjectsScreen {
                 tile.selected = selected == Some(index);
                 // A composed picture is shown whole: its product is the
                 // point of it.
-                let fit = if scene.is_composed() {
+                let fit = if scene.shows_composed_shot() {
                     ObjectFit::Contain
                 } else {
                     ObjectFit::Cover
@@ -1263,7 +1263,7 @@ impl ProjectsScreen {
                 tile.text = Some(SharedString::from(scene.text.clone()));
                 // A scene with nothing left to do may still show an older
                 // face: said on its card.
-                tile.status = scene_chip(bardo, state, scene.is_composed(), cx)
+                tile.status = scene_chip(bardo, state, scene.shows_composed_shot(), cx)
                     .or_else(|| {
                         view.old_portraits.contains(&index).then(|| {
                             kit::status(Tone::Warning, tr(bardo, Text::SceneCardOldPortrait), cx)
@@ -1301,7 +1301,9 @@ impl ProjectsScreen {
                                 cx,
                             )
                             .into_any_element(),
-                            image_state => state_chip(bardo, image_state, scene.is_composed(), cx),
+                            image_state => {
+                                state_chip(bardo, image_state, scene.shows_composed_shot(), cx)
+                            }
                         },
                         numeric: false,
                     },
@@ -1415,7 +1417,7 @@ impl ProjectsScreen {
             // asking for an image it does not wait for. Nor is found media.
             let no_clip = if scene.is_found() {
                 Text::SceneClipFound
-            } else if scene.is_composed() {
+            } else if scene.shows_composed_shot() {
                 Text::SceneClipComposed
             } else {
                 Text::SceneNoImage
@@ -1529,7 +1531,7 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) -> (Vec<AnyElement>, usize) {
         let kind = self.render_scene_kind(index, scene, busy, open.is_some(), cx);
-        if scene.is_composed() {
+        if scene.shows_composed_shot() {
             return self.composed_scene_body(index, scene, kind, busy, cx);
         }
         // What it shows (#444): found media take the drawing's place.
@@ -1802,7 +1804,9 @@ impl ProjectsScreen {
                 guide::refs::SCENES_AD,
             ));
         // Which of the product's images a composed scene shows.
-        let shown = scene.product_image().filter(|_| scene.is_composed());
+        let shown = scene
+            .product_image()
+            .filter(|_| scene.shows_composed_shot());
         let images =
             shown.map(|shown| {
                 v_flex()

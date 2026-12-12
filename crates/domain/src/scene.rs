@@ -18,10 +18,11 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use crate::{
-    AspectRatio, BackdropId, ClipModelRef, ComposedShot, FoundShot, Generation, GenerationId,
-    JobFailureKind, KindChange, MediaAssetId, Narration, NarrationId, ProductImageId,
-    ProductPictures, ProfileId, RepositoryError, SceneKind, SceneKindError, ShotBackdropDrawing,
-    ShotLook, StretchLimit, VideoLook, VideoProjectId, WorldItemId, spoken_words,
+    AspectRatio, BackdropId, ClipModelRef, ComposedClip, ComposedShot, Composition,
+    ContentLanguage, FoundShot, Generation, GenerationId, Graphics, JobFailureKind, KindChange,
+    MediaAssetId, Narration, NarrationId, ProductImageId, ProductPictures, ProfileId,
+    RepositoryError, SceneKind, SceneKindError, SceneWords, ShotBackdropDrawing, ShotLook,
+    StoredComposition, StretchLimit, VideoLook, VideoProjectId, WorldItemId, spoken_words,
 };
 
 uuid_id!(
@@ -1007,6 +1008,12 @@ pub struct Scene {
     /// Whether the planner said it continues the scene before (#446):
     /// Bardo's suggestion to start from it, never turned on by itself.
     continues: bool,
+    /// What a composed scene shows (#472), kept while the scene is another
+    /// kind so that turning it composed again shows its last composition.
+    composition: Option<StoredComposition>,
+    /// The clip Bardo made for it while composed, kept while the scene is
+    /// another kind.
+    composed_clip: Option<ComposedClip>,
 }
 
 /// What a scene of the product in use (#279) holds about its product:
@@ -1095,6 +1102,8 @@ impl Scene {
             follows_on: false,
             ends_on_image: false,
             continues: false,
+            composition: None,
+            composed_clip: None,
         }
     }
 
@@ -1183,6 +1192,8 @@ impl Scene {
             follows_on: false,
             ends_on_image: false,
             continues: false,
+            composition: None,
+            composed_clip: None,
         }
     }
 
@@ -1197,7 +1208,10 @@ impl Scene {
     ) -> Self {
         self.kind = kind;
         self.product_image = product_image;
-        self.shot = shot.filter(|_| self.is_composed());
+        // A composed scene keeps the product shot it showed before, unused,
+        // for when it turns back. Adapters give the composition after the
+        // kind, so the kind alone decides here.
+        self.shot = shot.filter(|_| self.shows_composed_shot() || kind == SceneKind::Composed);
         self
     }
 
@@ -1217,6 +1231,82 @@ impl Scene {
         }
         self.found = found;
         self
+    }
+
+    /// The scene with what it shows when composed and the clip made for
+    /// it (#472), as an adapter rebuilds it. A composed scene with no
+    /// composition reads as a drawn scene: it keeps its drawing.
+    pub fn with_composition(
+        mut self,
+        composition: Option<StoredComposition>,
+        clip: Option<ComposedClip>,
+    ) -> Self {
+        if composition.is_none() && self.kind == SceneKind::Composed {
+            self.kind = SceneKind::Drawn;
+            self.shot = None;
+        }
+        self.composition = composition;
+        self.composed_clip = clip;
+        self
+    }
+
+    /// What a composed scene shows; kept while the scene is another kind.
+    pub fn composition(&self) -> Option<&StoredComposition> {
+        self.composition.as_ref()
+    }
+
+    /// The clip Bardo made for it; kept while the scene is another kind.
+    pub fn composed_clip(&self) -> Option<&ComposedClip> {
+        self.composed_clip.as_ref()
+    }
+
+    /// Whether Bardo draws it from its composition (#472): a scene of kind
+    /// *composed*. Never drawn by a model, never animated, never a
+    /// reference, free in every estimate; unlike a scene with a composed
+    /// picture ([`Scene::shows_composed_shot`]), it is a clip.
+    pub fn is_composed_scene(&self) -> bool {
+        self.kind == SceneKind::Composed && self.composition.is_some()
+    }
+
+    /// The fingerprint a composed scene's clip must have now
+    /// ([`crate::composed_fingerprint`]): of its composition as stored, in
+    /// `graphics`, `aspect` and `language`, with its cues read on `words`
+    /// (the scene's words) and its length. `None` for a scene that is not
+    /// composed, or whose composition this Bardo cannot read.
+    pub fn wanted_fingerprint(
+        &self,
+        graphics: &Graphics,
+        aspect: AspectRatio,
+        language: ContentLanguage,
+        words: &SceneWords,
+    ) -> Option<String> {
+        let stored = self
+            .composition
+            .as_ref()
+            .filter(|_| self.is_composed_scene())?;
+        let composition = stored.composition()?;
+        let entrances = crate::entrances(&composition.elements(), words, self.duration());
+        Some(crate::composed_fingerprint(
+            stored.text(),
+            graphics,
+            aspect,
+            language,
+            &entrances,
+            self.duration(),
+        ))
+    }
+
+    /// Whether a composed scene waits for its clip (*To compose*): it has
+    /// none, or one made for another fingerprint than `wanted`. A
+    /// composition this Bardo cannot read (`wanted` is `None`) keeps the
+    /// clip it has and plays it.
+    pub fn needs_composing(&self, wanted: Option<&str>) -> bool {
+        self.is_composed_scene()
+            && match (&self.composed_clip, wanted) {
+                (None, _) => true,
+                (Some(clip), Some(wanted)) => clip.fingerprint != wanted,
+                (Some(_), None) => false,
+            }
     }
 
     /// The scene with whether it matches a found neighbour's look and is a
@@ -1267,12 +1357,14 @@ impl Scene {
         self.kind == SceneKind::Found && self.found.is_some()
     }
 
-    /// Whether its picture is one no model drew: composed by Bardo or
-    /// found. Such a picture is free in every estimate, is never animated,
+    /// Whether its picture is one no model drew: a composed picture (a
+    /// product shot or an end card), a composed scene (#472) or found
+    /// media. Such a scene is free in every estimate, is never animated,
     /// never drawn again for a new look and never a reference for another
-    /// scene, a thumbnail or a place (ADR-0040 point 9, ADR-0056 point 9).
+    /// scene, a thumbnail or a place (ADR-0040 point 9, ADR-0056 point 9,
+    /// ADR-0057).
     pub fn is_undrawn(&self) -> bool {
-        self.is_composed() || self.is_found()
+        self.shows_composed_shot() || self.is_found() || self.is_composed_scene()
     }
 
     /// Whether, drawn next to a found scene, it is drawn with that
@@ -1462,15 +1554,19 @@ impl Scene {
         self.product_image
     }
 
-    /// Whether Bardo composes the scene's picture instead of having it
-    /// drawn: a product shot, from a product image, and the end card,
-    /// with or without one (#281). Such a picture is free, is never
-    /// animated and is never a reference for another scene.
-    pub fn is_composed(&self) -> bool {
+    /// Whether it shows a still Bardo composed instead of having it drawn:
+    /// a product shot, from a product image, and the end card, with or
+    /// without one (#281); *a scene with a composed picture*. Such a
+    /// picture is free, is never animated and is never a reference for
+    /// another scene. Not a composed scene ([`Scene::is_composed_scene`]),
+    /// which is a clip.
+    pub fn shows_composed_shot(&self) -> bool {
         match self.kind {
             SceneKind::ProductShot => self.product_image.is_some(),
             SceneKind::EndCard => true,
-            SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found => false,
+            SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found | SceneKind::Composed => {
+                false
+            }
         }
     }
 
@@ -1484,7 +1580,7 @@ impl Scene {
     /// another shape or in another look, or (an end card) shows another
     /// design or none was set yet.
     pub fn needs_shot(&self, aspect: AspectRatio) -> bool {
-        self.is_composed()
+        self.shows_composed_shot()
             && !self.shot.as_ref().is_some_and(|shot| {
                 shot.image == self.product_image
                     && shot.aspect == aspect
@@ -1508,7 +1604,7 @@ impl Scene {
     /// it is the same file), or `shot` itself when the scene is no longer
     /// composed and takes none.
     pub fn add_shot(&mut self, shot: ComposedShot) -> Option<ComposedShot> {
-        if !self.is_composed() {
+        if !self.shows_composed_shot() {
             return Some(shot);
         }
         self.failure = None;
@@ -1523,6 +1619,11 @@ impl Scene {
     /// replaced), for a found scene its picture (none for footage), the
     /// drawn image for every other.
     pub fn picture(&self) -> Option<&str> {
+        // A composed scene is a clip: it shows no still, and never the
+        // drawing it keeps for when it turns back.
+        if self.is_composed_scene() {
+            return None;
+        }
         if self.is_found() {
             return self
                 .found
@@ -1530,7 +1631,7 @@ impl Scene {
                 .filter(|found| !found.is_footage())
                 .map(|found| found.file.as_str());
         }
-        match self.is_composed() {
+        match self.shows_composed_shot() {
             true => self
                 .shot
                 .as_ref()
@@ -1786,6 +1887,7 @@ impl Scene {
                     .map(|clip| clip.file.as_str()),
             )
             .chain(self.shot.iter().map(|shot| shot.file.as_str()))
+            .chain(self.composed_clip.iter().map(|clip| clip.file.as_str()))
     }
 }
 
@@ -1845,6 +1947,16 @@ pub struct NoScenes;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("the plan has no scene {0}")]
 pub struct NoSuchScene(pub usize);
+
+/// A scene cannot be made composed that way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum ComposeError {
+    #[error("the plan has no scene {0}")]
+    NoSuchScene(usize),
+    /// No composition was given and the scene kept none it can show.
+    #[error("the scene has no composition")]
+    NoComposition,
+}
 
 /// A narration that reads other text than a plan's scenes were written
 /// over, so the plan cannot be fitted to it.
@@ -1938,7 +2050,7 @@ fn planned_kind(
         SceneKind::ProductShot | SceneKind::EndCard => image
             .and_then(|position| pictures.at(position))
             .or_else(|| pictures.first()),
-        SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found => None,
+        SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found | SceneKind::Composed => None,
     };
     (kind, image)
 }
@@ -2710,7 +2822,9 @@ impl ScenePlan {
                     .filter(|image| pictures.has(*image))
                     .or_else(|| pictures.first()),
             },
-            SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found => None,
+            SceneKind::Drawn | SceneKind::ProductInUse | SceneKind::Found | SceneKind::Composed => {
+                None
+            }
         };
         if scene.kind == kind && scene.product_image == image {
             return Ok(KindChange::Same);
@@ -2721,7 +2835,7 @@ impl ScenePlan {
         // drawing that failed, or a picture that could not be composed.
         scene.failure = None;
         self.updated_at = now;
-        Ok(match scene.is_composed() {
+        Ok(match scene.shows_composed_shot() {
             true => KindChange::Compose,
             false => KindChange::Drawn {
                 // The product in use needs an image drawn with the
@@ -2745,7 +2859,7 @@ impl ScenePlan {
             .scenes
             .get_mut(index)
             .ok_or(SceneKindError::NoSuchScene(index))?;
-        if !scene.is_composed() {
+        if !scene.shows_composed_shot() {
             return Err(SceneKindError::NotComposed);
         }
         if scene.look == look {
@@ -2790,19 +2904,79 @@ impl ScenePlan {
         Ok(true)
     }
 
-    /// Makes found scene `index` drawn again (#444): it goes back to the
-    /// drawing it had, and keeps its found media for when it turns found
-    /// again. Returns whether it changed; a scene that is not found stays
+    /// Makes found or composed scene `index` drawn again (#444, #472): it
+    /// goes back to the drawing it had, and keeps its found media or its
+    /// composition and clip for when it turns back. Returns whether it changed; a scene that is not found stays
     /// as it is.
     pub fn set_scene_drawn(&mut self, index: usize, now: SystemTime) -> Result<bool, NoSuchScene> {
         let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
-        if scene.kind != SceneKind::Found {
+        if !matches!(scene.kind, SceneKind::Found | SceneKind::Composed) {
             return Ok(false);
         }
         scene.kind = SceneKind::Drawn;
         scene.failure = None;
         self.updated_at = now;
         Ok(true)
+    }
+
+    /// Makes scene `index` a composed scene (#472), of any plan, an ad's
+    /// included: by hand, a path of its own, since an ad's planner is never
+    /// offered the kind. It shows `composition`, or with `None` the last
+    /// composition it kept while it was another kind. Its drawing, clips,
+    /// found media and product shot stay, unused, so turning it back costs
+    /// nothing. Returns whether it changed: its clip is then made again,
+    /// for free, if its fingerprint moved.
+    pub fn set_scene_composed(
+        &mut self,
+        index: usize,
+        composition: Option<Composition>,
+        now: SystemTime,
+    ) -> Result<bool, ComposeError> {
+        let scene = self
+            .scenes
+            .get_mut(index)
+            .ok_or(ComposeError::NoSuchScene(index))?;
+        // A kept composition may be one this Bardo cannot read: it is
+        // shown as kept, with the clip it has, and offers nothing to edit.
+        let stored = match composition {
+            Some(composition) => StoredComposition::of(composition),
+            None => scene
+                .composition
+                .clone()
+                .ok_or(ComposeError::NoComposition)?,
+        };
+        if scene.kind == SceneKind::Composed && scene.composition.as_ref() == Some(&stored) {
+            return Ok(false);
+        }
+        scene.kind = SceneKind::Composed;
+        scene.composition = Some(stored);
+        // A failure was about the picture it showed before.
+        scene.failure = None;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// Makes `clip` composed scene `index`'s clip (#472). Returns the clip
+    /// that is no longer used, whose file can go: the one replaced (unless
+    /// it is the same file), or `clip` itself when the scene is no longer
+    /// composed.
+    pub fn add_composed_clip(
+        &mut self,
+        index: usize,
+        clip: ComposedClip,
+        now: SystemTime,
+    ) -> Result<Option<ComposedClip>, NoSuchScene> {
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        if !scene.is_composed_scene() {
+            return Ok(Some(clip));
+        }
+        scene.failure = None;
+        self.updated_at = now;
+        let file = clip.file.clone();
+        Ok(scene
+            .composed_clip
+            .replace(clip)
+            .filter(|old| old.file != file))
     }
 
     /// Moves the in point of found footage scene `index` to `at`, on a
@@ -2948,6 +3122,20 @@ impl ScenePlan {
                     && scene.pending_clip.is_none()
             })
             .collect()
+    }
+
+    /// Whether `file` is a picture or clip Bardo drew for a scene of the
+    /// plan (a product shot, an end card, a composed scene's clip, kept or
+    /// shown): such a file never goes to a model, as a bridge's frame or
+    /// anything else (ADR-0040 point 9, ADR-0057).
+    pub fn drawn_by_bardo(&self, file: &str) -> bool {
+        self.scenes.iter().any(|scene| {
+            scene.shot.as_ref().is_some_and(|shot| shot.file == file)
+                || scene
+                    .composed_clip
+                    .as_ref()
+                    .is_some_and(|clip| clip.file == file)
+        })
     }
 
     /// Every image and clip file of every scene, and every portrait.
@@ -5147,9 +5335,9 @@ mod tests {
             ],
             "a kind Bardo does not know is a drawn scene"
         );
-        assert!(plan.scenes()[1].is_composed() && plan.scenes()[3].is_composed());
+        assert!(plan.scenes()[1].shows_composed_shot() && plan.scenes()[3].shows_composed_shot());
         assert!(
-            !plan.scenes()[0].is_composed(),
+            !plan.scenes()[0].shows_composed_shot(),
             "the product in use is drawn"
         );
 
@@ -5215,7 +5403,11 @@ mod tests {
         );
         // The end card is composed with no image (#281): free, never
         // drawn.
-        let composed: Vec<bool> = plan.scenes().iter().map(Scene::is_composed).collect();
+        let composed: Vec<bool> = plan
+            .scenes()
+            .iter()
+            .map(Scene::shows_composed_shot)
+            .collect();
         assert_eq!(composed, [false, false, true]);
         assert_eq!(plan.missing_images(), [0, 1], "the others are drawn");
         assert_eq!(plan.missing_shots(AspectRatio::Vertical), [2]);
@@ -5634,7 +5826,7 @@ mod tests {
             ),
             Ok(KindChange::Compose)
         );
-        assert!(bare.scene(0).unwrap().is_composed());
+        assert!(bare.scene(0).unwrap().shows_composed_shot());
         assert_eq!(bare.scene(0).unwrap().product_image(), None);
     }
 
@@ -6128,7 +6320,7 @@ mod tests {
             SystemTime::UNIX_EPOCH,
         )
         .unwrap();
-        assert!(plan.scenes()[1].is_composed());
+        assert!(plan.scenes()[1].shows_composed_shot());
         assert_eq!(plan.follow_on_from(2), None);
         // One pass gives what each call gives.
         let all = plan.follow_ons();
@@ -6136,5 +6328,256 @@ mod tests {
             assert_eq!(start, plan.follow_on_from(index));
             assert_eq!(stale, plan.is_follow_on_stale(index));
         }
+    }
+
+    fn key_number(value: &str) -> Composition {
+        Composition::read(&format!(
+            r#"{{"format":1,"design":"key_number","value":"{value}","cue":{{"at":1,"word":"once"}}}}"#
+        ))
+        .unwrap()
+    }
+
+    fn composed_clip(file: &str, fingerprint: &str) -> ComposedClip {
+        ComposedClip {
+            file: file.into(),
+            fingerprint: fingerprint.into(),
+            aspect: AspectRatio::Vertical,
+            length: Duration::from_secs(4),
+        }
+    }
+
+    #[test]
+    fn a_scene_turns_composed_and_back_keeping_its_drawing_clip_and_composition() {
+        let n = narration(STORY, 0);
+        let mut plan = found_plan(&n, Vec::new(), vec![showing(0, None, false)]);
+        let now = SystemTime::UNIX_EPOCH;
+        let drawn = image(&n, "drawn.png");
+        let scene = plan.scene_mut(0, now).unwrap();
+        scene.add_image(drawn.clone());
+        scene.add_clip(clip(&n, "moving.mp4", &drawn));
+        assert!(plan.scenes()[0].can_animate());
+
+        assert_eq!(
+            plan.set_scene_composed(0, None, now),
+            Err(ComposeError::NoComposition),
+            "nothing kept to show yet"
+        );
+        assert_eq!(
+            plan.set_scene_composed(9, Some(key_number("3")), now),
+            Err(ComposeError::NoSuchScene(9))
+        );
+        assert!(
+            plan.set_scene_composed(0, Some(key_number("3")), now)
+                .unwrap()
+        );
+        assert!(
+            !plan
+                .set_scene_composed(0, Some(key_number("3")), now)
+                .unwrap()
+        );
+        let scene = &plan.scenes()[0];
+        assert_eq!(scene.kind(), SceneKind::Composed);
+        assert!(scene.is_composed_scene() && scene.is_undrawn());
+        assert!(!scene.shows_composed_shot(), "not a composed picture");
+        assert!(!scene.can_animate(), "never animated");
+        assert!(!scene.needs_drawing());
+        assert_eq!(scene.picture(), None, "never the drawing it keeps");
+        assert_eq!(crate::VideoSource::of(scene), crate::VideoSource::Missing);
+        assert!(plan.missing_images().is_empty());
+        assert!(plan.missing_clips().is_empty());
+        assert!(scene.needs_composing(Some("a")), "To compose: no clip yet");
+
+        // Its clip, made for a fingerprint.
+        assert_eq!(
+            plan.add_composed_clip(0, composed_clip("c1.mp4", "a"), now),
+            Ok(None)
+        );
+        let scene = &plan.scenes()[0];
+        assert!(!scene.needs_composing(Some("a")));
+        assert!(scene.needs_composing(Some("b")), "the fingerprint moved");
+        assert!(
+            !scene.needs_composing(None),
+            "an unreadable one keeps its clip"
+        );
+        assert_eq!(
+            crate::VideoSource::of(scene),
+            crate::VideoSource::Clip {
+                file: "c1.mp4".into(),
+                length: Duration::from_secs(4),
+                stretched_from: None,
+                from: Duration::ZERO,
+            }
+        );
+        assert!(scene.files().any(|file| file == "c1.mp4"));
+        assert!(scene.files().any(|file| file == "drawn.png"));
+        assert_eq!(
+            plan.add_composed_clip(0, composed_clip("c2.mp4", "b"), now)
+                .unwrap()
+                .map(|old| old.file),
+            Some("c1.mp4".into()),
+            "the replaced clip's file can go"
+        );
+
+        // Back to drawn: the drawing and its clip show again, for nothing.
+        assert!(plan.set_scene_drawn(0, now).unwrap());
+        let scene = &plan.scenes()[0];
+        assert_eq!(scene.picture(), Some("drawn.png"));
+        assert!(scene.can_animate());
+        assert!(scene.files().any(|file| file == "moving.mp4"));
+        assert!(!scene.needs_composing(Some("x")), "not composed now");
+        assert!(scene.composition().is_some() && scene.composed_clip().is_some());
+        assert_eq!(
+            plan.add_composed_clip(0, composed_clip("late.mp4", "b"), now)
+                .unwrap()
+                .map(|clip| clip.file),
+            Some("late.mp4".into()),
+            "a clip arriving after it turned back is not taken"
+        );
+
+        // Composed again: its last composition and clip.
+        assert!(plan.set_scene_composed(0, None, now).unwrap());
+        let scene = &plan.scenes()[0];
+        assert_eq!(
+            scene.composed_clip().map(|clip| clip.file.as_str()),
+            Some("c2.mp4")
+        );
+        assert_eq!(
+            scene.composition().and_then(StoredComposition::composition),
+            Some(&key_number("3"))
+        );
+        // Found and back: kept too.
+        let found = FoundShot::picture(MediaAssetId::new(), "found.jpg");
+        assert!(plan.set_scene_found(0, found, now).unwrap());
+        assert!(plan.scenes()[0].composition().is_some());
+    }
+
+    #[test]
+    fn an_ad_scene_turns_composed_by_hand_and_back_through_its_kinds() {
+        let n = narration(STORY, 0);
+        let mut plan = found_plan(&n, Vec::new(), vec![showing(0, None, false)]);
+        let now = SystemTime::UNIX_EPOCH;
+        let pictures = pictures(&[crate::ProductImageKind::Photo]);
+        assert_eq!(
+            plan.set_scene_kind(0, SceneKind::Composed, None, &pictures, now),
+            Err(SceneKindError::NotAllowed(SceneKind::Composed)),
+            "the ad's kinds never offer it"
+        );
+        assert_eq!(
+            plan.set_scene_kind(0, SceneKind::ProductShot, None, &pictures, now),
+            Ok(KindChange::Compose)
+        );
+        let shot = ComposedShot {
+            file: "shot.png".into(),
+            image: plan.scenes()[0].product_image(),
+            card: None,
+            aspect: AspectRatio::Vertical,
+            look: Some(plan.scenes()[0].look()),
+            tones: Vec::new(),
+        };
+        assert_eq!(plan.scene_mut(0, now).unwrap().add_shot(shot), None);
+        assert!(
+            plan.set_scene_composed(0, Some(key_number("12")), now)
+                .unwrap()
+        );
+        assert_eq!(plan.scenes()[0].picture(), None);
+        assert!(!plan.scenes()[0].needs_shot(AspectRatio::Vertical));
+        assert!(
+            plan.scenes()[0].files().any(|file| file == "shot.png"),
+            "its product shot is kept, unused"
+        );
+        // An adapter rebuilds the scene from bare fields: the kind first,
+        // the composition after.
+        let scene = &plan.scenes()[0];
+        let rebuilt = scene
+            .clone()
+            .with_composition(None, None)
+            .with_kind(
+                SceneKind::Composed,
+                scene.product_image(),
+                scene.shot().cloned(),
+            )
+            .with_composition(scene.composition().cloned(), None);
+        assert!(
+            rebuilt.shot().is_some(),
+            "and kept when the scene is rebuilt"
+        );
+        assert!(rebuilt.is_composed_scene());
+        assert_eq!(
+            plan.set_scene_kind(0, SceneKind::ProductShot, None, &pictures, now),
+            Ok(KindChange::Compose)
+        );
+        assert_eq!(plan.scenes()[0].picture(), Some("shot.png"), "for nothing");
+    }
+
+    #[test]
+    fn a_composed_scene_with_no_composition_reads_as_drawn() {
+        let n = narration(STORY, 0);
+        let plan = found_plan(&n, Vec::new(), vec![showing(0, None, false)]);
+        let scene = plan.scenes()[0]
+            .clone()
+            .with_kind(SceneKind::Composed, None, None)
+            .with_composition(None, Some(composed_clip("c.mp4", "a")));
+        assert_eq!(scene.kind(), SceneKind::Drawn);
+        assert!(!scene.is_undrawn());
+        let newer = StoredComposition::read(r#"{"format":7,"design":"x"}"#.into());
+        let scene = scene
+            .with_kind(SceneKind::Composed, None, None)
+            .with_composition(Some(newer), Some(composed_clip("c.mp4", "a")));
+        assert!(scene.is_composed_scene());
+        assert_eq!(
+            scene.wanted_fingerprint(
+                &Graphics::default(),
+                AspectRatio::Vertical,
+                ContentLanguage::English,
+                &SceneWords::default()
+            ),
+            None,
+            "a newer Bardo's composition is not composed here"
+        );
+        assert!(!scene.needs_composing(None), "it keeps and plays its clip");
+    }
+
+    #[test]
+    fn a_composed_scenes_wanted_fingerprint_reads_its_cue_on_its_words() {
+        let n = narration(STORY, 0);
+        let mut plan = found_plan(&n, Vec::new(), vec![showing(0, None, false)]);
+        let now = SystemTime::UNIX_EPOCH;
+        plan.set_scene_composed(0, Some(key_number("3")), now)
+            .unwrap();
+        let scene = &plan.scenes()[0];
+        let fingerprint = |words: &[(&str, u64)]| {
+            let words = SceneWords::new(
+                words
+                    .iter()
+                    .map(|(word, at)| crate::SceneWord {
+                        word: crate::fold_word(word),
+                        start: Duration::from_millis(*at),
+                    })
+                    .collect(),
+            );
+            scene
+                .wanted_fingerprint(
+                    &Graphics::default(),
+                    AspectRatio::Vertical,
+                    ContentLanguage::English,
+                    &words,
+                )
+                .unwrap()
+        };
+        let base = fingerprint(&[("Just", 0), ("once", 200)]);
+        assert_eq!(
+            base,
+            fingerprint(&[("Just", 0), ("once", 200), ("more", 900)])
+        );
+        assert_ne!(
+            base,
+            fingerprint(&[("Just", 0), ("once", 400)]),
+            "a new narration's timing"
+        );
+        assert_ne!(
+            base,
+            fingerprint(&[("Just", 0), ("twice", 200)]),
+            "the cue no longer holds"
+        );
     }
 }
