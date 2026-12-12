@@ -48,7 +48,9 @@ pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &Ap
         more,
         more_anchor,
     } = heading;
-    let more = more.map(|more| {
+    // A menu with nothing in it (a new item no import can reach) is not
+    // drawn.
+    let more = more.filter(|more| !more.items.is_empty()).map(|more| {
         let menu = div().relative().flex_none().child(super::more_menu(more));
         match more_anchor {
             Some(anchor) => menu.tour_anchor(anchor, Side::Below, scroll),
