@@ -8,4 +8,4 @@
 # number may only go down: lower it with `cargo xtask lint-sizes --record`
 # in the change that removes a size, and never raise it. Zero before the
 # interface size is offered.
-second = 35
+second = 31

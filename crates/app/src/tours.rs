@@ -321,6 +321,10 @@ pub enum Control {
     StyleRenderLine,
     /// Styles: the bar at the foot of a learned style's text, with Save.
     StyleActions,
+    /// Styles: the *more* button beside a learned style's name, with
+    /// what brings a style in, Delete and the sharing actions. Lit by
+    /// pointers only: the tour holds its seven steps (#554).
+    StyleMenu,
     /// Styles: a learned style's reference videos and *Add reference
     /// video* (#384).
     StyleReferenceVideos,
@@ -1215,7 +1219,7 @@ pub const STYLES: Tour = {
     const FORM: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Styles,
-        version: 9,
+        version: 10,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "parts", control(Control::StylesParts)).learn(PAGE, "parts"),

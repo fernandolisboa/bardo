@@ -152,6 +152,9 @@ pub struct FormField {
     /// What is wrong with what was typed; it takes the hint's place.
     pub error: Option<SharedString>,
     pub hint: Option<FieldHint>,
+    /// What belongs to the field, under its error or its hint: a way out
+    /// of what is wrong with it, text that waits to become the field's.
+    pub after: Vec<AnyElement>,
     /// Takes a row of its own in two columns: a text area, a picker of
     /// several parts.
     pub wide: bool,
@@ -168,6 +171,7 @@ impl FormField {
             failed: None,
             error: None,
             hint: None,
+            after: Vec::new(),
             wide: false,
             anchor: None,
         }
@@ -182,6 +186,7 @@ impl FormField {
             failed: None,
             error: None,
             hint: None,
+            after: Vec::new(),
             wide: false,
             anchor: None,
         }
@@ -204,6 +209,13 @@ impl FormField {
 
     pub fn hint(mut self, hint: impl Into<Option<FieldHint>>) -> Self {
         self.hint = hint.into();
+        self
+    }
+
+    /// Adds each of `elements` under the field's error or hint.
+    pub fn after<E: IntoElement>(mut self, elements: impl IntoIterator<Item = E>) -> Self {
+        self.after
+            .extend(elements.into_iter().map(IntoElement::into_any_element));
         self
     }
 

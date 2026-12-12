@@ -4126,6 +4126,7 @@ needs_video = "No video is open. Open one on Videos first."
 [pointer]
 new_product = "New product"
 style_render_line = "Render line"
+style_menu = "A style's actions"
 analysis_limit = "Analysis limit"
 script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
@@ -4139,6 +4140,7 @@ appearance_scenes_view = "Scenes view"
 [pointer_body]
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
 style_render_line = "What a learned style sets for the render of the videos that use it. It stays empty until the style has been learned from its reference videos."
+style_menu = "The ⋯ button beside a learned style's name: Delete, which first shows where the style is used; Bring into the project for a global style; Export to another project, Make global, Unlink and Save to file; and, to bring a style in, Import from another project and Open item file."
 analysis_limit = "The most minutes of one reference video Bardo analyses when it learns a style. A longer video is analysed as an excerpt of this length."
 script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
@@ -6108,6 +6110,7 @@ uses = "Where it is used"
 uses_none = "Nothing uses it: no channel, no video and no linked copy in another project."
 use_linked = "{project}: a linked copy follows it"
 names_hint = "On every save Bardo checks the render line and each section for names of studios, franchises, brands and artists. Text that holds one is marked, and nothing is saved until the name is gone."
+action_asked = "Answer its question under the style's name first."
 use_channel = "{project} › {channel}: default style"
 use_video = "{project} › {channel} › {video}: its own style"
 use_loose_video = "{video} (outside a project): its own style"
@@ -6131,7 +6134,6 @@ by_hand_start = "Write by hand"
 back = "Back to the two ways"
 typed_kept = "What you wrote by hand is kept and saved with the style."
 videos_wait = "Videos picked under Learn from videos: {count}. Create style creates the style without them; go back to the two ways to learn from them."
-bring = "Or bring one in"
 
 [styles.error]
 not_found = "This style no longer exists."
@@ -6341,15 +6343,15 @@ body = "Visual styles are the catalog of looks Bardo draws in, here to browse. L
 
 [tour.styles.list]
 title = "Your styles"
-body = "The open project's own styles, its linked copies and the global ones every project can use. Pick one to open it under its three tabs. New learned style offers two ways in: learn it from videos, or write it by hand."
+body = "The open project's own styles, its linked copies and the global ones every project can use. Pick one to open it under its three tabs. New learned style offers two ways in: learn it from videos, or write it by hand; the ⋯ menu beside a style's name brings one in from another project or a file."
 
 [tour.styles.sections]
 title = "The Text tab: name, render line and sections"
-body = "Six sections of text about technique: Visual, Pacing, Script, Music, Narration and Themes. Any of them may stay empty. The render line is one paragraph in English that a drawing model reads, kept apart from the Visual section's framing notes. The name is yours and never goes into a prompt. Text Bardo wrote waits below its field as pending text, to edit, accept or discard; a line at the top counts the texts waiting and takes you to each. Until you accept it, it reaches no prompt."
+body = "Six sections of text about technique: Visual, Pacing, Script, Music, Narration and Themes. Any of them may stay empty. The render line, over them, is one paragraph in English that a drawing model reads, kept apart from the Visual section's framing notes. The name, at the top, is yours and never goes into a prompt. Text Bardo wrote waits below its field as pending text, to edit, accept or discard; a line at the top counts the texts waiting and takes you to each. Until you accept it, it reaches no prompt."
 
 [tour.styles.actions]
 title = "Save stays in reach, and names stay out"
-body = "Save stays at the foot of the Text tab however far you scroll, and comes on when something changed. Saving checks every field for names of studios, franchises, brands and artists, and for the names its reference videos met; text that holds one is marked and not saved. Delete, beside the style's name, shows where the style is used first."
+body = "Save stays at the foot of the Text tab however far you scroll, and comes on when something changed. Saving checks every field for names of studios, franchises, brands and artists, and for the names its reference videos met; text that holds one is marked and not saved. Delete, in the ⋯ menu beside the style's name, shows where the style is used first."
 
 [tour.styles.reference]
 title = "Reference videos"
@@ -6357,7 +6359,7 @@ body = "The Reference videos tab. A learned style can be learned from videos: vi
 
 [tour.styles.sharing]
 title = "Use and sharing"
-body = "The Use and sharing tab lists where the style is used. Mark a style Shareable and other projects can import it, as a linked copy that follows every change or as an independent one. Export copies it to another project, Make global moves it to the global library, and Save to file makes a file for another computer."
+body = "The Use and sharing tab lists where the style is used. Mark a style Shareable there and other projects can import it, as a linked copy that follows every change or as an independent one. The ⋯ menu beside the style's name holds the rest: Export to another project copies it there, Make global moves it to the global library, and Save to file makes a file for another computer."
 
 [tour.styles.use]
 title = "Put a style to use"

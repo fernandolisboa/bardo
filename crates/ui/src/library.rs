@@ -17,7 +17,6 @@ use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Win
 use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::sharing::ImportPanel;
 use crate::shell::tr;
 
 /// Whose items a library screen shows.
@@ -64,28 +63,6 @@ pub fn main_save_notice(bardo: &Bardo, main: MainSave, cx: &App) -> Option<AnyEl
         .map(|text| kit::notice(Tone::Info, tr(bardo, text), cx).into_any_element())
 }
 
-/// The import panel's buttons (*Import from another project*, *Open item
-/// file…*) and *Bring into the project* on one row, at one size (#464).
-/// The bring form, once open, takes a line of its own below them.
-pub fn import_row(
-    import: &Entity<ImportPanel>,
-    bring: Option<AnyElement>,
-    cx: &App,
-) -> Option<AnyElement> {
-    let import = import.read(cx).usable().then(|| import.clone());
-    if import.is_none() && bring.is_none() {
-        return None;
-    }
-    let row = h_flex()
-        .flex_wrap()
-        .items_start()
-        .gap_2()
-        .children(import)
-        .children(bring)
-        .into_any_element();
-    Some(row)
-}
-
 /// The open project's id and name, when one is open: where *Bring into
 /// the project* copies to.
 pub fn open_project(bardo: &Bardo) -> Option<(ProjectId, String)> {
@@ -110,16 +87,6 @@ pub fn global_tag(bardo: &Bardo, cx: &App) -> AnyElement {
         cx,
     )
     .into_any_element()
-}
-
-/// The note under a project item's title that a global item is shared by
-/// reference: editing it changes it everywhere.
-pub fn global_note(bardo: &Bardo, cx: &App) -> AnyElement {
-    div()
-        .text_body()
-        .text_color(look(cx).tokens.text2)
-        .child(tr(bardo, Text::LibraryGlobalNote))
-        .into_any_element()
 }
 
 /// The card that lists where a global item is used before a save goes
@@ -265,23 +232,6 @@ pub fn render_bring<T: 'static>(
                         move |this, _: &ClickEvent, window, cx| on_cancel(this, window, cx),
                     )),
                 ),
-        )
-        .into_any_element()
-}
-
-/// The *Bring into the project* button.
-pub fn bring_button<T: 'static>(
-    id: &'static str,
-    bardo: &Entity<Bardo>,
-    on_click: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
-    cx: &mut Context<T>,
-) -> AnyElement {
-    let label = tr(bardo.read(cx), Text::LibraryBring);
-    h_flex()
-        .child(
-            kit::button_with_icon(id, IconName::Plus, label, kit::Rank::Secondary).on_click(
-                cx.listener(move |this, _: &ClickEvent, window, cx| on_click(this, window, cx)),
-            ),
         )
         .into_any_element()
 }

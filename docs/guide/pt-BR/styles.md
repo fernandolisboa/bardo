@@ -36,7 +36,7 @@ Um estilo aprendido é uma descrição de técnica, nunca a cópia de um vídeo.
 
 Sem projeto aberto, na aba da biblioteca global, a lista tem só os estilos globais, e um estilo novo é criado ali.
 
-**Novo estilo aprendido** oferece as [duas formas de começar um estilo](#new); escolher um estilo abre ele nas suas [três abas](#tabs). O nome é único entre os estilos do mesmo dono, sem diferenciar maiúsculas de minúsculas: um projeto e a biblioteca global podem ter cada um o seu *Atlas*. Um estilo global é usado por referência: editar ele muda para todos os projetos. **Trazer para o projeto** faz uma cópia que é do projeto em vez disso.
+**Novo estilo aprendido** oferece as [duas formas de começar um estilo](#new); escolher um estilo abre ele nas suas [três abas](#tabs). O nome é único entre os estilos do mesmo dono, sem diferenciar maiúsculas de minúsculas: um projeto e a biblioteca global podem ter cada um o seu *Atlas*. Um estilo global é usado por referência: editar ele muda para todos os projetos. **Trazer para o projeto**, no menu **⋯** do estilo, faz uma cópia que é do projeto em vez disso.
 
 Um estilo é usado como padrão de um canal ou como o estilo próprio de um vídeo ([Pôr um estilo em uso](#in-use)).
 
@@ -45,21 +45,25 @@ Sem projeto aberto, a entrada **Estilos** de um projeto cria na biblioteca globa
 <a id="new"></a>
 ## Um estilo novo: duas formas de começar
 
-**Novo estilo aprendido** mostra duas formas, lado a lado:
+**Novo estilo aprendido** mostra duas formas, uma embaixo da outra:
 
 - **Aprender com vídeos**: dê um nome ao estilo, adicione arquivos de vídeo seus ou links do YouTube ([Vídeos de referência](#reference-videos)) e clique em **Criar e aprender**. O máximo que a execução pode custar aparece antes de começar. Enquanto **Criar e aprender** estiver apagado, a linha ao lado diz o que falta: um nome, um vídeo, um início que não forma um trecho, a confirmação dos arquivos ou uma pergunta de orçamento por responder.
 - **Escrever à mão**: grátis, porque um estilo é texto. **Escrever à mão** abre o nome, a linha de renderização e as seis seções, com **Criar estilo** na barra do rodapé. **Voltar às duas formas** volta sem perder o que você digitou; o texto escrito à mão é salvo com um estilo que você depois aprende com vídeos.
 
-Abaixo delas, **Ou traga um pronto** tem **Importar de outro projeto** e **Abrir arquivo de item…** ([Compartilhar com outros projetos](#sharing)).
+Para trazer um estilo pronto, o menu **⋯** ao lado do título tem **Importar de outro projeto** e **Abrir arquivo de item…** ([Compartilhar com outros projetos](#sharing)).
 
 <a id="tabs"></a>
 ## As três abas de um estilo
 
-Um estilo aprendido abre com o nome no topo, **Excluir** ao lado, e três abas:
+Um estilo aprendido abre com o nome no topo e três abas. O botão **⋯** ao lado do nome guarda o que você faz com o estilo em si: **Excluir**, **Trazer para o projeto** em um estilo global, as ações de [compartilhamento](#sharing) e o que traz outro estilo para cá.
+
+Cada aba é um formulário em grupos, como o resto da biblioteca: o nome do grupo em letras pequenas maiúsculas e, depois, os campos dele, lado a lado em duas colunas quando a janela tem espaço e um embaixo do outro quando não tem. O que explica um campo em que você digita (o nome, a linha de renderização, o rótulo de um vídeo de referência, um link do YouTube) aparece embaixo dele enquanto você está nele e termina com **Mais no guia**; o que escrever em uma seção aparece sempre embaixo dela. O que explica o resto (o que é um estilo aprendido, a conferência de nomes, o texto pendente, os nomes mantidos de fora, os ajustes sugeridos, o que o Bardo guarda de um vídeo de referência, as medidas e o mural dele) é uma frase do menu do botão de ajuda enquanto aquela parte está na tela, cada uma com **Mais no guia**. A marca ao lado de **Escrever de novo** continua, porque esse clique gasta dinheiro.
+
+As abas:
 
 - **Texto**: o [nome, a linha de renderização e as seções](#sections), os [nomes mantidos de fora](#names) e os [ajustes sugeridos](#suggested). **Salvar estilo** fica em uma barra no rodapé da aba, por mais que você role. Ele acende quando algo mudou; enquanto está apagado, a barra diz por quê (*Sem alterações para salvar*, ou que uma cópia vinculada só muda no original), e depois de salvar ela diz o que aconteceu.
 - **Vídeos de referência**: os [vídeos com que o estilo é aprendido](#reference-videos), as análises deles e **Adicionar vídeos de referência**.
-- **Uso e compartilhamento**: [onde o estilo é usado](#delete), o [compartilhamento](#sharing) dele e, em um estilo global, **Trazer para o projeto**.
+- **Uso e compartilhamento**: [onde o estilo é usado](#delete) e o [compartilhamento](#sharing) dele: **Compartilhável**, e o que uma cópia vinculada segue.
 
 Quando o Bardo escreveu texto que espera por você, o nome da aba Texto conta isso (*Texto · 3 esperando*) em qualquer aba, e uma linha no topo da aba diz *3 textos esperando por você* com um botão por campo: cada um leva ao [texto pendente](#pending) daquele campo.
 
@@ -94,7 +98,7 @@ Um estilo descreve técnica e não cita ninguém. A cada salvamento, e antes de 
 
 O campo que tiver um nome fica marcado com o nome a tirar. Nada é salvo até todos os campos marcados estarem limpos, e um texto pendente não é aceito enquanto tiver um. A conferência procura palavras inteiras, com maiúsculas ou minúsculas e com ou sem acento, então uma palavra comum que apenas contém um nome passa.
 
-Um nome da lista do estilo pode ser uma palavra comum, ou um assunto de que a seção **Temas** precisa. Onde uma seção estiver marcada por um deles, **Permitir “…” nesta seção** deixa o nome só naquela seção: ele continua recusado nas outras seções e sempre na linha de renderização. **Nomes mantidos de fora**, ao lado das seções em uma janela larga e abaixo delas em uma estreita, lista os nomes do estilo e onde cada um está permitido, com **Recusar de novo**.
+Um nome da lista do estilo pode ser uma palavra comum, ou um assunto de que a seção **Temas** precisa. Onde uma seção estiver marcada por um deles, **Permitir “…” nesta seção** deixa o nome só naquela seção: ele continua recusado nas outras seções e sempre na linha de renderização. **Nomes mantidos de fora**, o grupo abaixo das seções, lista os nomes do estilo e onde cada um está permitido, com **Recusar de novo**.
 
 <a id="pending"></a>
 ## Texto que o Bardo escreveu: texto pendente
@@ -115,7 +119,7 @@ O texto de um campo nunca é substituído por um aprendizado posterior. Quando o
 <a id="suggested"></a>
 ## Ajustes sugeridos
 
-A escrita do Bardo também diz quais ajustes do próprio Bardo combinam com os vídeos: o formato, o estilo de legenda e como a palavra falada é marcada, a transição entre cenas e o movimento nas imagens paradas com a intensidade dele. **Ajustes sugeridos**, junto dos nomes mantidos de fora, os mostra, cada um com uma linha do que as análises viram e que leva a ele; um ajuste que os vídeos não indicaram fica de fora. O que os vídeos mostram como texto na tela decide as legendas sugeridas: o Bardo não escreve texto nas imagens dele, então isso nunca chega ao plano de cenas.
+A escrita do Bardo também diz quais ajustes do próprio Bardo combinam com os vídeos: o formato, o estilo de legenda e como a palavra falada é marcada, a transição entre cenas e o movimento nas imagens paradas com a intensidade dele. **Ajustes sugeridos**, o grupo abaixo de **Nomes mantidos de fora**, os mostra, cada um com uma linha do que as análises viram e que leva a ele; um ajuste que os vídeos não indicaram fica de fora. O que os vídeos mostram como texto na tela decide as legendas sugeridas: o Bardo não escreve texto nas imagens dele, então isso nunca chega ao plano de cenas.
 
 Aprender ou editar um estilo não muda nenhum canal nem vídeo: os ajustes só chegam a um quando você [os aplica](#apply).
 
@@ -231,12 +235,12 @@ Uma análise descreve técnica. Ela não guarda nenhuma citação com mais de 8 
 <a id="delete"></a>
 ## Onde é usado, e excluir
 
-Na aba **Uso e compartilhamento**, **Onde é usado** lista os projetos que têm uma cópia vinculada seguindo o estilo, os canais que o têm como estilo padrão e os vídeos que o têm como estilo próprio. **Excluir**, ao lado do nome do estilo, mostra a mesma lista antes de remover qualquer coisa, e quantos vídeos e imagens de referência guardadas estão desenhados no [visual aprendido](#learned-look) dele, que continuam como estão: cada uma dessas cópias fica com o texto que tem e se torna independente, e avisa uma vez; cada um desses canais e vídeos fica sem estilo, e um vídeo que perde o estilo próprio não passa a seguir o canal. Tudo o que já foi escrito com o estilo fica como está. Não dá para desfazer a exclusão.
+Na aba **Uso e compartilhamento**, **Onde é usado** lista os projetos que têm uma cópia vinculada seguindo o estilo, os canais que o têm como estilo padrão e os vídeos que o têm como estilo próprio. **Excluir**, no menu **⋯** ao lado do nome do estilo, mostra a mesma lista embaixo do nome antes de remover qualquer coisa, e quantos vídeos e imagens de referência guardadas estão desenhados no [visual aprendido](#learned-look) dele, que continuam como estão: cada uma dessas cópias fica com o texto que tem e se torna independente, e avisa uma vez; cada um desses canais e vídeos fica sem estilo, e um vídeo que perde o estilo próprio não passa a seguir o canal. Tudo o que já foi escrito com o estilo fica como está. Não dá para desfazer a exclusão.
 
 <a id="sharing"></a>
 ## Compartilhar com outros projetos
 
-Na aba **Uso e compartilhamento**, **Compartilhamento** marca um estilo como **Compartilhável** para seus outros projetos, exporta uma cópia para um deles, torna o estilo global ou o salva em um arquivo `.bardo-item`; **Importar de outro projeto** e **Abrir arquivo de item…**, em **Novo estilo aprendido**, trazem um para cá. Uma cópia vinculada segue toda mudança do original e não pode ser editada até você **Desvincular**, o que mantém o texto dela. O arquivo de um estilo guarda o texto e os nomes, sem os vídeos de referência. Uma cópia vinculada também não guarda nenhum; uma cópia independente leva as análises, as medidas e os momentos, nunca o caminho de um arquivo nem um [mural](#boards). O texto que chega em um arquivo passa pela mesma conferência de nomes, depois chega como [texto pendente](#pending) para você aceitar, e o arquivo abre como cópia independente; um Bardo mais antigo que este recusa o arquivo de um estilo. Veja [Compartilhar entre projetos](global-library.md#sharing).
+Na aba **Uso e compartilhamento**, **Compartilhamento** marca um estilo como **Compartilhável** para seus outros projetos. O menu **⋯** do estilo, ao lado do nome, exporta uma cópia para um deles, torna o estilo global ou o salva em um arquivo `.bardo-item`, e o formulário que uma dessas ações abre aparece embaixo do nome, em qualquer aba; **Importar de outro projeto** e **Abrir arquivo de item…**, no mesmo menu, trazem um para cá. Uma cópia vinculada segue toda mudança do original e não pode ser editada até você **Desvincular**, o que mantém o texto dela. O arquivo de um estilo guarda o texto e os nomes, sem os vídeos de referência. Uma cópia vinculada também não guarda nenhum; uma cópia independente leva as análises, as medidas e os momentos, nunca o caminho de um arquivo nem um [mural](#boards). O texto que chega em um arquivo passa pela mesma conferência de nomes, depois chega como [texto pendente](#pending) para você aceitar, e o arquivo abre como cópia independente; um Bardo mais antigo que este recusa o arquivo de um estilo. Veja [Compartilhar entre projetos](global-library.md#sharing).
 
 <a id="backup"></a>
 ## Backups e pacotes de projeto

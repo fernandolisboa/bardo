@@ -162,6 +162,15 @@ impl SharingPanel {
         self.form.is_some()
     }
 
+    /// What the panel's last action said, alone: a screen that shows the
+    /// panel on one of the item's tabs shows this on the others, where
+    /// the whole card would repeat *Shareable* (#554).
+    pub fn said(&self, cx: &App) -> Option<AnyElement> {
+        self.notice
+            .clone()
+            .map(|(tone, text)| kit::notice(tone, text, cx).into_any_element())
+    }
+
     /// Whether the panel, with its actions in the menu, still draws
     /// something: what a copy follows, *Shareable*, an open form, a
     /// notice.

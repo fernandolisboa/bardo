@@ -123,6 +123,16 @@ installer, and its notes there are the section below.
   why in a notice over its field. Appearance gathers the scenes
   view and the scene chat under **Scenes and chat**, and the language, the
   hints and Ask Bardo's model under **Language and help**.
+- **Styles as forms in groups** (#554): a learned style lists its name,
+  render line, sections, names kept out and suggested settings as one
+  form in groups, two columns when the window has the room, and **Save**
+  stays at the foot. **Delete**, **Bring into the project**, the sharing
+  actions and both imports are in the style's **⋯** menu, beside its name;
+  a new style offers its two ways one under the other. What an info mark
+  beside a field said is under the field while you are in it, with **More
+  in the guide**; what a mark beside a title said is in the help button's
+  menu while that part is on screen. The mark beside **Write again** stays,
+  because that click costs money.
 - **Keyboard focus has its own ring** (#397), apart from the selection: a
   chosen row in a list, the scenes table or the gallery shows a ring in the
   theme's focus color while the keyboard drives it. Under high contrast what
