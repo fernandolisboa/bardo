@@ -453,7 +453,7 @@ pub enum Control {
     OwnIdea,
     /// Overview: the videos in progress.
     OverviewVideos,
-    /// Overview: the first video's next step and its Continue.
+    /// Overview: the featured video's next step and its Continue.
     OverviewNextStep,
     /// Overview: the ideas waiting for the user.
     OverviewIdeas,

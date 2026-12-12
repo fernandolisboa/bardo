@@ -6,6 +6,7 @@
 //! The tour's moves go to the shell as [`GuideEvent`]s, since some of them
 //! open a place; what the tour is and where it stands is `bardo_app`'s.
 
+use crate::kit::Tipped as _;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -657,6 +658,7 @@ fn tour_button(
     cx: &App,
 ) -> impl IntoElement {
     let started = tour.tour;
+    let tip_id = gpui_kit::ElementId::from(id);
     let button = Button::new(id)
         .ghost()
         .xsmall()
@@ -666,13 +668,9 @@ fn tour_button(
     h_flex()
         .gap_1()
         .items_center()
-        .child(if key {
-            button.tooltip("Shift+F1")
-        } else {
-            button
-        })
+        .child(button.tip_if(tip_id, key.then(|| SharedString::from("Shift+F1"))))
         .when(tour.new, |row| {
-            row.child(kit::status(kit::Tone::Accent, tr(bardo, Text::TourNew), cx))
+            row.child(kit::chip(kit::Tone::Info, tr(bardo, Text::TourNew), cx))
         })
 }
 
@@ -1093,14 +1091,18 @@ impl Guide {
                 }
                 _ => tr(bardo, text),
             };
-            let mut button = Button::new(ElementId::Name(format!("guide-button-{ix}").into()))
-                .small()
-                .label(label);
-            button = match kind {
-                Kind::Primary => button.primary(),
-                Kind::Outline => button.outline(),
-                Kind::Ghost => button.ghost(),
+            // The card lies over the screen, which it dims: its action
+            // leads as a dialog's does, and nothing behind it is primary.
+            let rank: kit::Asked = match kind {
+                Kind::Primary => kit::Lead::Dialog.into(),
+                Kind::Outline => kit::Rank::Secondary.into(),
+                Kind::Ghost => kit::Rank::Quiet.into(),
             };
+            let button = kit::button(
+                ElementId::Name(format!("guide-button-{ix}").into()),
+                label,
+                rank,
+            );
             let button = button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.act(act, cx);
             }));
@@ -1386,11 +1388,7 @@ impl Guide {
                             .gap_1()
                             .items_center()
                             .when(new, |side| {
-                                side.child(kit::status(
-                                    kit::Tone::Accent,
-                                    tr(bardo, Text::TourNew),
-                                    cx,
-                                ))
+                                side.child(kit::chip(kit::Tone::Info, tr(bardo, Text::TourNew), cx))
                             })
                             .children(key),
                     )

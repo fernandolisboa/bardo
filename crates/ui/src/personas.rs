@@ -9,6 +9,7 @@
 //! Rules, storage and the voice listing live in `bardo_app`; this file maps
 //! the form to a `PersonaDraft` and results back to the screen.
 
+use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     GenerationPresets, Persona, PersonaDetails, PersonaDraft, PersonaFieldError, PersonaId, Voice,
     VoiceCategory, VoiceFlag, VoiceRef,
@@ -22,9 +23,8 @@ use bardo_app::{
     SaveBlock, SpendEstimate, Text, TourAnchor, VoiceSample, VoiceSampleError, VoiceSampling,
     VoiceStatus, persona_package_folder,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::button::Button;
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -1027,7 +1027,7 @@ impl PersonasScreen {
                 tile.status = persona
                     .voice_flag
                     .map(|flag| {
-                        kit::status(
+                        kit::chip(
                             Tone::Warning,
                             tr(self.bardo.read(cx), Text::VoiceFlagTag(flag)),
                             cx,
@@ -1102,7 +1102,7 @@ impl PersonasScreen {
                                 )),
                         )
                         .children(status.map(|(text, tone)| {
-                            h_flex().child(kit::status(tone, tr(bardo, text), cx))
+                            h_flex().child(kit::chip(tone, tr(bardo, text), cx))
                         }))
                         .into_any_element()
                 }
@@ -1131,13 +1131,14 @@ impl PersonasScreen {
             )
             .when(self.picker_open, |row| {
                 row.child(
-                    Button::new("reload-voices")
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::ReloadVoices))
-                        .loading(loading)
-                        .disabled(loading)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.load_voices(cx))),
+                    kit::button(
+                        "reload-voices",
+                        tr(bardo, Text::ReloadVoices),
+                        kit::Rank::Quiet,
+                    )
+                    .loading(loading)
+                    .disabled(loading)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.load_voices(cx))),
                 )
             });
 
@@ -1161,14 +1162,16 @@ impl PersonasScreen {
             .gap_1()
             .items_center()
             .child(
-                Checkbox::new("persona-realistic-voice")
-                    .min_w_0()
-                    .checked(self.realistic_voice)
-                    .label(tr(bardo, Text::PersonaRealisticVoice))
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.realistic_voice = *checked;
-                        this.touched(cx);
-                    })),
+                kit::checkbox(
+                    "persona-realistic-voice",
+                    tr(bardo, Text::PersonaRealisticVoice),
+                    self.realistic_voice,
+                )
+                .min_w_0()
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.realistic_voice = *checked;
+                    this.touched(cx);
+                })),
             )
             .child(guide::info(
                 bardo,
@@ -1289,17 +1292,20 @@ impl PersonasScreen {
                             (IconName::Play, Text::VoicePreviewPlay)
                         };
                         let listed = voice.clone();
-                        Button::new(("voice-preview", ix))
-                            .ghost()
-                            .xsmall()
-                            .icon(icon)
-                            .loading(loading)
-                            .tooltip(tr(bardo, tip))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        kit::icon_button(
+                            ("voice-preview", ix),
+                            icon,
+                            tr(bardo, tip),
+                            kit::Rank::Quiet,
+                        )
+                        .loading(loading)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 // The row behind picks the voice; this only plays.
                                 cx.stop_propagation();
                                 this.toggle_preview(&listed, cx)
-                            }))
+                            },
+                        ))
                     }) {
                         Some(button) => button.into_any_element(),
                         None => div().w(px(PREVIEW_BUTTON)).into_any_element(),
@@ -1315,8 +1321,8 @@ impl PersonasScreen {
                                     )),
                                 ))
                                 .when(selected, |row| {
-                                    row.child(kit::status_with(
-                                        Tone::Accent,
+                                    row.child(kit::chip_with(
+                                        Tone::Success,
                                         IconName::Check,
                                         tr(bardo, Text::VoiceSelected),
                                         cx,
@@ -1554,18 +1560,20 @@ impl PersonasScreen {
                             .child(Input::new(&self.sample_text)),
                     )
                     .child(
-                        Button::new("play-voice-sample")
-                            .outline()
-                            .icon(if reading && !loading {
+                        kit::button_with_icon(
+                            "play-voice-sample",
+                            if reading && !loading {
                                 IconName::Pause
                             } else {
                                 IconName::Play
-                            })
-                            .label(tr(bardo, label))
-                            .loading(loading)
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_reading(cx)),
-                            ),
+                            },
+                            tr(bardo, label),
+                            kit::Rank::Secondary,
+                        )
+                        .loading(loading)
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_reading(cx)),
+                        ),
                     ),
             )
             .children(status)
@@ -1632,7 +1640,7 @@ impl PersonasScreen {
             .p_3()
             .gap_2()
             .border_color(theme.warning)
-            .child(h_flex().child(kit::status(
+            .child(h_flex().child(kit::chip(
                 Tone::Warning,
                 tr(bardo, Text::VoiceFlagTag(flag)),
                 cx,
@@ -1659,13 +1667,14 @@ impl PersonasScreen {
             )
             .child(
                 h_flex().child(
-                    Button::new("check-voices")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::CheckVoices))
-                        .loading(loading)
-                        .disabled(loading)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.load_voices(cx))),
+                    kit::button(
+                        "check-voices",
+                        tr(bardo, Text::CheckVoices),
+                        kit::Rank::Secondary,
+                    )
+                    .loading(loading)
+                    .disabled(loading)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.load_voices(cx))),
                 ),
             )
             .into_any_element()
@@ -1806,12 +1815,12 @@ impl PersonasScreen {
                                 .gap_4()
                                 .child(field(
                                     Text::PersonaTone,
-                                    Textarea::new(&self.tone).into_any_element(),
+                                    kit::text_area(&self.tone).into_any_element(),
                                     error_for(TONE_ERRORS),
                                 ))
                                 .child(field(
                                     Text::PersonaScriptStyle,
-                                    Textarea::new(&self.script_style).into_any_element(),
+                                    kit::text_area(&self.script_style).into_any_element(),
                                     error_for(SCRIPT_STYLE_ERRORS),
                                 )),
                             scroll,
@@ -1841,38 +1850,48 @@ impl PersonasScreen {
                         .flex_wrap()
                         .gap_3()
                         .child(
-                            Button::new("save-persona")
-                                .primary()
-                                .label(tr(bardo, main.label(action)))
-                                .disabled(self.confirm.is_some() || block.is_some())
-                                .when_some(block, |button, block| {
-                                    button.tooltip(tr(bardo, block.reason()))
-                                })
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    if main == MainSave::CreateGlobal {
-                                        this.create_global(window, cx);
-                                    } else {
-                                        this.save(false, window, cx);
-                                    }
-                                })),
+                            kit::button(
+                                "save-persona",
+                                tr(bardo, main.label(action)),
+                                kit::lead_if(
+                                    !(self.confirm.is_some() || block.is_some()),
+                                    kit::Lead::Decision,
+                                ),
+                            )
+                            .disabled(self.confirm.is_some() || block.is_some())
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                if main == MainSave::CreateGlobal {
+                                    this.create_global(window, cx);
+                                } else {
+                                    this.save(false, window, cx);
+                                }
+                            }))
+                            .tip_if(
+                                gpui_kit::ElementId::from("save-persona"),
+                                block.map(|block| tr(bardo, block.reason())),
+                            ),
                         )
                         .when(self.editing.is_some(), |row| {
                             row.child(
-                                Button::new("duplicate-persona")
-                                    .outline()
-                                    .label(tr(bardo, Text::DuplicatePersona))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                        this.duplicate(window, cx)
-                                    })),
+                                kit::button(
+                                    "duplicate-persona",
+                                    tr(bardo, Text::DuplicatePersona),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| this.duplicate(window, cx),
+                                )),
                             )
                             .child(
-                                Button::new("export-persona")
-                                    .outline()
-                                    .label(tr(bardo, Text::ExportPersona))
-                                    .disabled(self.dialog.is_some())
-                                    .on_click(
-                                        cx.listener(|this, _: &ClickEvent, _, cx| this.export(cx)),
-                                    ),
+                                kit::button(
+                                    "export-persona",
+                                    tr(bardo, Text::ExportPersona),
+                                    kit::Rank::Secondary,
+                                )
+                                .disabled(self.dialog.is_some())
+                                .on_click(
+                                    cx.listener(|this, _: &ClickEvent, _, cx| this.export(cx)),
+                                ),
                             )
                             .child(guide::info(
                                 bardo,
@@ -1914,21 +1933,21 @@ impl Render for PersonasScreen {
             cx,
         );
         header.actions = vec![
-            Button::new("import-persona")
-                .small()
-                .outline()
-                .label(tr(bardo, Text::ImportPersona))
-                .disabled(self.dialog.is_some() || self.no_project)
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.import(cx)))
-                .into_any_element(),
-            Button::new("new-persona")
-                .small()
-                .primary()
-                .label(tr(bardo, Text::NewPersona))
-                .on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
-                )
-                .into_any_element(),
+            kit::button(
+                "import-persona",
+                tr(bardo, Text::ImportPersona),
+                kit::Rank::Secondary,
+            )
+            .disabled(self.dialog.is_some() || self.no_project)
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.import(cx)))
+            .into_any_element(),
+            kit::button(
+                "new-persona",
+                tr(bardo, Text::NewPersona),
+                kit::Lead::Create,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)))
+            .into_any_element(),
         ];
         let mut parts = ScreenParts::new(header);
         // The month's budgets past 80%, once for the screen (#462).

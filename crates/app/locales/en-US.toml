@@ -5449,6 +5449,9 @@ pick_up = "Pick up where you left off"
 no_videos = "No video in progress. Approve an idea on Ideas › Themes to start one."
 continue = "Continue"
 open = "Open"
+open_video = "Open video"
+also = "Also in progress"
+about = "about {amount}"
 next = "Next step: {step}"
 next_cost = "Next step: {step}, about {amount}"
 working = "Bardo is working on {stage}. Nothing to do until it ends."
@@ -5577,11 +5580,11 @@ name = "Overview tour"
 
 [tour.overview.videos]
 title = "Videos in progress"
-body = "Every video of the project that is not posted yet, newest first, with its channel, format and the stage it is at."
+body = "The video you opened last comes first, with its channel, format and the stage it is at. The project's other videos that are not posted yet follow under Also in progress, newest first."
 
 [tour.overview.next]
 title = "The next step"
-body = "What moves the video on, with what it would cost when it calls a paid provider. Continue opens the video at that stage; a video waiting for nothing says so."
+body = "What moves the video on. Continue opens it at that stage, with what the step would cost beside it when it calls a paid provider; Open video shows it where you left it. A video waiting for nothing says so."
 
 [tour.overview.ideas]
 title = "Ideas waiting for you"

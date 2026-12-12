@@ -22,7 +22,6 @@ use bardo_app::{
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::popover::Popover;
-use gpui_kit::component::progress::Progress;
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -620,13 +619,12 @@ pub fn sync_state(bardo: &Bardo, status: &MetricsStatus, id: &str, cx: &App) -> 
             .gap_2()
             .items_center()
             .child(div().text_sm().child(tr(bardo, Text::MetricsSyncing)))
-            .child(
-                div().w(px(120.)).child(
-                    Progress::new(ElementId::Name(format!("{id}-progress").into()))
-                        .small()
-                        .value(job.progress().permille() as f32 / 10.0),
-                ),
-            );
+            .child(div().w(px(120.)).child(kit::progress(
+                ElementId::Name(format!("{id}-progress").into()),
+                job.progress().permille() as f32 / 10.0,
+                None,
+                cx,
+            )));
     }
     let line = match status.last_checked {
         Some(at) => bardo.text_with(Text::MetricsSyncedAgo, &[("when", &bardo.time_ago(at))]),
@@ -694,9 +692,9 @@ pub fn post_state(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> Di
         return upload_state(bardo, post, &state, id, cx);
     }
     let chip = if publication.missing_since.is_some() {
-        kit::status(Tone::Warning, tr(bardo, Text::PublicationMissing), cx)
+        kit::chip(Tone::Warning, tr(bardo, Text::PublicationMissing), cx)
     } else {
-        kit::status(Tone::Success, tr(bardo, Text::PublicationPosted), cx)
+        kit::chip(Tone::Success, tr(bardo, Text::PublicationPosted), cx)
     };
     h_flex()
         .gap_2()
@@ -861,7 +859,7 @@ fn upload_state(
     } else {
         upload_label(bardo, state)
     };
-    let chip = kit::status(tone, label, cx);
+    let chip = kit::chip(tone, label, cx);
     let done = matches!(
         state,
         UploadState::Published | UploadState::Restricted | UploadState::DraftSent
@@ -911,11 +909,12 @@ fn upload_state(
     }));
     let mut column = v_flex().gap_2().child(row);
     if let UploadState::Uploading(progress) = state {
-        column = column.child(
-            Progress::new(ElementId::Name(format!("{id}-upload-progress").into()))
-                .small()
-                .value(progress.permille() as f32 / 10.0),
-        );
+        column = column.child(kit::progress(
+            ElementId::Name(format!("{id}-upload-progress").into()),
+            progress.permille() as f32 / 10.0,
+            None,
+            cx,
+        ));
     }
     if matches!(state, UploadState::Restricted) {
         // A scheduled one was kept private at its publish time; before it,

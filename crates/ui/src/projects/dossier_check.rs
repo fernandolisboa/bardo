@@ -4,7 +4,6 @@
 
 use bardo_app::bardo_domain::{DossierFlag, JobKind};
 use bardo_app::{Bardo, BudgetConsent, DossierCheckView, ScriptError, Text};
-use gpui_kit::component::button::Button;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -21,20 +20,20 @@ use crate::spend::{budget_question, estimate_note};
 /// Where a check stands: out of date, or how much it flags.
 fn check_status(bardo: &Bardo, check: &DossierCheckView, cx: &App) -> Div {
     if check.outdated {
-        return kit::status(Tone::Warning, tr(bardo, Text::ScriptDossierOutdated), cx);
+        return kit::chip(Tone::Warning, tr(bardo, Text::ScriptDossierOutdated), cx);
     }
     if check.statements == 0 {
         // Nothing stated is nothing to back: neither good nor bad news.
-        return kit::status(
+        return kit::chip(
             Tone::Neutral,
             tr(bardo, Text::ScriptDossierNothingStated),
             cx,
         );
     }
     match check.flags.len() {
-        0 => kit::status(Tone::Success, tr(bardo, Text::ScriptDossierClean), cx),
-        1 => kit::status(Tone::Warning, tr(bardo, Text::ScriptDossierOpenOne), cx),
-        n => kit::status(
+        0 => kit::chip(Tone::Success, tr(bardo, Text::ScriptDossierClean), cx),
+        1 => kit::chip(Tone::Warning, tr(bardo, Text::ScriptDossierOpenOne), cx),
+        n => kit::chip(
             Tone::Warning,
             SharedString::from(bardo.text_with(Text::ScriptDossierOpen, &[("n", &n.to_string())])),
             cx,
@@ -186,21 +185,22 @@ impl ProjectsScreen {
             .as_ref()
             .filter(|_| !self.running())
             .map(|estimate| {
-                let button = Button::new("check-dossier")
-                    .small()
-                    .outline()
-                    .disabled(unsaved)
-                    .label(tr(
+                let button = kit::button(
+                    "check-dossier",
+                    tr(
                         bardo,
                         if check.is_some() {
                             Text::CheckScriptDossierAgain
                         } else {
                             Text::CheckScriptDossier
                         },
-                    ))
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.check_dossier(BudgetConsent::Ask, window, cx)
-                    }));
+                    ),
+                    kit::Rank::Secondary,
+                )
+                .disabled(unsaved)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.check_dossier(BudgetConsent::Ask, window, cx)
+                }));
                 let note = if unsaved {
                     Some(
                         kit::notice(Tone::Info, tr(bardo, Text::ScriptDossierSaveFirst), cx)

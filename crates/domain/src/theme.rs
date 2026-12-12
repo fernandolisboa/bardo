@@ -688,6 +688,17 @@ pub trait ThemeRepository: Send + Sync {
     /// Saves the video's own cut settings; an empty one follows the
     /// channel again.
     fn set_own_cut(&self, id: VideoProjectId, own: &crate::OwnCut) -> Result<(), RepositoryError>;
+
+    /// Notes that the user opened the video at `at` (#397): the Overview
+    /// features the video opened last.
+    fn project_opened(&self, id: VideoProjectId, at: SystemTime) -> Result<(), RepositoryError>;
+
+    /// When each of `owner`'s videos was opened last; a video never opened
+    /// is left out.
+    fn opened_projects(
+        &self,
+        owner: ProfileId,
+    ) -> Result<Vec<(VideoProjectId, SystemTime)>, RepositoryError>;
 }
 
 impl<T: ThemeRepository + ?Sized> ThemeRepository for Arc<T> {
@@ -718,6 +729,17 @@ impl<T: ThemeRepository + ?Sized> ThemeRepository for Arc<T> {
 
     fn set_own_cut(&self, id: VideoProjectId, own: &crate::OwnCut) -> Result<(), RepositoryError> {
         (**self).set_own_cut(id, own)
+    }
+
+    fn project_opened(&self, id: VideoProjectId, at: SystemTime) -> Result<(), RepositoryError> {
+        (**self).project_opened(id, at)
+    }
+
+    fn opened_projects(
+        &self,
+        owner: ProfileId,
+    ) -> Result<Vec<(VideoProjectId, SystemTime)>, RepositoryError> {
+        (**self).opened_projects(owner)
     }
 
     fn themes(&self, channel: ChannelId) -> Result<Vec<Theme>, RepositoryError> {

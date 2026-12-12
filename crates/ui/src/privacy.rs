@@ -101,13 +101,14 @@ pub fn banner(bardo: &Entity<Bardo>, cx: &App) -> AnyElement {
                 ),
         )
         .child(
-            Button::new("privacy-banner-review")
-                .small()
-                .primary()
-                .label(tr(read, Text::PrivacyBannerReview))
-                .on_click(|_, window, cx| {
-                    guide::go(GuidePlace::Settings(SettingsTab::About), window, cx)
-                }),
+            kit::button(
+                "privacy-banner-review",
+                tr(read, Text::PrivacyBannerReview),
+                kit::Rank::Secondary,
+            )
+            .on_click(|_, window, cx| {
+                guide::go(GuidePlace::Settings(SettingsTab::About), window, cx)
+            }),
         )
         .into_any_element()
 }
@@ -182,18 +183,20 @@ pub fn consent(bardo: &Entity<Bardo>, id: &'static str, cx: &App) -> AnyElement 
                 .flex_wrap()
                 .gap_2()
                 .child(
-                    Button::new(ElementId::Name(format!("{id}-privacy-read").into()))
-                        .small()
-                        .outline()
-                        .label(tr(read, Text::PrivacyRead))
-                        .on_click(|_, window, cx| read_policy(window, cx)),
+                    kit::button(
+                        ElementId::Name(format!("{id}-privacy-read").into()),
+                        tr(read, Text::PrivacyRead),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(|_, window, cx| read_policy(window, cx)),
                 )
                 .child(
-                    Button::new(ElementId::Name(format!("{id}-privacy-accept").into()))
-                        .small()
-                        .primary()
-                        .label(tr(read, Text::PrivacyAccept))
-                        .on_click(move |_, _, cx| accept(&accepting, cx)),
+                    kit::button(
+                        ElementId::Name(format!("{id}-privacy-accept").into()),
+                        tr(read, Text::PrivacyAccept),
+                        kit::Lead::Decision,
+                    )
+                    .on_click(move |_, _, cx| accept(&accepting, cx)),
                 ),
         )
         .child(links(read, id, cx))
@@ -246,15 +249,16 @@ impl PrivacyPanel {
                 .flex_wrap()
                 .gap_2()
                 .child(
-                    Button::new("privacy-delete")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::DeleteYouTubeData))
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.confirming = true;
-                            this.note = None;
-                            cx.notify();
-                        })),
+                    kit::button(
+                        "privacy-delete",
+                        tr(bardo, Text::DeleteYouTubeData),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.confirming = true;
+                        this.note = None;
+                        cx.notify();
+                    })),
                 )
                 .children(
                     self.note
@@ -275,21 +279,25 @@ impl PrivacyPanel {
                     .flex_wrap()
                     .gap_2()
                     .child(
-                        Button::new("privacy-delete-now")
-                            .small()
-                            .danger()
-                            .label(tr(bardo, Text::DeleteYouTubeDataNow))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.delete(cx))),
+                        kit::button(
+                            "privacy-delete-now",
+                            tr(bardo, Text::DeleteYouTubeDataNow),
+                            kit::Rank::Danger,
+                        )
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.delete(cx))),
                     )
                     .child(
-                        Button::new("privacy-delete-cancel")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::DeleteYouTubeDataCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "privacy-delete-cancel",
+                            tr(bardo, Text::DeleteYouTubeDataCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.confirming = false;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -303,7 +311,7 @@ impl Render for PrivacyPanel {
         let t = look(cx).tokens;
         let accepted = bardo.privacy_accepted();
         let state = match bardo.privacy_consent() {
-            Some(consent) if accepted => kit::status(
+            Some(consent) if accepted => kit::chip(
                 Tone::Success,
                 bardo.text_with(
                     Text::PrivacyAcceptedOn,
@@ -341,24 +349,29 @@ impl Render for PrivacyPanel {
                         .gap_2()
                         .when(!accepted, |row| {
                             row.child(
-                                Button::new("privacy-accept")
-                                    .small()
-                                    .primary()
-                                    .label(tr(bardo, Text::PrivacyAccept))
-                                    .on_click(move |_, _, cx| accept(&accepting, cx)),
+                                kit::button(
+                                    "privacy-accept",
+                                    tr(bardo, Text::PrivacyAccept),
+                                    kit::Lead::Dialog,
+                                )
+                                .on_click(move |_, _, cx| accept(&accepting, cx)),
                             )
                         })
                         .child(
-                            Button::new("privacy-read")
-                                .small()
-                                .label(tr(bardo, Text::PrivacyRead))
-                                .on_click(|_, window, cx| read_policy(window, cx)),
+                            kit::button(
+                                "privacy-read",
+                                tr(bardo, Text::PrivacyRead),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(|_, window, cx| read_policy(window, cx)),
                         )
                         .child(
-                            Button::new("privacy-online")
-                                .small()
-                                .label(tr(bardo, Text::PrivacyOnline))
-                                .on_click(move |_, _, cx| cx.open_url(&policy)),
+                            kit::button(
+                                "privacy-online",
+                                tr(bardo, Text::PrivacyOnline),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(move |_, _, cx| cx.open_url(&policy)),
                         ),
                 )
                 .child(

@@ -69,6 +69,7 @@ mod place_catalog;
 mod placements;
 mod plans;
 mod pointers;
+mod primary;
 mod product_checks;
 mod product_concepts;
 mod product_sheets;
@@ -255,7 +256,7 @@ pub use navigation::{Destination, LibraryTab, NavEntry, NavSection, SettingsTab}
 pub use network_accounts::NetworkAccountError;
 pub use originality::ReuseNotice;
 pub use overview::{
-    IdeasWaiting, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
+    IdeasWaiting, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind, StepRank,
     VideoInProgress, next_step,
 };
 pub use packages::{
@@ -282,6 +283,7 @@ pub use plans::{
 pub use pointers::{
     OfferKind, PointerError, PointerMove, PointerOffer, PointerTarget, PointerView,
 };
+pub use primary::{Lead, Leads, Rank};
 pub use product_concepts::{ConceptError, ConceptView};
 pub use product_sheets::{SheetError, SheetRun, SheetView};
 pub use production::{ModeEstimate, ProductionView};

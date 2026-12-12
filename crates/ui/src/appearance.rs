@@ -71,6 +71,8 @@ pub struct Tokens {
     pub success_bg: Hsla,
     pub warning: Hsla,
     pub warning_bg: Hsla,
+    /// The fill of a bar that warns (a budget nearly spent).
+    pub warning_fill: Hsla,
     pub danger: Hsla,
     pub danger_bg: Hsla,
     pub info: Hsla,
@@ -133,6 +135,7 @@ impl Tokens {
             success_bg: color(p.success_bg),
             warning: color(p.warning),
             warning_bg: color(p.warning_bg),
+            warning_fill: color(p.warning_fill),
             danger: color(p.danger),
             danger_bg: color(p.danger_bg),
             info: color(p.info),

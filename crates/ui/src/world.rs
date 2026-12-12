@@ -21,12 +21,10 @@ use bardo_app::{
     WorldError, WorldItemCard,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IndexPath, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
@@ -1052,40 +1050,46 @@ impl WorldScreen {
                     .child(tr(bardo, Text::WorldImportHint)),
             )
             .child(
-                Checkbox::new("world-import-confirm")
-                    .min_w_0()
-                    .checked(confirmed)
-                    .label(tr(bardo, Text::WorldImportConfirm))
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        if this.importing.is_some() {
-                            this.importing = Some(*checked);
-                        }
-                        cx.notify();
-                    })),
+                kit::checkbox(
+                    "world-import-confirm",
+                    tr(bardo, Text::WorldImportConfirm),
+                    confirmed,
+                )
+                .min_w_0()
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    if this.importing.is_some() {
+                        this.importing = Some(*checked);
+                    }
+                    cx.notify();
+                })),
             )
             .child(
                 h_flex()
                     .flex_wrap()
                     .gap_2()
                     .child(
-                        Button::new("choose-world-picture")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::WorldImportChoose))
-                            .disabled(!confirmed || self.dialog.is_some())
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.choose_picture(cx)),
-                            ),
+                        kit::button(
+                            "choose-world-picture",
+                            tr(bardo, Text::WorldImportChoose),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(!confirmed || self.dialog.is_some())
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.choose_picture(cx)),
+                        ),
                     )
                     .child(
-                        Button::new("cancel-world-import")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::CharacterCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-world-import",
+                            tr(bardo, Text::CharacterCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.importing = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1124,7 +1128,7 @@ impl WorldScreen {
                     .character
                     .is_archived()
                     .then(|| {
-                        kit::status(Tone::Neutral, tr(bardo, Text::CharacterArchivedTag), cx)
+                        kit::chip(Tone::Neutral, tr(bardo, Text::CharacterArchivedTag), cx)
                             .into_any_element()
                     })
                     .or_else(|| {
@@ -1192,13 +1196,12 @@ impl WorldScreen {
                 .flex_wrap()
                 .gap_1()
                 .child(
-                    Button::new(("keep-world-picture", ix))
-                        .xsmall()
-                        .primary()
-                        .label(tr(bardo, Text::WorldPictureKeep))
-                        .on_click(
-                            cx.listener(move |this, _: &ClickEvent, _, cx| this.keep(id, cx)),
-                        ),
+                    kit::button(
+                        ("keep-world-picture", ix),
+                        tr(bardo, Text::WorldPictureKeep),
+                        kit::Lead::Decision,
+                    )
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.keep(id, cx))),
                 )
                 .child(
                     Button::new(("discard-world-picture", ix))
@@ -1277,7 +1280,7 @@ impl WorldScreen {
             )
             .child(div().text_sm().font_semibold().child(look))
             .when(!kept, |col| {
-                col.child(h_flex().child(kit::status(
+                col.child(h_flex().child(kit::chip(
                     Tone::Warning,
                     tr(bardo, Text::WorldPictureWaiting),
                     cx,
@@ -1325,30 +1328,32 @@ impl WorldScreen {
                         None,
                     )))
                     .child(
-                        Button::new("draw-world-picture")
-                            .outline()
-                            .label(tr(bardo, Text::WorldPictureDraw))
-                            .loading(drawing)
-                            .disabled(
-                                drawing || dirty || self.ask.is_some() || self.looks.is_empty(),
-                            )
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.draw(BudgetConsent::Ask, cx)
-                            })),
+                        kit::button(
+                            "draw-world-picture",
+                            tr(bardo, Text::WorldPictureDraw),
+                            kit::Rank::Secondary,
+                        )
+                        .loading(drawing)
+                        .disabled(drawing || dirty || self.ask.is_some() || self.looks.is_empty())
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| this.draw(BudgetConsent::Ask, cx),
+                        )),
                     )
                     .when(card.character.kind.imports(), |row| {
                         row.child(
-                            Button::new("import-world-picture")
-                                .outline()
-                                .label(tr(bardo, Text::WorldPictureImport))
-                                .disabled(
-                                    dirty || self.importing.is_some() || self.looks.is_empty(),
-                                )
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                "import-world-picture",
+                                tr(bardo, Text::WorldPictureImport),
+                                kit::Rank::Secondary,
+                            )
+                            .disabled(dirty || self.importing.is_some() || self.looks.is_empty())
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.importing = Some(false);
                                     this.picture_notice = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         )
                     }),
             )
@@ -1543,21 +1548,27 @@ impl WorldScreen {
                     .gap_2()
                     .pt_1()
                     .child(
-                        Button::new("confirm-delete-character")
-                            .danger()
-                            .label(tr(bardo, Text::CharacterConfirmDelete))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.delete(window, cx)
-                            })),
+                        kit::button(
+                            "confirm-delete-character",
+                            tr(bardo, Text::CharacterConfirmDelete),
+                            kit::Rank::Danger,
+                        )
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| this.delete(window, cx)),
+                        ),
                     )
                     .child(
-                        Button::new("cancel-delete-character")
-                            .ghost()
-                            .label(tr(bardo, Text::CharacterCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-delete-character",
+                            tr(bardo, Text::CharacterCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.confirm_delete = false;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1598,13 +1609,17 @@ impl WorldScreen {
                             })),
                     )
                     .child(
-                        Button::new("cancel-character-drops")
-                            .ghost()
-                            .label(tr(bardo, Text::CharacterCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-character-drops",
+                            tr(bardo, Text::CharacterCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.confirm_drops = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1664,48 +1679,56 @@ impl WorldScreen {
             .flex_wrap()
             .gap_3()
             .child(
-                Button::new("save-character")
-                    .primary()
-                    .label(tr(bardo, action))
-                    .disabled(linked)
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.save(false, window, cx);
-                    })),
+                kit::button(
+                    "save-character",
+                    tr(bardo, action),
+                    kit::lead_if(!linked, kit::Lead::Decision),
+                )
+                .disabled(linked)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.save(false, window, cx);
+                })),
             )
             .when(self.editing.is_some(), |row| {
                 row.child(
-                    Button::new("duplicate-character")
-                        .outline()
-                        .label(tr(bardo, Text::CharacterDuplicate))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.duplicate(window, cx)
-                        })),
+                    kit::button(
+                        "duplicate-character",
+                        tr(bardo, Text::CharacterDuplicate),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| this.duplicate(window, cx)),
+                    ),
                 )
                 .child(
-                    Button::new("archive-character")
-                        .outline()
-                        .label(tr(
+                    kit::button(
+                        "archive-character",
+                        tr(
                             bardo,
                             if archived {
                                 Text::CharacterRestore
                             } else {
                                 Text::CharacterArchive
                             },
-                        ))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.set_archived(!archived, cx)
-                        })),
+                        ),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| this.set_archived(!archived, cx),
+                    )),
                 )
                 .child(
-                    Button::new("delete-character")
-                        .ghost()
-                        .label(tr(bardo, Text::CharacterDelete))
-                        .disabled(self.confirm_delete)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.confirm_delete = true;
-                            this.notice = None;
-                            cx.notify();
-                        })),
+                    kit::button(
+                        "delete-character",
+                        tr(bardo, Text::CharacterDelete),
+                        kit::Rank::Quiet,
+                    )
+                    .disabled(self.confirm_delete)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.confirm_delete = true;
+                        this.notice = None;
+                        cx.notify();
+                    })),
                 )
                 .child(guide::info(
                     bardo,
@@ -1750,7 +1773,7 @@ impl WorldScreen {
                                         tr(bardo, texts.appearance_hint),
                                         guide::refs::WORLD_APPEARANCE,
                                     )),
-                                    Textarea::new(&self.appearance).into_any_element(),
+                                    kit::text_area(&self.appearance).into_any_element(),
                                     appearance_error,
                                 ))
                                 .child(kit::field(
@@ -1761,12 +1784,12 @@ impl WorldScreen {
                                         tr(bardo, Text::CharacterNotesHint),
                                         guide::refs::WORLD_APPEARANCE,
                                     )),
-                                    Textarea::new(&self.always).into_any_element(),
+                                    kit::text_area(&self.always).into_any_element(),
                                     None,
                                 ))
                                 .child(field(
                                     Text::CharacterNever,
-                                    Textarea::new(&self.never).into_any_element(),
+                                    kit::text_area(&self.never).into_any_element(),
                                     notes_error,
                                 ))
                                 .children(belongs_to)
@@ -1824,54 +1847,45 @@ impl Render for WorldScreen {
         let mut actions = vec![
             kit::anchor(
                 TourAnchor::Control(Control::WorldKinds),
-                WorldKind::ALL
-                    .into_iter()
-                    .fold(
-                        TabBar::new("world-kind")
-                            .segmented()
-                            .small()
-                            .selected_index(
-                                WorldKind::ALL
-                                    .iter()
-                                    .position(|k| *k == kind)
-                                    .unwrap_or_default(),
-                            ),
-                        |bar, kind| bar.child(Tab::new().label(tr(bardo, kind_texts(kind).tab))),
-                    )
-                    .on_click(cx.listener(|this, index: &usize, window, cx| {
+                kit::segmented(
+                    "world-kind",
+                    WorldKind::ALL.map(|kind| tr(bardo, kind_texts(kind).tab)),
+                    WorldKind::ALL.iter().position(|k| *k == kind),
+                    cx.listener(|this, index: &usize, window, cx| {
                         if let Some(kind) = WorldKind::ALL.get(*index) {
                             this.switch_kind(*kind, window, cx);
                         }
-                    })),
+                    }),
+                    cx,
+                ),
             )
             .into_any_element(),
         ];
         if archived > 0 {
             actions.push(
-                Checkbox::new("show-archived-characters")
-                    .small()
-                    .checked(self.show_archived)
-                    .label(SharedString::from(bardo.text_with(
-                        Text::WorldShowArchived,
-                        &[("n", &archived.to_string())],
-                    )))
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.show_archived = *checked;
-                        cx.notify();
-                    }))
-                    .into_any_element(),
+                kit::checkbox(
+                    "show-archived-characters",
+                    SharedString::from(
+                        bardo.text_with(Text::WorldShowArchived, &[("n", &archived.to_string())]),
+                    ),
+                    self.show_archived,
+                )
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.show_archived = *checked;
+                    cx.notify();
+                }))
+                .into_any_element(),
             );
         }
         actions.push(
-            Button::new("new-character")
-                .small()
-                .primary()
-                .label(tr(bardo, kind_texts(kind).new))
-                .disabled(self.no_project)
-                .on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
-                )
-                .into_any_element(),
+            kit::button(
+                "new-character",
+                tr(bardo, kind_texts(kind).new),
+                kit::lead_if(!self.no_project, kit::Lead::Create),
+            )
+            .disabled(self.no_project)
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)))
+            .into_any_element(),
         );
         header.actions = actions;
         let mut parts = ScreenParts::new(header);

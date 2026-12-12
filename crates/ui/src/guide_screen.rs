@@ -28,7 +28,7 @@ use bardo_app::{
     PendingState, PointerTarget, SettingsTab, SpendEstimate, Step, Text, TurnView,
 };
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState, MoveDown, MoveUp};
 use gpui_kit::component::text::{TextView, TextViewStyle};
 use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
@@ -1325,12 +1325,12 @@ impl GuideScreen {
             .enumerate()
             .map(|(number, step)| {
                 let show = step.pointer.map(|_| {
-                    let button =
-                        Button::new(ElementId::Name(format!("help-show-{ix}-{number}").into()))
-                            .small()
-                            .outline()
-                            .icon(IconName::Eye)
-                            .label(tr(self.bardo.read(cx), Text::GuideShowMe));
+                    let button = kit::button_with_icon(
+                        ElementId::Name(format!("help-show-{ix}-{number}").into()),
+                        IconName::Eye,
+                        tr(self.bardo.read(cx), Text::GuideShowMe),
+                        kit::Rank::Secondary,
+                    );
                     self.action_button(
                         AnswerAction::ShowMe {
                             turn: ix,
@@ -1399,13 +1399,12 @@ impl GuideScreen {
                 .enumerate()
                 .map(|(number, source)| match &source.link {
                     Some(_) => {
-                        let button = Button::new(ElementId::Name(
-                            format!("help-source-{ix}-{number}").into(),
-                        ))
-                        .small()
-                        .ghost()
-                        .icon(IconName::BookOpen)
-                        .label(SharedString::from(source.title.clone()));
+                        let button = kit::button_with_icon(
+                            ElementId::Name(format!("help-source-{ix}-{number}").into()),
+                            IconName::BookOpen,
+                            SharedString::from(source.title.clone()),
+                            kit::Rank::Quiet,
+                        );
                         self.action_button(
                             AnswerAction::Source {
                                 turn: ix,
@@ -1459,18 +1458,20 @@ impl GuideScreen {
             },
         );
         let copy = turn.kind.map(|_| {
-            let button = Button::new(ElementId::Name(format!("help-copy-{ix}").into()))
-                .small()
-                .ghost()
-                .icon(IconName::Copy)
-                .label(copy_label);
+            let button = kit::button_with_icon(
+                ElementId::Name(format!("help-copy-{ix}").into()),
+                IconName::Copy,
+                copy_label,
+                kit::Rank::Quiet,
+            );
             self.action_button(AnswerAction::Copy { turn: ix }, actions, button, cx)
         });
         let ask_again = turn.older_version.then(|| {
-            let button = Button::new(ElementId::Name(format!("help-ask-again-{ix}").into()))
-                .small()
-                .outline()
-                .label(tr(self.bardo.read(cx), Text::HelpAnswerAskAgain));
+            let button = kit::button(
+                ElementId::Name(format!("help-ask-again-{ix}").into()),
+                tr(self.bardo.read(cx), Text::HelpAnswerAskAgain),
+                kit::Rank::Secondary,
+            );
             self.action_button(AnswerAction::AskAgain { turn: ix }, actions, button, cx)
         });
         body.push(
@@ -1546,7 +1547,7 @@ impl GuideScreen {
                 AnswerAction::Stop => "help-stop",
                 _ => "help-try-again",
             };
-            let button = Button::new(id).small().outline().label(tr(bardo, label));
+            let button = kit::button(id, tr(bardo, label), kit::Rank::Secondary);
             pending_blocks.push(line.into_any_element());
             pending_blocks.push(self.action_button(action, &actions, button, cx));
             blocks.push(
@@ -1591,10 +1592,11 @@ impl GuideScreen {
                     .text_sm()
                     .text_color(look(cx).tokens.text2)
                     .child(tr(bardo, Text::HelpAnswerFull));
-                let button = Button::new("help-new-question")
-                    .small()
-                    .primary()
-                    .label(tr(bardo, Text::HelpAnswerNewQuestion));
+                let button = kit::button(
+                    "help-new-question",
+                    tr(bardo, Text::HelpAnswerNewQuestion),
+                    kit::Rank::Secondary,
+                );
                 v_flex()
                     .gap_2()
                     .items_start()
@@ -1647,14 +1649,15 @@ impl GuideScreen {
                         cx.stop_propagation();
                     }))
                     .child(Input::new(&self.follow_up).small().disabled(waiting));
-                let send = Button::new("help-follow-up-ask")
-                    .small()
-                    .primary()
-                    .disabled(!ready)
-                    .label(SharedString::from(label))
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.ask_follow_up(BudgetConsent::Ask, window, cx);
-                    }));
+                let send = kit::button(
+                    "help-follow-up-ask",
+                    SharedString::from(label),
+                    kit::lead_if(ready, kit::Lead::Decision),
+                )
+                .disabled(!ready)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.ask_follow_up(BudgetConsent::Ask, window, cx);
+                }));
                 h_flex()
                     .gap_2()
                     .items_center()
@@ -1686,24 +1689,26 @@ impl GuideScreen {
                 }))
         });
         let show_me = page.tour.map(|tour| {
-            Button::new("guide-show-me")
-                .small()
-                .primary()
-                .icon(IconName::Eye)
-                .label(tr(bardo, Text::GuideShowMe))
-                .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                    cx.emit(GuideScreenEvent::Tour(tour));
-                }))
+            kit::button_with_icon(
+                "guide-show-me",
+                IconName::Eye,
+                tr(bardo, Text::GuideShowMe),
+                kit::Lead::NextStep,
+            )
+            .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                cx.emit(GuideScreenEvent::Tour(tour));
+            }))
         });
         let go_to = page.place.map(|place| {
             let label = bardo.text_with(Text::GuideGoTo, &[("place", &place_name(bardo, place))]);
-            Button::new("guide-go-to")
-                .small()
-                .outline()
-                .label(SharedString::from(label))
-                .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                    cx.emit(GuideScreenEvent::Go(place));
-                }))
+            kit::button(
+                "guide-go-to",
+                SharedString::from(label),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                cx.emit(GuideScreenEvent::Go(place));
+            }))
         });
         v_flex()
             .gap_3()
@@ -1740,10 +1745,11 @@ impl GuideScreen {
     fn answer_aside(&self, actions: &[AnswerAction], cx: &mut Context<Self>) -> AnyElement {
         let t = look(cx).tokens;
         let bardo = self.bardo.read(cx);
-        let clear = Button::new("help-clear-questions")
-            .small()
-            .outline()
-            .label(tr(bardo, Text::HelpAnswerClear));
+        let clear = kit::button(
+            "help-clear-questions",
+            tr(bardo, Text::HelpAnswerClear),
+            kit::Rank::Secondary,
+        );
         let clear = self.action_button(AnswerAction::Clear, actions, clear, cx);
         let bardo = self.bardo.read(cx);
         v_flex()
@@ -1887,11 +1893,12 @@ impl Render for GuideScreen {
                 ];
                 let actions = answer.actions();
                 if actions.contains(&AnswerAction::Delete) {
-                    let button = Button::new("help-delete")
-                        .small()
-                        .ghost()
-                        .icon(IconName::Delete)
-                        .label(tr(bardo, Text::HelpAnswerDelete));
+                    let button = kit::button_with_icon(
+                        "help-delete",
+                        IconName::Delete,
+                        tr(bardo, Text::HelpAnswerDelete),
+                        kit::Rank::Quiet,
+                    );
                     header.actions =
                         vec![self.action_button(AnswerAction::Delete, &actions, button, cx)];
                 }

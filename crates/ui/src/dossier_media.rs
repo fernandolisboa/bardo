@@ -7,6 +7,7 @@
 //! credits on screen (#442). Rules and storage live in `bardo_app`; this
 //! file maps them to the screen.
 
+use crate::kit::Tipped as _;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -16,8 +17,6 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, Control, CreditItem, DeclaredItem, DossierMedia, OwnFootage, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::spinner::Spinner;
@@ -212,20 +211,22 @@ impl DossierMediaPanel {
             .gap_1()
             .items_center()
             .child(
-                Button::new(("media-section", section as usize))
-                    .ghost()
-                    .icon(if open {
+                kit::button_with_icon(
+                    ("media-section", section as usize),
+                    if open {
                         IconName::ChevronDown
                     } else {
                         IconName::ChevronRight
-                    })
-                    .label(tr(bardo, section.title()))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        if !this.open.remove(&section) {
-                            this.open.insert(section);
-                        }
-                        cx.notify();
-                    })),
+                    },
+                    tr(bardo, section.title()),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    if !this.open.remove(&section) {
+                        this.open.insert(section);
+                    }
+                    cx.notify();
+                })),
             )
             .child(
                 div()
@@ -415,13 +416,15 @@ impl DossierMediaPanel {
                     .child(item.line.clone()),
             )
             .child(
-                Checkbox::new(("credit-on-screen", item_ix(asset)))
-                    .checked(item.on_screen)
-                    .label(tr(bardo, Text::CreditOnScreen))
-                    .on_click(move |checked: &bool, _, cx| {
-                        let on = *checked;
-                        let _ = panel.update(cx, |this, cx| this.set_on_screen(asset, on, cx));
-                    }),
+                kit::checkbox(
+                    ("credit-on-screen", item_ix(asset)),
+                    tr(bardo, Text::CreditOnScreen),
+                    item.on_screen,
+                )
+                .on_click(move |checked: &bool, _, cx| {
+                    let on = *checked;
+                    let _ = panel.update(cx, |this, cx| this.set_on_screen(asset, on, cx));
+                }),
             )
             .into_any_element()
     }
@@ -455,15 +458,16 @@ impl DossierMediaPanel {
             .flex_wrap()
             .gap_1()
             .children(BasisKind::ALL.into_iter().map(|basis| {
-                Button::new(("declared-basis", basis as usize))
-                    .small()
-                    .outline()
-                    .label(tr(bardo, Text::DeclaredBasisName(basis)))
-                    .selected(self.basis == basis)
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.basis = basis;
-                        cx.notify();
-                    }))
+                kit::button(
+                    ("declared-basis", basis as usize),
+                    tr(bardo, Text::DeclaredBasisName(basis)),
+                    kit::Rank::Secondary,
+                )
+                .selected(self.basis == basis)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.basis = basis;
+                    cx.notify();
+                }))
             }));
         let detail = self.basis.detail().map(|detail| {
             let label = match detail {
@@ -516,13 +520,15 @@ impl DossierMediaPanel {
                 None,
             ))
             .child(
-                Checkbox::new("declared-confirm")
-                    .label(tr(bardo, Text::DeclaredConfirm))
-                    .checked(self.confirmed)
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.confirmed = *checked;
-                        cx.notify();
-                    })),
+                kit::checkbox(
+                    "declared-confirm",
+                    tr(bardo, Text::DeclaredConfirm),
+                    self.confirmed,
+                )
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.confirmed = *checked;
+                    cx.notify();
+                })),
             )
             .child(
                 h_flex()
@@ -530,25 +536,29 @@ impl DossierMediaPanel {
                     .gap_2()
                     .items_center()
                     .child(
-                        Button::new("declared-save")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::DeclaredSave))
-                            .disabled(busy)
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.save(window, cx)
-                            })),
+                        kit::button(
+                            "declared-save",
+                            tr(bardo, Text::DeclaredSave),
+                            kit::lead_if(!busy, kit::Lead::Decision),
+                        )
+                        .disabled(busy)
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)),
+                        ),
                     )
                     .child(
-                        Button::new("declared-cancel")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::DeclaredCancel))
-                            .disabled(busy)
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "declared-cancel",
+                            tr(bardo, Text::DeclaredCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .disabled(busy)
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.close_form(window, cx);
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .when(busy, |row| {
                         row.child(Spinner::new().small())
@@ -590,68 +600,76 @@ impl DossierMediaPanel {
         let asking = self.asking_remove == Some(asset);
         let draft = declaration.draft();
         let name = item.asset.name.clone();
-        let actions =
-            if asking {
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .items_center()
-                    .child(div().text_sm().child(
+        let actions = if asking {
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .items_center()
+                .child(
+                    div().text_sm().child(
                         bardo.text_with(Text::DeclaredRemoveAsk, &[("name", &item.asset.name)]),
-                    ))
-                    .child(
-                        Button::new(("declared-remove-yes", item_ix(asset)))
-                            .small()
-                            .danger()
-                            .label(tr(bardo, Text::DeclaredRemoveYes))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.remove(asset, window, cx)
-                            })),
+                    ),
+                )
+                .child(
+                    kit::button(
+                        ("declared-remove-yes", item_ix(asset)),
+                        tr(bardo, Text::DeclaredRemoveYes),
+                        kit::Rank::Danger,
                     )
-                    .child(
-                        Button::new(("declared-remove-no", item_ix(asset)))
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::DeclaredRemoveNo))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.asking_remove = None;
-                                cx.notify();
-                            })),
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| this.remove(asset, window, cx),
+                    )),
+                )
+                .child(
+                    kit::button(
+                        ("declared-remove-no", item_ix(asset)),
+                        tr(bardo, Text::DeclaredRemoveNo),
+                        kit::Rank::Quiet,
                     )
-            } else {
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .child(
-                        Button::new(("declared-change", item_ix(asset)))
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::DeclaredChange))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.open_form(
-                                    Target::Existing(asset),
-                                    name.clone(),
-                                    Some(draft.clone()),
-                                    window,
-                                    cx,
-                                )
-                            })),
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.asking_remove = None;
+                        cx.notify();
+                    })),
+                )
+        } else {
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .child(
+                    kit::button(
+                        ("declared-change", item_ix(asset)),
+                        tr(bardo, Text::DeclaredChange),
+                        kit::Rank::Secondary,
                     )
-                    .child(
-                        Button::new(("declared-remove", item_ix(asset)))
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::DeclaredRemove))
-                            .disabled(item.on_cut)
-                            .when(item.on_cut, |button| {
-                                button.tooltip(tr(bardo, Text::DeclaredRemoveOnCut))
-                            })
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.asking_remove = Some(asset);
-                                cx.notify();
-                            })),
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
+                            this.open_form(
+                                Target::Existing(asset),
+                                name.clone(),
+                                Some(draft.clone()),
+                                window,
+                                cx,
+                            )
+                        },
+                    )),
+                )
+                .child(
+                    kit::button(
+                        ("declared-remove", item_ix(asset)),
+                        tr(bardo, Text::DeclaredRemove),
+                        kit::Rank::Quiet,
                     )
-            };
+                    .disabled(item.on_cut)
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.asking_remove = Some(asset);
+                        cx.notify();
+                    }))
+                    .tip_if(
+                        gpui_kit::ElementId::from(("declared-remove", item_ix(asset))),
+                        item.on_cut.then(|| tr(bardo, Text::DeclaredRemoveOnCut)),
+                    ),
+                )
+        };
         v_flex()
             .gap_1()
             .py_2()
@@ -708,13 +726,16 @@ impl DossierMediaPanel {
             )
             .child(
                 h_flex().child(
-                    Button::new(("own-footage-declare", item_ix(asset)))
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::DeclaredDeclareAnother))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        ("own-footage-declare", item_ix(asset)),
+                        tr(bardo, Text::DeclaredDeclareAnother),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.open_form(Target::Existing(asset), name.clone(), None, window, cx)
-                        })),
+                        },
+                    )),
                 ),
             )
             .into_any_element()
@@ -778,15 +799,14 @@ impl Render for DossierMediaPanel {
         let busy = self.form.is_some() || self.importing.is_some();
         let add = kit::anchor(
             TourAnchor::Control(Control::DossierDeclare),
-            Button::new("declared-add")
-                .small()
-                .outline()
-                .icon(IconName::Plus)
-                .label(tr(bardo, Text::DeclaredAdd))
-                .disabled(busy)
-                .on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.choose_file(window, cx)),
-                ),
+            kit::button_with_icon(
+                "declared-add",
+                IconName::Plus,
+                tr(bardo, Text::DeclaredAdd),
+                kit::Rank::Secondary,
+            )
+            .disabled(busy)
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.choose_file(window, cx))),
         )
         .into_any_element();
         let declared_info = guide::info(

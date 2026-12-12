@@ -21,8 +21,8 @@ use bardo_app::{
     Text, TokenConnected, TourAnchor,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::{
@@ -1009,33 +1009,34 @@ impl NetworkAccountsPanel {
         };
         let work = self.work.get(&id).map(|(work, _)| *work);
         let ix = network as usize;
-        let small =
-            |id: &'static str, text: Text| Button::new((id, ix)).small().label(tr(bardo, text));
+        let small = |id: &'static str, text: Text| {
+            kit::button((id, ix), tr(bardo, text), kit::Rank::Secondary)
+        };
         let pill = match &state {
-            ConnectionState::Unavailable | ConnectionState::NotConnected => kit::status_with(
+            ConnectionState::Unavailable | ConnectionState::NotConnected => kit::chip_with(
                 Tone::Neutral,
                 IconName::Minus,
                 tr(bardo, Text::ConnectionNotConnectedLabel),
                 cx,
             ),
-            ConnectionState::Connecting => kit::status_with(
+            ConnectionState::Connecting => kit::chip_with(
                 Tone::Info,
                 IconName::LoaderCircle,
                 tr(bardo, Text::ConnectionConnecting(network)),
                 cx,
             ),
-            ConnectionState::Choosing { .. } => kit::status_with(
+            ConnectionState::Choosing { .. } => kit::chip_with(
                 Tone::Info,
                 IconName::ChevronsUpDown,
                 tr(bardo, Text::ConnectionChooseLabel),
                 cx,
             ),
-            ConnectionState::Connected { channel } => kit::status(
+            ConnectionState::Connected { channel } => kit::chip(
                 Tone::Success,
                 bardo.text_with(Text::ConnectionConnected, &[("channel", channel)]),
                 cx,
             ),
-            ConnectionState::ReconnectNeeded { channel } => kit::status(
+            ConnectionState::ReconnectNeeded { channel } => kit::chip(
                 Tone::Warning,
                 bardo.text_with(Text::ConnectionReconnectNeeded, &[("channel", channel)]),
                 cx,
@@ -1070,8 +1071,9 @@ impl NetworkAccountsPanel {
                 Vec::new()
             }
             ConnectionState::NotConnected => vec![
+                // One per network: none leads the screen.
                 small("connect-account", Text::Connect)
-                    .primary()
+                    .outline()
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         this.start_connect(id, network, window, cx)
                     }))
@@ -1111,7 +1113,7 @@ impl NetworkAccountsPanel {
             }
             ConnectionState::ReconnectNeeded { .. } => vec![
                 small("reconnect-account", Text::Reconnect)
-                    .primary()
+                    .outline()
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         this.start_connect(id, network, window, cx)
                     }))
@@ -1135,25 +1137,25 @@ impl NetworkAccountsPanel {
                 .text_color(look(cx).tokens.text2)
                 .child(tr(bardo, Text::ConnectionReconnectHint(network)))
         });
-        let notice =
-            self.connection_notices.get(&id).map(|notice| {
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .child(kit::notice(notice.tone, notice.text.clone(), cx))
-                    .when(notice.settings, |row| {
-                        row.child(
-                            Button::new(("open-network-settings", ix))
-                                .small()
-                                .outline()
-                                .icon(IconName::Settings2)
-                                .label(tr(bardo, Text::OpenNetworkSettings))
-                                .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
-                                    cx.emit(OpenNetworkSettings)
-                                })),
+        let notice = self.connection_notices.get(&id).map(|notice| {
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .child(kit::notice(notice.tone, notice.text.clone(), cx))
+                .when(notice.settings, |row| {
+                    row.child(
+                        kit::button_with_icon(
+                            ("open-network-settings", ix),
+                            IconName::Settings2,
+                            tr(bardo, Text::OpenNetworkSettings),
+                            kit::Rank::Secondary,
                         )
-                    })
-            });
+                        .on_click(
+                            cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(OpenNetworkSettings)),
+                        ),
+                    )
+                })
+        });
         Some(
             v_flex()
                 .gap_1p5()
@@ -1218,40 +1220,46 @@ impl NetworkAccountsPanel {
                     .flex_wrap()
                     .gap_2()
                     .child(
-                        Button::new(("connect-with-token", ix))
-                            .small()
-                            .primary()
-                            .disabled(working)
-                            .label(tr(bardo, Text::Connect))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            ("connect-with-token", ix),
+                            tr(bardo, Text::Connect),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(working)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.connect_with_token(id, window, cx)
-                            })),
+                            },
+                        )),
                     )
                     .children(token_tool(network).map(|url| {
-                        Button::new(("open-token-tool", ix))
-                            .small()
-                            .outline()
-                            .icon(IconName::ExternalLink)
-                            .label(tr(bardo, Text::ConnectionOpenTokenTool(network)))
-                            .on_click(move |_, _, cx| cx.open_url(url))
+                        kit::button_with_icon(
+                            ("open-token-tool", ix),
+                            IconName::ExternalLink,
+                            tr(bardo, Text::ConnectionOpenTokenTool(network)),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(move |_, _, cx| cx.open_url(url))
                     }))
                     .children(token_steps(network).map(|steps| {
-                        Button::new(("token-steps", ix))
-                            .small()
-                            .ghost()
-                            .icon(Lucide::BookOpen)
-                            .label(tr(bardo, Text::SetupStepByStep))
-                            .on_click(move |_, window, cx| guide::open_section(steps, window, cx))
+                        kit::button_with_icon(
+                            ("token-steps", ix),
+                            Lucide::BookOpen,
+                            tr(bardo, Text::SetupStepByStep),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(move |_, window, cx| guide::open_section(steps, window, cx))
                     }))
                     .child(div().flex_1())
                     .child(
-                        Button::new(("cancel-paste", ix))
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::CancelConnect))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.close_paste(window, cx)
-                            })),
+                        kit::button(
+                            ("cancel-paste", ix),
+                            tr(bardo, Text::CancelConnect),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.close_paste(window, cx),
+                        )),
                     ),
             )
             .into_any_element()
@@ -1301,13 +1309,14 @@ impl NetworkAccountsPanel {
                             )),
                     )
                     .child(
-                        Button::new(SharedString::from(format!("use-account-{index}")))
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::ConnectionUseAccount))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.choose_account(id, index, cx)
-                            })),
+                        kit::button(
+                            SharedString::from(format!("use-account-{index}")),
+                            tr(bardo, Text::ConnectionUseAccount),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| this.choose_account(id, index, cx),
+                        )),
                     )
                     .into_any_element()
             });
@@ -1371,14 +1380,14 @@ impl NetworkAccountsPanel {
                     }
                 });
                 let preset = if custom {
-                    kit::status_with(
-                        Tone::Accent,
+                    kit::chip_with(
+                        Tone::Info,
                         IconName::Settings2,
                         tr(bardo, Text::RenderPresetCustom),
                         cx,
                     )
                 } else {
-                    kit::status_with(
+                    kit::chip_with(
                         Tone::Neutral,
                         IconName::Check,
                         tr(bardo, Text::RenderPresetDefault),
@@ -1397,23 +1406,27 @@ impl NetworkAccountsPanel {
                             h_flex()
                                 .gap_2()
                                 .child(
-                                    Button::new(("confirm-remove-account", network as usize))
-                                        .small()
-                                        .danger()
-                                        .label(tr(bardo, Text::ConfirmRemoveNetworkAccount))
-                                        .on_click(cx.listener(
-                                            move |this, _: &ClickEvent, _, cx| this.remove(id, cx),
-                                        )),
+                                    kit::button(
+                                        ("confirm-remove-account", network as usize),
+                                        tr(bardo, Text::ConfirmRemoveNetworkAccount),
+                                        kit::Rank::Danger,
+                                    )
+                                    .on_click(cx.listener(
+                                        move |this, _: &ClickEvent, _, cx| this.remove(id, cx),
+                                    )),
                                 )
                                 .child(
-                                    Button::new(("keep-account", network as usize))
-                                        .small()
-                                        .ghost()
-                                        .label(tr(bardo, Text::KeepNetworkAccount))
-                                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                    kit::button(
+                                        ("keep-account", network as usize),
+                                        tr(bardo, Text::KeepNetworkAccount),
+                                        kit::Rank::Quiet,
+                                    )
+                                    .on_click(cx.listener(
+                                        |this, _: &ClickEvent, _, cx| {
                                             this.confirm_remove = None;
                                             cx.notify();
-                                        })),
+                                        },
+                                    )),
                                 ),
                         )
                 });
@@ -1436,16 +1449,15 @@ impl NetworkAccountsPanel {
                             .child(div().flex_1())
                             .child(tagged(
                                 TourAnchor::Control(Control::AccountEdit),
-                                Button::new(("edit-account", network as usize))
-                                    .small()
-                                    .ghost()
-                                    .label(tr(bardo, Text::EditNetworkAccount))
-                                    .on_click(cx.listener(
-                                        move |this, _: &ClickEvent, window, cx| {
-                                            this.open(Editing::Existing(id, network), window, cx)
-                                        },
-                                    ))
-                                    .into_any_element(),
+                                kit::button(
+                                    ("edit-account", network as usize),
+                                    tr(bardo, Text::EditNetworkAccount),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                    this.open(Editing::Existing(id, network), window, cx)
+                                }))
+                                .into_any_element(),
                             ))
                             .child({
                                 // Removing is rare: it waits in the "⋯" menu.
@@ -1457,7 +1469,7 @@ impl NetworkAccountsPanel {
                                     .icon(IconName::Ellipsis)
                                     .dropdown_menu(move |menu, _, _| {
                                         let panel = panel.clone();
-                                        menu.item(PopupMenuItem::new(remove.clone()).on_click(
+                                        menu.item(kit::menu_item(remove.clone()).on_click(
                                             move |_, _, cx| {
                                                 panel.update(cx, |this, cx| {
                                                     this.confirm_remove = Some(id);
@@ -1506,16 +1518,17 @@ impl NetworkAccountsPanel {
             .flex_wrap()
             .gap_2()
             .children(free.into_iter().map(|network| {
-                Button::new(("add-account", network as usize))
-                    .small()
-                    .outline()
-                    .label(SharedString::from(bardo.text_with(
+                kit::button(
+                    ("add-account", network as usize),
+                    SharedString::from(bardo.text_with(
                         Text::AddNetworkAccount,
                         &[("network", &bardo.text(Text::NetworkName(network)))],
-                    )))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.open(Editing::New(network), window, cx)
-                    }))
+                    )),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.open(Editing::New(network), window, cx)
+                }))
             }));
         kit::anchor_in(
             TourAnchor::Control(Control::AccountAdd),
@@ -1632,12 +1645,12 @@ impl NetworkAccountsPanel {
             )
             .child(field(
                 Text::AccountTags,
-                Textarea::new(&self.tags).into_any_element(),
+                kit::text_area(&self.tags).into_any_element(),
                 error_for(TAG_ERRORS).or_else(|| Some(hint(tr(bardo, Text::AccountTagsHint)))),
             ))
             .child(field(
                 Text::AccountFooter,
-                Textarea::new(&self.footer).into_any_element(),
+                kit::text_area(&self.footer).into_any_element(),
                 error_for(FOOTER_ERRORS),
             ))
             .child(section(
@@ -1697,18 +1710,18 @@ impl NetworkAccountsPanel {
                 h_flex()
                     .gap_3()
                     .child(
-                        Button::new("save-account")
-                            .primary()
-                            .label(tr(bardo, action))
+                        kit::button("save-account", tr(bardo, action), kit::Lead::Decision)
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.save(window, cx)
                             })),
                     )
                     .child(
-                        Button::new("close-account")
-                            .ghost()
-                            .label(tr(bardo, Text::CancelNetworkAccount))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx))),
+                        kit::button(
+                            "close-account",
+                            tr(bardo, Text::CancelNetworkAccount),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx))),
                     )
                     .children(notice),
             )

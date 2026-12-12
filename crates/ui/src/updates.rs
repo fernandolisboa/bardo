@@ -14,9 +14,7 @@ use bardo_app::{
     AvailableUpdate, Bardo, CHECK_EVERY, Control, GuidePlace, Installation, SettingsTab, Text,
     TourAnchor, UpdateFound, UpdateView,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::progress::Progress;
+use gpui_kit::component::button::Button;
 use gpui_kit::component::text::{TextView, TextViewStyle};
 use gpui_kit::component::{
     Disableable as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -134,34 +132,36 @@ pub fn banner(
             h_flex()
                 .gap_2()
                 .child(
-                    Button::new("update-banner-see")
-                        .small()
-                        .primary()
-                        .label(tr(read, Text::UpdateBannerSee))
-                        // The notes open over the screen, which stays (#359).
-                        .on_click(move |_, window, cx| {
-                            let opened = see.update(cx, |bardo, cx| {
-                                cx.notify();
-                                bardo.open_update_notes()
-                            });
-                            // The keyboard goes to it once it is drawn.
-                            if opened {
-                                let notes = notes.clone();
-                                window.on_next_frame(move |window, cx| window.focus(&notes, cx));
-                            }
-                        }),
+                    kit::button(
+                        "update-banner-see",
+                        tr(read, Text::UpdateBannerSee),
+                        kit::Rank::Secondary,
+                    )
+                    // The notes open over the screen, which stays (#359).
+                    .on_click(move |_, window, cx| {
+                        let opened = see.update(cx, |bardo, cx| {
+                            cx.notify();
+                            bardo.open_update_notes()
+                        });
+                        // The keyboard goes to it once it is drawn.
+                        if opened {
+                            let notes = notes.clone();
+                            window.on_next_frame(move |window, cx| window.focus(&notes, cx));
+                        }
+                    }),
                 )
                 .child(
-                    Button::new("update-banner-later")
-                        .small()
-                        .ghost()
-                        .label(tr(read, Text::UpdateBannerLater))
-                        .on_click(move |_, _, cx| {
-                            later.update(cx, |bardo, cx| {
-                                bardo.put_off_update();
-                                cx.notify();
-                            })
-                        }),
+                    kit::button(
+                        "update-banner-later",
+                        tr(read, Text::UpdateBannerLater),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(move |_, _, cx| {
+                        later.update(cx, |bardo, cx| {
+                            bardo.put_off_update();
+                            cx.notify();
+                        })
+                    }),
                 ),
         )
         .into_any_element()
@@ -379,12 +379,13 @@ impl UpdateCard {
         });
         let page = update.release_page().map(|page| {
             let page = page.to_owned();
-            Button::new("update-release-page")
-                .small()
-                .outline()
-                .icon(IconName::ExternalLink)
-                .label(tr(bardo, Text::UpdateReleasePage))
-                .on_click(move |_, _, cx| cx.open_url(&page))
+            kit::button_with_icon(
+                "update-release-page",
+                IconName::ExternalLink,
+                tr(bardo, Text::UpdateReleasePage),
+                kit::Rank::Secondary,
+            )
+            .on_click(move |_, _, cx| cx.open_url(&page))
         });
         let action: Option<AnyElement> = if !update.installable {
             (self.view.installation == Installation::Installer).then(|| {
@@ -400,14 +401,18 @@ impl UpdateCard {
                     .child(kit::notice(Tone::Success, tr(bardo, Text::UpdateReady), cx))
                     .child(
                         h_flex().child(
-                            Button::new("update-install")
-                                .small()
-                                .primary()
-                                .label(tr(bardo, Text::UpdateInstall))
-                                .disabled(self.review || self.installing)
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.open_review(cx)),
+                            kit::button(
+                                "update-install",
+                                tr(bardo, Text::UpdateInstall),
+                                kit::lead_if(
+                                    !(self.review || self.installing),
+                                    kit::Lead::NextStep,
                                 ),
+                            )
+                            .disabled(self.review || self.installing)
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.open_review(cx)),
+                            ),
                         ),
                     )
                     .into_any_element(),
@@ -420,20 +425,19 @@ impl UpdateCard {
                     .children(failed.map(|job| failure(bardo, job, cx)))
                     .child(
                         h_flex().child(
-                            Button::new("update-download")
-                                .small()
-                                .primary()
-                                .label(tr(
+                            kit::button(
+                                "update-download",
+                                tr(
                                     bardo,
                                     if failed.is_some() {
                                         Text::UpdateDownloadAgain
                                     } else {
                                         Text::UpdateDownload
                                     },
-                                ))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.download(cx)),
                                 ),
+                                kit::Lead::NextStep,
+                            )
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.download(cx))),
                         ),
                     )
                     .into_any_element(),
@@ -499,13 +503,12 @@ impl UpdateCard {
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(
-                        div().flex_1().child(
-                            Progress::new("update-download-progress")
-                                .small()
-                                .value(f32::from(percent)),
-                        ),
-                    )
+                    .child(div().flex_1().child(kit::progress(
+                        "update-download-progress",
+                        f32::from(percent),
+                        None,
+                        cx,
+                    )))
                     .child(
                         Button::new("update-download-cancel")
                             .xsmall()
@@ -560,23 +563,31 @@ impl UpdateCard {
                     .justify_end()
                     .gap_2()
                     .child(
-                        Button::new("update-review-cancel")
-                            .small()
-                            .label(tr(bardo, Text::UpdateCancel))
-                            .disabled(self.installing)
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "update-review-cancel",
+                            tr(bardo, Text::UpdateCancel),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(self.installing)
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.review = false;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("update-review-install")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::UpdateInstallAndRestart))
-                            .loading(self.installing)
-                            .disabled(block.is_some() || self.installing)
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.install(cx))),
+                        kit::button(
+                            "update-review-install",
+                            tr(bardo, Text::UpdateInstallAndRestart),
+                            kit::lead_if(
+                                !(block.is_some() || self.installing),
+                                kit::Lead::Decision,
+                            ),
+                        )
+                        .loading(self.installing)
+                        .disabled(block.is_some() || self.installing)
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.install(cx))),
                     ),
             )
             .into_any_element()
@@ -712,12 +723,14 @@ impl Render for UpdatePanel {
             section = section
                 .child(body(Text::UpdatesSummary))
                 .child(
-                    Checkbox::new("update-check-switch")
-                        .label(tr(bardo, Text::UpdatesSwitch))
-                        .checked(self.view.check_on)
-                        .on_click(
-                            cx.listener(|this, checked: &bool, _, cx| this.set_check(*checked, cx)),
-                        ),
+                    kit::checkbox(
+                        "update-check-switch",
+                        tr(bardo, Text::UpdatesSwitch),
+                        self.view.check_on,
+                    )
+                    .on_click(
+                        cx.listener(|this, checked: &bool, _, cx| this.set_check(*checked, cx)),
+                    ),
                 )
                 .child(
                     h_flex()
@@ -726,21 +739,23 @@ impl Render for UpdatePanel {
                         .gap_x_3()
                         .gap_y_1()
                         .child(
-                            Button::new("update-check-now")
-                                .small()
-                                .label(tr(
+                            kit::button(
+                                "update-check-now",
+                                tr(
                                     bardo,
                                     if checking {
                                         Text::UpdatesChecking
                                     } else {
                                         Text::UpdatesCheckNow
                                     },
-                                ))
-                                .loading(checking)
-                                .disabled(checking)
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.check_now(cx)),
                                 ),
+                                kit::Rank::Secondary,
+                            )
+                            .loading(checking)
+                            .disabled(checking)
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.check_now(cx)),
+                            ),
                         )
                         .child(
                             div()
@@ -839,23 +854,25 @@ impl Render for UpdateNotes {
             .child(
                 // Goes on inside Bardo, so no external-link arrow (the
                 // release page has it): "open as a full page".
-                Button::new("update-popup-full")
-                    .small()
-                    .ghost()
-                    .icon(Lucide::Maximize2)
-                    .tooltip(tr(bardo, Text::UpdateNotesOpenAbout))
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.close(cx);
-                        guide::go(GuidePlace::Settings(SettingsTab::About), window, cx);
-                    })),
+                kit::icon_button(
+                    "update-popup-full",
+                    Lucide::Maximize2,
+                    tr(bardo, Text::UpdateNotesOpenAbout),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.close(cx);
+                    guide::go(GuidePlace::Settings(SettingsTab::About), window, cx);
+                })),
             )
             .child(
-                Button::new("update-popup-close")
-                    .small()
-                    .ghost()
-                    .icon(IconName::Close)
-                    .tooltip(tr(bardo, Text::UpdateNotesClose))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx))),
+                kit::icon_button(
+                    "update-popup-close",
+                    IconName::Close,
+                    tr(bardo, Text::UpdateNotesClose),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx))),
             );
         let card = kit::overlay(cx)
             .w(px(640.))

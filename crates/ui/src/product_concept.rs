@@ -9,7 +9,6 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{ImageFormat, JobId, JobState, ProductConcept, ProductId};
 use bardo_app::{Bardo, BudgetConsent, ConceptError, ConceptView, SpendEstimate, Text};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -269,8 +268,8 @@ impl ConceptSection {
                         .flex_1()
                         .min_w(px(180.))
                         .gap_2()
-                        .child(h_flex().child(kit::status(
-                            Tone::Accent,
+                        .child(h_flex().child(kit::chip(
+                            Tone::Info,
                             tr(
                                 bardo,
                                 Text::ProductImageKindName(shown.concept.as_image().kind),
@@ -310,22 +309,28 @@ impl ConceptSection {
                                     .flex_wrap()
                                     .gap_2()
                                     .child(
-                                        Button::new("keep-concept")
-                                            .small()
-                                            .primary()
-                                            .label(tr(bardo, Text::KeepConcept))
-                                            .on_click(cx.listener(
-                                                |this, _: &ClickEvent, _, cx| this.keep(cx),
-                                            )),
+                                        kit::button(
+                                            "keep-concept",
+                                            tr(bardo, Text::KeepConcept),
+                                            kit::Lead::Decision,
+                                        )
+                                        .on_click(
+                                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                                this.keep(cx)
+                                            }),
+                                        ),
                                     )
                                     .child(
-                                        Button::new("discard-concept")
-                                            .small()
-                                            .ghost()
-                                            .label(tr(bardo, Text::DiscardConcept))
-                                            .on_click(cx.listener(
-                                                |this, _: &ClickEvent, _, cx| this.discard(cx),
-                                            )),
+                                        kit::button(
+                                            "discard-concept",
+                                            tr(bardo, Text::DiscardConcept),
+                                            kit::Rank::Quiet,
+                                        )
+                                        .on_click(
+                                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                                this.discard(cx)
+                                            }),
+                                        ),
                                     ),
                             ),
                     ),
@@ -384,22 +389,23 @@ impl ConceptSection {
                 .children(estimate_note(bardo, &view.estimate, Text::EstimateCost, cx))
                 .child(
                     h_flex().child(
-                        Button::new("draw-concept")
-                            .small()
-                            .outline()
-                            .label(tr(
+                        kit::button(
+                            "draw-concept",
+                            tr(
                                 bardo,
                                 if again {
                                     Text::DrawConceptAgain
                                 } else {
                                     Text::DrawConcept
                                 },
-                            ))
-                            .loading(drawing)
-                            .disabled(drawing || self.ask.is_some())
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.draw(BudgetConsent::Ask, cx)
-                            })),
+                            ),
+                            kit::Rank::Secondary,
+                        )
+                        .loading(drawing)
+                        .disabled(drawing || self.ask.is_some())
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| this.draw(BudgetConsent::Ask, cx),
+                        )),
                     ),
                 )
                 .children(ask)

@@ -172,6 +172,8 @@ One thing the pictures show: a black shadow barely reads on a dark ground (the o
 | #405 Palco | Decision 9 |
 | #408 Interface size | The setting is the window's rem. Before it is offered: the ratchet's second count at zero, the editor held at 100% in a rem scope of 16 px, the 11 px floor in the pure function, the library's 0.75 rem text in the kit or a scope. Window classes are measured over the size; what a size above 100% does in the smallest window. The walk runs at 90 and 125% |
 
+What #397 settled is in the spec (*How it enters the code*): menus take rows the kit draws rather than a scope, tooltips are attached by the kit at the caption role, and the checkbox, text area, progress bar and button group (as the segmented control) are built by the kit.
+
 ADR-0053 needs no change. Two of its lines read differently now: the ratchet of its point 4 "counts sizes written by hand", which no longer includes a rem helper on a step of the scale (so its "some two thousand hand-written sizes" are about 780 text sizes and paddings, 635 controls and 290 other px sizes); and its five embedded families stay five unless #405 picks another family for Palco's titles.
 
 The spec's *Growing* list gains what a new style's families have to be (static files in two weights, under a name Windows finds, with tabular figures or a family for figures). A new style still changes no screen and never touches the rem, and a later choice of the user's (a font, corners) is still one more input of the pure function: nothing here counts the styles.

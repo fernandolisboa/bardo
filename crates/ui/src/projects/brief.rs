@@ -10,12 +10,9 @@ use bardo_app::bardo_domain::{
     AdBrief, BriefFieldError, BriefNotReady, ClaimDrift, ClaimId, VideoLength, VideoProjectId,
 };
 use bardo_app::{BriefClaimRow, BriefError, BriefView, Control, Stage, Text, TourAnchor};
-use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::input::Input;
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
-    v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, SharedString, Window, div, px};
 
@@ -289,12 +286,11 @@ impl ProjectsScreen {
             VideoProjectId,
             ClaimId,
         ) -> Result<AdBrief, BriefError>| {
-            Button::new((name, ix))
-                .small()
-                .label(tr(bardo, label))
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            kit::button((name, ix), tr(bardo, label), kit::Rank::Secondary).on_click(cx.listener(
+                move |this, _: &ClickEvent, window, cx| {
                     this.change_brief_claim(change, id, window, cx)
-                }))
+                },
+            ))
         };
         let leave_out = act(
             "brief-claim-off",
@@ -305,20 +301,20 @@ impl ProjectsScreen {
             .flex_wrap()
             .gap_2()
             .items_center()
-            .child(kit::status(
-                Tone::Neutral,
-                tr(bardo, Text::ClaimKindName(row.copy.kind)),
+            // What kind of claim it is, is a fact about it, not a state.
+            .child(kit::fact(
+                &crate::parts::Fact::new(tr(bardo, Text::ClaimKindName(row.copy.kind))),
                 cx,
             ))
             .when(row.sensitive, |marks| {
-                marks.child(kit::status(
+                marks.child(kit::chip(
                     Tone::Warning,
                     tr(bardo, Text::ClaimSensitive),
                     cx,
                 ))
             })
             .when(row.in_angle, |marks| {
-                marks.child(kit::status(
+                marks.child(kit::chip(
                     Tone::Info,
                     tr(bardo, Text::BriefClaimInAngle),
                     cx,
@@ -381,14 +377,11 @@ impl ProjectsScreen {
                         h_flex()
                             .flex_wrap()
                             .gap_2()
-                            .child(
-                                act(
-                                    "brief-claim-keep",
-                                    Text::BriefClaimKeep,
-                                    bardo_app::Bardo::keep_brief_claim,
-                                )
-                                .primary(),
-                            )
+                            .child(act(
+                                "brief-claim-keep",
+                                Text::BriefClaimKeep,
+                                bardo_app::Bardo::keep_brief_claim,
+                            ))
                             .children(take)
                             .child(leave_out.outline()),
                     )
@@ -429,11 +422,13 @@ impl ProjectsScreen {
                                 .child(SharedString::from(claim.text().to_owned())),
                         )
                         .child(
-                            Button::new(("brief-claim-on", ix))
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::BriefClaimUse))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                ("brief-claim-on", ix),
+                                tr(bardo, Text::BriefClaimUse),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.change_brief_claim(
                                         |bardo, project, claim| {
                                             bardo.set_brief_claim(project, claim, true)
@@ -442,7 +437,8 @@ impl ProjectsScreen {
                                         window,
                                         cx,
                                     )
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .into_any_element()
@@ -494,19 +490,19 @@ impl ProjectsScreen {
                     .into_any_element()
             })
         };
-        let length = ButtonGroup::new("brief-length")
-            .small()
-            .outline()
-            .children(VideoLength::ALL.map(|length| {
-                Button::new(("brief-length-choice", length as usize))
-                    .label(tr(bardo, Text::VideoLengthName(length)))
-                    .selected(view.project.length == Some(length))
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, window, cx| {
-                if let Some(length) = clicked.first().and_then(|&i| VideoLength::ALL.get(i)) {
+        let length = kit::segmented(
+            "brief-length",
+            VideoLength::ALL.map(|length| tr(bardo, Text::VideoLengthName(length))),
+            VideoLength::ALL
+                .into_iter()
+                .position(|length| view.project.length == Some(length)),
+            cx.listener(|this, picked: &usize, window, cx| {
+                if let Some(length) = VideoLength::ALL.get(*picked) {
                     this.set_length(Some(*length), window, cx);
                 }
-            }));
+            }),
+            cx,
+        );
         kit::card(cx)
             .p_4()
             .gap_4()
@@ -538,14 +534,17 @@ impl ProjectsScreen {
             ))
             .child(
                 h_flex().child(
-                    Button::new("save-brief")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::BriefSave))
-                        .disabled(!self.brief_dirty(cx))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "save-brief",
+                        tr(bardo, Text::BriefSave),
+                        kit::Rank::Secondary,
+                    )
+                    .disabled(!self.brief_dirty(cx))
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.save_brief(window, cx);
-                        })),
+                        },
+                    )),
                 ),
             )
             .child(kit::field(
@@ -581,32 +580,35 @@ impl ProjectsScreen {
                 .flex_wrap()
                 .gap_3()
                 .items_center()
-                .child(kit::status(
+                .child(kit::chip(
                     Tone::Success,
                     tr(bardo, Text::BriefConfirmed),
                     cx,
                 ))
                 .child(
-                    Button::new("brief-to-script")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::BriefToScript))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.brief_to_script(window, cx)
-                        })),
+                    kit::button(
+                        "brief-to-script",
+                        tr(bardo, Text::BriefToScript),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| this.brief_to_script(window, cx),
+                    )),
                 )
         } else {
             h_flex()
                 .gap_1()
                 .items_center()
                 .child(
-                    Button::new("confirm-brief")
-                        .primary()
-                        .label(tr(bardo, Text::BriefConfirm))
-                        .disabled(view.not_ready.is_some() && !typed)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.confirm_brief(window, cx)
-                        })),
+                    kit::button(
+                        "confirm-brief",
+                        tr(bardo, Text::BriefConfirm),
+                        kit::lead_if(!(view.not_ready.is_some() && !typed), kit::Lead::NextStep),
+                    )
+                    .disabled(view.not_ready.is_some() && !typed)
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| this.confirm_brief(window, cx),
+                    )),
                 )
                 .child(guide::info(
                     bardo,

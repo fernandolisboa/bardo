@@ -7,6 +7,7 @@
 //! claims of their own. Rules, storage and the job live in `bardo_app`;
 //! this file maps them to the screen.
 
+use crate::kit::Tipped as _;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
@@ -17,9 +18,8 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, BudgetConsent, Control, SheetError, SheetRun, SheetView, SpendEstimate, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
@@ -786,22 +786,25 @@ impl SheetSection {
             .gap_1()
             .child(
                 h_flex().child(
-                    Button::new("research-product")
-                        .small()
-                        .primary()
-                        .label(tr(
+                    kit::button(
+                        "research-product",
+                        tr(
                             bardo,
                             if researched {
                                 Text::SheetResearchAgain
                             } else {
                                 Text::SheetResearch
                             },
-                        ))
-                        .loading(busy)
-                        .disabled(held)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        ),
+                        kit::lead_if(!held, kit::Lead::NextStep),
+                    )
+                    .loading(busy)
+                    .disabled(held)
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.start(SheetRun::Research, BudgetConsent::Ask, window, cx)
-                        })),
+                        },
+                    )),
                 ),
             )
             .child(hint(SharedString::from(bardo.text_with(
@@ -819,14 +822,17 @@ impl SheetSection {
             .gap_1()
             .child(
                 h_flex().child(
-                    Button::new("sheet-from-brief")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::SheetFromBrief))
-                        .disabled(held)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "sheet-from-brief",
+                        tr(bardo, Text::SheetFromBrief),
+                        kit::Rank::Secondary,
+                    )
+                    .disabled(held)
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.start(SheetRun::Brief, BudgetConsent::Ask, window, cx)
-                        })),
+                        },
+                    )),
                 ),
             )
             .child(hint(tr(bardo, Text::SheetFromBriefHint)))
@@ -836,23 +842,25 @@ impl SheetSection {
                 Text::EstimateCost,
                 cx,
             ));
-        let by_hand = view.sheet.is_none().then(|| {
-            v_flex()
-                .gap_1()
-                .child(
-                    h_flex().child(
-                        Button::new("sheet-by-hand")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::SheetByHand))
+        let by_hand =
+            view.sheet.is_none().then(|| {
+                v_flex()
+                    .gap_1()
+                    .child(
+                        h_flex().child(
+                            kit::button(
+                                "sheet-by-hand",
+                                tr(bardo, Text::SheetByHand),
+                                kit::Rank::Quiet,
+                            )
                             .disabled(held)
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.by_hand(window, cx)
-                            })),
-                    ),
-                )
-                .child(hint(tr(bardo, Text::SheetByHandHint)))
-        });
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.by_hand(window, cx),
+                            )),
+                        ),
+                    )
+                    .child(hint(tr(bardo, Text::SheetByHandHint)))
+            });
         kit::card(cx)
             .p_4()
             .gap_4()
@@ -899,20 +907,21 @@ impl SheetSection {
             .flex_wrap()
             .gap_1()
             .children(choices.into_iter().enumerate().map(|(ix, choice)| {
-                Button::new(("sheet-restricted", ix))
-                    .small()
-                    .outline()
-                    .label(match choice {
+                kit::button(
+                    ("sheet-restricted", ix),
+                    match choice {
                         Some(category) => tr(bardo, Text::RestrictedCategoryName(category)),
                         None => tr(bardo, Text::SheetRestrictedNone),
-                    })
-                    .selected(choice == self.restricted)
-                    .disabled(busy)
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.restricted = choice;
-                        this.notice = None;
-                        cx.notify();
-                    }))
+                    },
+                    kit::Rank::Secondary,
+                )
+                .selected(choice == self.restricted)
+                .disabled(busy)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.restricted = choice;
+                    this.notice = None;
+                    cx.notify();
+                }))
             }));
         kit::field(
             tr(bardo, Text::SheetRestricted),
@@ -941,7 +950,7 @@ impl SheetSection {
             .child(kit::field(
                 tr(bardo, Text::SheetSummary),
                 None,
-                Textarea::new(&self.summary)
+                kit::text_area(&self.summary)
                     .disabled(busy)
                     .into_any_element(),
                 summary_error,
@@ -956,7 +965,9 @@ impl SheetSection {
             .child(kit::field(
                 tr(bardo, Text::SheetLooks),
                 None,
-                Textarea::new(&self.looks).disabled(busy).into_any_element(),
+                kit::text_area(&self.looks)
+                    .disabled(busy)
+                    .into_any_element(),
                 looks_error,
             ))
             .into_any_element()
@@ -1026,17 +1037,20 @@ impl SheetSection {
             .children(error)
             .child(
                 h_flex().child(
-                    Button::new(SharedString::from(format!("add-{}", part.id())))
-                        .small()
-                        .outline()
-                        .label(tr(bardo, part.add()))
-                        .disabled(busy || full)
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        SharedString::from(format!("add-{}", part.id())),
+                        tr(bardo, part.add()),
+                        kit::Rank::Secondary,
+                    )
+                    .disabled(busy || full)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             let row = this.row(part, &[], window, cx);
                             this.rows[part.index()].push(row);
                             this.notice = None;
                             cx.notify();
-                        })),
+                        },
+                    )),
                 ),
             )
             .into_any_element()
@@ -1052,13 +1066,15 @@ impl SheetSection {
             .flex_wrap()
             .gap_3()
             .child(
-                Button::new("save-sheet")
-                    .primary()
-                    .label(tr(bardo, Text::SaveSheet))
-                    .disabled(busy)
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.save(window, cx);
-                    })),
+                kit::button(
+                    "save-sheet",
+                    tr(bardo, Text::SaveSheet),
+                    kit::lead_if(!busy, kit::Lead::Decision),
+                )
+                .disabled(busy)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.save(window, cx);
+                })),
             )
             .children(notice.map(|notice| notice.flex_1().min_w_0()))
             .into_any_element()
@@ -1101,20 +1117,24 @@ impl SheetSection {
             .filter(|url| url.starts_with("https://") || url.starts_with("http://"))
             .map(|url| {
                 let url = url.to_owned();
+                let shown = url.clone();
                 Button::new(("claim-source", ix))
                     .xsmall()
                     .link()
                     .label(tr(bardo, Text::ClaimOpenSource))
-                    .tooltip(url.clone())
                     .on_click(move |_, _, cx| cx.open_url(&url))
+                    .tip_if(
+                        gpui_kit::ElementId::from(("claim-source", ix)),
+                        Some(SharedString::from(shown.clone())),
+                    )
             });
         h_flex()
             .flex_wrap()
             .gap_2()
             .items_center()
-            .child(kit::status(
-                Tone::Neutral,
-                tr(bardo, Text::ClaimKindName(claim.kind)),
+            // What kind of claim it is, is a fact about it, not a state.
+            .child(kit::fact(
+                &crate::parts::Fact::new(tr(bardo, Text::ClaimKindName(claim.kind))),
                 cx,
             ))
             .child(
@@ -1138,23 +1158,22 @@ impl SheetSection {
         let source = self.source_line(claim, ix, cx);
         let bardo = self.bardo.read(cx);
         if let Some(edit) = self.editing.as_ref().filter(|edit| edit.claim == id) {
-            let kinds = ButtonGroup::new(("claim-kind", ix))
-                .xsmall()
-                .outline()
-                .children(ClaimKind::ALL.map(|kind| {
-                    Button::new(("claim-kind-choice", kind as usize))
-                        .label(tr(bardo, Text::ClaimKindName(kind)))
-                        .selected(kind == edit.kind)
-                }))
-                .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                    if let (Some(kind), Some(edit)) = (
-                        clicked.first().and_then(|&i| ClaimKind::ALL.get(i)),
-                        this.editing.as_mut(),
-                    ) {
+            let kinds = kit::segmented(
+                format!("claim-kind-{}", ix),
+                ClaimKind::ALL.map(|kind| tr(bardo, Text::ClaimKindName(kind))),
+                ClaimKind::ALL
+                    .into_iter()
+                    .position(|kind| kind == edit.kind),
+                cx.listener(|this, picked: &usize, _, cx| {
+                    if let (Some(kind), Some(edit)) =
+                        (ClaimKind::ALL.get(*picked), this.editing.as_mut())
+                    {
                         edit.kind = *kind;
                         cx.notify();
                     }
-                }));
+                }),
+                cx,
+            );
             return kit::well(cx)
                 .p_3()
                 .gap_2()
@@ -1164,24 +1183,28 @@ impl SheetSection {
                     h_flex()
                         .gap_2()
                         .child(
-                            Button::new(("save-claim", ix))
-                                .small()
-                                .primary()
-                                .label(tr(bardo, Text::SaveClaim))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_claim(cx)),
-                                ),
+                            kit::button(
+                                ("save-claim", ix),
+                                tr(bardo, Text::SaveClaim),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_claim(cx)),
+                            ),
                         )
                         .child(
-                            Button::new(("cancel-claim", ix))
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::CancelClaimEdit))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                ("cancel-claim", ix),
+                                tr(bardo, Text::CancelClaimEdit),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.editing = None;
                                     this.claim_error = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .into_any_element();
@@ -1189,9 +1212,7 @@ impl SheetSection {
         let act = |label: Text,
                    name: &'static str,
                    change: fn(&Bardo, ProductId, ClaimId) -> Result<ProductSheet, SheetError>| {
-            Button::new((name, ix))
-                .small()
-                .label(tr(bardo, label))
+            kit::button((name, ix), tr(bardo, label), kit::Rank::Secondary)
                 .disabled(busy)
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     let Some(product) = this.product else {
@@ -1203,19 +1224,24 @@ impl SheetSection {
         };
         let edit = {
             let claim = claim.clone();
-            Button::new(("edit-claim", ix))
-                .small()
-                .ghost()
-                .label(tr(bardo, Text::EditClaim))
-                .disabled(busy)
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_claim(&claim, window, cx)
-                }))
+            kit::button(
+                ("edit-claim", ix),
+                tr(bardo, Text::EditClaim),
+                kit::Rank::Quiet,
+            )
+            .disabled(busy)
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.edit_claim(&claim, window, cx)
+            }))
         };
         let actions = match claim.state() {
             ClaimState::Found => h_flex()
                 .gap_2()
-                .child(act(Text::ConfirmClaim, "confirm-claim", Bardo::confirm_claim).primary())
+                .child(act(
+                    Text::ConfirmClaim,
+                    "confirm-claim",
+                    Bardo::confirm_claim,
+                ))
                 .child(act(Text::RejectClaim, "reject-claim", Bardo::reject_claim).outline())
                 .child(edit),
             ClaimState::Confirmed => h_flex()
@@ -1231,21 +1257,22 @@ impl SheetSection {
                 .outline(),
             ),
         };
-        let sensitive = Checkbox::new(("claim-sensitive", ix))
-            .small()
-            .checked(claim.sensitive())
-            .disabled(busy)
-            .label(tr(bardo, Text::ClaimSensitive))
-            .on_click(cx.listener(move |this, checked: &bool, _, cx| {
-                let Some(product) = this.product else {
-                    return;
-                };
-                let changed = this
-                    .bardo
-                    .read(cx)
-                    .set_claim_sensitive(product, id, *checked);
-                this.claim_changed(changed, cx);
-            }));
+        let sensitive = kit::checkbox(
+            ("claim-sensitive", ix),
+            tr(bardo, Text::ClaimSensitive),
+            claim.sensitive(),
+        )
+        .disabled(busy)
+        .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+            let Some(product) = this.product else {
+                return;
+            };
+            let changed = this
+                .bardo
+                .read(cx)
+                .set_claim_sensitive(product, id, *checked);
+            this.claim_changed(changed, cx);
+        }));
         kit::well(cx)
             .p_3()
             .gap_2()
@@ -1313,21 +1340,22 @@ impl SheetSection {
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, Text::SheetClaimsNone))
         });
-        let kinds = ButtonGroup::new("new-claim-kind")
-            .xsmall()
-            .outline()
-            .disabled(busy)
-            .children(ClaimKind::ALL.map(|kind| {
-                Button::new(("new-claim-kind", kind as usize))
-                    .label(tr(bardo, Text::ClaimKindName(kind)))
-                    .selected(kind == self.new_kind)
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(kind) = clicked.first().and_then(|&i| ClaimKind::ALL.get(i)) {
+        let kinds = kit::segmented(
+            "new-claim-kind",
+            ClaimKind::ALL.map(|kind| {
+                kit::Segment::from(tr(bardo, Text::ClaimKindName(kind))).disabled(busy)
+            }),
+            ClaimKind::ALL
+                .into_iter()
+                .position(|kind| kind == self.new_kind),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(kind) = ClaimKind::ALL.get(*picked) {
                     this.new_kind = *kind;
                     cx.notify();
                 }
-            }));
+            }),
+            cx,
+        );
         let error = self
             .claim_error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
@@ -1341,10 +1369,7 @@ impl SheetSection {
                     .items_center()
                     .child(kinds)
                     .child(
-                        Button::new("add-claim")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::AddClaim))
+                        kit::button("add-claim", tr(bardo, Text::AddClaim), kit::Rank::Secondary)
                             .disabled(busy)
                             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.add_claim(window, cx)
@@ -1394,12 +1419,16 @@ impl SheetSection {
             let link =
                 (page.url.starts_with("https://") || page.url.starts_with("http://")).then(|| {
                     let url = page.url.clone();
+                    let shown = url.clone();
                     Button::new(("sheet-source", ix))
                         .xsmall()
                         .link()
                         .label(tr(bardo, Text::ClaimOpenSource))
-                        .tooltip(url.clone())
                         .on_click(move |_, _, cx| cx.open_url(&url))
+                        .tip_if(
+                            gpui_kit::ElementId::from(("sheet-source", ix)),
+                            Some(SharedString::from(shown.clone())),
+                        )
                 });
             h_flex()
                 .flex_wrap()

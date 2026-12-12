@@ -4,12 +4,11 @@
 //! their own music tool and imports the track in the editor's Media tab.
 //! Generating the prompt again replaces it, edits included.
 
+use crate::kit::Leading as _;
 use bardo_app::bardo_domain::{JobState, MediaAssetId, TemplateKind, VideoProjectId};
 use bardo_app::{
     BudgetConsent, Control, GeneratedTrack, MusicPromptError, MusicTrackError, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::Textarea;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -262,7 +261,7 @@ impl ProjectsScreen {
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::MusicPromptTitle)))
             .when(prompt.is_some_and(|prompt| prompt.is_edited()), |row| {
-                row.child(kit::status(
+                row.child(kit::chip(
                     Tone::Info,
                     tr(bardo, Text::MusicPromptEdited),
                     cx,
@@ -285,24 +284,25 @@ impl ProjectsScreen {
             )
             .into(),
         };
-        let generate = Button::new("generate-music-prompt")
-            .small()
-            .label(tr(
+        let generate = kit::button(
+            "generate-music-prompt",
+            tr(
                 bardo,
                 if prompt.is_some() {
                     Text::MusicPromptRegenerate
                 } else {
                     Text::MusicPromptGenerate
                 },
-            ))
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.generate_music(BudgetConsent::Ask, window, cx)
-            }));
-        let generate = if prompt.is_some() {
-            generate.outline()
-        } else {
-            generate.primary()
-        };
+            ),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.generate_music(BudgetConsent::Ask, window, cx)
+        }));
+        let generate = generate.leading(
+            "generate-music-prompt",
+            kit::lead_if(prompt.is_none(), kit::Lead::NextStep),
+        );
         // A running generation shows its spinner instead of the button.
         let generate = (!running).then(|| {
             h_flex()
@@ -325,38 +325,41 @@ impl ProjectsScreen {
                 .into_any_element(),
             Some(_) => v_flex()
                 .gap_2()
-                .child(Textarea::new(&self.music_editor))
+                .child(kit::text_area(&self.music_editor))
                 .child(
                     h_flex()
                         .gap_2()
                         .flex_wrap()
                         .items_center()
                         .child(
-                            Button::new("copy-music-prompt")
-                                .primary()
-                                .small()
-                                .label(tr(bardo, Text::MusicPromptCopy))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.copy_music(cx)),
-                                ),
+                            kit::button(
+                                "copy-music-prompt",
+                                tr(bardo, Text::MusicPromptCopy),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.copy_music(cx)),
+                            ),
                         )
                         .child(
-                            Button::new("save-music-prompt")
-                                .outline()
-                                .small()
-                                .label(tr(bardo, Text::MusicPromptSave))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.save_music(window, cx)
-                                })),
+                            kit::button(
+                                "save-music-prompt",
+                                tr(bardo, Text::MusicPromptSave),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.save_music(window, cx),
+                            )),
                         )
                         .child(
-                            Button::new("revert-music-prompt")
-                                .ghost()
-                                .small()
-                                .label(tr(bardo, Text::MusicPromptRevert))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.revert_music(window, cx)
-                                })),
+                            kit::button(
+                                "revert-music-prompt",
+                                tr(bardo, Text::MusicPromptRevert),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.revert_music(window, cx),
+                            )),
                         )
                         .child(div().flex_1())
                         .children(generate),
@@ -432,24 +435,25 @@ impl ProjectsScreen {
                 } else {
                     hint.into()
                 };
-                let button = Button::new("generate-music-track")
-                    .small()
-                    .label(tr(
+                let button = kit::button(
+                    "generate-music-track",
+                    tr(
                         bardo,
                         if any {
                             Text::MusicTrackRegenerate
                         } else {
                             Text::MusicTrackGenerate
                         },
-                    ))
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.generate_track(BudgetConsent::Ask, window, cx)
-                    }));
-                let button = if any {
-                    button.outline()
-                } else {
-                    button.primary()
-                };
+                    ),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.generate_track(BudgetConsent::Ask, window, cx)
+                }));
+                let button = button.leading(
+                    "generate-music-track",
+                    kit::lead_if(!any, kit::Lead::NextStep),
+                );
                 v_flex()
                     .gap_1()
                     .children((!self.track_running()).then(|| {
@@ -551,18 +555,19 @@ impl ProjectsScreen {
         } else {
             (Tone::Success, Text::MusicTrackInUse)
         };
-        let play = Button::new(("toggle-music-track", usize::from(in_review)))
-            .outline()
-            .small()
-            .label(tr(
+        let play = kit::button(
+            ("toggle-music-track", usize::from(in_review)),
+            tr(
                 bardo,
                 if playing {
                     Text::MusicTrackPause
                 } else {
                     Text::MusicTrackPlay
                 },
-            ))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.toggle_track(asset, cx)));
+            ),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.toggle_track(asset, cx)));
         let actions = h_flex()
             .gap_2()
             .flex_wrap()
@@ -577,13 +582,14 @@ impl ProjectsScreen {
             })
             .when(in_review, |row| {
                 row.child(
-                    Button::new("use-music-track")
-                        .primary()
-                        .small()
-                        .label(tr(bardo, Text::MusicTrackUse))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.use_track(asset, window, cx)
-                        })),
+                    kit::button(
+                        "use-music-track",
+                        tr(bardo, Text::MusicTrackUse),
+                        kit::Lead::Decision,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| this.use_track(asset, window, cx),
+                    )),
                 )
                 .child(guide::info(
                     bardo,
@@ -592,13 +598,16 @@ impl ProjectsScreen {
                     guide::refs::SCRIPT_MUSIC_TRACK,
                 ))
                 .child(
-                    Button::new("discard-music-track")
-                        .ghost()
-                        .small()
-                        .label(tr(bardo, Text::MusicTrackDiscard))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "discard-music-track",
+                        tr(bardo, Text::MusicTrackDiscard),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.discard_track(asset, window, cx)
-                        })),
+                        },
+                    )),
                 )
             });
         v_flex()
@@ -612,7 +621,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .flex_wrap()
                     .items_center()
-                    .child(kit::status(tone, tr(bardo, label), cx))
+                    .child(kit::chip(tone, tr(bardo, label), cx))
                     .child(
                         div()
                             .text_sm()

@@ -26,8 +26,7 @@ use bardo_app::{
     GuideLink, GuidePlace, GuideRef, KeyState, PlanError, PlanState, PlanStatus, ProviderKeyStatus,
     SettingsTab, SetupTarget, Text, TourAnchor, TourPlace,
 };
-use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
@@ -1174,19 +1173,19 @@ impl SettingsScreen {
         let saved = matches!(status.state, KeyState::Saved { .. });
 
         let state = match &status.state {
-            KeyState::NotSet => kit::status_with(
+            KeyState::NotSet => kit::chip_with(
                 Tone::Neutral,
                 IconName::Minus,
                 tr(bardo, Text::AppCredentialsNotSet),
                 cx,
             ),
-            KeyState::Saved { hint } => kit::status(
+            KeyState::Saved { hint } => kit::chip(
                 Tone::Success,
                 bardo.text_with(Text::AppCredentialsSaved, &[("hint", hint)]),
                 cx,
             ),
             KeyState::Unreadable => {
-                kit::status(Tone::Danger, tr(bardo, Text::AppCredentialsUnreadable), cx)
+                kit::chip(Tone::Danger, tr(bardo, Text::AppCredentialsUnreadable), cx)
             }
         };
         // The tour shows the first card's state, and the card itself.
@@ -1219,23 +1218,23 @@ impl SettingsScreen {
                 .child(Input::new(input))
                 .children(field_error(fields))
         };
-        let save = Button::new(("save-credentials", network as usize))
-            .label(tr(
+        let save = kit::button(
+            ("save-credentials", network as usize),
+            tr(
                 bardo,
                 if saved {
                     Text::ReplaceAppCredentials
                 } else {
                     Text::SaveAppCredentials
                 },
-            ))
-            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                this.save_credentials(network, window, cx)
-            }));
-        let save = if saved {
-            save.outline()
-        } else {
-            save.primary()
-        };
+            ),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            this.save_credentials(network, window, cx)
+        }));
+        // One row per key: none of them is the screen's primary action.
+        let save = save.outline();
         // YouTube's app waits for the privacy policy (ADR-0012).
         let consent = (network == Network::YouTube && !bardo.privacy_accepted())
             .then(|| crate::privacy::consent(&self.bardo, "credentials", cx));
@@ -1321,12 +1320,16 @@ impl SettingsScreen {
                     status.state != KeyState::NotSet,
                     |actions| {
                         actions.child(
-                            Button::new(("remove-credentials", network as usize))
-                                .ghost()
-                                .label(tr(bardo, Text::RemoveAppCredentials))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                ("remove-credentials", network as usize),
+                                tr(bardo, Text::RemoveAppCredentials),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
                                     this.remove_credentials(network, cx)
-                                })),
+                                },
+                            )),
                         )
                     },
                 ))
@@ -1393,18 +1396,18 @@ impl SettingsScreen {
         let saved = matches!(status.state, KeyState::Saved { .. });
 
         let state = match &status.state {
-            KeyState::NotSet => kit::status_with(
+            KeyState::NotSet => kit::chip_with(
                 Tone::Neutral,
                 IconName::Minus,
                 tr(bardo, Text::KeyNotSet),
                 cx,
             ),
-            KeyState::Saved { hint } => kit::status(
+            KeyState::Saved { hint } => kit::chip(
                 Tone::Success,
                 bardo.text_with(Text::KeySaved, &[("hint", hint)]),
                 cx,
             ),
-            KeyState::Unreadable => kit::status(Tone::Danger, tr(bardo, Text::KeyUnreadable), cx),
+            KeyState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::KeyUnreadable), cx),
         };
         let scroll = Some(&self.scroll);
 
@@ -1412,7 +1415,7 @@ impl SettingsScreen {
             h_flex()
                 .gap_2()
                 .flex_wrap()
-                .child(kit::status(
+                .child(kit::chip(
                     outcome_tone(check.outcome),
                     tr(bardo, Text::KeyCheckOutcome(check.outcome)),
                     cx,
@@ -1437,27 +1440,27 @@ impl SettingsScreen {
         };
         // No key yet: saving is the one thing to do here. With a key,
         // replacing and testing are equals, and removing stays quiet.
-        let save = Button::new(("save-key", provider as usize))
-            .label(tr(
+        let save = kit::button(
+            ("save-key", provider as usize),
+            tr(
                 bardo,
                 if saved {
                     Text::ReplaceKey
                 } else {
                     Text::SaveKey
                 },
-            ))
-            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                if provider == Provider::BytePlus {
-                    this.save_byteplus(window, cx)
-                } else {
-                    this.save(provider, window, cx)
-                }
-            }));
-        let save = if saved {
-            save.outline()
-        } else {
-            save.primary()
-        };
+            ),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            if provider == Provider::BytePlus {
+                this.save_byteplus(window, cx)
+            } else {
+                this.save(provider, window, cx)
+            }
+        }));
+        // One row per key: none of them is the screen's primary action.
+        let save = save.outline();
         // YouTube's key waits for the privacy policy (ADR-0012).
         let consent = (provider == Provider::YouTubeData && !bardo.privacy_accepted())
             .then(|| crate::privacy::consent(&self.bardo, "key", cx));
@@ -1516,15 +1519,19 @@ impl SettingsScreen {
                     .child(save)
                     // Hidden, not disabled, until there is a key to act on.
                     .when(saved, |actions| {
-                        let test = Button::new(("test-key", provider as usize))
-                            .outline()
-                            .label(tr(bardo, test_label))
-                            .loading(testing)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        let test = kit::button(
+                            ("test-key", provider as usize),
+                            tr(bardo, test_label),
+                            kit::Rank::Secondary,
+                        )
+                        .loading(testing)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 if this.rows[&provider].testing.is_none() {
                                     this.test(provider, cx)
                                 }
-                            }));
+                            },
+                        ));
                         if first_saved {
                             actions.child(kit::anchor_in(
                                 TourAnchor::Control(Control::KeyTest),
@@ -1537,12 +1544,14 @@ impl SettingsScreen {
                     })
                     .when(status.state != KeyState::NotSet, |actions| {
                         actions.child(
-                            Button::new(("remove-key", provider as usize))
-                                .ghost()
-                                .label(tr(bardo, Text::RemoveKey))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.remove(provider, cx)
-                                })),
+                            kit::button(
+                                ("remove-key", provider as usize),
+                                tr(bardo, Text::RemoveKey),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.remove(provider, cx),
+                            )),
                         )
                     }),
             )
@@ -1622,19 +1631,19 @@ impl SettingsScreen {
         // The chip stays short so it fits a narrow window; the plan and
         // its credits, once read, go on a line of their own.
         let state = match status.state {
-            PlanState::NotConnected => kit::status_with(
+            PlanState::NotConnected => kit::chip_with(
                 Tone::Neutral,
                 IconName::Minus,
                 tr(bardo, Text::PlanNotConnected),
                 cx,
             ),
             PlanState::Connected => {
-                kit::status(Tone::Success, tr(bardo, Text::PlanConnectedPlain), cx)
+                kit::chip(Tone::Success, tr(bardo, Text::PlanConnectedPlain), cx)
             }
             PlanState::ReconnectNeeded => {
-                kit::status(Tone::Warning, tr(bardo, Text::PlanReconnectNeeded), cx)
+                kit::chip(Tone::Warning, tr(bardo, Text::PlanReconnectNeeded), cx)
             }
-            PlanState::Unreadable => kit::status(Tone::Danger, tr(bardo, Text::PlanUnreadable), cx),
+            PlanState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::PlanUnreadable), cx),
         };
         let account = status
             .account
@@ -1655,39 +1664,43 @@ impl SettingsScreen {
                 .gap_2()
                 .flex_wrap()
                 .child(
-                    Button::new(("plan-waiting", provider as usize))
-                        .outline()
-                        .label(tr(bardo, Text::PlanWaiting))
-                        .loading(true)
-                        .disabled(true),
+                    kit::button(
+                        ("plan-waiting", provider as usize),
+                        tr(bardo, Text::PlanWaiting),
+                        kit::Rank::Secondary,
+                    )
+                    .loading(true)
+                    .disabled(true),
                 )
                 .child(
-                    Button::new(("plan-cancel", provider as usize))
-                        .ghost()
-                        .label(tr(bardo, Text::PlanCancel))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.cancel_plan_sign_in(provider, cx)
-                        })),
+                    kit::button(
+                        ("plan-cancel", provider as usize),
+                        tr(bardo, Text::PlanCancel),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| this.cancel_plan_sign_in(provider, cx),
+                    )),
                 )
         } else {
-            let sign_in = Button::new(("plan-sign-in", provider as usize))
-                .label(tr(
+            let sign_in = kit::button(
+                ("plan-sign-in", provider as usize),
+                tr(
                     bardo,
                     if status.state == PlanState::NotConnected {
                         Text::PlanSignIn
                     } else {
                         Text::PlanSignInAgain
                     },
-                ))
-                .disabled(busy)
-                .on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| this.sign_in_plan(provider, cx)),
-                );
-            let sign_in = if signed_in {
-                sign_in.outline()
-            } else {
-                sign_in.primary()
-            };
+                ),
+                kit::Rank::Secondary,
+            )
+            .disabled(busy)
+            .on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.sign_in_plan(provider, cx)),
+            );
+            // One row per plan: none is the screen's primary action.
+            let sign_in = sign_in.outline();
             h_flex()
                 .gap_2()
                 .flex_wrap()
@@ -1695,18 +1708,21 @@ impl SettingsScreen {
                 // Hidden, not disabled, until there is a sign-in to act on.
                 .when(signed_in, |actions| {
                     actions.child(
-                        Button::new(("plan-check", provider as usize))
-                            .outline()
-                            .label(tr(
+                        kit::button(
+                            ("plan-check", provider as usize),
+                            tr(
                                 bardo,
                                 if checking {
                                     Text::PlanChecking
                                 } else {
                                     Text::PlanCheck
                                 },
-                            ))
-                            .loading(checking)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            ),
+                            kit::Rank::Secondary,
+                        )
+                        .loading(checking)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 if this
                                     .plan_rows
                                     .get(&provider)
@@ -1714,17 +1730,20 @@ impl SettingsScreen {
                                 {
                                     this.check_plan(provider, cx)
                                 }
-                            })),
+                            },
+                        )),
                     )
                 })
                 .when(status.state != PlanState::NotConnected, |actions| {
                     actions.child(
-                        Button::new(("plan-sign-out", provider as usize))
-                            .ghost()
-                            .label(tr(bardo, Text::PlanSignOut))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.sign_out_plan(provider, cx)
-                            })),
+                        kit::button(
+                            ("plan-sign-out", provider as usize),
+                            tr(bardo, Text::PlanSignOut),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| this.sign_out_plan(provider, cx),
+                        )),
                     )
                 })
         };
@@ -1963,38 +1982,39 @@ impl SettingsScreen {
             ),
         };
         let steps = bardo.guide().setup(target);
-        let back = Button::new("setup-back")
-            .ghost()
-            .small()
-            .icon(IconName::ChevronLeft)
-            .label(SharedString::from(
-                bardo.text_with(Text::SetupBack, &[("tab", &tab_name)]),
-            ))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_setup(cx)));
+        let back = kit::button_with_icon(
+            "setup-back",
+            IconName::ChevronLeft,
+            SharedString::from(bardo.text_with(Text::SetupBack, &[("tab", &tab_name)])),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_setup(cx)));
         let first_section = section_ids.first().copied();
         let in_guide = first_section.map(|section| {
-            Button::new("setup-in-guide")
-                .ghost()
-                .small()
-                .icon(Lucide::BookOpen)
-                .label(tr(bardo, Text::SetupOpenInGuide))
-                .on_click(move |_, window, cx| {
-                    guide::open_section(GuideRef { page, section }, window, cx)
-                })
+            kit::button_with_icon(
+                "setup-in-guide",
+                Lucide::BookOpen,
+                tr(bardo, Text::SetupOpenInGuide),
+                kit::Rank::Quiet,
+            )
+            .on_click(move |_, window, cx| {
+                guide::open_section(GuideRef { page, section }, window, cx)
+            })
         });
         let this = cx.entity().downgrade();
         let copy = steps
             .as_ref()
             .and_then(|steps| steps.copy_block())
             .map(|block| {
-                let copy = Button::new("setup-copy")
-                    .small()
-                    .outline()
-                    .icon(Lucide::Copy)
-                    .label(tr(bardo, Text::SetupCopyBlock))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.copy_block(block.clone(), cx)
-                    }));
+                let copy = kit::button_with_icon(
+                    "setup-copy",
+                    Lucide::Copy,
+                    tr(bardo, Text::SetupCopyBlock),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.copy_block(block.clone(), cx)
+                }));
                 h_flex()
                     .flex_wrap()
                     .items_center()
@@ -2185,18 +2205,19 @@ impl SettingsScreen {
         }));
 
         let current_language = bardo.ui_language();
-        let language_switch = ButtonGroup::new("ui-language")
-            .outline()
-            .children(UiLanguage::ALL.map(|language| {
-                Button::new(language.tag())
-                    .label(tr(bardo, Text::LanguageName(language)))
-                    .selected(language == current_language)
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(language) = clicked.first().and_then(|&i| UiLanguage::ALL.get(i)) {
+        let language_switch = kit::segmented(
+            "ui-language",
+            UiLanguage::ALL.map(|language| tr(bardo, Text::LanguageName(language))),
+            UiLanguage::ALL
+                .into_iter()
+                .position(|language| language == current_language),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(language) = UiLanguage::ALL.get(*picked) {
                     this.set_language(*language, cx);
                 }
-            }));
+            }),
+            cx,
+        );
 
         // Each part the tour lights, in the page's scroll.
         let scroll = Some(&self.scroll);
@@ -2262,22 +2283,21 @@ impl SettingsScreen {
                     .into_any_element(),
                 h_flex()
                     .flex_wrap()
-                    .child(
-                        ButtonGroup::new("scenes-view")
-                            .outline()
-                            .children(ScenesView::ALL.iter().map(|choice| {
-                                Button::new(choice.code())
-                                    .label(tr(bardo, Text::ScenesViewName(*choice)))
-                                    .selected(*choice == scenes_view)
-                            }))
-                            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                                if let Some(choice) =
-                                    clicked.first().and_then(|&i| ScenesView::ALL.get(i))
-                                {
-                                    this.set_scenes_view(*choice, cx);
-                                }
-                            })),
-                    )
+                    .child(kit::segmented(
+                        "scenes-view",
+                        ScenesView::ALL
+                            .iter()
+                            .map(|choice| tr(bardo, Text::ScenesViewName(*choice))),
+                        ScenesView::ALL
+                            .iter()
+                            .position(|choice| *choice == scenes_view),
+                        cx.listener(|this, picked: &usize, _, cx| {
+                            if let Some(choice) = ScenesView::ALL.get(*picked) {
+                                this.set_scenes_view(*choice, cx);
+                            }
+                        }),
+                        cx,
+                    ))
                     .into_any_element(),
                 h_flex()
                     .flex_wrap()
@@ -2307,22 +2327,19 @@ impl SettingsScreen {
                     .into_any_element(),
                 h_flex()
                     .flex_wrap()
-                    .child(
-                        ButtonGroup::new("chat-placement")
-                            .outline()
-                            .children(ChatPlacement::ALL.map(|choice| {
-                                Button::new(choice.code())
-                                    .label(tr(bardo, Text::ChatPlacementName(choice)))
-                                    .selected(choice == placement)
-                            }))
-                            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                                if let Some(choice) =
-                                    clicked.first().and_then(|&i| ChatPlacement::ALL.get(i))
-                                {
-                                    this.set_chat_placement(*choice, cx);
-                                }
-                            })),
-                    )
+                    .child(kit::segmented(
+                        "chat-placement",
+                        ChatPlacement::ALL.map(|choice| tr(bardo, Text::ChatPlacementName(choice))),
+                        ChatPlacement::ALL
+                            .into_iter()
+                            .position(|choice| choice == placement),
+                        cx.listener(|this, picked: &usize, _, cx| {
+                            if let Some(choice) = ChatPlacement::ALL.get(*picked) {
+                                this.set_chat_placement(*choice, cx);
+                            }
+                        }),
+                        cx,
+                    ))
                     .into_any_element(),
                 div()
                     .text_xs()
@@ -2339,12 +2356,16 @@ impl SettingsScreen {
                     .gap_1()
                     .items_center()
                     .child(
-                        Checkbox::new("offer-screen-tours")
-                            .label(tr(bardo, Text::ToursSettingOffer))
-                            .checked(bardo.offers_screen_tours())
-                            .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        kit::checkbox(
+                            "offer-screen-tours",
+                            tr(bardo, Text::ToursSettingOffer),
+                            bardo.offers_screen_tours(),
+                        )
+                        .on_click(cx.listener(
+                            |this, checked: &bool, _, cx| {
                                 this.set_offer_tours(*checked, cx);
-                            })),
+                            },
+                        )),
                     )
                     .child(guide::info(
                         bardo,
@@ -2371,22 +2392,19 @@ impl SettingsScreen {
                     .into_any_element(),
                 h_flex()
                     .flex_wrap()
-                    .child(
-                        ButtonGroup::new("help-model")
-                            .outline()
-                            .children(HelpModel::ALL.map(|choice| {
-                                Button::new(choice.code())
-                                    .label(tr(bardo, Text::HelpModelName(choice)))
-                                    .selected(choice == help_model)
-                            }))
-                            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                                if let Some(choice) =
-                                    clicked.first().and_then(|&i| HelpModel::ALL.get(i))
-                                {
-                                    this.set_help_model(*choice, cx);
-                                }
-                            })),
-                    )
+                    .child(kit::segmented(
+                        "help-model",
+                        HelpModel::ALL.map(|choice| tr(bardo, Text::HelpModelName(choice))),
+                        HelpModel::ALL
+                            .into_iter()
+                            .position(|choice| choice == help_model),
+                        cx.listener(|this, picked: &usize, _, cx| {
+                            if let Some(choice) = HelpModel::ALL.get(*picked) {
+                                this.set_help_model(*choice, cx);
+                            }
+                        }),
+                        cx,
+                    ))
                     .into_any_element(),
                 div()
                     .text_xs()
@@ -2452,13 +2470,17 @@ impl SettingsScreen {
                         .gap_1()
                         .items_center()
                         .child(
-                            Checkbox::new("background-agent")
-                                .label(tr(bardo, Text::AgentSwitch))
-                                .checked(status != AgentStatus::Off)
-                                .disabled(working)
-                                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                            kit::checkbox(
+                                "background-agent",
+                                tr(bardo, Text::AgentSwitch),
+                                status != AgentStatus::Off,
+                            )
+                            .disabled(working)
+                            .on_click(cx.listener(
+                                |this, checked: &bool, _, cx| {
                                     this.set_background_agent(*checked, cx);
-                                })),
+                                },
+                            )),
                         )
                         .child(guide::info(
                             bardo,
@@ -2483,12 +2505,16 @@ impl SettingsScreen {
                 .child(state)
                 .when(status == AgentStatus::NotRunning && !working, |row| {
                     row.child(
-                        Button::new("start-background-agent")
-                            .small()
-                            .label(tr(bardo, Text::AgentStartNow))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "start-background-agent",
+                            tr(bardo, Text::AgentStartNow),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.start_background_agent(cx);
-                            })),
+                            },
+                        )),
                     )
                 }),
             scroll,
@@ -2608,19 +2634,23 @@ impl SettingsScreen {
                         .flex_wrap()
                         .gap_2()
                         .child(
-                            Button::new("about-ffmpeg-source")
-                                .small()
-                                .label(tr(bardo, Text::AboutFfmpegSource))
-                                .on_click(move |_, _, cx| cx.open_url(&source)),
+                            kit::button(
+                                "about-ffmpeg-source",
+                                tr(bardo, Text::AboutFfmpegSource),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(move |_, _, cx| cx.open_url(&source)),
                         )
                         .child(
-                            Button::new("about-ffmpeg-license")
-                                .small()
-                                .label(tr(bardo, Text::AboutFfmpegLicense))
-                                .on_click(move |_, _, cx| match &license {
-                                    Some(path) => cx.open_with_system(path),
-                                    None => cx.open_url(bardo_app::LGPL_URL),
-                                }),
+                            kit::button(
+                                "about-ffmpeg-license",
+                                tr(bardo, Text::AboutFfmpegLicense),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(move |_, _, cx| match &license {
+                                Some(path) => cx.open_with_system(path),
+                                None => cx.open_url(bardo_app::LGPL_URL),
+                            }),
                         ),
                 ),
             scroll,
@@ -2635,10 +2665,12 @@ impl SettingsScreen {
                 .child(match notices_path {
                     Some(path) => h_flex()
                         .child(
-                            Button::new("about-notices")
-                                .small()
-                                .label(tr(bardo, Text::AboutOpenNotices))
-                                .on_click(move |_, _, cx| cx.open_with_system(&path)),
+                            kit::button(
+                                "about-notices",
+                                tr(bardo, Text::AboutOpenNotices),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(move |_, _, cx| cx.open_with_system(&path)),
                         )
                         .into_any_element(),
                     None => div()
@@ -2661,34 +2693,39 @@ impl SettingsScreen {
                         .flex_wrap()
                         .gap_2()
                         .child(
-                            Button::new("about-export-diagnostics")
-                                .small()
-                                .primary()
-                                .label(tr(
+                            kit::button(
+                                "about-export-diagnostics",
+                                tr(
                                     bardo,
                                     if exporting {
                                         Text::AboutExportingDiagnostics
                                     } else {
                                         Text::AboutExportDiagnostics
                                     },
-                                ))
-                                .loading(exporting)
-                                .disabled(exporting)
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                ),
+                                kit::Rank::Secondary,
+                            )
+                            .loading(exporting)
+                            .disabled(exporting)
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
                                     this.export_diagnostics(window, cx)
-                                })),
+                                },
+                            )),
                         )
                         .child(
-                            Button::new("about-open-logs")
-                                .small()
-                                .label(tr(bardo, Text::AboutOpenLogs))
-                                .on_click(|_, _, cx| {
-                                    if let Some(logs) = bardo_app::logging::logs_dir() {
-                                        // A fresh install may not have logged yet.
-                                        let _ = std::fs::create_dir_all(&logs);
-                                        cx.open_with_system(&logs);
-                                    }
-                                }),
+                            kit::button(
+                                "about-open-logs",
+                                tr(bardo, Text::AboutOpenLogs),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(|_, _, cx| {
+                                if let Some(logs) = bardo_app::logging::logs_dir() {
+                                    // A fresh install may not have logged yet.
+                                    let _ = std::fs::create_dir_all(&logs);
+                                    cx.open_with_system(&logs);
+                                }
+                            }),
                         ),
                 )
                 .children(self.diagnostics_notice.as_ref().map(|notice| {
@@ -2759,18 +2796,19 @@ impl SettingsScreen {
             .flex_wrap()
             .gap_1()
             .children(ResearchDepth::ALL.into_iter().map(|depth| {
-                Button::new(("settings-research-depth", depth as usize))
-                    .small()
-                    .outline()
-                    .label(tr(bardo, Text::DossierDepthName(depth)))
-                    .selected(depth == current)
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        let saved = this
-                            .bardo
-                            .update(cx, |bardo, _| bardo.set_research_depth(depth));
-                        this.depth_error = saved.err().map(|_| Text::SettingsResearchDepthNotSaved);
-                        cx.notify();
-                    }))
+                kit::button(
+                    ("settings-research-depth", depth as usize),
+                    tr(bardo, Text::DossierDepthName(depth)),
+                    kit::Rank::Secondary,
+                )
+                .selected(depth == current)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    let saved = this
+                        .bardo
+                        .update(cx, |bardo, _| bardo.set_research_depth(depth));
+                    this.depth_error = saved.err().map(|_| Text::SettingsResearchDepthNotSaved);
+                    cx.notify();
+                }))
             }));
         v_flex()
             .gap_3()
@@ -2838,13 +2876,14 @@ impl SettingsScreen {
                     }))
                     .child(
                         h_flex().child(
-                            Button::new("settings-dossier-channels-open")
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::SettingsDossierChannelsOpen))
-                                .on_click(|_, window, cx| {
-                                    guide::go(GuidePlace::Screen(Destination::Channels), window, cx)
-                                }),
+                            kit::button(
+                                "settings-dossier-channels-open",
+                                tr(bardo, Text::SettingsDossierChannelsOpen),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(|_, window, cx| {
+                                guide::go(GuidePlace::Screen(Destination::Channels), window, cx)
+                            }),
                         ),
                     ),
                 Some(&self.scroll),
@@ -2866,13 +2905,14 @@ impl SettingsScreen {
                     )
                     .child(
                         h_flex().child(
-                            Button::new("settings-dossier-sent-read")
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::SettingsDossierSentRead))
-                                .on_click(|_, window, cx| {
-                                    guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
-                                }),
+                            kit::button(
+                                "settings-dossier-sent-read",
+                                tr(bardo, Text::SettingsDossierSentRead),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(|_, window, cx| {
+                                guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
+                            }),
                         ),
                     ),
                 Some(&self.scroll),
@@ -3002,30 +3042,27 @@ impl SettingsScreen {
                     .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
             )
             .child(
-                h_flex().flex_wrap().child(
-                    ButtonGroup::new("review-model")
-                        .outline()
-                        .children(ReviewModel::ALL.map(|choice| {
-                            Button::new(choice.code())
-                                .label(tr(bardo, Text::ReviewModelName(choice)))
-                                .selected(choice == chosen)
-                        }))
-                        .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                            if let Some(choice) =
-                                clicked.first().and_then(|&i| ReviewModel::ALL.get(i))
-                            {
-                                let choice = *choice;
-                                let saved = this.bardo.update(cx, |bardo, cx| {
-                                    let saved = bardo.set_media_review_model(choice);
-                                    cx.notify();
-                                    saved
-                                });
-                                this.review_model_error =
-                                    saved.err().map(|_| Text::ReviewModelNotSaved);
+                h_flex().flex_wrap().child(kit::segmented(
+                    "review-model",
+                    ReviewModel::ALL.map(|choice| tr(bardo, Text::ReviewModelName(choice))),
+                    ReviewModel::ALL
+                        .into_iter()
+                        .position(|choice| choice == chosen),
+                    cx.listener(|this, picked: &usize, _, cx| {
+                        if let Some(choice) = ReviewModel::ALL.get(*picked) {
+                            let choice = *choice;
+                            let saved = this.bardo.update(cx, |bardo, cx| {
+                                let saved = bardo.set_media_review_model(choice);
                                 cx.notify();
-                            }
-                        })),
-                ),
+                                saved
+                            });
+                            this.review_model_error =
+                                saved.err().map(|_| Text::ReviewModelNotSaved);
+                            cx.notify();
+                        }
+                    }),
+                    cx,
+                )),
             )
             .child(
                 div()
@@ -3128,10 +3165,13 @@ impl SettingsScreen {
                     .gap_1()
                     .items_center()
                     .child(
-                        Checkbox::new("settings-share-alike")
-                            .label(tr(bardo, Text::SettingsShareAlike))
-                            .checked(allowed)
-                            .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        kit::checkbox(
+                            "settings-share-alike",
+                            tr(bardo, Text::SettingsShareAlike),
+                            allowed,
+                        )
+                        .on_click(cx.listener(
+                            |this, checked: &bool, _, cx| {
                                 let on = *checked;
                                 let saved = this
                                     .bardo
@@ -3139,7 +3179,8 @@ impl SettingsScreen {
                                 this.share_alike_error =
                                     saved.err().map(|_| Text::SettingsShareAlikeNotSaved);
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(guide::info(
                         bardo,
@@ -3393,10 +3434,7 @@ impl SettingsScreen {
                                     .text_color(t.success)
                                     .child(Icon::new(IconName::Check).size(px(12.)))
                                     .child(level)
-                                    .tooltip(move |window, cx| {
-                                        gpui_kit::component::tooltip::Tooltip::new(contrast.clone())
-                                            .build(window, cx)
-                                    }),
+                                    .tooltip(crate::kit::tip(contrast.clone())),
                             ),
                     ),
             )

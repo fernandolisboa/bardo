@@ -23,10 +23,8 @@ use bardo_app::{
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
-use gpui_kit::component::progress::Progress;
+use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, h_flex, v_flex,
@@ -38,6 +36,7 @@ use gpui_kit::{
 };
 
 use crate::guide;
+use crate::kit::Tipped as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, crossing_notes};
@@ -578,9 +577,8 @@ impl MediaPoolPanel {
                 .border_1()
                 .border_color(theme.border)
                 .child(
-                    Checkbox::new(("pool-term-tick", at))
+                    kit::checkbox_alone(("pool-term-tick", at), self.ticked.contains(&at))
                         .accessibility_label(term.term.clone())
-                        .checked(self.ticked.contains(&at))
                         .on_click(cx.listener(move |this, checked: &bool, _, cx| {
                             if *checked {
                                 this.ticked.insert(at);
@@ -591,16 +589,13 @@ impl MediaPoolPanel {
                         })),
                 )
                 .child(
-                    Button::new(("pool-term-edit", at))
-                        .xsmall()
-                        .ghost()
-                        .label(term.term.clone())
-                        .tooltip(hint)
+                    kit::button(("pool-term-edit", at), term.term.clone(), kit::Rank::Quiet)
                         .selected(self.editing == Some(at))
                         .disabled(busy)
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             this.edit_term(at, window, cx)
-                        })),
+                        }))
+                        .tip(hint),
                 )
         });
         row.child(label)
@@ -654,41 +649,44 @@ impl MediaPoolPanel {
                 .child(field(term))
                 .child(field(shows))
                 .child(
-                    Button::new("pool-term-save")
-                        .small()
-                        .primary()
-                        .label(tr(bardo, save))
-                        .disabled(busy || (editing.is_none() && full))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "pool-term-save",
+                        tr(bardo, save),
+                        kit::lead_if(!(busy || (editing.is_none() && full)), kit::Lead::Decision),
+                    )
+                    .disabled(busy || (editing.is_none() && full))
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             if editing.is_some() {
                                 this.save_term(cx)
                             } else {
                                 this.add_term(window, cx)
                             }
-                        })),
+                        },
+                    )),
                 )
                 .children(editing.map(|at| {
-                    Button::new("pool-term-remove")
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::PoolTermRemove))
-                        .disabled(busy)
-                        .on_click(
-                            cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.remove_term(at, cx)
-                            }),
-                        )
+                    kit::button(
+                        "pool-term-remove",
+                        tr(bardo, Text::PoolTermRemove),
+                        kit::Rank::Quiet,
+                    )
+                    .disabled(busy)
+                    .on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| this.remove_term(at, cx)),
+                    )
                 }))
                 .child(
-                    Button::new("pool-term-cancel")
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::DossierCancel))
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.editing = None;
-                            this.adding = false;
-                            cx.notify();
-                        })),
+                    kit::button(
+                        "pool-term-cancel",
+                        tr(bardo, Text::DossierCancel),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.editing = None;
+                        this.adding = false;
+                        cx.notify();
+                    })),
                 )
                 .into_any_element(),
         )
@@ -732,13 +730,14 @@ impl MediaPoolPanel {
                     cx,
                 ))
                 .child(
-                    Button::new("pool-open-banks")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::PoolOpenBanks))
-                        .on_click(|_, window, cx| {
-                            guide::go(GuidePlace::Settings(SettingsTab::MediaBanks), window, cx)
-                        }),
+                    kit::button(
+                        "pool-open-banks",
+                        tr(bardo, Text::PoolOpenBanks),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(|_, window, cx| {
+                        guide::go(GuidePlace::Settings(SettingsTab::MediaBanks), window, cx)
+                    }),
                 )
                 .child(info)
                 .into_any_element();
@@ -750,20 +749,19 @@ impl MediaPoolPanel {
             1 => bardo.text(Text::PoolSearchTickedOne).into_owned(),
             count => bardo.text_with(Text::PoolSearchTicked, &[("count", &count.to_string())]),
         };
-        let button = Button::new("pool-search")
-            .small()
-            .label(label)
-            .tooltip(bardo.text_with(Text::PoolBanksOn, &[("banks", &banks.join(", "))]))
-            .loading(searching)
-            .disabled(!has_terms || searching)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.search(cx)));
+        // Searching leads until there are candidates to review.
+        let button = kit::button(
+            "pool-search",
+            label,
+            kit::lead_if(!self.review_leads(), kit::Lead::NextStep),
+        )
+        .loading(searching)
+        .disabled(!has_terms || searching)
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.search(cx)))
+        .tip(bardo.text_with(Text::PoolBanksOn, &[("banks", &banks.join(", "))]));
         group
-            .child(if self.review_leads() {
-                button.outline()
-            } else {
-                button.primary()
-            })
-            .child(kit::status(Tone::Success, tr(bardo, Text::PoolFree), cx))
+            .child(button)
+            .child(kit::chip(Tone::Success, tr(bardo, Text::PoolFree), cx))
             .child(info)
             .into_any_element()
     }
@@ -782,14 +780,15 @@ impl MediaPoolPanel {
             0 => bardo.text(Text::ReviewTitle).into_owned(),
             count => bardo.text_with(Text::ReviewRun, &[("count", &count.to_string())]),
         };
-        let button = Button::new("pool-review")
-            .small()
-            .label(label)
-            .loading(reviewing)
-            .disabled(plan.is_none() || reviewing || self.review_ask.is_some())
-            .on_click(
-                cx.listener(|this, _: &ClickEvent, _, cx| this.review(BudgetConsent::Ask, cx)),
-            );
+        // Reviewing leads once there are candidates.
+        let button = kit::button(
+            "pool-review",
+            label,
+            kit::lead_if(self.review_leads(), kit::Lead::NextStep),
+        )
+        .loading(reviewing)
+        .disabled(plan.is_none() || reviewing || self.review_ask.is_some())
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.review(BudgetConsent::Ask, cx)));
         // The most the run can cost, in the button's own row: the button
         // says what it is the cost of.
         let cost = plan
@@ -800,11 +799,7 @@ impl MediaPoolPanel {
             .flex_wrap()
             .gap_1p5()
             .items_center()
-            .child(if self.review_leads() {
-                button.primary()
-            } else {
-                button.outline()
-            })
+            .child(button)
             .children(cost.map(|cost| Self::small(cost, cx)))
             .child(guide::info(
                 bardo,
@@ -949,14 +944,12 @@ impl MediaPoolPanel {
                     .text_color(fit_tone.ink(cx))
                     .child(bardo.text_with(Text::ReviewFit, &[("fit", &review.fit.to_string())])),
             )
-            .child(
-                div().flex_1().child(
-                    Progress::new(("pool-fit", ix))
-                        .small()
-                        .color(fit_tone.ink(cx))
-                        .value(f32::from(review.fit)),
-                ),
-            );
+            .child(div().flex_1().child(kit::progress(
+                ("pool-fit", ix),
+                f32::from(review.fit),
+                Some(fit_tone),
+                cx,
+            )));
         let look: AnyElement = if self.editing_look == Some(id) {
             v_flex()
                 .gap_1()
@@ -965,13 +958,14 @@ impl MediaPoolPanel {
                     h_flex()
                         .gap_1()
                         .child(
-                            Button::new(("pool-look-save", ix))
-                                .xsmall()
-                                .primary()
-                                .label(tr(bardo, Text::PoolSave))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_look(cx)),
-                                ),
+                            kit::button(
+                                ("pool-look-save", ix),
+                                tr(bardo, Text::PoolSave),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_look(cx)),
+                            ),
                         )
                         .child(
                             Button::new(("pool-look-cancel", ix))
@@ -1044,12 +1038,13 @@ impl MediaPoolPanel {
         let mut reason = None;
         let lead: Option<AnyElement> = match item.standing() {
             Standing::Approve => Some(
-                Button::new(("pool-approve", ix))
-                    .small()
-                    .primary()
-                    .label(tr(bardo, Text::PoolApprove))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.approve(id, cx)))
-                    .into_any_element(),
+                kit::button(
+                    ("pool-approve", ix),
+                    tr(bardo, Text::PoolApprove),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.approve(id, cx)))
+                .into_any_element(),
             ),
             Standing::Blocked(why) => {
                 let tone = if why == Text::PoolWaitsReview {
@@ -1096,28 +1091,29 @@ impl MediaPoolPanel {
             tr(bardo, Text::PoolOpenPage),
             tr(bardo, Text::ReviewLookEdit),
         );
-        let more = Button::new(("pool-more", ix))
-            .small()
-            .ghost()
-            .icon(IconName::Ellipsis)
-            .tooltip(tr(bardo, Text::VideoMoreActions))
-            .dropdown_menu(move |menu, _, _| {
+        let more = kit::icon_button(
+            ("pool-more", ix),
+            IconName::Ellipsis,
+            tr(bardo, Text::VideoMoreActions),
+            kit::Rank::Quiet,
+        )
+        .with_button(|button| {
+            button.dropdown_menu(move |menu, _, _| {
                 let (previewing, editing) = (panel.clone(), panel.clone());
-                let mut menu = menu.item(PopupMenuItem::new(preview.clone()).on_click(
-                    move |_, _, cx| {
+                let mut menu =
+                    menu.item(kit::menu_item(preview.clone()).on_click(move |_, _, cx| {
                         previewing.update(cx, |this, cx| this.open_preview(id, cx));
-                    },
-                ));
+                    }));
                 if has_page {
                     let page = page.clone();
                     menu = menu.item(
-                        PopupMenuItem::new(open_page.clone())
+                        kit::menu_item(open_page.clone())
                             .on_click(move |_, _, cx| cx.open_url(&page)),
                     );
                 }
                 if reviewed {
                     menu = menu.item(
-                        PopupMenuItem::new(edit_look.clone())
+                        kit::menu_item(edit_look.clone())
                             .disabled(look_busy)
                             .on_click(move |_, window, cx| {
                                 editing.update(cx, |this, cx| this.edit_look(id, window, cx));
@@ -1125,7 +1121,8 @@ impl MediaPoolPanel {
                     );
                 }
                 menu
-            });
+            })
+        });
         let row = h_flex()
             .flex_wrap()
             .gap_1()
@@ -1133,24 +1130,24 @@ impl MediaPoolPanel {
             .children(lead)
             .when(item.retryable(), |row| {
                 row.child(
-                    Button::new(("pool-download", ix))
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::PoolDownloadAgain))
-                        .on_click(
-                            cx.listener(move |this, _: &ClickEvent, _, cx| this.download(id, cx)),
-                        ),
+                    kit::button(
+                        ("pool-download", ix),
+                        tr(bardo, Text::PoolDownloadAgain),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| this.download(id, cx)),
+                    ),
                 )
             })
             .when(item.rejectable(), |row| {
                 row.child(
-                    Button::new(("pool-reject", ix))
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::PoolReject))
-                        .on_click(
-                            cx.listener(move |this, _: &ClickEvent, _, cx| this.reject(id, cx)),
-                        ),
+                    kit::button(
+                        ("pool-reject", ix),
+                        tr(bardo, Text::PoolReject),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.reject(id, cx))),
                 )
             })
             .child(div().flex_1())
@@ -1206,7 +1203,7 @@ impl MediaPoolPanel {
             .into_iter()
             .filter(|warning| *warning != Warning::Restriction)
             .map(|warning| {
-                kit::status(Tone::Warning, tr(bardo, Text::WarningName(warning)), cx)
+                kit::chip(Tone::Warning, tr(bardo, Text::WarningName(warning)), cx)
                     .into_any_element()
             })
             .collect();

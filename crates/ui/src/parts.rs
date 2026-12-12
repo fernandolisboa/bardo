@@ -17,12 +17,14 @@ use bardo_app::{
     Bardo, Control, Destination, GuidePlace, GuideRef, LibraryTab, NavEntry, NavSection, Stage,
     StageStatus, Step, Text, TourAnchor,
 };
+use gpui_kit::component::IconName;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, KeyDownEvent, ScrollHandle,
     SharedString, Stateful, Window,
 };
 
+use crate::kit::Asked;
 use crate::shell::tr;
 
 /// What a click runs.
@@ -33,6 +35,124 @@ pub type OnPick<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
 /// What a key runs.
 pub type OnKey = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// Something the user can run, as data: the kit draws it
+/// ([`crate::kit::action`]), so every action reads as a button of its
+/// rank wherever a style puts it (issue #397).
+#[derive(Clone)]
+pub struct Action {
+    pub id: ElementId,
+    pub label: SharedString,
+    pub icon: Option<IconName>,
+    /// Its rank, or the lead it claims: a screen has one primary action,
+    /// so an action never names the primary rank itself.
+    pub asked: Asked,
+    /// What running it is expected to cost or take ("about $1.40"),
+    /// beside the button.
+    pub estimate: Option<SharedString>,
+    /// Why it cannot run now; `None` while it can. Shown as its tooltip.
+    pub disabled: Option<SharedString>,
+    pub on_click: OnClick,
+}
+
+impl Action {
+    pub fn new(
+        id: impl Into<ElementId>,
+        label: impl Into<SharedString>,
+        asked: impl Into<Asked>,
+        on_click: OnClick,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            icon: None,
+            asked: asked.into(),
+            estimate: None,
+            disabled: None,
+            on_click,
+        }
+    }
+
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "screens move onto actions and facts slice by slice (#398 on)"
+        )
+    )]
+    pub fn icon(mut self, icon: IconName) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    pub fn estimate(mut self, estimate: Option<SharedString>) -> Self {
+        self.estimate = estimate;
+        self
+    }
+
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "screens move onto actions and facts slice by slice (#398 on)"
+        )
+    )]
+    pub fn disabled(mut self, reason: Option<SharedString>) -> Self {
+        self.disabled = reason;
+        self
+    }
+}
+
+/// Something true of an item, as data: a value, with the label or the
+/// icon that says what it is when the value alone does not ("Narrator:
+/// Archivist"). The kit draws it as plain text ([`crate::kit::fact`]),
+/// never as a chip or a button.
+#[derive(Clone)]
+pub struct Fact {
+    pub label: Option<SharedString>,
+    pub icon: Option<IconName>,
+    pub value: SharedString,
+    /// A figure (a price, a time, a count): drawn in the style's family
+    /// for figures.
+    pub figure: bool,
+}
+
+impl Fact {
+    /// A fact that needs no label: a channel's name, a format.
+    pub fn new(value: impl Into<SharedString>) -> Self {
+        Self {
+            label: None,
+            icon: None,
+            value: value.into(),
+            figure: false,
+        }
+    }
+
+    /// A fact under its label: "Narrator: Archivist".
+    pub fn labeled(label: impl Into<SharedString>, value: impl Into<SharedString>) -> Self {
+        Self {
+            label: Some(label.into()),
+            ..Self::new(value)
+        }
+    }
+
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "screens move onto actions and facts slice by slice (#398 on)"
+        )
+    )]
+    pub fn icon(mut self, icon: IconName) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    pub fn figure(mut self) -> Self {
+        self.figure = true;
+        self
+    }
+}
 
 /// A screen, in parts. Every part but the header is optional.
 pub struct ScreenParts {
@@ -302,7 +422,7 @@ pub struct Tile {
     /// Properties a table shows a column each for: the image and clip
     /// states, the model, the cost. Every tile of a collection lists the
     /// same ones, in the same order.
-    pub facts: Vec<Fact>,
+    pub facts: Vec<Column>,
     pub on_click: OnClick,
 }
 
@@ -329,7 +449,7 @@ impl Tile {
 }
 
 /// A property of a tile, under its column's name.
-pub struct Fact {
+pub struct Column {
     pub label: SharedString,
     pub value: AnyElement,
     /// Figures align right.
@@ -595,6 +715,8 @@ impl Navigation {
 /// How this month's budgets stand together.
 pub struct BudgetMeter {
     pub percent: u64,
-    pub tone: crate::kit::Tone,
+    /// The tone of a bar that warns; `None` for one under its budgets,
+    /// which keeps the accent.
+    pub tone: Option<crate::kit::Tone>,
     pub line: SharedString,
 }

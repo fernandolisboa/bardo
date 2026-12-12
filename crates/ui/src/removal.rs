@@ -8,8 +8,6 @@
 
 use bardo_app::bardo_domain::{Disposal, RemovalBlock};
 use bardo_app::{Bardo, DeletePreview, Removable, RemovalError, Text};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -316,13 +314,15 @@ impl Render for RemovalPanel {
             v_flex()
                 .gap_1()
                 .child(
-                    Checkbox::new("archive-compress")
-                        .label(tr(bardo, Text::ArchiveCompress))
-                        .checked(self.compress)
-                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                            this.compress = *checked;
-                            cx.notify();
-                        })),
+                    kit::checkbox(
+                        "archive-compress",
+                        tr(bardo, Text::ArchiveCompress),
+                        self.compress,
+                    )
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.compress = *checked;
+                        cx.notify();
+                    })),
                 )
                 .child(
                     div()
@@ -338,13 +338,15 @@ impl Render for RemovalPanel {
             .as_ref()
             .filter(|preview| preview.folder.is_some() && preview.disposal == Disposal::Recycle)
             .map(|_| {
-                Checkbox::new("delete-permanently")
-                    .label(tr(bardo, Text::DeletePermanently))
-                    .checked(self.permanent)
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.permanent = *checked;
-                        cx.notify();
-                    }))
+                kit::checkbox(
+                    "delete-permanently",
+                    tr(bardo, Text::DeletePermanently),
+                    self.permanent,
+                )
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.permanent = *checked;
+                    cx.notify();
+                }))
             });
         let name_field = delete.then(|| {
             kit::field(
@@ -362,17 +364,16 @@ impl Render for RemovalPanel {
             (RemovalMode::Delete, false) => tr(bardo, Text::DeleteConfirm),
             (RemovalMode::Delete, true) => tr(bardo, Text::DeleteRunning),
         };
-        let confirm = Button::new("removal-confirm")
-            .small()
-            .label(confirm_label)
+        // Deleting is a danger; archiving is the panel's pending decision.
+        let rank: kit::Asked = if delete {
+            kit::Rank::Danger.into()
+        } else {
+            kit::lead_if(ready, kit::Lead::Decision)
+        };
+        let confirm = kit::button("removal-confirm", confirm_label, rank)
             .loading(running)
             .disabled(!ready)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.confirm(window, cx)));
-        let confirm = if delete {
-            confirm.danger()
-        } else {
-            confirm.primary()
-        };
         v_flex()
             .gap_3()
             .child(kit::section_heading(SharedString::from(self.title(bardo))))
@@ -393,14 +394,17 @@ impl Render for RemovalPanel {
                     .gap_2()
                     .justify_end()
                     .child(
-                        Button::new("removal-cancel")
-                            .ghost()
-                            .small()
-                            .label(tr(bardo, Text::ProjectFormCancel))
-                            .disabled(running)
-                            .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "removal-cancel",
+                            tr(bardo, Text::ProjectFormCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .disabled(running)
+                        .on_click(
+                            cx.listener(|_, _: &ClickEvent, _, cx| {
                                 cx.emit(RemovalEvent::Cancelled)
-                            })),
+                            }),
+                        ),
                     )
                     .child(confirm),
             )

@@ -236,9 +236,7 @@ impl EditorScreen {
             })
             .when_some(unavailable, |button, hint| {
                 let hint = gpui_kit::SharedString::from(hint.into_owned());
-                button.tooltip(move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(hint.clone()).build(window, cx)
-                })
+                button.tooltip(crate::kit::tip(hint.clone()))
             })
             .tour_anchor(
                 TourAnchor::Control(Control::EditorRetention),

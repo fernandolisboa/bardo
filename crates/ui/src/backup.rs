@@ -15,8 +15,6 @@ use bardo_app::{
     Text, TourAnchor,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::progress::Progress;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -415,11 +413,12 @@ impl BackupPanel {
                 ))
                 .child(
                     h_flex().child(
-                        Button::new("backup-kept-aside")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::BackupOpenFolder))
-                            .on_click(move |_, _, cx| cx.open_with_system(&reveal)),
+                        kit::button(
+                            "backup-kept-aside",
+                            tr(bardo, Text::BackupOpenFolder),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(move |_, _, cx| cx.open_with_system(&reveal)),
                     ),
                 );
         } else {
@@ -431,12 +430,12 @@ impl BackupPanel {
         }
         card.child(
             h_flex().justify_end().child(
-                Button::new("backup-restore-done")
-                    .small()
-                    .label(tr(bardo, Text::BackupDone))
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, _, cx| this.done_with_restore(cx)),
-                    ),
+                kit::button(
+                    "backup-restore-done",
+                    tr(bardo, Text::BackupDone),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.done_with_restore(cx))),
             ),
         )
         .into_any_element()
@@ -468,14 +467,16 @@ impl BackupPanel {
         let media = v_flex()
             .gap_1()
             .child(
-                Checkbox::new("backup-include-media")
-                    .label(tr(bardo, Text::BackupIncludeMedia))
-                    .checked(self.include_media)
-                    .disabled(running.is_some())
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.include_media = *checked;
-                        cx.notify();
-                    })),
+                kit::checkbox(
+                    "backup-include-media",
+                    tr(bardo, Text::BackupIncludeMedia),
+                    self.include_media,
+                )
+                .disabled(running.is_some())
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.include_media = *checked;
+                    cx.notify();
+                })),
             )
             .child(
                 div()
@@ -502,12 +503,13 @@ impl BackupPanel {
             ),
             None => h_flex()
                 .child(
-                    Button::new("backup-back-up")
-                        .small()
-                        .primary()
-                        .label(tr(bardo, Text::BackupBackUp))
-                        .disabled(self.working.is_some())
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.back_up(cx))),
+                    kit::button(
+                        "backup-back-up",
+                        tr(bardo, Text::BackupBackUp),
+                        kit::lead_if(!self.working.is_some(), kit::Lead::NextStep),
+                    )
+                    .disabled(self.working.is_some())
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.back_up(cx))),
                 )
                 .into_any_element(),
         };
@@ -606,12 +608,16 @@ impl BackupPanel {
                 .gap_2()
                 .child(kit::section_heading(tr(bardo, Text::BackupAutomaticTitle)))
                 .child(
-                    Checkbox::new("backup-automatic")
-                        .label(tr(bardo, Text::BackupAutomaticSwitch))
-                        .checked(self.view.auto_backup)
-                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    kit::checkbox(
+                        "backup-automatic",
+                        tr(bardo, Text::BackupAutomaticSwitch),
+                        self.view.auto_backup,
+                    )
+                    .on_click(
+                        cx.listener(|this, checked: &bool, _, cx| {
                             this.set_auto_backup(*checked, cx)
-                        })),
+                        }),
+                    ),
                 )
                 .child(
                     div()
@@ -630,10 +636,12 @@ impl BackupPanel {
                 })
                 .children(folder.map(|folder| {
                     h_flex().child(
-                        Button::new("backup-open-folder")
-                            .small()
-                            .label(tr(bardo, Text::BackupOpenFolder))
-                            .on_click(move |_, _, cx| cx.open_with_system(&folder)),
+                        kit::button(
+                            "backup-open-folder",
+                            tr(bardo, Text::BackupOpenFolder),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(move |_, _, cx| cx.open_with_system(&folder)),
                     )
                 })),
             Some(&self.scroll),
@@ -714,21 +722,26 @@ impl BackupPanel {
                     .justify_end()
                     .gap_2()
                     .child(
-                        Button::new("backup-review-cancel")
-                            .small()
-                            .label(tr(bardo, Text::BackupCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "backup-review-cancel",
+                            tr(bardo, Text::BackupCancel),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.review = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("backup-review-restore")
-                            .small()
-                            .danger()
-                            .label(tr(bardo, Text::BackupRestoreAndRestart))
-                            .disabled(blocked.is_some())
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.restore(cx))),
+                        kit::button(
+                            "backup-review-restore",
+                            tr(bardo, Text::BackupRestoreAndRestart),
+                            kit::Rank::Danger,
+                        )
+                        .disabled(blocked.is_some())
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.restore(cx))),
                     ),
             )
             .into_any_element()
@@ -778,14 +791,14 @@ impl BackupPanel {
                 )
                 .child(
                     h_flex().child(
-                        Button::new("backup-restore-file")
-                            .small()
-                            .label(tr(bardo, Text::BackupRestoreFromFile))
-                            .loading(self.working.is_some() && self.review.is_none())
-                            .disabled(busy || self.working.is_some())
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.pick_backup(cx)),
-                            ),
+                        kit::button(
+                            "backup-restore-file",
+                            tr(bardo, Text::BackupRestoreFromFile),
+                            kit::Rank::Secondary,
+                        )
+                        .loading(self.working.is_some() && self.review.is_none())
+                        .disabled(busy || self.working.is_some())
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.pick_backup(cx))),
                     ),
                 )
                 .children(state)
@@ -837,13 +850,12 @@ fn job_progress(
             h_flex()
                 .gap_2()
                 .items_center()
-                .child(
-                    div().flex_1().child(
-                        Progress::new(SharedString::from(format!("{id}-progress")))
-                            .small()
-                            .value(f32::from(percent)),
-                    ),
-                )
+                .child(div().flex_1().child(kit::progress(
+                    SharedString::from(format!("{id}-progress")),
+                    f32::from(percent),
+                    None,
+                    cx,
+                )))
                 .child(
                     Button::new(SharedString::from(format!("{id}-cancel")))
                         .xsmall()

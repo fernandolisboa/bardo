@@ -4,11 +4,12 @@
 //! picture in front. An arrangement places them and puts the inspector
 //! beside them; which one shows is not a screen's to ask.
 
+use bardo_app::bardo_domain::ThemeFamily;
 use bardo_app::{Side, TourAnchor};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, Hsla, div, hsla};
+use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, div, hsla};
 
 use super::{Collection, Tile, take_keys};
 use crate::appearance::look;
@@ -196,6 +197,8 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
         .when(stated, |row| row.child(cell(FACT_WIDTH)));
 
     let mono = cx.theme().mono_font_family.clone();
+    let focus = keys.as_ref().map(|keys| keys.focus.clone());
+    let high_contrast = look(cx).theme.family() == ThemeFamily::HighContrast;
     let rows = tiles.into_iter().map(|tile| {
         let Tile {
             id,
@@ -217,7 +220,8 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
         let edge = if failed {
             t.danger
         } else if attention {
-            t.accent_edge
+            // To review is the info tone; the accent is what is chosen.
+            t.info
         } else {
             t.border
         };
@@ -235,7 +239,15 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             .cursor_pointer()
             .map(|row| {
                 if selected {
-                    row.bg(t.selected).child(selection_bar(t.accent))
+                    row.bg(t.selected)
+                        .child(selection_bar(t.accent))
+                        // The keyboard's focus is a ring of its own; in
+                        // a table it sits just inside the row.
+                        .children(
+                            focus
+                                .clone()
+                                .map(|focus| kit::focus_ring_while(focus, t.focus, false)),
+                        )
                 } else {
                     row.hover(|row| row.bg(t.hover))
                 }
@@ -288,7 +300,15 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .children(title.map(|title| div().font_semibold().truncate().child(title)))
+                    .children(title.map(|title| {
+                        h_flex()
+                            .gap_1()
+                            .min_w_0()
+                            // High contrast says what is chosen without
+                            // color too.
+                            .children((selected && high_contrast).then(|| kit::chosen_mark(cx)))
+                            .child(div().font_semibold().truncate().child(title))
+                    }))
                     .children(text.map(|text| div().truncate().child(text))),
             )
             .when(detailed, |row| {
@@ -369,18 +389,23 @@ fn selection_bar(color: Hsla) -> Div {
 }
 
 /// The gallery: the items as cards, `columns` to a row.
-pub fn gallery(tiles: Vec<Tile>, columns: u16, cx: &App) -> AnyElement {
+pub fn gallery(
+    tiles: Vec<Tile>,
+    columns: u16,
+    focus: Option<&FocusHandle>,
+    cx: &App,
+) -> AnyElement {
     div()
         .grid()
         .grid_cols(columns)
         .gap_3()
-        .children(tiles.into_iter().map(|tile| card(tile, cx)))
+        .children(tiles.into_iter().map(|tile| card(tile, focus, cx)))
         .into_any_element()
 }
 
 /// A tile as a card: its picture with the number, time and state over
 /// it, then its marks and two lines of text.
-fn card(tile: Tile, cx: &App) -> AnyElement {
+fn card(tile: Tile, focus: Option<&FocusHandle>, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
     let edge = if tile.selected {
@@ -388,7 +413,7 @@ fn card(tile: Tile, cx: &App) -> AnyElement {
     } else if tile.failed {
         t.danger
     } else if tile.attention {
-        t.accent_edge
+        t.info
     } else {
         t.frame
     };
@@ -405,7 +430,13 @@ fn card(tile: Tile, cx: &App) -> AnyElement {
             .font_family(cx.theme().mono_font_family.clone())
             .child(text)
     };
-    v_flex()
+    let marked = kit::RowLook::on_screen(tile.selected, false, cx).marked;
+    // The keyboard's focus is a ring outside the chosen card's edge; the
+    // card clips what it holds, so the ring belongs to a box around it.
+    let ring = focus
+        .filter(|_| tile.selected)
+        .map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true));
+    let card = v_flex()
         .id(tile.id)
         .min_w_0()
         .bg(t.surface)
@@ -446,16 +477,23 @@ fn card(tile: Tile, cx: &App) -> AnyElement {
                     v_flex()
                         .flex_1()
                         .min_w_0()
-                        .children(
-                            tile.title
-                                .map(|title| div().text_body().font_semibold().child(title)),
-                        )
+                        .children(tile.title.map(|title| {
+                            h_flex()
+                                .gap_1()
+                                .children(marked.then(|| kit::chosen_mark(cx)))
+                                .child(div().text_body().font_semibold().child(title))
+                        }))
                         .children(tile.text.map(|text| {
                             div().text_body().line_clamp(2).text_ellipsis().child(text)
                         })),
                 ),
         )
-        .on_click(move |event, window, cx| on_click(event, window, cx))
+        .on_click(move |event, window, cx| on_click(event, window, cx));
+    div()
+        .relative()
+        .min_w_0()
+        .child(card)
+        .children(ring)
         .into_any_element()
 }
 

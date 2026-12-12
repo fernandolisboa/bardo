@@ -3,9 +3,10 @@
 //! scenes' paid images and clips out of date, then whether to go past a
 //! budget.
 
+use crate::kit::Leading as _;
 use bardo_app::{BudgetConsent, PicturesAtStake, PicturesConsent, SpendEstimate, Text};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex};
+use gpui_kit::component::button::ButtonVariants as _;
+use gpui_kit::component::{ActiveTheme as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, ElementId, SharedString, Window, div};
 
@@ -111,20 +112,22 @@ impl ProjectsScreen {
                 );
                 // Fitting keeps the pictures; planning again loses them.
                 let seen = *stake;
-                let confirm = Button::new(ElementId::Name(format!("{id}-pictures-confirm").into()))
-                    .small()
-                    .label(tr(bardo, Text::NarrationOutdatesConfirm))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.start_narration(
-                            way,
-                            PicturesConsent::Confirmed(seen),
-                            BudgetConsent::Ask,
-                            window,
-                            cx,
-                        )
-                    }));
+                let confirm = kit::button(
+                    ElementId::Name(format!("{id}-pictures-confirm").into()),
+                    tr(bardo, Text::NarrationOutdatesConfirm),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.start_narration(
+                        way,
+                        PicturesConsent::Confirmed(seen),
+                        BudgetConsent::Ask,
+                        window,
+                        cx,
+                    )
+                }));
                 let confirm = if stake.can_fit {
-                    confirm.primary()
+                    confirm.leading("narration-ask-confirm", kit::Lead::Decision)
                 } else {
                     confirm.danger()
                 };
@@ -135,11 +138,12 @@ impl ProjectsScreen {
                     .child(div().text_sm().child(SharedString::from(question)))
                     .child(
                         h_flex().gap_2().flex_wrap().child(confirm).child(
-                            Button::new(ElementId::Name(format!("{id}-pictures-cancel").into()))
-                                .ghost()
-                                .small()
-                                .label(tr(bardo, Text::NarrationOutdatesCancel))
-                                .on_click(cancel),
+                            kit::button(
+                                ElementId::Name(format!("{id}-pictures-cancel").into()),
+                                tr(bardo, Text::NarrationOutdatesCancel),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cancel),
                         ),
                     )
                     .into_any_element()

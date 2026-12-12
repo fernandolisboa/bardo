@@ -15,7 +15,6 @@ use bardo_app::bardo_domain::{Channel, ChannelId, Job, PublicationId, VideoProje
 use bardo_app::{
     Bardo, ChannelMetricsView, ChannelPost, CutRetention, Destination, OwnerAccess, Text,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
@@ -346,11 +345,12 @@ impl PerformanceScreen {
             .child(div().flex_1())
             .when(status.can_sync(), |row| {
                 row.child(
-                    Button::new("performance-sync-now")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::MetricsSyncNow))
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.sync_now(cx))),
+                    kit::button(
+                        "performance-sync-now",
+                        tr(bardo, Text::MetricsSyncNow),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.sync_now(cx))),
                 )
             })
             .child(guide::info(
@@ -399,7 +399,7 @@ impl PerformanceScreen {
             tile.time = Some(SharedString::from(bardo.time_ago(publication.posted_at)));
             if publication.missing_since.is_some() {
                 tile.status = Some(
-                    kit::status(Tone::Warning, tr(bardo, Text::PublicationMissing), cx)
+                    kit::chip(Tone::Warning, tr(bardo, Text::PublicationMissing), cx)
                         .into_any_element(),
                 );
                 tile.attention = true;
@@ -439,11 +439,12 @@ impl PerformanceScreen {
                         .child(SharedString::from(url.clone())),
                 )
                 .child(
-                    Button::new("performance-open-post")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::PublicationOpen))
-                        .on_click(move |_, _, cx| cx.open_url(&url)),
+                    kit::button(
+                        "performance-open-post",
+                        tr(bardo, Text::PublicationOpen),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(move |_, _, cx| cx.open_url(&url)),
                 )
         });
         let mut body =
