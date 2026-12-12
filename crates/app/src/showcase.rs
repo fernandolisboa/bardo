@@ -234,7 +234,27 @@ impl Shot {
 
     /// What the window shows once the shot is on screen, for the script to
     /// check the screenshot against.
-    pub fn ready(&self, title: &str, primary: Option<Lead>, also_asked: usize) -> ShotReady {
+    pub fn ready(
+        &self,
+        title: &str,
+        primary: Option<Lead>,
+        also_asked: usize,
+        navigation: f32,
+    ) -> ShotReady {
+        // What the style gives the navigation in a window this wide.
+        let columns = crate::resolve(
+            self.style,
+            self.theme,
+            bardo_domain::Accent::Automatic,
+            bardo_domain::Density::Comfortable,
+        )
+        .columns;
+        let navigation_style = if crate::WindowClass::of(self.size.width as f32).navigation_whole()
+        {
+            columns.navigation
+        } else {
+            columns.rail
+        };
         // The editor keeps its own darker grounds in every theme.
         let grounds = if self.place == ShowcasePlace::Place(GuidePlace::Stage(Stage::Edit)) {
             let colors = EditorPalette::for_theme(self.theme);
@@ -255,6 +275,8 @@ impl Shot {
             grounds: grounds.map(|color| format!("#{:06X}", color.0)).to_vec(),
             primary: primary.map(Lead::code),
             also_asked,
+            navigation: navigation.round() as u32,
+            navigation_style: navigation_style.round() as u32,
         }
     }
 }
@@ -281,6 +303,14 @@ pub struct ShotReady {
     /// How many more buttons asked for that lead and were drawn as
     /// ordinary actions instead.
     pub also_asked: usize,
+    /// The width the navigation takes, whole or as a rail, in px at 100%
+    /// interface size (issue #398)...
+    pub navigation: u32,
+    /// ...and the width the interface style gives it in a window this
+    /// wide. The first is wider only where an entry's name needs more: in
+    /// a terminal theme, whose monospace family runs wide, never in a
+    /// base theme.
+    pub navigation_style: u32,
 }
 
 #[cfg(test)]
@@ -447,8 +477,17 @@ mod tests {
             place: ShowcasePlace::Guide,
             scenes: ScenesView::Style,
         };
-        let ready = shot.ready("Bardo", Some(Lead::NextStep), 1);
+        let ready = shot.ready("Bardo", Some(Lead::NextStep), 1, 48.);
         assert_eq!(ready.name, "bancada-black-gold-pt-BR-640x600-guide");
+        // A window this narrow has the rail; a wide one the whole
+        // navigation, at the width the shot saw it take.
+        assert_eq!((ready.navigation, ready.navigation_style), (48, 48));
+        let wide = Shot {
+            size: ShotSize::WIDE,
+            ..shot
+        }
+        .ready("Bardo", None, 0, 231.4);
+        assert_eq!((wide.navigation, wide.navigation_style), (231, 204));
         assert_eq!((ready.primary, ready.also_asked), (Some("next-step"), 1));
         assert_eq!(ready.style, "bancada");
         assert_eq!(ready.place, "guide");
@@ -472,7 +511,10 @@ mod tests {
             shot.name(),
             "bancada-paper-en-US-1000x700-videos-scenes-table"
         );
-        assert_eq!(shot.ready("Bardo", None, 0).place, "videos-scenes-table");
+        assert_eq!(
+            shot.ready("Bardo", None, 0, 204.).place,
+            "videos-scenes-table"
+        );
     }
 
     /// The screenshot check tells themes apart by their window ground.

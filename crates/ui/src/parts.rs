@@ -612,8 +612,6 @@ pub struct Navigation {
     pub spent: Option<SharedString>,
     /// The jobs as a line: "2 jobs running".
     pub jobs_line: SharedString,
-    /// This month's spend as a line: "$9.59 in October 2026".
-    pub spent_line: Option<SharedString>,
     /// The budgets' use, when any is set: percent and its line.
     pub budgets: Option<BudgetMeter>,
     pub on_pick: OnPick<Destination>,
@@ -636,6 +634,12 @@ pub struct NavItem {
     /// Every place the entry shows; it reads as current on any of them.
     pub places: &'static [Destination],
     pub label: SharedString,
+    /// What the entry counts, shown at its right: the ideas waiting on
+    /// Ideas, the videos in progress on Videos. `None` where nothing is
+    /// counted, and for a count of zero.
+    pub count: Option<SharedString>,
+    /// What the count means, for its tooltip: "Ideas waiting for you: 5".
+    pub count_line: Option<SharedString>,
 }
 
 impl NavItem {
@@ -650,6 +654,8 @@ impl NavItem {
                     .expect("every place is listed"),
             ),
             label: tr(bardo, Text::DestinationName(place)),
+            count: None,
+            count_line: None,
         }
     }
 
@@ -664,12 +670,23 @@ impl NavItem {
             home: places[0],
             places,
             label: tr(bardo, Text::NavEntryName(entry)),
+            count: None,
+            count_line: None,
         }
     }
 
     /// Whether `current` is one of its places.
     pub fn holds(&self, current: Destination) -> bool {
         self.places.contains(&current)
+    }
+
+    /// Shows `count` at the entry's right, with `line` saying what it
+    /// counts; nothing for a count of zero.
+    pub fn counted(&mut self, count: usize, line: SharedString) {
+        if count > 0 {
+            self.count = Some(count.to_string().into());
+            self.count_line = Some(line);
+        }
     }
 }
 
@@ -705,7 +722,6 @@ impl Navigation {
             jobs: 0,
             spent: None,
             jobs_line: tr(bardo, Text::StatusNoJobs),
-            spent_line: None,
             budgets: None,
             on_pick: Rc::new(on_pick),
         }
@@ -714,9 +730,8 @@ impl Navigation {
 
 /// How this month's budgets stand together.
 pub struct BudgetMeter {
-    pub percent: u64,
-    /// The tone of a bar that warns; `None` for one under its budgets,
-    /// which keeps the accent.
+    /// The tone of budgets that warn or are reached; `None` under them.
     pub tone: Option<crate::kit::Tone>,
+    /// "86% of this month's budgets".
     pub line: SharedString,
 }

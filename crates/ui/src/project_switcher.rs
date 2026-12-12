@@ -678,7 +678,7 @@ impl ProjectSwitcher {
 
     /// The button the popover hangs from: the open project's color and
     /// name, or that there is none yet.
-    fn trigger(&self, open: Option<&Project>, cx: &App) -> Button {
+    fn trigger(&self, open: Option<&Project>, narrow: bool, cx: &App) -> Button {
         let bardo = self.bardo.read(cx);
         let label = match open {
             Some(project) => SharedString::from(project.name().to_owned()),
@@ -694,42 +694,31 @@ impl ProjectSwitcher {
             h_flex()
                 .gap(kit::scaled(6.))
                 .items_center()
-                .max_w(kit::scaled(260.))
+                // In a narrow window the name gives way to the title
+                // bar's drag area, and ends in "…" sooner.
+                .max_w(kit::scaled(if narrow { 160. } else { 260. }))
                 .children(open.map(|project| kit::project_swatch(project.details.color(), 10.)))
                 .child(div().truncate().text_body().font_semibold().child(label))
                 .child(Icon::new(IconName::ChevronsUpDown).size(kit::scaled(12.))),
         )
     }
 
-    /// How many channels the open project has, beside the button.
-    fn channel_count(&self, cx: &App) -> Option<AnyElement> {
+    /// How many channels the open project has (how many loose videos
+    /// there are, on those), said beside the button.
+    fn channel_count(&self, cx: &App) -> Option<SharedString> {
         let bardo = self.bardo.read(cx);
         if bardo.loose_open() {
-            return Some(
-                div()
-                    .text_caption()
-                    .text_color(look(cx).tokens.text2)
-                    .whitespace_nowrap()
-                    .child(SharedString::from(loose_count_text(
-                        bardo,
-                        bardo.loose_video_count(),
-                    )))
-                    .into_any_element(),
-            );
+            return Some(SharedString::from(loose_count_text(
+                bardo,
+                bardo.loose_video_count(),
+            )));
         }
         let open = bardo.open_project().ok().flatten()?;
         let count = bardo
             .project_channels(open.id)
             .map(|c| c.len())
             .unwrap_or(0);
-        Some(
-            div()
-                .text_caption()
-                .text_color(look(cx).tokens.text2)
-                .whitespace_nowrap()
-                .child(SharedString::from(channel_count_text(bardo, count)))
-                .into_any_element(),
-        )
+        Some(SharedString::from(channel_count_text(bardo, count)))
     }
 
     /// One project row: its color, name, channels and when it was opened;
@@ -1663,9 +1652,24 @@ fn channel_count_text(bardo: &Bardo, count: usize) -> String {
 impl Render for ProjectSwitcher {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let open_project = self.bardo.read(cx).open_project().ok().flatten();
-        let trigger = self.trigger(open_project.as_ref(), cx);
+        // Under 960 px of window the title bar has no room for the count
+        // beside the name: it goes in the button's tooltip.
+        let narrow = !crate::layout::window_class(cx).navigation_whole();
+        let trigger = self.trigger(open_project.as_ref(), narrow, cx);
         let name = tr(self.bardo.read(cx), Text::SwitcherOpen);
         let count = self.channel_count(cx);
+        let (name, count) = match count {
+            Some(count) if narrow => (SharedString::from(format!("{name} · {count}")), None),
+            count => (name, count),
+        };
+        let count = count.map(|count| {
+            div()
+                .flex_none()
+                .text_caption()
+                .text_color(look(cx).tokens.text2)
+                .whitespace_nowrap()
+                .child(count)
+        });
         let this = cx.entity();
         let on_change = cx.entity().downgrade();
         let popover = Popover::new("project-switcher-popover")

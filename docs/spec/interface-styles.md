@@ -168,6 +168,8 @@ Fields come in named groups, two columns when the width allows. An item's action
 
 The widths are for 100% size: at another, a window is classed by its width over the interface size (*Interface size*).
 
+As built for Bancada (#398): the class is a pure function of the width (`bardo_app::WindowClass`), and a style's column widths are data beside its other values (`columns` in `styles.json`: navigation 204, rail 48, inspector 372 and 320, aside 288). The columns beside a screen are classed by the room the open jobs panel leaves when it stands beside the screen. The whole navigation takes the style's width or what its longest entry needs when that is more (a terminal theme's monospace family runs wide), so no entry wraps or is cut; the walk records the width with each shot and fails a base theme that needed more than the style's. The month's spending stands beside Costs as an amount, with a mark before it when a budget warns or is reached; how far the budgets stand is in the entry's tooltip, with no bar. The inspector over the collection starts open on each place, its button or Esc puts it away, and picking an item or its *Show the details* button, which stays at that corner, brings it back; a tour or a pointer holds it open. In the title bar the project switcher gives way first (its name is cut, and its channel count goes to its tooltip under 960), then the jobs line, and the drag area never.
+
 ## The three styles
 
 Starting values, tuned by each style's slice without adding a role. Sizes in px at 100% size. Where three values are given they are for compact / comfortable / spacious.

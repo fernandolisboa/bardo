@@ -104,6 +104,85 @@ pub struct Sizes {
     pub panel: f32,
 }
 
+/// The widths a style gives the columns around a screen (CONTEXT.md,
+/// "Window class"), in px at 100% interface size: one each per style, the
+/// same on every screen.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Columns {
+    /// The navigation, whole.
+    pub navigation: f32,
+    /// The navigation collapsed to a rail of icons.
+    pub rail: f32,
+    /// The inspector in a wide window.
+    pub inspector: f32,
+    /// The inspector in a narrower window, beside the collection or over
+    /// it.
+    pub inspector_narrow: f32,
+    /// The aside, while it stands beside the content.
+    pub aside: f32,
+}
+
+impl Columns {
+    /// The inspector's width in a window of `class`.
+    pub fn inspector_in(&self, class: WindowClass) -> f32 {
+        match class {
+            WindowClass::Wide => self.inspector,
+            WindowClass::Medium | WindowClass::Narrow => self.inspector_narrow,
+        }
+    }
+}
+
+/// How much room a window gives the screens
+/// (docs/spec/interface-styles.md, "Narrower windows"): what yields is the
+/// same in every style, the widths are each style's ([`Columns`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum WindowClass {
+    /// Under 960 wide: the navigation collapses, the jobs line leaves the
+    /// title bar for the navigation's Jobs entry, and the inspector lies
+    /// over the collection.
+    Narrow,
+    /// Under 1200 wide: the aside goes under the content and the
+    /// inspector narrows.
+    Medium,
+    /// From 1200 wide: every column at its full width.
+    Wide,
+}
+
+impl WindowClass {
+    /// The narrowest wide window, in px at 100% interface size.
+    pub const WIDE_FROM: f32 = 1200.;
+    /// The narrowest window with the whole navigation.
+    pub const MEDIUM_FROM: f32 = 960.;
+
+    /// The class of a window `width` wide, in px at 100% interface size.
+    pub fn of(width: f32) -> Self {
+        if width >= Self::WIDE_FROM {
+            WindowClass::Wide
+        } else if width >= Self::MEDIUM_FROM {
+            WindowClass::Medium
+        } else {
+            WindowClass::Narrow
+        }
+    }
+
+    /// Whether the navigation shows whole (a rail of icons otherwise),
+    /// and the title bar carries the jobs line.
+    pub fn navigation_whole(self) -> bool {
+        self != WindowClass::Narrow
+    }
+
+    /// Whether the aside stands beside the content (under it otherwise).
+    pub fn aside_beside(self) -> bool {
+        self == WindowClass::Wide
+    }
+
+    /// Whether the inspector lies over the collection's right side
+    /// (beside it otherwise).
+    pub fn inspector_over(self) -> bool {
+        self == WindowClass::Narrow
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 struct Corners {
     control: f32,
@@ -148,6 +227,7 @@ struct StyleValues {
     /// Keyed by `Density::code`.
     density: HashMap<String, Sizes>,
     corners: Corners,
+    columns: Columns,
     /// The width of hairlines and outlines.
     outline: f32,
     levels: SurfaceManner,
@@ -201,6 +281,9 @@ pub struct Resolved {
     pub rem: f32,
     /// Heights and paddings, in px at 100% interface size.
     pub sizes: Sizes,
+    /// The widths of the columns around a screen, in px at 100% interface
+    /// size. A density never moves them.
+    pub columns: Columns,
     /// Corner radius of controls and wells, in px.
     pub radius: f32,
     /// Corner radius of panels and cards, in px.
@@ -277,6 +360,7 @@ pub fn resolve(style: UiStyle, theme: UiTheme, accent: Accent, density: Density)
         text,
         rem: REM,
         sizes: values.density[density.code()],
+        columns: values.columns,
         radius: radius.unwrap_or(values.corners.control),
         // A theme's own corners round its panels as it always did: a
         // little more than its controls, and square stays square.
@@ -365,6 +449,77 @@ mod tests {
         assert_eq!(look.figures, UiFont::Embedded("Geist Mono".into()));
         assert_eq!(look.rem, 16.);
         assert_eq!(look.text_rems(TextRole::Body), 13. / 16.);
+        assert_eq!(
+            look.columns,
+            Columns {
+                navigation: 204.,
+                rail: 48.,
+                inspector: 372.,
+                inspector_narrow: 320.,
+                aside: 288.,
+            }
+        );
+    }
+
+    #[test]
+    fn a_window_is_classed_by_its_width() {
+        for (width, class) in [
+            (640., WindowClass::Narrow),
+            (959., WindowClass::Narrow),
+            (960., WindowClass::Medium),
+            (1199., WindowClass::Medium),
+            (1200., WindowClass::Wide),
+            (1920., WindowClass::Wide),
+        ] {
+            assert_eq!(WindowClass::of(width), class, "{width}");
+        }
+        assert!(
+            WindowClass::Narrow < WindowClass::Medium && WindowClass::Medium < WindowClass::Wide
+        );
+    }
+
+    #[test]
+    fn a_narrower_window_yields_the_aside_then_the_navigation() {
+        let wide = WindowClass::Wide;
+        assert!(wide.navigation_whole() && wide.aside_beside() && !wide.inspector_over());
+        let medium = WindowClass::Medium;
+        assert!(medium.navigation_whole() && !medium.aside_beside() && !medium.inspector_over());
+        let narrow = WindowClass::Narrow;
+        assert!(!narrow.navigation_whole() && !narrow.aside_beside() && narrow.inspector_over());
+    }
+
+    #[test]
+    fn the_columns_fit_every_class_and_no_density_moves_them() {
+        for (style, theme, density) in every_look() {
+            let columns = resolve(style, theme, Accent::Automatic, density).columns;
+            assert_eq!(
+                columns,
+                resolve(style, theme, Accent::Automatic, Density::Comfortable).columns,
+                "{style} {density}"
+            );
+            assert_eq!(columns.inspector_in(WindowClass::Wide), columns.inspector);
+            assert_eq!(
+                columns.inspector_in(WindowClass::Medium),
+                columns.inspector_narrow
+            );
+            assert_eq!(
+                columns.inspector_in(WindowClass::Narrow),
+                columns.inspector_narrow
+            );
+            assert!(
+                columns.rail < columns.navigation && columns.inspector_narrow <= columns.inspector
+            );
+            // Beside the whole navigation and the inspector, the narrowest
+            // window of each class leaves the collection a readable width;
+            // over the collection, the inspector leaves part of it in sight.
+            let wide = WindowClass::WIDE_FROM - columns.navigation - columns.inspector;
+            let medium = WindowClass::MEDIUM_FROM - columns.navigation - columns.inspector_narrow;
+            assert!(wide >= 400. && medium >= 400., "{style}: {wide} {medium}");
+            assert!(
+                640. - columns.rail - columns.inspector_narrow >= 200.,
+                "{style}"
+            );
+        }
     }
 
     #[test]

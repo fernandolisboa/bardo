@@ -35,6 +35,10 @@ struct Shot {
     width: u32,
     height: u32,
     grounds: Vec<[u8; 3]>,
+    /// The width the navigation takes, and the one its interface style
+    /// gives it in a window this wide.
+    navigation: u32,
+    navigation_style: u32,
 }
 
 impl Shot {
@@ -65,6 +69,8 @@ impl Shot {
             width: number("width")?,
             height: number("height")?,
             grounds,
+            navigation: number("navigation")?,
+            navigation_style: number("navigation_style")?,
         })
     }
 
@@ -173,6 +179,25 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
         }
     }
 
+    // In a base theme the navigation keeps the width its interface style
+    // gives it: an entry that needs more (a longer name in a language, a
+    // wider family) would show here. A terminal theme's monospace family
+    // and a high contrast theme's system font may take more.
+    let mut wide_navigation = Vec::new();
+    for (shot, _) in &shots {
+        let base = bardo_domain::UiTheme::ALL
+            .into_iter()
+            .find(|theme| theme.code() == shot.theme)
+            .is_some_and(|theme| theme.family() == bardo_domain::ThemeFamily::Base);
+        if base && shot.navigation > shot.navigation_style {
+            wide_navigation.push(json!({
+                "shot": shot.name,
+                "navigation": shot.navigation,
+                "style": shot.navigation_style,
+            }));
+        }
+    }
+
     let mut alike = Vec::new();
     let mut by_look: HashMap<_, Vec<&str>> = HashMap::new();
     for (shot, seen) in &shots {
@@ -219,6 +244,7 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
         "blank": blank,
         "wrong_size": wrong_size,
         "off_theme": off_theme,
+        "wide_navigation": wide_navigation,
         "alike": alike,
         "same_in_both_languages": same_in_both_languages,
     }))

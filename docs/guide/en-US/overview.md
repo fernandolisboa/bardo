@@ -18,7 +18,13 @@ The navigation (the sidebar) has two sections:
 - **Project**: Overview, Ideas ([Research](niche-research.md) and [Themes](themes-ranking.md) under two tabs), [Videos](projects.md), [Narrators](personas.md), [Products](products.md), [Templates](templates.md), Channels and accounts ([Channels](channels.md) and [Accounts](network-accounts.md) under two tabs) and [Performance](performance-metrics.md).
 - **Global library**: [the characters, places, objects, styles, narrators, products and templates every project can use](global-library.md).
 
-Jobs, Costs, the Guide and Settings stay pinned at the foot of the sidebar, or at the end of the top tabs.
+Jobs, Costs, the Guide and Settings stay pinned at the foot of the sidebar.
+
+A number at the right of an entry counts what waits there: on **Ideas**, the ideas waiting for you; on **Videos**, the videos in progress. Both are the ones this screen lists, and an entry with nothing to count shows no number. **Jobs** counts the jobs queued or running, and **Costs** shows what you spent this month; when a budget is nearly spent or reached, a mark stands before the amount. Point at a number for what it counts, and at the amount for how much of the month's budgets is used.
+
+The **jobs line**, at the right of the title bar, says in a few words what is running ("2 jobs in progress"); click it to open or close the [Jobs](jobs.md) panel.
+
+In a window under 960 px wide the sidebar becomes a column of icons. Point at an icon for its name, with its count, the jobs line or the month's spending and budgets; the title bar leaves the jobs line out.
 
 <a id="videos"></a>
 ## Videos in progress

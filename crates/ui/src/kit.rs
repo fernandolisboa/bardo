@@ -70,6 +70,13 @@ pub fn scaled(px_at_100: f32) -> Rems {
     rems(px_at_100 / bardo_app::REM)
 }
 
+/// [`scaled`] in px, for what takes no rem units (a picture's side, a
+/// room kept clear of another part): the size at the interface size on
+/// screen.
+pub fn scaled_px(px_at_100: f32) -> Pixels {
+    tokens().rem * (px_at_100 / bardo_app::REM)
+}
+
 /// A size that stays in px at every interface size, by rule: a hairline,
 /// an outline, the focus ring, a corner, a picture shown for review.
 pub fn fixed(px: f32) -> Pixels {

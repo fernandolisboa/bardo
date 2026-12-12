@@ -19,7 +19,7 @@ Tudo no Bardo pertence a um de quatro pilares, nesta ordem:
 - **Edição**: o editor, onde você corta a imagem, mixa o áudio, posiciona as legendas e enquadra o vídeo para cada rede, e depois renderiza.
 - **Publicação**: seus [canais](bardo:go/channels) e as [contas](bardo:go/accounts) de cada um nas redes, o texto de cada post, os envios, os agendamentos e as exportações.
 
-A navegação agrupa as telas por pilar. Tarefas, Custos, Guia e Configurações ficam sempre à mão, no pé da barra lateral ou à direita da barra superior.
+A navegação agrupa as telas por pilar. Tarefas, Custos, Guia e Configurações ficam sempre à mão, no pé da barra lateral.
 
 <a id="flow"></a>
 ## Do nicho ao vídeo publicado
@@ -45,7 +45,7 @@ A navegação agrupa as telas por pilar. Tarefas, Custos, Guia e Configurações
 <a id="around"></a>
 ## Como se localizar
 
-- **Barra de título**: a marca do Bardo (quatro faixas de edição cruzadas por um cursor de reprodução) e o nome, e os botões da janela. Ela usa as cores do seu tema, e as do editor enquanto ele está aberto. Arraste-a para mover a janela, ou clique duas vezes para maximizar.
+- **Barra de título**: a marca do Bardo (quatro faixas de edição cruzadas por um cursor de reprodução) e o nome, o [seletor de projetos](your-projects.md), a linha de tarefas (o que está em andamento, em poucas palavras; um clique abre o painel Tarefas) e os botões da janela. Ela usa as cores do seu tema, e as do editor enquanto ele está aberto. Arraste-a para mover a janela, ou clique duas vezes para maximizar.
 - **Estilos da interface**: onde cada tela coloca as suas partes e a forma que elas têm. A Bancada, uma ferramenta de estúdio com barra lateral e os detalhes ao lado do que você escolhe, é o primeiro; outros vão aparecer. Escolha em [Configurações › Aparência](bardo:go/settings/appearance); as telas fazem as mesmas coisas em cada um.
 - **Tarefas**: trabalho longo, como uma narração, imagens ou um render, roda como tarefa. Continue trabalhando enquanto isso, e acompanhe, cancele ou retome cada tarefa em Tarefas.
 - **Guia**: o [tour de boas-vindas](bardo:tour/welcome), este guia do usuário (F1 em qualquer tela, inclusive no editor) e os [atalhos de teclado](shortcuts.md). O campo de busca do guia aceita algumas palavras ou uma pergunta inteira, como *por que não consigo criar um produto?*, e lista as seções que melhor respondem, sem ir à internet. Uma seção não precisa ter todas as palavras, o plural acha o singular, e a página da tela de onde você veio sobe na lista. Um link *mostrar* numa página abre o lugar que ele cita e acende o controle, com um cartão que diz o que ele faz: o primeiro clique em qualquer lugar, ou Esc, fecha o cartão, e clicar no controle aceso faz o que ele faz. Um lugar que precisa de um projeto ou vídeo aberto quando não há nenhum não abre: o cartão diz por quê e se oferece para mostrar onde abrir um. Quando as seções do guia não bastam, o [Pergunte ao Bardo](ask-bardo.md) (Ctrl+F1) responde a pergunta em poucos passos a partir do guia e de como o app está, por um preço que ele mostra antes de você perguntar.
