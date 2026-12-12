@@ -7,8 +7,7 @@
 //! file draws them and asks for a folder.
 
 use bardo_app::{Bardo, Control, Text, TourAnchor};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString, Task, Window, div, px,
@@ -148,23 +147,30 @@ impl Render for StoragePanel {
                 .flex_wrap()
                 .gap_2()
                 .child(
-                    Button::new("storage-change")
-                        .small()
-                        .label(tr(bardo, Text::BaseFolderChange))
-                        .disabled(self.picking.is_some())
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "storage-change",
+                        tr(bardo, Text::BaseFolderChange),
+                        kit::Rank::Secondary,
+                    )
+                    .disabled(self.picking.is_some())
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.choose(window, cx);
-                        })),
+                        },
+                    )),
                 )
                 .when(base.chosen, |row| {
                     row.child(
-                        Button::new("storage-default")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::BaseFolderUseDefault))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "storage-default",
+                            tr(bardo, Text::BaseFolderUseDefault),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.save(None, cx);
-                            })),
+                            },
+                        )),
                     )
                 }),
             scroll,

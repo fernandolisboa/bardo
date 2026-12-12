@@ -27,6 +27,24 @@ installer, and its notes there are the section below.
   profile that was on Studio starts on the table. A narrow table gives up
   columns from the right and shows each scene's state instead; the inspector
   keeps what gave way.
+- **One primary action on each screen** (#397): the accent color fills a
+  single button per screen, the one that moves the work on (a dialog's
+  action, the picked item's pending decision, the stage's next step, or the
+  screen's create action). Every other button is an ordinary or a quiet one,
+  with the same height and text on every screen.
+- **Overview features the video you opened last** (#397), with its next step
+  as the screen's primary action, its cost beside the button and **Open
+  video**; the other videos in progress are listed under **Also in
+  progress** with quiet actions.
+- **States, facts and choices read apart** (#397): a state is a chip with a
+  tone and an icon; a name, a format, a price or a score is plain text with
+  its label; a choice between a few options is a segmented control with the
+  chosen one raised. A warning keeps the warning tone and *new* / *to review*
+  the info tone, so neither shares the selection's color.
+- **Keyboard focus has its own ring** (#397), apart from the selection: a
+  chosen row in a list, the scenes table or the gallery shows a ring in the
+  theme's focus color while the keyboard drives it. Under high contrast what
+  is chosen also carries a check.
 - A settings file carries the interface style and the scenes view. A file
   from an earlier version imports as before and changes neither.
 

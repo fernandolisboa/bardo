@@ -6,6 +6,7 @@
 //! splits the narration into chapters; the user renames, removes or moves
 //! them and decides whether they go in the description.
 
+use crate::kit::Leading as _;
 use bardo_app::bardo_domain::{
     BackgroundSource, JobState, Publication, TextPlacement, ThumbnailBackground, ThumbnailLook,
     ThumbnailOutcome, VideoProjectId, timestamp,
@@ -13,9 +14,9 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersError, Control, Text, ThumbnailEdit, ThumbnailError, TourAnchor,
 };
+use gpui_kit::component::Selectable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, Textarea};
+use gpui_kit::component::input::Input;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -416,24 +417,25 @@ impl ProjectsScreen {
         });
 
         let write = (!running).then(|| {
-            let button = Button::new("write-thumbnail")
-                .small()
-                .label(tr(
+            let button = kit::button(
+                "write-thumbnail",
+                tr(
                     bardo,
                     if thumbnail.generation.is_some() {
                         Text::ThumbnailRewrite
                     } else {
                         Text::ThumbnailWrite
                     },
-                ))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.thumbnail_call(ThumbnailCall::Write, BudgetConsent::Ask, window, cx)
-                }));
-            let button = if thumbnail.generation.is_some() {
-                button.outline()
-            } else {
-                button.primary()
-            };
+                ),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.thumbnail_call(ThumbnailCall::Write, BudgetConsent::Ask, window, cx)
+            }));
+            let button = button.leading(
+                "thumbnail-write",
+                kit::lead_if(thumbnail.generation.is_none(), kit::Lead::NextStep),
+            );
             h_flex()
                 .gap_1()
                 .items_center()
@@ -467,11 +469,8 @@ impl ProjectsScreen {
                                 cx,
                             )
                         }));
-                    if picked {
-                        button.primary()
-                    } else {
-                        button.ghost()
-                    }
+                    // What is chosen is told as chosen, not as an action.
+                    button.ghost().selected(picked)
                 }))
             }),
         );
@@ -486,11 +485,7 @@ impl ProjectsScreen {
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         this.change_thumbnail(|edit| edit.look = look, false, window, cx)
                     }));
-                if picked {
-                    button.primary()
-                } else {
-                    button.outline()
-                }
+                button.outline().selected(picked)
             }));
 
         // The pictures it can sit on.
@@ -519,10 +514,7 @@ impl ProjectsScreen {
                         .cursor_pointer()
                         .border_2()
                         .border_color(if picked { theme.primary } else { theme.border })
-                        .tooltip(move |window, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(label.clone())
-                                .build(window, cx)
-                        })
+                        .tooltip(crate::kit::tip(label.clone()))
                         .child(
                             img(choice.path.clone())
                                 .size_full()
@@ -541,54 +533,66 @@ impl ProjectsScreen {
                 .into_any_element()
         };
         let draw = (!running).then(|| {
-            Button::new("draw-thumbnail-background")
-                .small()
-                .outline()
-                .label(tr(bardo, Text::ThumbnailDraw))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.thumbnail_call(ThumbnailCall::Draw, BudgetConsent::Ask, window, cx)
-                }))
+            kit::button(
+                "draw-thumbnail-background",
+                tr(bardo, Text::ThumbnailDraw),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.thumbnail_call(ThumbnailCall::Draw, BudgetConsent::Ask, window, cx)
+            }))
         });
         let dirty = self.thumbnail_dirty(cx);
         let edits = dirty.then(|| {
             h_flex()
                 .gap_2()
                 .child(
-                    Button::new("apply-thumbnail")
-                        .small()
-                        .primary()
-                        .label(tr(bardo, Text::ThumbnailApply))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "apply-thumbnail",
+                        tr(bardo, Text::ThumbnailApply),
+                        kit::Lead::Decision,
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.change_thumbnail(|_| {}, true, window, cx)
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    Button::new("revert-thumbnail")
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::MetadataRevert))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.revert_thumbnail(window, cx)
-                        })),
+                    kit::button(
+                        "revert-thumbnail",
+                        tr(bardo, Text::MetadataRevert),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| this.revert_thumbnail(window, cx),
+                    )),
                 )
         });
         let save = h_flex()
             .gap_2()
             .items_center()
             .child(
-                Button::new("save-thumbnail")
-                    .small()
-                    .primary()
-                    .label(tr(bardo, Text::ThumbnailSave))
-                    .disabled(
-                        saving
+                kit::button(
+                    "save-thumbnail",
+                    tr(bardo, Text::ThumbnailSave),
+                    kit::lead_if(
+                        !(saving
                             || dirty
                             || thumbnail.design.background.is_none()
-                            || view.picture.is_some(),
-                    )
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.save_thumbnail(window, cx)
-                    })),
+                            || view.picture.is_some()),
+                        kit::Lead::Decision,
+                    ),
+                )
+                .disabled(
+                    saving
+                        || dirty
+                        || thumbnail.design.background.is_none()
+                        || view.picture.is_some(),
+                )
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.save_thumbnail(window, cx)),
+                ),
             )
             .when(saving, |row| {
                 row.child(Spinner::new().small())
@@ -688,7 +692,7 @@ impl ProjectsScreen {
                     .child(field(
                         Text::ThumbnailPrompt,
                         Some(Text::ThumbnailPromptHint),
-                        Textarea::new(&self.thumbnail_prompt).into_any_element(),
+                        kit::text_area(&self.thumbnail_prompt).into_any_element(),
                     ))
                     .children(real_person)
                     .child(
@@ -727,7 +731,7 @@ impl ProjectsScreen {
                 guide::refs::UPLOADING_CHAPTERS,
             ))
             .when(view.edited, |row| {
-                row.child(kit::status(Tone::Info, tr(bardo, Text::ChaptersEdited), cx))
+                row.child(kit::chip(Tone::Info, tr(bardo, Text::ChaptersEdited), cx))
             });
         if !view.long {
             return Some(
@@ -750,24 +754,25 @@ impl ProjectsScreen {
             Some(muted(cx, tr(bardo, Text::ChaptersNoNarration)).into_any_element())
         } else {
             (!running).then(|| {
-                let button = Button::new("write-chapters")
-                    .small()
-                    .label(tr(
+                let button = kit::button(
+                    "write-chapters",
+                    tr(
                         bardo,
                         if view.has_chapters() {
                             Text::ChaptersRewrite
                         } else {
                             Text::ChaptersWrite
                         },
-                    ))
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.write_chapters(BudgetConsent::Ask, window, cx)
-                    }));
-                let button = if view.has_chapters() {
-                    button.outline()
-                } else {
-                    button.primary()
-                };
+                    ),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.write_chapters(BudgetConsent::Ask, window, cx)
+                }));
+                let button = button.leading(
+                    "chapters-write",
+                    kit::lead_if(!view.has_chapters(), kit::Lead::NextStep),
+                );
                 h_flex()
                     .gap_2()
                     .items_center()
@@ -818,25 +823,29 @@ impl ProjectsScreen {
                             .child(Input::new(&self.chapter_title)),
                     )
                     .child(
-                        Button::new(("save-chapter-title", index))
-                            .xsmall()
-                            .primary()
-                            .icon(IconName::Check)
-                            .tooltip(tr(bardo, Text::MetadataSave))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.save_chapter_title(window, cx)
-                            })),
+                        kit::icon_button(
+                            ("save-chapter-title", index),
+                            IconName::Check,
+                            tr(bardo, Text::MetadataSave),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.save_chapter_title(window, cx),
+                        )),
                     )
                     .child(
-                        Button::new(("cancel-chapter-title", index))
-                            .xsmall()
-                            .ghost()
-                            .icon(IconName::Close)
-                            .tooltip(tr(bardo, Text::MetadataRevert))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::icon_button(
+                            ("cancel-chapter-title", index),
+                            IconName::Close,
+                            tr(bardo, Text::MetadataRevert),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.chapter_editing = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .into_any_element()
             } else {
@@ -852,58 +861,70 @@ impl ProjectsScreen {
                 h_flex()
                     .gap_0p5()
                     .child(
-                        Button::new(("rename-chapter", index))
-                            .xsmall()
-                            .ghost()
-                            .icon(Lucide::Pencil)
-                            .tooltip(tr(bardo, Text::ChapterRename))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::icon_button(
+                            ("rename-chapter", index),
+                            Lucide::Pencil,
+                            tr(bardo, Text::ChapterRename),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.edit_chapter_title(index, window, cx)
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new(("chapter-earlier", index))
-                            .xsmall()
-                            .ghost()
-                            .icon(IconName::ArrowUp)
-                            .tooltip(tr(bardo, Text::ChapterEarlier))
-                            .disabled(!row.can_move_earlier)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::icon_button(
+                            ("chapter-earlier", index),
+                            IconName::ArrowUp,
+                            tr(bardo, Text::ChapterEarlier),
+                            kit::Rank::Quiet,
+                        )
+                        .disabled(!row.can_move_earlier)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.change_chapters(
                                     |bardo, id| bardo.move_chapter(id, index, false),
                                     window,
                                     cx,
                                 )
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new(("chapter-later", index))
-                            .xsmall()
-                            .ghost()
-                            .icon(IconName::ArrowDown)
-                            .tooltip(tr(bardo, Text::ChapterLater))
-                            .disabled(!row.can_move_later)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::icon_button(
+                            ("chapter-later", index),
+                            IconName::ArrowDown,
+                            tr(bardo, Text::ChapterLater),
+                            kit::Rank::Quiet,
+                        )
+                        .disabled(!row.can_move_later)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.change_chapters(
                                     |bardo, id| bardo.move_chapter(id, index, true),
                                     window,
                                     cx,
                                 )
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new(("remove-chapter", index))
-                            .xsmall()
-                            .ghost()
-                            .icon(Lucide::Trash)
-                            .tooltip(tr(bardo, Text::ChapterRemove))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::icon_button(
+                            ("remove-chapter", index),
+                            Lucide::Trash,
+                            tr(bardo, Text::ChapterRemove),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.change_chapters(
                                     |bardo, id| bardo.remove_chapter(id, index),
                                     window,
                                     cx,
                                 )
-                            })),
+                            },
+                        )),
                     )
             });
             h_flex()
@@ -920,7 +941,7 @@ impl ProjectsScreen {
                 )
                 .child(title)
                 .when(row.at.is_none() && !view.stale, |row| {
-                    row.child(kit::status(
+                    row.child(kit::chip(
                         Tone::Warning,
                         tr(bardo, Text::ChapterCutAway),
                         cx,
@@ -930,17 +951,19 @@ impl ProjectsScreen {
                 .into_any_element()
         });
         let include = view.has_chapters().then(|| {
-            Checkbox::new("chapters-include")
-                .label(tr(bardo, Text::ChaptersInclude))
-                .checked(view.include)
-                .on_click(cx.listener(|this, checked: &bool, window, cx| {
-                    let include = *checked;
-                    this.change_chapters(
-                        move |bardo, id| bardo.include_chapters(id, include),
-                        window,
-                        cx,
-                    )
-                }))
+            kit::checkbox(
+                "chapters-include",
+                tr(bardo, Text::ChaptersInclude),
+                view.include,
+            )
+            .on_click(cx.listener(|this, checked: &bool, window, cx| {
+                let include = *checked;
+                this.change_chapters(
+                    move |bardo, id| bardo.include_chapters(id, include),
+                    window,
+                    cx,
+                )
+            }))
         });
         let mut warnings: Vec<AnyElement> = Vec::new();
         if view.has_chapters() {

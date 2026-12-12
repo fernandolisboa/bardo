@@ -6,6 +6,7 @@
 //! project uses, its own or the global one, and says which; on the Global
 //! library's tab it edits the global templates (#339).
 
+use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     LibraryItem, LibraryKind, ProjectId, TemplateField, TemplateFieldError, TemplateKind,
     TemplateSource, TemplateVersion, TemplateVersionId,
@@ -15,11 +16,9 @@ use std::rc::Rc;
 use bardo_app::{
     Bardo, Control, Destination, SaveBlock, TemplateError, Text, TourAnchor, default_template,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Textarea, TextareaState};
+use gpui_kit::component::input::TextareaState;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, StyledExt as _,
-    h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, Selectable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -275,8 +274,8 @@ impl TemplatesScreen {
         let bardo = self.bardo.read(cx);
         let (pill, hint) = match self.source {
             TemplateSource::Project => (
-                kit::status_with(
-                    Tone::Accent,
+                kit::chip_with(
+                    Tone::Info,
                     IconName::Folder,
                     tr(bardo, Text::TemplateSourceProject),
                     cx,
@@ -284,7 +283,7 @@ impl TemplatesScreen {
                 Text::TemplateSourceProjectHint,
             ),
             TemplateSource::Global => (
-                kit::status_with(
+                kit::chip_with(
                     Tone::Info,
                     IconName::Globe,
                     tr(bardo, Text::TemplateSourceGlobal),
@@ -296,14 +295,15 @@ impl TemplatesScreen {
         let muted = look(cx).tokens.text2;
         let make_own = (self.source == TemplateSource::Global).then(|| {
             h_flex().child(
-                Button::new("template-make-own")
-                    .outline()
-                    .small()
-                    .icon(IconName::Copy)
-                    .label(tr(bardo, Text::TemplateMakeOwn))
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| this.make_own(window, cx)),
-                    ),
+                kit::button_with_icon(
+                    "template-make-own",
+                    IconName::Copy,
+                    tr(bardo, Text::TemplateMakeOwn),
+                    kit::Rank::Secondary,
+                )
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.make_own(window, cx)),
+                ),
             )
         });
         Some(
@@ -365,8 +365,8 @@ impl TemplatesScreen {
                 )));
                 tile.text = Some(SharedString::from(bardo.time_ago(version.created_at)));
                 tile.status = (ix == 0).then(|| {
-                    kit::status_with(
-                        Tone::Accent,
+                    kit::chip_with(
+                        Tone::Success,
                         IconName::Check,
                         tr(bardo, Text::TemplateCurrent),
                         cx,
@@ -378,18 +378,19 @@ impl TemplatesScreen {
             .collect();
         let bardo = self.bardo.read(cx);
         let kinds = TemplateKind::ALL.map(|kind| {
-            Button::new(SharedString::from(format!("template-kind-{kind}")))
-                .small()
-                .outline()
-                .selected(kind == self.kind)
-                .label(tr(bardo, Text::TemplateKindName(kind)))
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    if this.kind != kind {
-                        this.kind = kind;
-                        this.notice = None;
-                        this.reload(window, cx);
-                    }
-                }))
+            kit::button(
+                SharedString::from(format!("template-kind-{kind}")),
+                tr(bardo, Text::TemplateKindName(kind)),
+                kit::Rank::Secondary,
+            )
+            .selected(kind == self.kind)
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                if this.kind != kind {
+                    this.kind = kind;
+                    this.notice = None;
+                    this.reload(window, cx);
+                }
+            }))
         });
         collection.controls = std::iter::once(
             kit::anchor(
@@ -509,7 +510,7 @@ impl TemplatesScreen {
                             bardo,
                             tr(bardo, Text::TemplateInstructions),
                             tr(bardo, Text::TemplateInstructionsHint),
-                            Textarea::new(&self.instructions).into_any_element(),
+                            kit::text_area(&self.instructions).into_any_element(),
                         )
                         .children(errors(TemplateField::Instructions)),
                     )
@@ -518,7 +519,7 @@ impl TemplatesScreen {
                             bardo,
                             tr(bardo, Text::TemplatePrompt),
                             tr(bardo, Text::TemplatePromptHint),
-                            Textarea::new(&self.prompt).into_any_element(),
+                            kit::text_area(&self.prompt).into_any_element(),
                         )
                         .children(errors(TemplateField::Prompt)),
                     ),
@@ -530,31 +531,44 @@ impl TemplatesScreen {
                     .gap_2()
                     .flex_wrap()
                     .child(
-                        Button::new("save-template")
-                            .primary()
-                            .disabled(self.confirm.is_some() || block.is_some())
-                            .when_some(block, |button, block| {
-                                button.tooltip(tr(bardo, block.reason()))
-                            })
-                            .label(tr(bardo, Text::SaveTemplate))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.save(false, window, cx)
-                            })),
+                        kit::button(
+                            "save-template",
+                            tr(bardo, Text::SaveTemplate),
+                            kit::lead_if(
+                                !(self.confirm.is_some() || block.is_some()),
+                                kit::Lead::Decision,
+                            ),
+                        )
+                        .disabled(self.confirm.is_some() || block.is_some())
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.save(false, window, cx)
+                        }))
+                        .tip_if(
+                            gpui_kit::ElementId::from("save-template"),
+                            block.map(|block| tr(bardo, block.reason())),
+                        ),
                     )
                     .child(
-                        Button::new("revert-template")
-                            .ghost()
-                            .label(tr(bardo, Text::RevertTemplate))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "revert-template",
+                            tr(bardo, Text::RevertTemplate),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.notice = None;
                                 this.reload(window, cx)
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("default-template")
-                            .outline()
-                            .label(tr(bardo, Text::DefaultTemplate))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "default-template",
+                            tr(bardo, Text::DefaultTemplate),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 let body = default_template(this.kind);
                                 this.notice = None;
                                 this.fill(
@@ -563,7 +577,8 @@ impl TemplatesScreen {
                                     window,
                                     cx,
                                 );
-                            })),
+                            },
+                        )),
                     ),
                 scroll,
             ))

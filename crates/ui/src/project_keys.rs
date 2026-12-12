@@ -416,24 +416,28 @@ impl ProjectKeysPanel {
                                 .child(Input::new(&self.budget_input).small()),
                         )
                         .child(
-                            Button::new(("project-save-budget", id))
-                                .primary()
-                                .small()
-                                .label(tr(bardo, Text::SaveBudget))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
-                                ),
+                            kit::button(
+                                ("project-save-budget", id),
+                                tr(bardo, Text::SaveBudget),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
+                            ),
                         )
                         .child(
-                            Button::new(("project-cancel-budget", id))
-                                .ghost()
-                                .small()
-                                .label(tr(bardo, Text::CancelBudget))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                ("project-cancel-budget", id),
+                                tr(bardo, Text::CancelBudget),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.editing_budget = None;
                                     this.budget_error = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .children(
@@ -541,24 +545,24 @@ impl ProjectKeysPanel {
         let testing = row.testing.is_some();
         let saved = matches!(status.key.state, KeyState::Saved { .. });
         let state = match &status.key.state {
-            KeyState::NotSet => kit::status_with(
+            KeyState::NotSet => kit::chip_with(
                 Tone::Neutral,
                 IconName::Minus,
                 tr(bardo, Text::ProjectKeyUsesApp),
                 cx,
             ),
-            KeyState::Saved { hint } => kit::status(
+            KeyState::Saved { hint } => kit::chip(
                 Tone::Success,
                 bardo.text_with(Text::KeySaved, &[("hint", hint)]),
                 cx,
             ),
-            KeyState::Unreadable => kit::status(Tone::Danger, tr(bardo, Text::KeyUnreadable), cx),
+            KeyState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::KeyUnreadable), cx),
         };
         let check = status.key.last_check.filter(|_| !testing).map(|check| {
             h_flex()
                 .gap_2()
                 .flex_wrap()
-                .child(kit::status(
+                .child(kit::chip(
                     crate::settings::outcome_tone(check.outcome),
                     tr(bardo, Text::KeyCheckOutcome(check.outcome)),
                     cx,
@@ -578,28 +582,29 @@ impl ProjectKeysPanel {
         // YouTube's key waits for the privacy policy (ADR-0012).
         let consent = (provider == Provider::YouTubeData && !bardo.privacy_accepted())
             .then(|| crate::privacy::consent(&self.bardo, "project-key", cx));
-        let save = Button::new(("project-save-key", id))
-            .label(tr(
+        let save = kit::button(
+            ("project-save-key", id),
+            tr(
                 bardo,
                 if saved {
                     Text::ReplaceKey
                 } else {
                     Text::SaveKey
                 },
-            ))
-            .disabled(consent.is_some())
-            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                if provider == Provider::BytePlus {
-                    this.save_byteplus(project, window, cx)
-                } else {
-                    this.save(project, provider, window, cx)
-                }
-            }));
-        let save = if saved {
-            save.outline()
-        } else {
-            save.primary()
-        };
+            ),
+            kit::Rank::Secondary,
+        )
+        .disabled(consent.is_some())
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            if provider == Provider::BytePlus {
+                this.save_byteplus(project, window, cx)
+            } else {
+                this.save(project, provider, window, cx)
+            }
+        }));
+        // One card per provider: none of them is the screen's primary
+        // action.
+        let save = save.outline();
 
         let card = kit::card(cx)
             .p_4()
@@ -640,32 +645,40 @@ impl ProjectKeysPanel {
                     .child(save)
                     .when(saved, |actions| {
                         actions.child(
-                            Button::new(("project-test-key", id))
-                                .outline()
-                                .label(tr(
+                            kit::button(
+                                ("project-test-key", id),
+                                tr(
                                     bardo,
                                     if testing {
                                         Text::TestingKey
                                     } else {
                                         Text::TestKey
                                     },
-                                ))
-                                .loading(testing)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                ),
+                                kit::Rank::Secondary,
+                            )
+                            .loading(testing)
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
                                     if this.rows[&provider].testing.is_none() {
                                         this.test(project, provider, cx)
                                     }
-                                })),
+                                },
+                            )),
                         )
                     })
                     .when(own, |actions| {
                         actions.child(
-                            Button::new(("project-remove-key", id))
-                                .ghost()
-                                .label(tr(bardo, Text::RemoveKey))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                ("project-remove-key", id),
+                                tr(bardo, Text::RemoveKey),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
                                     this.remove(project, provider, cx)
-                                })),
+                                },
+                            )),
                         )
                     }),
             )

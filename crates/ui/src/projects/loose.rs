@@ -9,7 +9,6 @@
 
 use bardo_app::bardo_domain::{ChannelId, SettingDifference, VideoProjectId};
 use bardo_app::{Control, LooseVideoDraft, Text, TourAnchor};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
@@ -234,13 +233,15 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         kit::anchor(
             TourAnchor::Control(Control::LooseNew),
-            Button::new("loose-new")
-                .small()
-                .icon(IconName::Plus)
-                .label(tr(bardo, Text::LooseNew))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.start_loose_form(window, cx);
-                })),
+            kit::button_with_icon(
+                "loose-new",
+                IconName::Plus,
+                tr(bardo, Text::LooseNew),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.start_loose_form(window, cx);
+            })),
         )
         .into_any_element()
     }
@@ -249,15 +250,16 @@ impl ProjectsScreen {
     /// not archived.
     pub(super) fn move_button(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        Button::new("loose-move")
-            .ghost()
-            .small()
-            .icon(IconName::ArrowRight)
-            .label(tr(bardo, Text::LooseMove))
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.start_move(window, cx);
-            }))
-            .into_any_element()
+        kit::button_with_icon(
+            "loose-move",
+            IconName::ArrowRight,
+            tr(bardo, Text::LooseMove),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.start_move(window, cx);
+        }))
+        .into_any_element()
     }
 
     /// The open form, as a card over the stage.
@@ -306,22 +308,28 @@ impl ProjectsScreen {
                             .gap_2()
                             .justify_end()
                             .child(
-                                Button::new("loose-cancel")
-                                    .ghost()
-                                    .small()
-                                    .label(tr(bardo, Text::LooseCancel))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    "loose-cancel",
+                                    tr(bardo, Text::LooseCancel),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
                                         this.close_loose_forms(cx);
-                                    })),
+                                    },
+                                )),
                             )
                             .child(
-                                Button::new("loose-create")
-                                    .primary()
-                                    .small()
-                                    .label(tr(bardo, Text::LooseCreate))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                kit::button(
+                                    "loose-create",
+                                    tr(bardo, Text::LooseCreate),
+                                    kit::Lead::Decision,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| {
                                         this.create_loose(window, cx);
-                                    })),
+                                    },
+                                )),
                             ),
                     ),
             )
@@ -386,23 +394,29 @@ impl ProjectsScreen {
                             .gap_2()
                             .justify_end()
                             .child(
-                                Button::new("loose-move-cancel")
-                                    .ghost()
-                                    .small()
-                                    .label(tr(bardo, Text::LooseCancel))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    "loose-move-cancel",
+                                    tr(bardo, Text::LooseCancel),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
                                         this.close_loose_forms(cx);
-                                    })),
+                                    },
+                                )),
                             )
                             .child(
-                                Button::new("loose-move-confirm")
-                                    .primary()
-                                    .small()
-                                    .label(tr(bardo, Text::LooseMoveConfirm))
-                                    .disabled(form.picked.is_none())
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                kit::button(
+                                    "loose-move-confirm",
+                                    tr(bardo, Text::LooseMoveConfirm),
+                                    kit::lead_if(!form.picked.is_none(), kit::Lead::Decision),
+                                )
+                                .disabled(form.picked.is_none())
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| {
                                         this.confirm_move(window, cx);
-                                    })),
+                                    },
+                                )),
                             ),
                     ),
             )

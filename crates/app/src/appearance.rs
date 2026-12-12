@@ -387,6 +387,42 @@ mod tests {
         assert_eq!(embedded.len(), UiTheme::ALL.len());
     }
 
+    /// Issue #397: the accent is the primary action and what is chosen;
+    /// a warning has the warning tone and *new* / *to review* the info
+    /// tone, so the three never read as one another.
+    #[test]
+    fn a_warning_a_new_mark_and_the_selection_never_share_a_color() {
+        for theme in UiTheme::ALL {
+            let p = palette(theme);
+            let warning = [p.warning, p.warning_fill];
+            let new = [p.info];
+            let selection = [p.accent, p.accent_edge, p.accent_text];
+            for (a, b, what) in [
+                (&warning[..], &new[..], "warning and new"),
+                (&warning[..], &selection[..], "warning and selection"),
+                (&new[..], &selection[..], "new and selection"),
+            ] {
+                for ink in a {
+                    assert!(!b.contains(ink), "{theme}: {what} share {:06X}", ink.0);
+                }
+            }
+            // Their tints differ too: a chip's ground against a chosen row.
+            assert_ne!(p.warning_bg, p.info_bg, "{theme}");
+            assert_ne!(p.warning_bg, p.selected, "{theme}");
+            assert_ne!(p.info_bg, p.selected, "{theme}");
+        }
+    }
+
+    /// Issue #397: the focus ring is drawn around a chosen row too, so it
+    /// is told from the selection's tint as from any ground.
+    #[test]
+    fn the_focus_ring_is_told_from_a_chosen_row() {
+        for theme in UiTheme::ALL {
+            let p = palette(theme);
+            assert_contrast(theme, "focus ring on selected", p.focus, p.selected, 3.0);
+        }
+    }
+
     #[test]
     fn every_theme_meets_wcag_contrast() {
         for theme in UiTheme::ALL {

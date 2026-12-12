@@ -711,6 +711,41 @@ impl ThemeRepository for Database {
             .map_err(boxed)?;
         Ok(())
     }
+
+    fn project_opened(
+        &self,
+        id: VideoProjectId,
+        at: std::time::SystemTime,
+    ) -> Result<(), RepositoryError> {
+        self.conn()
+            .execute(
+                "UPDATE video_project SET opened_at = ?2 WHERE id = ?1",
+                params![id.to_string(), to_unix_millis(at)],
+            )
+            .map_err(boxed)?;
+        Ok(())
+    }
+
+    fn opened_projects(
+        &self,
+        owner: ProfileId,
+    ) -> Result<Vec<(VideoProjectId, std::time::SystemTime)>, RepositoryError> {
+        let rows: Vec<(String, i64)> = self
+            .conn()
+            .prepare_cached(
+                "SELECT id, opened_at FROM video_project
+                 WHERE profile_id = ?1 AND opened_at IS NOT NULL",
+            )
+            .and_then(|mut statement| {
+                statement
+                    .query_map([owner.to_string()], |row| Ok((row.get(0)?, row.get(1)?)))?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .map_err(boxed)?;
+        rows.into_iter()
+            .map(|(id, at)| Ok((VideoProjectId::from(uuid(&id)?), from_unix_millis(at))))
+            .collect()
+    }
 }
 
 /// A cap as stored.
@@ -979,6 +1014,27 @@ mod tests {
         again.id = VideoProjectId::new();
         assert!(db.start_project(&approved, &again).is_err());
         assert_eq!(db.projects(channel.id).unwrap(), [project]);
+    }
+
+    #[test]
+    fn a_video_keeps_when_it_was_opened_last() {
+        let (db, channel) = setup();
+        let mut first = theme(&channel, "First", 0);
+        let mut second = theme(&channel, "Second", 1);
+        db.save_themes(&[first.clone(), second.clone()]).unwrap();
+        let opened = first.approve(time(1_800_000_000)).unwrap();
+        let never = second.approve(time(1_800_000_500)).unwrap();
+        db.start_project(&first, &opened).unwrap();
+        db.start_project(&second, &never).unwrap();
+        assert_eq!(db.opened_projects(opened.owner).unwrap(), vec![]);
+
+        db.project_opened(opened.id, time(1_800_001_000)).unwrap();
+        db.project_opened(opened.id, time(1_800_002_000)).unwrap();
+
+        assert_eq!(
+            db.opened_projects(opened.owner).unwrap(),
+            vec![(opened.id, time(1_800_002_000))]
+        );
     }
 
     #[test]

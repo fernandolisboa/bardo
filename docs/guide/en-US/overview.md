@@ -8,7 +8,7 @@ tour: overview
 
 # Overview
 
-**Overview** is where Bardo opens: the open project at a glance. It lists the project's videos in progress with the step that moves each one on, the ideas waiting for you, and beside them the project's channels, its spending this month and its narrators. [Show me](bardo:tour/overview).
+**Overview** is where Bardo opens: the open project at a glance. It features the video you opened last with the step that moves it on, lists the project's other videos in progress, the ideas waiting for you, and beside them the project's channels, its spending this month and its narrators. [Show me](bardo:tour/overview).
 
 <a id="navigation"></a>
 ## Finding your way
@@ -23,21 +23,27 @@ Jobs, Costs, the Guide and Settings stay pinned at the foot of the sidebar, or a
 <a id="videos"></a>
 ## Videos in progress
 
-**Pick up where you left off** shows one card for each video of the project that is not posted yet, newest first. Each card has the video's title, its channel and format (an ad says so), the stage of its next step and how that stage stands, as [Videos](projects.md) shows it ("Clips: 7 of 14 clips").
+**Pick up where you left off** features one video of the project that is not posted yet: the one you opened last, or the newest while you have opened none. It shows the video's title, its channel and format as plain text (an ad says so with a mark), the stage of its next step and how that stage stands, as [Videos](projects.md) shows it ("Clips: 7 of 14 clips").
+
+**Also in progress** lists the project's other videos that are not posted yet, newest first, each with its channel, its format and its next step in a line.
 
 A video already posted on a network is left out. A video whose post waits to go out is still listed, and says it waits.
 
 <a id="next-steps"></a>
 ## The next step
 
-Each card says what moves the video on, in the accent color: confirm a brief, write or review the script, record the narration, plan the scenes, draw or review images, animate clips, open the editor to build the cut, render, export, and finally upload it or link its post. Bardo picks the first stage, in order, that waits on you. Images or clips still missing stop counting once the video is rendered: a cut built with stills in their place has moved on.
+The featured video says what moves it on: confirm a brief, write or review the script, record the narration, plan the scenes, draw or review images, animate clips, open the editor to build the cut, render, export, and finally upload it or link its post. Bardo picks the first stage, in order, that waits on you. Images or clips still missing stop counting once the video is rendered: a cut built with stills in their place has moved on.
 
-When the step calls a paid provider, the card shows what it would cost ("about $1.40"), from the same estimate the stage shows before it starts. **Continue** opens the video at that stage; building the cut opens the [editor](editor.md).
+**Continue** opens the featured video at that stage; building the cut opens the [editor](editor.md). It is the one button of the screen in the accent color: Bardo gives that color to a single action on each screen, the one that moves the work on. When the step calls a paid provider, what it would cost stands beside the button ("about $1.40"), from the same estimate the stage shows before it starts. **Open video** beside it shows the video where you left it.
+
+A video under **Also in progress** has a plain **Continue** of its own, with its cost beside it; opening a video there makes it the featured one the next time you come back.
 
 Some videos wait for nothing you can do:
 
-- while a job of the video runs, the card says Bardo is working on that stage;
-- once the post waits to go out, scheduled in Bardo or on its network, the card says when, and **Open** shows the video.
+- while a job of the video runs, it says Bardo is working on that stage;
+- once the post waits to go out, scheduled in Bardo or on its network, it says when, and **Open video** (**Open** in the list) shows the video.
+
+The screen then has no button in the accent color: nothing waits on you there.
 
 <a id="ideas"></a>
 ## Ideas waiting for you

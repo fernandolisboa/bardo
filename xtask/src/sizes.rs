@@ -4,7 +4,7 @@
 //! of which may only go down; `xtask/sizes.toml` holds where they stand.
 //!
 //! The **first** count is what a second interface style or a density would
-//! not reach. Outside the kit (`kit.rs`) and the arrangements (`layout.rs`,
+//! not reach. Outside the kit (`kit.rs`, `kit/`) and the arrangements (`layout.rs`,
 //! `layout/`):
 //!
 //! - a text size (`text_sm()`, `text_size(..)`): text takes a role of the
@@ -14,8 +14,10 @@
 //!   `p_px()`) or written as a literal (`px(px(6.))`, `gap(rems(0.3))`). A
 //!   rem helper on a step of the scale (`gap_2()`, `px_3()`) is the scale
 //!   and is not counted;
-//! - a stock button, input or select built on the spot (`Button::new(..)`):
-//!   the kit builds them at the style's sizes.
+//! - a stock control built on the spot (`Button::new(..)`; a button
+//!   group, input, select, checkbox, text area, progress bar, a popup
+//!   menu's row or a tooltip, since issue #397): the kit builds them at the
+//!   style's sizes.
 //!
 //! The **second** count is what the interface size would not reach: every
 //! other size in literal px (`px(216.)`) outside tests, the kit's and the
@@ -81,7 +83,9 @@ fn patterns() -> &'static Patterns {
             weight_named: regex(r"\bFontWeight::(\w+)"),
             spacing_helper: regex(&format!(r"\.{SPACING}_([0-9a-z]+)\(\)")),
             spacing_literal: regex(&format!(r"\.{SPACING}\(\s*(px|rems)\(")),
-            control: regex(r"\b(?:Button|Input|Select)::new\("),
+            control: regex(
+                r"\b(?:Button|ButtonGroup|Input|Select|Checkbox|Textarea|Progress|PopupMenuItem|Tooltip)::new\(",
+            ),
             // Not the padding method `.px(..)`.
             px: regex(r"(?:^|[^.\w])px\("),
             px_zero: regex(r"(?:^|[^.\w])px\(0?\.?0*\)"),
@@ -131,7 +135,11 @@ impl Kind {
     pub fn of(path: &str) -> Kind {
         if path == "editor.rs" || path.starts_with("editor/") {
             Kind::Editor
-        } else if path == "kit.rs" || path == "layout.rs" || path.starts_with("layout/") {
+        } else if path == "kit.rs"
+            || path.starts_with("kit/")
+            || path == "layout.rs"
+            || path.starts_with("layout/")
+        {
             Kind::Kit
         } else {
             Kind::Screen
@@ -357,6 +365,7 @@ mod tests {
         assert_eq!(Kind::of("editor.rs"), Kind::Editor);
         assert_eq!(Kind::of("editor/timeline.rs"), Kind::Editor);
         assert_eq!(Kind::of("kit.rs"), Kind::Kit);
+        assert_eq!(Kind::of("kit/families.rs"), Kind::Kit);
         assert_eq!(Kind::of("layout.rs"), Kind::Kit);
         assert_eq!(Kind::of("layout/bancada.rs"), Kind::Kit);
         assert_eq!(Kind::of("projects/scenes.rs"), Kind::Screen);
@@ -476,8 +485,12 @@ mod tests {
         // roles aside: it is where both are built.
         for name in [
             "kit.rs",
+            "kit/families.rs",
+            "kit/lead.rs",
+            "kit/stock.rs",
             "layout.rs",
             "layout/bancada.rs",
+            "overview.rs",
             "shell.rs",
             "title_bar.rs",
             "project_switcher.rs",
@@ -486,7 +499,7 @@ mod tests {
         ] {
             let source = std::fs::read_to_string(root.join(name)).unwrap();
             let counts = count(Kind::Screen, &source);
-            let (text, controls) = if name == "kit.rs" {
+            let (text, controls) = if name == "kit.rs" || name.starts_with("kit/") {
                 (0, 0)
             } else {
                 (counts.text, counts.controls)

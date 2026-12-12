@@ -3,6 +3,7 @@
 //! project. Proposing and ranking run as jobs in `bardo_app`; this view
 //! polls the job revision and re-reads the ideas when it moves.
 
+use crate::parts::Fact;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
@@ -13,12 +14,9 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, SUGGESTIONS_PER_RUN, SpendEstimate, Text,
     ThemeError, ThemesView, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
-use gpui_kit::component::progress::Progress;
+use gpui_kit::component::input::{Input, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::tag::Tag;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -549,23 +547,27 @@ impl ThemesScreen {
                 h_flex()
                     .gap_2()
                     .child(
-                        Button::new("own-idea-save")
-                            .primary()
-                            .small()
-                            .label(tr(bardo, Text::OwnIdeaSave))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.save_own_idea(window, cx)
-                            })),
+                        kit::button(
+                            "own-idea-save",
+                            tr(bardo, Text::OwnIdeaSave),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.save_own_idea(window, cx),
+                        )),
                     )
                     .child(
-                        Button::new("own-idea-cancel")
-                            .ghost()
-                            .small()
-                            .label(tr(bardo, Text::OwnIdeaCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "own-idea-cancel",
+                            tr(bardo, Text::OwnIdeaCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.own_idea = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -618,12 +620,16 @@ impl ThemesScreen {
                 .gap_2()
                 .items_center()
                 .child(
-                    Button::new("suggest-in-line")
-                        .outline()
-                        .label(tr(bardo, Text::SuggestInLine))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "suggest-in-line",
+                        tr(bardo, Text::SuggestInLine),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.open_in_line(window, cx)
-                        })),
+                        }),
+                    ),
                 )
                 .child(info)
                 .into_any_element();
@@ -649,11 +655,13 @@ impl ThemesScreen {
                 h_flex()
                     .gap_2()
                     .child(
-                        Button::new("in-line-start")
-                            .primary()
-                            .small()
-                            .label(tr(bardo, Text::InLineStart))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "in-line-start",
+                            tr(bardo, Text::InLineStart),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 // Read when clicked: picking a style
                                 // redraws the pick, not this screen.
                                 let style = this
@@ -663,18 +671,22 @@ impl ThemesScreen {
                                 if let Some(style) = style {
                                     this.suggest(Run::InLine(style), BudgetConsent::Ask, cx)
                                 }
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("in-line-cancel")
-                            .ghost()
-                            .small()
-                            .label(tr(bardo, Text::InLineCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "in-line-cancel",
+                            tr(bardo, Text::InLineCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.in_line = None;
                                 this.budget_ask = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -716,7 +728,7 @@ impl ThemesScreen {
             })
             .children(
                 view.and_then(|view| view.research)
-                    .map(|scores| research_tags(bardo, scores)),
+                    .map(|scores| research_tags(bardo, scores, cx)),
             );
 
         v_flex()
@@ -738,21 +750,29 @@ impl ThemesScreen {
                         .gap_2()
                         .flex_wrap()
                         .child(
-                            Button::new("suggest-themes")
-                                .primary()
-                                .label(tr(bardo, Text::SuggestThemes))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                "suggest-themes",
+                                tr(bardo, Text::SuggestThemes),
+                                kit::Lead::NextStep,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.suggest(Run::Suggest, BudgetConsent::Ask, cx)
-                                })),
+                                },
+                            )),
                         )
                         .when(waiting > 0, |row| {
                             row.child(
-                                Button::new("rank-themes")
-                                    .outline()
-                                    .label(tr(bardo, Text::RankThemes))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    "rank-themes",
+                                    tr(bardo, Text::RankThemes),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
                                         this.suggest(Run::Rank, BudgetConsent::Ask, cx)
-                                    })),
+                                    },
+                                )),
                             )
                         })
                         .child(guide::info(
@@ -821,13 +841,14 @@ impl ThemesScreen {
                         .gap_2()
                         .items_start()
                         .child(
-                            Button::new("own-idea")
-                                .outline()
-                                .small()
-                                .label(tr(self.bardo.read(cx), Text::OwnIdea))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.start_own_idea(window, cx)
-                                })),
+                            kit::button(
+                                "own-idea",
+                                tr(self.bardo.read(cx), Text::OwnIdea),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.start_own_idea(window, cx),
+                            )),
                         )
                         .when(self.own_saved, |column| {
                             column.child(kit::notice(
@@ -860,13 +881,12 @@ impl ThemesScreen {
                         .child(
                             h_flex()
                                 .gap_2()
-                                .child(
-                                    div().flex_1().child(
-                                        Progress::new("themes-progress")
-                                            .small()
-                                            .value(f32::from(percent)),
-                                    ),
-                                )
+                                .child(div().flex_1().child(kit::progress(
+                                    "themes-progress",
+                                    f32::from(percent),
+                                    None,
+                                    cx,
+                                )))
                                 .child(
                                     div()
                                         .text_xs()
@@ -978,25 +998,24 @@ impl ThemesScreen {
             .gap_1()
             .flex_none()
             .when(approved, |tags| {
-                tags.child(kit::status(
-                    Tone::Success,
-                    tr(bardo, Text::ThemeApproved),
-                    cx,
-                ))
+                tags.child(kit::chip(Tone::Success, tr(bardo, Text::ThemeApproved), cx))
             })
             .children(idea.ranking().map(|ranking| {
-                h_flex()
-                    .gap_1()
-                    .child(Tag::primary().small().child(SharedString::from(format!(
-                        "{} {}",
-                        bardo.text(Text::ThemePriority),
-                        ranking.priority().value()
-                    ))))
-                    .child(Tag::secondary().small().child(SharedString::from(format!(
-                        "{} {}%",
-                        bardo.text(Text::ThemeConfidence),
-                        ranking.confidence().percent()
-                    ))))
+                kit::facts(
+                    &[
+                        crate::parts::Fact::labeled(
+                            tr(bardo, Text::ThemePriority),
+                            ranking.priority().value().to_string(),
+                        )
+                        .figure(),
+                        crate::parts::Fact::labeled(
+                            tr(bardo, Text::ThemeConfidence),
+                            format!("{}%", ranking.confidence().percent()),
+                        )
+                        .figure(),
+                    ],
+                    cx,
+                )
             }));
 
         // The rank in a badge, then the title with its tags; in a narrow
@@ -1107,7 +1126,7 @@ impl ThemesScreen {
                 )
                 .into_any_element(),
             None => h_flex()
-                .child(kit::status(
+                .child(kit::chip(
                     Tone::Warning,
                     tr(bardo, Text::ThemeNotRanked),
                     cx,
@@ -1115,68 +1134,75 @@ impl ThemesScreen {
                 .into_any_element(),
         };
 
-        let body: AnyElement =
-            match editing {
-                Some(editing) => self.render_editor(editing, cx),
-                // Its video was deleted: it may start another (#336).
-                None if approved && self.without_video.contains(&idea.id) => {
-                    let id = idea.id;
-                    h_flex()
-                        .gap_2()
-                        .items_center()
-                        .child(
-                            Button::new(("start-theme-again", ix))
-                                .primary()
-                                .small()
-                                .label(tr(bardo, Text::ThemeStartAgain))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.start_again(id, window, cx)
-                                })),
+        let body: AnyElement = match editing {
+            Some(editing) => self.render_editor(editing, cx),
+            // Its video was deleted: it may start another (#336).
+            None if approved && self.without_video.contains(&idea.id) => {
+                let id = idea.id;
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        kit::button(
+                            ("start-theme-again", ix),
+                            tr(bardo, Text::ThemeStartAgain),
+                            kit::Rank::Secondary,
                         )
-                        .child(
-                            div()
-                                .text_xs()
-                                .text_color(theme.muted_foreground)
-                                .child(tr(bardo, Text::ThemeNoVideo)),
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.start_again(id, window, cx)
+                            },
+                        )),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(theme.muted_foreground)
+                            .child(tr(bardo, Text::ThemeNoVideo)),
+                    )
+                    .into_any_element()
+            }
+            None if approved => div().into_any_element(),
+            None => {
+                let id = idea.id;
+                let edited = idea.clone();
+                h_flex()
+                    .gap_2()
+                    .child(
+                        kit::button(
+                            ("approve-theme", ix),
+                            tr(bardo, Text::ApproveTheme),
+                            kit::Rank::Secondary,
                         )
-                        .into_any_element()
-                }
-                None if approved => div().into_any_element(),
-                None => {
-                    let id = idea.id;
-                    let edited = idea.clone();
-                    h_flex()
-                        .gap_2()
-                        .child(
-                            Button::new(("approve-theme", ix))
-                                .primary()
-                                .small()
-                                .label(tr(bardo, Text::ApproveTheme))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.approve(id, window, cx)
-                                })),
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| this.approve(id, window, cx),
+                        )),
+                    )
+                    .child(
+                        kit::button(
+                            ("edit-theme", ix),
+                            tr(bardo, Text::EditTheme),
+                            kit::Rank::Secondary,
                         )
-                        .child(
-                            Button::new(("edit-theme", ix))
-                                .outline()
-                                .small()
-                                .label(tr(bardo, Text::EditTheme))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.start_edit(&edited, window, cx)
-                                })),
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.start_edit(&edited, window, cx)
+                            },
+                        )),
+                    )
+                    .child(
+                        kit::button(
+                            ("discard-theme", ix),
+                            tr(bardo, Text::DiscardTheme),
+                            kit::Rank::Quiet,
                         )
-                        .child(
-                            Button::new(("discard-theme", ix))
-                                .ghost()
-                                .small()
-                                .label(tr(bardo, Text::DiscardTheme))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.discard(id, cx)
-                                })),
-                        )
-                        .into_any_element()
-                }
-            };
+                        .on_click(
+                            cx.listener(move |this, _: &ClickEvent, _, cx| this.discard(id, cx)),
+                        ),
+                    )
+                    .into_any_element()
+            }
+        };
 
         // The tour's wrappers take the card's full width, so what they
         // hold lays out as it does on every other card.
@@ -1241,7 +1267,7 @@ impl ThemesScreen {
             .child(
                 field(
                     tr(bardo, Text::ThemeAngle),
-                    Textarea::new(&self.angle).into_any_element(),
+                    kit::text_area(&self.angle).into_any_element(),
                 )
                 .children(errors(&[ThemeFieldError::AngleTooLong])),
             )
@@ -1249,23 +1275,25 @@ impl ThemesScreen {
                 h_flex()
                     .gap_2()
                     .child(
-                        Button::new("save-theme")
-                            .primary()
-                            .small()
-                            .label(tr(bardo, Text::SaveTheme))
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_edit(cx)),
-                            ),
+                        kit::button(
+                            "save-theme",
+                            tr(bardo, Text::SaveTheme),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.save_edit(cx))),
                     )
                     .child(
-                        Button::new("cancel-theme")
-                            .ghost()
-                            .small()
-                            .label(tr(bardo, Text::CancelThemeEdit))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-theme",
+                            tr(bardo, Text::CancelThemeEdit),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.editing = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1400,26 +1428,16 @@ fn past_performance(
 }
 
 /// The niche's research scores, as on the research screen.
-fn research_tags(bardo: &Bardo, scores: NicheScores) -> impl IntoElement {
-    let tag = |label: Text, value: u8| SharedString::from(format!("{} {value}", bardo.text(label)));
-    h_flex()
-        .gap_1()
-        .flex_wrap()
-        .child(
-            Tag::primary()
-                .small()
-                .child(tag(Text::ResearchOpportunity, scores.opportunity().value())),
-        )
-        .child(
-            Tag::secondary()
-                .small()
-                .child(tag(Text::ResearchCompetition, scores.competition.value())),
-        )
-        .child(
-            Tag::secondary()
-                .small()
-                .child(tag(Text::ResearchTrend, scores.trend.value())),
-        )
+fn research_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoElement {
+    let fact = |label: Text, value: u8| Fact::labeled(tr(bardo, label), value.to_string()).figure();
+    kit::facts(
+        &[
+            fact(Text::ResearchOpportunity, scores.opportunity().value()),
+            fact(Text::ResearchCompetition, scores.competition.value()),
+            fact(Text::ResearchTrend, scores.trend.value()),
+        ],
+        cx,
+    )
 }
 
 impl Render for ThemesScreen {

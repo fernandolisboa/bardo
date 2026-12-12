@@ -13,10 +13,9 @@ use bardo_app::bardo_domain::{ScenesForm, ThemeFamily};
 use bardo_app::{Destination, NavSection, Side, Stage, StageState, TourAnchor};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::tab::{Tab, TabBar};
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ElementId, Hsla, SharedString, div, relative};
+use gpui_kit::{AnyElement, App, ElementId, FocusHandle, Hsla, SharedString, div, relative};
 
 use crate::appearance::look;
 use crate::icons;
@@ -164,7 +163,7 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                         .right(kit::scaled(2.))
                         .child(badge)
                 }))
-                .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
+                .tooltip(crate::kit::tip(tip.clone()))
         } else {
             row.child(icon)
                 // A long name ("Channels and accounts" in a terminal
@@ -276,11 +275,10 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                     .into_any_element()
             });
             let meter = nav.budgets.as_ref().map(|budgets| {
-                let ink = budgets.tone.ink(cx);
-                let ink = if budgets.tone == kit::Tone::Neutral {
-                    t.text2
-                } else {
-                    ink
+                let ink = match budgets.tone {
+                    Some(kit::Tone::Warning) => t.warning_fill,
+                    Some(tone) => tone.ink(cx),
+                    None => t.accent,
                 };
                 v_flex()
                     .px_2()
@@ -884,6 +882,7 @@ fn inspector_body(inspector: Inspector, _cx: &App) -> AnyElement {
 /// A grid or a feed, with its controls above.
 fn collection_body(collection: Collection, columns: u16, cx: &App) -> AnyElement {
     let empty = collection.is_empty();
+    let focus = collection.keys.as_ref().map(|keys| keys.focus.clone());
     let controls = (!collection.controls.is_empty()).then(|| {
         h_flex()
             .gap_2()
@@ -894,11 +893,16 @@ fn collection_body(collection: Collection, columns: u16, cx: &App) -> AnyElement
     let items: AnyElement = if empty {
         div().children(collection.empty).into_any_element()
     } else if collection.kind == CollectionKind::Grid {
-        scenes::gallery(collection.tiles, columns, cx)
+        scenes::gallery(collection.tiles, columns, focus.as_ref(), cx)
     } else {
         v_flex()
             .gap_3()
-            .children(collection.tiles.into_iter().map(|tile| row(tile, cx)))
+            .children(
+                collection
+                    .tiles
+                    .into_iter()
+                    .map(|tile| row(tile, focus.as_ref(), cx)),
+            )
             .children(collection.cards)
             .into_any_element()
     };
@@ -918,6 +922,7 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let empty = collection.is_empty();
     let scroll = collection.keys.as_ref().map(|keys| keys.scroll.clone());
+    let focus = collection.keys.as_ref().map(|keys| keys.focus.clone());
     let rows = collection.tiles.into_iter().flat_map(|mut tile| {
         let heading = tile.group.take().map(|group| {
             div()
@@ -930,7 +935,9 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
                 .child(group.to_uppercase())
                 .into_any_element()
         });
-        heading.into_iter().chain(std::iter::once(row(tile, cx)))
+        heading
+            .into_iter()
+            .chain(std::iter::once(row(tile, focus.as_ref(), cx)))
     });
     v_flex()
         .w(kit::scaled(width))
@@ -968,10 +975,18 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
 }
 
 /// A tile as a row: title and state, then its line.
-fn row(tile: Tile, cx: &App) -> AnyElement {
+fn row(tile: Tile, focus: Option<&FocusHandle>, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
-    kit::list_row(tile.id, tile.selected, cx)
+    let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
+    kit::row(tile.id, chosen, cx)
+        // The chosen row shows the keyboard's focus while the list holds
+        // it: a ring of its own, outside the selection's edge.
+        .children(
+            focus
+                .filter(|_| tile.selected)
+                .map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true)),
+        )
         .child(
             h_flex()
                 .gap_2()
@@ -985,7 +1000,15 @@ fn row(tile: Tile, cx: &App) -> AnyElement {
                             tile.number
                                 .map(|number| div().text_body().text_color(t.text2).child(number)),
                         )
-                        .children(tile.title.map(|title| div().min_w_0().child(title))),
+                        // High contrast says what is chosen without
+                        // color too: a check, and the strong weight.
+                        .children(chosen.marked.then(|| kit::chosen_mark(cx)))
+                        .children(tile.title.map(|title| {
+                            div()
+                                .min_w_0()
+                                .when(chosen.marked, |title| title.font_semibold())
+                                .child(title)
+                        })),
                 )
                 .child(
                     h_flex()

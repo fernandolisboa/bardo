@@ -30,7 +30,6 @@ use bardo_app::{
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::Button;
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{Disableable as _, Icon, IconName, h_flex, v_flex};
@@ -691,7 +690,6 @@ impl ProjectSwitcher {
             tr(bardo, Text::SwitcherOpen),
             kit::Rank::Quiet,
         )
-        .tooltip(tr(bardo, Text::SwitcherOpen))
         .child(
             h_flex()
                 .gap(kit::scaled(6.))
@@ -1324,10 +1322,7 @@ impl ProjectSwitcher {
                     .cursor_pointer()
                     .tooltip({
                         let name = tr(bardo, Text::ProjectColorName(color));
-                        move |window, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(name.clone())
-                                .build(window, cx)
-                        }
+                        crate::kit::tip(name.clone())
                     })
                     .child(kit::project_swatch(color, 16.))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -1439,7 +1434,7 @@ impl ProjectSwitcher {
                         kit::button(
                             "project-new-create",
                             tr(bardo, Text::CreateProject),
-                            kit::Rank::Primary,
+                            kit::Lead::Dialog,
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
@@ -1511,12 +1506,11 @@ impl ProjectSwitcher {
             .global_templates
             .iter()
             .map(|&kind| {
-                Checkbox::new(SharedString::from(format!(
-                    "project-import-template-{}",
-                    kind.code()
-                )))
-                .label(tr(bardo, Text::TemplateKindName(kind)))
-                .checked(form.templates.contains(&kind))
+                kit::checkbox(
+                    SharedString::from(format!("project-import-template-{}", kind.code())),
+                    tr(bardo, Text::TemplateKindName(kind)),
+                    form.templates.contains(&kind),
+                )
                 .on_click(cx.listener(move |this, ticked: &bool, _, cx| {
                     this.tick_template(kind, *ticked, cx);
                 }))
@@ -1623,7 +1617,7 @@ impl ProjectSwitcher {
                         kit::button(
                             "project-import-confirm",
                             tr(bardo, Text::ImportPackageConfirm),
-                            kit::Rank::Primary,
+                            kit::Lead::Dialog,
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
@@ -1670,6 +1664,7 @@ impl Render for ProjectSwitcher {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let open_project = self.bardo.read(cx).open_project().ok().flatten();
         let trigger = self.trigger(open_project.as_ref(), cx);
+        let name = tr(self.bardo.read(cx), Text::SwitcherOpen);
         let count = self.channel_count(cx);
         let this = cx.entity();
         let on_change = cx.entity().downgrade();
@@ -1686,7 +1681,14 @@ impl Render for ProjectSwitcher {
             h_flex()
                 .gap_2()
                 .items_center()
-                .child(popover)
+                // The trigger is the popover's own button, so the box
+                // around it says what it opens.
+                .child(
+                    div()
+                        .id("project-switcher-tip")
+                        .child(popover)
+                        .when(!self.open, |boxed| boxed.tooltip(kit::tip(name))),
+                )
                 .children(count),
         )
     }

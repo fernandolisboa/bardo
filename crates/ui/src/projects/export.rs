@@ -9,6 +9,7 @@
 //! are any. Once the file is up, the user pastes the post's link (#29);
 //! a YouTube post then shows its public numbers as syncs read them.
 
+use crate::kit::Leading as _;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
@@ -21,8 +22,7 @@ use bardo_app::{
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, Textarea};
-use gpui_kit::component::progress::Progress;
+use gpui_kit::component::input::Input;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -65,15 +65,15 @@ fn split_tags(text: &str) -> Vec<String> {
 fn state_chip(bardo: &Bardo, target: &ExportTarget, cx: &App) -> AnyElement {
     match target.block() {
         Some(ExportBlock::NoRender) => {
-            kit::status(Tone::Neutral, tr(bardo, Text::ExportStateNoRender), cx)
+            kit::chip(Tone::Neutral, tr(bardo, Text::ExportStateNoRender), cx)
         }
         Some(ExportBlock::NoMetadata) => {
-            kit::status(Tone::Neutral, tr(bardo, Text::ExportStateNoMetadata), cx)
+            kit::chip(Tone::Neutral, tr(bardo, Text::ExportStateNoMetadata), cx)
         }
         Some(ExportBlock::Credits) => {
-            kit::status(Tone::Danger, tr(bardo, Text::ExportStateCredits), cx)
+            kit::chip(Tone::Danger, tr(bardo, Text::ExportStateCredits), cx)
         }
-        Some(ExportBlock::Problems) => kit::status(
+        Some(ExportBlock::Problems) => kit::chip(
             Tone::Danger,
             bardo.text_with(
                 Text::ExportStateProblems,
@@ -81,7 +81,7 @@ fn state_chip(bardo: &Bardo, target: &ExportTarget, cx: &App) -> AnyElement {
             ),
             cx,
         ),
-        None => kit::status(Tone::Success, tr(bardo, Text::ExportStateReady), cx),
+        None => kit::chip(Tone::Success, tr(bardo, Text::ExportStateReady), cx),
     }
     .into_any_element()
 }
@@ -612,25 +612,24 @@ impl ProjectsScreen {
             } else {
                 hint
             };
-            let button = Button::new("metadata-generate")
-                .small()
-                .label(tr(
+            let button = kit::button(
+                "metadata-generate",
+                tr(
                     bardo,
                     if generated {
                         Text::MetadataRegenerate
                     } else {
                         Text::MetadataGenerate
                     },
-                ))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.ask_generate_metadata(window, cx);
-                }));
+                ),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.ask_generate_metadata(window, cx);
+            }));
             row = row
-                .child(if generated {
-                    button.outline()
-                } else {
-                    button.primary()
-                })
+                // The stage's next step is the export, in the toolbar.
+                .child(button.outline())
                 .child(guide::info(
                     bardo,
                     "metadata-info",
@@ -660,21 +659,23 @@ impl ProjectsScreen {
                         ("total", &total.to_string()),
                     ],
                 ))))
+                .child(div().w(px(160.)).child(kit::progress(
+                    "export-progress",
+                    job.progress().permille() as f32 / 10.0,
+                    None,
+                    cx,
+                )))
                 .child(
-                    div().w(px(160.)).child(
-                        Progress::new("export-progress")
-                            .small()
-                            .value(job.progress().permille() as f32 / 10.0),
-                    ),
-                )
-                .child(
-                    Button::new("export-cancel")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::CancelJob))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "export-cancel",
+                        tr(bardo, Text::CancelJob),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.export_job_action(false, window, cx);
-                        })),
+                        },
+                    )),
                 )
                 .into_any_element();
         }
@@ -686,13 +687,14 @@ impl ProjectsScreen {
         );
         if stopped && !rendering {
             row = row.child(
-                Button::new("export-resume")
-                    .small()
-                    .outline()
-                    .label(tr(bardo, Text::RenderResume))
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.export_job_action(true, window, cx);
-                    })),
+                kit::button(
+                    "export-resume",
+                    tr(bardo, Text::RenderResume),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.export_job_action(true, window, cx);
+                })),
             );
         }
         // An export writes the stored metadata: unsaved edits are saved or
@@ -709,16 +711,17 @@ impl ProjectsScreen {
                 );
             }
             row = row.child(
-                Button::new("export-start")
-                    .small()
-                    .primary()
-                    .disabled(ad_left > 0)
-                    .label(SharedString::from(
+                kit::button(
+                    "export-start",
+                    SharedString::from(
                         bardo.text_with(Text::ExportStart, &[("n", &chosen.to_string())]),
-                    ))
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.start_export(window, cx);
-                    })),
+                    ),
+                    kit::lead_if(!(ad_left > 0), kit::Lead::NextStep),
+                )
+                .disabled(ad_left > 0)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.start_export(window, cx);
+                })),
             );
         }
         row.into_any_element()
@@ -849,23 +852,29 @@ impl ProjectsScreen {
                     .gap_2()
                     .justify_end()
                     .child(
-                        Button::new("metadata-confirm-back")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::RenderConfirmBack))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "metadata-confirm-back",
+                            tr(bardo, Text::RenderConfirmBack),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.confirm_metadata = false;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("metadata-confirm")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::MetadataRegenerate))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "metadata-confirm",
+                            tr(bardo, Text::MetadataRegenerate),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.generate_metadata(BudgetConsent::Ask, window, cx);
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -884,12 +893,12 @@ impl ProjectsScreen {
     ) -> Checkbox {
         let screen = cx.entity().downgrade();
         let network = target.network;
-        let mut checkbox = Checkbox::new(id)
-            .checked(self.is_exported(target))
-            .on_click(move |checked: &bool, _, cx| {
+        let mut checkbox = kit::checkbox_alone(id, self.is_exported(target)).on_click(
+            move |checked: &bool, _, cx| {
                 let include = *checked;
                 let _ = screen.update(cx, |this, cx| this.toggle_network(network, include, cx));
-            });
+            },
+        );
         if let Some(label) = label {
             checkbox = checkbox.label(label);
         }
@@ -1084,7 +1093,7 @@ impl ProjectsScreen {
                     label,
                     Some(counter),
                     Some(text.clone()),
-                    Textarea::new(&self.metadata_description).into_any_element(),
+                    kit::text_area(&self.metadata_description).into_any_element(),
                     cx,
                 );
                 body.push(field);
@@ -1173,22 +1182,28 @@ impl ProjectsScreen {
                     h_flex()
                         .gap_2()
                         .child(
-                            Button::new("save-metadata")
-                                .small()
-                                .primary()
-                                .label(tr(bardo, Text::MetadataSave))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                "save-metadata",
+                                tr(bardo, Text::MetadataSave),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.save_metadata(network, window, cx);
-                                })),
+                                },
+                            )),
                         )
                         .child(
-                            Button::new("revert-metadata")
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::MetadataRevert))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                "revert-metadata",
+                                tr(bardo, Text::MetadataRevert),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
                                     this.revert_metadata(window, cx);
-                                })),
+                                },
+                            )),
                         )
                         .into_any_element(),
                 );
@@ -1241,7 +1256,7 @@ impl ProjectsScreen {
                         .flex_wrap()
                         .child(div().text_sm().child(SharedString::from(line)))
                         .when(!target.render_current, |row| {
-                            row.child(kit::status(
+                            row.child(kit::chip(
                                 Tone::Warning,
                                 tr(bardo, Text::RenderLastOutdated),
                                 cx,
@@ -1273,12 +1288,12 @@ impl ProjectsScreen {
                 .gap_1()
                 .items_center()
                 .child(match (&target.last, target.last_current) {
-                    (None, _) => kit::status(Tone::Neutral, tr(bardo, Text::ExportLastNone), cx),
+                    (None, _) => kit::chip(Tone::Neutral, tr(bardo, Text::ExportLastNone), cx),
                     (Some(_), true) => {
-                        kit::status(Tone::Success, tr(bardo, Text::ExportLastCurrent), cx)
+                        kit::chip(Tone::Success, tr(bardo, Text::ExportLastCurrent), cx)
                     }
                     (Some(_), false) => {
-                        kit::status(Tone::Warning, tr(bardo, Text::ExportLastOutdated), cx)
+                        kit::chip(Tone::Warning, tr(bardo, Text::ExportLastOutdated), cx)
                     }
                 })
                 .when(target.last.is_some() && !target.last_current, |row| {
@@ -1315,11 +1330,12 @@ impl ProjectsScreen {
                     .gap_1()
                     .items_center()
                     .children(reveal.map(|path| {
-                        Button::new("export-show-folder")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::ExportShowFolder))
-                            .on_click(move |_, _, cx| cx.reveal_path(&path))
+                        kit::button(
+                            "export-show-folder",
+                            tr(bardo, Text::ExportShowFolder),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(move |_, _, cx| cx.reveal_path(&path))
                     }))
                     .child(kit::details(
                         "export-folder-details",
@@ -1377,7 +1393,7 @@ impl ProjectsScreen {
             .child(state_chip(bardo, target, cx))
             .when(
                 target.metadata.as_ref().is_some_and(|m| m.is_edited()),
-                |row| row.child(kit::status(Tone::Info, tr(bardo, Text::MetadataEdited), cx)),
+                |row| row.child(kit::chip(Tone::Info, tr(bardo, Text::MetadataEdited), cx)),
             )
             .into_any_element();
         let footer = target.metadata.as_ref().map(|metadata| {
@@ -1411,23 +1427,29 @@ impl ProjectsScreen {
                     .gap_2()
                     .justify_end()
                     .child(
-                        Button::new("post-replace-keep")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::PublicationRemoveKeep))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "post-replace-keep",
+                            tr(bardo, Text::PublicationRemoveKeep),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.post_confirm_replace = false;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("post-replace-confirm")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::PublicationReplaceUploadYes))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "post-replace-confirm",
+                            tr(bardo, Text::PublicationReplaceUploadYes),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.mark_posted(network, true, window, cx);
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1449,13 +1471,16 @@ impl ProjectsScreen {
             )
             .child(
                 h_flex().child(
-                    Button::new("draft-copy")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::UploadDraftCopy))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    kit::button(
+                        "draft-copy",
+                        tr(bardo, Text::UploadDraftCopy),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             this.copy_caption(caption.clone(), cx);
-                        })),
+                        },
+                    )),
                 ),
             )
             .when(note.synthetic, |column| {
@@ -1515,31 +1540,37 @@ impl ProjectsScreen {
                 .items_center()
                 .child(div().flex_1().min_w_0().child(Input::new(&self.post_link)))
                 .child(
-                    Button::new("post-mark")
-                        .small()
-                        .primary()
-                        .label(tr(
+                    kit::button(
+                        "post-mark",
+                        tr(
                             bardo,
                             if editing {
                                 Text::PublicationSave
                             } else {
                                 Text::PublicationMark
                             },
-                        ))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        ),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.mark_posted(network, false, window, cx);
-                        })),
+                        },
+                    )),
                 )
                 .when(editing, |row| {
                     row.child(
-                        Button::new("post-cancel")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::PublicationCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "post-cancel",
+                            tr(bardo, Text::PublicationCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.reset_post(window, cx);
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                 });
             section = section.child(field).children(error);
@@ -1579,11 +1610,12 @@ impl ProjectsScreen {
                             .child(SharedString::from(url)),
                     )
                     .child(
-                        Button::new("post-open")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::PublicationOpen))
-                            .on_click(move |_, _, cx| cx.open_url(&open)),
+                        kit::button(
+                            "post-open",
+                            tr(bardo, Text::PublicationOpen),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(move |_, _, cx| cx.open_url(&open)),
                     )
             }));
         if self.post_confirm_remove {
@@ -1601,25 +1633,29 @@ impl ProjectsScreen {
                             .gap_2()
                             .justify_end()
                             .child(
-                                Button::new("post-remove-keep")
-                                    .small()
-                                    .ghost()
-                                    .label(tr(bardo, Text::PublicationRemoveKeep))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    "post-remove-keep",
+                                    tr(bardo, Text::PublicationRemoveKeep),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
                                         this.post_confirm_remove = false;
                                         cx.notify();
-                                    })),
+                                    },
+                                )),
                             )
                             .child(
-                                Button::new("post-remove-confirm")
-                                    .small()
-                                    .danger()
-                                    .label(tr(bardo, Text::PublicationRemove))
-                                    .on_click(cx.listener(
-                                        move |this, _: &ClickEvent, window, cx| {
-                                            this.remove_post(id, window, cx);
-                                        },
-                                    )),
+                                kit::button(
+                                    "post-remove-confirm",
+                                    tr(bardo, Text::PublicationRemove),
+                                    kit::Rank::Danger,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.remove_post(id, window, cx);
+                                    },
+                                )),
                             ),
                     ),
             );
@@ -1630,8 +1666,13 @@ impl ProjectsScreen {
                     .child(
                         Button::new("post-change")
                             .xsmall()
-                            .when(drafted, |button| button.primary())
-                            .when(!drafted, |button| button.ghost())
+                            .map(|button| {
+                                if drafted {
+                                    button.leading("post-change", kit::Lead::Decision)
+                                } else {
+                                    button.ghost()
+                                }
+                            })
                             .label(tr(
                                 bardo,
                                 if drafted {

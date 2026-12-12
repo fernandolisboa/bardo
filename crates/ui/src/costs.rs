@@ -11,13 +11,12 @@ use bardo_app::{
     Bardo, Control, CostsView, Destination, ProjectFilter, ProviderSpend, RateRow, SpendRow, Text,
     TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::progress::Progress;
 use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{
-    ActiveTheme as _, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+    ActiveTheme as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -28,6 +27,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::guide;
 use crate::icons::Lucide;
+use crate::kit::Tipped as _;
 use crate::kit::{self, FilterChoice, FilterSelect, Tone};
 use crate::layout;
 use crate::parts::{Figure, Header, ScreenParts, Section, Sections};
@@ -388,14 +388,15 @@ impl CostsScreen {
             .gap_1()
             .items_center()
             .child(
-                Button::new("previous-month")
-                    .ghost()
-                    .small()
-                    .icon(IconName::ChevronLeft)
-                    .tooltip(tr(bardo, Text::CostsPreviousMonth))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.show_month(month.previous(), cx)
-                    })),
+                kit::icon_button(
+                    "previous-month",
+                    IconName::ChevronLeft,
+                    tr(bardo, Text::CostsPreviousMonth),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.show_month(month.previous(), cx)
+                })),
             )
             .child(
                 div()
@@ -406,14 +407,15 @@ impl CostsScreen {
             )
             .child(div().w(px(28.)).when(month < current, |slot| {
                 slot.child(
-                    Button::new("next-month")
-                        .ghost()
-                        .small()
-                        .icon(IconName::ChevronRight)
-                        .tooltip(tr(bardo, Text::CostsNextMonth))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.show_month(month.next(), cx)
-                        })),
+                    kit::icon_button(
+                        "next-month",
+                        IconName::ChevronRight,
+                        tr(bardo, Text::CostsNextMonth),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| this.show_month(month.next(), cx),
+                    )),
                 )
             }));
         kit::anchor(TourAnchor::Control(Control::CostsMonth), switch).into_any_element()
@@ -447,7 +449,7 @@ impl CostsScreen {
                 .into_any_element()
         };
         let chip = |tone: Tone, text: String| {
-            kit::status(tone, SharedString::from(text), cx).into_any_element()
+            kit::chip(tone, SharedString::from(text), cx).into_any_element()
         };
 
         let mut spent = Figure::new(
@@ -502,7 +504,7 @@ impl CostsScreen {
                     } else {
                         Tone::Warning
                     };
-                    kit::status(tone, tr(bardo, Text::ProviderName(*provider)), cx)
+                    kit::chip(tone, tr(bardo, Text::ProviderName(*provider)), cx)
                 }))
                 .into_any_element()
         });
@@ -663,10 +665,10 @@ impl CostsScreen {
         let mono = theme.mono_font_family.clone();
         let provider = spend.provider;
         let editing = self.editing_budget == Some(provider);
-        let level_color = match spend.level {
-            Some(BudgetLevel::Reached) => theme.danger,
-            Some(BudgetLevel::Warning) => theme.warning,
-            _ => t.accent,
+        let level_tone = match spend.level {
+            Some(BudgetLevel::Reached) => Some(Tone::Danger),
+            Some(BudgetLevel::Warning) => Some(Tone::Warning),
+            _ => None,
         };
 
         let usage: AnyElement = if editing {
@@ -677,24 +679,28 @@ impl CostsScreen {
                         .gap_2()
                         .child(div().flex_1().child(Input::new(&self.budget_input).small()))
                         .child(
-                            Button::new(("save-budget", provider as usize))
-                                .primary()
-                                .small()
-                                .label(tr(bardo, Text::SaveBudget))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
-                                ),
+                            kit::button(
+                                ("save-budget", provider as usize),
+                                tr(bardo, Text::SaveBudget),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
+                            ),
                         )
                         .child(
-                            Button::new(("cancel-budget", provider as usize))
-                                .ghost()
-                                .small()
-                                .label(tr(bardo, Text::CancelBudget))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                ("cancel-budget", provider as usize),
+                                tr(bardo, Text::CancelBudget),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.editing_budget = None;
                                     this.budget_error = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .children(
@@ -707,14 +713,12 @@ impl CostsScreen {
                 Some(percent) => h_flex()
                     .gap_2()
                     .items_center()
-                    .child(
-                        div().flex_1().child(
-                            Progress::new(("budget-progress", provider as usize))
-                                .small()
-                                .color(level_color)
-                                .value(percent.min(100) as f32),
-                        ),
-                    )
+                    .child(div().flex_1().child(kit::progress(
+                        ("budget-progress", provider as usize),
+                        percent.min(100) as f32,
+                        level_tone,
+                        cx,
+                    )))
                     .child(
                         div()
                             .w(px(40.))
@@ -734,13 +738,11 @@ impl CostsScreen {
         };
 
         let state = match spend.level {
-            Some(BudgetLevel::Reached) => Some(kit::status(
-                Tone::Danger,
-                tr(bardo, Text::BudgetReached),
-                cx,
-            )),
+            Some(BudgetLevel::Reached) => {
+                Some(kit::chip(Tone::Danger, tr(bardo, Text::BudgetReached), cx))
+            }
             Some(BudgetLevel::Warning) => {
-                Some(kit::status(Tone::Warning, tr(bardo, Text::BudgetNear), cx))
+                Some(kit::chip(Tone::Warning, tr(bardo, Text::BudgetNear), cx))
             }
             _ => None,
         };
@@ -750,24 +752,26 @@ impl CostsScreen {
             Some(_) => h_flex()
                 .gap_1()
                 .child(
-                    Button::new(("change-budget", provider as usize))
-                        .ghost()
-                        .xsmall()
-                        .icon(Lucide::Pencil)
-                        .tooltip(tr(bardo, Text::ChangeBudget))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.edit_budget(&row, window, cx)
-                        })),
+                    kit::icon_button(
+                        ("change-budget", provider as usize),
+                        Lucide::Pencil,
+                        tr(bardo, Text::ChangeBudget),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| this.edit_budget(&row, window, cx),
+                    )),
                 )
                 .child(
-                    Button::new(("remove-budget", provider as usize))
-                        .ghost()
-                        .xsmall()
-                        .icon(Lucide::Trash)
-                        .tooltip(tr(bardo, Text::RemoveBudget))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.remove_budget(provider, cx)
-                        })),
+                    kit::icon_button(
+                        ("remove-budget", provider as usize),
+                        Lucide::Trash,
+                        tr(bardo, Text::RemoveBudget),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| this.remove_budget(provider, cx),
+                    )),
                 ),
             None => h_flex().child(
                 Button::new(("set-budget", provider as usize))
@@ -832,21 +836,23 @@ impl CostsScreen {
         let t = look(cx).tokens;
         let mono = theme.mono_font_family.clone();
         let rows = keys.iter().enumerate().map(|(index, key)| {
-            let level_color = match key.level {
-                Some(BudgetLevel::Reached) => theme.danger,
-                Some(BudgetLevel::Warning) => theme.warning,
-                _ => t.accent,
+            let level_tone = match key.level {
+                Some(BudgetLevel::Reached) => Some(Tone::Danger),
+                Some(BudgetLevel::Warning) => Some(Tone::Warning),
+                _ => None,
             };
             let name: SharedString = match &key.name {
                 Some(name) => SharedString::from(name.clone()),
                 None => tr(bardo, Text::CostsDeletedProjectName),
             };
             let usage: AnyElement = match key.percent {
-                Some(percent) => Progress::new(("project-key-progress", index))
-                    .small()
-                    .color(level_color)
-                    .value(percent.min(100) as f32)
-                    .into_any_element(),
+                Some(percent) => kit::progress(
+                    ("project-key-progress", index),
+                    percent.min(100) as f32,
+                    level_tone,
+                    cx,
+                )
+                .into_any_element(),
                 None => div()
                     .text_sm()
                     .text_color(t.text2)
@@ -854,15 +860,13 @@ impl CostsScreen {
                     .into_any_element(),
             };
             let state = match key.level {
-                Some(BudgetLevel::Reached) => Some(kit::status(
-                    Tone::Danger,
-                    tr(bardo, Text::BudgetReached),
-                    cx,
-                )),
-                Some(BudgetLevel::Warning) => {
-                    Some(kit::status(Tone::Warning, tr(bardo, Text::BudgetNear), cx))
+                Some(BudgetLevel::Reached) => {
+                    Some(kit::chip(Tone::Danger, tr(bardo, Text::BudgetReached), cx))
                 }
-                _ if !key.saved => Some(kit::status(
+                Some(BudgetLevel::Warning) => {
+                    Some(kit::chip(Tone::Warning, tr(bardo, Text::BudgetNear), cx))
+                }
+                _ if !key.saved => Some(kit::chip(
                     Tone::Neutral,
                     tr(bardo, Text::CostsProjectKeyGone),
                     cx,
@@ -948,17 +952,15 @@ impl CostsScreen {
         let deleted = deleted.filter(|deleted| deleted.name.is_some())?.clone();
         let bardo = self.bardo.read(cx);
         Some(
-            Button::new(SharedString::from(format!(
-                "forget-name-{}",
-                deleted.short_id
-            )))
-            .ghost()
-            .xsmall()
-            .label(tr(bardo, Text::ForgetName))
-            .tooltip(tr(bardo, Text::ForgetNameHint))
+            kit::button(
+                SharedString::from(format!("forget-name-{}", deleted.short_id)),
+                tr(bardo, Text::ForgetName),
+                kit::Rank::Quiet,
+            )
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.forget_name(&deleted, cx);
             }))
+            .tip(tr(bardo, Text::ForgetNameHint))
             .into_any_element(),
         )
     }
@@ -1253,8 +1255,8 @@ impl CostsScreen {
             SharedString::from(rate.model.clone())
         };
         let tag = match (row.changed, row.default) {
-            (true, Some(_)) => Some(kit::status(Tone::Info, tr(bardo, Text::RateChanged), cx)),
-            (true, None) => Some(kit::status(Tone::Neutral, tr(bardo, Text::RateAdded), cx)),
+            (true, Some(_)) => Some(kit::chip(Tone::Info, tr(bardo, Text::RateChanged), cx)),
+            (true, None) => Some(kit::chip(Tone::Neutral, tr(bardo, Text::RateAdded), cx)),
             _ => None,
         };
 
@@ -1270,13 +1272,14 @@ impl CostsScreen {
                                 .child(Input::new(&self.rate_input).small()),
                         )
                         .child(
-                            Button::new(("save-rate", ix))
-                                .primary()
-                                .xsmall()
-                                .label(tr(bardo, Text::SaveRate))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_rate(cx)),
-                                ),
+                            kit::button(
+                                ("save-rate", ix),
+                                tr(bardo, Text::SaveRate),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_rate(cx)),
+                            ),
                         )
                         .child(
                             Button::new(("cancel-rate", ix))
@@ -1380,36 +1383,37 @@ impl CostsScreen {
     fn render_add_rate(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let bardo = self.bardo.read(cx);
         let paid: Vec<Provider> = Provider::paid().collect();
-        let providers = ButtonGroup::new("new-rate-provider")
-            .small()
-            .outline()
-            .children(paid.iter().map(|provider| {
-                Button::new(("new-rate-provider", *provider as usize))
-                    .label(tr(bardo, Text::ProviderName(*provider)))
-                    .selected(*provider == self.new_provider)
-            }))
-            .on_click(cx.listener(move |this, clicked: &Vec<usize>, _, cx| {
-                if let Some(provider) = clicked.first().and_then(|&i| paid.get(i)) {
+        let providers = kit::segmented(
+            "new-rate-provider",
+            paid.clone()
+                .into_iter()
+                .map(|provider| tr(bardo, Text::ProviderName(provider))),
+            paid.iter()
+                .position(|provider| *provider == self.new_provider),
+            cx.listener(move |this, picked: &usize, _, cx| {
+                if let Some(provider) = paid.get(*picked) {
                     this.new_provider = *provider;
                     this.add_error = None;
                     cx.notify();
                 }
-            }));
-        let meters = ButtonGroup::new("new-rate-meter")
-            .small()
-            .outline()
-            .children(Meter::ALL.map(|meter| {
-                Button::new(("new-rate-meter", meter as usize))
-                    .label(tr(bardo, Text::MeterName(meter)))
-                    .selected(meter == self.new_meter)
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(meter) = clicked.first().and_then(|&i| Meter::ALL.get(i)) {
+            }),
+            cx,
+        );
+        let meters = kit::segmented(
+            "new-rate-meter",
+            Meter::ALL.map(|meter| tr(bardo, Text::MeterName(meter))),
+            Meter::ALL
+                .into_iter()
+                .position(|meter| meter == self.new_meter),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(meter) = Meter::ALL.get(*picked) {
                     this.new_meter = *meter;
                     this.add_error = None;
                     cx.notify();
                 }
-            }));
+            }),
+            cx,
+        );
 
         kit::card(cx)
             .p_3()
@@ -1446,17 +1450,11 @@ impl CostsScreen {
                 self.add_error
                     .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_xs()),
             )
-            .child(
-                h_flex().child(
-                    Button::new("add-rate")
-                        .primary()
-                        .small()
-                        .label(tr(bardo, Text::AddRate))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.add_rate(window, cx)
-                        })),
+            .child(h_flex().child(
+                kit::button("add-rate", tr(bardo, Text::AddRate), kit::Rank::Secondary).on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.add_rate(window, cx)),
                 ),
-            )
+            ))
     }
 }
 

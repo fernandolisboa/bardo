@@ -5452,6 +5452,9 @@ pick_up = "Continuar de onde parou"
 no_videos = "Nenhum vídeo em andamento. Aprove uma ideia em Ideias › Temas para começar um."
 continue = "Continuar"
 open = "Abrir"
+open_video = "Abrir vídeo"
+also = "Também em andamento"
+about = "cerca de {amount}"
 next = "Próximo passo: {step}"
 next_cost = "Próximo passo: {step}, cerca de {amount}"
 working = "O Bardo está trabalhando em {stage}. Nada a fazer até terminar."
@@ -5580,11 +5583,11 @@ name = "Tour da visão geral"
 
 [tour.overview.videos]
 title = "Vídeos em andamento"
-body = "Cada vídeo do projeto que ainda não foi publicado, do mais novo ao mais antigo, com o canal, o formato e a etapa em que está."
+body = "O vídeo que você abriu por último vem primeiro, com o canal, o formato e a etapa em que está. Os outros vídeos do projeto que ainda não foram publicados seguem em Também em andamento, do mais novo ao mais antigo."
 
 [tour.overview.next]
 title = "O próximo passo"
-body = "O que faz o vídeo avançar, com quanto custaria quando chama um provedor pago. Continuar abre o vídeo nessa etapa; um vídeo que não espera nada diz isso."
+body = "O que faz o vídeo avançar. Continuar abre o vídeo nessa etapa, com o custo do passo ao lado quando ele chama um provedor pago; Abrir vídeo mostra o vídeo onde você o deixou. Um vídeo que não espera nada diz isso."
 
 [tour.overview.ideas]
 title = "Ideias esperando você"

@@ -11,7 +11,6 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{Bardo, GuideRef, LookUse, Suggestions, Text, setting_label};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::{
@@ -640,13 +639,13 @@ impl StyleUsePanel {
         let state = if empty {
             None
         } else if on {
-            Some(kit::status(
+            Some(kit::chip(
                 Tone::Success,
                 tr(bardo, Text::StyleUseSectionOn),
                 cx,
             ))
         } else {
-            Some(kit::status(
+            Some(kit::chip(
                 Tone::Neutral,
                 tr(bardo, Text::StyleUseSectionOff),
                 cx,
@@ -712,13 +711,17 @@ impl StyleUsePanel {
                     .gap_2()
                     .items_center()
                     .child(
-                        Checkbox::new(("style-use-section", ix))
-                            .label(tr(bardo, Text::StyleSectionName(section)))
-                            .checked(on)
-                            .disabled(empty)
-                            .on_click(cx.listener(move |this, checked: &bool, window, cx| {
+                        kit::checkbox(
+                            ("style-use-section", ix),
+                            tr(bardo, Text::StyleSectionName(section)),
+                            on,
+                        )
+                        .disabled(empty)
+                        .on_click(cx.listener(
+                            move |this, checked: &bool, window, cx| {
                                 this.switch(section, *checked, window, cx)
-                            })),
+                            },
+                        )),
                     )
                     .children(state)
                     .when(visual, |row| {
@@ -909,24 +912,26 @@ impl StyleUsePanel {
                     .items_center()
                     .flex_wrap()
                     .child(
-                        Button::new("style-use-save")
-                            .primary()
-                            .small()
-                            .label(tr(bardo, Text::StyleUseSave))
-                            .disabled(!dirty)
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.save(window, cx)
-                            })),
+                        kit::button(
+                            "style-use-save",
+                            tr(bardo, Text::StyleUseSave),
+                            kit::lead_if(dirty, kit::Lead::Decision),
+                        )
+                        .disabled(!dirty)
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)),
+                        ),
                     )
                     .when(closes, |row| {
                         row.child(
-                            Button::new("style-use-close")
-                                .ghost()
-                                .small()
-                                .label(tr(bardo, Text::StyleUseClose))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.cancel(window, cx)
-                                })),
+                            kit::button(
+                                "style-use-close",
+                                tr(bardo, Text::StyleUseClose),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.cancel(window, cx),
+                            )),
                         )
                     })
                     .when(dirty && notice.is_none(), |row| {
@@ -1039,14 +1044,15 @@ impl StyleUsePanel {
                                 .items_center()
                                 .flex_wrap()
                                 .child(
-                                    Button::new("style-apply")
-                                        .outline()
-                                        .small()
-                                        .label(tr(bardo, label))
-                                        .disabled(!changes || unsaved)
-                                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                            this.apply(cx)
-                                        })),
+                                    kit::button(
+                                        "style-apply",
+                                        tr(bardo, label),
+                                        kit::Rank::Secondary,
+                                    )
+                                    .disabled(!changes || unsaved)
+                                    .on_click(
+                                        cx.listener(|this, _: &ClickEvent, _, cx| this.apply(cx)),
+                                    ),
                                 )
                                 .when(unsaved, |row| row.child(small(Text::StyleApplySaveFirst)))
                                 .when(!changes && !unsaved, |row| {

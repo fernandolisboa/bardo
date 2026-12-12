@@ -9,13 +9,10 @@
 
 use bardo_app::bardo_domain::{CommercialDisclosure, Network};
 use bardo_app::{AdPublishing, Bardo, BudgetConsent, ExportError, Text, UploadReview};
-use gpui_kit::component::button::{Button, ButtonGroup};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
-    v_flex,
+    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
@@ -93,14 +90,16 @@ impl ProjectsScreen {
             let key = item.key();
             let checked = self.ad_acknowledged.contains(&key);
             let screen = screen.clone();
-            Checkbox::new((id, i))
-                .label(SharedString::from(bardo.ad_item_text(item)))
-                .checked(checked)
-                .on_click(move |checked: &bool, _, cx| {
-                    let checked = *checked;
-                    let key = key.clone();
-                    let _ = screen.update(cx, |this, cx| this.acknowledge(key, checked, cx));
-                })
+            kit::checkbox(
+                (id, i),
+                SharedString::from(bardo.ad_item_text(item)),
+                checked,
+            )
+            .on_click(move |checked: &bool, _, cx| {
+                let checked = *checked;
+                let key = key.clone();
+                let _ = screen.update(cx, |this, cx| this.acknowledge(key, checked, cx));
+            })
         });
         let left = self.ad_left(ad);
         let keys = ad.keys();
@@ -109,13 +108,16 @@ impl ProjectsScreen {
                 .gap_2()
                 .items_center()
                 .child(
-                    Button::new((id, usize::MAX))
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::AdAcknowledgeAll))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    kit::button(
+                        (id, usize::MAX),
+                        tr(bardo, Text::AdAcknowledgeAll),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             this.acknowledge_all(keys.clone(), cx);
-                        })),
+                        },
+                    )),
                 )
                 .child(muted(
                     cx,
@@ -161,7 +163,7 @@ impl ProjectsScreen {
                 }
                 if check.unbacked.is_empty() {
                     if !check.outdated {
-                        column = column.child(kit::status(
+                        column = column.child(kit::chip(
                             Tone::Success,
                             tr(bardo, Text::PostsCheckAllBacked),
                             cx,
@@ -215,14 +217,17 @@ impl ProjectsScreen {
             let unsaved = self.metadata_dirty(cx);
             column = column.child(
                 h_flex().child(
-                    Button::new("posts-check-run")
-                        .small()
-                        .outline()
-                        .disabled(unsaved)
-                        .label(tr(bardo, Text::PostsCheckRun))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "posts-check-run",
+                        tr(bardo, Text::PostsCheckRun),
+                        kit::Rank::Secondary,
+                    )
+                    .disabled(unsaved)
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.check_posts(BudgetConsent::Ask, window, cx)
-                        })),
+                        },
+                    )),
                 ),
             );
             column = column.children(if unsaved {
@@ -302,24 +307,21 @@ impl ProjectsScreen {
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let picked = self.upload_disclosure(ad);
-        let choice = ButtonGroup::new("upload-commercial")
-            .outline()
-            .small()
-            .children(CommercialDisclosure::ALL.map(|disclosure| {
-                Button::new(disclosure.code())
-                    .label(tr(bardo, Text::CommercialName(disclosure)))
-                    .selected(disclosure == picked)
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(disclosure) = clicked
-                    .first()
-                    .and_then(|&i| CommercialDisclosure::ALL.get(i))
-                {
+        let choice = kit::segmented(
+            "upload-commercial",
+            CommercialDisclosure::ALL.map(|disclosure| tr(bardo, Text::CommercialName(disclosure))),
+            CommercialDisclosure::ALL
+                .into_iter()
+                .position(|disclosure| disclosure == picked),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(disclosure) = CommercialDisclosure::ALL.get(*picked) {
                     this.ad_disclosure = Some(*disclosure);
                     this.sponsor_problem = None;
                     cx.notify();
                 }
-            }));
+            }),
+            cx,
+        );
         let mut column = v_flex()
             .gap_1()
             .child(
@@ -388,11 +390,12 @@ impl ProjectsScreen {
                 ))
                 .child(
                     h_flex().child(
-                        Button::new("upload-studio-link")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::StudioLink))
-                            .on_click(move |_, _, cx| cx.open_url(&link)),
+                        kit::button(
+                            "upload-studio-link",
+                            tr(bardo, Text::StudioLink),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(move |_, _, cx| cx.open_url(&link)),
                     ),
                 )
                 .into_any_element(),

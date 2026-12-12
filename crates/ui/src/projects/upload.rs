@@ -42,13 +42,9 @@ use bardo_app::{
     AdUploadChoices, BudgetConsent, Control, MissedPostError, ScheduleError, ScheduleResult, Text,
     TourAnchor, UploadBlock, UploadChoices, UploadReview, UploadReviewError, UploadState,
 };
-use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent};
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{
-    Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, ObjectFit, SharedString, Window, div, img, px};
 
@@ -497,24 +493,30 @@ impl ProjectsScreen {
         match upload {
             Some((job, _)) if active => {
                 actions = actions.child(
-                    Button::new("upload-stop")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::UploadStop))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "upload-stop",
+                        tr(bardo, Text::UploadStop),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.upload_job_action(job, false, window, cx);
-                        })),
+                        },
+                    )),
                 );
             }
             Some((job, UploadState::Stopped)) => {
                 actions = actions.child(
-                    Button::new("upload-resume")
-                        .small()
-                        .primary()
-                        .label(tr(bardo, Text::UploadResume))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "upload-resume",
+                        tr(bardo, Text::UploadResume),
+                        kit::Lead::NextStep,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.upload_job_action(job, true, window, cx);
-                        })),
+                        },
+                    )),
                 );
             }
             Some((
@@ -524,26 +526,32 @@ impl ProjectsScreen {
                 },
             )) => {
                 actions = actions.child(
-                    Button::new("upload-retry")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::UploadRetry))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "upload-retry",
+                        tr(bardo, Text::UploadRetry),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.upload_job_action(job, true, window, cx);
-                        })),
+                        },
+                    )),
                 );
             }
             Some((_, UploadState::StillProcessing)) => {
                 actions = actions.child(
-                    Button::new("upload-check")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::UploadCheckAgain))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "upload-check",
+                        tr(bardo, Text::UploadCheckAgain),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             if let Some(publication) = shown {
                                 this.check_upload_again(publication, window, cx);
                             }
-                        })),
+                        },
+                    )),
                 );
             }
             _ => {}
@@ -554,22 +562,28 @@ impl ProjectsScreen {
         if let Some((_, at)) = scheduled.filter(|_| idle) {
             actions = actions
                 .child(
-                    Button::new("schedule-change")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::ScheduleChange))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "schedule-change",
+                        tr(bardo, Text::ScheduleChange),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.open_schedule_edit(ScheduleEdit::Change, at, window, cx);
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    Button::new("schedule-cancel")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::ScheduleCancel))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "schedule-cancel",
+                        tr(bardo, Text::ScheduleCancel),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.open_schedule_edit(ScheduleEdit::Cancel, at, window, cx);
-                        })),
+                        },
+                    )),
                 );
         }
         // A missed post: send it now, give it a new time or cancel it.
@@ -578,46 +592,55 @@ impl ProjectsScreen {
             let next = bardo.default_publish_time();
             actions = actions
                 .child(
-                    Button::new("missed-send")
-                        .small()
-                        .primary()
-                        .label(tr(bardo, Text::MissedSendNow))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "missed-send",
+                        tr(bardo, Text::MissedSendNow),
+                        kit::Lead::Decision,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.missed_action(publication, MissedAction::SendNow, window, cx);
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    Button::new("missed-new-time")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::MissedNewTime))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "missed-new-time",
+                        tr(bardo, Text::MissedNewTime),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.open_schedule_edit(ScheduleEdit::NewTime, next, window, cx);
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    Button::new("missed-cancel")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::MissedCancel))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "missed-cancel",
+                        tr(bardo, Text::MissedCancel),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.open_schedule_edit(ScheduleEdit::CancelPost, next, window, cx);
-                        })),
+                        },
+                    )),
                 );
         }
         let block = now.block();
         let waits = scheduled.is_some() || missed.is_some();
         if !active {
             actions = actions.child(
-                Button::new("upload-review")
-                    .small()
-                    .when(block.is_none() && !waits, |button| button.primary())
-                    .when(block.is_some() || waits, |button| button.outline())
-                    .label(tr(bardo, Text::UploadOpenReview))
-                    .disabled(block.is_some())
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.open_upload_review(window, cx);
-                    })),
+                kit::button(
+                    "upload-review",
+                    tr(bardo, Text::UploadOpenReview),
+                    kit::lead_if(block.is_none() && !waits, kit::Lead::NextStep),
+                )
+                .disabled(block.is_some())
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_upload_review(window, cx);
+                })),
             );
         }
         section = section.child(actions);
@@ -730,15 +753,13 @@ impl ProjectsScreen {
             .map(|now| bardo.text(Text::NetworkName(now.network)).into_owned())
             .unwrap_or_default();
         let back = |id: &'static str, text: Text| {
-            Button::new(id)
-                .small()
-                .ghost()
-                .label(tr(bardo, text))
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            kit::button(id, tr(bardo, text), kit::Rank::Quiet).on_click(cx.listener(
+                |this, _: &ClickEvent, _, cx| {
                     this.schedule_edit = None;
                     this.schedule_problem = None;
                     cx.notify();
-                }))
+                },
+            ))
         };
         let editor = match edit {
             ScheduleEdit::Change => v_flex().gap_2().child(self.schedule_fields(cx)).child(
@@ -747,13 +768,16 @@ impl ProjectsScreen {
                     .justify_end()
                     .child(back("schedule-back", Text::UploadBack))
                     .child(
-                        Button::new("schedule-save")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::ScheduleSave))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "schedule-save",
+                            tr(bardo, Text::ScheduleSave),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 this.send_schedule_change(publication, false, cx);
-                            })),
+                            },
+                        )),
                     ),
             ),
             ScheduleEdit::Cancel => v_flex()
@@ -769,13 +793,16 @@ impl ProjectsScreen {
                         .justify_end()
                         .child(back("schedule-keep", Text::ScheduleKeep))
                         .child(
-                            Button::new("schedule-cancel-yes")
-                                .small()
-                                .danger()
-                                .label(tr(bardo, Text::ScheduleCancelYes))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                "schedule-cancel-yes",
+                                tr(bardo, Text::ScheduleCancelYes),
+                                kit::Rank::Danger,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
                                     this.send_schedule_change(publication, true, cx);
-                                })),
+                                },
+                            )),
                         ),
                 ),
             ScheduleEdit::NewTime => v_flex().gap_2().child(self.schedule_fields(cx)).child(
@@ -784,13 +811,16 @@ impl ProjectsScreen {
                     .justify_end()
                     .child(back("missed-back", Text::UploadBack))
                     .child(
-                        Button::new("missed-save")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::MissedSave))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "missed-save",
+                            tr(bardo, Text::MissedSave),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.missed_action(publication, MissedAction::NewTime, window, cx);
-                            })),
+                            },
+                        )),
                     ),
             ),
             ScheduleEdit::CancelPost => v_flex()
@@ -806,18 +836,21 @@ impl ProjectsScreen {
                         .justify_end()
                         .child(back("missed-keep", Text::MissedKeep))
                         .child(
-                            Button::new("missed-cancel-yes")
-                                .small()
-                                .danger()
-                                .label(tr(bardo, Text::MissedCancelYes))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                "missed-cancel-yes",
+                                tr(bardo, Text::MissedCancelYes),
+                                kit::Rank::Danger,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.missed_action(
                                         publication,
                                         MissedAction::Cancel,
                                         window,
                                         cx,
                                     );
-                                })),
+                                },
+                            )),
                         ),
                 ),
         };
@@ -953,41 +986,35 @@ impl ProjectsScreen {
             card = card.child(row(Text::CreditsClaimsTitle, text(claims)));
         }
 
-        let visibility = ButtonGroup::new("upload-visibility")
-            .outline()
-            .small()
-            .children(Visibility::ALL.map(|visibility| {
-                Button::new(visibility.code())
-                    .label(tr(bardo, Text::VisibilityName(visibility)))
-                    .selected(visibility == choices.visibility)
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(visibility) = clicked.first().and_then(|&i| Visibility::ALL.get(i)) {
+        let visibility = kit::segmented(
+            "upload-visibility",
+            Visibility::ALL.map(|visibility| tr(bardo, Text::VisibilityName(visibility))),
+            Visibility::ALL
+                .into_iter()
+                .position(|visibility| visibility == choices.visibility),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(visibility) = Visibility::ALL.get(*picked) {
                     let visibility = *visibility;
                     this.change_upload(|choices| choices.visibility = visibility, cx);
                 }
-            }));
+            }),
+            cx,
+        );
         let scheduled = self.upload_scheduled;
-        let when = ButtonGroup::new("upload-when")
-            .outline()
-            .small()
-            .child(
-                Button::new("upload-when-now")
-                    .label(tr(bardo, Text::UploadWhenNow))
-                    .selected(!scheduled),
-            )
-            .child(
-                Button::new("upload-when-schedule")
-                    .label(tr(bardo, Text::UploadWhenSchedule))
-                    .selected(scheduled),
-            )
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(&i) = clicked.first() {
-                    this.upload_scheduled = i == 1;
-                    this.schedule_problem = None;
-                    cx.notify();
-                }
-            }));
+        let when = kit::segmented(
+            "upload-when",
+            [
+                tr(bardo, Text::UploadWhenNow),
+                tr(bardo, Text::UploadWhenSchedule),
+            ],
+            Some(usize::from(scheduled)),
+            cx.listener(|this, picked: &usize, _, cx| {
+                this.upload_scheduled = *picked == 1;
+                this.schedule_problem = None;
+                cx.notify();
+            }),
+            cx,
+        );
         let screen = cx.entity().downgrade();
         // The tour's scheduling step: when it goes, or the draft's notice.
         let scroll = Some(&self.publish_scroll);
@@ -1037,18 +1064,20 @@ impl ProjectsScreen {
             }
         }
         if reel {
-            let feed = Checkbox::new("upload-feed")
-                .label(tr(bardo, Text::UploadShareToFeed))
-                .checked(choices.share_to_feed)
-                .on_click({
-                    let screen = screen.clone();
-                    move |checked: &bool, _, cx| {
-                        let checked = *checked;
-                        let _ = screen.update(cx, |this, cx| {
-                            this.change_upload(|choices| choices.share_to_feed = checked, cx)
-                        });
-                    }
-                });
+            let feed = kit::checkbox(
+                "upload-feed",
+                tr(bardo, Text::UploadShareToFeed),
+                choices.share_to_feed,
+            )
+            .on_click({
+                let screen = screen.clone();
+                move |checked: &bool, _, cx| {
+                    let checked = *checked;
+                    let _ = screen.update(cx, |this, cx| {
+                        this.change_upload(|choices| choices.share_to_feed = checked, cx)
+                    });
+                }
+            });
             card = card.child(
                 h_flex()
                     .gap_1()
@@ -1063,18 +1092,20 @@ impl ProjectsScreen {
             );
         }
 
-        let kids = Checkbox::new("upload-kids")
-            .label(tr(bardo, Text::UploadMadeForKids))
-            .checked(choices.made_for_kids)
-            .on_click({
-                let screen = screen.clone();
-                move |checked: &bool, _, cx| {
-                    let checked = *checked;
-                    let _ = screen.update(cx, |this, cx| {
-                        this.change_upload(|choices| choices.made_for_kids = checked, cx)
-                    });
-                }
-            });
+        let kids = kit::checkbox(
+            "upload-kids",
+            tr(bardo, Text::UploadMadeForKids),
+            choices.made_for_kids,
+        )
+        .on_click({
+            let screen = screen.clone();
+            move |checked: &bool, _, cx| {
+                let checked = *checked;
+                let _ = screen.update(cx, |this, cx| {
+                    this.change_upload(|choices| choices.made_for_kids = checked, cx)
+                });
+            }
+        });
         if !reel && !draft && !post_only {
             card = card.child(
                 h_flex()
@@ -1090,18 +1121,20 @@ impl ProjectsScreen {
             );
         }
         if let Some((file, path)) = review.thumbnail.as_ref().filter(|_| !reel && !draft) {
-            let send = Checkbox::new("upload-thumbnail")
-                .label(tr(bardo, Text::UploadThumbnail))
-                .checked(choices.thumbnail)
-                .on_click({
-                    let screen = screen.clone();
-                    move |checked: &bool, _, cx| {
-                        let checked = *checked;
-                        let _ = screen.update(cx, |this, cx| {
-                            this.change_upload(|choices| choices.thumbnail = checked, cx)
-                        });
-                    }
-                });
+            let send = kit::checkbox(
+                "upload-thumbnail",
+                tr(bardo, Text::UploadThumbnail),
+                choices.thumbnail,
+            )
+            .on_click({
+                let screen = screen.clone();
+                move |checked: &bool, _, cx| {
+                    let checked = *checked;
+                    let _ = screen.update(cx, |this, cx| {
+                        this.change_upload(|choices| choices.thumbnail = checked, cx)
+                    });
+                }
+            });
             card = card.child(
                 v_flex()
                     .gap_1()
@@ -1141,18 +1174,20 @@ impl ProjectsScreen {
         } else {
             (Text::UploadSynthetic, Text::UploadSyntheticHint)
         };
-        let synthetic = Checkbox::new("upload-synthetic")
-            .label(tr(bardo, synthetic_label))
-            .checked(choices.synthetic)
-            .on_click({
-                let screen = screen.clone();
-                move |checked: &bool, _, cx| {
-                    let checked = *checked;
-                    let _ = screen.update(cx, |this, cx| {
-                        this.change_upload(|choices| choices.synthetic = checked, cx)
-                    });
-                }
-            });
+        let synthetic = kit::checkbox(
+            "upload-synthetic",
+            tr(bardo, synthetic_label),
+            choices.synthetic,
+        )
+        .on_click({
+            let screen = screen.clone();
+            move |checked: &bool, _, cx| {
+                let checked = *checked;
+                let _ = screen.update(cx, |this, cx| {
+                    this.change_upload(|choices| choices.synthetic = checked, cx)
+                });
+            }
+        });
         card = card.child(
             v_flex()
                 .gap_1()
@@ -1188,15 +1223,17 @@ impl ProjectsScreen {
             } else {
                 Text::UploadReplacePost
             };
-            let replace = Checkbox::new("upload-replace")
-                .label(SharedString::from(with_network(text)))
-                .checked(choices.replace)
-                .on_click(move |checked: &bool, _, cx| {
-                    let checked = *checked;
-                    let _ = screen.update(cx, |this, cx| {
-                        this.change_upload(|choices| choices.replace = checked, cx)
-                    });
+            let replace = kit::checkbox(
+                "upload-replace",
+                SharedString::from(with_network(text)),
+                choices.replace,
+            )
+            .on_click(move |checked: &bool, _, cx| {
+                let checked = *checked;
+                let _ = screen.update(cx, |this, cx| {
+                    this.change_upload(|choices| choices.replace = checked, cx)
                 });
+            });
             card = card.child(replace);
         }
 
@@ -1265,10 +1302,7 @@ impl ProjectsScreen {
                 .gap_2()
                 .justify_end()
                 .child(
-                    Button::new("upload-back")
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::UploadBack))
+                    kit::button("upload-back", tr(bardo, Text::UploadBack), kit::Rank::Quiet)
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.upload_draft = None;
                             this.upload_budget_ask = None;
@@ -1276,10 +1310,9 @@ impl ProjectsScreen {
                         })),
                 )
                 .child(
-                    Button::new("upload-confirm")
-                        .small()
-                        .primary()
-                        .label(tr(
+                    kit::button(
+                        "upload-confirm",
+                        tr(
                             bardo,
                             if draft {
                                 Text::UploadDraftStart
@@ -1294,11 +1327,18 @@ impl ProjectsScreen {
                             } else {
                                 Text::UploadStart
                             },
-                        ))
-                        .disabled(!ready || ad_left > 0 || self.upload_budget_ask.is_some())
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        ),
+                        kit::lead_if(
+                            !(!ready || ad_left > 0 || self.upload_budget_ask.is_some()),
+                            kit::Lead::Decision,
+                        ),
+                    )
+                    .disabled(!ready || ad_left > 0 || self.upload_budget_ask.is_some())
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.confirm_upload(window, cx);
-                        })),
+                        },
+                    )),
                 ),
         );
         card.into_any_element()

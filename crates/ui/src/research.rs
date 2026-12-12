@@ -3,19 +3,18 @@
 //! a job in `bardo_app`; this view polls the job revision and re-reads the
 //! results when it moves, so the UI thread never waits on YouTube.
 
+use crate::parts::Fact;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{Channel, ChannelId, JobState, NicheScores, NicheSeedError, Score};
 use bardo_app::{
     Bardo, Control, Destination, NicheResearchView, NicheResult, NicheRow, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
-use gpui_kit::component::progress::Progress;
+use gpui_kit::component::button::Button;
+use gpui_kit::component::input::{InputEvent, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::tag::Tag;
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Task, Window, div,
@@ -359,7 +358,7 @@ impl ResearchScreen {
                                 guide::refs::RESEARCH_SEEDS,
                             )),
                     )
-                    .child(Textarea::new(&self.seeds))
+                    .child(kit::text_area(&self.seeds))
                     .children(messages),
             ))
             // A running job shows its progress instead of the buttons.
@@ -370,12 +369,14 @@ impl ResearchScreen {
                         .gap_2()
                         .flex_wrap()
                         .child(
-                            Button::new("run-research")
-                                .primary()
-                                .label(tr(bardo, Text::RunResearch))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.run(false, cx)),
-                                ),
+                            kit::button(
+                                "run-research",
+                                tr(bardo, Text::RunResearch),
+                                kit::Lead::NextStep,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.run(false, cx)),
+                            ),
                         )
                         .child(
                             Button::new("refresh-research")
@@ -414,13 +415,12 @@ impl ResearchScreen {
                         .child(
                             h_flex()
                                 .gap_2()
-                                .child(
-                                    div().flex_1().child(
-                                        Progress::new("research-progress")
-                                            .small()
-                                            .value(f32::from(percent)),
-                                    ),
-                                )
+                                .child(div().flex_1().child(kit::progress(
+                                    "research-progress",
+                                    f32::from(percent),
+                                    None,
+                                    cx,
+                                )))
                                 .child(
                                     div()
                                         .text_xs()
@@ -511,7 +511,7 @@ impl ResearchScreen {
                             .child(SharedString::from(row.niche.label().to_owned())),
                     ),
             )
-            .children(scores.map(|scores| score_tags(bardo, scores)));
+            .children(scores.map(|scores| score_tags(bardo, scores, cx)));
 
         let body: AnyElement = match &row.result {
             None => muted(cx, tr(bardo, Text::ResearchNotFetched)),
@@ -604,11 +604,7 @@ impl ResearchScreen {
                     .text_color(theme.muted_foreground)
                     .children(footer.into_iter().map(|text| div().child(text)))
                     .when(!result.fresh, |line| {
-                        line.child(kit::status(
-                            Tone::Warning,
-                            tr(bardo, Text::ResearchStale),
-                            cx,
-                        ))
+                        line.child(kit::chip(Tone::Warning, tr(bardo, Text::ResearchStale), cx))
                     }),
             )
             .into_any_element()
@@ -625,28 +621,19 @@ fn muted(cx: &App, text: SharedString) -> AnyElement {
 
 /// Opportunity (the ranking key) stands out; competition and trend sit
 /// beside it.
-fn score_tags(bardo: &Bardo, scores: NicheScores) -> impl IntoElement {
-    let tag = |label: Text, score: Score| {
-        SharedString::from(format!("{} {}", bardo.text(label), score.value()))
+fn score_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoElement {
+    let fact = |label: Text, score: Score| {
+        Fact::labeled(tr(bardo, label), score.value().to_string()).figure()
     };
-    h_flex()
-        .gap_1()
-        .flex_none()
-        .child(
-            Tag::primary()
-                .small()
-                .child(tag(Text::ResearchOpportunity, scores.opportunity())),
-        )
-        .child(
-            Tag::secondary()
-                .small()
-                .child(tag(Text::ResearchCompetition, scores.competition)),
-        )
-        .child(
-            Tag::secondary()
-                .small()
-                .child(tag(Text::ResearchTrend, scores.trend)),
-        )
+    kit::facts(
+        &[
+            fact(Text::ResearchOpportunity, scores.opportunity()),
+            fact(Text::ResearchCompetition, scores.competition),
+            fact(Text::ResearchTrend, scores.trend),
+        ],
+        cx,
+    )
+    .flex_none()
 }
 
 impl Render for ResearchScreen {

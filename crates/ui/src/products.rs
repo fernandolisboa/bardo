@@ -5,6 +5,7 @@
 //! storage live in `bardo_app`; this file maps the form to a
 //! `ProductDraft` and results back to the screen.
 
+use crate::kit::Tipped as _;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -18,12 +19,10 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, Control, Destination, LibraryUse, MainSave, ProductError, SaveBlock, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
-    v_flex,
+    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -1086,7 +1085,7 @@ impl ProductsScreen {
                 );
                 tile.status = if product.archived {
                     Some(
-                        kit::status(Tone::Neutral, tr(bardo, Text::ProductArchivedTag), cx)
+                        kit::chip(Tone::Neutral, tr(bardo, Text::ProductArchivedTag), cx)
                             .into_any_element(),
                     )
                 } else {
@@ -1135,20 +1134,20 @@ impl ProductsScreen {
 
     fn render_kind(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let group = ButtonGroup::new("product-kind")
-            .small()
-            .outline()
-            .children(ProductKind::ALL.map(|kind| {
-                Button::new(("product-kind", kind as usize))
-                    .label(tr(bardo, Text::ProductKindName(kind)))
-                    .selected(kind == self.kind)
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(kind) = clicked.first().and_then(|&i| ProductKind::ALL.get(i)) {
+        let group = kit::segmented(
+            "product-kind",
+            ProductKind::ALL.map(|kind| tr(bardo, Text::ProductKindName(kind))),
+            ProductKind::ALL
+                .into_iter()
+                .position(|kind| kind == self.kind),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(kind) = ProductKind::ALL.get(*picked) {
                     this.kind = *kind;
                     this.touched(cx);
                 }
-            }));
+            }),
+            cx,
+        );
         kit::field(
             tr(bardo, Text::ProductKind),
             Some(guide::info(
@@ -1165,20 +1164,20 @@ impl ProductsScreen {
 
     fn render_ownership(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let group = ButtonGroup::new("product-ownership")
-            .small()
-            .outline()
-            .children(ProductOwnership::ALL.map(|owner| {
-                Button::new(("product-ownership", owner as usize))
-                    .label(tr(bardo, Text::ProductOwnershipName(owner)))
-                    .selected(owner == self.ownership)
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(owner) = clicked.first().and_then(|&i| ProductOwnership::ALL.get(i)) {
+        let group = kit::segmented(
+            "product-ownership",
+            ProductOwnership::ALL.map(|owner| tr(bardo, Text::ProductOwnershipName(owner))),
+            ProductOwnership::ALL
+                .into_iter()
+                .position(|owner| owner == self.ownership),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(owner) = ProductOwnership::ALL.get(*picked) {
                     this.ownership = *owner;
                     this.touched(cx);
                 }
-            }));
+            }),
+            cx,
+        );
         kit::field(
             tr(bardo, Text::ProductOwnership),
             Some(guide::info(
@@ -1214,7 +1213,7 @@ impl ProductsScreen {
                 tr(bardo, Text::ProductFactsHint),
                 guide::refs::PRODUCTS_FACTS,
             )),
-            Textarea::new(&self.facts).into_any_element(),
+            kit::text_area(&self.facts).into_any_element(),
             Some(below),
         )
         .into_any_element()
@@ -1250,40 +1249,46 @@ impl ProductsScreen {
                     .child(tr(bardo, Text::ProductRightsHint)),
             )
             .child(
-                Checkbox::new("product-rights-confirm")
-                    .min_w_0()
-                    .checked(confirmed)
-                    .label(tr(bardo, Text::ProductRightsConfirm))
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        if let Some((_, confirmed)) = this.importing.as_mut() {
-                            *confirmed = *checked;
-                        }
-                        cx.notify();
-                    })),
+                kit::checkbox(
+                    "product-rights-confirm",
+                    tr(bardo, Text::ProductRightsConfirm),
+                    confirmed,
+                )
+                .min_w_0()
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    if let Some((_, confirmed)) = this.importing.as_mut() {
+                        *confirmed = *checked;
+                    }
+                    cx.notify();
+                })),
             )
             .child(
                 h_flex()
                     .flex_wrap()
                     .gap_2()
                     .child(
-                        Button::new("choose-product-picture")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, choose))
-                            .disabled(!confirmed || self.dialog.is_some())
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.choose_picture(cx)),
-                            ),
+                        kit::button(
+                            "choose-product-picture",
+                            tr(bardo, choose),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(!confirmed || self.dialog.is_some())
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.choose_picture(cx)),
+                        ),
                     )
                     .child(
-                        Button::new("cancel-product-picture")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::ProductCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-product-picture",
+                            tr(bardo, Text::ProductCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.importing = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1376,20 +1381,22 @@ impl ProductsScreen {
         };
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        let kinds = ButtonGroup::new(("product-image-kind", ix))
-            .xsmall()
-            .outline()
-            .disabled(self.sharing.read(cx).is_linked())
-            .children(ProductImageKind::ALL.map(|kind| {
-                Button::new(("product-image-kind", ix * 10 + kind as usize))
-                    .label(tr(bardo, Text::ProductImageKindName(kind)))
-                    .selected(kind == image.kind)
-            }))
-            .on_click(cx.listener(move |this, clicked: &Vec<usize>, _, cx| {
-                if let Some(kind) = clicked.first().and_then(|&i| ProductImageKind::ALL.get(i)) {
+        let kinds = kit::segmented(
+            format!("product-image-kind-{}", ix),
+            ProductImageKind::ALL.map(|kind| {
+                kit::Segment::from(tr(bardo, Text::ProductImageKindName(kind)))
+                    .disabled(self.sharing.read(cx).is_linked())
+            }),
+            ProductImageKind::ALL
+                .into_iter()
+                .position(|kind| kind == image.kind),
+            cx.listener(move |this, picked: &usize, _, cx| {
+                if let Some(kind) = ProductImageKind::ALL.get(*picked) {
                     this.set_image_kind(id, *kind, cx);
                 }
-            }));
+            }),
+            cx,
+        );
         let size = bardo.text_with(
             Text::ProductImageSize,
             &[
@@ -1407,8 +1414,8 @@ impl ProductsScreen {
             .child(Self::thumbnail(&shown.picture, cx))
             .child(h_flex().child(kinds))
             .when(image.cut_out(), |col| {
-                col.child(h_flex().child(kit::status(
-                    Tone::Accent,
+                col.child(h_flex().child(kit::chip(
+                    Tone::Info,
                     tr(bardo, Text::ProductImageCutOut),
                     cx,
                 )))
@@ -1529,18 +1536,21 @@ impl ProductsScreen {
                 Some(rights) => col.child(rights),
                 None => col.child(
                     h_flex().child(
-                        Button::new("add-product-image")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::AddProductImage))
-                            .disabled(
-                                full || self.dialog.is_some() || self.sharing.read(cx).is_linked(),
-                            )
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "add-product-image",
+                            tr(bardo, Text::AddProductImage),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(
+                            full || self.dialog.is_some() || self.sharing.read(cx).is_linked(),
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.importing = Some((Importing::Image, false));
                                 this.picture_notice = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
                 ),
             })
@@ -1639,10 +1649,7 @@ impl ProductsScreen {
                         .flex_wrap()
                         .gap_2()
                         .child(
-                            Button::new("add-product-logo")
-                                .small()
-                                .outline()
-                                .label(tr(bardo, add))
+                            kit::button("add-product-logo", tr(bardo, add), kit::Rank::Secondary)
                                 .disabled(
                                     self.dialog.is_some() || self.sharing.read(cx).is_linked(),
                                 )
@@ -1654,18 +1661,21 @@ impl ProductsScreen {
                         )
                         .when(self.logo.is_some(), |row| {
                             row.child(
-                                Button::new("remove-product-logo")
-                                    .small()
-                                    .ghost()
-                                    .label(tr(bardo, Text::RemoveProductLogo))
-                                    .disabled(
-                                        self.confirm_remove == Some(Removing::Logo)
-                                            || self.sharing.read(cx).is_linked(),
-                                    )
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    "remove-product-logo",
+                                    tr(bardo, Text::RemoveProductLogo),
+                                    kit::Rank::Quiet,
+                                )
+                                .disabled(
+                                    self.confirm_remove == Some(Removing::Logo)
+                                        || self.sharing.read(cx).is_linked(),
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
                                         this.confirm_remove = Some(Removing::Logo);
                                         cx.notify();
-                                    })),
+                                    },
+                                )),
                             )
                         }),
                 ),
@@ -1753,21 +1763,27 @@ impl ProductsScreen {
                     .gap_2()
                     .pt_1()
                     .child(
-                        Button::new("confirm-delete-product")
-                            .danger()
-                            .label(tr(bardo, Text::ConfirmDeleteProduct))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.delete(window, cx)
-                            })),
+                        kit::button(
+                            "confirm-delete-product",
+                            tr(bardo, Text::ConfirmDeleteProduct),
+                            kit::Rank::Danger,
+                        )
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| this.delete(window, cx)),
+                        ),
                     )
                     .child(
-                        Button::new("cancel-delete-product")
-                            .ghost()
-                            .label(tr(bardo, Text::ProductCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-delete-product",
+                            tr(bardo, Text::ProductCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.confirm_delete = false;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1776,23 +1792,21 @@ impl ProductsScreen {
     /// The switch between the brief, the sheet and the ad angles.
     fn render_tabs(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let group = ButtonGroup::new("product-tab")
-            .small()
-            .outline()
-            .children(Tab::ALL.map(|tab| {
-                Button::new(("product-tab", tab as usize))
-                    .label(tr(bardo, tab.label()))
-                    .selected(tab == self.tab)
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(tab) = clicked.first().and_then(|&i| Tab::ALL.get(i)) {
+        let group = kit::segmented(
+            "product-tab",
+            Tab::ALL.map(|tab| tr(bardo, tab.label())),
+            Tab::ALL.into_iter().position(|tab| tab == self.tab),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(tab) = Tab::ALL.get(*picked) {
                     this.tab = *tab;
                     // Claims confirmed on the Sheet tab since are what an
                     // angle may lean on.
                     this.angles_pending = true;
                     cx.notify();
                 }
-            }));
+            }),
+            cx,
+        );
         kit::anchor_in(
             TourAnchor::Control(Control::ProductSheet),
             h_flex().child(group),
@@ -1929,55 +1943,67 @@ impl ProductsScreen {
             .flex_wrap()
             .gap_3()
             .child(
-                Button::new("save-product")
-                    .primary()
-                    .label(tr(bardo, main.label(action)))
-                    .disabled(self.confirm.is_some() || block.is_some())
-                    .when_some(block, |button, block| {
-                        button.tooltip(tr(bardo, block.reason()))
-                    })
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        if main == MainSave::CreateGlobal {
-                            this.create_global(window, cx);
-                        } else {
-                            this.save(window, cx);
-                        }
-                    })),
+                kit::button(
+                    "save-product",
+                    tr(bardo, main.label(action)),
+                    kit::lead_if(
+                        !(self.confirm.is_some() || block.is_some()),
+                        kit::Lead::Decision,
+                    ),
+                )
+                .disabled(self.confirm.is_some() || block.is_some())
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    if main == MainSave::CreateGlobal {
+                        this.create_global(window, cx);
+                    } else {
+                        this.save(window, cx);
+                    }
+                }))
+                .tip_if(
+                    gpui_kit::ElementId::from("save-product"),
+                    block.map(|block| tr(bardo, block.reason())),
+                ),
             )
             .when(self.editing.is_some(), |row| {
                 row.child(
-                    Button::new("duplicate-product")
-                        .outline()
-                        .label(tr(bardo, Text::DuplicateProduct))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.duplicate(window, cx)
-                        })),
+                    kit::button(
+                        "duplicate-product",
+                        tr(bardo, Text::DuplicateProduct),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| this.duplicate(window, cx)),
+                    ),
                 )
                 .child(
-                    Button::new("archive-product")
-                        .outline()
-                        .label(tr(
+                    kit::button(
+                        "archive-product",
+                        tr(
                             bardo,
                             if archived {
                                 Text::RestoreProduct
                             } else {
                                 Text::ArchiveProduct
                             },
-                        ))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.set_archived(!archived, cx)
-                        })),
+                        ),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| this.set_archived(!archived, cx),
+                    )),
                 )
                 .child(
-                    Button::new("delete-product")
-                        .ghost()
-                        .label(tr(bardo, Text::DeleteProduct))
-                        .disabled(self.confirm_delete)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.confirm_delete = true;
-                            this.notice = None;
-                            cx.notify();
-                        })),
+                    kit::button(
+                        "delete-product",
+                        tr(bardo, Text::DeleteProduct),
+                        kit::Rank::Quiet,
+                    )
+                    .disabled(self.confirm_delete)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.confirm_delete = true;
+                        this.notice = None;
+                        cx.notify();
+                    })),
                 )
                 .child(guide::info(
                     bardo,
@@ -2030,12 +2056,12 @@ impl ProductsScreen {
                                     .child(kind)
                                     .child(field(
                                         Text::ProductDescription,
-                                        Textarea::new(&self.description).into_any_element(),
+                                        kit::text_area(&self.description).into_any_element(),
                                         description_error,
                                     ))
                                     .child(field(
                                         Text::ProductAudience,
-                                        Textarea::new(&self.audience).into_any_element(),
+                                        kit::text_area(&self.audience).into_any_element(),
                                         audience_error,
                                     ))
                                     .child(field(
@@ -2067,12 +2093,12 @@ impl ProductsScreen {
                                     .child(ownership)
                                     .child(field(
                                         Text::ProductMustSay,
-                                        Textarea::new(&self.must_say).into_any_element(),
+                                        kit::text_area(&self.must_say).into_any_element(),
                                         must_say_error,
                                     ))
                                     .child(field(
                                         Text::ProductNeverSay,
-                                        Textarea::new(&self.never_say).into_any_element(),
+                                        kit::text_area(&self.never_say).into_any_element(),
                                         never_say_error,
                                     )),
                                 scroll,
@@ -2163,31 +2189,33 @@ impl Render for ProductsScreen {
         let mut actions = Vec::new();
         if archived > 0 {
             actions.push(
-                Checkbox::new("show-archived-products")
-                    .small()
-                    .checked(self.show_archived)
-                    .label(SharedString::from(bardo.text_with(
-                        Text::ProductsShowArchived,
-                        &[("n", &archived.to_string())],
-                    )))
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.show_archived = *checked;
-                        cx.notify();
-                    }))
-                    .into_any_element(),
+                kit::checkbox(
+                    "show-archived-products",
+                    SharedString::from(
+                        bardo
+                            .text_with(Text::ProductsShowArchived, &[("n", &archived.to_string())]),
+                    ),
+                    self.show_archived,
+                )
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.show_archived = *checked;
+                    cx.notify();
+                }))
+                .into_any_element(),
             );
         }
         // A pointer-only anchor (#418): help answers point at it.
         actions.push(
             kit::anchor(
                 TourAnchor::Control(Control::NewProduct),
-                Button::new("new-product")
-                    .small()
-                    .primary()
-                    .label(tr(bardo, Text::NewProduct))
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
-                    ),
+                kit::button(
+                    "new-product",
+                    tr(bardo, Text::NewProduct),
+                    kit::Lead::Create,
+                )
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+                ),
             )
             .into_any_element(),
         );

@@ -215,13 +215,16 @@ impl ProjectsScreen {
                         .gap_1()
                         .items_center()
                         .child(
-                            Button::new(SharedString::from(format!("make-version-{channel}")))
-                                .primary()
-                                .small()
-                                .label(tr(bardo, Text::MakeVersion))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                SharedString::from(format!("make-version-{channel}")),
+                                tr(bardo, Text::MakeVersion),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.make_version(channel, BudgetConsent::Ask, window, cx)
-                                })),
+                                },
+                            )),
                         )
                         .child(guide::info(
                             bardo,

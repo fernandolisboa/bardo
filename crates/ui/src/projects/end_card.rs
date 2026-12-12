@@ -311,14 +311,17 @@ impl ProjectsScreen {
             ))
             .child(
                 h_flex().gap_2().items_center().child(
-                    Button::new(("save-end-card", index))
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::EndCardSave))
-                        .disabled(locked || !self.card_dirty(cx))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        ("save-end-card", index),
+                        tr(bardo, Text::EndCardSave),
+                        kit::Rank::Secondary,
+                    )
+                    .disabled(locked || !self.card_dirty(cx))
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.save_card_lines(window, cx);
-                        })),
+                        },
+                    )),
                 ),
             )
             .children(notice)

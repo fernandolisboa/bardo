@@ -10,7 +10,7 @@ use bardo_app::bardo_domain::{LibraryItem, ProjectId};
 use bardo_app::{Bardo, LibraryUse, MainSave, SaveBlock, Text};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::{IconName, Sizable as _, StyledExt as _, h_flex};
+use gpui_kit::component::{IconName, StyledExt as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Window, div};
 
@@ -102,7 +102,7 @@ pub fn use_line(item: &LibraryUse) -> SharedString {
 
 /// The *Global* tag a project's list shows on a global item.
 pub fn global_tag(bardo: &Bardo, cx: &App) -> AnyElement {
-    kit::status_with(
+    kit::chip_with(
         Tone::Info,
         IconName::Globe,
         tr(bardo, Text::LibraryGlobalTag),
@@ -158,12 +158,14 @@ pub fn confirm_uses<T: 'static>(
                         })),
                 )
                 .child(
-                    Button::new(ElementId::Name(format!("{id}-cancel").into()))
-                        .ghost()
-                        .label(cancel)
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            on_cancel(this, window, cx)
-                        })),
+                    kit::button(
+                        ElementId::Name(format!("{id}-cancel").into()),
+                        cancel,
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| on_cancel(this, window, cx),
+                    )),
                 ),
         )
         .into_any_element()
@@ -240,20 +242,24 @@ pub fn render_bring<T: 'static>(
                 .gap_2()
                 .pt_1()
                 .child(
-                    Button::new(ElementId::Name(format!("{id}-confirm").into()))
-                        .primary()
-                        .label(confirm)
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            on_confirm(this, window, cx)
-                        })),
+                    kit::button(
+                        ElementId::Name(format!("{id}-confirm").into()),
+                        confirm,
+                        kit::Lead::Decision,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| on_confirm(this, window, cx),
+                    )),
                 )
                 .child(
-                    Button::new(ElementId::Name(format!("{id}-cancel").into()))
-                        .ghost()
-                        .label(cancel)
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            on_cancel(this, window, cx)
-                        })),
+                    kit::button(
+                        ElementId::Name(format!("{id}-cancel").into()),
+                        cancel,
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| on_cancel(this, window, cx),
+                    )),
                 ),
         )
         .into_any_element()
@@ -269,14 +275,9 @@ pub fn bring_button<T: 'static>(
     let label = tr(bardo.read(cx), Text::LibraryBring);
     h_flex()
         .child(
-            Button::new(id)
-                .small()
-                .outline()
-                .icon(IconName::Plus)
-                .label(label)
-                .on_click(
-                    cx.listener(move |this, _: &ClickEvent, window, cx| on_click(this, window, cx)),
-                ),
+            kit::button_with_icon(id, IconName::Plus, label, kit::Rank::Secondary).on_click(
+                cx.listener(move |this, _: &ClickEvent, window, cx| on_click(this, window, cx)),
+            ),
         )
         .into_any_element()
 }

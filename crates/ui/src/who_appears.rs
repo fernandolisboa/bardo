@@ -5,6 +5,7 @@
 //! picked ones as fixed. Rules and storage live in `bardo_app`; this file
 //! maps them to the screen. Nothing here is paid.
 
+use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{VideoProjectId, WorldItem, WorldItemId, WorldKind, WorldPick};
 use bardo_app::{Bardo, Control, Text, TourAnchor, WhoAppears};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -192,7 +193,7 @@ impl WhoAppearsPanel {
             Some(_) => Text::WorldOwnerProject,
             None => Text::WorldOwnerGlobal,
         };
-        kit::status(Tone::Neutral, tr(bardo, text), cx).into_any_element()
+        kit::chip(Tone::Neutral, tr(bardo, text), cx).into_any_element()
     }
 
     fn render_picked(&self, ix: usize, cx: &mut Context<Self>) -> AnyElement {
@@ -249,11 +250,11 @@ impl WhoAppearsPanel {
             .xsmall()
             .outline()
             .label(SharedString::from(format!("+ {}", item.name())))
-            .tooltip(tooltip)
             .disabled(full)
             .on_click(
                 cx.listener(move |this, _: &ClickEvent, window, cx| this.add(picked, window, cx)),
             )
+            .tip_if(gpui_kit::ElementId::from(id), Some(tooltip))
             .into_any_element()
     }
 
@@ -433,14 +434,17 @@ impl Render for WhoAppearsPanel {
             .when(dirty, |card| {
                 card.child(
                     h_flex().child(
-                        Button::new("who-appears-save")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::WhoAppearsSave))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "who-appears-save",
+                            tr(bardo, Text::WhoAppearsSave),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 let picks = this.picks(cx);
                                 this.set(picks, window, cx);
-                            })),
+                            },
+                        )),
                     ),
                 )
             })

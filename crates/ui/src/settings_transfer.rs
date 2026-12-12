@@ -17,7 +17,6 @@ use bardo_app::{
     SettingsTransferError, Text, TourAnchor,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{
     Disableable as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -429,11 +428,14 @@ impl SettingsFilePanel {
                 .map(|(index, choice)| {
                     let item = choice.item;
                     let enabled = list.can_tick(choice);
-                    let checkbox = Checkbox::new((id, index))
-                        .label(choice.label.clone())
-                        .checked(enabled && list.ticked.contains(&item))
-                        .disabled(!enabled || self.working.is_some())
-                        .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                    let checkbox = kit::checkbox(
+                        (id, index),
+                        choice.label.clone(),
+                        enabled && list.ticked.contains(&item),
+                    )
+                    .disabled(!enabled || self.working.is_some())
+                    .on_click(cx.listener(
+                        move |this, checked: &bool, _, cx| {
                             let list = match &mut this.import {
                                 Import::Opened { list, .. } if importing => Some(list),
                                 _ if !importing => this.export.as_mut(),
@@ -444,9 +446,10 @@ impl SettingsFilePanel {
                             }
                             this.error = None;
                             cx.notify();
-                        }));
+                        },
+                    ));
                     let note = match (choice.problem, choice.effect) {
-                        (Some(problem), _) => Some(kit::status(
+                        (Some(problem), _) => Some(kit::chip(
                             Tone::Warning,
                             tr(
                                 bardo,
@@ -459,12 +462,12 @@ impl SettingsFilePanel {
                             ),
                             cx,
                         )),
-                        (None, Some(ItemEffect::Replaces)) => Some(kit::status(
-                            Tone::Accent,
+                        (None, Some(ItemEffect::Replaces)) => Some(kit::chip(
+                            Tone::Info,
                             tr(bardo, Text::SettingsFileReplaces),
                             cx,
                         )),
-                        (None, Some(ItemEffect::Adds)) => Some(kit::status(
+                        (None, Some(ItemEffect::Adds)) => Some(kit::chip(
                             Tone::Neutral,
                             tr(bardo, Text::SettingsFileAdds),
                             cx,
@@ -548,24 +551,27 @@ impl SettingsFilePanel {
                     .justify_end()
                     .gap_2()
                     .child(
-                        Button::new("settings-export-cancel")
-                            .small()
-                            .label(tr(bardo, Text::BackupCancel))
-                            .disabled(working)
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.cancel_export(window, cx)
-                            })),
+                        kit::button(
+                            "settings-export-cancel",
+                            tr(bardo, Text::BackupCancel),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(working)
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.cancel_export(window, cx),
+                        )),
                     )
                     .child(
-                        Button::new("settings-export-save")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::SettingsFileSave))
-                            .loading(working)
-                            .disabled(working)
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.save(window, cx)
-                            })),
+                        kit::button(
+                            "settings-export-save",
+                            tr(bardo, Text::SettingsFileSave),
+                            kit::Rank::Secondary,
+                        )
+                        .loading(working)
+                        .disabled(working)
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)),
+                        ),
                     ),
             )
             .into_any_element()
@@ -576,9 +582,7 @@ impl SettingsFilePanel {
         let t = look(cx).tokens;
         let working = self.working.is_some();
         let cancel = |id: &'static str| {
-            Button::new(id)
-                .small()
-                .label(tr(bardo, Text::BackupCancel))
+            kit::button(id, tr(bardo, Text::BackupCancel), kit::Rank::Secondary)
                 .disabled(working)
                 .on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.close_import(window, cx)),
@@ -604,33 +608,35 @@ impl SettingsFilePanel {
         let card = kit::card(cx).p_4().gap_3();
         let card = match &self.import {
             Import::Idle => return None,
-            Import::Locked { path, info } => card
-                .child(made(path, info))
-                .child(kit::field(
-                    tr(bardo, Text::SettingsFilePassword),
-                    None,
-                    Input::new(&self.import_password).into_any_element(),
-                    None,
-                ))
-                .children(self.error_notice(cx))
-                .child(
-                    h_flex()
-                        .flex_wrap()
-                        .justify_end()
-                        .gap_2()
-                        .child(cancel("settings-import-cancel"))
-                        .child(
-                            Button::new("settings-import-open")
-                                .small()
-                                .primary()
-                                .label(tr(bardo, Text::SettingsFileOpen))
+            Import::Locked { path, info } => {
+                card.child(made(path, info))
+                    .child(kit::field(
+                        tr(bardo, Text::SettingsFilePassword),
+                        None,
+                        Input::new(&self.import_password).into_any_element(),
+                        None,
+                    ))
+                    .children(self.error_notice(cx))
+                    .child(
+                        h_flex()
+                            .flex_wrap()
+                            .justify_end()
+                            .gap_2()
+                            .child(cancel("settings-import-cancel"))
+                            .child(
+                                kit::button(
+                                    "settings-import-open",
+                                    tr(bardo, Text::SettingsFileOpen),
+                                    kit::Rank::Secondary,
+                                )
                                 .loading(working)
                                 .disabled(working)
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.open(window, cx)
-                                })),
-                        ),
-                ),
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| this.open(window, cx),
+                                )),
+                            ),
+                    )
+            }
             Import::Opened {
                 file,
                 list,
@@ -667,13 +673,14 @@ impl SettingsFilePanel {
                         .gap_2()
                         .child(cancel("settings-import-cancel"))
                         .child(
-                            Button::new("settings-import-bring-in")
-                                .small()
-                                .primary()
-                                .label(tr(bardo, Text::SettingsFileBringIn))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.bring_in(window, cx)
-                                })),
+                            kit::button(
+                                "settings-import-bring-in",
+                                tr(bardo, Text::SettingsFileBringIn),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.bring_in(window, cx),
+                            )),
                         ),
                 ),
             Import::Done(outcome) => {
@@ -702,12 +709,14 @@ impl SettingsFilePanel {
                 })
                 .child(
                     h_flex().justify_end().child(
-                        Button::new("settings-import-done")
-                            .small()
-                            .label(tr(bardo, Text::BackupDone))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.close_import(window, cx)
-                            })),
+                        kit::button(
+                            "settings-import-done",
+                            tr(bardo, Text::BackupDone),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.close_import(window, cx),
+                        )),
                     ),
                 )
             }
@@ -797,25 +806,27 @@ impl Render for SettingsFilePanel {
                         .flex_wrap()
                         .gap_2()
                         .child(
-                            Button::new("settings-export")
-                                .small()
-                                .label(tr(bardo, Text::SettingsFileExport))
-                                .disabled(busy)
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| {
-                                        this.start_export(cx)
-                                    }),
-                                ),
+                            kit::button(
+                                "settings-export",
+                                tr(bardo, Text::SettingsFileExport),
+                                kit::Rank::Secondary,
+                            )
+                            .disabled(busy)
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.start_export(cx)),
+                            ),
                         )
                         .child(
-                            Button::new("settings-import")
-                                .small()
-                                .label(tr(bardo, Text::SettingsFileImport))
-                                .loading(working && matches!(self.import, Import::Idle))
-                                .disabled(busy)
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.pick_file(window, cx)
-                                })),
+                            kit::button(
+                                "settings-import",
+                                tr(bardo, Text::SettingsFileImport),
+                                kit::Rank::Secondary,
+                            )
+                            .loading(working && matches!(self.import, Import::Idle))
+                            .disabled(busy)
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.pick_file(window, cx),
+                            )),
                         ),
                 )
                 .children(error)
@@ -854,9 +865,11 @@ pub fn banner(
         .gap_y_1p5()
         .px_4()
         .py_1p5()
-        .bg(t.selected)
+        // Something new to read or decide is the info tone; the accent is
+        // the primary action and what is chosen (#397).
+        .bg(t.info_bg)
         .border_b(t.border_width)
-        .border_color(t.accent_edge)
+        .border_color(t.info)
         .child(
             h_flex()
                 .flex_1()
@@ -866,7 +879,7 @@ pub fn banner(
                 .child(
                     Icon::new(IconName::Info)
                         .size(px(16.))
-                        .text_color(t.accent_text)
+                        .text_color(t.info)
                         .flex_none(),
                 )
                 .child(
@@ -882,18 +895,20 @@ pub fn banner(
             h_flex()
                 .gap_2()
                 .child(
-                    Button::new("settings-offer-not-now")
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::SettingsOfferNotNow))
-                        .on_click(dismiss),
+                    kit::button(
+                        "settings-offer-not-now",
+                        tr(bardo, Text::SettingsOfferNotNow),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(dismiss),
                 )
                 .child(
-                    Button::new("settings-offer-open")
-                        .small()
-                        .primary()
-                        .label(tr(bardo, Text::SettingsOfferOpen))
-                        .on_click(take),
+                    kit::button(
+                        "settings-offer-open",
+                        tr(bardo, Text::SettingsOfferOpen),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(take),
                 ),
         )
         .into_any_element()

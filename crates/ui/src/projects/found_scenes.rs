@@ -8,7 +8,6 @@ use std::time::Duration;
 use bardo_app::bardo_domain::{MediaAssetId, Scene};
 use bardo_app::{Bardo, Control, FoundMedia, ReuseNotice, Stage, Text, TourAnchor, scene_states};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -346,16 +345,20 @@ impl ProjectsScreen {
                     .gap_1()
                     .items_center()
                     .child(
-                        Checkbox::new(("scene-match-neighbour", index))
-                            .label(tr(bardo, Text::SceneMatchNeighbour))
-                            .checked(scene.matches_neighbour())
-                            .disabled(locked)
-                            .on_click(cx.listener(move |this, checked: &bool, window, cx| {
+                        kit::checkbox(
+                            ("scene-match-neighbour", index),
+                            tr(bardo, Text::SceneMatchNeighbour),
+                            scene.matches_neighbour(),
+                        )
+                        .disabled(locked)
+                        .on_click(cx.listener(
+                            move |this, checked: &bool, window, cx| {
                                 let on = *checked;
                                 this.scene_action(window, cx, |bardo, id| {
                                     bardo.set_matches_neighbour(id, index, on)
                                 });
-                            })),
+                            },
+                        )),
                     )
                     .child(guide::info(
                         bardo,
@@ -371,16 +374,20 @@ impl ProjectsScreen {
                     .gap_1()
                     .items_center()
                     .child(
-                        Checkbox::new(("scene-reconstruction", index))
-                            .label(tr(bardo, Text::SceneReconstruction))
-                            .checked(scene.is_reconstruction())
-                            .disabled(locked)
-                            .on_click(cx.listener(move |this, checked: &bool, window, cx| {
+                        kit::checkbox(
+                            ("scene-reconstruction", index),
+                            tr(bardo, Text::SceneReconstruction),
+                            scene.is_reconstruction(),
+                        )
+                        .disabled(locked)
+                        .on_click(cx.listener(
+                            move |this, checked: &bool, window, cx| {
                                 let on = *checked;
                                 this.scene_action(window, cx, |bardo, id| {
                                     bardo.set_reconstruction(id, index, on)
                                 });
-                            })),
+                            },
+                        )),
                     )
                     .child(guide::info(
                         bardo,

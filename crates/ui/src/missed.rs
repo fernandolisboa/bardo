@@ -9,7 +9,7 @@ use std::collections::HashSet;
 
 use bardo_app::bardo_domain::{JobKind, JobState, PublicationId};
 use bardo_app::{Bardo, Control, MissedPost, MissedPostError, Side, Text, TourAnchor};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -281,13 +281,16 @@ impl MissedPosts {
                             .justify_end()
                             .child(self.back(button_id("back"), Text::UploadBack, cx))
                             .child(
-                                Button::new(button_id("save"))
-                                    .small()
-                                    .primary()
-                                    .label(tr(bardo, Text::MissedSave))
-                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    button_id("save"),
+                                    tr(bardo, Text::MissedSave),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| {
                                         this.reschedule(id, cx);
-                                    })),
+                                    },
+                                )),
                             ),
                     );
             }
@@ -304,13 +307,16 @@ impl MissedPosts {
                             .justify_end()
                             .child(self.back(button_id("keep"), Text::MissedKeep, cx))
                             .child(
-                                Button::new(button_id("cancel-yes"))
-                                    .small()
-                                    .danger()
-                                    .label(tr(bardo, Text::MissedCancelYes))
-                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    button_id("cancel-yes"),
+                                    tr(bardo, Text::MissedCancelYes),
+                                    kit::Rank::Danger,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| {
                                         this.cancel(id, cx);
-                                    })),
+                                    },
+                                )),
                             ),
                     );
             }
@@ -329,33 +335,42 @@ impl MissedPosts {
                         .flex_wrap()
                         .child(tagged(
                             TourAnchor::Control(Control::MissedSend),
-                            Button::new(button_id("send"))
-                                .small()
-                                .primary()
-                                .label(tr(bardo, Text::MissedSendNow))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                button_id("send"),
+                                tr(bardo, Text::MissedSendNow),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
                                     this.send_now(id, cx);
-                                })),
+                                },
+                            )),
                         ))
                         .child(tagged(
                             TourAnchor::Control(Control::MissedNewTime),
-                            Button::new(button_id("new-time"))
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::MissedNewTime))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                button_id("new-time"),
+                                tr(bardo, Text::MissedNewTime),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.open_edit(Edit::NewTime(id), window, cx);
-                                })),
+                                },
+                            )),
                         ))
                         .child(tagged(
                             TourAnchor::Control(Control::MissedCancel),
-                            Button::new(button_id("cancel"))
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::MissedCancel))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                button_id("cancel"),
+                                tr(bardo, Text::MissedCancel),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.open_edit(Edit::Cancel(id), window, cx);
-                                })),
+                                },
+                            )),
                         )),
                 );
             }
@@ -365,15 +380,13 @@ impl MissedPosts {
 
     /// Closes the open edit.
     fn back(&self, id: SharedString, text: Text, cx: &Context<Self>) -> Button {
-        Button::new(id)
-            .small()
-            .ghost()
-            .label(tr(self.bardo.read(cx), text))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+        kit::button(id, tr(self.bardo.read(cx), text), kit::Rank::Quiet).on_click(cx.listener(
+            |this, _: &ClickEvent, _, cx| {
                 this.edit = None;
                 this.problem = None;
                 cx.notify();
-            }))
+            },
+        ))
     }
 }
 
@@ -438,13 +451,16 @@ impl Render for MissedPosts {
                     )
                     .child(kit::anchor(
                         TourAnchor::Control(Control::MissedLater),
-                        Button::new("missed-later")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::MissedLater))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "missed-later",
+                            tr(bardo, Text::MissedLater),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.decide_later(cx);
-                            })),
+                            },
+                        )),
                     )),
             );
         // Over the whole window, which takes no clicks while it is up.

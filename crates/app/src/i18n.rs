@@ -82,6 +82,12 @@ pub enum Text {
     OverviewNoVideos,
     OverviewContinue,
     OverviewOpen,
+    /// The quiet action beside the featured video's next step (#397).
+    OverviewOpenVideo,
+    /// The heading over the videos under the featured one.
+    OverviewAlso,
+    /// A step's estimate beside its button: "about $1.40".
+    OverviewAbout,
     OverviewNextLabel,
     OverviewNextWithCost,
     OverviewWorking,
@@ -5415,6 +5421,9 @@ impl Text {
             Text::OverviewNoVideos => "overview.no_videos",
             Text::OverviewContinue => "overview.continue",
             Text::OverviewOpen => "overview.open",
+            Text::OverviewOpenVideo => "overview.open_video",
+            Text::OverviewAlso => "overview.also",
+            Text::OverviewAbout => "overview.about",
             Text::OverviewNextLabel => "overview.next",
             Text::OverviewNextWithCost => "overview.next_cost",
             Text::OverviewWorking => "overview.working",
@@ -9941,6 +9950,9 @@ mod tests {
             Text::OverviewNoVideos,
             Text::OverviewContinue,
             Text::OverviewOpen,
+            Text::OverviewOpenVideo,
+            Text::OverviewAlso,
+            Text::OverviewAbout,
             Text::OverviewNextLabel,
             Text::OverviewNextWithCost,
             Text::OverviewWorking,

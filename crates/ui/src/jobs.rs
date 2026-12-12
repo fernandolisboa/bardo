@@ -10,8 +10,7 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, JobActionError, JobGroups, ProjectFilter, Side, SpendEstimate,
     TestJob, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::progress::Progress;
+use gpui_kit::component::button::Button;
 use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{
     ActiveTheme as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -217,7 +216,7 @@ impl JobsPanel {
                     JobState::Done => (Tone::Success, IconName::CircleCheck),
                     JobState::Cancelled => (Tone::Neutral, IconName::Ban),
                 };
-                kit::status_with(tone, icon, tr(bardo, Text::JobStateName(state)), cx)
+                kit::chip_with(tone, icon, tr(bardo, Text::JobStateName(state)), cx)
             });
 
         // What the job is for, with the names it had then (#333).
@@ -244,13 +243,12 @@ impl JobsPanel {
         let progress = show_progress.then(|| {
             let bar = h_flex()
                 .gap_2()
-                .child(
-                    div().flex_1().child(
-                        Progress::new(SharedString::from(format!("job-progress-{id}")))
-                            .small()
-                            .value(f32::from(percent)),
-                    ),
-                )
+                .child(div().flex_1().child(kit::progress(
+                    SharedString::from(format!("job-progress-{id}")),
+                    f32::from(percent),
+                    None,
+                    cx,
+                )))
                 .child(
                     div()
                         .w(px(36.))
@@ -513,22 +511,28 @@ impl Render for JobsPanel {
                     .gap_2()
                     .flex_wrap()
                     .child(
-                        Button::new("start-test-job")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::StartTestJob))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "start-test-job",
+                            tr(bardo, Text::StartTestJob),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.start_test_job(TestJob::succeeding(), cx)
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("start-failing-test-job")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::StartFailingTestJob))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "start-failing-test-job",
+                            tr(bardo, Text::StartFailingTestJob),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.start_test_job(TestJob::failing(), cx)
-                            })),
+                            },
+                        )),
                     ),
             );
 
