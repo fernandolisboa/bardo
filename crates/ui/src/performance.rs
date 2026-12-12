@@ -18,7 +18,7 @@ use bardo_app::{
 };
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
-use gpui_kit::component::{IconName, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
@@ -29,9 +29,7 @@ use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::metrics;
-use crate::parts::{
-    Action, Collection, CollectionKind, Figure, Header, Inspector, ScreenParts, Tile, Toolbar,
-};
+use crate::parts::{Collection, CollectionKind, Figure, Header, Inspector, ScreenParts, Tile};
 use crate::shell::tr;
 use crate::{guide, layout};
 
@@ -337,27 +335,28 @@ impl PerformanceScreen {
         Some(kit::notice(tone, tr(bardo, text), cx).into_any_element())
     }
 
-    /// Where syncing stands and "Sync now", as the toolbar's data. What
-    /// a sync reads is a sentence of the help, where an ⓘ stood here.
-    fn toolbar(&self, view: &ChannelMetricsView, cx: &mut Context<Self>) -> Toolbar {
+    /// Where syncing stands and "Sync now". What a sync reads is a
+    /// sentence of the help, where an ⓘ stood after the button.
+    fn toolbar(&self, view: &ChannelMetricsView, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let status = &view.status;
-        let mut tools = Toolbar::default();
-        tools
-            .controls
-            .push(metrics::sync_state(bardo, status, "performance-sync", cx).into_any_element());
-        if status.can_sync() {
-            tools.actions.push(
-                Action::on(
-                    "performance-sync-now",
-                    tr(bardo, Text::MetricsSyncNow),
-                    kit::Rank::Secondary,
-                    cx.listener(|this, _: &ClickEvent, _, cx| this.sync_now(cx)),
+        h_flex()
+            .gap_2()
+            .items_center()
+            .flex_wrap()
+            .child(metrics::sync_state(bardo, status, "performance-sync", cx))
+            .child(div().flex_1())
+            .when(status.can_sync(), |row| {
+                row.child(
+                    kit::button(
+                        "performance-sync-now",
+                        tr(bardo, Text::MetricsSyncNow),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.sync_now(cx))),
                 )
-                .icon(IconName::RefreshCw),
-            );
-        }
-        tools
+            })
+            .into_any_element()
     }
 
     /// What the help menu says of the screen: what it shows, what a sync
@@ -603,7 +602,7 @@ impl Render for PerformanceScreen {
         ));
         parts.notices.extend(self.owner_notice(&view, cx));
         parts.summary = self.figures(&view, cx);
-        parts.tools = Some(self.toolbar(&view, cx));
+        parts.toolbar = Some(self.toolbar(&view, cx));
         parts.collection = Some(self.collection(&view, cx));
         parts.scroll = Some(self.record_scroll.clone());
         parts.inspector = self.shown(&view).map(|post| self.inspector(post, cx));

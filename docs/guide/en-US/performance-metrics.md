@@ -29,7 +29,7 @@ Pick a post to open it beside the list: its link, its numbers, how each moved si
 - **Instagram** and **TikTok**: the post's numbers, once the channel's account on that network is connected; there is no public count to read without it.
 - **X** and **Kick**: Bardo keeps the link and reads no numbers.
 
-What a figure means (engaged views, reach, interactions, RPM, CPM, a number that reads **Hidden** or **—**, the retention curve and its drops) is a sentence of the help menu, behind the **?** in the header, while the post shows that figure; the menu also says what a sync reads. The Publish stage of a video says the same of its linked post.
+What a figure means (engaged views, reach, interactions, RPM, CPM and playback-based CPM, **Not monetized**, a number that reads **Hidden** or **—**, the retention curve and its drops) is a sentence of the help menu, behind the **?** in the header, while the post shows that figure; the menu also says what a sync reads. The Publish stage of a video says the same of its linked post.
 
 <a id="drops"></a>
 ## Where viewers leave

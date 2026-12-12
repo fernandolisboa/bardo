@@ -29,7 +29,7 @@ Escolha uma publicação para abri-la ao lado da lista: o link, os números, qua
 - **Instagram** e **TikTok**: os números da publicação, depois que a conta do canal nessa rede está conectada; sem ela, não há contagem pública para ler.
 - **X** e **Kick**: o Bardo guarda o link e não lê números.
 
-O que um número significa (visualizações engajadas, alcance, interações, RPM, CPM, um número que aparece como **Ocultos** ou **—**, a curva de retenção e as quedas dela) é uma frase do menu de ajuda, atrás do **?** do cabeçalho, enquanto a publicação mostra esse número; o menu também diz o que uma sincronização lê. A etapa Publicar de um vídeo diz o mesmo da publicação vinculada.
+O que um número significa (visualizações engajadas, alcance, interações, RPM, CPM e CPM por reprodução, **Não monetizado**, um número que aparece como **Ocultos** ou **—**, a curva de retenção e as quedas dela) é uma frase do menu de ajuda, atrás do **?** do cabeçalho, enquanto a publicação mostra esse número; o menu também diz o que uma sincronização lê. A etapa Publicar de um vídeo diz o mesmo da publicação vinculada.
 
 <a id="drops"></a>
 ## Onde o público sai

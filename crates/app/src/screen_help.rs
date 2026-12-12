@@ -220,7 +220,8 @@ pub enum DossierHelp {
     Questions,
     /// What the list of runs keeps.
     Runs,
-    /// What the list of entries holds and how a typed entry counts.
+    /// What the list of entries holds and how a typed entry counts: the
+    /// mark held the empty list's words, which are false of a full one.
     Entries,
     /// What *Confirm all* leaves waiting.
     ConfirmAll,
@@ -249,7 +250,7 @@ impl DossierHelp {
             DossierHelp::Finish(finish) => Text::FinishHint(finish),
             DossierHelp::Questions => Text::DossierQuestionsHint,
             DossierHelp::Runs => Text::DossierRunsHint,
-            DossierHelp::Entries => Text::DossierEntriesNone,
+            DossierHelp::Entries => Text::DossierEntriesHint,
             DossierHelp::ConfirmAll => Text::DossierConfirmAllInfo,
             DossierHelp::SaveToWorld => Text::DossierSaveWorldHint,
             DossierHelp::Pool => Text::PoolHint,
@@ -343,9 +344,10 @@ mod tests {
     use std::time::SystemTime;
 
     use bardo_domain::{
-        Earnings, Insights, MetricsSnapshot, Money, MoneyReport, NetworkAccountId, OwnerMetrics,
-        PostLink, PostRetention, ProfileId, Publication, PublicationId, PublicationKind, RenderId,
-        RetentionCurve, RetentionPoint, Share, VideoProjectId,
+        Earnings, Insights, JobId, MetricsSnapshot, Money, MoneyReport, NetworkAccountId,
+        OwnerMetrics, PostLink, PostRetention, ProfileId, Publication, PublicationId,
+        PublicationKind, RenderId, RetentionCurve, RetentionPoint, Share, Upload, UploadStatus,
+        VideoProjectId, Visibility,
     };
     use bardo_storage::{Database, MemorySecretStore};
 
@@ -547,6 +549,67 @@ mod tests {
             MetricsHelp::of(&post, true),
             [MetricsHelp::Retention, MetricsHelp::Drops]
         );
+    }
+
+    /// `post` as an upload of Bardo's in `status`, asked to be `visibility`.
+    fn uploaded(
+        mut post: PublishedPost,
+        status: UploadStatus,
+        visibility: Visibility,
+    ) -> PublishedPost {
+        post.publication.kind = PublicationKind::Uploaded(Upload {
+            status,
+            visibility,
+            publish_at: None,
+            job: JobId::new(),
+            issue: None,
+            network_id: None,
+            claimed_at: None,
+            thumbnail: None,
+        });
+        post
+    }
+
+    #[test]
+    fn an_upload_whose_numbers_do_not_show_explains_nothing() {
+        // A YouTube upload nobody can open by its id shows its state
+        // alone, whatever a sync read before.
+        for (status, visibility) in [
+            (UploadStatus::Published, Visibility::Private),
+            (UploadStatus::Processing, Visibility::Public),
+        ] {
+            let mut post = uploaded(linked(Network::YouTube), status, visibility);
+            let mut first = snapshot(&post);
+            first.likes = None;
+            first.owner = Some(owner(Earnings::NotMonetized));
+            post.history.push(first);
+            post.retention = Some(curve(&post, 5));
+            assert!(MetricsHelp::of(&post, false).is_empty());
+        }
+        // A Reel still processing and a TikTok draft are no posts yet.
+        for network in [Network::InstagramReels, Network::TikTok] {
+            let mut post = uploaded(
+                linked(network),
+                UploadStatus::Processing,
+                Visibility::Public,
+            );
+            let mut first = snapshot(&post);
+            first.likes = None;
+            post.history.push(first);
+            assert!(MetricsHelp::of(&post, false).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_curve_is_explained_on_youtube_only() {
+        for network in [Network::InstagramReels, Network::TikTok] {
+            let mut post = linked(network);
+            let mut first = snapshot(&post);
+            first.insights.shares = Some(1);
+            post.history.push(first);
+            post.retention = Some(curve(&post, 5));
+            assert!(!MetricsHelp::of(&post, false).contains(&MetricsHelp::Retention));
+        }
     }
 
     #[test]

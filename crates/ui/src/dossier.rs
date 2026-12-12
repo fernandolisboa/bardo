@@ -567,7 +567,7 @@ impl DossierPanel {
     /// What the help menu says of the stage now (#555): the sentences the
     /// info marks beside its titles and buttons held, for the tab on
     /// screen and what it shows, each with the guide section that says
-    /// more. The Media tab's own are its panel's.
+    /// more.
     pub fn help(&self, cx: &App) -> Vec<(SharedString, GuideRef)> {
         let bardo = self.bardo.read(cx);
         let started = self.view.as_ref().map(|view| (view, view.dossier.as_ref()));
@@ -1763,25 +1763,27 @@ impl DossierPanel {
                 // The hint always says who counts as a real person; while
                 // the field holds the focus it ends with the guide's
                 // link, where an ⓘ stood beside the label.
-                let name_hint = || {
-                    if self.name_focused {
-                        guide::note(
-                            bardo,
-                            "dossier-real-people-hint",
-                            tr(bardo, Text::DossierFieldNameHint),
-                            guide::refs::DOSSIER_REAL_PEOPLE,
-                            cx,
-                        )
-                        .into_any_element()
-                    } else {
-                        hint(Text::DossierFieldNameHint)
-                    }
-                };
+                // An error takes the hint's words, never the link.
+                let link = self.name_focused.then(|| {
+                    kit::link(
+                        "dossier-real-people-more",
+                        tr(bardo, Text::GuideMoreInGuide),
+                    )
+                    .on_click(|_, window, cx| {
+                        guide::open_section(guide::refs::DOSSIER_REAL_PEOPLE, window, cx)
+                    })
+                });
+                let below = v_flex()
+                    .min_w_0()
+                    .items_start()
+                    .child(name_error.unwrap_or_else(|| hint(Text::DossierFieldNameHint)))
+                    .children(link)
+                    .into_any_element();
                 well.child(kit::field(
                     tr(bardo, Text::DossierFieldName),
                     None,
                     kit::input(&self.name).into_any_element(),
-                    Some(name_error.unwrap_or_else(name_hint)),
+                    Some(below),
                 ))
             })
             .when(self.form_kind.has_when(), |well| {

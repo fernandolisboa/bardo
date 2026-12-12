@@ -637,6 +637,17 @@ pub fn keys_hint(bardo: &Bardo, text: Text, section: GuideRef) -> KeysHint {
     }
 }
 
+/// Where the sentence of `line` stands among the children of the menu's
+/// sentences: each sentence is one child, and one with a guide section
+/// has its *More in the guide* after it.
+fn said_child(lines: &[HelpLine], line: usize) -> usize {
+    lines
+        .iter()
+        .take(line)
+        .map(|line| 1 + usize::from(line.section.is_some()))
+        .sum()
+}
+
 /// A row of the help menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MenuItem {
@@ -701,6 +712,8 @@ pub struct Guide {
     shown: Option<Layer>,
     /// The help menu, with its highlighted row, while open.
     menu: Option<usize>,
+    /// The scroll of the menu's sentences, which follows the highlight.
+    said_scroll: gpui_kit::ScrollHandle,
     /// The tour the screen under the menu offers.
     screen_tour: Option<ScreenTour>,
     /// The tour the project stage under the menu offers.
@@ -731,6 +744,7 @@ impl Guide {
             restore: None,
             shown: None,
             menu: None,
+            said_scroll: gpui_kit::ScrollHandle::new(),
             screen_tour: None,
             stage_tour: None,
             panel_tour: None,
@@ -994,6 +1008,13 @@ impl Guide {
                 }
                 "escape" => self.menu = None,
                 _ => return,
+            }
+            // A highlighted *More in the guide* is brought into view
+            // with the sentence over it.
+            let items = self.menu_items(cx);
+            if let Some(MenuItem::More(line)) = self.menu.and_then(|row| items.get(row)) {
+                self.said_scroll
+                    .scroll_to_item(said_child(&self.lines, *line));
             }
             cx.stop_propagation();
             cx.notify();
@@ -1412,6 +1433,7 @@ impl Guide {
                         .gap(kit::scaled(2.))
                         .max_h(kit::scaled(SAID_HEIGHT))
                         .overflow_y_scroll()
+                        .track_scroll(&self.said_scroll)
                         .children(said),
                 )
                 .child(div().my_1().h(t.border_width).flex_none().bg(t.border))
@@ -1593,5 +1615,27 @@ mod tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod said_tests {
+    use super::*;
+
+    #[test]
+    fn a_highlighted_link_scrolls_to_the_sentence_over_it() {
+        let line = |section: Option<GuideRef>| HelpLine {
+            text: "A sentence.".into(),
+            section,
+        };
+        let lines = [
+            line(Some(refs::PERFORMANCE_LINK)),
+            line(None),
+            line(Some(refs::PERFORMANCE_NUMBERS)),
+        ];
+        // Each sentence is a child, and a link is one more after it.
+        assert_eq!(said_child(&lines, 0), 0);
+        assert_eq!(said_child(&lines, 1), 2);
+        assert_eq!(said_child(&lines, 2), 3);
     }
 }
