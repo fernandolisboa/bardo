@@ -404,7 +404,7 @@ fn shrunk(rgba: &[u8], width: u32, height: u32, side: u32) -> PreviewFrame {
             let mut sum = [0u32; 4];
             for dy in 0..step {
                 let row = ((y * step + dy) * width + x * step) as usize * 4;
-                for pixel in rgba[row..row + step as usize * 4].chunks_exact(4) {
+                for pixel in rgba[row..row + step as usize * 4].as_chunks::<4>().0 {
                     for (total, value) in sum.iter_mut().zip(pixel) {
                         *total += u32::from(*value);
                     }

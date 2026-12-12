@@ -572,7 +572,14 @@ fn the_preview_draws_the_settled_frame_small() {
     assert_eq!(frame.rgba.len(), (frame.width * frame.height * 4) as usize);
     // Something is drawn on the ground: not every pixel alike.
     let first = &frame.rgba[..4];
-    assert!(frame.rgba.chunks_exact(4).any(|pixel| pixel != first));
+    assert!(
+        frame
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|pixel| pixel[..] != *first)
+    );
 }
 
 #[test]
