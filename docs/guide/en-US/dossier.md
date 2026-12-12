@@ -18,7 +18,7 @@ The dossier is what is known about a video's topic before its script: real facts
 <a id="research-tab"></a>
 ## The Research tab
 
-The **Research** tab opens with one line: the video's title and angle as its theme has them, or the idea typed for a loose video. They are read only here: change them where the theme is. Below the line are the marks the video uses, the [research](#research), its [open questions](#questions), the [story bible](#story-bible) when the video uses Fiction, and the [runs](#runs). What the dossier is for stays behind the ⓘ beside the stage's name.
+The **Research** tab opens with one line: the video's title and angle as its theme has them, or the idea typed for a loose video. They are read only here: change them where the theme is. Below the line are the marks the video uses, the [research](#research), its [open questions](#questions), the [story bible](#story-bible) when the video uses Fiction, and the [runs](#runs). What explains a part of the stage (what the dossier is for, the marks, the open questions, the runs, the entries, **Confirm all waiting**, saving fiction to the World, the media terms, the search of the media banks, declared imports, footage imported in the editor, credits on screen) is a sentence of the help menu, behind the **?** in the header, while that part is on screen, each with **More in the guide**. An info mark stays beside the research, the story bible and **Review the candidates**, whose clicks spend money.
 
 <a id="marks"></a>
 ## Marks
@@ -97,7 +97,7 @@ Every research run and story bible of the video, newest first: for a research ru
 The **Entries** tab lists the entries grouped by mark, then by kind: events in the order of their *when*, then people, places, works, things and points. **Add an entry** opens a form:
 
 - **Mark** and **Kind**: an event, a person, a place, a work (a game, a book, a film, a product), a thing or a point (anything else worth saying).
-- **Name**: for every kind but a point, up to 80 characters; a person needs one.
+- **Name**: for every kind but a point, up to 80 characters; a person needs one. The line under it says who counts as a [real person](#real-people), and ends with **More in the guide** while you are in the field.
 - **When**: for an event, as you would say it: a date, a year or an era, up to 60 characters.
 - **What it says**: up to 400 characters.
 - **Source address**: the page it came from, if any; an `http` or `https` address.
@@ -167,6 +167,8 @@ A declared import is a JPEG, PNG or WebP picture of at most 12,000 pixels on a s
 
 <a id="basis"></a>
 ## Bases
+
+What the picked basis asks for always shows under the buttons, with **More in the guide**.
 
 - **Publisher's content rules**: the publisher's own rules for using its content in videos, such as a game studio's video policy, with their `http` or `https` address.
 - **Press kit**: material a press kit offers for coverage, with the press kit's address.

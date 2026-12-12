@@ -20,8 +20,9 @@ use bardo_app::bardo_domain::{
     ResearchLimits, VideoProjectId,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, DossierError, DossierRun, DossierView, EntryAction,
-    SpendEstimate, Stage, Text, TourAnchor, start_refusal,
+    Bardo, BudgetConsent, Control, DossierError, DossierHelp, DossierPage, DossierRun,
+    DossierShown, DossierView, EntryAction, GuideRef, SpendEstimate, Stage, Text, TourAnchor,
+    start_refusal,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::menu::DropdownMenu as _;
@@ -154,6 +155,9 @@ pub struct DossierPanel {
     asking_delete: Option<DossierEntryId>,
     /// *Confirm all waiting* is asking first.
     asking_confirm_all: bool,
+    /// The entry form's name holds the keyboard: its hint shows the
+    /// guide's link.
+    name_focused: bool,
     notice: Option<Notice>,
     /// The depth the next run goes to: the video's default until changed.
     depth: ResearchDepth,
@@ -239,6 +243,7 @@ impl DossierPanel {
             field_errors: Vec::new(),
             asking_delete: None,
             asking_confirm_all: false,
+            name_focused: false,
             notice: None,
             depth: ResearchDepth::default(),
             instruction,
@@ -557,6 +562,79 @@ impl DossierPanel {
 
     fn dossier(&self) -> Option<&Dossier> {
         self.view.as_ref().and_then(|view| view.dossier.as_ref())
+    }
+
+    /// What the help menu says of the stage now (#555): the sentences the
+    /// info marks beside its titles and buttons held, for the tab on
+    /// screen and what it shows, each with the guide section that says
+    /// more. The Media tab's own are its panel's.
+    pub fn help(&self, cx: &App) -> Vec<(SharedString, GuideRef)> {
+        let bardo = self.bardo.read(cx);
+        let started = self.view.as_ref().map(|view| (view, view.dossier.as_ref()));
+        let (page, shown) = match started {
+            None => (DossierPage::Unavailable, DossierShown::default()),
+            Some((_, None)) => (DossierPage::Start, DossierShown::default()),
+            Some((view, Some(dossier))) => match self.tab {
+                DossierTab::Research => (
+                    DossierPage::Research,
+                    DossierShown {
+                        finish: view.suggests_finish,
+                        questions: researched(dossier.marks()) || !dossier.questions().is_empty(),
+                        ..DossierShown::default()
+                    },
+                ),
+                DossierTab::Entries => {
+                    // A row offers the World as its leading action,
+                    // unless its form is open in its place or *Delete*
+                    // is asking.
+                    let editing = match self.form {
+                        Some(Form::Edit(id)) => Some(id),
+                        _ => None,
+                    };
+                    let save_to_world = dossier.entries().iter().any(|entry| {
+                        self.filter.shows(entry)
+                            && editing != Some(entry.id)
+                            && self.asking_delete != Some(entry.id)
+                            && matches!(
+                                view.entry_actions(entry).lead,
+                                Some(EntryAction::SaveToProjectWorld | EntryAction::SaveToLibrary)
+                            )
+                    });
+                    (
+                        DossierPage::Entries,
+                        DossierShown {
+                            confirm_all: dossier.waiting() > 0 && !self.asking_confirm_all,
+                            save_to_world,
+                            ..DossierShown::default()
+                        },
+                    )
+                }
+                DossierTab::Media => (DossierPage::Media, DossierShown::default()),
+            },
+        };
+        DossierHelp::of(page, shown)
+            .into_iter()
+            .map(|sentence| {
+                let section = match sentence {
+                    DossierHelp::About | DossierHelp::Optional | DossierHelp::Start => {
+                        guide::refs::DOSSIER_START
+                    }
+                    DossierHelp::Marks => guide::refs::DOSSIER_MARKS,
+                    DossierHelp::Finish(_) => guide::refs::DOSSIER_FINISH,
+                    DossierHelp::Questions => guide::refs::DOSSIER_QUESTIONS,
+                    DossierHelp::Runs => guide::refs::DOSSIER_RUNS,
+                    DossierHelp::Entries => guide::refs::DOSSIER_ENTRIES,
+                    DossierHelp::ConfirmAll => guide::refs::DOSSIER_REVIEW,
+                    DossierHelp::SaveToWorld => guide::refs::DOSSIER_WORLD,
+                    DossierHelp::Pool => guide::refs::DOSSIER_MEDIA_POOL,
+                    DossierHelp::PoolTerms => guide::refs::DOSSIER_MEDIA_TERMS,
+                    DossierHelp::Declared => guide::refs::DOSSIER_DECLARED,
+                    DossierHelp::OwnFootage => guide::refs::DOSSIER_OWN_FOOTAGE,
+                    DossierHelp::CreditsOnScreen => guide::refs::DOSSIER_CREDITS_ON_SCREEN,
+                };
+                (SharedString::from(bardo.dossier_help(sentence)), section)
+            })
+            .collect()
     }
 
     /// Shows how a change ended and tells the stage.
@@ -906,18 +984,7 @@ impl DossierPanel {
             kit::card(cx)
                 .p_4()
                 .gap_3()
-                .child(
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(kit::section_heading(tr(bardo, Text::DossierStartTitle)))
-                        .child(guide::info(
-                            bardo,
-                            "dossier-start-info",
-                            tr(bardo, Text::DossierStartHint),
-                            guide::refs::DOSSIER_START,
-                        )),
-                )
+                .child(kit::section_heading(tr(bardo, Text::DossierStartTitle)))
                 .child(muted(cx, tr(bardo, Text::DossierStartHint)))
                 .child(boxes)
                 .child(
@@ -1008,18 +1075,7 @@ impl DossierPanel {
         let marks = kit::card(cx)
             .p_4()
             .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::DossierMarksTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "dossier-marks-info",
-                        tr(bardo, Text::DossierMarksHint),
-                        guide::refs::DOSSIER_MARKS,
-                    )),
-            )
+            .child(kit::section_heading(tr(bardo, Text::DossierMarksTitle)))
             .child(muted(cx, tr(bardo, Text::DossierMarksHint)))
             .child(boxes)
             .when(view.suggests_drawn_look, |card| {
@@ -1047,28 +1103,21 @@ impl DossierPanel {
                         bardo.text_with(Text::DossierFinishSuggestion, &fill),
                         cx,
                     ))
+                    // What the finish does to every picture is a sentence
+                    // of the help, while it is suggested.
                     .child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(
-                                kit::button(
-                                    "dossier-use-finish",
-                                    bardo.text_with(Text::DossierUseFinish, &fill),
-                                    kit::Lead::Decision,
-                                )
-                                .on_click(cx.listener(
-                                    move |this, _: &ClickEvent, _, cx| {
-                                        this.apply_finish(finish, cx);
-                                    },
-                                )),
+                        h_flex().child(
+                            kit::button(
+                                "dossier-use-finish",
+                                bardo.text_with(Text::DossierUseFinish, &fill),
+                                kit::Lead::Decision,
                             )
-                            .child(guide::info(
-                                bardo,
-                                "dossier-finish-info",
-                                tr(bardo, Text::FinishHint(finish)),
-                                guide::refs::DOSSIER_FINISH,
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
+                                    this.apply_finish(finish, cx);
+                                },
                             )),
+                        ),
                     )
                     .into_any_element(),
             );
@@ -1546,18 +1595,7 @@ impl DossierPanel {
         let card = kit::card(cx)
             .p_4()
             .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::DossierQuestionsTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "dossier-questions-info",
-                        tr(bardo, Text::DossierQuestionsHint),
-                        guide::refs::DOSSIER_QUESTIONS,
-                    )),
-            )
+            .child(kit::section_heading(tr(bardo, Text::DossierQuestionsTitle)))
             .child(muted(cx, tr(bardo, Text::DossierQuestionsHint)))
             .when(busy, |card| {
                 card.child(kit::chip(Tone::Info, tr(bardo, Text::DossierBusy), cx))
@@ -1635,18 +1673,7 @@ impl DossierPanel {
         let card = kit::card(cx)
             .p_4()
             .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::DossierRunsTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "dossier-runs-info",
-                        tr(bardo, Text::DossierRunsTitle),
-                        guide::refs::DOSSIER_RUNS,
-                    )),
-            )
+            .child(kit::section_heading(tr(bardo, Text::DossierRunsTitle)))
             .when(view.runs.is_empty(), |card| {
                 card.child(muted(cx, tr(bardo, Text::DossierRunsNone)))
             })
@@ -1733,16 +1760,28 @@ impl DossierPanel {
                 None,
             ))
             .when(self.form_kind.has_name(), |well| {
+                // The hint always says who counts as a real person; while
+                // the field holds the focus it ends with the guide's
+                // link, where an ⓘ stood beside the label.
+                let name_hint = || {
+                    if self.name_focused {
+                        guide::note(
+                            bardo,
+                            "dossier-real-people-hint",
+                            tr(bardo, Text::DossierFieldNameHint),
+                            guide::refs::DOSSIER_REAL_PEOPLE,
+                            cx,
+                        )
+                        .into_any_element()
+                    } else {
+                        hint(Text::DossierFieldNameHint)
+                    }
+                };
                 well.child(kit::field(
                     tr(bardo, Text::DossierFieldName),
-                    Some(guide::info(
-                        bardo,
-                        "dossier-real-people-info",
-                        tr(bardo, Text::DossierRealPerson),
-                        guide::refs::DOSSIER_REAL_PEOPLE,
-                    )),
+                    None,
                     kit::input(&self.name).into_any_element(),
-                    Some(name_error.unwrap_or_else(|| hint(Text::DossierFieldNameHint))),
+                    Some(name_error.unwrap_or_else(name_hint)),
                 ))
             })
             .when(self.form_kind.has_when(), |well| {
@@ -1978,18 +2017,6 @@ impl DossierPanel {
                     this.act(id, action, window, cx)
                 }))
             });
-            let to_world = matches!(
-                offered.lead,
-                Some(EntryAction::SaveToProjectWorld | EntryAction::SaveToLibrary)
-            );
-            let world_info = to_world.then(|| {
-                guide::info(
-                    bardo,
-                    ("dossier-save-world-info", ix),
-                    tr(bardo, Text::DossierSaveWorldHint),
-                    guide::refs::DOSSIER_WORLD,
-                )
-            });
             let panel = cx.entity();
             let items: Vec<(EntryAction, SharedString)> = offered
                 .menu
@@ -2026,7 +2053,6 @@ impl DossierPanel {
                 .gap_1()
                 .items_center()
                 .children(lead)
-                .children(world_info)
                 .child(more)
         });
         h_flex()
@@ -2261,30 +2287,17 @@ impl DossierPanel {
                     )
                     .into_any_element()
             } else {
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(
-                        kit::button(
-                            "dossier-confirm-all",
-                            tr(bardo, Text::DossierConfirmAll),
-                            kit::Rank::Secondary,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.asking_confirm_all = true;
-                                this.notice = None;
-                                cx.notify();
-                            },
-                        )),
-                    )
-                    .child(guide::info(
-                        bardo,
-                        "dossier-confirm-all-info",
-                        tr(bardo, Text::DossierConfirmAllInfo),
-                        guide::refs::DOSSIER_REVIEW,
-                    ))
-                    .into_any_element()
+                kit::button(
+                    "dossier-confirm-all",
+                    tr(bardo, Text::DossierConfirmAll),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.asking_confirm_all = true;
+                    this.notice = None;
+                    cx.notify();
+                }))
+                .into_any_element()
             }
         });
         // What is done to the list stands at the right of its title; the
@@ -2313,21 +2326,10 @@ impl DossierPanel {
                     .gap_2()
                     .items_center()
                     .justify_between()
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(kit::section_heading(SharedString::from(bardo.text_with(
-                                Text::DossierEntriesTitle,
-                                &[("n", &dossier.entries().len().to_string())],
-                            ))))
-                            .child(guide::info(
-                                bardo,
-                                "dossier-entries-info",
-                                tr(bardo, Text::DossierEntriesNone),
-                                guide::refs::DOSSIER_ENTRIES,
-                            )),
-                    )
+                    .child(kit::section_heading(SharedString::from(bardo.text_with(
+                        Text::DossierEntriesTitle,
+                        &[("n", &dossier.entries().len().to_string())],
+                    ))))
                     .child(actions),
             )
             .children(form)
@@ -2346,32 +2348,13 @@ fn muted(cx: &App, text: SharedString) -> gpui_kit::Div {
 }
 
 impl Render for DossierPanel {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.follow_the_guide(cx);
+        self.name_focused = kit::holds_focus(&self.name, window, cx);
         let bardo = self.bardo.read(cx);
         // The introduction is read once: on the page before a dossier
-        // exists, and behind the ⓘ ever after.
-        let started = self.dossier().is_some();
-        let heading = h_flex()
-            .gap_2()
-            .items_center()
-            .child(kit::section_heading(tr(
-                bardo,
-                Text::StageName(Stage::Dossier),
-            )))
-            .child(guide::info(
-                bardo,
-                "dossier-info",
-                tr(
-                    bardo,
-                    if started {
-                        Text::DossierHint
-                    } else {
-                        Text::DossierInfo
-                    },
-                ),
-                guide::refs::DOSSIER_START,
-            ));
+        // exists, and in the help menu ever after.
+        let heading = kit::section_heading(tr(bardo, Text::StageName(Stage::Dossier)));
         let Some(view) = self.view.clone() else {
             let error = self
                 .unavailable

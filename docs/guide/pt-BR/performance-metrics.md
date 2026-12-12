@@ -18,7 +18,7 @@ Escolha o canal no cabeçalho. Os números dele somam os dados mais recentes de 
 <a id="posts"></a>
 ## Publicações vinculadas
 
-A lista tem cada publicação vinculada a um projeto do canal, da mais nova para a mais antiga, com a rede e as visualizações. Uma publicação marcada como **Não encontrado** não apareceu na última sincronização (foi removida ou ficou privada); os números dela ficam como estavam. Uma publicação que o Bardo enviou também mostra como foi o envio (ainda em processamento, enviada ao TikTok como rascunho, interrompida), e o ⓘ dela diz o que fazer a seguir.
+A lista tem cada publicação vinculada a um projeto do canal, da mais nova para a mais antiga, com a rede e as visualizações. Uma publicação marcada como **Não encontrado** não apareceu na última sincronização (foi removida ou ficou privada); os números dela ficam como estavam. Uma publicação que o Bardo enviou também mostra como foi o envio (ainda em processamento, enviada ao TikTok como rascunho, interrompida), e uma linha embaixo desse estado diz o que ele significa e o que fazer a seguir, com **Mais no guia**. A mesma linha diz por que uma publicação aparece como **Não encontrado**.
 
 <a id="numbers"></a>
 ## Os números de uma publicação
@@ -28,6 +28,8 @@ Escolha uma publicação para abri-la ao lado da lista: o link, os números, qua
 - **YouTube**: visualizações, curtidas e comentários públicos, lidos com a sua chave da YouTube Data API. Com a conta do YouTube do canal conectada, o YouTube Analytics acrescenta visualizações engajadas (as que passam dos primeiros segundos), tempo de exibição, duração média, retenção do público e receita estimada com RPM e CPM. Esses dados chegam com 2 a 3 dias de atraso.
 - **Instagram** e **TikTok**: os números da publicação, depois que a conta do canal nessa rede está conectada; sem ela, não há contagem pública para ler.
 - **X** e **Kick**: o Bardo guarda o link e não lê números.
+
+O que um número significa (visualizações engajadas, alcance, interações, RPM, CPM, um número que aparece como **Ocultos** ou **—**, a curva de retenção e as quedas dela) é uma frase do menu de ajuda, atrás do **?** do cabeçalho, enquanto a publicação mostra esse número; o menu também diz o que uma sincronização lê. A etapa Publicar de um vídeo diz o mesmo da publicação vinculada.
 
 <a id="drops"></a>
 ## Onde o público sai

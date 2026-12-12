@@ -402,6 +402,28 @@ impl Help {
             section,
         });
     }
+
+    /// Adds sentences about what is on screen (#555), each with the guide
+    /// section that says more. Sentences in a row that share a section
+    /// share one *More in the guide*, under the last of them.
+    pub fn explain_all(&mut self, sentences: impl IntoIterator<Item = (SharedString, GuideRef)>) {
+        self.lines
+            .extend(shared_links(sentences.into_iter().collect()));
+    }
+}
+
+/// The lines of `sentences`: one that the next shares its section with
+/// leaves the link to it.
+fn shared_links(sentences: Vec<(SharedString, GuideRef)>) -> Vec<HelpLine> {
+    let sections: Vec<GuideRef> = sentences.iter().map(|(_, section)| *section).collect();
+    sentences
+        .into_iter()
+        .enumerate()
+        .map(|(ix, (text, section))| HelpLine {
+            text,
+            section: (sections.get(ix + 1) != Some(&section)).then_some(section),
+        })
+        .collect()
 }
 
 /// A header's *more* menu: its name (the button shows "⋯") and rows.
@@ -1161,4 +1183,38 @@ pub struct BudgetMeter {
     pub tone: Option<crate::kit::Tone>,
     /// "86% of this month's budgets".
     pub line: SharedString,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NUMBERS: GuideRef = GuideRef {
+        page: "performance-metrics",
+        section: "numbers",
+    };
+    const DROPS: GuideRef = GuideRef {
+        page: "performance-metrics",
+        section: "drops",
+    };
+
+    #[test]
+    fn sentences_in_a_row_about_one_section_share_its_link() {
+        let mut help = Help::default();
+        help.explain("What the screen is for.", None);
+        help.explain_all([
+            ("RPM: per 1,000 views.".into(), NUMBERS),
+            ("CPM: per 1,000 impressions.".into(), NUMBERS),
+            ("The steepest drops.".into(), DROPS),
+            ("Retention: who still watches.".into(), NUMBERS),
+        ]);
+        let links: Vec<Option<GuideRef>> = help.lines.iter().map(|line| line.section).collect();
+        // The link stands under the last sentence of a run, and a section
+        // that comes back later has its link again.
+        assert_eq!(
+            links,
+            [None, None, Some(NUMBERS), Some(DROPS), Some(NUMBERS)]
+        );
+        assert_eq!(help.lines[1].text, "RPM: per 1,000 views.");
+    }
 }

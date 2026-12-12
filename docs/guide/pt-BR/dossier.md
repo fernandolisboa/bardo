@@ -18,7 +18,7 @@ O dossiê é o que se sabe sobre o tema de um vídeo antes do roteiro: fatos rea
 <a id="research-tab"></a>
 ## A aba Pesquisa
 
-A aba **Pesquisa** abre com uma linha: o título e o ângulo do vídeo como estão no tema dele, ou a ideia digitada para um vídeo avulso. Aqui eles são só leitura: mude-os onde o tema está. Abaixo da linha ficam as marcas que o vídeo usa, a [pesquisa](#research), as [perguntas em aberto](#questions), a [bíblia da história](#story-bible) quando o vídeo usa Ficção, e as [execuções](#runs). Para que serve o dossiê fica no ⓘ ao lado do nome da etapa.
+A aba **Pesquisa** abre com uma linha: o título e o ângulo do vídeo como estão no tema dele, ou a ideia digitada para um vídeo avulso. Aqui eles são só leitura: mude-os onde o tema está. Abaixo da linha ficam as marcas que o vídeo usa, a [pesquisa](#research), as [perguntas em aberto](#questions), a [bíblia da história](#story-bible) quando o vídeo usa Ficção, e as [execuções](#runs). O que explica uma parte da etapa (para que serve o dossiê, as marcas, as perguntas em aberto, as execuções, as entradas, **Confirmar todas as que aguardam**, salvar ficção no Mundo, os termos de mídia, a busca nos bancos de mídia, as importações declaradas, o material importado no editor, os créditos na tela) é uma frase do menu de ajuda, atrás do **?** do cabeçalho, enquanto aquela parte está na tela, cada uma com **Mais no guia**. A marca de informação continua ao lado da pesquisa, da bíblia da história e de **Revisar os candidatos**, porque esses cliques gastam dinheiro.
 
 <a id="marks"></a>
 ## Marcas
@@ -97,7 +97,7 @@ Todas as pesquisas e bíblias da história do vídeo, da mais nova para a mais a
 A aba **Entradas** lista as entradas agrupadas por marca e depois por tipo: acontecimentos na ordem do *quando*, depois pessoas, lugares, obras, coisas e pontos. **Adicionar uma entrada** abre um formulário:
 
 - **Marca** e **Tipo**: um acontecimento, uma pessoa, um lugar, uma obra (um jogo, um livro, um filme, um produto), uma coisa ou um ponto (qualquer outra coisa que valha dizer).
-- **Nome**: para todo tipo menos ponto, até 80 caracteres; uma pessoa precisa de um.
+- **Nome**: para todo tipo menos ponto, até 80 caracteres; uma pessoa precisa de um. A linha embaixo dele diz quem conta como [pessoa real](#real-people) e termina com **Mais no guia** enquanto você está no campo.
 - **Quando**: para um acontecimento, como você diria: uma data, um ano ou uma época, até 60 caracteres.
 - **O que diz**: até 400 caracteres.
 - **Endereço da fonte**: a página de onde veio, se houver; um endereço `http` ou `https`.
@@ -167,6 +167,8 @@ Uma importação declarada é uma imagem JPEG, PNG ou WebP de no máximo 12.000 
 
 <a id="basis"></a>
 ## Bases
+
+O que a base escolhida pede aparece sempre embaixo dos botões, com **Mais no guia**.
 
 - **Regras de conteúdo da editora**: as regras da própria editora para usar o conteúdo dela em vídeos, como a política de vídeos de um estúdio de jogos, com o endereço `http` ou `https` delas.
 - **Kit de imprensa**: material que um kit de imprensa oferece para cobertura, com o endereço do kit.

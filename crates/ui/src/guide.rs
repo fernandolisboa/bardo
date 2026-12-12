@@ -39,6 +39,9 @@ const OFFER_WIDTH: f32 = 420.;
 /// Wide enough for the longest row, "Tour this screen" with its *New*
 /// mark and Shift+F1 in Portuguese (#464).
 const MENU_WIDTH: f32 = 300.;
+/// The most room the menu gives a screen's sentences before they scroll:
+/// with it the menu's own rows fit the smallest window (600 px).
+const SAID_HEIGHT: f32 = 240.;
 const SHORTCUTS_WIDTH: f32 = 560.;
 
 /// What the user asked of the Guide; the shell runs it.
@@ -609,6 +612,20 @@ pub fn info(
 /// which opens `section` (one of [`refs`]).
 pub fn hint(bardo: &Bardo, text: SharedString, section: GuideRef, focused: bool) -> FieldHint {
     FieldHint::while_focused(text, tr(bardo, Text::GuideMoreInGuide), section, focused)
+}
+
+/// A line that always shows under what it explains (a post's state, a
+/// choice of buttons), ending with "More in the guide", which opens
+/// `section`: what an info mark said where there is no field to hold
+/// the focus and no title (#555).
+pub fn note(
+    bardo: &Bardo,
+    id: impl Into<ElementId>,
+    text: SharedString,
+    section: GuideRef,
+    cx: &App,
+) -> gpui_kit::Div {
+    kit::guide_note(id, text, tr(bardo, Text::GuideMoreInGuide), section, cx)
 }
 
 /// What the keys over a collection do, for the screen's help, with the
@@ -1386,9 +1403,18 @@ impl Guide {
             .w(kit::scaled(MENU_WIDTH))
             .p_1()
             .gap(kit::scaled(2.))
+            // A screen that explains much (a post's figures) scrolls its
+            // sentences, so the menu's own rows stay in the window.
             .when(!said.is_empty(), |menu| {
-                menu.children(said)
-                    .child(div().my_1().h(t.border_width).flex_none().bg(t.border))
+                menu.child(
+                    v_flex()
+                        .id("guide-menu-said")
+                        .gap(kit::scaled(2.))
+                        .max_h(kit::scaled(SAID_HEIGHT))
+                        .overflow_y_scroll()
+                        .children(said),
+                )
+                .child(div().my_1().h(t.border_width).flex_none().bg(t.border))
             })
             .children(rows.into_iter().flatten())
             .children(problem.map(|problem| div().p_2().child(problem)))

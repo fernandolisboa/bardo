@@ -18,7 +18,7 @@ Pick the channel in the header. Its figures add up the latest numbers of all its
 <a id="posts"></a>
 ## Linked posts
 
-The list holds every post linked to one of the channel's projects, newest first, with its network and views. A post marked **Not found** was missing at the last sync (removed or made private); its numbers stay as they were. A post Bardo uploaded also shows how its upload went (still processing, sent to TikTok as a draft, stopped), and its ⓘ says what to do next.
+The list holds every post linked to one of the channel's projects, newest first, with its network and views. A post marked **Not found** was missing at the last sync (removed or made private); its numbers stay as they were. A post Bardo uploaded also shows how its upload went (still processing, sent to TikTok as a draft, stopped), and a line under that state says what it means and what to do next, with **More in the guide**. The same line says why a post reads **Not found**.
 
 <a id="numbers"></a>
 ## A post's numbers
@@ -28,6 +28,8 @@ Pick a post to open it beside the list: its link, its numbers, how each moved si
 - **YouTube**: public views, likes and comments, read with your YouTube Data API key. With the channel's YouTube account connected, YouTube Analytics adds engaged views (views past the first seconds), watch time, average view, audience retention and estimated revenue with RPM and CPM. Those arrive 2 to 3 days late.
 - **Instagram** and **TikTok**: the post's numbers, once the channel's account on that network is connected; there is no public count to read without it.
 - **X** and **Kick**: Bardo keeps the link and reads no numbers.
+
+What a figure means (engaged views, reach, interactions, RPM, CPM, a number that reads **Hidden** or **—**, the retention curve and its drops) is a sentence of the help menu, behind the **?** in the header, while the post shows that figure; the menu also says what a sync reads. The Publish stage of a video says the same of its linked post.
 
 <a id="drops"></a>
 ## Where viewers leave

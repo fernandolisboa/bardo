@@ -133,6 +133,19 @@ installer, and its notes there are the section below.
   in the guide**; what a mark beside a title said is in the help button's
   menu while that part is on screen. The mark beside **Write again** stays,
   because that click costs money.
+- **Fewer info marks on Performance and the dossier** (#555): what a
+  figure of a post means (engaged views, reach, interactions, RPM, CPM, a
+  number that reads **Hidden** or **—**, the retention curve and its drops)
+  and what a sync reads are in the help button's menu while they are on
+  screen, on Performance and on a video's Publish stage. What a post's
+  state means, and why a post reads **Not found**, shows in a line under
+  the state. The dossier says what its parts are for in the same menu, for
+  the tab on screen; the name of an entry and the basis of a declared
+  import keep their line under the field, with **More in the guide**. The
+  marks beside the research, the story bible and **Review the candidates**
+  stay, because those clicks cost money. The help menu scrolls its
+  sentences when a screen has many, and the list of a dossier's runs has a
+  sentence of its own, where its mark only repeated the title.
 - **Keyboard focus has its own ring** (#397), apart from the selection: a
   chosen row in a list, the scenes table or the gallery shows a ring in the
   theme's focus color while the keyboard drives it. Under high contrast what

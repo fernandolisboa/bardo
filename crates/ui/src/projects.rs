@@ -2451,6 +2451,15 @@ impl ProjectsScreen {
             items,
         });
         header.actions.extend(new_loose);
+        // What the stage on screen says of itself, where its titles and
+        // figures had info marks (#555).
+        if let Some(stages) = self.stages() {
+            match self.shown_stage(&stages) {
+                Stage::Dossier => header.help.explain_all(self.dossier.read(cx).help(cx)),
+                Stage::Publish => header.help.explain_all(self.post_help(cx)),
+                _ => {}
+            }
+        }
         header
     }
 

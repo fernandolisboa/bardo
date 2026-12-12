@@ -4160,6 +4160,7 @@ back_to_answer = "Voltar à resposta"
 
 [help]
 button = "Ajuda"
+named = "{name}: {text}"
 
 [tabs]
 more = "Mais abas"
@@ -6652,6 +6653,7 @@ remove = "Remover"
 
 [dossier.runs]
 title = "Execuções"
+hint = "Cada pesquisa e cada bíblia da história que este vídeo executou, a mais recente primeiro: como terminou, as passadas que fez, o que acrescentou ao dossiê, quanto custou e a instrução ou o desejo que tinha."
 none = "Nenhuma pesquisa ou bíblia da história foi executada ainda."
 passes = "{passes} de {most} passadas"
 ended_early = "terminou antes: nada restava a procurar"
