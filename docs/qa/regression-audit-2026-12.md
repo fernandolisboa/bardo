@@ -20,31 +20,36 @@ Each check also has a proposed **route**, the way the AI pass gets evidence for 
 | journey | A scripted journey drives the installed app on a Windows runner, with every provider answered from recorded responses. |
 | capture | Needs a provider's real answer once: the capture run records it, then a journey replays it. |
 | real-account | Needs a real network account (connect, post, metrics). The app's side runs as a journey on recorded answers; what happens on the network stays in the short live list. |
+| live-judgment | A **Decides** step about how a provider really behaves (cast variety, what a script may say, limits). Judged by reviewers from the evidence of the capture run, which makes those calls for real; a replay proves nothing about it. |
+| console | Needs a provider's or network's own console, dashboard or billing page. Stays with a person. |
 | person-hardware | Needs hardware or a judgment the runner cannot give (a graphics card, Windows display scaling, a second monitor, sound, sleep, the taskbar). Stays in the short manual list. |
+| ci | Already checked in full by the Windows end-to-end workflow (`e2e/README.md`); kept in the old pass only as a sample for #166's comparison, which this plan drops. |
+
+The CSV's `ci_partial` column marks the checks `e2e/README.md` says Windows CI already checks in part.
 
 Routes come from the check's wording and session and are a first proposal; each journey ticket confirms them.
 
 ## Totals
 
-1455 checks: **1265 valid**, **159 to rewrite**, **31 obsolete**. Not one was ticked yet.
+1455 checks: **1265 valid**, **165 to rewrite**, **25 obsolete**. Not one was ticked yet.
 
-| Session | Issue | Checks | Valid | Rewrite | Obsolete | journey | capture | real-account | person-hardware |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| S1 Setup and update | #227 | 14 | 8 | 6 | 0 | 10 | 0 | 1 | 3 |
-| S2 Preview and GPU | #228 | 16 | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
-| S3 Keys and test project | #229 | 40 | 36 | 4 | 0 | 17 | 22 | 0 | 1 |
-| S4 Editor first look | #230 | 9 | 9 | 0 | 0 | 7 | 0 | 0 | 2 |
-| S5 Network connections | #231 | 36 | 35 | 1 | 0 | 0 | 0 | 36 | 0 |
-| S6 Start the clocks | #232 | 1 | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
-| S7 Creation in depth | #233 | 305 | 234 | 71 | 0 | 75 | 228 | 0 | 2 |
-| S8 Editing in depth | #234 | 50 | 48 | 2 | 0 | 44 | 0 | 0 | 6 |
-| S9 Render and export | #235 | 9 | 9 | 0 | 0 | 8 | 0 | 0 | 1 |
-| S14 Performance capture | #236 | 90 | 88 | 2 | 0 | 0 | 60 | 0 | 30 |
-| S10 Publishing in depth | #237 | 80 | 76 | 4 | 0 | 0 | 0 | 76 | 4 |
-| S11 Metrics and ranking | #238 | 43 | 42 | 1 | 0 | 0 | 0 | 43 | 0 |
-| S12 Shell, look, tours, guide | #239 | 742 | 645 | 66 | 31 | 686 | 0 | 0 | 25 |
-| S13 Close-out | #240 | 20 | 18 | 2 | 0 | 16 | 0 | 3 | 1 |
-| **All** | | **1455** | **1265** | **159** | **31** | **863** | **310** | **160** | **91** |
+| Session | Issue | Checks | Valid | Rewrite | Obsolete | journey | capture | live-judgment | real-account | console | person-hardware | ci |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| S1 Setup and update | #227 | 14 | 8 | 6 | 0 | 9 | 0 | 0 | 0 | 1 | 3 | 1 |
+| S2 Preview and GPU | #228 | 16 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
+| S3 Keys and test project | #229 | 40 | 38 | 2 | 0 | 12 | 15 | 8 | 0 | 3 | 1 | 1 |
+| S4 Editor first look | #230 | 9 | 9 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 2 | 0 |
+| S5 Network connections | #231 | 36 | 35 | 1 | 0 | 0 | 0 | 0 | 32 | 4 | 0 | 0 |
+| S6 Start the clocks | #232 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| S7 Creation in depth | #233 | 305 | 233 | 72 | 0 | 74 | 166 | 54 | 0 | 9 | 2 | 0 |
+| S8 Editing in depth | #234 | 50 | 48 | 2 | 0 | 42 | 0 | 2 | 0 | 0 | 6 | 0 |
+| S9 Render and export | #235 | 9 | 9 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 | 1 |
+| S14 Performance capture | #236 | 90 | 88 | 2 | 0 | 0 | 55 | 1 | 0 | 4 | 30 | 0 |
+| S10 Publishing in depth | #237 | 80 | 78 | 2 | 0 | 0 | 0 | 0 | 74 | 1 | 4 | 1 |
+| S11 Metrics and ranking | #238 | 43 | 43 | 0 | 0 | 0 | 0 | 0 | 42 | 1 | 0 | 0 |
+| S12 Shell, look, tours, guide | #239 | 742 | 641 | 76 | 25 | 690 | 0 | 0 | 0 | 2 | 24 | 1 |
+| S13 Close-out | #240 | 20 | 18 | 2 | 0 | 14 | 0 | 1 | 2 | 1 | 1 | 1 |
+| **All** | | **1455** | **1265** | **165** | **25** | **855** | **236** | **66** | **151** | **26** | **90** | **6** |
 
 ## Obsolete checks
 
@@ -52,17 +57,12 @@ To strike from their session issues once the plan is accepted. Nothing was close
 
 | Check | Issue | Group | Why, and what covers it now |
 | --- | --- | --- | --- |
-| S12.17 | #239 | Workspace (#60) | Workspace layout retired (#395); navigation now S12.668-S12.678 |
 | S12.18 | #239 | Workspace (#60) | Workspace layout retired; jobs line and Costs entry now S12.670-S12.671 |
 | S12.19 | #239 | Workspace (#60) | Workspace layout retired; sidebar fit now S12.668, S12.677 |
-| S12.20 | #239 | Workspace (#60) | Workspace stepper replaced by the stage strip (#399, S12.685) |
 | S12.21 | #239 | Workspace (#60) | Workspace stepper replaced by the stage strip (#399, S12.685, S12.689) |
-| S12.22 | #239 | Workspace (#60) | Scene grid replaced by table/gallery (#395, #401: S12.644-S12.647, S12.712-S12.723) |
 | S12.23 | #239 | Workspace (#60) | Breadcrumb gone; switcher covered by S12.148-S12.150, S12.672 |
 | S12.24 | #239 | Studio (#61) | Studio layout retired (#395); migration covered by S12.641-S12.642 |
 | S12.25 | #239 | Studio (#61) | Studio layout retired (#395) |
-| S12.26 | #239 | Studio (#61) | Studio scenes table replaced; keys now S12.645, S12.664 |
-| S12.27 | #239 | Studio (#61) | Studio layout retired; keyboard in fields stays in S12.645/S12.664 |
 | S12.28 | #239 | Studio (#61) | Studio top tabs retired; tab row S12.684, S12.689 |
 | S12.29 | #239 | Studio (#61) | Studio top tabs retired |
 | S12.30 | #239 | Studio (#61) | Studio status bar retired; S12.643, S12.671 |
@@ -72,7 +72,6 @@ To strike from their session issues once the plan is accepted. Nothing was close
 | S12.36 | #239 | Narrow window and snap (#142, #151, #153). So | Two tour buttons replaced by one help button (#399, S12.682, S12.680) |
 | S12.48 | #239 | Screen tours (#107–#111, #129) | Header tour buttons with New replaced by the help menu (#399, S12.682) |
 | S12.49 | #239 | Screen tours (#107–#111, #129) | Header tour buttons replaced by the help menu (#399, S12.682) |
-| S12.154 | #239 | #334: navigation by project (PR #346) | Navigation order changed by #398 (S12.668); Jobs moved to the title bar |
 | S12.160 | #239 | #334: navigation by project (PR #346) | Studio layout retired (#395) |
 | S12.290 | #239 | #366: Video summary, settings popup, collapsi | Studio layout retired (#395); figures now in the one-line header facts (#399) |
 | S12.444 | #239 | Learn a style from a YouTube link (#386, PR # | Duplicate numbering: #386 group renumbered as S12.468-S12.475 |
@@ -86,10 +85,18 @@ To strike from their session issues once the plan is accepted. Nothing was close
 
 ## Checks to rewrite
 
-### Changed by the redesign (13)
+### Changed by the redesign (24)
 
 | Check | Issue | What changed |
 | --- | --- | --- |
+| S12.17 | #239 | Workspace layout retired (#395) |
+| S12.17 | #239 | navigation now S12.668-S12.678 |
+| S12.20 | #239 | Workspace stepper replaced by the stage strip (#399, S12.685) |
+| S12.22 | #239 | Scene grid replaced by table/gallery (#395, #401: S12.644-S12.647, S12.712-S12.723) |
+| S12.26 | #239 | Studio scenes table replaced |
+| S12.26 | #239 | keys now S12.645, S12.664 |
+| S12.27 | #239 | Studio layout retired |
+| S12.27 | #239 | keyboard in fields stays in S12.645/S12.664 |
 | S12.34 | #239 | editor at 640 px: the top bar and Jobs placement changed with the title bar jobs line (#398) |
 | S12.41 | #239 | welcome tour now has nine steps in Bancada (#399, S12.688), drop the two-layout run |
 | S12.46 | #239 | the Guide menu is now the help button menu (#399, S12.682) |
@@ -97,7 +104,10 @@ To strike from their session issues once the plan is accepted. Nothing was close
 | S12.51 | #239 | Costs in Workspace no longer exists, Bancada lights the Costs entry |
 | S12.56 | #239 | the setting is now called Hints (#399, S12.688), New marks live on the help button |
 | S12.59 | #239 | info marks stay only where money, irreversible steps or network rules apply (#402), most are field hints now |
+| S12.124 | #239 | the Products info mark changed with the forms in groups (#402) |
 | S12.147 | #239 | only one interface style now, drag area checked by S12.672 |
+| S12.154 | #239 | Navigation order changed by #398 (S12.668) |
+| S12.154 | #239 | Jobs moved to the title bar |
 | S12.161 | #239 | welcome tour steps renumbered (nine steps, #399) |
 | S12.284 | #239 | the one-line header (#399) shows the video facts, the chip summary may differ |
 | S12.287 | #239 | the collapse chevron sits in the new header, re-check where it is |
@@ -108,12 +118,18 @@ To strike from their session issues once the plan is accepted. Nothing was close
 
 | Names | Checks |
 | --- | --- |
+| **projects | S7.157, S12.122 |
 | both layouts | S7.90, S14.47, S10.67, S12.01, S12.50, S12.67, S12.95, S12.131, S12.137, S12.147, S12.180, S12.213, S12.223, S12.292, S12.306, S12.379, S12.397, S12.555, S12.564, S12.575, S12.583, S12.601, S12.606, S12.615, S12.618, S12.622, S12.628, S13.05 |
 | guide menu | S12.43, S12.46, S12.432, S12.582, S12.678 |
+| new persona | S12.204 |
 | offer tours on new screens | S12.56 |
 | personas | S7.06, S7.37, S14.63 |
+| projects | S7.09 |
 | projects › | S7.11, S12.396 |
-| studio | S3.02, S3.05, S3.27, S7.233, (no id), S10.04, S10.12, S11.08, S12.69, S12.90, S12.234, S12.272, S12.320 |
+| projects) | S12.148 |
+| projects, | S3.02, S12.17 |
+| scene grid | S12.22 |
+| studio | S12.69, S12.90, S12.234, S12.272, S12.320 |
 | tour this stage | S12.97, S12.454 |
 | workspace | S1.03, S5.06, S12.37, S12.66, S12.41, S12.51, S12.72, S12.74, S12.81, S12.92, S12.99, S12.107, S12.113, S12.119, S12.145, S12.191, S12.202, S12.246, S12.257, S12.264, S12.282, S12.353 |
 
@@ -163,6 +179,32 @@ To strike from their session issues once the plan is accepted. Nothing was close
 | #233 | Writing a learned style from its analyses (#385, PR #447) | 5 |
 | #233 | Ask Bardo in the Guide (#422, PR #448) | 11 |
 | #233 | Learn a style from a YouTube link (#386, PR #450) | 7 |
+
+## What stays with a person: the candidates
+
+The checks below are the raw material of the two manual lists (`docs/spec/ai-qa.md`, *What stays with a person*). Ticket 16 groups them; every grouped item names the ids it covers.
+
+### Hardware and Windows (person-hardware)
+
+- **Graphics card, encoders, vision models** (23): S1.13, S2.01, S2.02, S2.07, S2.11, S2.12, S2.13, S2.14, S2.15, S2.16, S2.17, S4.08, S4.09, S9.02, S14.15, S14.16, S14.25, S14.27, S14.49, S14.72, S14.73, S12.651, S13.03
+- **Display scaling, monitors, sharpness** (23): S2.06, S8.25, S8.33, S10.51, S12.05, S12.08, S12.10, S12.38, S12.42, S12.65, S12.69, S12.72, S12.74, S12.81, S12.92, S12.99, S12.107, S12.113, S12.119, S12.689, S12.710, S12.714, S12.735
+- **Sound** (5): S7.02, S7.03, S8.35, S14.26, S14.32
+- **Taskbar, Alt+Tab, Explorer, SmartScreen, Remote Desktop** (5): S1.01, S1.09, S12.04, S12.07, S12.671
+- **Sleep, sign-out, screen reader and the rest** (34): S2.03, S2.04, S2.18, S2.19, S2.20, S3.41, S8.03, S8.21, S8.28, S14.12, S14.13, S14.14, S14.17, S14.18, S14.19, S14.20, S14.21, S14.22, S14.23, S14.24, S14.28, S14.29, S14.30, S14.31, S14.33, S14.74, S14.75, S14.76, S14.78, S14.89, S10.31, S10.38, S10.44, S12.685
+
+### Provider and network consoles (console)
+
+S1.12, S3.02, S3.18, S3.27, S5.02, S5.04, S5.28, S5.33, S7.51, S7.53, S7.93, S7.106, S7.113, S7.135, S7.142, S7.154, S7.225, S14.60, S14.67, S14.83, S14.84, S10.58, S11.02, S12.249, S12.251, S13.15
+
+### Live networks (real-account), by session
+
+- **S5 Network connections** (32): S5.01, S5.03, S5.05, S5.06, S5.07, S5.08, S5.10, S5.11, S5.12, S5.13, S5.14, S5.16, S5.17, S5.18, S5.19, S5.20, S5.21, S5.23, S5.24, S5.25, S5.26, S5.27, S5.30, S5.31, S5.32, S5.35, S5.36, S5.37, S5.38, S5.39, S5.40, S5.41
+- **S6 Start the clocks** (1): S6.01
+- **S10 Publishing in depth** (74): S10.01, S10.02, S10.03, S10.04, S10.05, S10.06, S10.07, S10.08, S10.09, S10.10, S10.11, S10.12, S10.13, S10.14, S10.15, S10.68, S10.69, S10.70, S10.71, S10.72, S10.73, S10.74, S10.75, S10.76, S10.77, S10.78, S10.79, S10.80, S10.16, S10.17, S10.18, S10.19, S10.20, S10.21, S10.22, S10.23, S10.24, S10.25, S10.26, S10.27, S10.28, S10.29, S10.30, S10.32, S10.33, S10.34, S10.35, S10.39, S10.40, S10.41, S10.42, S10.45, S10.46, S10.47, S10.48, S10.49, S10.50, S10.52, S10.53, S10.54, S10.55, S10.56, S10.57, S10.59, S10.60, S10.61, S10.62, S10.63, S10.64, S10.65, S10.66, S10.67, S10.81, S10.82
+- **S11 Metrics and ranking** (42): S11.01, S11.03, S11.04, S11.05, S11.06, S11.07, S11.08, S11.09, S11.10, S11.11, S11.12, S11.13, S11.14, S11.15, S11.16, S11.17, S11.18, S11.19, S11.20, S11.21, S11.22, S11.23, S11.24, S11.25, S11.26, S11.27, S11.28, S11.29, S11.30, S11.31, S11.32, S11.33, S11.34, S11.35, S11.36, S11.37, S11.38, S11.39, S11.40, S11.41, S11.42, S11.43
+- **S13 Close-out** (2): S13.06, S13.18
+
+The app's side of each of these runs as a journey on recorded network answers. Most of those recordings were written from the networks' documentation (`crates/publish/tests/fixtures`), not captured, so the pass report flags these checks as resting on written recordings; only the live list proves the network side.
 
 ## Other open test issues
 
