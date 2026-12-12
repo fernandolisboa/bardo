@@ -831,6 +831,51 @@ fn values_are_the_fields_that_state_something() {
     );
 }
 
+#[test]
+fn each_value_names_the_item_it_belongs_to() {
+    let items = |value: serde_json::Value| read(value).unwrap().value_items();
+    assert_eq!(
+        items(json!({ "format": 1, "design": "title", "title": "In 1977" })),
+        Vec::<Option<usize>>::new()
+    );
+    assert_eq!(items(comparison()), [Some(0), Some(1)]);
+    assert_eq!(
+        items(json!({ "format": 1, "design": "ranked_list",
+            "items": [{ "text": "Saturn" }, { "text": "Jupiter, 79 moons" }] })),
+        [Some(1)]
+    );
+    assert_eq!(
+        items(json!({ "format": 1, "design": "timeline",
+            "items": [{ "when": "1977", "text": "Launch" }, { "when": "1990", "text": "6 billion km" }] })),
+        [Some(0), Some(1), Some(1)]
+    );
+    assert_eq!(
+        items(json!({ "format": 1, "design": "key_number", "value": "3" })),
+        [None]
+    );
+}
+
+#[test]
+fn the_last_element_settles_after_its_motion() {
+    use std::time::Duration;
+    let ms = Duration::from_millis;
+    assert_eq!(crate::settled_at(&[]), Duration::ZERO);
+    assert_eq!(
+        crate::settled_at(&[
+            crate::Entrance::At {
+                time: ms(500),
+                motion: crate::ElementMotion::Count
+            },
+            crate::Entrance::At {
+                time: ms(900),
+                motion: crate::ElementMotion::Entrance
+            },
+            crate::Entrance::Settled,
+        ]),
+        ms(1_350)
+    );
+}
+
 fn entry(mark: Mark, text: &str, when: Option<&str>) -> DossierEntry {
     DossierEntry::typed(
         EntryFields {

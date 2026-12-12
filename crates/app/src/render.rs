@@ -203,6 +203,9 @@ pub struct RenderReview {
     /// Composed scenes wait for their clip (#472, *To compose*): no
     /// render starts until each has one made for what it holds.
     pub scenes_to_compose: bool,
+    /// How many values of its composed scenes the value check flags
+    /// (#473): a warning gate, never a lock.
+    pub values_flagged: usize,
     /// How much of the cut shows someone else's material (#444); `None`
     /// when nothing of it does. Its notice never blocks.
     pub reuse: Option<crate::ReuseNotice>,
@@ -286,6 +289,9 @@ impl RenderReview {
 
     fn regate(&mut self) {
         self.gates = cut_gates(&self.cut);
+        if self.values_flagged > 0 {
+            self.gates.push(Gate::ValuesFlagged(self.values_flagged));
+        }
         for target in &mut self.targets {
             target.encoder = self
                 .encoders
@@ -707,6 +713,7 @@ impl Bardo {
             .unwrap_or_default();
         let end_card_waits = self.end_card_waits(project)?;
         let scenes_to_compose = self.scenes_wait_to_compose(project)?;
+        let values_flagged = self.flagged_values(project)?;
         let synthetic_reasons =
             self.synthetic_reasons_of(&view.project, timeline, scene_plan.as_ref())?;
         let mut review = RenderReview {
@@ -720,6 +727,7 @@ impl Bardo {
             unchecked_products,
             end_card_waits,
             scenes_to_compose,
+            values_flagged,
             encoders: None,
             plans,
             credited,
@@ -970,6 +978,9 @@ impl Bardo {
                 self.text_with(Text::GateLoudnessFar, &[("gain", &self.tenths(*gain))])
             }
             Gate::PeaksLimited => self.text(Text::GatePeaksLimited).into_owned(),
+            Gate::ValuesFlagged(n) => {
+                self.text_with(Text::GateValuesFlagged, &[("n", &n.to_string())])
+            }
             Gate::LongForUnverified => self.text(Text::GateLongForUnverified).into_owned(),
         }
     }

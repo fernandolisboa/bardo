@@ -19,7 +19,7 @@ use crate::DossierEntryId;
 
 pub use cues::{
     COUNT, Cue, ENTRANCE, ElementMotion, Entrance, MAX_CUE_WORD, SETTLE, SceneWord, SceneWords,
-    UNCUED_STEP, entrances, fold_word,
+    UNCUED_STEP, entrances, fold_word, settled_at,
 };
 pub use drawable::{DRAWABLE_SIGNS, TextRefusal, composition_text, drawable_set, is_drawable};
 pub use numbers::{Decimal, NotDecimal, NumberMarks, NumberValue, holds_digit, number_tokens};
@@ -579,6 +579,31 @@ impl Composition {
                 field: ValueField::Quotation(&quote.text),
                 entry: quote.entry,
             }],
+        }
+    }
+
+    /// Which item each of [`Composition::values`] belongs to, in the same
+    /// order: `None` for a key number's value or a quotation, the item's
+    /// index for a bar, a list line or an event (an event may have two).
+    pub fn value_items(&self) -> Vec<Option<usize>> {
+        match &self.body {
+            Body::Title { .. } => Vec::new(),
+            Body::KeyNumber(_) | Body::Quote(_) => vec![None],
+            Body::Comparison { items, .. } => (0..items.len()).map(Some).collect(),
+            Body::RankedList { items, .. } => items
+                .iter()
+                .enumerate()
+                .filter(|(_, line)| holds_digit(&line.text))
+                .map(|(index, _)| Some(index))
+                .collect(),
+            Body::Timeline { items } => items
+                .iter()
+                .enumerate()
+                .flat_map(|(index, event)| {
+                    let text = holds_digit(&event.text).then_some(Some(index));
+                    std::iter::once(Some(index)).chain(text)
+                })
+                .collect(),
         }
     }
 

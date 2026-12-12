@@ -158,6 +158,8 @@ pub enum EditorEvent {
     ToggleJobs,
     /// Back to the projects screen, at the project's render review.
     Render,
+    /// Back to the projects screen, at scene `n` on Scenes (#473).
+    OpenScene(usize),
 }
 
 pub struct EditorScreen {
@@ -1937,6 +1939,21 @@ impl EditorScreen {
                                     .text_size(px(12.))
                                     .text_color(color(TEXT_2))
                                     .child(SharedString::from(line))
+                            }))
+                            .children(clip.composed_scene.map(|composed| {
+                                let scene = composed.scene;
+                                h_flex().child(
+                                    crate::kit::button(
+                                        "editor-open-scene",
+                                        tr(bardo, Text::SceneOpenInScenes),
+                                        crate::kit::Rank::Quiet,
+                                    )
+                                    .on_click(cx.listener(
+                                        move |_, _: &ClickEvent, _, cx| {
+                                            cx.emit(EditorEvent::OpenScene(scene))
+                                        },
+                                    )),
+                                )
                             })),
                     )
                     .child(
@@ -3151,6 +3168,15 @@ fn provenance_lines(bardo: &Bardo, clip: &ClipView) -> Vec<String> {
         )
     };
     let mut lines = Vec::new();
+    // A composed scene (#473) is drawn by Bardo and never animated; said
+    // when an element still moves where the cut leaves it.
+    if let Some(composed) = clip.composed_scene {
+        lines.push(bardo.text(Text::EditorComposedScene).into_owned());
+        if composed.moving_at_cut {
+            lines.push(bardo.text(Text::EditorStillMoving).into_owned());
+        }
+        return lines;
+    }
     if clip.performance.is_some() {
         lines.push(bardo.text(Text::EditorSourcePerformed).into_owned());
         return lines;

@@ -500,6 +500,12 @@ pub(crate) fn copy_plan(
                     .map(|composition| composition.clone().with_entries(entries)),
                 None,
             )
+            // Its texts stay as written, in the source's language, until
+            // its form is saved (#473).
+            .with_composed_marks(bardo_domain::ComposedMarks {
+                source_text: true,
+                ..scene.composed_marks()
+            })
         })
         .collect();
     ScenePlan::restore(ScenePlanRecord {

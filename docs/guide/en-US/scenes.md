@@ -65,6 +65,34 @@ When a video's [dossier](dossier.md#media-pool) has approved pictures or footage
 
 A found scene has no [chat](#chat) and no clip on the [Clips](clips.md) stage. An [AI bridge](editor.md#bridge) next to it is offered only from found media whose licence allows changes and that the media review read with no warning of an identifiable person or a minor, never from a declared import that is not your own; the bridge is then credited as an adapted work of that media.
 
+<a id="composed"></a>
+## Composed scenes
+
+A **composed scene** is one Bardo draws itself, on your computer, from what you type in its form: a title, a key number, a comparison of bars, a ranked list, a timeline or a quotation, in the channel's graphics. Composing costs nothing, needs no key, and the texts never go to a model. Such a scene is never drawn by the image model, never [animated](clips.md#animate) ("Made by Bardo, never animated"), has no [chat](#chat), and the [estimate](projects.md#mode) counts it as free.
+
+**What it shows** offers **Composed** next to **Drawn** and **Found media** ([show me](bardo:show/videos/scenes#scene-composed)); in an ad, **Composed** is among the scene's [kinds](#ad), and the scene reads "The claims check does not read this scene": a number on screen in an ad can be a claim, so check it yourself. Turning a scene composed and back is free and keeps everything: the drawing it had and the composition it had both come back.
+
+The form starts with **Design**. Each design asks for its own fields, and switching designs keeps what you typed in the fields they share:
+
+| Design | What you type |
+| --- | --- |
+| **Title** | A title, and a subtitle if you want one |
+| **Key number** | The number as digits (Bardo never rounds it, and groups it as the video's language writes numbers), what goes before it, its unit, a line under it, and whether it counts up from 0 |
+| **Comparison** | Two to six bars, each a label and a number, in one unit |
+| **Ranked list** | One to seven lines, numbered or not, counting down to 1 if you want |
+| **Timeline** | Two to eight events, each a date and what happened |
+| **Quotation** | The quotation, who said it and who they were |
+
+A footnote (a date, a source, an estimate) fits under every design. A field that cannot be kept says why under it (too long, a character the graphics cannot draw, more than one line, a number with a thousands separator), and **Save** keeps nothing until every field reads well: the form never saves what the scene could not compose.
+
+**Enters on** makes an element enter on a word of the narration: **Pick a word**, then click the word in the scene's narration. Cues never go back, so the words before an earlier element's cue are not offered. **With the scene** clears the cue; the elements without one enter with the scene, a moment apart. When the narration changes and the word moves, the element follows it; a cue whose word is gone reads **Pick the word again**. When an element would still be moving at the end of the scene, it enters earlier, and in a scene too short for that it is in place from the first frame: a number on screen is never cut while counting.
+
+**Source in the dossier** names the entry a value comes from; the entries that hold a number are listed first. Bardo's own check of each number, date and quotation against the [dossier](dossier.md)'s confirmed entries is free, runs as you type, and locks nothing: a value no confirmed entry backs, one whose entry is a myth shown as fact, or one its entry does not say is flagged on the form, as **Values flagged** on the stage, and as a [warning](render.md#gates) in the render review.
+
+The preview shows the scene's last frame, with every element in place, as the form changes; **Play** opens the scene's clip once Bardo has made it. Bardo makes that clip by itself, for free, whenever the scene changes; the stage counts the scenes **To compose**, and **Compose now** makes those that wait or were stopped ([show me](bardo:show/videos/scenes#compose-now)).
+
+A [version](#place) in another language copies the composed scenes with their texts as written, marked **Text in the source language** until you write them in the version's language and save the form; a version's narration moves each cue to the word at the same place, marked **Check the cues** until the form is saved. A composition made by a newer Bardo plays as it was made and offers nothing to edit.
+
 <a id="ad"></a>
 ## The scenes of an ad
 
@@ -75,6 +103,7 @@ The scenes of an [ad](brief.md) are planned from the **Ad scene plan** template 
 | **Drawn** | A picture from the scene's prompt, like the scenes of any video | The image model |
 | **Product in use** | The product being used, from the scene's prompt and the product's photo, [checked by you](#product-check) | The image model |
 | **Product shot** | One of the product's own images, as it is | Bardo, for free |
+| **Composed** | A title, a number, bars, a list, a timeline or a quotation you type ([Composed scenes](#composed)) | Bardo, for free |
 | **End card** | The ad's [last picture](#end-card), from the call to action to after the last word | Bardo, for free, from a product image, its logo and your lines; a card of text when the product has no image |
 
 Which kinds a plan may use follows the product's [images](products.md#pictures): a product shot needs an image, and the product in use needs a **Photo**, since a **Screen** is only ever shown as it is. A product with no image gets drawn scenes and an [end card](#end-card) of text. Claude is told which kinds it may use and, by number, which images the product has; a kind the product does not allow comes back as a drawn scene, and a product shot that names an image the product does not have shows its first one. When the product has an image, the plan is asked to have the product on screen by the time the narration names it, with at least one product shot.

@@ -423,3 +423,188 @@ fn a_clip_that_fails_fails_the_scene_and_keeps_the_clip_it_had() {
     assert_ne!(after.scenes()[1].composed_clip(), Some(&kept));
     assert_eq!(after.scenes()[1].failure(), None);
 }
+
+/// A fact typed into `project`'s dossier, which uses *Real facts*.
+fn fact(h: &crate::scenes::tests::Harness, project: &VideoProject, text: &str) -> DossierEntryId {
+    use bardo_domain::{
+        Dossier, DossierEntry, DossierRepository, EntryFields, EntryKind, Mark, Marks,
+    };
+    let entry = DossierEntry::typed(
+        EntryFields {
+            mark: Mark::Fact,
+            kind: EntryKind::Point,
+            name: None,
+            when: None,
+            text: text.into(),
+            address: None,
+        },
+        SystemTime::now(),
+    );
+    let id = entry.id;
+    let mut entries =
+        h.db.dossier(project.id)
+            .unwrap()
+            .map(|dossier| dossier.entries().to_vec())
+            .unwrap_or_default();
+    entries.push(entry);
+    let dossier = Dossier::restore(
+        project.id,
+        Marks::of(&[Mark::Fact]),
+        entries,
+        SystemTime::now(),
+    );
+    h.db.save_dossier(&dossier).unwrap();
+    id
+}
+
+#[test]
+fn saving_a_form_turns_a_scene_composed_and_back_for_nothing() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, drawn) = h.drawn_project(&app);
+    let image = drawn.scenes()[2].image().unwrap().clone();
+    let paid = h.images.requests.lock().unwrap().len();
+    assert!(matches!(
+        app.turn_composed(project.id, 2),
+        Err(crate::SceneError::NoComposition)
+    ));
+
+    // Saved from the form: composed, and its clip made by itself.
+    let saved = app.save_composition(project.id, 2, title()).unwrap();
+    assert!(saved.scenes()[2].is_composed_scene());
+    settle(&app);
+    let clip = plan(&app, &project).scenes()[2]
+        .composed_clip()
+        .cloned()
+        .expect("composed by itself, for free");
+    assert!(app.scenes(project.id).unwrap().to_compose.is_empty());
+    assert_eq!(h.images.requests.lock().unwrap().len(), paid);
+
+    // Back to its drawing, then composed again: nothing made, nothing lost.
+    app.set_scene_drawn(project.id, 2).unwrap();
+    assert_eq!(plan(&app, &project).scenes()[2].image(), Some(&image));
+    let again = app.turn_composed(project.id, 2).unwrap();
+    assert_eq!(again.scenes()[2].composed_clip(), Some(&clip));
+    assert!(app.scenes(project.id).unwrap().to_compose.is_empty());
+    settle(&app);
+    assert_eq!(h.media.composed.lock().unwrap().len(), 1, "made once");
+    assert_eq!(h.images.requests.lock().unwrap().len(), paid);
+}
+
+#[test]
+fn a_version_asks_for_its_texts_and_the_form_clears_the_mark() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    compose(&app, &project, 1, title());
+    let version = crate::localization::copy_plan(
+        &plan(&app, &project),
+        bardo_domain::VideoProjectId::new(),
+        &HashMap::new(),
+        &HashMap::new(),
+        &HashMap::new(),
+        SystemTime::now(),
+    );
+    assert!(version.scenes()[1].composed_marks().source_text);
+    assert!(
+        !version.scenes()[0].composed_marks().any(),
+        "nothing composed"
+    );
+}
+
+#[test]
+fn the_value_check_flags_on_the_stage_and_in_the_render_and_locks_nothing() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let backing = fact(&h, &project, "Voyager 1 was launched in 1977.");
+    let other = fact(&h, &project, "It carries a golden record.");
+    compose(&app, &project, 1, key_number(backing));
+    compose(&app, &project, 2, key_number(other));
+    let view = app.scenes(project.id).unwrap();
+    assert!(view.composed.flags[1].is_empty(), "its entry says 1977");
+    assert_eq!(
+        view.composed.flags[2],
+        [bardo_domain::ValueFlagged {
+            value: 0,
+            flag: bardo_domain::ValueFlag::NotInEntry
+        }]
+    );
+    assert_eq!(view.composed.flagged(), 1);
+    // The entries a value may name, those holding a digit first.
+    let entries: Vec<_> = view.composed.entries.iter().map(|e| e.id).collect();
+    assert_eq!(entries, [backing, other]);
+    // The cue picker's words, as said.
+    let narration = view.composed.words[1].join(" ");
+    assert!(!narration.is_empty());
+
+    let review = app.render_review(project.id).unwrap();
+    assert_eq!(review.values_flagged, 1);
+    assert!(review.gates.contains(&bardo_domain::Gate::ValuesFlagged(1)));
+    assert!(
+        !bardo_domain::Gate::ValuesFlagged(1).blocks(),
+        "a warning, never a lock"
+    );
+}
+
+#[test]
+fn the_preview_draws_the_settled_frame_small() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let preview = app.composed_preview(project.id, 0, title()).unwrap();
+    let frame = preview.draw(240).unwrap();
+    assert!(frame.width.max(frame.height) <= 240);
+    assert_eq!(frame.rgba.len(), (frame.width * frame.height * 4) as usize);
+    // Something is drawn on the ground: not every pixel alike.
+    let first = &frame.rgba[..4];
+    assert!(frame.rgba.chunks_exact(4).any(|pixel| pixel != first));
+}
+
+#[test]
+fn the_cut_says_when_it_ends_a_composed_scene_before_it_settles() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    compose(&app, &project, 0, title());
+    let scene = plan(&app, &project).scenes()[0].clone();
+    let ms = std::time::Duration::from_millis;
+    // The scene is too short for the title to move and settle in time:
+    // it is in place from the first frame, so it never moves at a cut.
+    assert!(scene.duration() < ms(1000));
+    assert!(!crate::editor::composed_moving_at(&scene, None, ms(1)));
+    let view = app.editor_view(project.id).unwrap();
+    let clip = view
+        .clips
+        .iter()
+        .find(|clip| clip.shows.scene() == Some(0))
+        .unwrap();
+    assert_eq!(
+        clip.composed_scene,
+        Some(crate::ComposedInCut {
+            scene: 0,
+            moving_at_cut: false
+        })
+    );
+}
+
+#[test]
+fn a_cue_picked_on_a_word_holds_until_the_word_moves() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let view = app.scenes(project.id).unwrap();
+    let words = &view.composed.words[0];
+    assert!(!words.is_empty());
+    let cue = view.composed.cue_on(0, 0).unwrap();
+    assert_eq!(cue.at, 0);
+    assert!(view.composed.holds(0, &cue));
+    // Past the scene's words there is no word to enter on.
+    assert!(view.composed.cue_on(0, words.len()).is_none());
+    // A cue whose word is no longer there asks to be picked again.
+    let moved = bardo_domain::Cue {
+        at: 0,
+        word: "nowhere".into(),
+    };
+    assert!(!view.composed.holds(0, &moved));
+}

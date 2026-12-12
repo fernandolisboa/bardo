@@ -1,0 +1,181 @@
+use bardo_domain::{Composition, Cue, Design, DossierEntryId};
+
+use super::*;
+
+fn cue(at: usize, word: &str) -> Option<Cue> {
+    Some(Cue {
+        at,
+        word: word.into(),
+    })
+}
+
+#[test]
+fn every_design_starts_with_the_items_it_needs_and_saves_only_once_filled() {
+    for design in Design::ALL {
+        let draft = ComposedDraft::new(design);
+        assert_eq!(draft.design, design);
+        let fewest = draft.item_limits().map_or(0, |(min, _)| min);
+        assert_eq!(draft.shown_items().len(), fewest, "{design:?}");
+        // An empty form never saves, whatever the design.
+        let errors = draft.errors();
+        assert!(!errors.is_empty(), "{design:?}");
+        assert!(draft.to_composition().is_err(), "{design:?}");
+    }
+}
+
+#[test]
+fn a_filled_form_saves_what_the_domain_reads_and_reads_back_the_same() {
+    let entry = DossierEntryId::new();
+    let mut draft = ComposedDraft::new(Design::Comparison);
+    draft.title = "How far the probes travelled".into();
+    draft.unit = "billion km".into();
+    draft.items[0].label = "Probe A".into();
+    draft.items[0].value = "24,9".into();
+    draft.items[0].entry = Some(entry);
+    draft.items[0].cue = cue(2, "first");
+    draft.items[1].label = "Probe B".into();
+    draft.items[1].value = "20.8".into();
+    draft.footnote = "As of 2026".into();
+    let composition = draft.to_composition().unwrap();
+    // The decimal mark typed is kept as the plain decimal.
+    assert_eq!(
+        composition.to_json(),
+        Composition::read(&composition.to_json()).unwrap().to_json()
+    );
+    assert!(composition.to_json().contains(r#""value":"24.9""#));
+    assert_eq!(composition.values()[0].entry, Some(entry));
+    // The form of a saved composition gives it back unchanged.
+    assert_eq!(
+        ComposedDraft::of(&composition).to_composition().unwrap(),
+        composition
+    );
+}
+
+#[test]
+fn each_field_is_refused_as_the_domain_refuses_it() {
+    let mut draft = ComposedDraft::new(Design::KeyNumber);
+    draft.value = "1,977.5".into();
+    draft.prefix = "US$ 1234".into();
+    draft.caption = "Line\nbreak".into();
+    draft.unit = "km ✈".into();
+    let errors = draft.errors();
+    assert_eq!(
+        errors.field(DraftField::Value),
+        Some(FieldProblem::NotANumber)
+    );
+    assert_eq!(
+        errors.field(DraftField::Prefix),
+        Some(FieldProblem::TooLong(6))
+    );
+    assert_eq!(
+        errors.field(DraftField::Caption),
+        Some(FieldProblem::NotOneLine)
+    );
+    assert_eq!(
+        errors.field(DraftField::Unit),
+        Some(FieldProblem::NotDrawable('✈'))
+    );
+    assert_eq!(errors.field(DraftField::Title), None, "optional here");
+
+    // A title design needs its title; a number keeps its zeros as typed.
+    let mut title = ComposedDraft::new(Design::Title);
+    assert_eq!(
+        title.errors().field(DraftField::Title),
+        Some(FieldProblem::Required)
+    );
+    title.title = "Chapter two".into();
+    assert!(title.errors().is_empty());
+    let mut zero = ComposedDraft::new(Design::KeyNumber);
+    zero.value = "007".into();
+    assert_eq!(
+        zero.errors().field(DraftField::Value),
+        Some(FieldProblem::NotANumber)
+    );
+    zero.value = "24.90".into();
+    assert!(zero.errors().is_empty());
+}
+
+#[test]
+fn cues_never_go_back_and_the_form_offers_only_the_words_between() {
+    let mut draft = ComposedDraft::new(Design::RankedList);
+    draft.add_item();
+    draft.add_item();
+    draft.title = "Biggest moons".into();
+    for (index, item) in draft.items.iter_mut().enumerate() {
+        item.text = format!("Moon {index}");
+    }
+    assert_eq!(
+        draft.cue_slots(),
+        [
+            CueSlot::Title,
+            CueSlot::Item(0),
+            CueSlot::Item(1),
+            CueSlot::Item(2)
+        ]
+    );
+    draft.set_cue(CueSlot::Item(0), cue(3, "three"));
+    draft.set_cue(CueSlot::Item(2), cue(7, "seven"));
+    assert_eq!(draft.cue_range(CueSlot::Title, 10), 0..4);
+    assert_eq!(draft.cue_range(CueSlot::Item(1), 10), 3..8);
+    assert_eq!(draft.cue_range(CueSlot::Item(2), 10), 3..10);
+    assert!(draft.errors().is_empty());
+    // One set going back anyway (a narration changed) is refused whole.
+    draft.set_cue(CueSlot::Item(1), cue(1, "one"));
+    assert_eq!(draft.errors().form, Some(FormProblem::CuesGoBack));
+    // A title left empty takes no cue, and its slot goes.
+    draft.set_cue(CueSlot::Item(1), None);
+    draft.title_cue = cue(0, "zero");
+    draft.title.clear();
+    assert_eq!(draft.cue_slots()[0], CueSlot::Item(0));
+    assert!(draft.to_composition().unwrap().title_cue.is_none());
+}
+
+#[test]
+fn turning_to_another_design_keeps_what_was_typed() {
+    let mut draft = ComposedDraft::new(Design::Timeline);
+    draft.title = "Voyager".into();
+    draft.items[0].when = "1977".into();
+    draft.items[0].text = "Launch".into();
+    draft.items[1].when = "1990".into();
+    draft.items[1].text = "Pale blue dot".into();
+    let timeline = draft.to_composition().unwrap();
+    let list = draft.clone().with_design(Design::RankedList);
+    assert_eq!(list.items.len(), 2, "nothing dropped");
+    let back = list.with_design(Design::Timeline);
+    assert_eq!(back.to_composition().unwrap(), timeline);
+}
+
+#[test]
+fn items_are_added_and_removed_within_the_designs_limits() {
+    let mut draft = ComposedDraft::new(Design::Comparison);
+    assert!(!draft.can_remove_item());
+    draft.remove_item(0);
+    assert_eq!(draft.items.len(), 2);
+    for _ in 0..10 {
+        draft.add_item();
+    }
+    assert_eq!(draft.items.len(), 6);
+    assert!(!draft.can_add_item());
+    draft.remove_item(5);
+    assert_eq!(draft.items.len(), 5);
+    let quote = ComposedDraft::new(Design::Quote);
+    assert!(!quote.can_add_item() && quote.shown_items().is_empty());
+}
+
+#[test]
+fn entries_sit_on_the_values_of_each_design() {
+    let entry = DossierEntryId::new();
+    let mut quote = ComposedDraft::new(Design::Quote);
+    quote.quotation = "We are a way for the cosmos to know itself.".into();
+    quote.by = "Carl Sagan".into();
+    assert_eq!(quote.entry_slots(), [EntrySlot::Main]);
+    quote.set_entry(EntrySlot::Main, Some(entry));
+    quote.set_cue(CueSlot::By, cue(4, "sagan"));
+    let saved = quote.to_composition().unwrap();
+    assert_eq!(saved.values()[0].entry, Some(entry));
+    assert!(ComposedDraft::new(Design::Title).entry_slots().is_empty());
+    assert_eq!(
+        ComposedDraft::new(Design::Timeline).entry_slots(),
+        [EntrySlot::Item(0), EntrySlot::Item(1)]
+    );
+}

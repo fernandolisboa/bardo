@@ -201,7 +201,11 @@ impl ProjectsScreen {
         }
         let plan = view.plan.as_ref()?;
         let found = scene.is_found();
-        let offered = !view.found.is_empty() || found;
+        // Composed is offered to every scene (#473), found media while
+        // the dossier has some.
+        let composing = scene.is_composed_scene() || self.composed_form_open(index);
+        let drawn = !found && !composing;
+        let offers_found = !view.found.is_empty() || found;
         // Only a neighbour whose media has a look line to send: a declared
         // import or an unreviewed piece has none.
         let next_to_found = [index.checked_sub(1), Some(index + 1)]
@@ -215,21 +219,20 @@ impl ProjectsScreen {
                     .iter()
                     .any(|media| media.asset == shot.asset && media.look.is_some())
             });
-        let neighbour = !found && next_to_found;
-        let reconstruction = !found && view.real_facts;
-        if !offered && !neighbour && !reconstruction {
-            return None;
-        }
-        let bardo = self.bardo.read(cx);
+        let neighbour = drawn && next_to_found;
+        let reconstruction = drawn && view.real_facts;
         // A clip job saving a scene meanwhile would be written over.
         let locked = busy || view.is_animating();
+        let composed = self.composed_choice(index, scene, locked, cx);
+        let view = self.scenes.as_ref()?;
+        let bardo = self.bardo.read(cx);
         let kept = scene
             .found()
             .map(|found| found.asset)
             .filter(|asset| view.found.iter().any(|media| media.asset == *asset))
             .or_else(|| view.found.first().map(|media| media.asset));
         let mut body = v_flex().gap_2();
-        if offered {
+        {
             let label = h_flex()
                 .gap_1()
                 .items_center()
@@ -248,39 +251,47 @@ impl ProjectsScreen {
                         tr(bardo, Text::SceneShowsDrawn),
                         kit::Rank::Secondary,
                     )
-                    .selected(!found)
-                    .disabled(locked && found)
+                    .selected(drawn)
+                    .disabled(locked && !drawn)
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
+                            this.close_new_composed_form(index);
                             this.scene_action(window, cx, |bardo, id| {
                                 bardo.set_scene_drawn(id, index)
                             });
                         },
                     )),
                 )
-                .child(
-                    kit::button(
-                        ("scene-shows-found", index),
-                        tr(bardo, Text::SceneShowsFound),
-                        kit::Rank::Secondary,
+                .when(offers_found, |choices| {
+                    choices.child(
+                        kit::button(
+                            ("scene-shows-found", index),
+                            tr(bardo, Text::SceneShowsFound),
+                            kit::Rank::Secondary,
+                        )
+                        .selected(found)
+                        .disabled(kept.is_none() || (locked && !found))
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.close_new_composed_form(index);
+                                if let Some(asset) = kept {
+                                    this.scene_action(window, cx, |bardo, id| {
+                                        bardo.set_scene_found(id, index, asset)
+                                    });
+                                }
+                            },
+                        )),
                     )
-                    .selected(found)
-                    .disabled(kept.is_none() || (locked && !found))
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            if let Some(asset) = kept {
-                                this.scene_action(window, cx, |bardo, id| {
-                                    bardo.set_scene_found(id, index, asset)
-                                });
-                            }
-                        },
-                    )),
-                );
+                })
+                .child(kit::anchor(
+                    TourAnchor::Control(Control::SceneComposed),
+                    composed,
+                ));
             body = body.child(kit::anchor(
                 TourAnchor::Control(Control::SceneFound),
                 v_flex().gap_1().child(label).child(choices),
             ));
-            if view.found.is_empty() {
+            if found && view.found.is_empty() {
                 body = body.child(div().text_caption().child(tr(bardo, Text::SceneFoundNone)));
             }
         }
