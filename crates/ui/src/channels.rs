@@ -25,7 +25,7 @@ use gpui_kit::{
 
 use crate::kit::{self, Tone};
 use crate::model_picker::{ModelPicker, OnModel};
-use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
+use crate::parts::{Action, Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
 use crate::shell::tr;
 use crate::style_in_use::{StyleTarget, StyleUsePanel, SuggestionsApplied};
 use crate::{guide, layout};
@@ -1694,17 +1694,12 @@ impl Render for ChannelsScreen {
         let project = self.render_project(cx);
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Channels, cx);
-        header.info =
-            guide::header_info(bardo, Destination::Channels, self.has_content(), None, cx);
-        header.actions.push(
-            kit::button(
-                "new-channel",
-                tr(bardo, Text::NewChannel),
-                kit::Lead::Create,
-            )
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)))
-            .into_any_element(),
-        );
+        header.actions.push(Action::on(
+            "new-channel",
+            tr(bardo, Text::NewChannel),
+            kit::Lead::Create,
+            cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+        ));
         let title = match self.editing {
             Some(_) => Text::EditChannelTitle,
             None => Text::NewChannelTitle,

@@ -13,12 +13,12 @@ Um projeto de vídeo é um vídeo no caminho entre uma ideia aprovada e uma publ
 <a id="switch"></a>
 ## Escolher um projeto
 
-O nome do projeto abre a tela, com um menu ao lado que lista os outros projetos do canal; escolha um para trocar. Um projeto de anúncio aparece marcado como **Anúncio** nesse menu, e a linha sob o nome dele começa com **Anúncio de** e o produto que ele anuncia. Um anúncio cujo produto era uma *ideia* quando o projeto começou é um conceito: ele aparece marcado como **Conceito** nesse menu e ao lado do nome, e continua com essa marca mesmo que o produto mude de tipo depois ([Uma imagem de conceito para uma ideia](products.md#concept)). O seletor de canal ao lado de **Vídeos** lista os projetos de outro canal. **Mostrar pasta**, no menu **⋯** à direita, abre a pasta do vídeo no Explorer, onde ficam a narração, as imagens, os clipes e os renders ([A pasta de um projeto](storage.md#project-folder)).
+O nome do projeto abre a tela, com um menu ao lado que lista os outros projetos do canal; escolha um para trocar. Um projeto de anúncio aparece marcado como **Anúncio** nesse menu, e os fatos ao lado do nome dele começam com **Anúncio de** e o produto que ele anuncia. Um anúncio cujo produto era uma *ideia* quando o projeto começou é um conceito: ele aparece marcado como **Conceito** nesse menu e ao lado do nome, e continua com essa marca mesmo que o produto mude de tipo depois ([Uma imagem de conceito para uma ideia](products.md#concept)). O seletor de canal ao lado de **Vídeos** lista os projetos de outro canal. **Mostrar pasta**, no menu **⋯** à direita, abre a pasta do vídeo no Explorer, onde ficam a narração, as imagens, os clipes e os renders ([A pasta de um projeto](storage.md#project-folder)).
 
 <a id="archive"></a>
 ## Arquivar ou excluir um vídeo
 
-No menu **⋯** à direita, **Arquivar…** guarda o vídeo aberto: ele sai da lista e fica só para leitura, então nenhuma tarefa dele roda e nada dele é publicado, enquanto as publicações dele continuam sincronizando as métricas ([Sincronização de métricas](metrics-sync.md)). **Mostrar arquivados**, ao lado do menu, lista no lugar os vídeos arquivados do canal, cada um marcado como **Arquivado**; **Desarquivar**, no mesmo menu, traz o aberto de volta.
+No menu **⋯** à direita, **Arquivar…** guarda o vídeo aberto: ele sai da lista e fica só para leitura, então nenhuma tarefa dele roda e nada dele é publicado, enquanto as publicações dele continuam sincronizando as métricas ([Sincronização de métricas](metrics-sync.md)). **Mostrar arquivados**, no mesmo menu, lista no lugar os vídeos arquivados do canal, cada um marcado como **Arquivado**; **Desarquivar**, no mesmo menu, traz o aberto de volta.
 
 **Excluir…**, também no menu **⋯**, pede que você digite o nome do vídeo. Os registros dele saem do Bardo e a pasta vai para a Lixeira, a menos que o diálogo diga que ela será excluída de vez: uma pasta num drive removível ou de rede, ou maior do que a Lixeira desse drive comporta, pula a Lixeira. **Excluir de vez** pula a Lixeira de propósito. A ideia dele volta a aprovada em [Temas](themes-ranking.md#restart) e pode começar outro vídeo. Nada é excluído nas redes, a primeira semana dele sai do desempenho passado do canal, e [Custos](costs.md#deleted) guarda o nome dele.
 
@@ -31,11 +31,11 @@ Nenhum dos dois é possível enquanto algo está pendente, e o diálogo lista o 
 <a id="settings"></a>
 ## As configurações do vídeo
 
-Sob o nome do projeto, uma linha resume o que o vídeo é e como ele é feito: quem narra, o formato, a duração, o estilo visual, o modo e quanto o vídeo inteiro vai custar diante do teto (em cor de alerta quando passa dele). Passe o mouse sobre um item para ver qual configuração ele é. Cada valor é o do próprio vídeo ou, se ele não escolheu, o do canal.
+Ao lado do nome do projeto, os fatos do cabeçalho resumem o que o vídeo é e como ele é feito: quem narra, o formato, a duração, o estilo visual, o modo e quanto o vídeo inteiro vai custar diante do teto (com marca e cor de alerta quando passa dele). Passe o mouse sobre um fato para ver qual configuração ele é. Os fatos que não cabem numa janela estreita esperam atrás de **+N**: passe o mouse sobre ele para ler. Cada valor é o do próprio vídeo ou, se ele não escolheu, o do canal.
 
-**Editar**, no fim da linha, abre as configurações numa janela por cima da tela. **Vídeo** tem o [narrador](#narrator), o [formato](#format), a [duração](#length) e o [estilo visual](#style), depois [Estilo deste vídeo](#learned-style); **Produção e gasto** tem o [modo](#mode), o [teto](#mode) e quanto o vídeo inteiro vai custar. Cada configuração tem o rótulo em cima e um ⓘ que a explica. A linha de resumo acompanha cada mudança; **Fechar** ou Esc fecham a janela, e ela também fecha quando você troca de vídeo, vai para outra tela ou começa um tour.
+**Editar**, o lápis depois dos fatos, abre as configurações numa janela por cima da tela, e um clique em qualquer fato também. **Vídeo** tem o [narrador](#narrator), o [formato](#format), a [duração](#length) e o [estilo visual](#style), depois [Estilo deste vídeo](#learned-style); **Produção e gasto** tem o [modo](#mode), o [teto](#mode) e quanto o vídeo inteiro vai custar. Cada configuração tem o rótulo em cima e um ⓘ que a explica. Os fatos acompanham cada mudança; **Fechar** ou Esc fecham a janela, e ela também fecha quando você troca de vídeo, vai para outra tela ou começa um tour.
 
-A seta no fim dos botões à direita do título recolhe o resumo, e junto a linha com o nicho, o gasto e, num anúncio, o produto, para sobrar mais espaço para as etapas; ela vale para todos os vídeos e o Bardo lembra dela. O que o teto tem a dizer e precisa de você (o teto padrão oferecido a um vídeo antigo, um vídeo acima do teto) aparece sob o título mesmo com o resumo recolhido.
+O que o teto tem a dizer e precisa de você (o teto padrão oferecido a um vídeo antigo, um vídeo acima do teto) aparece como aviso sobre a etapa, em qualquer etapa aberta.
 
 <a id="narrator"></a>
 ## O narrador
@@ -98,7 +98,7 @@ Um modo cujos clipes precisam de uma chave que você não salvou avisa no menu: 
 <a id="stages"></a>
 ## As etapas
 
-As etapas ficam no topo, em ordem: [Roteiro](script.md), [Narração](narration.md), [Cenas](scenes.md), [Clipes](clips.md), [Edição](editor.md), [Render](render.md) e Publicação. Escolha uma para abri-la; Edição abre o editor. Antes de todas, um vídeo narrado ou avulso tem o [Dossiê](dossier.md), o que se sabe sobre o tema: ele é opcional, mostra **Opcional** até você começar um, e o vídeo continua abrindo no Roteiro. Um projeto de anúncio tem ali o [Briefing](brief.md): o que este vídeo diz sobre o produto. A linha sob cada etapa diz como ela está:
+As etapas ficam no topo, numa faixa, em ordem: [Roteiro](script.md), [Narração](narration.md), [Cenas](scenes.md), [Clipes](clips.md), [Edição](editor.md), [Render](render.md) e Publicação. Escolha uma para abri-la; Edição abre o editor. Antes de todas, um vídeo narrado ou avulso tem o [Dossiê](dossier.md), o que se sabe sobre o tema: ele é opcional, mostra **Opcional** até você começar um, e o vídeo continua abrindo no Roteiro. Um projeto de anúncio tem ali o [Briefing](brief.md): o que este vídeo diz sobre o produto. Cada etapa tem uma marca antes do nome, e o fato depois do nome diz como ela está. Um visto é uma etapa pronta, um anel girando uma que está gerando, um ponto uma que precisa de você (uma versão para revisar, algo desatualizado), um círculo pela metade uma feita em parte, um círculo vazio uma aberta e não começada, um cadeado uma que espera uma etapa anterior, e um traço uma opcional não começada. Numa janela estreita, as etapas longe da aberta ficam só com a marca, depois com a marca e o nome; passe o mouse sobre uma para ler o resto:
 
 - Quando está pronta, o que ela tem: as palavras do roteiro, a duração da narração, as imagens ou clipes feitos.
 - **Gerando…** enquanto uma tarefa dela roda. Acompanhe em [Tarefas](bardo:go/jobs).
@@ -123,12 +123,12 @@ Nada é jogado fora quando uma etapa anterior muda. O que foi feito a partir del
 <a id="cost"></a>
 ## Quanto já custou
 
-A linha sob o nome do projeto mostra o nicho, quando ele começou e, assim que algo for pago, quanto o projeto já custou: cada chamada a um provedor para este vídeo, do roteiro aos clipes. Cada geração mostra a estimativa antes de você começar, e uma chamada que passaria de um orçamento ou do [teto](#mode) do vídeo pergunta antes. [Custos](bardo:go/costs) separa os gastos por provedor, canal e vídeo; veja [Suas chaves de API](api-keys.md#budgets) para os orçamentos.
+Os últimos fatos do cabeçalho são o nicho do vídeo, quando ele começou e, assim que algo for pago, quanto o projeto já custou: cada chamada a um provedor para este vídeo, do roteiro aos clipes. Cada geração mostra a estimativa antes de você começar, e uma chamada que passaria de um orçamento ou do [teto](#mode) do vídeo pergunta antes. [Custos](bardo:go/costs) separa os gastos por provedor, canal e vídeo; veja [Suas chaves de API](api-keys.md#budgets) para os orçamentos.
 
 <a id="loose-videos"></a>
 ## Vídeos avulsos
 
-Um vídeo avulso não tem projeto nem canal: um teste rápido de uma ideia antes de ela ganhar lugar num projeto. Escolha **Sem projeto** no fim do [seletor de projetos](your-projects.md#no-project) e Vídeos lista os vídeos avulsos, com **Mostrar arquivados** e o menu **⋯** (**Arquivar…**, **Excluir…**) como em qualquer vídeo.
+Um vídeo avulso não tem projeto nem canal: um teste rápido de uma ideia antes de ela ganhar lugar num projeto. Escolha **Sem projeto** no fim do [seletor de projetos](your-projects.md#no-project) e Vídeos lista os vídeos avulsos, com o menu **⋯** (**Mostrar arquivados**, **Arquivar…**, **Excluir…**) como em qualquer vídeo.
 
 **Novo vídeo avulso** ([mostrar](bardo:show/videos#loose-new)) pede a ideia, um título e um ângulo opcional, e **Configurações de**: um canal cujas configurações o vídeo copia (idioma, país, narrador, formato, estilo, modelos e o resto que um canal dá aos vídeos), ou **Os padrões de um canal novo**. O vídeo guarda essas configurações como suas; mudar o canal depois não muda o vídeo. Só itens globais aparecem nele: um narrador que pertence a um projeto fica de fora, e [Quem aparece](world.md) oferece só a biblioteca global.
 
@@ -137,4 +137,4 @@ Um vídeo avulso passa por todas as etapas, do roteiro à renderização, e expo
 <a id="move-to-a-project"></a>
 ## Mover para um projeto
 
-**Mover para um projeto…** ao lado do nome de um vídeo avulso escolhe um canal entre os canais dos projetos ativos, listados como **Projeto › Canal**. Quando o idioma ou o país do vídeo são diferentes dos do canal, o Bardo avisa antes de mover: o vídeo mantém os seus. **Mover o vídeo** dá o canal a ele. Ele passa a usar as contas de rede do canal, então pode ser enviado e agendado como qualquer vídeo, mantém como suas as configurações que tinha, e a pasta dele vai para a pasta do projeto numa tarefa ([Tarefas](jobs.md)). Um vídeo avulso não é movido enquanto uma tarefa dele está na fila ou rodando, nem para um projeto arquivado.
+**Mover para um projeto…**, no menu **⋯** de um vídeo avulso, escolhe um canal entre os canais dos projetos ativos, listados como **Projeto › Canal**. Quando o idioma ou o país do vídeo são diferentes dos do canal, o Bardo avisa antes de mover: o vídeo mantém os seus. **Mover o vídeo** dá o canal a ele. Ele passa a usar as contas de rede do canal, então pode ser enviado e agendado como qualquer vídeo, mantém como suas as configurações que tinha, e a pasta dele vai para a pasta do projeto numa tarefa ([Tarefas](jobs.md)). Um vídeo avulso não é movido enquanto uma tarefa dele está na fila ou rodando, nem para um projeto arquivado.

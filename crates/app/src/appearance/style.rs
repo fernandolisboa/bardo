@@ -122,6 +122,22 @@ pub struct Columns {
     pub aside: f32,
 }
 
+/// The heights a style gives the bars over a screen (CONTEXT.md, "Screen
+/// header"), in px at 100% interface size: each is one line, and nothing
+/// in it wraps.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Bars {
+    /// A screen's header.
+    pub header: f32,
+    /// The tab row of a place with tabs.
+    pub tabs: f32,
+    /// A video's stage strip.
+    pub strip: f32,
+    /// The toolbar over a collection, where an arrangement gives it a row
+    /// of its own.
+    pub toolbar: f32,
+}
+
 impl Columns {
     /// The inspector's width in a window of `class`.
     pub fn inspector_in(&self, class: WindowClass) -> f32 {
@@ -228,6 +244,7 @@ struct StyleValues {
     density: HashMap<String, Sizes>,
     corners: Corners,
     columns: Columns,
+    bars: Bars,
     /// The width of hairlines and outlines.
     outline: f32,
     levels: SurfaceManner,
@@ -284,6 +301,9 @@ pub struct Resolved {
     /// The widths of the columns around a screen, in px at 100% interface
     /// size. A density never moves them.
     pub columns: Columns,
+    /// The heights of the bars over a screen, in px at 100% interface
+    /// size. A density never moves them.
+    pub bars: Bars,
     /// Corner radius of controls and wells, in px.
     pub radius: f32,
     /// Corner radius of panels and cards, in px.
@@ -361,6 +381,7 @@ pub fn resolve(style: UiStyle, theme: UiTheme, accent: Accent, density: Density)
         rem: REM,
         sizes: values.density[density.code()],
         columns: values.columns,
+        bars: values.bars,
         radius: radius.unwrap_or(values.corners.control),
         // A theme's own corners round its panels as it always did: a
         // little more than its controls, and square stays square.
@@ -457,6 +478,15 @@ mod tests {
                 inspector: 372.,
                 inspector_narrow: 320.,
                 aside: 288.,
+            }
+        );
+        assert_eq!(
+            look.bars,
+            Bars {
+                header: 48.,
+                tabs: 36.,
+                strip: 44.,
+                toolbar: 44.,
             }
         );
     }

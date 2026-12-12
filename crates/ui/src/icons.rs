@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 
-use bardo_app::{Destination, Stage};
+use bardo_app::Destination;
 pub use gpui_kit::assets::IconName as Lucide;
 use gpui_kit::assets::{Assets, icon_assets};
 use gpui_kit::{AssetSource, Result, SharedString};
@@ -12,11 +12,15 @@ use gpui_kit::{AssetSource, Result, SharedString};
 icon_assets!(
     Extra,
     [
+        Circle,
         CircleDollarSign,
+        CircleQuestionMark,
         Clapperboard,
         Compass,
+        Contrast,
         Film,
         Image,
+        LayoutGrid,
         LayoutTemplate,
         Library,
         Lightbulb,
@@ -39,6 +43,7 @@ icon_assets!(
         Share2,
         ShieldCheck,
         Sparkles,
+        Table,
         Trash,
         Tv,
         Webcam,
@@ -86,20 +91,5 @@ pub fn destination(place: Destination) -> Lucide {
         Destination::Costs => Lucide::CircleDollarSign,
         Destination::Guide => Lucide::BookOpen,
         Destination::Settings => Lucide::Settings,
-    }
-}
-
-pub fn stage(stage: Stage) -> Lucide {
-    match stage {
-        Stage::Dossier => Lucide::NotebookText,
-        Stage::Brief => Lucide::ClipboardList,
-        Stage::Script => Lucide::FileText,
-        Stage::Narration => Lucide::Mic,
-        Stage::Capture => Lucide::Webcam,
-        Stage::Scenes => Lucide::Image,
-        Stage::Clips => Lucide::Film,
-        Stage::Edit => Lucide::Scissors,
-        Stage::Render => Lucide::MonitorPlay,
-        Stage::Publish => Lucide::Send,
     }
 }

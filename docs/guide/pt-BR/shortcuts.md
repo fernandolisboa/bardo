@@ -6,7 +6,7 @@ group: reference
 
 # Atalhos de teclado
 
-As teclas têm o nome que aparece impresso no teclado. O menu do Guia também lista os atalhos, em **Atalhos de teclado**.
+As teclas têm o nome que aparece impresso no teclado. O menu de ajuda, atrás do **?** no cabeçalho de toda tela, também lista os atalhos, em **Atalhos de teclado**.
 
 <a id="guide"></a>
 ## Guia do usuário
@@ -28,7 +28,7 @@ As teclas têm o nome que aparece impresso no teclado. O menu do Guia também li
 | --- | --- |
 | → ou Enter | Próximo passo |
 | ← | Passo anterior |
-| Esc | Fecha o tour; Retomar tour, no Guia, traz você de volta. Fecha também um cartão de *mostrar* |
+| Esc | Fecha o tour; Retomar tour, no menu de ajuda, traz você de volta. Fecha também um cartão de *mostrar* |
 | Tab, Shift+Tab | Passa pelos botões do cartão |
 
 <a id="lists"></a>

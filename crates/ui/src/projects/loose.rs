@@ -8,11 +8,11 @@
 //! `move_loose_video`).
 
 use bardo_app::bardo_domain::{ChannelId, SettingDifference, VideoProjectId};
-use bardo_app::{Control, LooseVideoDraft, Text, TourAnchor};
+use bardo_app::{LooseVideoDraft, Text};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, Entity, SharedString, Subscription, Window, div};
 
@@ -226,40 +226,6 @@ impl ProjectsScreen {
         self.loose_form = None;
         self.move_form = None;
         cx.notify();
-    }
-
-    /// *New loose video* as a header action.
-    pub(super) fn new_loose_button(&self, cx: &mut Context<Self>) -> AnyElement {
-        let bardo = self.bardo.read(cx);
-        kit::anchor(
-            TourAnchor::Control(Control::LooseNew),
-            kit::button_with_icon(
-                "loose-new",
-                IconName::Plus,
-                tr(bardo, Text::LooseNew),
-                kit::Rank::Secondary,
-            )
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.start_loose_form(window, cx);
-            })),
-        )
-        .into_any_element()
-    }
-
-    /// *Move to a project…* as a header action, for a loose video that is
-    /// not archived.
-    pub(super) fn move_button(&self, cx: &mut Context<Self>) -> AnyElement {
-        let bardo = self.bardo.read(cx);
-        kit::button_with_icon(
-            "loose-move",
-            IconName::ArrowRight,
-            tr(bardo, Text::LooseMove),
-            kit::Rank::Quiet,
-        )
-        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-            this.start_move(window, cx);
-        }))
-        .into_any_element()
     }
 
     /// The open form, as a card over the stage.

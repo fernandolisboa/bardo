@@ -54,6 +54,8 @@ pub enum TourAnchor {
     /// The page's figures (the Render stage's length, frame, loudness and
     /// captions).
     Summary,
+    /// The help button every screen's header has (#399).
+    Help,
     /// One of a screen's own controls, tagged by the screen.
     Control(Control),
 }
@@ -671,10 +673,11 @@ pub struct Tour {
 }
 
 /// The first-run tour: the pillars, the keys, jobs, costs and where help
-/// lives. Every step lights the navigation, which every screen shows.
+/// lives. Every step lights the title bar, the navigation or the help
+/// button, which every screen shows.
 pub const WELCOME: Tour = Tour {
     id: TourId::Welcome,
-    version: 4,
+    version: 5,
     place: None,
     steps: &[
         TourStep::centered("intro").learn("what-bardo-is", "flow"),
@@ -689,6 +692,7 @@ pub const WELCOME: Tour = Tour {
         TourStep::at("jobs", TourAnchor::NavPlace(Destination::Jobs)).learn("jobs", "panel"),
         TourStep::at("costs", TourAnchor::NavPlace(Destination::Costs)).learn("costs", "budgets"),
         TourStep::at("guide", TourAnchor::NavPlace(Destination::Guide)).learn("shortcuts", "guide"),
+        TourStep::at("help", TourAnchor::Help).learn("what-bardo-is", "screen"),
     ],
 };
 
@@ -2901,13 +2905,15 @@ mod tests {
     }
 
     #[test]
-    fn the_welcome_tour_has_eight_steps_over_the_title_bar_and_navigation() {
-        assert_eq!(WELCOME.len(), 8);
+    fn the_welcome_tour_has_nine_steps_over_the_title_bar_the_navigation_and_the_header() {
+        assert_eq!(WELCOME.len(), 9);
         assert_eq!(WELCOME.steps[0].anchor, None, "a welcome in the middle");
         assert_eq!(
             WELCOME.steps[7].anchor,
             Some(TourAnchor::NavPlace(Destination::Guide))
         );
+        // It ends on the help button every screen's header has (#399).
+        assert_eq!(WELCOME.steps[8].anchor, Some(TourAnchor::Help));
         for step in WELCOME.steps {
             assert_eq!(step.place, None, "{}: opens nothing", step.key);
             assert!(
@@ -2916,6 +2922,7 @@ mod tests {
                     None | Some(
                         TourAnchor::NavGroup(_)
                             | TourAnchor::NavPlace(_)
+                            | TourAnchor::Help
                             | TourAnchor::Control(Control::OpenProject)
                     )
                 ),
@@ -2994,7 +3001,7 @@ mod tests {
             .unwrap();
         assert_eq!(moved, TourMove::Show(None));
         let step = app.tour_step(false).unwrap();
-        assert_eq!((step.number, step.count), (1, 8));
+        assert_eq!((step.number, step.count), (1, 9));
         assert!(step.is_first() && !step.is_last());
         assert_eq!(step.title, Text::TourStepTitle(TourId::Welcome, "intro"));
         assert!(!app.tour_offer());
@@ -3036,7 +3043,7 @@ mod tests {
         assert_eq!(app.tour_step(false), None);
         assert_eq!(
             progress.state(TourId::Welcome),
-            Some((TourState::Completed, 7))
+            Some((TourState::Completed, 8))
         );
         assert_eq!(app.resumable_tour(), None);
         assert!(!app.tour_is_new(TourId::Welcome));

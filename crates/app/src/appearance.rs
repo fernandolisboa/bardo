@@ -11,8 +11,8 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 pub use style::{
-    Columns, Levels, REM, Resolved, SMALLEST_TEXT, ShadowLayer, Sizes, SurfaceManner, TextRole,
-    TypeScale, WindowClass, resolve,
+    Bars, Columns, Levels, REM, Resolved, SMALLEST_TEXT, ShadowLayer, Sizes, SurfaceManner,
+    TextRole, TypeScale, WindowClass, resolve,
 };
 
 use bardo_domain::{ThemeFamily, ThemeMode, UiTheme};

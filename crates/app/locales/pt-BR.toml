@@ -3235,8 +3235,12 @@ title = "Custos e orçamentos"
 body = "Quanto você gastou neste mês, com uma marca quando um orçamento está quase no fim. Aponte para ele para ver quanto dos seus orçamentos já foi usado, e defina um orçamento mensal para cada provedor na tela Custos."
 
 [tour.welcome.guide]
-title = "Guia e tours"
-body = "Volte aqui para refazer este tour, retomar um que você fechou, ver os atalhos de teclado, ler o guia do usuário ou fazer uma pergunta ao Bardo. F1 abre o guia em qualquer tela, Ctrl+F1 pergunta."
+title = "Guia"
+body = "O guia do usuário, página por página, com um campo que busca nele ou leva uma pergunta ao Bardo. F1 abre o guia em qualquer tela, Ctrl+F1 pergunta."
+
+[tour.welcome.help]
+title = "Ajuda em toda tela"
+body = "Este botão diz para que serve a tela e guarda o tour dela, este tour de boas-vindas, um tour que você fechou, os atalhos de teclado e o Pergunte ao Bardo. Ele mostra um rótulo enquanto o tour da tela é novo. Shift+F1 começa o tour da tela."
 
 [tour.research]
 name = "Tour da Pesquisa"
@@ -3951,7 +3955,7 @@ body = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel emb
 
 [tour.appearance.tours]
 title = "Tours em telas novas"
-body = "Marca o Tour desta tela de uma tela como Novo até você fazer ou pular o tour dela. Os tours nunca começam sozinhos. Abaixo, escolha qual modelo responde o Pergunte ao Bardo."
+body = "Dicas: o botão de ajuda de uma tela mostra Tour desta tela até você fazer ou pular o tour dela. Os tours nunca começam sozinhos. Abaixo, escolha qual modelo responde o Pergunte ao Bardo."
 
 
 [tour.metrics-sync]
@@ -4126,10 +4130,19 @@ offer_videos = "Mostrar onde abrir um vídeo"
 offer_instead = "Mostrar em: {place}"
 back_to_answer = "Voltar à resposta"
 
+[help]
+button = "Ajuda"
+
+[tabs]
+more = "Mais abas"
+
+[header]
+facts_more = "mais {n}: {facts}"
+
 [tours_setting]
-title = "Tours guiados"
+title = "Dicas"
 offer = "Oferecer tours em telas novas"
-hint = "Marca o botão “Tour desta tela” como novo até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
+hint = "O botão de ajuda de uma tela mostra “Tour desta tela” até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
 not_saved = "Não foi possível salvar a configuração. Tente de novo."
 
 [shortcuts]

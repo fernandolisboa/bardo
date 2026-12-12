@@ -1,5 +1,6 @@
-//! The Guide (issue #105): the first-run offer, the help menu behind the
-//! Guide place, the keyboard shortcuts, and the guided tour on screen. All
+//! The Guide (issue #105): the first-run offer, the help menu behind
+//! every screen's help button (issue #399), the keyboard shortcuts, and
+//! the guided tour on screen. All
 //! of it is drawn deferred over the content area, after everything else.
 //! The user guide itself is a screen of its own ([`crate::guide_screen`]),
 //! opened from the menu, F1 or a tour card's "Learn more".
@@ -12,24 +13,23 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{HelpConversationId, ThemeFamily, TourId};
 use bardo_app::{
-    Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, LibraryTab, OfferKind, PointerTarget,
-    PointerView, SHORTCUTS, ScreenTour, SetupTarget, Spot, Stage, Text, TourAnchor, TourPlace,
-    TourStepView,
+    Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, OfferKind, PointerTarget, PointerView,
+    SHORTCUTS, ScreenTour, SetupTarget, Side, Spot, Text, TourAnchor, TourPlace, TourStepView,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, ElementId, Entity, EventEmitter, FocusHandle, Global,
+    AnyElement, App, ClickEvent, ElementId, Entity, EventEmitter, FocusHandle, Global,
     KeyDownEvent, SharedString, Window, deferred, div, px,
 };
 
 use crate::appearance::look;
 use crate::icons::Lucide;
-use crate::kit;
+use crate::kit::{self, TextRoles as _};
 use crate::missed::MissedPosts;
-use crate::parts::{KeysHint, OnPick};
+use crate::parts::{HelpLine, KeysHint, OnPick};
 use crate::shell::tr;
 use crate::tour::{Motion, Ring, Spotlight};
 
@@ -74,13 +74,18 @@ pub enum GuideEvent {
     AskBardo,
     /// An answer's step card: *Back to the answer* it came from.
     PointerBack(HelpConversationId),
+    /// The help menu's *More in the guide* under one of the screen's
+    /// sentences: the guide opens at that section.
+    Section(GuideRef),
 }
 
 /// What a screen's own controls ask of the Guide: start the screen's tour
 /// ("Tour this screen"), open the guide at a section (an ⓘ's "More in
-/// the guide"), or open a setup screen in Settings (a post's "Step by
-/// step"). The shell sets them, so a screen needs no handle on it.
+/// the guide"), open a setup screen in Settings (a post's "Step by
+/// step"), or open the help menu with what the screen says of itself (its
+/// help button). The shell sets them, so a screen needs no handle on it.
 pub struct GuideHooks {
+    pub help: OnPick<Vec<HelpLine>>,
     pub tour: OnPick<TourId>,
     pub section: OnPick<GuideRef>,
     pub setup: OnPick<SetupTarget>,
@@ -96,6 +101,17 @@ pub fn start_tour(tour: TourId, window: &mut Window, cx: &mut App) {
         .map(|hooks| hooks.tour.clone())
     {
         start(tour, window, cx);
+    }
+}
+
+/// Opens the help menu, or closes it, as a screen's help button does:
+/// `lines` is what the screen says of itself, the menu's first lines.
+pub fn open_help(lines: Vec<HelpLine>, window: &mut Window, cx: &mut App) {
+    if let Some(help) = cx
+        .try_global::<GuideHooks>()
+        .map(|hooks| hooks.help.clone())
+    {
+        help(lines, window, cx);
     }
 }
 
@@ -519,98 +535,6 @@ pub mod refs {
     ];
 }
 
-/// A screen header's info slot: its ⓘ, then "Tour this screen" when the
-/// screen offers its tour (it has a tour and something to show), with the
-/// "new" mark while the user has not taken it.
-pub fn header_info(
-    bardo: &Bardo,
-    screen: Destination,
-    has_content: bool,
-    info: Option<AnyElement>,
-    cx: &App,
-) -> Option<AnyElement> {
-    header_tours(bardo, (screen, has_content), None, info, cx)
-}
-
-/// [`header_info`] for the Projects screen, which also offers the tour of
-/// the stage on screen ("Tour this stage") once the stage has made
-/// something. Shift+F1 starts the stage's tour then.
-pub fn header_tours(
-    bardo: &Bardo,
-    (screen, has_content): (Destination, bool),
-    stage: Option<(Stage, bool)>,
-    info: Option<AnyElement>,
-    cx: &App,
-) -> Option<AnyElement> {
-    // A library tab's screen offers the Global library's tour, as Shift+F1
-    // does there.
-    let screen = match cx.try_global::<crate::parts::ShownPlace>() {
-        Some(shown) if shown.0 == Destination::Library && LibraryTab::of(screen).is_some() => {
-            Destination::Library
-        }
-        _ => screen,
-    };
-    let screen_tour = bardo.screen_tour(screen, has_content);
-    let stage_tour = stage.and_then(|(stage, has_content)| bardo.stage_tour(stage, has_content));
-    if screen_tour.is_none() && stage_tour.is_none() {
-        return info;
-    }
-    // The key goes with the tour Shift+F1 starts: the stage's, else the
-    // screen's.
-    let screen_key = stage_tour.is_none();
-    Some(
-        tours_row()
-            .children(info)
-            .children(screen_tour.map(|tour| {
-                tour_button(
-                    bardo,
-                    "tour-this-screen",
-                    Text::TourThisScreen,
-                    tour,
-                    screen_key,
-                    cx,
-                )
-            }))
-            .children(stage_tour.map(|tour| {
-                tour_button(
-                    bardo,
-                    "tour-this-stage",
-                    Text::TourThisStage,
-                    tour,
-                    true,
-                    cx,
-                )
-            }))
-            .into_any_element(),
-    )
-}
-
-/// A header's info slot for a place that is not a screen of its own (a
-/// Settings tab): its ⓘ, then "Tour this screen" when the place has a tour.
-pub fn place_info(
-    bardo: &Bardo,
-    place: TourPlace,
-    info: Option<AnyElement>,
-    cx: &App,
-) -> Option<AnyElement> {
-    let Some(tour) = bardo.place_tour(place, true) else {
-        return info;
-    };
-    Some(
-        tours_row()
-            .children(info)
-            .child(tour_button(
-                bardo,
-                "tour-this-screen",
-                Text::TourThisScreen,
-                tour,
-                true,
-                cx,
-            ))
-            .into_any_element(),
-    )
-}
-
 /// The Jobs panel's "Tour this panel", once the panel has jobs to show.
 /// The panel sits beside the screen, so Shift+F1 stays the screen's.
 pub fn panel_tour(bardo: &Bardo, has_content: bool, cx: &App) -> Option<AnyElement> {
@@ -639,14 +563,6 @@ pub fn missed_posts_tour(bardo: &Bardo, cx: &App) -> Option<AnyElement> {
     Some(
         tour_button(bardo, "tour-this-list", Text::TourThisList, tour, true, cx).into_any_element(),
     )
-}
-
-/// A header's ⓘ and tour buttons. In a narrow window the row gives up
-/// its width before the title does (issue #142): the arrangements put it after
-/// the title and let it drop below, and here the buttons, each with its
-/// "New", go one under the other when even that line is too short.
-fn tours_row() -> Div {
-    h_flex().min_w_0().flex_wrap().gap_1().items_center()
 }
 
 fn tour_button(
@@ -704,28 +620,20 @@ pub fn labeled_info(
     )
 }
 
-/// What the keys over a collection do, for its ⓘ, with the guide
-/// `section` that says more.
+/// What the keys over a collection do, for the screen's help, with the
+/// guide `section` that says more.
 pub fn keys_hint(bardo: &Bardo, text: Text, section: GuideRef) -> KeysHint {
     KeysHint {
         text: tr(bardo, text),
-        more: tr(bardo, Text::GuideMoreInGuide),
         section,
     }
-}
-
-/// The ⓘ of a [`KeysHint`], drawn by the form of the collection that
-/// shows it (the table of scenes).
-pub fn keys_info(id: impl Into<ElementId>, hint: KeysHint) -> Popover {
-    let section = hint.section;
-    kit::info_more(id, None, hint.text, hint.more, move |window, cx| {
-        open_section(section, window, cx);
-    })
 }
 
 /// A row of the help menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MenuItem {
+    /// *More in the guide*, under the screen's sentence of that number.
+    More(usize),
     UserGuide,
     AskBardo,
     Tour(TourId),
@@ -733,6 +641,8 @@ enum MenuItem {
     ScreenTour(TourId),
     /// The tour of the open project's stage on screen (Shift+F1).
     StageTour(TourId),
+    /// The Jobs panel's tour, while the panel is open.
+    PanelTour(TourId),
     Resume,
     Shortcuts,
     Reset,
@@ -750,6 +660,15 @@ enum Kind {
     Primary,
     Outline,
     Ghost,
+}
+
+/// What the help menu shows for the screen under it.
+#[derive(Debug, Clone, Default)]
+pub struct HelpMenu {
+    pub lines: Vec<HelpLine>,
+    pub screen_tour: Option<ScreenTour>,
+    pub stage_tour: Option<ScreenTour>,
+    pub panel_tour: Option<ScreenTour>,
 }
 
 /// What the Guide shows, most urgent first.
@@ -778,6 +697,10 @@ pub struct Guide {
     screen_tour: Option<ScreenTour>,
     /// The tour the project stage under the menu offers.
     stage_tour: Option<ScreenTour>,
+    /// The tour the Jobs panel offers, while it is open beside the screen.
+    panel_tour: Option<ScreenTour>,
+    /// What the screen under the menu says of itself: its first lines.
+    lines: Vec<HelpLine>,
     shortcuts: bool,
     /// The card button the keyboard is on.
     button: Option<usize>,
@@ -802,6 +725,8 @@ impl Guide {
             menu: None,
             screen_tour: None,
             stage_tour: None,
+            panel_tour: None,
+            lines: Vec::new(),
             shortcuts: false,
             button: None,
             motion: Rc::default(),
@@ -824,21 +749,19 @@ impl Guide {
         self.menu.is_some()
     }
 
-    /// The Guide place was picked: opens or closes its menu, which offers
-    /// `screen_tour` and `stage_tour`, the tours of the screen and the
-    /// project stage under it.
-    pub fn toggle_menu(
-        &mut self,
-        screen_tour: Option<ScreenTour>,
-        stage_tour: Option<ScreenTour>,
-        cx: &mut Context<Self>,
-    ) {
+    /// A screen's help button was pressed: opens or closes the help
+    /// menu, which starts with what the screen says of itself and offers
+    /// the tours of the screen, of the project stage and of the Jobs
+    /// panel under it.
+    pub fn toggle_menu(&mut self, asked: HelpMenu, cx: &mut Context<Self>) {
         self.menu = match self.menu {
             Some(_) => None,
             None => Some(0),
         };
-        self.screen_tour = screen_tour;
-        self.stage_tour = stage_tour;
+        self.screen_tour = asked.screen_tour;
+        self.stage_tour = asked.stage_tour;
+        self.panel_tour = asked.panel_tour;
+        self.lines = asked.lines;
         self.problem = None;
         cx.notify();
     }
@@ -895,17 +818,28 @@ impl Guide {
         bardo.tour_offer().then_some(Layer::Offer)
     }
 
+    /// The menu's rows, in the keyboard's order: *More in the guide*
+    /// under each of the screen's sentences that has more, the tours of
+    /// what is on screen, the guide and Ask Bardo, then the welcome tour
+    /// and the rest; the other screens' tours start from their screens
+    /// and their guide pages.
     fn menu_items(&self, cx: &App) -> Vec<MenuItem> {
         let bardo = self.bardo.read(cx);
-        // The welcome tour, and the screen's own; the other screens' tours
-        // start from their screens and their guide pages.
-        let mut items = vec![
+        let mut items: Vec<MenuItem> = self
+            .lines
+            .iter()
+            .enumerate()
+            .filter(|(_, line)| line.section.is_some())
+            .map(|(ix, _)| MenuItem::More(ix))
+            .collect();
+        items.extend(self.screen_tour.map(|tour| MenuItem::ScreenTour(tour.tour)));
+        items.extend(self.stage_tour.map(|tour| MenuItem::StageTour(tour.tour)));
+        items.extend(self.panel_tour.map(|tour| MenuItem::PanelTour(tour.tour)));
+        items.extend([
             MenuItem::UserGuide,
             MenuItem::AskBardo,
             MenuItem::Tour(TourId::Welcome),
-        ];
-        items.extend(self.screen_tour.map(|tour| MenuItem::ScreenTour(tour.tour)));
-        items.extend(self.stage_tour.map(|tour| MenuItem::StageTour(tour.tour)));
+        ]);
         if bardo.resumable_tour().is_some() {
             items.push(MenuItem::Resume);
         }
@@ -916,11 +850,17 @@ impl Guide {
     fn pick(&mut self, item: MenuItem, cx: &mut Context<Self>) {
         self.menu = None;
         match item {
+            MenuItem::More(line) => {
+                if let Some(section) = self.lines.get(line).and_then(|line| line.section) {
+                    cx.emit(GuideEvent::Section(section));
+                }
+            }
             MenuItem::UserGuide => cx.emit(GuideEvent::OpenGuide),
             MenuItem::AskBardo => cx.emit(GuideEvent::AskBardo),
-            MenuItem::Tour(tour) | MenuItem::ScreenTour(tour) | MenuItem::StageTour(tour) => {
-                cx.emit(GuideEvent::Start(tour))
-            }
+            MenuItem::Tour(tour)
+            | MenuItem::ScreenTour(tour)
+            | MenuItem::StageTour(tour)
+            | MenuItem::PanelTour(tour) => cx.emit(GuideEvent::Start(tour)),
             MenuItem::Resume => cx.emit(GuideEvent::Resume),
             MenuItem::Shortcuts => self.shortcuts = true,
             MenuItem::Reset => cx.emit(GuideEvent::Reset),
@@ -1316,6 +1256,9 @@ impl Guide {
             .into_any_element()
     }
 
+    /// The help menu: what the screen says of itself, each sentence
+    /// over its *More in the guide*; then the tours of what is on screen,
+    /// the guide and the rest.
     fn menu_card(&self, row: usize, cx: &mut Context<Self>) -> AnyElement {
         let t = look(cx).tokens;
         let mono = gpui_kit::component::ActiveTheme::theme(&**cx)
@@ -1323,12 +1266,13 @@ impl Guide {
             .clone();
         let items = self.menu_items(cx);
         let bardo = self.bardo.read(cx);
-        let rows: Vec<AnyElement> = items
+        let mut rows: Vec<Option<AnyElement>> = items
             .iter()
             .enumerate()
             .map(|(ix, item)| {
                 let item = *item;
                 let (label, new) = match item {
+                    MenuItem::More(_) => (tr(bardo, Text::GuideMoreInGuide), false),
                     MenuItem::UserGuide => (tr(bardo, Text::GuideUserGuide), false),
                     MenuItem::AskBardo => (tr(bardo, Text::GuideAskBardo), false),
                     MenuItem::Tour(tour) => {
@@ -1341,6 +1285,10 @@ impl Guide {
                     MenuItem::StageTour(_) => (
                         tr(bardo, Text::TourThisStage),
                         self.stage_tour.is_some_and(|tour| tour.new),
+                    ),
+                    MenuItem::PanelTour(_) => (
+                        tr(bardo, Text::TourThisPanel),
+                        self.panel_tour.is_some_and(|tour| tour.new),
                     ),
                     MenuItem::Resume => (tr(bardo, Text::GuideResumeTour), false),
                     MenuItem::Shortcuts => (tr(bardo, Text::GuideShortcuts), false),
@@ -1362,42 +1310,69 @@ impl Guide {
                         .border_b_2()
                         .border_color(t.border_strong)
                         .bg(t.sunken)
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .font_family(mono.clone())
                         .child(key)
                 });
-                h_flex()
-                    .id(("guide-menu", ix))
-                    .h(px(32.))
-                    .px_2()
-                    .gap_2()
-                    .items_center()
-                    .justify_between()
-                    .rounded(t.radius)
-                    .cursor_pointer()
-                    .text_sm()
-                    .when(ix == row, |row| row.bg(t.hover))
-                    .hover(|row| row.bg(t.hover))
-                    // The label gives way, never the mark or the key, so
-                    // nothing runs past the menu's edge (#464).
-                    .child(div().flex_1().min_w_0().truncate().child(label))
-                    .child(
-                        h_flex()
-                            .flex_none()
-                            .gap_1()
-                            .items_center()
-                            .when(new, |side| {
-                                side.child(kit::chip(kit::Tone::Info, tr(bardo, Text::TourNew), cx))
-                            })
-                            .children(key),
-                    )
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.pick(item, cx);
-                    }))
-                    .into_any_element()
+                let link = matches!(item, MenuItem::More(_));
+                Some(
+                    h_flex()
+                        .id(("guide-menu", ix))
+                        .h(t.row)
+                        .px_2()
+                        .gap_2()
+                        .items_center()
+                        .justify_between()
+                        .rounded(t.radius)
+                        .cursor_pointer()
+                        .text_body()
+                        .when(link, |row| row.text_color(t.accent_text))
+                        .when(ix == row, |row| row.bg(t.hover))
+                        .hover(|row| row.bg(t.hover))
+                        // The label gives way, never the mark or the key, so
+                        // nothing runs past the menu's edge (#464).
+                        .child(div().flex_1().min_w_0().truncate().child(label))
+                        .child(
+                            h_flex()
+                                .flex_none()
+                                .gap_1()
+                                .items_center()
+                                .when(new, |side| {
+                                    side.child(kit::chip(
+                                        kit::Tone::Info,
+                                        tr(bardo, Text::TourNew),
+                                        cx,
+                                    ))
+                                })
+                                .children(key),
+                        )
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.pick(item, cx);
+                        }))
+                        .into_any_element(),
+                )
             })
             .collect();
+        // What the screen says of itself leads, each sentence over its
+        // own *More in the guide*.
+        let mut said: Vec<AnyElement> = Vec::new();
+        for (line_ix, line) in self.lines.iter().enumerate() {
+            said.push(
+                div()
+                    .px_2()
+                    .pt_1()
+                    .text_body()
+                    .text_color(t.text)
+                    .child(line.text.clone())
+                    .into_any_element(),
+            );
+            let more = items
+                .iter()
+                .position(|item| *item == MenuItem::More(line_ix))
+                .and_then(|ix| rows[ix].take());
+            said.extend(more);
+        }
         let problem = self
             .problem
             .map(|problem| kit::notice(kit::Tone::Danger, tr(bardo, problem), cx));
@@ -1405,10 +1380,14 @@ impl Guide {
             .id("guide-menu")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
-            .w(px(MENU_WIDTH))
+            .w(kit::scaled(MENU_WIDTH))
             .p_1()
             .gap_0p5()
-            .children(rows)
+            .when(!said.is_empty(), |menu| {
+                menu.children(said)
+                    .child(div().my_1().h(t.border_width).flex_none().bg(t.border))
+            })
+            .children(rows.into_iter().flatten())
             .children(problem.map(|problem| div().p_2().child(problem)))
             .into_any_element()
     }
@@ -1485,15 +1464,16 @@ impl Guide {
                     .into_any_element()
             }
             Layer::Menu(row) => {
-                let guide = TourAnchor::NavPlace(Destination::Guide);
+                // Under the help button it opened from.
                 let resolve: crate::tour::Resolve = Rc::new(move |drawn, _| {
-                    if drawn(guide) {
-                        Spot::Lit(guide)
+                    if drawn(TourAnchor::Help) {
+                        Spot::Lit(TourAnchor::Help)
                     } else {
                         Spot::Center
                     }
                 });
                 Spotlight::new(resolve, self.menu_card(row, cx), Rc::default())
+                    .side(Side::Below)
                     .block()
                     .spare_top(crate::title_bar::height())
                     .on_outside(move |_, cx| {

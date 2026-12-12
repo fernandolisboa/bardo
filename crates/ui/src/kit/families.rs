@@ -145,6 +145,9 @@ pub fn facts(facts: &[Fact], cx: &App) -> Div {
 pub struct Segment {
     pub label: SharedString,
     pub disabled: bool,
+    /// Drawn in the label's place where room is short (a toolbar of one
+    /// line); the label is then the segment's tooltip.
+    pub icon: Option<crate::icons::Lucide>,
 }
 
 impl<T: Into<SharedString>> From<T> for Segment {
@@ -152,11 +155,17 @@ impl<T: Into<SharedString>> From<T> for Segment {
         Self {
             label: label.into(),
             disabled: false,
+            icon: None,
         }
     }
 }
 
 impl Segment {
+    pub fn icon(mut self, icon: crate::icons::Lucide) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
@@ -208,17 +217,28 @@ pub fn segmented<S: Into<Segment>>(
             .accessibility_label(segment.label.clone())
             // High contrast tells the choice by a check too, never by its
             // ground alone.
-            .when(chosen && high_contrast, |button| {
-                button.icon(Icon::new(IconName::Check))
+            // A segment that is an icon has no room for it: an outline in
+            // the text's ink tells the chosen one there.
+            .when(chosen && high_contrast, |button| match segment.icon {
+                Some(_) => button.border_2().border_color(t.text),
+                None => button.icon(Icon::new(IconName::Check)),
             })
-            .child(
-                div()
-                    .whitespace_nowrap()
-                    .text_body()
-                    .when(chosen, |label| label.font_semibold())
-                    .child(segment.label),
-            )
             .on_click(move |_, window, cx| on_pick(&ix, window, cx))
+            .map(|button| match segment.icon {
+                Some(icon) => button
+                    .child(Icon::new(icon).text_color(if chosen { t.text } else { t.text2 }))
+                    .tip(segment.label)
+                    .into_any_element(),
+                None => button
+                    .child(
+                        div()
+                            .whitespace_nowrap()
+                            .text_body()
+                            .when(chosen, |label| label.font_semibold())
+                            .child(segment.label),
+                    )
+                    .into_any_element(),
+            })
     });
     h_flex()
         .flex_none()
@@ -341,9 +361,9 @@ pub fn chosen_mark(cx: &App) -> Icon {
 pub fn action(action: &Action, cx: &App) -> Div {
     let t = &look(cx).tokens;
     // An action that cannot run never leads the screen.
-    let asked = match (action.asked, &action.disabled) {
-        (Asked::Lead(_), Some(_)) => Asked::Rank(Rank::Secondary),
-        (asked, _) => asked,
+    let asked = match action.asked {
+        Asked::Lead(_) if action.disabled.is_some() || action.held => Asked::Rank(Rank::Secondary),
+        asked => asked,
     };
     let button = match action.icon.clone() {
         Some(icon) => super::button_with_icon(action.id.clone(), icon, action.label.clone(), asked),
@@ -351,11 +371,18 @@ pub fn action(action: &Action, cx: &App) -> Div {
     };
     let on_click = action.on_click.clone();
     let button = button
-        .disabled(action.disabled.is_some())
+        .disabled(action.disabled.is_some() || action.held)
         .on_click(move |event, window, cx| on_click(event, window, cx));
     let row = h_flex().flex_none().gap_2().items_center();
-    let row = match action.disabled.clone() {
-        Some(reason) => row.child(button.tip_as((action.id.clone(), "why"), reason)),
+    let button = match action.disabled.clone() {
+        Some(reason) => button
+            .tip_as((action.id.clone(), "why"), reason)
+            .into_any_element(),
+        None => button.into_any_element(),
+    };
+    // What a tour or a pointer lights is the button, not its estimate.
+    let row = match action.anchor {
+        Some(anchor) => row.child(super::anchor(anchor, button)),
         None => row.child(button),
     };
     row.children(action.estimate.clone().map(|estimate| {

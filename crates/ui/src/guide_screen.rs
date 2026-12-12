@@ -1899,7 +1899,7 @@ impl Render for GuideScreen {
                         tr(bardo, Text::HelpAnswerDelete),
                         kit::Rank::Quiet,
                     );
-                    header.actions =
+                    header.controls =
                         vec![self.action_button(AnswerAction::Delete, &actions, button, cx)];
                 }
                 let mut parts = ScreenParts::new(header);

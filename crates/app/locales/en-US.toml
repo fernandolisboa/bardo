@@ -3235,8 +3235,12 @@ title = "Costs and budgets"
 body = "What you spent this month, with a mark when a budget is nearly spent. Point at it for how much of your budgets is used, and set a monthly budget for each provider on the Costs screen."
 
 [tour.welcome.guide]
-title = "Guide and tours"
-body = "Come back here to take this tour again, resume one you closed, see the keyboard shortcuts, read the user guide or ask Bardo a question. F1 opens the guide from any screen, Ctrl+F1 asks."
+title = "Guide"
+body = "The user guide, page by page, with a field that searches it or takes a question for Bardo. F1 opens the guide from any screen, Ctrl+F1 asks."
+
+[tour.welcome.help]
+title = "Help on every screen"
+body = "This button says what the screen is for and holds its tour, this welcome tour, a tour you closed, the keyboard shortcuts and Ask Bardo. It shows a label while the screen's tour is new. Shift+F1 starts the tour of the screen."
 
 [tour.research]
 name = "Research tour"
@@ -3951,7 +3955,7 @@ body = "Where Adjust with AI opens the scene chat: beside the scene, in a dock a
 
 [tour.appearance.tours]
 title = "Tours on new screens"
-body = "Marks a screen's Tour this screen as New until you take or skip its tour. Tours never start on their own. Under it, choose which model answers Ask Bardo."
+body = "Hints: the help button of a screen reads Tour this screen until you take or skip its tour. Tours never start on their own. Under it, choose which model answers Ask Bardo."
 
 
 [tour.metrics-sync]
@@ -4126,10 +4130,19 @@ offer_videos = "Show where to open a video"
 offer_instead = "Show it on {place}"
 back_to_answer = "Back to the answer"
 
+[help]
+button = "Help"
+
+[tabs]
+more = "More tabs"
+
+[header]
+facts_more = "{n} more: {facts}"
+
 [tours_setting]
-title = "Guided tours"
+title = "Hints"
 offer = "Offer tours on new screens"
-hint = "Marks a screen's “Tour this screen” button as new until you take or skip its tour. Tours never start on their own."
+hint = "The help button of a screen reads “Tour this screen” until you take or skip its tour. Tours never start on their own."
 not_saved = "Couldn't save the setting. Try again."
 
 [shortcuts]

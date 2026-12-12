@@ -161,12 +161,37 @@ pub fn navigation_width(navigation: &Navigation, window: &Window, cx: &App) -> f
     }
 }
 
-/// The width the navigation takes on screen, whole or collapsed, in px at
-/// 100% interface size: what the look job's walk records with each shot.
+/// What the bars take on screen, in px at 100% interface size: what the
+/// look job's walk records with each shot (the navigation's width, the
+/// header's and the stage strip's top and height, where the collection
+/// starts, how tall the notices over it show, and where it starts once
+/// no notice is over it).
 #[cfg(feature = "showcase")]
-pub(crate) fn navigation_on_screen(cx: &App) -> f32 {
-    match current(cx) {
-        UiStyle::Bancada => bancada::navigation_on_screen(cx),
+pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
+    use bardo_app::TourAnchor;
+    let mut span = |anchor| {
+        crate::tour::find(anchor, window, cx).map(|tagged| {
+            (
+                f32::from(tagged.bounds.origin.y),
+                f32::from(tagged.bounds.size.height),
+            )
+        })
+    };
+    let (header, strip, collection) = (
+        span(TourAnchor::Header),
+        span(TourAnchor::Stages),
+        span(TourAnchor::Collection),
+    );
+    let (navigation, (notices, start)) = match current(cx) {
+        UiStyle::Bancada => (bancada::navigation_on_screen(cx), bancada::lead_on_screen()),
+    };
+    bardo_app::BarsSeen {
+        navigation,
+        header,
+        strip,
+        collection: collection.map(|(top, _)| top),
+        notices,
+        start,
     }
 }
 
@@ -345,26 +370,78 @@ pub fn narrow_for_chat(cx: &App) -> bool {
     room.window < CHAT_PLACED_FROM || room.height < CHAT_PLACED_FROM_HEIGHT
 }
 
-/// Places under one entry, as tabs under a header (Research and Themes,
-/// the global library's): the same in every style.
-fn place_tabs(tabs: PlaceTabs) -> AnyElement {
-    use gpui_kit::component::tab::{Tab, TabBar};
+/// The words an arrangement draws on every screen's bars, and what the
+/// help button shows (issue #399): the shell sets them as it draws,
+/// before the screens draw, since a header holds no text of its own for
+/// them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Bars {
+    /// The help button's name.
+    pub help: SharedString,
+    /// What the help button says beside its icon while the screen (or
+    /// the stage) has a tour that was neither taken nor dismissed, and
+    /// tours are offered: "Tour this screen".
+    pub help_label: Option<SharedString>,
+    /// Whether the help menu is open.
+    pub help_open: bool,
+    /// The name of the menu that holds the tabs a row has no room for.
+    pub tabs_more: SharedString,
+    /// What a header's "+N" says, with `{n}` and `{facts}` to fill.
+    pub facts_more: SharedString,
+}
+
+impl Global for Bars {}
+
+/// Sets what the bars of every screen say from this frame on.
+pub fn set_bars(bars: Bars, cx: &mut App) {
+    if cx.try_global::<Bars>() != Some(&bars) {
+        cx.set_global(bars);
+    }
+}
+
+/// The name of a tab row's menu of the tabs it has no room for.
+pub fn tabs_more(cx: &App) -> SharedString {
+    bars(cx).tabs_more
+}
+
+pub(crate) fn bars(cx: &App) -> Bars {
+    cx.try_global::<Bars>().cloned().unwrap_or_default()
+}
+
+/// What a header's "+N" says of the facts it holds.
+pub(crate) fn facts_more(cx: &App) -> crate::kit::FactsMore {
+    let template = bars(cx).facts_more;
+    std::rc::Rc::new(move |n, facts| {
+        template
+            .replace("{n}", &n.to_string())
+            .replace("{facts}", facts)
+            .into()
+    })
+}
+
+/// Places under one entry, as a tab row under a header (Research and
+/// Themes, the global library's, the Settings tabs): the same in every
+/// style, which gives the row its place.
+fn place_tabs(tabs: PlaceTabs, cx: &App) -> AnyElement {
     let PlaceTabs {
         items,
         selected,
         on_pick,
         anchor,
     } = tabs;
-    let mut bar = TabBar::new("place-tabs")
-        .underline()
-        .selected_index(selected);
-    for item in items {
-        bar = bar.child(Tab::new().label(item));
-    }
-    let bar = bar.on_click(move |ix: &usize, window, cx| on_pick(*ix, window, cx));
+    let row = crate::kit::tab_row(
+        crate::kit::Tabs {
+            id: "place-tabs",
+            labels: items,
+            selected,
+            on_pick,
+            more: bars(cx).tabs_more,
+        },
+        cx,
+    );
     match anchor {
-        Some(anchor) => crate::kit::anchor(anchor, bar).into_any_element(),
-        None => bar.into_any_element(),
+        Some(anchor) => crate::kit::anchor(anchor, row).into_any_element(),
+        None => row.into_any_element(),
     }
 }
 

@@ -21,9 +21,9 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::kit::{self, TextRoles as _, Tone};
+use crate::layout;
 use crate::parts::{Action, Fact, Header, OnClick, ScreenParts};
 use crate::shell::tr;
-use crate::{guide, layout};
 
 /// Open a video at a stage (Edit opens the editor).
 pub struct OpenVideo {
@@ -548,12 +548,10 @@ impl Render for OverviewScreen {
                 vec![self.project(view, cx)],
             ),
         };
-        let has_content = self.has_content();
         let folder_notice = self.folder_notice(cx);
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Overview, cx);
-        header.meta = Some(tr(bardo, Text::OverviewHint));
-        header.info = guide::header_info(bardo, Destination::Overview, has_content, None, cx);
+        header.help.explain(tr(bardo, Text::OverviewHint), None);
         let mut parts = ScreenParts::new(header);
         parts.notices.extend(folder_notice);
         parts.content = content;

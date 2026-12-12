@@ -488,6 +488,8 @@ mod tests {
             "kit/families.rs",
             "kit/lead.rs",
             "kit/stock.rs",
+            "kit/bars.rs",
+            "kit/line.rs",
             "layout.rs",
             "layout/bancada.rs",
             "overview.rs",
@@ -517,7 +519,8 @@ mod tests {
         let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let root = workspace.join(ROOT);
         // The second count, for what Bancada's shell draws (#398): the
-        // title bar, the navigation and the columns around a screen.
+        // title bar, the navigation and the columns around a screen, and
+        // for the bars over a screen (#399).
         for name in [
             "layout.rs",
             "layout/bancada.rs",

@@ -458,9 +458,19 @@ impl ProjectsScreen {
         let view_switch = (!states.is_empty()).then(|| {
             let switch = kit::segmented(
                 "scenes-view",
-                ScenesForm::ALL
-                    .iter()
-                    .map(|form| tr(bardo, Text::ScenesViewName(form.view()))),
+                // Each view as its icon, named in its tooltip: the
+                // toolbar keeps to one line beside the inspector (#399).
+                ScenesForm::ALL.iter().map(|form| {
+                    kit::Segment::from(format!(
+                        "{}: {}",
+                        bardo.text(Text::ScenesViewSwitch),
+                        bardo.text(Text::ScenesViewName(form.view()))
+                    ))
+                    .icon(match form {
+                        ScenesForm::Table => Lucide::Table,
+                        ScenesForm::Gallery => Lucide::LayoutGrid,
+                    })
+                }),
                 ScenesForm::ALL.iter().position(|form| *form == shown),
                 cx.listener(|this, index: &usize, _, cx| {
                     if let Some(form) = ScenesForm::ALL.get(*index) {
@@ -469,14 +479,7 @@ impl ProjectsScreen {
                 }),
                 cx,
             );
-            let name = tr(bardo, Text::ScenesViewSwitch);
-            kit::anchor(
-                TourAnchor::Control(Control::ScenesViewSwitch),
-                div()
-                    .id("scenes-view-switch")
-                    .child(switch)
-                    .tooltip(kit::tip(name)),
-            )
+            kit::anchor(TourAnchor::Control(Control::ScenesViewSwitch), switch)
         });
         // What the stage does to every scene, as one control a tour lights.
         let control = if stage == Stage::Clips {

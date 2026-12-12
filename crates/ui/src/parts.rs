@@ -33,7 +33,7 @@ pub type OnClick = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 /// What picking one of `T` (a place, a stage) runs.
 pub type OnPick<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
-/// What a key runs.
+/// What a key or a menu's row runs.
 pub type OnKey = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// Something the user can run, as data: the kit draws it
@@ -52,6 +52,11 @@ pub struct Action {
     pub estimate: Option<SharedString>,
     /// Why it cannot run now; `None` while it can. Shown as its tooltip.
     pub disabled: Option<SharedString>,
+    /// It cannot run now and what is on screen already says why (a
+    /// dialog is open).
+    pub held: bool,
+    /// What a tour or a pointer lights it as.
+    pub anchor: Option<TourAnchor>,
     pub on_click: OnClick,
 }
 
@@ -69,17 +74,32 @@ impl Action {
             asked: asked.into(),
             estimate: None,
             disabled: None,
+            held: false,
+            anchor: None,
             on_click,
         }
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "screens move onto actions and facts slice by slice (#398 on)"
-        )
-    )]
+    /// An action from what a click runs, as a screen's listener gives it.
+    pub fn on(
+        id: impl Into<ElementId>,
+        label: impl Into<SharedString>,
+        asked: impl Into<Asked>,
+        on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        Self::new(id, label, asked, Rc::new(on_click))
+    }
+
+    pub fn held(mut self, held: bool) -> Self {
+        self.held = held;
+        self
+    }
+
+    pub fn anchor(mut self, anchor: TourAnchor) -> Self {
+        self.anchor = Some(anchor);
+        self
+    }
+
     pub fn icon(mut self, icon: IconName) -> Self {
         self.icon = Some(icon);
         self
@@ -115,6 +135,13 @@ pub struct Fact {
     /// A figure (a price, a time, a count): drawn in the style's family
     /// for figures.
     pub figure: bool,
+    /// What the value is, where no label shows: its tooltip ("Narrator").
+    pub tip: Option<SharedString>,
+    /// It needs the user (spending over the video's cap): drawn in the
+    /// warning tone, with the warning's mark before it.
+    pub warns: bool,
+    /// What a tour or a pointer lights it as.
+    pub anchor: Option<TourAnchor>,
 }
 
 impl Fact {
@@ -125,7 +152,25 @@ impl Fact {
             icon: None,
             value: value.into(),
             figure: false,
+            tip: None,
+            warns: false,
+            anchor: None,
         }
+    }
+
+    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tip = Some(tip.into());
+        self
+    }
+
+    pub fn warns(mut self, warns: bool) -> Self {
+        self.warns = warns;
+        self
+    }
+
+    pub fn anchor(mut self, anchor: TourAnchor) -> Self {
+        self.anchor = Some(anchor);
+        self
     }
 
     /// A fact under its label: "Narrator: Archivist".
@@ -210,24 +255,105 @@ impl ScreenParts {
     }
 }
 
-/// Where the screen sits and what it shows.
+/// Where the screen sits and what it shows, as data: one line an
+/// interface style draws its own way (issue #399). From its start: the
+/// way here, the title, the facts; at its end: the screen's controls, the
+/// help button, the *more* menu and the actions, the one that creates
+/// last. Nothing wraps: the title shortens, then facts wait behind "+N".
 pub struct Header {
-    /// The way here, before the title: "Ideas", "Videos › channel".
+    /// The way here, before the title: "Videos", a channel's picker.
     pub trail: Vec<AnyElement>,
-    /// The title; may be a switcher.
+    /// The title; may hold a switcher.
     pub title: AnyElement,
-    /// One line under the title.
-    pub meta: Option<SharedString>,
-    /// The ⓘ that explains the screen.
-    pub info: Option<AnyElement>,
-    /// What sits on the other side: the month, "New".
-    pub actions: Vec<AnyElement>,
-    /// A row of settings under the title, the full width of the header:
-    /// an open video's summary and the cap's warnings (#330, #366).
-    pub bar: Option<AnyElement>,
-    /// The places shown under the same entry, as tabs under the title:
-    /// Research and Themes, Channels and Accounts, the global library's.
+    /// What is true of what the screen shows: a video's format, narrator
+    /// and spending. The last ones are the first to leave a short line.
+    pub facts: Vec<Fact>,
+    /// What a click on a fact runs (a video's settings open from its
+    /// facts); with none, facts are plain text.
+    pub on_facts: Option<OnClick>,
+    /// What the help button's menu says about the screen. Every header
+    /// has the button; the shell adds the tours.
+    pub help: Help,
+    /// Actions that wait in the *more* menu.
+    pub more: Option<More>,
+    /// Controls that are no button: a filter, a month, a choice of kind.
+    pub controls: Vec<AnyElement>,
+    /// The screen's actions, the one that creates last.
+    pub actions: Vec<Action>,
+    /// The places shown under the same entry, as a tab row under the
+    /// header: Research and Themes, Channels and Accounts, the global
+    /// library's, the Settings tabs.
     pub tabs: Option<PlaceTabs>,
+}
+
+/// What the help button's menu says first (issue #399): the screen's
+/// explaining sentences, each with the guide section that says more.
+/// They were the ⓘ beside the title and the line under it.
+#[derive(Clone, Default)]
+pub struct Help {
+    pub lines: Vec<HelpLine>,
+}
+
+/// A sentence of the help menu, and where "More in the guide" leads.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HelpLine {
+    pub text: SharedString,
+    pub section: Option<GuideRef>,
+}
+
+impl Help {
+    /// Adds a sentence, with the guide section that says more.
+    pub fn explain(&mut self, text: impl Into<SharedString>, section: Option<GuideRef>) {
+        self.lines.push(HelpLine {
+            text: text.into(),
+            section,
+        });
+    }
+}
+
+/// A header's *more* menu: its name (the button shows "⋯") and rows.
+pub struct More {
+    pub id: ElementId,
+    pub name: SharedString,
+    pub items: Vec<MoreItem>,
+}
+
+/// A row of a *more* menu.
+#[derive(Clone)]
+pub struct MoreItem {
+    pub label: SharedString,
+    pub icon: Option<IconName>,
+    /// A choice that is on shows a check.
+    pub checked: bool,
+    /// A rule above the row: what follows cannot be undone.
+    pub separated: bool,
+    pub on_click: OnKey,
+}
+
+impl MoreItem {
+    pub fn new(
+        label: impl Into<SharedString>,
+        icon: impl Into<Option<IconName>>,
+        on_click: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        Self {
+            label: label.into(),
+            icon: icon.into(),
+            checked: false,
+            separated: false,
+            on_click: Rc::new(on_click),
+        }
+    }
+
+    pub fn checked(mut self, checked: bool) -> Self {
+        self.checked = checked;
+        self
+    }
+
+    pub fn separated(mut self) -> Self {
+        self.separated = true;
+        self
+    }
 }
 
 /// Places under one entry of the navigation, as tabs.
@@ -251,10 +377,12 @@ impl Header {
         Self {
             trail: Vec::new(),
             title: title.into_any_element(),
-            meta: None,
-            info: None,
+            facts: Vec::new(),
+            on_facts: None,
+            help: Help::default(),
+            more: None,
+            controls: Vec::new(),
             actions: Vec::new(),
-            bar: None,
             tabs: None,
         }
     }
@@ -268,7 +396,7 @@ impl Header {
             && let Some(tab) = LibraryTab::of(place)
         {
             let mut header = Self::new(tr(bardo, Text::DestinationName(Destination::Library)));
-            header.meta = Some(tr(bardo, Text::LibraryHint));
+            header.help.explain(tr(bardo, Text::LibraryHint), None);
             header.tabs = Some(PlaceTabs {
                 items: LibraryTab::ALL
                     .iter()
@@ -284,10 +412,13 @@ impl Header {
             });
             return header;
         }
-        let mut header = Self::new(tr(bardo, Text::DestinationName(place)));
-        if let Some(entry) = place.entry().filter(|entry| entry.has_tabs()) {
+        let Some(entry) = place.entry().filter(|entry| entry.has_tabs()) else {
+            return Self::new(tr(bardo, Text::DestinationName(place)));
+        };
+        // The entry's name is the title, and its places the tab row.
+        let mut header = Self::new(tr(bardo, Text::NavEntryName(entry)));
+        {
             let places = entry.places();
-            header.trail = vec![tr(bardo, Text::NavEntryName(entry)).into_any_element()];
             header.tabs = Some(PlaceTabs {
                 items: places
                     .iter()
@@ -474,7 +605,7 @@ pub struct CollectionKeys {
     /// Accepts what the selected item waits on; `None` when it waits on
     /// nothing.
     pub on_enter: Option<OnKey>,
-    /// What the keys do, behind an ⓘ.
+    /// What the keys do: a sentence of the screen's help.
     pub hint: Option<KeysHint>,
     /// Scrolls the items, when an arrangement gives them a scroll of their own,
     /// so the screen can bring the selected one into view.
@@ -507,12 +638,11 @@ pub(crate) fn take_keys(items: Stateful<Div>, keys: Option<CollectionKeys>) -> S
         })
 }
 
-/// What the keys over a collection do, as its ⓘ says it: the text, the
-/// guide's "More in the guide" and the section that opens.
+/// What the keys over a collection do, as the screen's help says it:
+/// the sentence and the guide section that says more.
 #[derive(Clone)]
 pub struct KeysHint {
     pub text: SharedString,
-    pub more: SharedString,
     pub section: GuideRef,
 }
 
@@ -546,7 +676,6 @@ impl Figure {
 
 /// Parts of a page under their names: the budgets and the rate table.
 pub struct Sections {
-    pub id: ElementId,
     pub items: Vec<Section>,
     /// The one shown when only one is.
     pub selected: usize,
@@ -602,8 +731,6 @@ pub struct Navigation {
     pub current: Destination,
     /// Whether the jobs panel is open beside the screen.
     pub jobs_open: bool,
-    /// Whether the Guide's menu is open.
-    pub guide_open: bool,
     /// The places' scroll, when an arrangement scrolls them; the shell keeps it.
     pub scroll: ScrollHandle,
     /// Jobs queued or running.
@@ -717,7 +844,6 @@ impl Navigation {
                 .collect(),
             current,
             jobs_open: false,
-            guide_open: false,
             scroll: ScrollHandle::new(),
             jobs: 0,
             spent: None,

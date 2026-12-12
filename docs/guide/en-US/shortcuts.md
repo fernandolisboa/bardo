@@ -6,7 +6,7 @@ group: reference
 
 # Keyboard shortcuts
 
-Keys are named as they are printed on the keyboard. The Guide menu lists them too, under **Keyboard shortcuts**.
+Keys are named as they are printed on the keyboard. The help menu, behind the **?** in every screen's header, lists them too, under **Keyboard shortcuts**.
 
 <a id="guide"></a>
 ## User guide
@@ -28,7 +28,7 @@ Keys are named as they are printed on the keyboard. The Guide menu lists them to
 | --- | --- |
 | → or Enter | Next step |
 | ← | Previous step |
-| Esc | Closes the tour; Resume tour in the Guide brings you back. Closes a *show me* card too |
+| Esc | Closes the tour; Resume tour in the help menu brings you back. Closes a *show me* card too |
 | Tab, Shift+Tab | Moves between the card's buttons |
 
 <a id="lists"></a>

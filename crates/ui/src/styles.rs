@@ -40,7 +40,7 @@ use gpui_kit::{
 
 use crate::kit::{self, Tone};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
-use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
+use crate::parts::{Action, Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
 use crate::style_reference::{ReferenceEvent, ReferenceSection};
@@ -2001,17 +2001,20 @@ impl StylesScreen {
             .iter()
             .map(|tab| SharedString::from(bardo.style_tab_label(*tab, waiting.len())))
             .collect();
-        let tabs = kit::wrapping_tabs(
-            "style-tabs",
-            labels,
-            StyleTab::ALL
-                .iter()
-                .position(|known| *known == tab)
-                .unwrap_or_default(),
-            move |index, _, cx| {
-                if let Some(tab) = StyleTab::ALL.get(index) {
-                    let _ = this.update(cx, |this, cx| this.show_tab(*tab, cx));
-                }
+        let tabs = kit::tab_row(
+            kit::Tabs {
+                id: "style-tabs",
+                labels,
+                selected: StyleTab::ALL
+                    .iter()
+                    .position(|known| *known == tab)
+                    .unwrap_or_default(),
+                on_pick: Rc::new(move |index, _, cx| {
+                    if let Some(tab) = StyleTab::ALL.get(index) {
+                        let _ = this.update(cx, |this, cx| this.show_tab(*tab, cx));
+                    }
+                }),
+                more: layout::tabs_more(cx),
             },
             cx,
         );
@@ -2263,21 +2266,10 @@ impl Render for StylesScreen {
         };
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Styles, cx);
-        let info = guide::info(
-            bardo,
-            "styles-info",
-            tr(bardo, Text::StylesHint),
-            guide::refs::STYLES_PARTS,
-        )
-        .into_any_element();
-        header.info = guide::header_info(
-            bardo,
-            Destination::Styles,
-            self.has_content(),
-            Some(info),
-            cx,
-        );
-        let mut actions = vec![
+        header
+            .help
+            .explain(tr(bardo, Text::StylesHint), Some(guide::refs::STYLES_PARTS));
+        header.controls.push(
             kit::anchor(
                 TourAnchor::Control(Control::StylesParts),
                 kit::segmented(
@@ -2293,21 +2285,15 @@ impl Render for StylesScreen {
                 ),
             )
             .into_any_element(),
-        ];
+        );
         if part == Part::Learned {
-            actions.push(
-                kit::button(
-                    "new-learned-style",
-                    tr(bardo, Text::NewLearnedStyle),
-                    kit::Lead::Create,
-                )
-                .on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
-                )
-                .into_any_element(),
-            );
+            header.actions.push(Action::on(
+                "new-learned-style",
+                tr(bardo, Text::NewLearnedStyle),
+                kit::Lead::Create,
+                cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+            ));
         }
-        header.actions = actions;
         let mut parts = ScreenParts::new(header);
         // The month's budgets past 80%, once for the screen (#462).
         parts.notices.extend(crate::spend::budget_notice(bardo, cx));

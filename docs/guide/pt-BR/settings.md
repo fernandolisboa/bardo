@@ -18,13 +18,13 @@ As abas ficam no alto da tela e passam para outra linha quando a janela é estre
 - **Chaves de API**: o motor de decisão e uma chave por provedor de IA, guardada no Gerenciador de Credenciais do Windows. Veja [Suas chaves de API](api-keys.md).
 - **Redes**: os apps com que o Bardo entra no YouTube, no Instagram e no TikTok. Veja [Credenciais de app das redes](app-credentials.md).
 - **Publicação**: se os Reels agendados saem com o Bardo fechado. Veja [Publicar com o Bardo fechado](background-agent.md).
-- **Aparência**: o estilo da interface, o tema, o idioma da interface, como as cenas aparecem, onde o chat da cena abre e os tours guiados, abaixo.
+- **Aparência**: o estilo da interface, o tema, o idioma da interface, como as cenas aparecem, onde o chat da cena abre e as dicas, abaixo.
 - **Métricas**: quando os números dos seus posts sincronizam sozinhos. Veja [Sincronizar métricas](metrics-sync.md).
 - **Armazenamento**: a pasta base, onde os projetos novos ganham a pasta deles. Veja [Armazenamento](storage.md).
 - **Backup**: o backup do seu trabalho, os backups automáticos semanais e a restauração. Veja [Backup e restauração](backup.md).
 - **Sobre**: a versão do Bardo, as atualizações, o FFmpeg que vem com ele, os avisos de terceiros e a exportação de diagnóstico. Veja [Sobre o Bardo](about.md).
 
-Cada aba tem o próprio tour: **Tour desta tela** no cabeçalho, ou Shift+F1, começa o da aba em que você está.
+As abas ficam numa linha sob o cabeçalho; as que não cabem numa janela estreita esperam no **⋯** do fim dela. Cada aba tem o próprio tour: **Tour desta tela** no menu de ajuda (o **?** do cabeçalho), ou Shift+F1, começa o da aba em que você está.
 
 <a id="interface-style"></a>
 ## Estilo da interface
@@ -86,9 +86,9 @@ Onde **Ajustar com IA** abre o [chat da cena](scenes.md#chat), nas etapas Cenas 
 Embaixo e flutuante, o chat acompanha a cena que você escolhe, então escolher outra cena mostra o chat dela. O cabeçalho do chat tem a mesma escolha, no menu ao lado de **Voltar para a cena**, e qualquer um dos dois lugares salva a escolha no seu perfil. Numa janela pequena (com menos de 960 pixels de largura ou 700 de altura) o painel e a caixa cobririam as cenas, então o chat aparece ao lado da cena e avisa; aumentar a janela o põe de volta onde você escolheu.
 
 <a id="tours"></a>
-## Tours guiados
+## Dicas
 
-Cada tela, etapa e aba das Configurações tem o próprio tour, que nunca começa sozinho. **Oferecer tours em telas novas** marca o **Tour desta tela** de uma tela como **Novo** até você fazer ou pular o tour dela; desligado, a marca não aparece e o botão continua. **Reiniciar tours**, no menu Guia, mostra todos os tours como nunca vistos e oferece o tour de boas-vindas de novo. Numa janela estreita, os botões de tour e as marcas deles passam para baixo do título da tela em vez de encurtá-lo.
+Cada tela, etapa e aba das Configurações tem o próprio tour, que nunca começa sozinho. Com **Oferecer tours em telas novas** ligado, o botão de ajuda de uma tela mostra **Tour desta tela** até você fazer ou pular o tour dela, e o tour aparece como **Novo** no menu de ajuda; desligado, o botão é sempre só o **?** e os tours continuam no menu dele. **Reiniciar tours**, no menu de ajuda, mostra todos os tours como nunca vistos e oferece o tour de boas-vindas de novo.
 
 <a id="help-model"></a>
 ## Pergunte ao Bardo

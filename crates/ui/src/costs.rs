@@ -1582,26 +1582,13 @@ impl Render for CostsScreen {
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Costs, cx);
         header.trail = vec![tr(bardo, Text::CostsOverview).into_any_element()];
-        let info = guide::info(
-            bardo,
-            "costs-info",
-            tr(bardo, Text::CostsHint),
-            guide::refs::COSTS_MONTH,
-        );
-        // Costs always shows its providers and rates, so its tour is always
-        // offered.
-        header.info = guide::header_info(
-            bardo,
-            Destination::Costs,
-            true,
-            Some(info.into_any_element()),
-            cx,
-        );
-        header.actions = vec![month];
+        header
+            .help
+            .explain(tr(bardo, Text::CostsHint), Some(guide::refs::COSTS_MONTH));
+        header.controls = vec![month];
         let mut parts = ScreenParts::new(header);
         parts.summary = summary;
         parts.sections = Some(Sections {
-            id: "costs-tabs".into(),
             items: vec![
                 Section {
                     title: tr(bardo, Text::CostsBudgetsTile),

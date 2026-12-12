@@ -14,6 +14,7 @@
 //! text changes (first generation, accepting a new script).
 
 use crate::kit::Leading as _;
+use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
@@ -37,7 +38,7 @@ use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+    ActiveTheme as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -48,9 +49,8 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::dossier::{DossierChanged, DossierPanel};
 use crate::icons::Lucide;
-use crate::kit::Tipped as _;
 use crate::kit::{self, Tone};
-use crate::parts::{Header, ScreenParts, Stages};
+use crate::parts::{Action, Fact, Header, More, MoreItem, OnClick, ScreenParts, Stages};
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -2142,60 +2142,65 @@ impl ProjectsScreen {
         }
     }
 
-    /// *Show archived*, beside the channel.
-    fn archived_toggle(&self, cx: &mut Context<Self>) -> AnyElement {
+    /// *Show archived*, a filter of the list, as a row of the *more* menu.
+    fn archived_item(&self, cx: &mut Context<Self>) -> MoreItem {
+        let screen = cx.entity().downgrade();
         let bardo = self.bardo.read(cx);
-        kit::button_with_icon(
-            "videos-show-archived",
-            IconName::Inbox,
+        MoreItem::new(
             tr(bardo, Text::VideosShowArchived),
-            kit::Rank::Quiet,
+            IconName::Inbox,
+            move |window, cx| {
+                let _ = screen.update(cx, |this, cx| this.toggle_archived(window, cx));
+            },
         )
-        .selected(self.show_archived)
-        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-            this.toggle_archived(window, cx);
-        }))
-        .into_any_element()
+        .checked(self.show_archived)
     }
 
-    /// The header: Projects › channel, the project and its switcher, its
-    /// line, and the video's summary (#366).
+    /// The header: Projects › channel, the project and its switcher, and
+    /// the video's settings as its facts (#366, #399).
     fn header(&self, cx: &mut Context<Self>) -> Header {
         let screen = cx.entity().downgrade();
-        let cap_notices = self.cap_notices(cx);
-        let summary_line = self.summary_line(cx);
-        let archived_toggle = self.archived_toggle(cx);
-        let loose_actions = self.loose.then(|| {
-            let current = self.project;
-            let movable =
-                current.is_some_and(|id| !self.archived.contains(&id)) && self.view.is_some();
-            (
-                self.new_loose_button(cx),
-                movable.then(|| self.move_button(cx)),
+        let facts = self.summary_facts(cx);
+        let archived_item = self.archived_item(cx);
+        let new_loose = self.loose.then(|| {
+            Action::on(
+                "loose-new",
+                tr(self.bardo.read(cx), Text::LooseNew),
+                kit::Rank::Secondary,
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.start_loose_form(window, cx);
+                }),
             )
+            .icon(IconName::Plus)
+            .anchor(TourAnchor::Control(Control::LooseNew))
         });
+        let open_settings: OnClick =
+            Rc::new(cx.listener(|this, _: &ClickEvent, window, cx| this.open_settings(window, cx)));
+        // The channel's picker gives the title room in a narrow window.
+        let channel_width = if layout::window_class(cx) == bardo_app::WindowClass::Narrow {
+            128.
+        } else {
+            200.
+        };
         let bardo = self.bardo.read(cx);
+        let more_name = tr(bardo, Text::VideoMoreActions);
         let Some(project) = self.view.as_ref().map(|view| &view.project) else {
             let mut header = Header::new(tr(bardo, Text::DestinationName(Destination::Videos)));
-            if let Some((new, _)) = loose_actions {
+            header.more = Some(More {
+                id: "video-more".into(),
+                name: more_name,
+                items: vec![archived_item],
+            });
+            if let Some(new) = new_loose {
                 // No project is open: the loose videos (#341).
-                header = Header::new(tr(bardo, Text::LooseTitle));
-                header.meta = Some(tr(bardo, Text::LooseHint));
+                header.title = tr(bardo, Text::LooseTitle).into_any_element();
+                header.help.explain(tr(bardo, Text::LooseHint), None);
                 header.actions.push(new);
-                header.actions.push(archived_toggle);
-                header.info = guide::header_tours(
-                    bardo,
-                    (Destination::Videos, self.has_content()),
-                    self.stage_content(),
-                    None,
-                    cx,
-                );
                 return header;
             }
-            header.actions.push(archived_toggle);
             header.trail = vec![
                 div()
-                    .w(px(200.))
+                    .w(kit::scaled(channel_width))
                     .child(kit::channel_pick(
                         Select::new(&self.channel_select).xsmall(),
                         &self.channels,
@@ -2293,7 +2298,7 @@ impl ProjectsScreen {
             vec![
                 tr(bardo, Text::DestinationName(Destination::Videos)).into_any_element(),
                 div()
-                    .w(px(200.))
+                    .w(kit::scaled(channel_width))
                     .child(kit::channel_pick(
                         Select::new(&self.channel_select).xsmall(),
                         &self.channels,
@@ -2302,153 +2307,123 @@ impl ProjectsScreen {
                     .into_any_element(),
             ]
         };
-        let mut meta = format!(
-            "{} · {}",
-            project.niche.label(),
-            bardo.time_ago(project.created_at)
-        );
-        // An ad leads with the product it is for.
+        // The facts: an ad leads with the product it is for, then the
+        // video's settings, then what it is about, its age and what it
+        // has spent. The ones with no room wait behind "+N".
         if let Some(brief) = self.brief.as_ref().filter(|_| project.is_ad()) {
-            meta = format!(
-                "{} · {meta}",
-                bardo.text_with(
-                    Text::ProjectAdFor,
-                    &[("product", brief.product.brief.name())]
-                )
-            );
+            header.facts.push(Fact::new(bardo.text_with(
+                Text::ProjectAdFor,
+                &[("product", brief.product.brief.name())],
+            )));
         }
+        header.facts.extend(facts);
+        header.facts.push(Fact::new(project.niche.label()));
+        header
+            .facts
+            .push(Fact::new(bardo.time_ago(project.created_at)));
         if let Some(view) = self.view.as_ref().filter(|view| !view.spent.is_zero()) {
-            meta.push_str(" · ");
-            meta.push_str(
-                &bardo.text_with(Text::ProjectSpent, &[("amount", &bardo.money(view.spent))]),
+            header.facts.push(
+                Fact::new(
+                    bardo.text_with(Text::ProjectSpent, &[("amount", &bardo.money(view.spent))]),
+                )
+                .figure(),
             );
         }
-        let shown = bardo.video_summary_shown();
-        // Collapsed, the line goes with the summary (#366).
-        header.meta = shown.then(|| SharedString::from(meta));
-        // Show folder, archive (or bring back) and delete wait in the ⋯
-        // menu (#366); Archived, a filter of the list, stays a button.
-        let folder = bardo.video_folder(project.id);
-        let show_folder = tr(bardo, Text::ShowFolder);
-        let archive_label = tr(
-            bardo,
-            if archived {
-                Text::Unarchive
-            } else {
-                Text::ArchiveVideoAction
-            },
-        );
-        let delete_label = tr(bardo, Text::DeleteAction);
-        let menu_screen = cx.entity().downgrade();
-        let more = kit::icon_button(
-            "video-more",
-            IconName::Ellipsis,
-            tr(bardo, Text::VideoMoreActions),
-            kit::Rank::Quiet,
-        )
-        .with_button(|button| {
-            button.dropdown_menu(move |menu, _, _| {
-                let folder = folder.clone();
-                let (to_archive, to_delete) = (menu_screen.clone(), menu_screen.clone());
-                menu.item(
-                    kit::menu_item(show_folder.clone())
-                        .icon(IconName::FolderOpen)
-                        .on_click(move |_, _, cx| cx.open_with_system(&folder)),
+        // A fact opens the settings, and so does Edit beside them.
+        if self.summary.is_some() {
+            header.on_facts = Some(open_settings.clone());
+            let open = open_settings.clone();
+            header.controls.push(
+                kit::anchor(
+                    TourAnchor::Control(Control::ProjectSettingsEdit),
+                    kit::icon_button(
+                        "video-settings-edit",
+                        Lucide::Pencil,
+                        tr(bardo, Text::ProjectSettingsEdit),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(move |event, window, cx| open(event, window, cx)),
                 )
-                .item(
-                    kit::menu_item(archive_label.clone())
-                        .icon(if archived {
-                            IconName::Undo
-                        } else {
-                            IconName::Inbox
-                        })
-                        .on_click(move |_, window, cx| {
-                            let _ = to_archive.update(cx, |this, cx| {
-                                if archived {
-                                    this.unarchive(window, cx);
-                                } else {
-                                    this.start_removal(RemovalMode::Archive, window, cx);
-                                }
-                            });
-                        }),
-                )
-                .separator()
-                .item(
-                    kit::menu_item(delete_label.clone())
-                        .icon(IconName::Delete)
-                        .on_click(move |_, window, cx| {
-                            let _ = to_delete.update(cx, |this, cx| {
-                                this.start_removal(RemovalMode::Delete, window, cx);
-                            });
-                        }),
-                )
-            })
-        });
-        if let Some((new, movable)) = loose_actions {
-            header.actions.push(new);
-            header.actions.extend(movable);
+                .into_any_element(),
+            );
         }
-        // The summary collapses, for every video, to give the stage room.
-        let toggle = kit::icon_button(
-            "video-summary-toggle",
-            if shown {
-                IconName::ChevronUp
-            } else {
-                IconName::ChevronDown
-            },
+        // Show archived, move, show folder, archive (or bring back) and
+        // delete wait in the ⋯ menu (#366, #399).
+        let folder = bardo.video_folder(project.id);
+        let mut items = vec![archived_item];
+        if self.loose && !archived {
+            let to_move = cx.entity().downgrade();
+            items.push(MoreItem::new(
+                tr(bardo, Text::LooseMove),
+                IconName::ArrowRight,
+                move |window, cx| {
+                    let _ = to_move.update(cx, |this, cx| this.start_move(window, cx));
+                },
+            ));
+        }
+        items.push(MoreItem::new(
+            tr(bardo, Text::ShowFolder),
+            IconName::FolderOpen,
+            move |_, cx| cx.open_with_system(&folder),
+        ));
+        let to_archive = cx.entity().downgrade();
+        items.push(MoreItem::new(
             tr(
                 bardo,
-                if shown {
-                    Text::ProjectSummaryHide
+                if archived {
+                    Text::Unarchive
                 } else {
-                    Text::ProjectSummaryShow
+                    Text::ArchiveVideoAction
                 },
             ),
-            kit::Rank::Quiet,
-        )
-        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_summary(cx)));
-        header.actions.push(
-            h_flex()
-                .gap_1()
-                .child(archived_toggle)
-                .child(more)
-                .child(toggle)
-                .into_any_element(),
+            if archived {
+                IconName::Undo
+            } else {
+                IconName::Inbox
+            },
+            move |window, cx| {
+                let _ = to_archive.update(cx, |this, cx| {
+                    if archived {
+                        this.unarchive(window, cx);
+                    } else {
+                        this.start_removal(RemovalMode::Archive, window, cx);
+                    }
+                });
+            },
+        ));
+        let to_delete = cx.entity().downgrade();
+        items.push(
+            MoreItem::new(
+                tr(bardo, Text::DeleteAction),
+                IconName::Delete,
+                move |window, cx| {
+                    let _ = to_delete.update(cx, |this, cx| {
+                        this.start_removal(RemovalMode::Delete, window, cx);
+                    });
+                },
+            )
+            .separated(),
         );
-        header.info = guide::header_tours(
-            bardo,
-            (Destination::Videos, self.has_content()),
-            self.stage_content(),
-            None,
-            cx,
-        );
-        // The summary under the title, then what the cap has to say: a
-        // warning shows with the summary collapsed too (#366). With it,
-        // once for every stage, the month's budgets past 80% (#462).
-        let budgets = self
-            .project
-            .and_then(|_| crate::spend::budget_notice(bardo, cx));
-        let bar: Vec<AnyElement> = summary_line
-            .filter(|_| shown)
-            .into_iter()
-            .chain(cap_notices)
-            .chain(budgets)
-            .collect();
-        header.bar =
-            (!bar.is_empty()).then(|| v_flex().w_full().gap_1p5().children(bar).into_any_element());
+        header.more = Some(More {
+            id: "video-more".into(),
+            name: more_name,
+            items,
+        });
+        header.actions.extend(new_loose);
         header
     }
 
-    /// Shows or collapses the summary of every video (#366).
-    fn toggle_summary(&mut self, cx: &mut Context<Self>) {
-        let failed = self.bardo.update(cx, |bardo, _| {
-            let shown = bardo.video_summary_shown();
-            bardo.set_video_summary_shown(!shown).err()
-        });
-        if let Some(error) = failed {
-            tracing::warn!("could not save whether the video summary shows: {error}");
-        }
-        cx.notify();
+    /// What the cap and the month's budgets have to say, over every
+    /// stage: the cap's offer and warning (#248), and the budgets past
+    /// 80% (#462).
+    fn spend_notices(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let mut notices = self.cap_notices(cx);
+        let bardo = self.bardo.read(cx);
+        notices.extend(
+            self.project
+                .and_then(|_| crate::spend::budget_notice(bardo, cx)),
+        );
+        notices
     }
 
     /// Opens the open video's settings popup, with the keyboard in it so
@@ -2486,40 +2461,15 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    /// The video's summary on one line (#366): who narrates it, its
-    /// format, length and look, its mode and what the whole video costs
-    /// against its cap, and Edit, which opens every setting in a popup.
-    /// Each item names its setting on hover.
-    fn summary_line(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let summary = self.summary.as_ref()?;
-        let open = cx.listener(|this, _: &ClickEvent, window, cx| this.open_settings(window, cx));
+    /// The video's settings as the header's facts (#366, #399): who
+    /// narrates it, its format, length and look, its mode and what the
+    /// whole video costs against its cap. Each names its setting on
+    /// hover, and a click on any opens every setting in a popup.
+    fn summary_facts(&self, cx: &App) -> Vec<Fact> {
+        let Some(summary) = self.summary.as_ref() else {
+            return Vec::new();
+        };
         let bardo = self.bardo.read(cx);
-        let muted = cx.theme().muted_foreground;
-        let warning = Tone::Warning.ink(cx);
-        let item = |id: &'static str, setting: Text, value: SharedString| {
-            let setting = tr(bardo, setting);
-            div()
-                .id(id)
-                .flex_none()
-                .child(value)
-                .tooltip(crate::kit::tip(setting.clone()))
-        };
-        let dot = || div().flex_none().text_color(muted).child("·");
-        // Each part of the summary is a chip, so a narrow window wraps it
-        // between whole parts.
-        let t = look(cx).tokens;
-        let chip = || {
-            h_flex()
-                .flex_none()
-                .px_2()
-                .py_0p5()
-                .gap_2()
-                .items_center()
-                .rounded(t.radius)
-                .bg(t.surface)
-                .border(t.border_width)
-                .border_color(t.border)
-        };
         let narrator = summary.narrator.clone().map_or_else(
             || tr(bardo, Text::ProjectSummaryNoNarrator),
             SharedString::from,
@@ -2531,7 +2481,24 @@ impl ProjectsScreen {
                 None => Text::VideoFormatLength(summary.format),
             },
         );
-        let spend = self.production.as_ref().map(|production| {
+        let style: SharedString = match &summary.learned_style {
+            Some(style) => crate::style_in_use::learned_look_name(bardo, Some(style)).into(),
+            None => tr(bardo, Text::VisualStyleName(summary.style)),
+        };
+        let mut facts = vec![
+            Fact::new(narrator)
+                .tip(tr(bardo, Text::ProjectNarrator))
+                .anchor(TourAnchor::Control(Control::ProjectNarrator)),
+            Fact::new(tr(bardo, Text::VideoFormatBrief(summary.format)))
+                .tip(tr(bardo, Text::ProjectFormat))
+                .anchor(TourAnchor::Control(Control::ProjectFormat)),
+            Fact::new(length).tip(tr(bardo, Text::ProjectLength)),
+            Fact::new(style).tip(tr(bardo, Text::ProjectStyle)),
+            Fact::new(tr(bardo, Text::ProductionModeName(summary.mode)))
+                .tip(tr(bardo, Text::ProjectMode))
+                .anchor(TourAnchor::Control(Control::ProjectMode)),
+        ];
+        if let Some(production) = self.production.as_ref() {
             let total = bardo.money(production.total(production.mode).unwrap_or_default());
             let text = match production.cap {
                 Some(cap) => bardo.text_with(
@@ -2540,80 +2507,14 @@ impl ProjectsScreen {
                 ),
                 None => bardo.text_with(Text::ProjectSummarySpendNoCap, &[("total", &total)]),
             };
-            (SharedString::from(text), production.over_cap())
-        });
-        let row = h_flex()
-            .w_full()
-            .min_w_0()
-            .flex_wrap()
-            .gap_x_2()
-            .gap_y_1()
-            .items_center()
-            .text_sm()
-            .child(kit::anchor(
-                TourAnchor::Control(Control::ProjectNarrator),
-                chip()
-                    .gap_1()
-                    .child(
-                        gpui_kit::component::Icon::new(Lucide::Mic)
-                            .size(px(14.))
-                            .text_color(muted),
-                    )
-                    .child(item(
-                        "video-summary-narrator",
-                        Text::ProjectNarrator,
-                        narrator,
-                    )),
-            ))
-            .child(kit::anchor(
-                TourAnchor::Control(Control::ProjectFormat),
-                chip()
-                    .child(item(
-                        "video-summary-format",
-                        Text::ProjectFormat,
-                        tr(bardo, Text::VideoFormatBrief(summary.format)),
-                    ))
-                    .child(dot())
-                    .child(item("video-summary-length", Text::ProjectLength, length))
-                    .child(dot())
-                    .child(item(
-                        "video-summary-style",
-                        Text::ProjectStyle,
-                        match &summary.learned_style {
-                            Some(style) => {
-                                crate::style_in_use::learned_look_name(bardo, Some(style)).into()
-                            }
-                            None => tr(bardo, Text::VisualStyleName(summary.style)),
-                        },
-                    )),
-            ))
-            .child(kit::anchor(
-                TourAnchor::Control(Control::ProjectMode),
-                chip()
-                    .child(item(
-                        "video-summary-mode",
-                        Text::ProjectMode,
-                        tr(bardo, Text::ProductionModeName(summary.mode)),
-                    ))
-                    .children(spend.map(|(text, over)| {
-                        h_flex().gap_2().items_center().child(dot()).child(
-                            item("video-summary-spend", Text::SpendCap, text)
-                                .when(over, |spend| spend.text_color(warning)),
-                        )
-                    })),
-            ))
-            .child(kit::anchor(
-                TourAnchor::Control(Control::ProjectSettingsEdit),
-                kit::button_with_icon(
-                    "video-settings-edit",
-                    Lucide::Pencil,
-                    tr(bardo, Text::ProjectSettingsEdit),
-                    kit::Rank::Quiet,
-                )
-                .on_click(open)
-                .tip(tr(bardo, Text::ProjectSettingsEditHint)),
-            ));
-        Some(row.into_any_element())
+            facts.push(
+                Fact::new(text)
+                    .tip(tr(bardo, Text::SpendCap))
+                    .figure()
+                    .warns(production.over_cap()),
+            );
+        }
+        facts
     }
 
     /// What the cap has to say that needs the user, each on a line the
@@ -4173,6 +4074,10 @@ impl Render for ProjectsScreen {
                 }))
                 .collect();
         parts.notices.splice(0..0, general);
+        // The cap and the budgets speak over every stage (#366, #462).
+        let spend = self.spend_notices(cx);
+        let bardo = self.bardo.read(cx);
+        parts.notices.splice(0..0, spend);
         // An archived video says it is read-only; the dialog leads (#336).
         if self.project.is_some_and(|id| self.archived.contains(&id)) {
             parts.notices.insert(

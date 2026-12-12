@@ -35,7 +35,9 @@ use gpui_kit::{
 };
 
 use crate::kit::{self, Tone};
-use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
+use crate::parts::{
+    Action, Collection, CollectionKind, Header, Inspector, More, MoreItem, ScreenParts, Tile,
+};
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -1829,22 +1831,12 @@ impl Render for WorldScreen {
         let archived = self.archived_count();
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::World, cx);
-        let info = guide::info(
-            bardo,
-            "world-info",
+        header.help.explain(
             tr(bardo, Text::WorldHint),
-            guide::refs::WORLD_CHARACTERS,
-        )
-        .into_any_element();
-        header.info = guide::header_info(
-            bardo,
-            Destination::World,
-            self.has_content(),
-            Some(info),
-            cx,
+            Some(guide::refs::WORLD_CHARACTERS),
         );
         let kind = self.kind;
-        let mut actions = vec![
+        header.controls.push(
             kit::anchor(
                 TourAnchor::Control(Control::WorldKinds),
                 kit::segmented(
@@ -1860,34 +1852,41 @@ impl Render for WorldScreen {
                 ),
             )
             .into_any_element(),
-        ];
+        );
+        // The archived ones show from the *more* menu.
         if archived > 0 {
-            actions.push(
-                kit::checkbox(
-                    "show-archived-characters",
-                    SharedString::from(
-                        bardo.text_with(Text::WorldShowArchived, &[("n", &archived.to_string())]),
-                    ),
-                    self.show_archived,
-                )
-                .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                    this.show_archived = *checked;
-                    cx.notify();
-                }))
-                .into_any_element(),
-            );
+            let screen = cx.entity().downgrade();
+            header.more =
+                Some(More {
+                    id: "world-more".into(),
+                    name: tr(bardo, Text::VideoMoreActions),
+                    items: vec![
+                        MoreItem::new(
+                            SharedString::from(bardo.text_with(
+                                Text::WorldShowArchived,
+                                &[("n", &archived.to_string())],
+                            )),
+                            None,
+                            move |_, cx| {
+                                let _ = screen.update(cx, |this, cx| {
+                                    this.show_archived = !this.show_archived;
+                                    cx.notify();
+                                });
+                            },
+                        )
+                        .checked(self.show_archived),
+                    ],
+                });
         }
-        actions.push(
-            kit::button(
+        header.actions.push(
+            Action::on(
                 "new-character",
                 tr(bardo, kind_texts(kind).new),
-                kit::lead_if(!self.no_project, kit::Lead::Create),
+                kit::Lead::Create,
+                cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
             )
-            .disabled(self.no_project)
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)))
-            .into_any_element(),
+            .held(self.no_project),
         );
-        header.actions = actions;
         let mut parts = ScreenParts::new(header);
         // The month's budgets past 80%, once for the screen (#462).
         parts.notices.extend(crate::spend::budget_notice(bardo, cx));

@@ -38,7 +38,7 @@ The scenes appear in order, each with its time, its image and where it stands: *
 
 Above the scenes, **Table** and **Gallery** choose how they are shown, here and on the [Clips](clips.md) stage, in every video:
 
-- **Table**: one row per scene, with its picture, time, narration and image prompt, and its image, clip, model and cost in columns. The rows scroll under the column names, and the ⓘ at the end of the names says what the keys do. A window too narrow for every column gives them up from the right: the image prompt first, then cost, model and clip; with room for fewer than two of those, one column with each scene's state stands in their place. What gave way is in the picked scene, beside the table.
+- **Table**: one row per scene, with its picture, time, narration and image prompt, and its image, clip, model and cost in columns. The rows scroll under the column names, and the help menu (the **?** in the header) says what the keys do. A window too narrow for every column gives them up from the right: the image prompt first, then cost, model and clip; with room for fewer than two of those, one column with each scene's state stands in their place. What gave way is in the picked scene, beside the table.
 - **Gallery**: one card per scene, with its picture in front, and its number, time and state over it.
 
 Either way the picked scene opens beside the scenes, and ↑, ↓ and Enter do the same. The choice is also in [Settings › Appearance](settings.md#scenes-view), where **The interface style's** leaves it to the interface style.

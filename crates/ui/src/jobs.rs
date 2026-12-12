@@ -104,6 +104,11 @@ impl JobsPanel {
         }
     }
 
+    /// Whether the panel lists any job: its tour is offered then.
+    pub fn has_content(&self) -> bool {
+        !self.groups.is_empty()
+    }
+
     /// Jobs still running or waiting in the whole profile, for the badge
     /// on the panel's toggle.
     pub fn active(&self) -> usize {
