@@ -7,7 +7,7 @@
 //! file draws them and asks for a folder.
 
 use bardo_app::{Bardo, Control, Text, TourAnchor};
-use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString, Task, Window, div,
@@ -16,6 +16,8 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::layout;
+use crate::parts::{FieldHint, Form, FormField, FormGroup};
 use crate::shell::tr;
 
 pub struct StoragePanel {
@@ -81,19 +83,15 @@ impl Render for StoragePanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
-        let scroll = Some(&self.scroll);
         let base = bardo.base_folder();
         let path = SharedString::from(base.path.display().to_string());
-        let folder = kit::anchor_in(
-            TourAnchor::Control(Control::StorageBaseFolder),
+        // The folder as a field: where it is, what it holds, and what
+        // changes it.
+        let folder = FormField::new(
+            tr(bardo, Text::BaseFolderLabel),
             v_flex()
+                .min_w_0()
                 .gap_2()
-                .child(
-                    div()
-                        .text_body()
-                        .font_semibold()
-                        .child(tr(bardo, Text::BaseFolderLabel)),
-                )
                 .child(
                     h_flex()
                         .flex_wrap()
@@ -112,19 +110,8 @@ impl Render for StoragePanel {
                                 .child(path),
                         )
                         .when(!base.chosen, |row| {
-                            row.child(
-                                div()
-                                    .text_caption()
-                                    .text_color(t.text2)
-                                    .child(tr(bardo, Text::BaseFolderIsDefault)),
-                            )
+                            row.child(kit::field_note(tr(bardo, Text::BaseFolderIsDefault), cx))
                         }),
-                )
-                .child(
-                    div()
-                        .text_body()
-                        .text_color(t.text2)
-                        .child(tr(bardo, Text::BaseFolderHint)),
                 )
                 .when(base.avoided_sync, |part| {
                     part.child(kit::notice(
@@ -140,10 +127,12 @@ impl Render for StoragePanel {
                         cx,
                     ))
                 }),
-            scroll,
-        );
-        let change = kit::anchor_in(
-            TourAnchor::Control(Control::StorageChange),
+        )
+        .failed(self.error.map(|error| tr(bardo, error)))
+        .hint(FieldHint::always(tr(bardo, Text::BaseFolderHint)))
+        .wide()
+        .anchor(TourAnchor::Control(Control::StorageBaseFolder));
+        let change = FormField::unlabeled(
             h_flex()
                 .flex_wrap()
                 .gap_2()
@@ -174,27 +163,31 @@ impl Render for StoragePanel {
                         )),
                     )
                 }),
-            scroll,
-        );
-        let moving = kit::anchor_in(
-            TourAnchor::Control(Control::StorageMove),
+        )
+        .wide()
+        .anchor(TourAnchor::Control(Control::StorageChange));
+        let moving = FormField::unlabeled(
             div()
                 .text_body()
                 .text_color(t.text2)
                 .child(tr(bardo, Text::StorageMoveHint)),
-            scroll,
-        );
-        v_flex()
-            .max_w(kit::scaled(720.))
-            .gap_3()
-            .children(
-                self.error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
-            )
-            .child(kit::section_heading(tr(bardo, Text::SettingsStorageTab)))
-            .child(folder)
-            .child(change)
-            .child(moving)
-            .into_any_element()
+        )
+        .wide()
+        .anchor(TourAnchor::Control(Control::StorageMove));
+        kit::form(
+            Form {
+                heading: None,
+                notices: Vec::new(),
+                groups: vec![
+                    FormGroup::new(tr(bardo, Text::SettingsStorageTab))
+                        .field(folder)
+                        .field(change)
+                        .field(moving),
+                ],
+            },
+            layout::page_form_columns(cx),
+            Some(&self.scroll),
+            cx,
+        )
     }
 }

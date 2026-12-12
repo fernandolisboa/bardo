@@ -74,6 +74,9 @@ pub struct FormGroup {
     pub body: Vec<AnyElement>,
     /// What a tour or a pointer lights the whole group as.
     pub anchor: Option<TourAnchor>,
+    /// What a tour or a pointer lights the group's name and its note as,
+    /// where the group is too long to light whole: a list of keys.
+    pub head_anchor: Option<TourAnchor>,
 }
 
 impl FormGroup {
@@ -114,11 +117,25 @@ impl FormGroup {
         self
     }
 
+    /// [`Self::body`] for each of `elements`: what may not be there.
+    pub fn bodies<E: IntoElement>(mut self, elements: impl IntoIterator<Item = E>) -> Self {
+        self.body
+            .extend(elements.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
     pub fn anchor(mut self, anchor: TourAnchor) -> Self {
         self.anchor = Some(anchor);
         self
     }
+
+    pub fn head_anchor(mut self, anchor: TourAnchor) -> Self {
+        self.head_anchor = Some(anchor);
+        self
+    }
 }
+
+impl FluentBuilder for FormGroup {}
 
 /// One field: its label, its control, and under it what is wrong with
 /// what was typed, else what explains it.
@@ -128,6 +145,10 @@ pub struct FormField {
     /// After the label: an info mark that stays.
     pub info: Option<AnyElement>,
     pub control: AnyElement,
+    /// Why the last change to a setting saved at once was not saved: a
+    /// notice over the control. The hint stays, since nothing typed is
+    /// wrong.
+    pub failed: Option<SharedString>,
     /// What is wrong with what was typed; it takes the hint's place.
     pub error: Option<SharedString>,
     pub hint: Option<FieldHint>,
@@ -144,6 +165,7 @@ impl FormField {
             label: Some(label.into()),
             info: None,
             control: control.into_any_element(),
+            failed: None,
             error: None,
             hint: None,
             wide: false,
@@ -157,6 +179,7 @@ impl FormField {
             label: None,
             info: None,
             control: control.into_any_element(),
+            failed: None,
             error: None,
             hint: None,
             wide: false,
@@ -166,6 +189,11 @@ impl FormField {
 
     pub fn info(mut self, info: impl IntoElement) -> Self {
         self.info = Some(info.into_any_element());
+        self
+    }
+
+    pub fn failed(mut self, why: Option<SharedString>) -> Self {
+        self.failed = why;
         self
     }
 

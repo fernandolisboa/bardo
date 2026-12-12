@@ -87,6 +87,8 @@ market = "Market and narrator"
 videos = "Videos"
 production = "Production defaults"
 editing = "Editing defaults"
+scenes_chat = "Scenes and chat"
+language_help = "Language and help"
 item_actions = "Item actions"
 
 [channels]
@@ -499,7 +501,6 @@ replace = "Replace key"
 test = "Test key"
 testing = "Testing…"
 remove = "Remove"
-info = "Where keys are kept"
 
 [decision_engine]
 label = "Decision engine"
@@ -2761,7 +2762,6 @@ off = "Never"
 [app_credentials]
 title = "App credentials"
 hint = "Bardo signs in to each network with an app you register on it, and ships none of its own. The app's ID and secret are kept in Windows Credential Manager under your Windows account, never in Bardo's database or logs."
-info = "Where credentials are kept"
 not_set = "Not saved"
 saved = "Saved, secret ending in {hint}"
 unreadable = "Could not read these credentials from Windows Credential Manager."
@@ -3799,7 +3799,7 @@ body = "Each network can review your app, for more quota or more accounts. With 
 
 [tour.networks.kept]
 title = "Where they are kept"
-body = "Saved credentials go to Windows Credential Manager under your Windows account, never to Bardo's database or logs. The card shows only the secret's last four characters."
+body = "Saved credentials go to Windows Credential Manager under your Windows account, never to Bardo's database or logs. Beside the app's name, Bardo shows only the secret's last four characters."
 
 [tour.networks.connect]
 title = "Then connect"
@@ -3930,11 +3930,11 @@ body = "Pick the engine that ranks video ideas and scores cut suggestions. It ca
 
 [tour.keys.card]
 title = "One key per provider"
-body = "Each card says what the provider does for you. Paste the key you created on its site and save; BytePlus takes five fields, its key and your bucket. A screen that needs a missing key says so."
+body = "Each provider has a field, and the line under it says what the provider does for you. Paste the key you created on its site and save; BytePlus takes five fields, its key and your bucket. A screen that needs a missing key says so."
 
 [tour.keys.setup]
 title = "Step by step"
-body = "Don't have a key yet? Step by step opens a screen that walks you through the provider's site, with a link straight to each page, and ends with this card's field to paste the key into."
+body = "Don't have a key yet? Step by step opens a screen that walks you through the provider's site, with a link straight to each page, and ends with this provider's field to paste the key into."
 
 [tour.keys.test]
 title = "Test key"
@@ -3942,7 +3942,7 @@ body = "Once a key is saved, Test key makes the cheapest call that needs it and 
 
 [tour.keys.kept]
 title = "Where keys are kept"
-body = "Keys go to Windows Credential Manager under your Windows account, never to Bardo's database or logs. A saved key never shows again: its card shows only the last four characters, and anywhere text leaves Bardo the key is masked."
+body = "Keys go to Windows Credential Manager under your Windows account, never to Bardo's database or logs. A saved key never shows again: beside the provider's name, Bardo shows only the last four characters, and anywhere text leaves Bardo the key is masked."
 
 [tour.keys.plan]
 title = "Plans you sign in to"
@@ -3977,7 +3977,7 @@ body = "Where Adjust with AI opens the scene chat: beside the scene, in a dock a
 
 [tour.appearance.tours]
 title = "Tours on new screens"
-body = "Hints: the help button of a screen reads Tour this screen until you take or skip its tour. Tours never start on their own. Under it, choose which model answers Ask Bardo."
+body = "Hints: the help button of a screen reads Tour this screen until you take or skip its tour. Tours never start on their own. After it, choose which model answers Ask Bardo."
 
 
 [tour.metrics-sync]
@@ -4064,8 +4064,8 @@ title = "Its own keys"
 body = "A key saved here pays for this project's work in place of the app's. It is kept in Windows Credential Manager for this project only."
 
 [tour.project-keys.card]
-title = "One card per provider"
-body = "Save, test, replace or remove the project's key. Without one, the card says the project uses the app's key."
+title = "One field per provider"
+body = "Save, test, replace or remove the project's key. Without one, the state beside the provider's name says the project uses the app's key."
 
 [tour.project-keys.budget]
 title = "Its budget"
@@ -6068,7 +6068,6 @@ budget_needs_key = "Save this project's own key first: its budget counts what th
 no_such_project = "This project is no longer here. Open another one."
 title = "Own keys for {name}"
 hint = "A key saved here pays for this project's work in place of the app's, and what it pays counts against this project's budget, not the app's. A provider without one here uses the key in API keys."
-info = "How a project's own key works"
 no_project_open = "Open a project to give it its own keys. Work outside a project always uses the keys in API keys."
 uses_app = "Uses the app's key"
 budget_label = "Monthly budget for this key"

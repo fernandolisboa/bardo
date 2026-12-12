@@ -8,7 +8,7 @@ group: publishing
 
 Cada rede pode auditar ou revisar o app que você registrou para o Bardo. Como esse app é seu e atende só às suas próprias contas, quase nada disso se aplica: o Bardo envia, agenda e lê seus números sem auditoria nenhuma. Esta página diz, rede por rede, quando uma revisão é necessária, o que ela pede, o que o Bardo já oferece para ela e o que muda depois da aprovação. Nada aqui é preciso para usar o Bardo; é para quando você decidir fazer.
 
-Em [Configurações › Redes](bardo:go/settings/networks), o botão **Auditorias e revisões** de cada cartão de app abre a parte da rede desta página como uma tela de passo a passo.
+Em [Configurações › Redes](bardo:go/settings/networks), o botão **Auditorias e revisões** de cada app abre a parte da rede desta página como uma tela de passo a passo.
 
 <a id="summary"></a>
 ## Você precisa de uma?

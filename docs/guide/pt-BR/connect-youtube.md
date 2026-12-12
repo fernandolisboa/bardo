@@ -56,9 +56,9 @@ Um cliente para computador não precisa de endereço de redirecionamento: o Bard
 ## 4. Salve o cliente no Bardo
 
 1. Abra [Configurações › Redes](bardo:go/settings/networks).
-2. Cole o ID e a chave secreta do cliente em **YouTube · cliente OAuth do Google** e escolha **Salvar**. Na primeira vez, o cartão pede que você aceite a política de privacidade do Bardo, que as regras do YouTube exigem antes de um app usar o YouTube.
+2. Cole o ID e a chave secreta do cliente em **YouTube · cliente OAuth do Google** e escolha **Salvar**. Na primeira vez, o Bardo pede ali que você aceite a política de privacidade do Bardo, que as regras do YouTube exigem antes de um app usar o YouTube.
 
-Os dois ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo. Eles nunca chegam ao banco de dados, aos logs nem às mensagens de erro do Bardo, e a chave secreta não aparece mais na tela; o cartão mostra os quatro últimos caracteres dela.
+Os dois ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo. Eles nunca chegam ao banco de dados, aos logs nem às mensagens de erro do Bardo, e a chave secreta não aparece mais na tela; o estado ao lado do nome do app mostra os quatro últimos caracteres dela.
 
 <a id="connect"></a>
 ## 5. Conecte o canal

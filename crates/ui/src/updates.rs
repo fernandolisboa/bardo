@@ -19,7 +19,7 @@ use gpui_kit::component::{Disableable as _, Icon, IconName, StyledExt as _, h_fl
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, Entity, FocusHandle, KeyDownEvent, ScrollHandle,
-    SharedString, Subscription, Task, WeakEntity, Window, div, px, rems,
+    SharedString, Subscription, Task, WeakEntity, Window, div, rems,
 };
 
 use crate::appearance::look;
@@ -27,6 +27,8 @@ use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::layout;
+use crate::parts::FormGroup;
 use crate::shell::tr;
 
 /// How long after Bardo opens its first check waits, so it never competes
@@ -361,7 +363,11 @@ impl UpdateCard {
                                         .paragraph_gap(rems(0.5))
                                         // A note's headings stay under the card's title.
                                         .heading_font_size(|level, _| {
-                                            if level <= 2 { px(16.) } else { px(14.) }
+                                            if level <= 2 {
+                                                kit::scaled_px(16.)
+                                            } else {
+                                                kit::scaled_px(14.)
+                                            }
                                         }),
                                 )
                                 .on_link_click(|url, _, _, cx| {
@@ -712,16 +718,15 @@ impl Render for UpdatePanel {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let body = |text: Text| div().text_body().text_color(t.text2).child(tr(bardo, text));
-        let mut section = v_flex()
-            .gap_2()
-            .child(kit::section_heading(tr(bardo, Text::UpdatesTitle)));
+        // The updates as a group of the About form.
+        let mut section = FormGroup::new(tr(bardo, Text::UpdatesTitle));
         if self.view.installation == Installation::Store {
-            section = section.child(body(Text::UpdatesStore));
+            section = section.body(body(Text::UpdatesStore));
         } else {
             let checking = self.view.checking;
             section = section
-                .child(body(Text::UpdatesSummary))
-                .child(
+                .body(body(Text::UpdatesSummary))
+                .body(
                     kit::checkbox(
                         "update-check-switch",
                         tr(bardo, Text::UpdatesSwitch),
@@ -731,7 +736,7 @@ impl Render for UpdatePanel {
                         cx.listener(|this, checked: &bool, _, cx| this.set_check(*checked, cx)),
                     ),
                 )
-                .child(
+                .body(
                     h_flex()
                         .flex_wrap()
                         .items_center()
@@ -765,7 +770,7 @@ impl Render for UpdatePanel {
                         ),
                 )
                 .when(self.view.installation == Installation::Source, |section| {
-                    section.child(
+                    section.body(
                         div()
                             .text_caption()
                             .text_color(t.text2)
@@ -777,10 +782,14 @@ impl Render for UpdatePanel {
             .error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
         let available = self.view.available.is_some().then(|| self.card.clone());
-        kit::anchor_in(
-            TourAnchor::Control(Control::AboutUpdates),
-            section.children(error).children(available),
+        layout::page_group(
+            section
+                .bodies(error)
+                .bodies(available)
+                .anchor(TourAnchor::Control(Control::AboutUpdates)),
+            1,
             Some(&self.scroll),
+            cx,
         )
     }
 }

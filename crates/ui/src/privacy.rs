@@ -22,6 +22,8 @@ use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::layout;
+use crate::parts::{FieldHint, FormGroup};
 use crate::shell::tr;
 
 /// How long after Bardo opens its first upkeep waits, so it never competes
@@ -329,19 +331,12 @@ impl Render for PrivacyPanel {
             kit::link(id, tr(bardo, text)).on_click(move |_, _, cx| cx.open_url(url))
         };
         let accepting = self.bardo.clone();
-        kit::anchor_in(
-            TourAnchor::Control(Control::AboutPrivacy),
-            v_flex()
-                .gap_2()
-                .child(kit::section_heading(tr(bardo, Text::PrivacyTitle)))
-                .child(
-                    div()
-                        .text_body()
-                        .text_color(t.text2)
-                        .child(tr(bardo, Text::PrivacySummary)),
-                )
-                .child(h_flex().child(state))
-                .child(
+        // The policy as a group of the About form.
+        layout::page_group(
+            FormGroup::new(tr(bardo, Text::PrivacyTitle))
+                .note(FieldHint::always(tr(bardo, Text::PrivacySummary)))
+                .body(h_flex().child(state))
+                .body(
                     h_flex()
                         .flex_wrap()
                         .gap_2()
@@ -372,7 +367,7 @@ impl Render for PrivacyPanel {
                             .on_click(move |_, _, cx| cx.open_url(&policy)),
                         ),
                 )
-                .child(
+                .body(
                     h_flex()
                         .flex_wrap()
                         .items_center()
@@ -396,8 +391,11 @@ impl Render for PrivacyPanel {
                             GOOGLE_PERMISSIONS_URL,
                         )),
                 )
-                .child(delete),
+                .body(delete)
+                .anchor(TourAnchor::Control(Control::AboutPrivacy)),
+            2,
             Some(&self.scroll),
+            cx,
         )
     }
 }

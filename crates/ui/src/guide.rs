@@ -593,20 +593,9 @@ pub fn info(
     text: SharedString,
     section: GuideRef,
 ) -> Popover {
-    labeled_info(bardo, id, None, text, section)
-}
-
-/// [`info`] with a label beside the ⓘ ("Where credentials are kept").
-pub fn labeled_info(
-    bardo: &Bardo,
-    id: impl Into<ElementId>,
-    label: Option<SharedString>,
-    text: SharedString,
-    section: GuideRef,
-) -> Popover {
     kit::info_more(
         id,
-        label,
+        None,
         text,
         tr(bardo, Text::GuideMoreInGuide),
         move |window, cx| {

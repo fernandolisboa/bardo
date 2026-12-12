@@ -13,9 +13,9 @@ tour: project-keys
 <a id="own-keys"></a>
 ## Chaves próprias
 
-Cada provedor tem um cartão. Sem chave própria, o cartão diz **Usa a chave do app**: o trabalho do projeto chama o provedor com a chave de [Configurações › Chaves de API](api-keys.md), como antes. Salvar uma chave aqui faz toda chamada deste projeto usá-la: as etapas que você inicia nos vídeos dele, os visuais dos narradores, os produtos e o mundo dele, e os trabalhos que o [agente em segundo plano](background-agent.md) roda para ele. Um trabalho enfileirado antes de você salvar a chave usa a chave nova quando roda.
+Cada provedor tem um campo. Sem chave própria, o estado ao lado do nome do provedor diz **Usa a chave do app**: o trabalho do projeto chama o provedor com a chave de [Configurações › Chaves de API](api-keys.md), como antes. Salvar uma chave aqui faz toda chamada deste projeto usá-la: as etapas que você inicia nos vídeos dele, os visuais dos narradores, os produtos e o mundo dele, e os trabalhos que o [agente em segundo plano](background-agent.md) roda para ele. Um trabalho enfileirado antes de você salvar a chave usa a chave nova quando roda.
 
-A chave fica no Gerenciador de Credenciais do Windows, só para este projeto, nunca no banco de dados do Bardo, e o cartão mostra só os últimos caracteres. **Testar chave** confere a chave com o provedor, **Substituir chave** salva outra e **Remover** volta para a chave do app. Quando este computador não consegue ler uma chave salva (depois de uma [restauração](backup.md#restore), por exemplo), o cartão avisa e o trabalho do projeto com aquele provedor para até você salvá-la de novo: o Bardo nunca passa para a chave do app sem avisar.
+A chave fica no Gerenciador de Credenciais do Windows, só para este projeto, nunca no banco de dados do Bardo, e esse estado mostra só os últimos caracteres. **Testar chave** confere a chave com o provedor, **Substituir chave** salva outra e **Remover** volta para a chave do app. Quando este computador não consegue ler uma chave salva (depois de uma [restauração](backup.md#restore), por exemplo), o campo avisa e o trabalho do projeto com aquele provedor para até você salvá-la de novo: o Bardo nunca passa para a chave do app sem avisar.
 
 O trabalho fora de um projeto (um vídeo avulso, um narrador ou produto global) sempre usa as chaves do app.
 

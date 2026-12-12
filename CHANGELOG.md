@@ -111,6 +111,18 @@ installer, and its notes there are the section below.
   Templates the info marks beside a field became hints under it, and the
   ones beside a title moved to the help button's menu; the marks stay where
   a click costs money.
+- **Settings as forms in groups** (#551): every Settings tab lists its
+  settings as fields in named groups, two columns when the window has the
+  room. A provider's key, a plan and a media bank are fields with
+  their state beside the name, and a network's app is a group, where each
+  was a card, so more of them fit on screen. What an info mark beside a
+  field said is under the field, with **More in the guide**; a field you
+  type in or pick from shows it while you are in it. What a mark beside a
+  title said is in the help button's menu. The marks where a choice sets
+  what a later click costs stay. A change that could not be saved says
+  why in a notice over its field. Appearance gathers the scenes
+  view and the scene chat under **Scenes and chat**, and the language, the
+  hints and Ask Bardo's model under **Language and help**.
 - **Keyboard focus has its own ring** (#397), apart from the selection: a
   chosen row in a list, the scenes table or the gallery shows a ring in the
   theme's focus color while the keyboard drives it. Under high contrast what

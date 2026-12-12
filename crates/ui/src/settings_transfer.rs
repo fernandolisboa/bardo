@@ -28,7 +28,12 @@ use crate::appearance::{self, look};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::layout;
+use crate::parts::{FieldHint, FormField, FormGroup};
 use crate::shell::tr;
+
+/// The group the password fields stand in for their ids, apart from the
+/// groups of the page's form.
+const TRANSFER_FIELDS: usize = 2000;
 
 /// A list of settings and which of them are ticked.
 struct Checklist {
@@ -525,18 +530,34 @@ impl SettingsFilePanel {
                 h_flex()
                     .flex_wrap()
                     .gap_3()
-                    .child(div().flex_1().min_w(kit::scaled(200.)).child(kit::field(
-                        tr(bardo, Text::SettingsFilePassword),
-                        None,
-                        kit::input(&self.password).into_any_element(),
-                        None,
-                    )))
-                    .child(div().flex_1().min_w(kit::scaled(200.)).child(kit::field(
-                        tr(bardo, Text::SettingsFilePasswordAgain),
-                        None,
-                        kit::input(&self.again).into_any_element(),
-                        None,
-                    ))),
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(kit::scaled(200.))
+                            .child(kit::form_field(
+                                FormField::new(
+                                    tr(bardo, Text::SettingsFilePassword),
+                                    kit::input(&self.password),
+                                ),
+                                (TRANSFER_FIELDS, 1),
+                                None,
+                                cx,
+                            )),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(kit::scaled(200.))
+                            .child(kit::form_field(
+                                FormField::new(
+                                    tr(bardo, Text::SettingsFilePasswordAgain),
+                                    kit::input(&self.again),
+                                ),
+                                (TRANSFER_FIELDS, 2),
+                                None,
+                                cx,
+                            )),
+                    ),
             )
             .child(
                 div()
@@ -613,11 +634,14 @@ impl SettingsFilePanel {
             Import::Idle => return None,
             Import::Locked { path, info } => {
                 card.child(made(path, info))
-                    .child(kit::field(
-                        tr(bardo, Text::SettingsFilePassword),
+                    .child(kit::form_field(
+                        FormField::new(
+                            tr(bardo, Text::SettingsFilePassword),
+                            kit::input(&self.import_password),
+                        ),
+                        (TRANSFER_FIELDS, 3),
                         None,
-                        kit::input(&self.import_password).into_any_element(),
-                        None,
+                        cx,
                     ))
                     .children(self.error_notice(cx))
                     .child(
@@ -758,7 +782,6 @@ fn group_name(group: SettingsGroup) -> Text {
 impl Render for SettingsFilePanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bardo = self.bardo.read(cx);
-        let t = look(cx).tokens;
         let working = self.working.is_some();
         let busy = working || self.export.is_some() || !matches!(self.import, Import::Idle);
         // An open card shows its own error by its buttons.
@@ -794,18 +817,11 @@ impl Render for SettingsFilePanel {
             .map(|list| self.render_export(list, cx));
         let import = self.render_import(cx);
         let bardo = self.bardo.read(cx);
-        kit::anchor_in(
-            TourAnchor::Control(Control::BackupSettingsFile),
-            v_flex()
-                .gap_2()
-                .child(kit::section_heading(tr(bardo, Text::SettingsFileTitle)))
-                .child(
-                    div()
-                        .text_body()
-                        .text_color(t.text2)
-                        .child(tr(bardo, Text::SettingsFileSummary)),
-                )
-                .child(
+        // The settings file as a group of the Backup form.
+        layout::page_group(
+            FormGroup::new(tr(bardo, Text::SettingsFileTitle))
+                .note(FieldHint::always(tr(bardo, Text::SettingsFileSummary)))
+                .body(
                     h_flex()
                         .flex_wrap()
                         .gap_2()
@@ -833,11 +849,14 @@ impl Render for SettingsFilePanel {
                             )),
                         ),
                 )
-                .children(error)
-                .children(saved)
-                .children(export)
-                .children(import),
+                .bodies(error)
+                .bodies(saved)
+                .bodies(export)
+                .bodies(import)
+                .anchor(TourAnchor::Control(Control::BackupSettingsFile)),
+            2,
             Some(&self.scroll),
+            cx,
         )
     }
 }

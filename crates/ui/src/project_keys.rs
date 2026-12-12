@@ -23,6 +23,8 @@ use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::layout;
+use crate::parts::{FieldHint, Form, FormField, FormGroup};
 use crate::shell::tr;
 
 /// What the panel holds for one provider besides what `Bardo` knows.
@@ -529,14 +531,14 @@ impl ProjectKeysPanel {
         }
     }
 
-    fn render_card(
+    fn key_field(
         &self,
         project: ProjectId,
         status: ProjectKeyStatus,
         first: bool,
         budget_anchor: bool,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
+    ) -> FormField {
         let provider = status.key.provider;
         let id = provider as usize;
         let byteplus = (provider == Provider::BytePlus).then(|| self.render_byteplus_fields(cx));
@@ -544,7 +546,6 @@ impl ProjectKeysPanel {
         let budget = (own && provider.is_paid())
             .then(|| self.render_budget(project, provider, status.budget, budget_anchor, cx));
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
         let row = &self.rows[&provider];
         let testing = row.testing.is_some();
         let saved = matches!(status.key.state, KeyState::Saved { .. });
@@ -572,17 +573,12 @@ impl ProjectKeysPanel {
                     cx,
                 ))
                 .children(check.detail.map(|detail| {
-                    div()
-                        .text_caption()
-                        .text_color(tokens.text2)
-                        .child(SharedString::from(
-                            bardo.text_with(Text::KeyCheckDetail, &[("detail", &detail)]),
-                        ))
+                    kit::field_note(
+                        bardo.text_with(Text::KeyCheckDetail, &[("detail", &detail)]),
+                        cx,
+                    )
                 }))
         });
-        let error = row
-            .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
         // YouTube's key waits for the privacy policy (ADR-0012).
         let consent = (provider == Provider::YouTubeData && !bardo.privacy_accepted())
             .then(|| crate::privacy::consent(&self.bardo, "project-key", cx));
@@ -606,104 +602,82 @@ impl ProjectKeysPanel {
                 this.save(project, provider, window, cx)
             }
         }));
-        // One card per provider: none of them is the screen's primary
+        // One field per provider: none of them is the screen's primary
         // action.
         let save = save.outline();
 
-        let card = kit::card(cx)
-            .p_4()
+        let actions = h_flex()
             .gap_2()
-            .child(
-                h_flex()
-                    .justify_between()
-                    .items_start()
-                    .gap_3()
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .gap(kit::scaled(2.))
-                            .child(
-                                div()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::ProviderName(provider))),
-                            )
-                            .child(
-                                div()
-                                    .text_caption()
-                                    .text_color(tokens.text2)
-                                    .child(tr(bardo, Text::ProviderPurpose(provider))),
-                            ),
+            .flex_wrap()
+            .items_center()
+            .when(provider != Provider::BytePlus, |actions| {
+                actions.child(
+                    div()
+                        .flex_1()
+                        .min_w(kit::scaled(200.))
+                        .child(kit::input(&row.input)),
+                )
+            })
+            .child(save)
+            .when(saved, |actions| {
+                actions.child(
+                    kit::button(
+                        ("project-test-key", id),
+                        tr(
+                            bardo,
+                            if testing {
+                                Text::TestingKey
+                            } else {
+                                Text::TestKey
+                            },
+                        ),
+                        kit::Rank::Secondary,
                     )
-                    .child(div().flex_none().child(state)),
-            )
+                    .loading(testing)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            if this.rows[&provider].testing.is_none() {
+                                this.test(project, provider, cx)
+                            }
+                        },
+                    )),
+                )
+            })
+            .when(own, |actions| {
+                actions.child(
+                    kit::button(
+                        ("project-remove-key", id),
+                        tr(bardo, Text::RemoveKey),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| this.remove(project, provider, cx),
+                    )),
+                )
+            });
+        let control = v_flex()
+            .min_w_0()
+            .gap_2()
             .children(consent)
             .children(byteplus)
-            .child(
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .when(provider != Provider::BytePlus, |actions| {
-                        actions.child(
-                            div()
-                                .flex_1()
-                                .min_w(kit::scaled(200.))
-                                .child(kit::input(&row.input)),
-                        )
-                    })
-                    .child(save)
-                    .when(saved, |actions| {
-                        actions.child(
-                            kit::button(
-                                ("project-test-key", id),
-                                tr(
-                                    bardo,
-                                    if testing {
-                                        Text::TestingKey
-                                    } else {
-                                        Text::TestKey
-                                    },
-                                ),
-                                kit::Rank::Secondary,
-                            )
-                            .loading(testing)
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
-                                    if this.rows[&provider].testing.is_none() {
-                                        this.test(project, provider, cx)
-                                    }
-                                },
-                            )),
-                        )
-                    })
-                    .when(own, |actions| {
-                        actions.child(
-                            kit::button(
-                                ("project-remove-key", id),
-                                tr(bardo, Text::RemoveKey),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
-                                    this.remove(project, provider, cx)
-                                },
-                            )),
-                        )
-                    }),
-            )
-            .children(error)
+            .child(actions)
             .children(check)
             .children(budget);
-        if first {
-            kit::anchor_in(
-                TourAnchor::Control(Control::ProjectKeyCard),
-                card,
-                Some(&self.scroll),
-            )
-            .into_any_element()
-        } else {
-            card.into_any_element()
+        let mut field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
+            .info(state)
+            .failed(row.error.map(|error| tr(bardo, error)))
+            .hint(FieldHint::always(tr(
+                bardo,
+                Text::ProviderPurpose(provider),
+            )));
+        // Five fields of its own: the whole row.
+        if provider == Provider::BytePlus || status.key.state == KeyState::Unreadable {
+            field = field.wide();
         }
+        if first {
+            field = field.anchor(TourAnchor::Control(Control::ProjectKeyCard));
+        }
+        field
     }
 }
 
@@ -727,37 +701,36 @@ impl Render for ProjectKeysPanel {
         let budget_at = statuses.iter().position(|status| {
             status.key.state != KeyState::NotSet && status.key.provider.is_paid()
         });
-        let cards: Vec<_> = statuses
+        let keys: Vec<FormField> = statuses
             .into_iter()
             .enumerate()
             .map(|(index, status)| {
-                self.render_card(id, status, index == 0, Some(index) == budget_at, cx)
+                self.key_field(id, status, index == 0, Some(index) == budget_at, cx)
             })
             .collect();
         let bardo = self.bardo.read(cx);
         let title = bardo.text_with(Text::ProjectKeysTitle, &[("name", project.name())]);
-        v_flex()
-            .gap_3()
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::ProjectKeysKept),
-                v_flex()
-                    .gap_1()
-                    .child(kit::section_heading(title).child(guide::labeled_info(
-                        bardo,
-                        "project-keys-info",
-                        Some(tr(bardo, Text::ProjectKeysInfo)),
-                        tr(bardo, Text::ProjectKeysHint),
-                        guide::refs::PROJECT_KEYS,
-                    )))
-                    .child(
-                        div()
-                            .text_body()
-                            .text_color(look(cx).tokens.text2)
-                            .child(tr(bardo, Text::ProjectKeysHint)),
-                    ),
-                Some(&self.scroll),
+        // What the keys are for stays under the title, as it was, now
+        // with the guide's link the mark beside the title had.
+        let group = FormGroup::new(title)
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::ProjectKeysHint),
+                guide::refs::PROJECT_KEYS,
+                true,
             ))
-            .children(cards)
-            .into_any_element()
+            .fields(keys)
+            .head_anchor(TourAnchor::Control(Control::ProjectKeysKept));
+        kit::form(
+            Form {
+                heading: None,
+                notices: Vec::new(),
+                groups: vec![group],
+            },
+            layout::page_form_columns(cx),
+            Some(&self.scroll),
+            cx,
+        )
+        .into_any_element()
     }
 }

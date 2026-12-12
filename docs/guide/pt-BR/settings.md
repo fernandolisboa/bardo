@@ -26,6 +26,8 @@ As abas ficam no alto da tela e passam para outra linha quando a janela é estre
 
 As abas ficam numa linha sob o cabeçalho; as que não cabem numa janela estreita esperam no **⋯** do fim dela. Cada aba tem o próprio tour: **Tour desta tela** no menu de ajuda (o **?** do cabeçalho), ou Shift+F1, começa o da aba em que você está.
 
+Cada aba é um formulário em grupos: o nome do grupo em letras pequenas maiúsculas e, depois, os campos dele, lado a lado em duas colunas quando a janela tem espaço e um embaixo do outro quando não tem. O que explica um grupo fica embaixo do nome dele, e o que explica um campo, embaixo do campo: um campo em que você digita ou escolhe numa lista mostra a explicação enquanto você está nele; uma chave de ligar ou uma escolha em botões mostra sempre. Quando essa linha tem mais a dizer, ela termina com **Mais no guia**, que abre a seção sobre o assunto. Quando uma mudança não pôde ser salva, um aviso em cima do campo diz por quê. O que são as chaves de provedores, os planos, os apps das redes e o estilo da interface está no menu do botão de ajuda, no alto da tela. Uma marca de informação continua onde uma escolha define quanto um clique posterior custa. Em Aparência, **Cenas e chat** reúne a visualização das cenas e o chat da cena, e **Idioma e ajuda**, o idioma da interface, as dicas e o modelo do Pergunte ao Bardo.
+
 <a id="interface-style"></a>
 ## Estilo da interface
 
