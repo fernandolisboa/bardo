@@ -15,7 +15,7 @@ Scenes cut the narration into the shots the video shows, each with an image. The
 
 Before planning, **Who appears** picks the characters, places and objects of the [world](world.md) this video shows, from the project's World and the global library: up to three characters, three places and six objects, each with an **instruction for this video** (only in the last scenes, for instance). Picking a character offers its [belongings](world.md#belongings) first. The plan gets the characters as the **fixed cast** (with their belongings), the places as **fixed places** and the objects as **fixed objects**: their name, their appearance as written and their notes, and Claude may add extras and places of the video but never another item of the world. Scenes are drawn with the [reference pictures](world.md#pictures) for the video's look of the characters they show, the place they happen in and the objects they show (up to three a scene), each drawn first if there is none yet; an object or place whose picture could not be drawn is drawn from its description. With nothing picked, the plan is asked exactly as before.
 
-On the stage it rests as one line, **Who appears:** with the names picked, so the scenes stay in sight; **Edit** opens the choice under the line and **Close** folds it again. A choice you have not saved yet stays open.
+On the stage it rests as one line, **Who appears:** with the names picked, so the scenes stay in sight; **Edit** opens the choice under the line and **Close** folds it again. A choice you have not saved yet stays open, and so does one you changed after the scenes were planned, until you plan again.
 
 It also shows on [Themes](themes-ranking.md) right under **Video started**, so you can pick when you create the video. Changing who appears after the scenes were planned marks the plan for review: the stage says so until you plan again.
 
@@ -33,7 +33,7 @@ Cancelling the plan in [Jobs](jobs.md#cancel) stops it within moments: Bardo clo
 <a id="list"></a>
 ## The scenes
 
-The scenes appear in order, each with its number, its picture in the video's shape, its time and where it stands: **To draw**, **Review**, **Failed** or **Ready**. A scene that waits for you carries a dot before its word, in the table, in the gallery and on the stage's name in the stage strip, which also says how many wait. Pick a scene to see it in full; ↑ and ↓ move through them, and Enter uses the new image of a scene under review.
+The scenes appear in order, each with its number, its picture in the video's shape, its time and where it stands: **To draw**, **Review**, **Failed** or **Ready**. A scene that waits for you, is being made or failed carries a dot before its word, in the table, in the gallery and on the stage's name in the stage strip, which also says how many wait. Pick a scene to see it in full; ↑ and ↓ move through them, and Enter uses the new image of a scene under review.
 
 The bar above the scenes holds, from its start, [All or pending](#filter), [Table or gallery](#view) and the stage's actions: **Plan again**, and the stage's next step (**Generate N images**, for instance) with its estimate beside it. In a narrow window the estimate goes into the button's tooltip and **Plan again** shows as its icon. What the stage has to tell you (the scenes are out of date, some are in another style) is one line under the bar, with its action at the end; a line too long for the window is cut and its tooltip says it whole.
 
@@ -50,7 +50,7 @@ Either way the picked scene opens beside the scenes, and ↑, ↓ and Enter do t
 <a id="scene"></a>
 ## A scene
 
-The picked scene opens in sections, under its number and time: its picture (the current and the new one side by side while one waits for review, with **Use new image** and **Keep current** under them), the **narration** it covers, its **image prompt**, its place, its people and objects, and **Adjust with AI**. On Scenes, a scene that has a clip says so in a line with **Open in Clips**; on Clips, the image has **Open in Scenes**. **Edit prompt** changes what the next drawing shows (up to 4,000 characters); a scene whose prompt you changed is marked **Edited**. **Generation details** says which model drew the image, with how many tokens and which template version.
+The picked scene opens in sections, under its number and time: its picture (the current and the new one side by side while one waits for review, with **Use new image** and **Keep current** under them), the **narration** it covers, its **image prompt**, its place, its people and objects, and **Adjust with AI**. On Scenes, a scene that can have a clip says where it stands in a line with **Open in Clips**; on Clips, the image has **Open in Scenes**. **Edit prompt** changes what the next drawing shows (up to 4,000 characters); a scene whose prompt you changed is marked **Edited**. **Generation details** says which model drew the image, with how many tokens and which template version.
 
 <a id="found"></a>
 ## Found media in the plan

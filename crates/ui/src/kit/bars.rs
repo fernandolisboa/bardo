@@ -438,8 +438,10 @@ pub fn toolbar_line(tools: Toolbar, height: Pixels) -> Line {
             let mut drawn = end(form, cx).into_any_element();
             (needs(&mut drawn, window, cx) + info_needs).into()
         };
+        // The line places a gap on each side of what fills its middle,
+        // one more than the rule counts.
         let form = fit_toolbar(
-            room.into(),
+            (room - gap).into(),
             start_needs.into(),
             ToolbarNeeds {
                 whole: measure(ToolbarForm::Whole, cx),

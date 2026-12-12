@@ -164,7 +164,8 @@ impl ThemesScreen {
             ),
         ];
         let revision = bardo.read(cx).jobs_revision();
-        let who_appears = cx.new(|_| crate::who_appears::WhoAppearsPanel::new(bardo.clone()));
+        let who_appears =
+            cx.new(|_| crate::who_appears::WhoAppearsPanel::new(bardo.clone()).whole());
         let mut screen = Self {
             bardo,
             channels: Vec::new(),

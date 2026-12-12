@@ -51,6 +51,8 @@ pub struct WhoAppearsPanel {
     notice: Option<Notice>,
     /// Whether the choice shows under its line; folded, the line alone.
     open: bool,
+    /// Never folds: where the panel is shown to ask for the choice.
+    whole: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -66,8 +68,29 @@ impl WhoAppearsPanel {
             changed_after_plan: false,
             notice: None,
             open: false,
+            whole: false,
             _subscriptions: Vec::new(),
         }
+    }
+
+    /// The panel that always shows the choice under its line: a video
+    /// just started asks who appears in it.
+    pub fn whole(mut self) -> Self {
+        self.whole = true;
+        self
+    }
+
+    /// Whether the choice has to stay in sight: the panel never folds,
+    /// an instruction is not saved yet, or the choice changed after the
+    /// scenes were planned (its notice says what to do).
+    fn forced(&self, cx: &App) -> bool {
+        self.whole || self.changed_after_plan || self.dirty(cx)
+    }
+
+    /// Whether the choice shows under its line: opened, forced, or a
+    /// save just answered.
+    fn held_open(&self, cx: &App) -> bool {
+        self.open || self.notice.is_some() || self.forced(cx)
     }
 
     /// Shows who appears in `video` as it is stored now.
@@ -405,27 +428,34 @@ impl WhoAppearsPanel {
         } else {
             Tone::Neutral
         };
-        let label = if self.open {
-            Text::WhoAppearsClose
+        let notice = NoticeLine::new(tone, text).info(guide::info(
+            bardo,
+            "who-appears-info",
+            tr(bardo, Text::WhoAppearsHint),
+            guide::refs::SCENES_WHO_APPEARS,
+        ));
+        // While the choice has to stay in sight there is nothing to fold.
+        let notice = if self.forced(cx) {
+            notice
         } else {
-            Text::WhoAppearsEdit
-        };
-        let notice = NoticeLine::new(tone, text)
-            .info(guide::info(
-                bardo,
-                "who-appears-info",
-                tr(bardo, Text::WhoAppearsHint),
-                guide::refs::SCENES_WHO_APPEARS,
-            ))
-            .action(Action::on(
+            let shown = self.open || self.notice.is_some();
+            let label = if shown {
+                Text::WhoAppearsClose
+            } else {
+                Text::WhoAppearsEdit
+            };
+            notice.action(Action::on(
                 "who-appears-toggle",
                 tr(bardo, label),
                 kit::Rank::Quiet,
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.open = !this.open;
+                cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.open = !shown;
+                    // Closing takes a save's answer with it.
+                    this.notice = None;
                     cx.notify();
                 }),
-            ));
+            ))
+        };
         kit::notice_line("who-appears-line", notice, cx).into_any_element()
     }
 }
@@ -436,8 +466,7 @@ impl Render for WhoAppearsPanel {
             return div().into_any_element();
         }
         let line = self.line(cx);
-        // Unsaved instructions stay in sight.
-        if !self.open && !self.dirty(cx) {
+        if !self.held_open(cx) {
             return kit::anchor(TourAnchor::Control(Control::WhoAppears), line).into_any_element();
         }
         let groups: Vec<AnyElement> = WorldKind::ALL

@@ -1276,7 +1276,9 @@ impl ProjectsScreen {
                         if view.old_portraits.contains(&index) {
                             State::toned(Tone::Warning, tr(bardo, Text::SceneCardOldPortrait))
                         } else if scene.is_found() {
-                            State::quiet(tr(bardo, Text::SceneCardFound))
+                            // Not something left to do, but what the scene is: the
+                            // gallery says it too.
+                            State::to_do(tr(bardo, Text::SceneCardFound))
                         } else {
                             State::quiet(tr(bardo, Text::SceneStateDone))
                         }
@@ -1550,6 +1552,10 @@ impl ProjectsScreen {
             return None;
         }
         let state = *scene_states(view, other).get(index)?;
+        // A scene with no picture yet has nothing on Clips to open.
+        if other == Stage::Clips && state == SceneState::ToDraw {
+            return None;
+        }
         let bardo = self.bardo.read(cx);
         let state = scene_state(bardo, state, scene.shows_composed_shot())
             .unwrap_or_else(|| State::quiet(tr(bardo, Text::SceneStateDone)));

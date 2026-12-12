@@ -15,7 +15,7 @@ As cenas dividem a narração nos planos que o vídeo mostra, cada um com uma im
 
 Antes de planejar, **Quem aparece** escolhe os personagens, lugares e objetos do [mundo](world.md) que este vídeo mostra, entre o Mundo do projeto e a biblioteca global: até três personagens, três lugares e seis objetos, cada um com uma **instrução para este vídeo** (só nas últimas cenas, por exemplo). Escolher um personagem oferece primeiro os [pertences](world.md#belongings) dele. O plano recebe os personagens como **elenco fixo** (com os pertences), os lugares como **lugares fixos** e os objetos como **objetos fixos**: o nome, a aparência como está escrita e as notas, e o Claude pode acrescentar figurantes e lugares do vídeo, mas nunca outro item do mundo. As cenas são desenhadas com as [imagens de referência](world.md#pictures), no visual do vídeo, dos personagens que mostram, do lugar onde acontecem e dos objetos que mostram (até três por cena), cada uma desenhada antes se ainda não existir; um objeto ou lugar cuja imagem não pôde ser desenhada é desenhado a partir da descrição. Sem nada escolhido, o plano é pedido exatamente como antes.
 
-Na etapa ele fica em uma linha, **Quem aparece:** com os nomes escolhidos, para as cenas continuarem à vista; **Editar** abre a escolha embaixo da linha e **Fechar** recolhe de novo. Uma escolha ainda não salva continua aberta.
+Na etapa ele fica em uma linha, **Quem aparece:** com os nomes escolhidos, para as cenas continuarem à vista; **Editar** abre a escolha embaixo da linha e **Fechar** recolhe de novo. Uma escolha ainda não salva continua aberta, e também uma que você mudou depois que as cenas foram planejadas, até planejar de novo.
 
 Ele também aparece em [Temas](themes-ranking.md) logo abaixo de **Vídeo iniciado**, para você escolher ao criar o vídeo. Mudar quem aparece depois que as cenas foram planejadas marca o plano para revisão: a etapa avisa até você planejar de novo.
 
@@ -33,7 +33,7 @@ Cancelar o plano em [Tarefas](jobs.md#cancel) para ele em instantes: o Bardo fec
 <a id="list"></a>
 ## As cenas
 
-As cenas aparecem em ordem, cada uma com o número, a imagem no formato do vídeo, o tempo e como está: **A gerar**, **Revisar**, **Falhou** ou **Pronta**. Uma cena que espera por você leva um ponto antes da palavra, na tabela, na galeria e no nome da etapa na faixa de etapas, que também diz quantas esperam. Escolha uma cena para vê-la inteira; ↑ e ↓ percorrem as cenas, e Enter usa a nova imagem de uma cena em revisão.
+As cenas aparecem em ordem, cada uma com o número, a imagem no formato do vídeo, o tempo e como está: **A gerar**, **Revisar**, **Falhou** ou **Pronta**. Uma cena que espera por você, que está sendo feita ou que falhou leva um ponto antes da palavra, na tabela, na galeria e no nome da etapa na faixa de etapas, que também diz quantas esperam. Escolha uma cena para vê-la inteira; ↑ e ↓ percorrem as cenas, e Enter usa a nova imagem de uma cena em revisão.
 
 A barra acima das cenas traz, do começo, [Todas ou pendentes](#filter), [Tabela ou galeria](#view) e as ações da etapa: **Planejar de novo** e o próximo passo da etapa (**Gerar N imagens**, por exemplo) com a estimativa ao lado. Numa janela estreita a estimativa vai para a dica do botão e **Planejar de novo** aparece só como ícone. O que a etapa tem a dizer (as cenas estão desatualizadas, algumas estão em outro estilo) é uma linha embaixo da barra, com a ação no fim; uma linha comprida demais para a janela é cortada, e a dica dela diz tudo.
 
@@ -50,7 +50,7 @@ Nas duas a cena escolhida abre ao lado das cenas, e ↑, ↓ e Enter fazem o mes
 <a id="scene"></a>
 ## Uma cena
 
-A cena escolhida abre em seções, embaixo do número e do tempo: a imagem (a atual e a nova lado a lado enquanto uma espera revisão, com **Usar a nova imagem** e **Manter a atual** embaixo), a **narração** que ela cobre, o **prompt de imagem**, o lugar, as pessoas e os objetos, e **Ajustar com IA**. Em Cenas, uma cena que tem clipe diz isso numa linha com **Abrir em Clipes**; em Clipes, a imagem tem **Abrir em Cenas**. **Editar prompt** muda o que o próximo desenho mostra (até 4.000 caracteres); uma cena cujo prompt você mudou ganha a marca **Editado**. **Detalhes da geração** diz qual modelo de IA desenhou a imagem, com quantos tokens e qual versão do modelo de prompts.
+A cena escolhida abre em seções, embaixo do número e do tempo: a imagem (a atual e a nova lado a lado enquanto uma espera revisão, com **Usar a nova imagem** e **Manter a atual** embaixo), a **narração** que ela cobre, o **prompt de imagem**, o lugar, as pessoas e os objetos, e **Ajustar com IA**. Em Cenas, uma cena que pode ter clipe diz como ele está numa linha com **Abrir em Clipes**; em Clipes, a imagem tem **Abrir em Cenas**. **Editar prompt** muda o que o próximo desenho mostra (até 4.000 caracteres); uma cena cujo prompt você mudou ganha a marca **Editado**. **Detalhes da geração** diz qual modelo de IA desenhou a imagem, com quantos tokens e qual versão do modelo de prompts.
 
 <a id="found"></a>
 ## Mídia encontrada no plano
