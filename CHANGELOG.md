@@ -74,6 +74,15 @@ installer, and its notes there are the section below.
   strip of one row: each stage has a mark for its state (done, generating,
   needs you, partly made, open, locked, optional), so the state never rests
   on color, and stages far from the open one give up their text first.
+- **Every video shows its picture** (#400): the Overview and Videos list
+  each video with a **miniature**, a small copy of the picture of its first
+  scene, never cut to fit; a video with no picture yet shows an empty slot in
+  its shape. The Overview's **Resume** features the video you opened last
+  with its stages on a line, and **Also in progress** is a table. **Videos
+  starts on the list** of the project's videos, with each one's stages and
+  next step; **Videos** before an open video's name, or in the sidebar, brings
+  the list back. The small copies are kept apart from your work, outside
+  backups and project packages.
 - **Keyboard focus has its own ring** (#397), apart from the selection: a
   chosen row in a list, the scenes table or the gallery shows a ring in the
   theme's focus color while the keyboard drives it. Under high contrast what

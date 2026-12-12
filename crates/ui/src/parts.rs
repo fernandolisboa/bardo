@@ -579,6 +579,92 @@ impl Tile {
     }
 }
 
+/// What the slot of a video's miniature shows (#400).
+#[derive(Debug, Clone, Default)]
+pub struct Miniature {
+    /// The miniature, ready in the cache; `None` shows the placeholder.
+    pub picture: Option<std::path::PathBuf>,
+    /// Whether the video is upright (9:16), for the placeholder's shape.
+    pub upright: bool,
+    /// The project's color, as the placeholder's swatch; `None` for a
+    /// video outside any project.
+    pub swatch: Option<bardo_app::bardo_domain::ProjectColor>,
+}
+
+/// A video's stages on a line, one segment each.
+#[derive(Debug, Clone, Default)]
+pub struct StageLine {
+    /// Each stage's state and name, in order.
+    pub stages: Vec<(bardo_app::StageState, SharedString)>,
+    /// The stage the video is at (its next step's), if any.
+    pub current: Option<usize>,
+}
+
+impl StageLine {
+    pub fn new(bardo: &Bardo, stages: &[StageStatus], current: Option<Stage>) -> Self {
+        Self {
+            stages: stages
+                .iter()
+                .map(|status| (status.state, tr(bardo, Text::StageName(status.stage))))
+                .collect(),
+            current: current
+                .and_then(|current| stages.iter().position(|status| status.stage == current)),
+        }
+    }
+}
+
+/// The video a screen features (the Overview's *Resume*): its miniature,
+/// what it is, where it stands and what moves it on.
+pub struct FeaturedVideo {
+    /// The small caption over it ("Resume").
+    pub caption: SharedString,
+    pub miniature: Miniature,
+    pub title: SharedString,
+    pub facts: Vec<Fact>,
+    /// States of the video, as chips after the facts (an ad).
+    pub chips: Vec<AnyElement>,
+    pub stages: StageLine,
+    /// Where its stage stands ("Clips: 7 of 14"), as a fact.
+    pub state: Option<SharedString>,
+    /// The next step in words, and whether it is the user's to do.
+    pub next: SharedString,
+    pub to_do: bool,
+    /// The step's action (it may lead the screen) and the quiet ones.
+    pub actions: Vec<Action>,
+    /// What a tour lights around the next step and its actions.
+    pub next_anchor: Option<TourAnchor>,
+}
+
+/// A video in a list of videos: a row with its miniature.
+pub struct VideoTile {
+    pub id: ElementId,
+    pub miniature: Miniature,
+    pub title: SharedString,
+    /// Under the title: its channel and format.
+    pub facts: Vec<Fact>,
+    /// States of the video, as chips (an ad, a concept, archived).
+    pub chips: Vec<AnyElement>,
+    /// Its stages; `None` while they are still being read.
+    pub stages: Option<StageLine>,
+    /// Its stage and state in words ("Narration · not recorded yet").
+    pub state: Option<SharedString>,
+    /// Its next step in words ("Next step: record the narration"), or
+    /// why there is nothing to do.
+    pub waiting: Option<SharedString>,
+    /// What goes there, as a quiet action with its estimate.
+    pub next: Option<Action>,
+    /// Picking the row: opens the video.
+    pub on_click: OnClick,
+}
+
+/// A list of videos as a table: a caption row, then a row per video.
+pub struct VideoTable {
+    pub id: ElementId,
+    /// What the columns are called: the video, its stage, its next step.
+    pub headings: [SharedString; 3],
+    pub tiles: Vec<VideoTile>,
+}
+
 /// A property of a tile, under its column's name.
 pub struct Column {
     pub label: SharedString,

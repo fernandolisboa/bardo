@@ -12,7 +12,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{Accent, Density, ThemeMode, UiStyle, UiTheme, UiThemePreference};
-use bardo_app::{Bars, Columns, EditorPalette, Palette, Resolved, Rgb, TextRole, UiFont};
+use bardo_app::{
+    Bars, Columns, EditorPalette, MiniatureSlots, Palette, Resolved, Rgb, TextRole, UiFont,
+};
 use gpui_kit::component::{Theme, ThemeConfig, ThemeConfigColors};
 use gpui_kit::{
     App, BoxShadow, Global, Hsla, Pixels, Rems, SharedString, Window, WindowAppearance, hsla, px,
@@ -103,10 +105,6 @@ pub struct Tokens {
     /// The height of a row of a list.
     pub row: Rems,
     /// The height of a row that carries a miniature.
-    #[expect(
-        dead_code,
-        reason = "read by the rows with a miniature, which the video list and the scenes table gain"
-    )]
     pub row_miniature: Rems,
     /// A panel's padding and the gap between what it holds.
     pub panel: Rems,
@@ -117,6 +115,10 @@ pub struct Tokens {
     /// The heights of the bars over a screen (the header, the tab row, the
     /// stage strip, the toolbar), in px at 100% interface size.
     pub bars: Bars,
+    /// The slots of a video's miniature in a list of videos.
+    pub miniatures: MiniatureSlots,
+    /// The density's row with a miniature, in px at 100% interface size.
+    pub row_miniature_px: f32,
 }
 
 impl Tokens {
@@ -169,6 +171,8 @@ impl Tokens {
             panel: size(look.sizes.panel),
             columns: look.columns,
             bars: look.bars,
+            miniatures: look.miniatures,
+            row_miniature_px: look.sizes.row_miniature,
         }
     }
 

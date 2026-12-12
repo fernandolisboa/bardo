@@ -138,6 +138,32 @@ pub struct Bars {
     pub toolbar: f32,
 }
 
+/// The slots a style gives a video's miniature in a list of videos
+/// (docs/spec/interface-styles.md, *Miniatures*), in px at 100% interface
+/// size. A slot is 16:9 whatever the video's shape: an upright picture
+/// sits whole and centered in it.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct MiniatureSlots {
+    /// The height of the featured video's slot, on the Overview.
+    pub featured: f32,
+    /// The room a row leaves above and under its miniature: the slot's
+    /// height is the density's row with a miniature less twice this.
+    pub inset: f32,
+}
+
+impl MiniatureSlots {
+    /// The width of a slot `height` high.
+    pub fn width(height: f32) -> f32 {
+        (height * 16. / 9.).round()
+    }
+
+    /// The height of the slot in a row `row` high (the density's row
+    /// with a miniature).
+    pub fn in_row(&self, row: f32) -> f32 {
+        row - 2. * self.inset
+    }
+}
+
 impl Columns {
     /// The inspector's width in a window of `class`.
     pub fn inspector_in(&self, class: WindowClass) -> f32 {
@@ -245,6 +271,7 @@ struct StyleValues {
     corners: Corners,
     columns: Columns,
     bars: Bars,
+    miniatures: MiniatureSlots,
     /// The width of hairlines and outlines.
     outline: f32,
     levels: SurfaceManner,
@@ -304,6 +331,8 @@ pub struct Resolved {
     /// The heights of the bars over a screen, in px at 100% interface
     /// size. A density never moves them.
     pub bars: Bars,
+    /// The slots of a video's miniature in a list of videos.
+    pub miniatures: MiniatureSlots,
     /// Corner radius of controls and wells, in px.
     pub radius: f32,
     /// Corner radius of panels and cards, in px.
@@ -382,6 +411,7 @@ pub fn resolve(style: UiStyle, theme: UiTheme, accent: Accent, density: Density)
         sizes: values.density[density.code()],
         columns: values.columns,
         bars: values.bars,
+        miniatures: values.miniatures,
         radius: radius.unwrap_or(values.corners.control),
         // A theme's own corners round its panels as it always did: a
         // little more than its controls, and square stays square.
@@ -459,6 +489,20 @@ mod tests {
         assert_eq!(
             Density::ALL.map(|density| at(density).sizes.panel),
             [12., 16., 20.]
+        );
+        // The miniature's slots (docs/design/styles.md): 256 × 144 for
+        // the featured video, 96 × 54 in a comfortable row.
+        let slots = at(Density::Comfortable).miniatures;
+        assert_eq!(
+            (MiniatureSlots::width(slots.featured), slots.featured),
+            (256., 144.)
+        );
+        assert_eq!(
+            Density::ALL.map(|density| {
+                let height = slots.in_row(at(density).sizes.row_miniature);
+                (MiniatureSlots::width(height), height)
+            }),
+            [(82., 46.), (96., 54.), (110., 62.)]
         );
         let look = at(Density::Comfortable);
         assert_eq!(

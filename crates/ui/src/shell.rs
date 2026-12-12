@@ -159,6 +159,8 @@ impl Shell {
         let themes = cx.new(|cx| ThemesScreen::new(bardo.clone(), window, cx));
         let performance = cx.new(|cx| PerformanceScreen::new(bardo.clone(), window, cx));
         let projects = cx.new(|cx| ProjectsScreen::new(bardo.clone(), window, cx));
+        // Miniatures no screen asked for in a month leave the cache.
+        crate::miniatures::sweep(&bardo, cx);
         let templates =
             cx.new(|cx| TemplatesScreen::new(bardo.clone(), LibraryScope::Project, window, cx));
         let global_templates =
@@ -195,6 +197,8 @@ impl Shell {
                 window,
                 |this, _, _: &OpenLooseVideos, window, cx| {
                     this.pick(Destination::Videos, window, cx);
+                    this.projects
+                        .update(cx, |projects, cx| projects.show_list(cx));
                 },
             ),
             // Another project opened: every screen shows it now.
@@ -516,6 +520,22 @@ impl Shell {
         }
     }
 
+    /// A pick in the navigation: Videos picked while it is on screen
+    /// shows the list of videos (#400), the way back from the open one.
+    fn pick_in_navigation(
+        &mut self,
+        place: Destination,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let again = place == Destination::Videos && self.screen == place;
+        self.pick(place, window, cx);
+        if again {
+            self.projects
+                .update(cx, |projects, cx| projects.show_list(cx));
+        }
+    }
+
     /// Goes to `place`; Jobs opens or closes its panel beside the screen,
     /// Guide its menu.
     fn pick(&mut self, place: Destination, window: &mut Window, cx: &mut Context<Self>) {
@@ -818,6 +838,11 @@ impl Shell {
             cx.notify();
         } else {
             self.pick(place, window, cx);
+            if place == Destination::Videos {
+                // A tour of Videos walks the open video, under the list.
+                self.projects
+                    .update(cx, |projects, cx| projects.leave_list(cx));
+            }
         }
     }
 
@@ -845,6 +870,7 @@ impl Shell {
                 self.projects
                     .read(cx)
                     .current_stage()
+                    .filter(|_| !self.projects.read(cx).lists_videos())
                     .map_or(GuidePlace::Screen(Destination::Videos), GuidePlace::Stage),
             ),
             Destination::Settings => Some(GuidePlace::Settings(self.settings.read(cx).tab())),
@@ -1344,6 +1370,12 @@ impl Shell {
             }
             PointerMove::Stay => {}
         }
+        // What a pointer lights on Videos is on the open video, under the
+        // list.
+        if place != CatalogPlace::EveryScreen && self.screen == Destination::Videos {
+            self.projects
+                .update(cx, |projects, cx| projects.leave_list(cx));
+        }
         cx.notify();
     }
 
@@ -1358,7 +1390,14 @@ impl Shell {
         }
         match place {
             GuidePlace::Screen(Destination::Jobs) => self.reveal(Destination::Jobs, window, cx),
-            GuidePlace::Screen(place) => self.show(place, window, cx),
+            GuidePlace::Screen(place) => {
+                self.show(place, window, cx);
+                if place == Destination::Videos {
+                    // The screen itself is the list of videos (#400).
+                    self.projects
+                        .update(cx, |projects, cx| projects.show_list(cx));
+                }
+            }
             GuidePlace::Stage(stage) => {
                 self.pick(Destination::Videos, window, cx);
                 self.projects
@@ -1473,7 +1512,7 @@ impl Shell {
             entry => entry.places()[0],
         };
         let mut navigation = Navigation::new(bardo, self.screen, last, move |place, window, cx| {
-            let _ = shell.update(cx, |shell, cx| shell.pick(place, window, cx));
+            let _ = shell.update(cx, |shell, cx| shell.pick_in_navigation(place, window, cx));
         });
         // The counts stand beside the entries the Overview's lists open.
         let counts = [

@@ -8,7 +8,16 @@ tour: projects
 
 # Videos and stages
 
-A video project is one video on its way from an approved idea to a published post. [Videos](bardo:go/videos) shows one project at a time: who narrates it, its stages from the script to publishing, and what it has cost. Approving an idea on [Themes](themes-ranking.md#review) starts a project, and approving an [ad angle](products.md#angle-review) on Products starts an ad project. [Show me the screen](bardo:tour/projects).
+A video project is one video on its way from an approved idea to a published post. [Videos](bardo:go/videos) starts on the list of the open project's videos; an open video shows who narrates it, its stages from the script to publishing, and what it has cost. Approving an idea on [Themes](themes-ranking.md#review) starts a project, and approving an [ad angle](products.md#angle-review) on Products starts an ad project. [Show me the screen](bardo:tour/projects).
+
+<a id="list"></a>
+## The list of videos
+
+Videos starts on the list: every video of the open project, across its channels, newest first. Each row has the video's [miniature](overview.md#miniatures), its title, channel and format (an ad and a concept say so with a mark), a line of its stages with a few words on the one that waits, and its next step. A click on a row opens the video where you left it; the button on the row, **Continue** or **Open**, goes straight to the stage of its next step, with what a paid step would cost beside it. A video already posted says **Posted**.
+
+The rows show at once, and each row's stages and miniature fill in as Bardo reads them, so a long list scrolls while they arrive. **Show archived**, in the **⋯** menu, lists the archived videos instead.
+
+From an open video, the link with the screen's name before the video's ([show me](bardo:show/videos#video-list)) brings the list back, and so does **Videos** in the navigation while the screen is on it. Coming from another screen, Videos shows what you left: the list, or the video that was open.
 
 <a id="switch"></a>
 ## Picking a project

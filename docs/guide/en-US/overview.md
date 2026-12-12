@@ -29,9 +29,14 @@ In a window under 960 px wide the sidebar becomes a column of icons. Point at an
 <a id="videos"></a>
 ## Videos in progress
 
-**Pick up where you left off** features one video of the project that is not posted yet: the one you opened last, or the newest while you have opened none. It shows the video's title, its channel and format as plain text (an ad says so with a mark), the stage of its next step and how that stage stands, as [Videos](projects.md) shows it ("Clips: 7 of 14 clips").
+**Resume** features one video of the project that is not posted yet: the one you opened last, or the newest while you have opened none. It shows the video's miniature, its title, its channel and format as plain text (an ad says so with a mark), a line of its stages with the one of its next step in the strongest color, and how that stage stands, as [Videos](projects.md) shows it ("Clips: 7 of 14 clips").
 
-**Also in progress** lists the project's other videos that are not posted yet, newest first, each with its channel, its format and its next step in a line.
+**Also in progress** lists the project's other videos that are not posted yet, newest first, one row each: its miniature, its title, channel and format, its stages, and its next step.
+
+<a id="miniatures"></a>
+## Miniatures
+
+A video's **miniature** is a small copy of the picture of its first scene that has one; a picture still waiting for your review does not count. It is never cut to fit: a vertical video's picture stands whole in the middle of the slot. A video with no picture yet shows an empty slot in its shape, with the project's color in a corner. Bardo makes the small copies in the background and keeps them apart from your work: they are not part of a [backup](backup.md) or of a project's package, and Bardo makes them again when they are missing.
 
 A video already posted on a network is left out. A video whose post waits to go out is still listed, and says it waits.
 
@@ -54,9 +59,9 @@ The screen then has no button in the accent color: nothing waits on you there.
 <a id="ideas"></a>
 ## Ideas waiting for you
 
-**Ideas waiting for you** counts the project's themes still to rank, the ranked ones waiting to be approved or discarded, and approved themes whose video is gone. **Open Ideas** goes to [Themes](themes-ranking.md).
+The row **Ideas waiting for you** counts the project's themes still to rank, the ranked ones waiting to be approved or discarded, and approved themes whose video is gone. **Open Ideas** goes to [Themes](themes-ranking.md).
 
 <a id="project"></a>
 ## The project
 
-Beside the videos, Overview lists the project's channels with their language and country, what the project's work spent this month (the same amount [Costs](costs.md#projects) shows for the project), and the narrators its channels use by default. When the project's folder cannot be found, Overview says so above everything, with **Locate…** ([Folder not found](storage.md#not-found)).
+Beside the videos (under them in a narrower window), Overview shows what the project's work spent this month (the same amount [Costs](costs.md#projects) shows for the project), then the project's channels with their language and country and the narrators its channels use by default. When the project's folder cannot be found, Overview says so above everything, with **Locate…** ([Folder not found](storage.md#not-found)).

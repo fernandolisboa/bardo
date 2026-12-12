@@ -120,6 +120,7 @@ impl ProjectsScreen {
                 self.show_archived = false;
                 self.load_projects(cx);
                 self.select_project(Some(video.id), window, cx);
+                self.leave_list(cx);
             }
             Err(error) => {
                 if let Some(form) = &mut self.loose_form {

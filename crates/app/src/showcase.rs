@@ -28,18 +28,17 @@ pub enum ShowcasePlace {
 
 impl ShowcasePlace {
     /// Every place: the screens, the stages and the Settings tabs in the
-    /// guide's order, then the Guide screen and the Ask panel. The Videos, Settings and
-    /// Global library screens always show one of their stages or tabs,
-    /// which stand for them.
+    /// guide's order, then the Guide screen and the Ask panel. The Videos
+    /// screen is its list of videos (#400); the Settings and Global
+    /// library screens always show one of their tabs, which stand for
+    /// them.
     pub fn all() -> Vec<ShowcasePlace> {
         GuidePlace::all()
             .into_iter()
             .filter(|place| {
                 !matches!(
                     place,
-                    GuidePlace::Screen(
-                        Destination::Videos | Destination::Settings | Destination::Library
-                    )
+                    GuidePlace::Screen(Destination::Settings | Destination::Library)
                 )
             })
             .map(ShowcasePlace::Place)

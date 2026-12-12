@@ -3328,7 +3328,7 @@ name = "Tour dos Vídeos"
 
 [tour.projects.switcher]
 title = "Seu vídeo"
-body = "O vídeo em que você está trabalhando, com o menu que troca para outro vídeo do canal. O seletor de canal ao lado de Vídeos lista os vídeos de outro canal. À direita, o menu ⋯ lista os vídeos arquivados com Mostrar arquivados, mostra a pasta do vídeo, arquiva ou exclui."
+body = "O vídeo em que você está trabalhando, com o menu que troca para outro vídeo do canal. Vídeos, antes do nome, traz de volta a lista de todos os vídeos do projeto, cada um com a miniatura. O seletor de canal ao lado de Vídeos lista os vídeos de outro canal. À direita, o menu ⋯ lista os vídeos arquivados com Mostrar arquivados, mostra a pasta do vídeo, arquiva ou exclui."
 
 [tour.projects.narrator]
 title = "Quem narra"
@@ -4109,6 +4109,7 @@ script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
 scene_found = "O que mostra"
 themes_in_line = "Sugerir na linha de um estilo"
+video_list = "Todos os vídeos"
 scenes_view = "Tabela ou galeria"
 appearance_scenes_view = "Visualização das cenas"
 
@@ -4119,6 +4120,7 @@ analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo a
 script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
 themes_in_line = "Propõe ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência. Aparece quando um estilo do projeto, ou um global, tem seção Temas."
+video_list = "Com um vídeo aberto, traz de volta a lista dos vídeos do projeto: cada um com uma imagem pequena da primeira cena, as etapas e o próximo passo. Vídeos na navegação faz o mesmo enquanto a tela está nela."
 scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada, ou mídia encontrada entre as mídias aprovadas do dossiê e as importações declaradas, mostrada como é e nunca desenhada nem animada. Para filmagem encontrada, de onde ela toca."
 scenes_view = "Mostra as cenas em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, ou em galeria, com cartões e a imagem na frente. A escolha vale para todos os vídeos e também está em Configurações › Aparência. Aparece quando o vídeo já tem cenas."
 appearance_scenes_view = "Como as etapas Cenas e Clipes mostram as cenas de um vídeo: em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, ou em galeria, com cartões e a imagem na frente. As duas etapas têm a mesma escolha, acima das cenas."
@@ -5465,7 +5467,7 @@ unknown = "Projeto removido"
 hint = "O projeto aberto num relance: cada vídeo em andamento e o passo que o faz avançar, as ideias esperando você e os canais do projeto."
 not_loaded = "Não foi possível carregar a visão geral."
 no_project = "Ainda não há projeto. Crie um canal em Canais e contas, ou um projeto no seletor ao lado do logo."
-pick_up = "Continuar de onde parou"
+pick_up = "Retomar"
 no_videos = "Nenhum vídeo em andamento. Aprove uma ideia em Ideias › Temas para começar um."
 continue = "Continuar"
 open = "Abrir"
@@ -7142,3 +7144,11 @@ keep_hint = "Este clipe só é desentrelaçado e fica com pixels quadrados: o tr
 suggestion = "O plano de cenas deste vídeo tem cenas encontradas. O acabamento {finish} trata clipes desenhados e encontrados do mesmo jeito, para que pareçam um só vídeo. Você decide; o editor pode mudá-lo a qualquer momento."
 use = "Usar {finish}"
 not_applied = "Não foi possível salvar o acabamento. Tente de novo."
+
+[video_list]
+video = "Vídeo"
+stage = "Etapa"
+next = "Próximo passo"
+hint = "Todos os vídeos do projeto aberto, do mais novo ao mais antigo, cada um com sua imagem, a etapa em que está e o passo que o faz avançar. Escolha um para abrir."
+posted = "Publicado"
+all = "Todos os vídeos"

@@ -337,6 +337,21 @@ pub fn tile_row(tile: crate::parts::Tile, cx: &App) -> AnyElement {
     }
 }
 
+/// The video a screen features, as the interface style draws it (#400).
+pub fn featured_video(video: crate::parts::FeaturedVideo, cx: &App) -> AnyElement {
+    match current(cx) {
+        UiStyle::Bancada => bancada::featured_video(video, cx),
+    }
+}
+
+/// A list of videos, each with its miniature, as the interface style
+/// draws it (#400).
+pub fn video_table(table: crate::parts::VideoTable, cx: &App) -> AnyElement {
+    match current(cx) {
+        UiStyle::Bancada => bancada::video_table(table, cx),
+    }
+}
+
 /// A screen from its parts.
 pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
     let dock = parts.dock.take();

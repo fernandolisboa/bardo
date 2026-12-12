@@ -8,7 +8,16 @@ tour: projects
 
 # Vídeos e etapas
 
-Um projeto de vídeo é um vídeo no caminho entre uma ideia aprovada e uma publicação. [Vídeos](bardo:go/videos) mostra um projeto por vez: quem narra, as etapas do roteiro à publicação e quanto ele já custou. Aprovar uma ideia em [Temas](themes-ranking.md#review) começa um projeto, e aprovar um [ângulo de anúncio](products.md#angle-review) em Produtos começa um projeto de anúncio. [Mostre a tela para mim](bardo:tour/projects).
+Um projeto de vídeo é um vídeo no caminho entre uma ideia aprovada e uma publicação. [Vídeos](bardo:go/videos) começa na lista dos vídeos do projeto aberto; um vídeo aberto mostra quem narra, as etapas do roteiro à publicação e quanto ele já custou. Aprovar uma ideia em [Temas](themes-ranking.md#review) começa um projeto, e aprovar um [ângulo de anúncio](products.md#angle-review) em Produtos começa um projeto de anúncio. [Mostre a tela para mim](bardo:tour/projects).
+
+<a id="list"></a>
+## A lista de vídeos
+
+Vídeos começa na lista: todos os vídeos do projeto aberto, de todos os canais, do mais novo ao mais antigo. Cada linha traz a [miniatura](overview.md#miniatures) do vídeo, o título, o canal e o formato (um anúncio e um conceito levam uma marca), uma linha com as etapas e poucas palavras sobre a que espera, e o próximo passo. Um clique na linha abre o vídeo onde você o deixou; o botão da linha, **Continuar** ou **Abrir**, vai direto à etapa do próximo passo, com o custo de um passo pago ao lado. Um vídeo já publicado diz **Publicado**.
+
+As linhas aparecem de uma vez, e as etapas e a miniatura de cada uma vão sendo preenchidas conforme o Bardo as lê, então uma lista longa rola enquanto elas chegam. **Mostrar arquivados**, no menu **⋯**, lista os vídeos arquivados no lugar.
+
+Com um vídeo aberto, o link com o nome da tela antes do nome do vídeo ([mostre para mim](bardo:show/videos#video-list)) traz a lista de volta, e **Vídeos** na navegação também, enquanto a tela está nela. Vindo de outra tela, Vídeos mostra o que você deixou: a lista ou o vídeo que estava aberto.
 
 <a id="switch"></a>
 ## Escolher um projeto

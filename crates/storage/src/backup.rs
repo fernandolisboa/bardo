@@ -1884,6 +1884,34 @@ mod tests {
     }
 
     #[test]
+    fn a_backup_with_media_does_not_hold_the_miniatures() {
+        use bardo_domain::{MiniatureShelf, Miniatures as _};
+
+        let (install, _) = Install::with_profile();
+        install.file("p1/scene-2.png", b"image");
+        // The cache of miniatures, where the app keeps it (#400).
+        let cache = crate::LocalMiniatures::new(crate::miniatures_dir(&install.paths.local));
+        let made = cache
+            .miniature(
+                MiniatureShelf::Loose,
+                &install.paths.projects.join("p1/scene-2.png"),
+                &|_| Some(b"small".to_vec()),
+            )
+            .unwrap();
+        assert!(made.starts_with(&install.paths.local));
+
+        let to = install.out("full.zip");
+        install
+            .backups()
+            .write(&to, WITH_MEDIA, &mut go_on())
+            .unwrap();
+        assert_eq!(
+            entries(&to),
+            [MANIFEST, DATABASE_ENTRY, "projects/p1/scene-2.png"]
+        );
+    }
+
+    #[test]
     fn a_stopped_backup_leaves_no_file() {
         let (install, _) = Install::with_profile();
         install.file("p1/clip-1.mp4", &vec![7; 3 * CHUNK]);

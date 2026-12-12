@@ -1518,6 +1518,7 @@ mod tests {
                 media_pool: Arc::clone(&self.db) as _,
                 custom_banks: Arc::clone(&self.db) as _,
                 pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+                miniatures: Arc::new(bardo_storage::MemoryMiniatures::default()),
                 bank_keys: Arc::new(bardo_storage::MemorySecretStore::default()),
                 bridges: Arc::clone(&self.db) as _,
                 music_prompts: Arc::clone(&self.db) as _,
