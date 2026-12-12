@@ -238,9 +238,8 @@ impl UiStyle {
     /// choice to it ([`ScenesView::Style`]).
     pub fn scenes(self) -> ScenesForm {
         match self {
-            // Bancada starts as the retired Workspace layout, which
-            // showed scene cards.
-            UiStyle::Bancada => ScenesForm::Gallery,
+            // Bancada is the dense one: figures in columns (#401).
+            UiStyle::Bancada => ScenesForm::Table,
         }
     }
 }
@@ -344,6 +343,21 @@ pub enum ScenesForm {
 impl ScenesForm {
     /// Every form, in the order they are offered.
     pub const ALL: &'static [ScenesForm] = &[ScenesForm::Table, ScenesForm::Gallery];
+
+    /// The narrowest window, in px at 100% interface size, that shows the
+    /// gallery: under it a row holds too few pictures to compare, and the
+    /// table takes its place (docs/spec/interface-styles.md, "Narrower
+    /// windows").
+    pub const GALLERY_FROM: f32 = 720.;
+
+    /// The form shown in a window `width` wide (px at 100% interface
+    /// size): the asked one, or the table where the gallery gives way.
+    pub fn in_window(self, width: f32) -> ScenesForm {
+        match self {
+            ScenesForm::Gallery if width < Self::GALLERY_FROM => ScenesForm::Table,
+            form => form,
+        }
+    }
 
     /// The profile's choice that asks for this form.
     pub fn view(self) -> ScenesView {
@@ -685,6 +699,22 @@ mod tests {
             for form in ScenesForm::ALL {
                 assert_eq!(form.view().form(*style), *form);
             }
+        }
+    }
+
+    #[test]
+    fn bancada_shows_the_scenes_as_a_table() {
+        assert_eq!(UiStyle::Bancada.scenes(), ScenesForm::Table);
+    }
+
+    #[test]
+    fn the_gallery_gives_way_to_the_table_in_the_narrowest_window() {
+        assert_eq!(ScenesForm::Gallery.in_window(640.), ScenesForm::Table);
+        assert_eq!(ScenesForm::Gallery.in_window(719.), ScenesForm::Table);
+        assert_eq!(ScenesForm::Gallery.in_window(720.), ScenesForm::Gallery);
+        assert_eq!(ScenesForm::Gallery.in_window(1000.), ScenesForm::Gallery);
+        for width in [0., 640., 1000., 1920.] {
+            assert_eq!(ScenesForm::Table.in_window(width), ScenesForm::Table);
         }
     }
 

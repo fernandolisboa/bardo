@@ -1480,6 +1480,24 @@ fn render_ready(
         });
         let _ = scene.accept_image();
     }
+    // One scene waits on its review: a new picture beside the current one.
+    let file = "scene-3-new.png".to_owned();
+    make(
+        ffmpeg,
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "gradients=s=1280x720:c0=0x2f6f58:c1=0x101418:x0=0:y0=720:x1=1280:y1=0:d=1",
+            "-frames:v",
+            "1",
+        ],
+        &dir.join(&file),
+    )?;
+    plan.scene_mut(2, now)?.add_image(SceneImage {
+        file,
+        generation: generation(Provider::Gemini, "image-fixture", template),
+    });
     db.save_scene_plan(&plan)?;
 
     let import = |name: &str, args: &[&str], kind, secs, picture| -> anyhow::Result<MediaAsset> {

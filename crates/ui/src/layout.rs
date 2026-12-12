@@ -42,9 +42,16 @@ pub fn current(cx: &App) -> UiStyle {
     shown(cx).style
 }
 
-/// The form a video's scenes are drawn in.
+/// The form a video's scenes are drawn in: the profile's or the style's
+/// own, or the table where the window is too narrow for the gallery.
 pub(crate) fn scenes_form(cx: &App) -> ScenesForm {
-    shown(cx).scenes
+    shown(cx).scenes.in_window(room(cx).window)
+}
+
+/// Whether the window is too narrow for the gallery, so the scenes show
+/// as the table whatever the view asked for.
+pub(crate) fn gallery_gives_way(cx: &App) -> bool {
+    ScenesForm::Gallery.in_window(room(cx).window) != ScenesForm::Gallery
 }
 
 /// Arranges every window in `style`, with a video's scenes as `scenes`,

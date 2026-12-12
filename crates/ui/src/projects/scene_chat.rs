@@ -10,6 +10,7 @@
 //! picked scene; in a narrow window it stays beside the scene.
 
 use crate::kit::Leading as _;
+use crate::kit::TextRoles as _;
 use gpui_kit::component::Selectable as _;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -23,7 +24,6 @@ use bardo_app::{
     SpendEstimate, Text, TourAnchor,
 };
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::TextareaState;
 use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::spinner::Spinner;
@@ -357,7 +357,7 @@ impl ProjectsScreen {
         let narrow = (self.bardo.read(cx).chat_placement() != ChatPlacement::Beside).then(|| {
             let bardo = self.bardo.read(cx);
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(bardo, Text::SceneChatNarrow))
                 .into_any_element()
@@ -576,7 +576,7 @@ impl ProjectsScreen {
         vec![
             frame.into_any_element(),
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(tokens.text2)
                 .child(SharedString::from(label))
                 .into_any_element(),
@@ -720,12 +720,9 @@ impl ProjectsScreen {
         let switch = (has_clip || target == ChatTarget::Clip).then(|| {
             let tab = |which: ChatTarget, id: &'static str, label: Text| {
                 let picked = which == target;
-                Button::new((id, index))
-                    .xsmall()
+                kit::button((id, index), tr(bardo, label), kit::Rank::Quiet)
                     // The target picked is told as chosen, not as an action.
-                    .ghost()
                     .selected(picked)
-                    .label(tr(bardo, label))
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         if this.scene_chat.target != which {
                             this.set_chat_target(which, window, cx);
@@ -749,7 +746,7 @@ impl ProjectsScreen {
             .gap_2()
             .items_center()
             .flex_wrap()
-            .child(div().text_sm().font_semibold().child(tr(bardo, title)))
+            .child(div().text_body().font_semibold().child(tr(bardo, title)))
             .child(guide::info(
                 bardo,
                 ("scene-chat-info", index),
@@ -764,11 +761,12 @@ impl ProjectsScreen {
             .child(div().flex_1())
             .child(placement_menu)
             .child(
-                Button::new(("close-scene-chat", index))
-                    .ghost()
-                    .xsmall()
-                    .label(tr(bardo, Text::SceneChatClose))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_scene_chat(cx))),
+                kit::button(
+                    ("close-scene-chat", index),
+                    tr(bardo, Text::SceneChatClose),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_scene_chat(cx))),
             );
         let header = v_flex().gap_1().child(header).children(switch);
 
@@ -776,7 +774,7 @@ impl ProjectsScreen {
         let lines = if lines.is_empty() {
             vec![
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(
                         bardo,
@@ -797,7 +795,7 @@ impl ProjectsScreen {
                 .child(Spinner::new().xsmall())
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, Text::SceneChatAnswering)),
                 )
@@ -809,12 +807,12 @@ impl ProjectsScreen {
                 failed_line(bardo, Text::SceneChatReplyFailed, failure),
                 cx,
             )
-            .text_xs()
+            .text_caption()
             .into_any_element()
         });
         let cancelled = view.is_some_and(SceneChatView::cancelled).then(|| {
             kit::notice(Tone::Info, tr(bardo, Text::SceneChatReplyCancelled), cx)
-                .text_xs()
+                .text_caption()
                 .into_any_element()
         });
         let availability = view.map_or(ChatAvailability::Open, |view| match target {
@@ -831,12 +829,12 @@ impl ProjectsScreen {
         }
         .map(|text| {
             kit::notice(Tone::Info, tr(bardo, text), cx)
-                .text_xs()
+                .text_caption()
                 .into_any_element()
         });
         let error = self.scene_chat.error.map(|error| {
             kit::notice(Tone::Danger, tr(bardo, error), cx)
-                .text_xs()
+                .text_caption()
                 .into_any_element()
         });
         let ask = self.scene_chat.ask.as_ref().map(|(action, estimate)| {
@@ -876,12 +874,15 @@ impl ProjectsScreen {
                     h_flex().child(
                         // Disabled before `paid`, which may disable it too.
                         self.paid(
-                            Button::new(("send-scene-chat", index)).disabled(!open || answering),
+                            kit::button(
+                                ("send-scene-chat", index),
+                                SharedString::from(label),
+                                kit::Rank::Secondary,
+                            )
+                            .disabled(!open || answering),
                             cx,
                         )
                         .leading(("send-scene-chat", index), kit::Lead::Decision)
-                        .xsmall()
-                        .label(SharedString::from(label))
                         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.send_scene_chat(window, cx)
                         }))
@@ -968,15 +969,15 @@ impl ProjectsScreen {
                 .border(tokens.border_width)
                 .border_color(tokens.border)
                 .rounded(tokens.radius)
-                .px_2p5()
-                .py_1p5()
-                .text_sm()
+                .px_3()
+                .py_2()
+                .text_body()
                 .mr_6()
         };
         let bubble = bubble
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, who)),
             )
@@ -1036,7 +1037,10 @@ impl ProjectsScreen {
                                         .items_center()
                                         .flex_wrap()
                                         .child(
-                                            div().text_sm().font_semibold().child(tr(bardo, name)),
+                                            div()
+                                                .text_body()
+                                                .font_semibold()
+                                                .child(tr(bardo, name)),
                                         )
                                         .when(recommended, |row| {
                                             row.child(kit::chip(
@@ -1048,7 +1052,7 @@ impl ProjectsScreen {
                                 )
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .text_color(theme.muted_foreground)
                                         .child(SharedString::from(sent.clone())),
                                 )
@@ -1058,7 +1062,7 @@ impl ProjectsScreen {
                                 .when_some(note, |column, note| {
                                     column.child(
                                         div()
-                                            .text_xs()
+                                            .text_caption()
                                             .text_color(theme.muted_foreground)
                                             .child(tr(bardo, note)),
                                     )
@@ -1066,18 +1070,17 @@ impl ProjectsScreen {
                                 .child(
                                     h_flex().child(
                                         self.paid(
-                                            Button::new(("apply-scene-chat", n * 10 + option))
-                                                .disabled(
-                                                    !line.applies || blocked || price.is_none(),
-                                                ),
+                                            kit::button(
+                                                ("apply-scene-chat", n * 10 + option),
+                                                SharedString::from(label),
+                                                kit::Rank::Secondary,
+                                            )
+                                            .disabled(!line.applies || blocked || price.is_none()),
                                             cx,
                                         )
                                         // One per option of every reply:
                                         // none leads the screen.
-                                        .outline()
                                         .selected(recommended)
-                                        .xsmall()
-                                        .label(SharedString::from(label))
                                         .on_click(cx.listener(
                                             move |this, _: &ClickEvent, window, cx| {
                                                 this.run_scene_chat(
@@ -1121,7 +1124,7 @@ impl ProjectsScreen {
             && view.availability == ChatAvailability::Open)
             .then(|| {
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::SceneChatStaleOption))
             });
@@ -1185,7 +1188,7 @@ fn applied_line(
     // A notice, not a status pill: it wraps in a narrow inspector.
     v_flex()
         .gap_1()
-        .child(kit::notice(tone, text, cx).text_xs())
+        .child(kit::notice(tone, text, cx).text_caption())
         .children(detail.map(|detail| {
             h_flex().child(kit::details(
                 ("scene-chat-failure-details", id),

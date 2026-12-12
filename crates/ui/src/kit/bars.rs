@@ -8,7 +8,8 @@
 use std::rc::Rc;
 
 use bardo_app::{
-    StageForm, StageNeeds, StageState, TITLE_AT_LEAST, fit_header, fit_strip, fit_tabs,
+    StageForm, StageNeeds, StageState, TITLE_AT_LEAST, ToolbarForm, ToolbarNeeds, fit_header,
+    fit_strip, fit_tabs, fit_toolbar,
 };
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex};
@@ -16,10 +17,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Div, Pixels, SharedString, div, px};
 
 use super::line::{Line, Piece, line, needs, yielding};
-use super::{TextRoles as _, fixed, scaled, scaled_px, tip};
+use super::{Asked, TextRoles as _, fixed, scaled, scaled_px, tip};
 use crate::appearance::{look, tokens};
 use crate::icons::Lucide;
-use crate::parts::{Fact, More, OnClick, OnKey, OnPick};
+use crate::parts::{Action, Fact, More, OnClick, OnKey, OnPick, Toolbar};
 
 /// The gap between the pieces of a bar, in px at 100% interface size.
 const GAP: f32 = 8.;
@@ -387,6 +388,112 @@ fn tab(
         .child(label)
         .on_click(move |_, window, cx| on_pick(ix, window, cx))
         .into_any_element()
+}
+
+/// A toolbar's line (issue #401): its controls at the start, its facts
+/// and actions at the end, and nothing wraps. While the line is too
+/// short the facts leave, then the actions that do not lead show as
+/// their icons, then the leading action's estimate goes to its tooltip
+/// (`fit_toolbar`).
+pub fn toolbar_line(tools: Toolbar, height: Pixels) -> Line {
+    let gap = scaled_px(GAP);
+    line(height, gap, move |room, window, cx| {
+        let Toolbar {
+            controls,
+            facts,
+            actions,
+            info,
+        } = tools;
+        let start = (!controls.is_empty()).then(|| {
+            h_flex()
+                .flex_none()
+                .gap(gap)
+                .items_center()
+                .children(controls)
+                .into_any_element()
+        });
+        let mut start = start;
+        let start_needs = start
+            .as_mut()
+            .map_or(px(0.), |start| needs(start, window, cx));
+        let mut info = info.map(|info| div().flex_none().child(info).into_any_element());
+        let info_needs = info
+            .as_mut()
+            .map_or(px(0.), |info| needs(info, window, cx) + gap);
+        let end = |form: ToolbarForm, cx: &App| {
+            h_flex()
+                .flex_none()
+                .gap(gap)
+                .items_center()
+                .when(form == ToolbarForm::Whole && !facts.is_empty(), |end| {
+                    end.child(super::facts(&facts, cx).flex_none().flex_nowrap())
+                })
+                .children(
+                    actions
+                        .iter()
+                        .map(|action| toolbar_action(action, form, cx)),
+                )
+        };
+        let mut measure = |form: ToolbarForm, cx: &mut App| -> f32 {
+            let mut drawn = end(form, cx).into_any_element();
+            (needs(&mut drawn, window, cx) + info_needs).into()
+        };
+        let form = fit_toolbar(
+            room.into(),
+            start_needs.into(),
+            ToolbarNeeds {
+                whole: measure(ToolbarForm::Whole, cx),
+                actions: measure(ToolbarForm::Actions, cx),
+                lead: measure(ToolbarForm::Lead, cx),
+                icons: measure(ToolbarForm::Icons, cx),
+            },
+            gap.into(),
+        );
+        // What the bar cuts is cut in its barest form.
+        let shown = form.max(ToolbarForm::Icons);
+        // The info mark is a piece of its own: an element measured here
+        // cannot go inside another.
+        let mut end = end(shown, cx).into_any_element();
+        let end_needs = needs(&mut end, window, cx);
+        let gaps = if start.is_some() { gap + gap } else { gap };
+        let between = (room - start_needs - end_needs - info_needs - gaps).max(px(0.));
+        start
+            .map(Piece::whole)
+            .into_iter()
+            .chain([Piece::held(yielding(div()), between), Piece::whole(end)])
+            .chain(info.map(Piece::whole))
+            .collect()
+    })
+}
+
+/// An action on a toolbar in `form`: whole, as its icon when it does not
+/// lead and the bar is short, and without its estimate (which its
+/// tooltip then says) when the bar is shorter still.
+fn toolbar_action(action: &Action, form: ToolbarForm, cx: &App) -> AnyElement {
+    let leads = matches!(action.asked, Asked::Lead(_));
+    match form {
+        ToolbarForm::Whole | ToolbarForm::Actions => super::action(action, cx).into_any_element(),
+        ToolbarForm::Lead if leads => super::action(action, cx).into_any_element(),
+        ToolbarForm::Lead | ToolbarForm::Icons | ToolbarForm::Cut => {
+            if !leads && action.icon.is_some() {
+                return super::action_icon(action, cx);
+            }
+            let Some(estimate) = action.estimate.clone() else {
+                return super::action(action, cx).into_any_element();
+            };
+            let mut bare = action.clone();
+            bare.estimate = None;
+            div()
+                .id((action.id.clone(), "estimate"))
+                .flex_none()
+                .child(super::action(&bare, cx))
+                // An action that cannot run says why in its own tooltip.
+                .when(action.disabled.is_none(), |boxed| {
+                    boxed.tooltip(tip(estimate))
+                })
+                .into_any_element()
+        }
+    }
 }
 
 /// A stage of the strip, as data.

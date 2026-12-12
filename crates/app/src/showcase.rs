@@ -204,9 +204,22 @@ impl Shot {
                 ScenesView::Style,
             ));
         }
-        for view in other_views() {
+        // A view that gives way at the narrowest size would be the same
+        // shot twice.
+        let narrow = ShotSize::NARROW.width as f32;
+        let own = style.scenes().in_window(narrow);
+        for form in ScenesForm::ALL {
+            if form.in_window(narrow) != *form || *form == own {
+                continue;
+            }
             for place in SCENES_PLACES {
-                shots.push(shot(base, UiLanguage::PtBr, ShotSize::NARROW, place, view));
+                shots.push(shot(
+                    base,
+                    UiLanguage::PtBr,
+                    ShotSize::NARROW,
+                    place,
+                    form.view(),
+                ));
             }
         }
         let mut seen = std::collections::HashSet::new();
@@ -458,11 +471,13 @@ mod tests {
                             "{style:?} {wanted:?} {place:?} {language:?}"
                         );
                     }
+                    // At the narrowest size, the form that fits there.
+                    let narrow = wanted.in_window(ShotSize::NARROW.width as f32);
                     assert!(
                         plan.iter().any(|shot| shot.style == *style
                             && shot.place == place
                             && shot.size == ShotSize::NARROW
-                            && form(shot) == *wanted),
+                            && form(shot) == narrow),
                         "{style:?} {wanted:?} {place:?} narrow"
                     );
                 }

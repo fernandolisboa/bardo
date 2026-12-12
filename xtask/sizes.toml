@@ -6,7 +6,7 @@
 # Text sizes, weights off the scale, paddings and gaps off the scale, and
 # stock controls built outside the kit. Zero before a second interface
 # style or a density can be chosen.
-first = 1113
+first = 996
 
 # Other sizes in literal px. Zero before the interface size is offered.
-second = 214
+second = 207

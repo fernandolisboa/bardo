@@ -8,28 +8,30 @@
 //! are a grid of cards; the picked one opens in the inspector. Clips play in the system's
 //! video player until the editor has its own.
 
-use crate::kit::Leading as _;
+use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     AnimatedScenes, AspectRatio, BackdropDirection, CastKind, CastMember, ChatTarget, ClipModel,
-    Job, JobState, ProductImageId, Scene, SceneClip, SceneImage, SceneKind, ScenesForm,
+    Job, JobState, Money, ProductImageId, Scene, SceneClip, SceneImage, SceneKind, ScenesForm,
     ShotBackdrop, ShotColor, ShotLook, ShotPlacement, TemplateKind, VideoProjectId,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::{
-    Bardo, BudgetConsent, Control, SceneClipView, SceneError, SceneState, ScenesView, Stage, Step,
-    Text, TourAnchor, scene_states, step_selection,
+    Bardo, BudgetConsent, Control, CostLine, SceneClipView, SceneError, SceneState, ScenesView,
+    Stage, Step, Text, TourAnchor, scene_states, step_selection,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Icon, IconName, Selectable as _, Sizable as _,
     StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, ObjectFit, SharedString, Window, div, img, px, rgb};
+use gpui_kit::{
+    AnyElement, App, ClickEvent, ElementId, ObjectFit, SharedString, Window, div, img, rgb,
+};
 
 use super::{ProjectsScreen, PromptShown, clock, muted, scene_chat};
 use crate::appearance::look;
@@ -37,7 +39,8 @@ use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
 use crate::parts::{
-    Collection, CollectionKeys, CollectionKind, Column, Headings, Inspector, ScreenParts, Tile,
+    Action, Collection, CollectionKeys, CollectionKind, Column, Fact, Headings, Inspector,
+    InspectorHeading, InspectorSection, NoticeLine, ScreenParts, State, Tile, Toolbar,
 };
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -298,14 +301,19 @@ impl ProjectsScreen {
         };
         let states = scene_states(view, stage);
         let selected = self.shown_scene(&states);
-        parts.toolbar = Some(self.scenes_toolbar(stage, view, &states, cx));
-        // Who appears is picked before the plan, so it leads the stage.
+        let (tools, under) = self.scenes_tools(stage, view, &states, cx);
+        parts.tools = Some(tools);
+        parts.notices.extend(self.scenes_notices(stage, view, cx));
+        // What the leading action passes for the first time, and the
+        // model that took a retired one's place.
+        parts.notices.extend(under);
+        // Who appears is picked before the plan: one line until it is
+        // opened, so the scenes keep the room.
         if stage == Stage::Scenes {
             parts
                 .notices
                 .push(self.who_appears.clone().into_any_element());
         }
-        parts.notices.extend(self.scenes_notices(stage, view, cx));
         parts.collection = Some(self.scene_grid(stage, view, &states, selected, cx));
         parts.inspector = view
             .plan
@@ -405,71 +413,87 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    /// The filter, the view, then what the stage does to every scene: plan them and
-    /// draw the missing images, or animate the missing clips.
-    fn scenes_toolbar(
+    /// The stage's toolbar, as data: the filter and the view at its start;
+    /// at its end what the next stage is expected to cost and what the
+    /// stage does to every scene (plan them and draw the missing images,
+    /// or animate the missing clips), the next step last. With it, what
+    /// goes under the bar as notices: the budgets the leading action
+    /// passes for the first time, and the model that replaced a retired
+    /// one.
+    fn scenes_tools(
         &self,
         stage: Stage,
         view: &ScenesView,
         states: &[SceneState],
         cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let (actions, estimate) = if stage == Stage::Clips {
+    ) -> (Toolbar, Vec<AnyElement>) {
+        let (actions, estimate, info) = if stage == Stage::Clips {
             self.clips_actions(view, cx)
         } else {
             self.scenes_actions(view, cx)
         };
         let bardo = self.bardo.read(cx);
         let pending = states.iter().filter(|state| state.is_pending()).count();
-        // A version's carried scenes say so in their own card.
+        // A version's carried scenes say so in their own notice.
         let can_place = view
             .version
             .as_ref()
             .is_some_and(|version| version.can_place);
-        let row = h_flex();
-        let filter = (!states.is_empty()).then(|| {
-            kit::anchor(
-                TourAnchor::Control(Control::ScenesFilter),
-                kit::segmented(
-                    "scene-filter",
-                    [
-                        SharedString::from(format!(
-                            "{} ({})",
-                            bardo.text(Text::FilterAll),
-                            states.len()
-                        )),
-                        SharedString::from(format!(
-                            "{} ({pending})",
-                            bardo.text(Text::FilterPending)
-                        )),
-                    ],
-                    Some(usize::from(self.pending_only)),
-                    cx.listener(|this, index: &usize, _, cx| {
-                        this.pending_only = *index == 1;
-                        cx.notify();
-                    }),
-                    cx,
-                ),
-            )
-        });
-        // The scenes as a table or a gallery, for every video: the same
-        // choice as Settings › Appearance.
-        let shown = bardo.scenes_form();
-        let view_switch = (!states.is_empty()).then(|| {
+        let mut tools = Toolbar::default();
+        if !states.is_empty() {
+            tools.controls.push(
+                kit::anchor(
+                    TourAnchor::Control(Control::ScenesFilter),
+                    kit::segmented(
+                        "scene-filter",
+                        [
+                            SharedString::from(format!(
+                                "{} {}",
+                                bardo.text(Text::FilterAll),
+                                states.len()
+                            )),
+                            SharedString::from(format!(
+                                "{} {pending}",
+                                bardo.text(Text::FilterPending)
+                            )),
+                        ],
+                        Some(usize::from(self.pending_only)),
+                        cx.listener(|this, index: &usize, _, cx| {
+                            this.pending_only = *index == 1;
+                            cx.notify();
+                        }),
+                        cx,
+                    ),
+                )
+                .into_any_element(),
+            );
+            // The scenes as a table or a gallery, for every video: the
+            // same choice as Settings › Appearance. In a window too
+            // narrow for the gallery the table shows, and the gallery's
+            // segment says so.
+            let gives_way = crate::layout::gallery_gives_way(cx);
+            let shown = crate::layout::scenes_form(cx);
             let switch = kit::segmented(
                 "scenes-view",
                 // Each view as its icon, named in its tooltip: the
                 // toolbar keeps to one line beside the inspector (#399).
                 ScenesForm::ALL.iter().map(|form| {
-                    kit::Segment::from(format!(
-                        "{}: {}",
-                        bardo.text(Text::ScenesViewSwitch),
-                        bardo.text(Text::ScenesViewName(form.view()))
-                    ))
-                    .icon(match form {
-                        ScenesForm::Table => Lucide::Table,
-                        ScenesForm::Gallery => Lucide::LayoutGrid,
-                    })
+                    let off = gives_way && *form == ScenesForm::Gallery;
+                    let name = if off {
+                        bardo.text(Text::ScenesViewGalleryNarrow).into_owned()
+                    } else {
+                        format!(
+                            "{}: {}",
+                            bardo.text(Text::ScenesViewSwitch),
+                            bardo.text(Text::ScenesViewName(form.view()))
+                        )
+                    };
+                    kit::Segment::from(name)
+                        .icon(match form {
+                            ScenesForm::Table => Lucide::Table,
+                            ScenesForm::Gallery => Lucide::LayoutGrid,
+                        })
+                        .disabled(off)
                 }),
                 ScenesForm::ALL.iter().position(|form| *form == shown),
                 cx.listener(|this, index: &usize, _, cx| {
@@ -479,89 +503,108 @@ impl ProjectsScreen {
                 }),
                 cx,
             );
-            kit::anchor(TourAnchor::Control(Control::ScenesViewSwitch), switch)
-        });
-        // What the stage does to every scene, as one control a tour lights.
-        let control = if stage == Stage::Clips {
-            TourAnchor::Control(Control::ClipsAnimate)
-        } else {
-            TourAnchor::Control(Control::ScenesPlan)
-        };
-        let actions = kit::anchor(
-            control,
-            h_flex()
-                .gap_2()
-                .flex_wrap()
-                .items_center()
-                .children(actions),
-        );
-        let row = row
-            .gap_2()
-            .flex_wrap()
-            .items_center()
-            .children(filter)
-            .children(view_switch)
-            // Scenes without a narration yet (a new version's) say so in
-            // their own notice.
-            .when(
-                view.narration.is_some() && view.stale && !can_place,
-                |row| {
-                    // Fitting keeps the pictures; else only planning again.
-                    let (why, page) = if view.can_fit {
-                        (Text::ScenesStaleFit, guide::refs::SCENES_FIT)
-                    } else {
-                        (Text::ScenesStale, guide::refs::SCENES_REPLAN)
-                    };
-                    row.child(kit::chip(
-                        Tone::Warning,
-                        tr(bardo, Text::ScenesStaleTag),
-                        cx,
-                    ))
-                    .child(guide::info(
-                        bardo,
-                        "scenes-stale-info",
-                        tr(bardo, why),
-                        page,
-                    ))
-                },
-            )
-            .child(div().flex_1())
-            .child(actions);
+            tools.controls.push(
+                kit::anchor(TourAnchor::Control(Control::ScenesViewSwitch), switch)
+                    .into_any_element(),
+            );
+        }
+        // Scenes without a narration yet (a new version's) say so in
+        // their own notice.
+        if view.narration.is_some() && view.stale && !can_place {
+            // Fitting keeps the pictures; else only planning again.
+            let (why, page) = if view.can_fit {
+                (Text::ScenesStaleFit, guide::refs::SCENES_FIT)
+            } else {
+                (Text::ScenesStale, guide::refs::SCENES_REPLAN)
+            };
+            tools.controls.push(
+                kit::chip(Tone::Warning, tr(bardo, Text::ScenesStaleTag), cx).into_any_element(),
+            );
+            tools.controls.push(
+                guide::info(bardo, "scenes-stale-info", tr(bardo, why), page).into_any_element(),
+            );
+        }
+        // What the next stage is expected to cost: the clips still to
+        // animate, said on the stage before theirs.
+        if stage == Stage::Scenes
+            && view.plan.is_some()
+            && let Some(amount) = view
+                .clips
+                .missing_estimate
+                .as_ref()
+                .map(|estimate| estimate.total())
+                .filter(|total| *total > Money::default())
+        {
+            tools.facts.push(
+                Fact::labeled(
+                    bardo.text_with(
+                        Text::ScenesNextClips,
+                        &[("n", &view.clips.missing.len().to_string())],
+                    ),
+                    bardo.text_with(Text::OverviewAbout, &[("amount", &bardo.money(amount))]),
+                )
+                .figure(),
+            );
+        }
+        tools.actions = actions;
+        tools.info = Some(info);
+        let mut under: Vec<AnyElement> = estimate
+            .as_ref()
+            .map(|line| crate::spend::crossing_notes(bardo, line, cx))
+            .unwrap_or_default();
+        // Nothing to animate under the economy mode: said where the
+        // estimate would be.
+        if stage == Stage::Clips
+            && tools.actions.is_empty()
+            && view.plan.is_some()
+            && view.clips.mode.animated() == AnimatedScenes::None
+        {
+            under.push(
+                kit::notice_line(
+                    "clips-economy",
+                    NoticeLine::new(Tone::Info, tr(bardo, Text::ClipsEconomy)),
+                    cx,
+                )
+                .into_any_element(),
+            );
+        }
         // The channel's model was retired by its provider: say which one
         // makes the clips now.
-        let replaced = (stage == Stage::Clips)
-            .then(|| {
-                let old = view.clips.default_replaces.as_ref()?;
-                let new = view.clips.default_model.as_ref()?;
-                let text = bardo.text_with(
-                    Text::ClipsChannelModelReplaced,
-                    &[("old", old), ("new", &new.name.to_string())],
-                );
-                Some(kit::notice(Tone::Info, SharedString::from(text), cx).text_xs())
-            })
-            .flatten();
-        // The leading action's estimate, under it.
-        v_flex()
-            .gap_1()
-            .child(row)
-            .children(estimate.map(|estimate| h_flex().justify_end().child(estimate)))
-            .children(replaced)
-            .into_any_element()
+        if stage == Stage::Clips
+            && let Some(old) = view.clips.default_replaces.as_ref()
+            && let Some(new) = view.clips.default_model.as_ref()
+        {
+            let text = bardo.text_with(
+                Text::ClipsChannelModelReplaced,
+                &[("old", old), ("new", &new.name.to_string())],
+            );
+            under.push(
+                kit::notice_line(
+                    "clips-model-replaced",
+                    NoticeLine::new(Tone::Info, text),
+                    cx,
+                )
+                .into_any_element(),
+            );
+        }
+        (tools, under)
     }
 
-    /// Plan (again) and draw the missing images, and the leading one's
-    /// estimate.
+    /// Plan (again) and draw the missing images, as actions (the one that
+    /// leads last), with the leading one's cost line and the info mark
+    /// that says what the stage does.
     fn scenes_actions(
         &self,
         view: &ScenesView,
         cx: &mut Context<Self>,
-    ) -> (Vec<AnyElement>, Option<AnyElement>) {
+    ) -> (Vec<Action>, Option<CostLine>, AnyElement) {
+        let held = self.held(cx);
         let bardo = self.bardo.read(cx);
         let busy = view.is_busy();
         let plan = view.plan.as_ref();
         let missing = view.missing_images();
         let stale = view.stale;
-        // Only the leading button is primary: planning while there is no
+        // Only the leading action is primary: planning while there is no
         // plan or it is stale and cannot be fitted, else drawing the
         // missing images.
         let can_place = view
@@ -572,8 +615,21 @@ impl ProjectsScreen {
         // A plan that cannot be asked for leads nothing; nor does one whose
         // scenes can be fitted, which keeps their pictures.
         let plans_first = (plan.is_none() || (stale && !can_place && !view.can_fit)) && can_plan;
-        let plan_button = can_plan.then(|| {
-            let button = kit::button(
+        let draws = missing > 0 && !busy;
+        // The cost line of the action that leads.
+        let estimate = if !can_plan && !draws {
+            None
+        } else if plans_first {
+            view.plan_estimate.as_ref()
+        } else if missing > 0 {
+            view.images_estimate.as_ref()
+        } else {
+            None
+        }
+        .and_then(|estimate| estimate.cost_line(Text::EstimateCost));
+        let cost = estimate.as_ref().map(|line| brief_cost(bardo, line));
+        let plan_action = can_plan.then(|| {
+            Action::on(
                 "plan-scenes",
                 tr(
                     bardo,
@@ -583,14 +639,8 @@ impl ProjectsScreen {
                         Text::PlanScenes
                     },
                 ),
-                kit::Rank::Secondary,
-            );
-            button
-                .leading(
-                    "plan-scenes",
-                    kit::lead_if(plans_first, kit::Lead::NextStep),
-                )
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                kit::lead_if(plans_first, kit::Lead::NextStep),
+                cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.run_scene(
                         SceneAction::Plan {
                             discard_images: false,
@@ -599,45 +649,39 @@ impl ProjectsScreen {
                         window,
                         cx,
                     )
-                }))
-                .into_any_element()
+                }),
+            )
+            .icon(IconName::RefreshCw)
+            .anchor(TourAnchor::Control(Control::ScenesPlan))
+            .estimate(cost.clone().filter(|_| plans_first))
         });
         // Only composed pictures are missing: making them is free, so
-        // the button asks for no key and shows no cost.
+        // the action asks for no key and shows no cost. Shown beside
+        // drawing too, so composing never waits on a key.
         let shots = view.missing_shots.len();
-        // Shown beside drawing too, so composing never waits on a key.
-        let compose_button = (shots > 0 && !busy).then(|| {
-            kit::button(
+        let compose_action = (shots > 0 && !busy).then(|| {
+            Action::on(
                 "compose-scene-shots",
-                SharedString::from(
-                    bardo.text_with(Text::ComposeScenes, &[("n", &shots.to_string())]),
-                ),
+                bardo.text_with(Text::ComposeScenes, &[("n", &shots.to_string())]),
                 kit::Rank::Secondary,
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.run_scene(SceneAction::ComposeMissing, BudgetConsent::Ask, window, cx);
+                }),
             )
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.run_scene(SceneAction::ComposeMissing, BudgetConsent::Ask, window, cx);
-            }))
-            .into_any_element()
+            .icon(IconName::Frame)
         });
-        let draw_button = (missing > 0 && !busy).then(|| {
-            let button = self.paid(Button::new("generate-scene-images").small(), cx);
-            button
-                .leading(
-                    "generate-scene-images",
-                    kit::lead_if(!(plans_first || stale), kit::Lead::NextStep),
-                )
-                .label(SharedString::from(bardo.text_with(
-                    Text::GenerateSceneImages,
-                    &[("n", &missing.to_string())],
-                )))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+        // Paid: off, and saying why, while the scenes are out of date.
+        let draw_action = draws.then(|| {
+            Action::on(
+                "generate-scene-images",
+                bardo.text_with(Text::GenerateSceneImages, &[("n", &missing.to_string())]),
+                kit::lead_if(!(plans_first || stale), kit::Lead::NextStep),
+                cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.run_scene(SceneAction::DrawMissing, BudgetConsent::Ask, window, cx);
-                }))
-                .tip_if(
-                    gpui_kit::ElementId::from("generate-scene-images"),
-                    self.held(cx),
-                )
-                .into_any_element()
+                }),
+            )
+            .estimate(cost.clone().filter(|_| !plans_first))
+            .disabled(held)
         });
         let hint = match (view.narration, plan) {
             (None, _) => tr(bardo, Text::ScenesNoNarration),
@@ -650,90 +694,73 @@ impl ProjectsScreen {
             )),
             (Some(_), Some(_)) => tr(bardo, Text::SceneImagesHint),
         };
-        // The estimate of the button that leads.
-        let estimate = if plan_button.is_none() && draw_button.is_none() {
-            None
-        } else if plans_first {
-            view.plan_estimate.as_ref()
-        } else if missing > 0 {
-            view.images_estimate.as_ref()
-        } else {
-            None
-        }
-        .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx));
-        let actions = plan_button
+        // The one that leads goes last, at the bar's end.
+        let mut actions: Vec<Action> = compose_action
             .into_iter()
-            .chain(draw_button)
-            .chain(compose_button)
-            .chain(Some(
-                guide::info(bardo, "scenes-info", hint, guide::refs::SCENES_PLAN)
-                    .into_any_element(),
-            ))
+            .chain(plan_action)
+            .chain(draw_action)
             .collect();
-        (actions, estimate)
+        if plans_first {
+            actions.sort_by_key(|action| action.id == ElementId::from("plan-scenes"));
+        }
+        let info = guide::info(bardo, "scenes-info", hint, guide::refs::SCENES_PLAN);
+        // What the tour lights as planning: the action, or, while
+        // nothing can be planned, the mark that says why.
+        let info = if actions.iter().any(|action| action.anchor.is_some()) {
+            info.into_any_element()
+        } else {
+            kit::anchor(TourAnchor::Control(Control::ScenesPlan), info).into_any_element()
+        };
+        (actions, estimate, info)
     }
 
-    /// Animate every scene without a clip, and its estimate.
+    /// Animate every scene without a clip, as the stage's action, with
+    /// its cost line and the info mark that says what the stage does.
     fn clips_actions(
         &self,
         view: &ScenesView,
         cx: &mut Context<Self>,
-    ) -> (Vec<AnyElement>, Option<AnyElement>) {
+    ) -> (Vec<Action>, Option<CostLine>, AnyElement) {
+        let held = self.held(cx);
         let bardo = self.bardo.read(cx);
         let missing = view.clips.missing.len();
-        // The mode says which scenes the button animates (#248).
+        // The mode says which scenes the action animates (#248).
         let label = match view.clips.mode.animated() {
             AnimatedScenes::Hook => Text::AnimateHookClips,
             AnimatedScenes::None | AnimatedScenes::All => Text::AnimateMissingClips,
         };
-        let button = (missing > 0 && !view.is_busy()).then(|| {
-            self.paid(Button::new("animate-missing-clips"), cx)
-                .leading(
-                    "animate-missing-clips",
-                    kit::lead_if(self.held(cx).is_none(), kit::Lead::NextStep),
-                )
-                .small()
-                .label(SharedString::from(
-                    bardo.text_with(label, &[("n", &missing.to_string())]),
-                ))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+        let animates = missing > 0 && !view.is_busy();
+        let estimate = animates
+            .then_some(view.clips.missing_estimate.as_ref())
+            .flatten()
+            .and_then(|estimate| estimate.cost_line(Text::EstimateCost));
+        let action = animates.then(|| {
+            Action::on(
+                "animate-missing-clips",
+                bardo.text_with(label, &[("n", &missing.to_string())]),
+                kit::lead_if(held.is_none(), kit::Lead::NextStep),
+                cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.run_scene(SceneAction::AnimateMissing, BudgetConsent::Ask, window, cx);
-                }))
-                .tip_if(
-                    gpui_kit::ElementId::from("animate-missing-clips"),
-                    self.held(cx),
-                )
-                .into_any_element()
+                }),
+            )
+            .anchor(TourAnchor::Control(Control::ClipsAnimate))
+            .estimate(estimate.as_ref().map(|line| brief_cost(bardo, line)))
+            .disabled(held)
         });
-        let economy = view.plan.is_some() && view.clips.mode.animated() == AnimatedScenes::None;
-        let estimate = match &button {
-            Some(_) => view
-                .clips
-                .missing_estimate
-                .as_ref()
-                .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx)),
-            None if economy => Some(
-                div()
-                    .text_xs()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(tr(bardo, Text::ClipsEconomy))
-                    .into_any_element(),
-            ),
-            None => None,
+        let info = guide::info(
+            bardo,
+            "clips-info",
+            tr(bardo, Text::ClipsHint),
+            guide::refs::CLIPS_ANIMATE,
+        );
+        // With nothing to animate the tour lights the mark that says
+        // what the stage does.
+        let info = if action.is_some() {
+            info.into_any_element()
+        } else {
+            kit::anchor(TourAnchor::Control(Control::ClipsAnimate), info).into_any_element()
         };
-        let actions = button
-            .into_iter()
-            .chain(Some(
-                guide::info(
-                    bardo,
-                    "clips-info",
-                    tr(bardo, Text::ClipsHint),
-                    guide::refs::CLIPS_ANIMATE,
-                )
-                .into_any_element(),
-            ))
-            .collect();
-        (actions, estimate)
+        (action.into_iter().collect(), estimate, info)
     }
 
     /// A button that pays for an image or a clip: off, and saying why,
@@ -789,41 +816,22 @@ impl ProjectsScreen {
         }
         let bardo = self.bardo.read(cx);
         let busy = view.is_busy() || view.is_animating();
-        let card = kit::card(cx)
-            .px_3()
-            .py_2()
-            .flex()
-            .flex_row()
-            .flex_wrap()
-            .gap_2()
-            .items_center()
-            .border_color(look(cx).tokens.info)
-            .child(
-                h_flex()
-                    .flex_1()
-                    .gap_1()
-                    .items_center()
-                    .child(div().font_semibold().child(tr(bardo, Text::FitScenesTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "fit-scenes-info",
-                        tr(bardo, Text::FitScenesHint),
-                        guide::refs::SCENES_FIT,
-                    )),
-            )
-            .when(!busy, |card| {
-                card.child(
-                    kit::button(
-                        "fit-scenes",
-                        tr(bardo, Text::FitScenes),
-                        kit::Lead::NextStep,
-                    )
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| this.fit_scenes(window, cx)),
-                    ),
-                )
-            });
-        Some(card.into_any_element())
+        let mut notice =
+            NoticeLine::new(Tone::Info, tr(bardo, Text::FitScenesTitle)).info(guide::info(
+                bardo,
+                "fit-scenes-info",
+                tr(bardo, Text::FitScenesHint),
+                guide::refs::SCENES_FIT,
+            ));
+        if !busy {
+            notice = notice.action(Action::on(
+                "fit-scenes",
+                tr(bardo, Text::FitScenes),
+                kit::Lead::NextStep,
+                cx.listener(|this, _: &ClickEvent, window, cx| this.fit_scenes(window, cx)),
+            ));
+        }
+        Some(kit::notice_line("fit-scenes-notice", notice, cx).into_any_element())
     }
 
     fn place_scenes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -845,52 +853,30 @@ impl ProjectsScreen {
     fn render_place_scenes(&self, view: &ScenesView, cx: &mut Context<Self>) -> Option<AnyElement> {
         let version = view.version.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
         let seconds = |duration: std::time::Duration| format!("{:.1}", duration.as_secs_f64());
         if version.can_place {
             let busy = view.is_busy() || view.is_animating();
-            // One line, the explanation behind its ⓘ: the scene list keeps
-            // its room in a short window.
-            let card = kit::card(cx)
-                .px_3()
-                .py_2()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .gap_2()
-                .items_center()
-                .border_color(look(cx).tokens.accent_edge)
-                .child(
-                    h_flex()
-                        .flex_1()
-                        .gap_1()
-                        .items_center()
-                        .child(
-                            div()
-                                .font_semibold()
-                                .child(tr(bardo, Text::PlaceScenesTitle)),
-                        )
-                        .child(guide::info(
-                            bardo,
-                            "place-scenes-info",
-                            tr(bardo, Text::PlaceScenesHint),
-                            guide::refs::SCENES_PLACE,
-                        )),
-                )
-                .when(!busy, |card| {
-                    card.child(
-                        kit::button(
-                            "place-scenes",
-                            tr(bardo, Text::PlaceScenes),
-                            kit::Lead::NextStep,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| this.place_scenes(window, cx),
-                        )),
-                    )
-                });
+            let mut notice =
+                NoticeLine::new(Tone::Info, tr(bardo, Text::PlaceScenesTitle)).info(guide::info(
+                    bardo,
+                    "place-scenes-info",
+                    tr(bardo, Text::PlaceScenesHint),
+                    guide::refs::SCENES_PLACE,
+                ));
+            if !busy {
+                notice = notice.action(Action::on(
+                    "place-scenes",
+                    tr(bardo, Text::PlaceScenes),
+                    kit::Lead::NextStep,
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.place_scenes(window, cx)),
+                ));
+            }
             return Some(
-                kit::anchor(TourAnchor::Control(Control::ScenesPlace), card).into_any_element(),
+                kit::anchor(
+                    TourAnchor::Control(Control::ScenesPlace),
+                    kit::notice_line("place-scenes-notice", notice, cx),
+                )
+                .into_any_element(),
             );
         }
         if version.notes.is_empty() {
@@ -926,47 +912,34 @@ impl ProjectsScreen {
                 Some(SharedString::from(format!("{label}: {what}")))
             })
             .collect();
-        // A few lines show; past that, all of them behind a button, so the
-        // scene list keeps its room.
-        const SHOWN: usize = 3;
-        let more = (lines.len() > SHOWN).then(|| {
-            h_flex().child(kit::details(
-                "placed-scenes-all",
-                SharedString::from(
-                    bardo.text_with(Text::PlacedScenesAll, &[("n", &lines.len().to_string())]),
-                ),
-                lines.clone(),
-            ))
-        });
-        let card = kit::card(cx)
-            .px_3()
-            .py_2()
-            .gap_1()
-            .border_color(theme.warning)
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(
-                        div()
-                            .font_semibold()
-                            .child(tr(bardo, Text::PlacedScenesTitle)),
-                    )
-                    .child(guide::info(
-                        bardo,
-                        "placed-scenes-info",
-                        tr(bardo, Text::PlaceScenesHint),
-                        guide::refs::SCENES_PLACE,
-                    )),
+        // One line: how many scenes are worth a look, and every one of
+        // them behind its button, so the scene list keeps its room.
+        let all = kit::details(
+            "placed-scenes-all",
+            SharedString::from(
+                bardo.text_with(Text::PlacedScenesAll, &[("n", &lines.len().to_string())]),
+            ),
+            lines,
+        );
+        let notice = NoticeLine::new(Tone::Warning, tr(bardo, Text::PlacedScenesTitle)).info(
+            h_flex()
+                .gap_1()
+                .items_center()
+                .child(guide::info(
+                    bardo,
+                    "placed-scenes-info",
+                    tr(bardo, Text::PlaceScenesHint),
+                    guide::refs::SCENES_PLACE,
+                ))
+                .child(all),
+        );
+        Some(
+            kit::anchor(
+                TourAnchor::Control(Control::ScenesPlace),
+                kit::notice_line("placed-scenes-notice", notice, cx),
             )
-            .children(
-                lines
-                    .into_iter()
-                    .take(SHOWN)
-                    .map(|line| div().text_sm().child(line)),
-            )
-            .children(more);
-        Some(kit::anchor(TourAnchor::Control(Control::ScenesPlace), card).into_any_element())
+            .into_any_element(),
+        )
     }
 
     /// The scenes whose image is in another style than the video's (#259):
@@ -1031,65 +1004,52 @@ impl ProjectsScreen {
         outdated: OutdatedScenes<'_>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let held = self.held(cx);
         let bardo = self.bardo.read(cx);
         let busy = view.is_busy() || view.is_animating();
         let estimate = outdated
             .estimate
             .filter(|_| !busy)
-            .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx));
+            .and_then(|estimate| estimate.cost_line(Text::EstimateCost));
         let action = outdated.action;
-        let card = kit::card(cx)
-            .px_3()
-            .py_2()
-            .flex()
-            .flex_row()
-            .flex_wrap()
-            .gap_2()
-            .items_center()
-            .border_color(cx.theme().warning)
-            .child(
-                h_flex()
-                    .flex_1()
-                    .gap_1()
-                    .items_center()
-                    .child(
-                        div()
-                            .font_semibold()
-                            .child(SharedString::from(outdated.title)),
-                    )
-                    .child(guide::info(
-                        bardo,
-                        SharedString::from(format!("scenes-{}-info", outdated.id)),
-                        SharedString::from(outdated.hint),
-                        outdated.about,
-                    )),
-            )
-            .children(estimate)
-            .when(!busy, |card| {
-                card.child(
-                    self.paid(
-                        kit::button(
-                            SharedString::from(format!("redraw-{}-scenes", outdated.id)),
-                            tr(bardo, outdated.redraw),
-                            kit::Rank::Secondary,
-                        )
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.run_scene(action, BudgetConsent::Ask, window, cx)
-                            },
-                        )),
-                        cx,
-                    )
-                    .tip_if(
-                        gpui_kit::ElementId::from(SharedString::from(format!(
-                            "redraw-{}-scenes",
-                            outdated.id
-                        ))),
-                        self.held(cx),
-                    ),
+        let mut notice = NoticeLine::new(Tone::Warning, outdated.title).info(guide::info(
+            bardo,
+            SharedString::from(format!("scenes-{}-info", outdated.id)),
+            SharedString::from(outdated.hint),
+            outdated.about,
+        ));
+        if !busy {
+            notice = notice.action(
+                Action::on(
+                    SharedString::from(format!("redraw-{}-scenes", outdated.id)),
+                    tr(bardo, outdated.redraw),
+                    kit::Rank::Secondary,
+                    cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        this.run_scene(action, BudgetConsent::Ask, window, cx)
+                    }),
                 )
-            });
-        card.into_any_element()
+                .estimate(estimate.as_ref().map(|line| brief_cost(bardo, line)))
+                .disabled(held),
+            );
+        }
+        let line = kit::notice_line(
+            SharedString::from(format!("scenes-{}-notice", outdated.id)),
+            notice,
+            cx,
+        );
+        // What pressing passes for the first time, under the line.
+        let crossings = estimate
+            .as_ref()
+            .map(|line| crate::spend::crossing_notes(bardo, line, cx))
+            .unwrap_or_default();
+        if crossings.is_empty() {
+            return line.into_any_element();
+        }
+        v_flex()
+            .gap_1()
+            .child(line)
+            .children(crossings)
+            .into_any_element()
     }
 
     /// What happened to the scenes: an error, the job, why nothing can be
@@ -1114,7 +1074,7 @@ impl ProjectsScreen {
                 .gap_2()
                 .items_center()
                 .child(Spinner::new().small())
-                .child(div().text_sm().child(tr(bardo, Text::ScenesStopping)))
+                .child(div().text_body().child(tr(bardo, Text::ScenesStopping)))
                 .into_any_element()
         });
         let files = view.plan.as_ref().map_or(0, |plan| plan.files().count());
@@ -1123,7 +1083,7 @@ impl ProjectsScreen {
                 .p_3()
                 .gap_2()
                 .border_color(theme.warning)
-                .child(div().text_sm().child(SharedString::from(
+                .child(div().text_body().child(SharedString::from(
                     bardo.text_with(Text::ReplanScenesConfirm, &[("n", &files.to_string())]),
                 )))
                 .child(
@@ -1227,6 +1187,13 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let mut collection = Collection::new(CollectionKind::Grid, "scene-grid");
+        // The slots take the video's shape.
+        let upright = self.frame(false, cx).upright;
+        let corner = match crate::layout::scenes_form(cx) {
+            ScenesForm::Table => t.radius,
+            ScenesForm::Gallery => t.radius_lg,
+        };
+        collection.upright = upright;
         let floating = self.scene_chat.open_index().is_some() && self.chat_floats(cx);
         let scenes = view.plan.as_ref().map_or(&[][..], |plan| plan.scenes());
         // What a scene has, shown by its icon; what it lacks is its chip's
@@ -1234,7 +1201,7 @@ impl ProjectsScreen {
         let mark = |icon: Lucide, present: bool| {
             present.then(|| {
                 Icon::new(icon)
-                    .size(px(14.))
+                    .size(kit::scaled_px(14.))
                     .text_color(t.text2)
                     .into_any_element()
             })
@@ -1245,7 +1212,7 @@ impl ProjectsScreen {
             picture: Some(tr(bardo, Text::SceneColumnPicture)),
             time: Some(tr(bardo, Text::SceneColumnTime)),
             text: Some(tr(bardo, Text::SceneColumnNarration)),
-            detail: Some(tr(bardo, Text::SceneColumnPrompt)),
+            state: Some(tr(bardo, Text::SceneColumnState)),
         };
         collection.keys = Some(keys);
         collection.tiles = scenes
@@ -1276,7 +1243,12 @@ impl ProjectsScreen {
                 tile.picture = bardo
                     .scene_picture_path(view.project.id, scene)
                     .or_else(|| self.found_preview(scene))
-                    .map(|path| framed(path, fit).into_any_element());
+                    .map(|path| {
+                        // The picture takes its slot's corners.
+                        framed(path, fit, upright)
+                            .rounded(corner)
+                            .into_any_element()
+                    });
                 // The floating chat sits beside the picked scene's picture.
                 if tile.selected && floating {
                     let recorder = self.scene_chat.picked_recorder();
@@ -1297,21 +1269,19 @@ impl ProjectsScreen {
                 )));
                 tile.text = Some(SharedString::from(scene.text.clone()));
                 // A scene with nothing left to do may still show an older
-                // face: said on its card.
-                tile.status = scene_chip(bardo, state, scene.shows_composed_shot(), cx)
-                    .or_else(|| {
-                        view.old_portraits.contains(&index).then(|| {
-                            kit::chip(Tone::Warning, tr(bardo, Text::SceneCardOldPortrait), cx)
-                                .into_any_element()
-                        })
-                    })
-                    // Found media (#444): shown as it is.
-                    .or_else(|| {
-                        scene.is_found().then(|| {
-                            kit::chip(Tone::Neutral, tr(bardo, Text::SceneCardFound), cx)
-                                .into_any_element()
-                        })
-                    });
+                // face, or be found media shown as it is (#444): said as
+                // its state.
+                tile.state = Some(
+                    scene_state(bardo, state, scene.shows_composed_shot()).unwrap_or_else(|| {
+                        if view.old_portraits.contains(&index) {
+                            State::toned(Tone::Warning, tr(bardo, Text::SceneCardOldPortrait))
+                        } else if scene.is_found() {
+                            State::quiet(tr(bardo, Text::SceneCardFound))
+                        } else {
+                            State::quiet(tr(bardo, Text::SceneStateDone))
+                        }
+                    }),
+                );
                 tile.marks = mark(Lucide::Image, scene.picture().is_some() || scene.is_found())
                     .into_iter()
                     .chain(mark(
@@ -1330,12 +1300,13 @@ impl ProjectsScreen {
                         label: tr(bardo, Text::SceneColumnImage),
                         // The table's image column says it at any stage.
                         value: match image_states[index] {
-                            SceneState::Done if view.old_portraits.contains(&index) => {
-                                kit::chip(Tone::Warning, tr(bardo, Text::SceneCardOldPortrait), cx)
-                                    .into_any_element()
-                            }
+                            SceneState::Done if view.old_portraits.contains(&index) => kit::state(
+                                &State::toned(Tone::Warning, tr(bardo, Text::SceneCardOldPortrait)),
+                                cx,
+                            )
+                            .into_any_element(),
                             image_state => {
-                                state_chip(bardo, image_state, scene.shows_composed_shot(), cx)
+                                state_word(bardo, image_state, scene.shows_composed_shot(), cx)
                             }
                         },
                         numeric: false,
@@ -1347,7 +1318,7 @@ impl ProjectsScreen {
                             _ if scene.is_undrawn() => dash(),
                             // Nothing to animate yet: the image column says why.
                             SceneState::ToDraw => dash(),
-                            clip_state => state_chip(bardo, clip_state, false, cx),
+                            clip_state => state_word(bardo, clip_state, false, cx),
                         },
                         numeric: false,
                     },
@@ -1414,9 +1385,24 @@ impl ProjectsScreen {
         }
     }
 
-    /// The picked scene: its narration, then its image and prompt (Scenes)
-    /// or how it moves and its clip (Clips); provenance behind "Generation
-    /// details".
+    /// The frame a scene's picture is shown in, in the video's shape.
+    fn frame(&self, paired: bool, cx: &App) -> Frame {
+        Frame {
+            upright: self
+                .scenes
+                .as_ref()
+                .and_then(|view| self.bardo.read(cx).video_format(&view.project).ok())
+                .is_some_and(|format| format.aspect() == AspectRatio::Vertical),
+            paired,
+        }
+    }
+
+    /// The picked scene, in sections under its heading: its picture (the
+    /// current one beside a new one to review, with the decision), its
+    /// narration, then what the stage holds of it: the prompt, the place
+    /// and who it shows (Scenes) or how it moves and its clip (Clips),
+    /// what the other stage has of it as a fact, and *Adjust with AI*;
+    /// provenance folded behind "Generation details".
     fn scene_inspector(&self, stage: Stage, index: usize, cx: &mut Context<Self>) -> Inspector {
         let Some(view) = self.scenes.as_ref() else {
             return Inspector::new(Vec::new());
@@ -1429,81 +1415,64 @@ impl ProjectsScreen {
             .filter(|(_, editing, _)| *editing == index)
             .map(|(_, _, field)| field);
         let busy = view.is_busy();
-        // The body and where in it the picture is.
-        let (stage_body, media): (Vec<AnyElement>, usize) = if stage == Stage::Clips {
-            let clip = view
-                .clips
-                .scenes
-                .get(index)
-                .filter(|_| scene.can_animate())
-                .map(|clip| self.render_scene_clip(index, scene, clip, open, cx));
-            // The scene's chat, on its clip (#369).
-            let chat = self.render_scene_chat(
+        // What leads (the picture and its decision) and what follows the
+        // narration.
+        let (lead, rest): (Vec<InspectorSection>, Vec<InspectorSection>) = if stage == Stage::Clips
+        {
+            self.scene_clip_sections(index, scene, open, cx)
+        } else {
+            self.scene_image_sections(index, scene, open, busy, cx)
+        };
+        // What the other stage has of the scene, as a fact with the way
+        // there.
+        let other = self.other_stage_section(stage, index, scene, cx);
+        // The scene's chat, on its image or its clip (#369).
+        let chat = if stage == Stage::Clips {
+            self.render_scene_chat(
                 index,
                 ChatTarget::Clip,
                 scene.clip().is_some() && !scene.is_undrawn(),
                 open.is_some(),
                 cx,
-            );
-            let bardo = self.bardo.read(cx);
-            // A composed picture is never animated: said instead of
-            // asking for an image it does not wait for. Nor is found media.
-            let no_clip = if scene.is_found() {
-                Text::SceneClipFound
-            } else if scene.shows_composed_shot() {
-                Text::SceneClipComposed
-            } else {
-                Text::SceneNoImage
-            };
-            (
-                std::iter::once(shown_picture(
-                    bardo,
-                    view.project.id,
-                    scene,
-                    self.found_preview(scene),
-                    cx,
-                ))
-                .chain(clip.or_else(|| Some(muted(cx, tr(bardo, no_clip)))))
-                .chain(chat)
-                .collect(),
-                0,
             )
+        } else if scene.shows_composed_shot() || scene.is_found() {
+            // Nothing of it is drawn: there is no image to adjust.
+            None
         } else {
-            self.scene_image_body(index, scene, open, busy, cx)
+            self.render_scene_chat(
+                index,
+                ChatTarget::Image,
+                scene.image().is_some(),
+                open.is_some(),
+                cx,
+            )
         };
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
+        let t = look(cx).tokens;
 
-        let title = h_flex()
-            .gap_2()
-            .items_center()
-            .child(
+        let heading = InspectorHeading {
+            title: SharedString::from(
+                bardo.text_with(Text::SceneHeading, &[("n", &(index + 1).to_string())]),
+            ),
+            figure: Some(SharedString::from(format!(
+                "{}–{}",
+                clock(scene.start),
+                clock(scene.end)
+            ))),
+            marks: scene
+                .is_edited()
+                .then(|| kit::chip(Tone::Info, tr(bardo, Text::SceneEdited), cx).into_any_element())
+                .into_iter()
+                .collect(),
+        };
+        let narration = InspectorSection::new(tr(bardo, Text::NarrationTitle))
+            .body(
                 div()
-                    .text_sm()
-                    .font_semibold()
-                    .child(SharedString::from(bardo.text_with(
-                        Text::SceneLabel,
-                        &[
-                            ("n", &(index + 1).to_string()),
-                            ("start", &clock(scene.start)),
-                            ("end", &clock(scene.end)),
-                        ],
-                    ))),
-            )
-            .when(scene.is_edited(), |row| {
-                row.child(kit::chip(Tone::Info, tr(bardo, Text::SceneEdited), cx))
-            })
-            .into_any_element();
-        let narration = v_flex()
-            .gap_1()
-            .child(field_label(tr(bardo, Text::NarrationTitle)))
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(theme.muted_foreground)
+                    .text_body()
+                    .text_color(t.text2)
                     .child(SharedString::from(scene.text.clone())),
             )
-            .into_any_element();
+            .ruled();
 
         // Provenance: the image and the clip. A composed picture came from
         // no model, whatever drawing or clip the scene kept from before.
@@ -1543,40 +1512,153 @@ impl ProjectsScreen {
             .into_any_element()
         });
 
-        let mut inspector = Inspector::new(std::iter::once(narration).chain(stage_body).collect());
-        // After the narration.
-        inspector.media = Some(1 + media);
-        inspector.title = Some(title);
+        let sections = lead
+            .into_iter()
+            .chain(Some(narration))
+            .chain(rest)
+            .chain(other)
+            .chain(chat.map(|chat| InspectorSection::of([chat]).ruled()))
+            .collect();
+        let mut inspector = Inspector::of_sections(heading, sections);
         inspector.footer = footer;
         inspector.scroll = Some(self.inspector_scroll.clone());
         inspector
     }
 
-    /// The Scenes stage of the inspector: why the image failed, the image
-    /// (or the current one beside a new one to review), its prompt, and
-    /// drawing it again; with where the image is.
-    fn scene_image_body(
+    /// What the other stage has of the scene, as a fact, with the quiet
+    /// action that shows the scene there: its clip on Scenes, its image
+    /// on Clips. `None` for a scene the other stage does nothing to.
+    fn other_stage_section(
+        &self,
+        stage: Stage,
+        index: usize,
+        scene: &Scene,
+        cx: &mut Context<Self>,
+    ) -> Option<InspectorSection> {
+        let view = self.scenes.as_ref()?;
+        let (other, label, open) = if stage == Stage::Clips {
+            (
+                Stage::Scenes,
+                Text::SceneColumnImage,
+                Text::SceneOpenInScenes,
+            )
+        } else {
+            (Stage::Clips, Text::SceneColumnClip, Text::SceneOpenInClips)
+        };
+        // A composed or found picture is never animated.
+        if other == Stage::Clips && !scene.can_animate() {
+            return None;
+        }
+        let state = *scene_states(view, other).get(index)?;
+        let bardo = self.bardo.read(cx);
+        let state = scene_state(bardo, state, scene.shows_composed_shot())
+            .unwrap_or_else(|| State::quiet(tr(bardo, Text::SceneStateDone)));
+        Some(
+            InspectorSection::new(tr(bardo, label))
+                .beside(kit::state(&state, cx))
+                .action(
+                    kit::button(
+                        ("scene-other-stage", index),
+                        tr(bardo, open),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            // The scene stays picked on the other stage.
+                            this.selected_scene = Some(index);
+                            this.pick_stage(other, cx);
+                            cx.notify();
+                        },
+                    )),
+                )
+                .ruled(),
+        )
+    }
+
+    /// The Clips stage of the inspector: the picture the clip starts
+    /// from, then how it moves, its model and price, and the clip (the
+    /// current one beside a new one to review).
+    fn scene_clip_sections(
+        &self,
+        index: usize,
+        scene: &Scene,
+        open: Option<ScenePromptField>,
+        cx: &mut Context<Self>,
+    ) -> (Vec<InspectorSection>, Vec<InspectorSection>) {
+        let Some(view) = self.scenes.as_ref() else {
+            return (Vec::new(), Vec::new());
+        };
+        let clip = view
+            .clips
+            .scenes
+            .get(index)
+            .filter(|_| scene.can_animate())
+            .map(|clip| self.render_scene_clip(index, scene, clip, open, cx));
+        let bardo = self.bardo.read(cx);
+        // A composed picture is never animated: said instead of
+        // asking for an image it does not wait for. Nor is found media.
+        let no_clip = if scene.is_found() {
+            Text::SceneClipFound
+        } else if scene.shows_composed_shot() {
+            Text::SceneClipComposed
+        } else {
+            Text::SceneNoImage
+        };
+        let picture = shown_picture(
+            bardo,
+            view.project.id,
+            scene,
+            self.found_preview(scene),
+            self.frame(false, cx),
+            cx,
+        );
+        let clip = clip.unwrap_or_else(|| muted(cx, tr(bardo, no_clip)));
+        (
+            vec![InspectorSection::of([picture])],
+            vec![InspectorSection::of([clip]).ruled()],
+        )
+    }
+
+    /// The Scenes stage of the inspector. What leads: why the image
+    /// failed, and the image, or the current one beside a new one to
+    /// review with *Use new* and *Keep current*. What follows the
+    /// narration: the prompt with drawing again, what the scene shows,
+    /// its place and who appears in it.
+    fn scene_image_sections(
         &self,
         index: usize,
         scene: &Scene,
         open: Option<ScenePromptField>,
         busy: bool,
         cx: &mut Context<Self>,
-    ) -> (Vec<AnyElement>, usize) {
+    ) -> (Vec<InspectorSection>, Vec<InspectorSection>) {
         let kind = self.render_scene_kind(index, scene, busy, open.is_some(), cx);
         if scene.shows_composed_shot() {
-            return self.composed_scene_body(index, scene, kind, busy, cx);
+            return self.composed_scene_sections(index, scene, kind, busy, cx);
         }
         // What it shows (#444): found media take the drawing's place.
         let found = self.render_scene_found(index, scene, busy, cx);
         if scene.is_found() {
             let bardo = self.bardo.read(cx);
             let preview = self.found_preview(scene);
-            let picture = picture_frame(bardo, preview, ObjectFit::Contain, cx);
-            return (std::iter::once(picture).chain(found).collect(), 0);
+            let picture = picture_frame(
+                bardo,
+                preview,
+                ObjectFit::Contain,
+                self.frame(false, cx),
+                cx,
+            );
+            return (
+                vec![InspectorSection::of([picture])],
+                found
+                    .map(|found| InspectorSection::of([found]).ruled())
+                    .into_iter()
+                    .collect(),
+            );
         }
         let editor = (open == Some(ScenePromptField::Image))
             .then(|| self.render_prompt_editor(index, None, cx));
+        let held = self.held(cx);
         let bardo = self.bardo.read(cx);
         let redraw_estimate = self
             .scenes
@@ -1584,7 +1666,7 @@ impl ProjectsScreen {
             .and_then(|view| view.image_estimates.get(index));
 
         let failure = scene.failure().map(|kind| {
-            kit::notice(
+            InspectorSection::of([kit::notice(
                 Tone::Danger,
                 format!(
                     "{} {}",
@@ -1593,55 +1675,42 @@ impl ProjectsScreen {
                 ),
                 cx,
             )
-            .text_xs()
-            .into_any_element()
+            .into_any_element()])
         });
 
-        let picture = match scene.pending() {
-            None => scene_picture(bardo, scene.image(), cx),
-            // The new image to review is where drawing again leads.
-            Some(pending) => kit::anchor(
-                TourAnchor::Control(Control::SceneRedraw),
-                v_flex()
-                    .gap_2()
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::ScenePendingTitle)),
-                            )
-                            .child(guide::info(
-                                bardo,
-                                ("pending-image-info", index),
-                                tr(bardo, Text::ScenePendingHint),
-                                guide::refs::SCENES_REDRAW,
-                            )),
-                    )
-                    .child(
+        let media = match scene.pending() {
+            None => InspectorSection::of([scene_picture(
+                bardo,
+                scene.image(),
+                self.frame(false, cx),
+                cx,
+            )]),
+            // The new image to review is where drawing again leads: the
+            // two side by side, each under its label, then the decision.
+            Some(pending) => {
+                let pictured = |label: Text, image: Option<&SceneImage>| {
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_1()
+                        .child(field_label(tr(bardo, label)))
+                        .child(scene_picture(bardo, image, self.frame(true, cx), cx))
+                };
+                InspectorSection::new(tr(bardo, Text::ScenePendingTitle))
+                    .beside(guide::info(
+                        bardo,
+                        ("pending-image-info", index),
+                        tr(bardo, Text::ScenePendingHint),
+                        guide::refs::SCENES_REDRAW,
+                    ))
+                    .body(
                         h_flex()
                             .gap_2()
-                            .child(
-                                v_flex()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .gap_1()
-                                    .child(field_label(tr(bardo, Text::SceneCurrentImage)))
-                                    .child(scene_picture(bardo, scene.image(), cx)),
-                            )
-                            .child(
-                                v_flex()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .gap_1()
-                                    .child(field_label(tr(bardo, Text::SceneNewImage)))
-                                    .child(scene_picture(bardo, Some(pending), cx)),
-                            ),
+                            .items_start()
+                            .child(pictured(Text::SceneCurrentImage, scene.image()))
+                            .child(pictured(Text::SceneNewImage, Some(pending))),
                     )
-                    .child(
+                    .body(
                         h_flex()
                             .gap_2()
                             .child(
@@ -1659,133 +1728,109 @@ impl ProjectsScreen {
                                 )),
                             )
                             .child(
-                                Button::new(("reject-scene-image", index))
-                                    .ghost()
-                                    .xsmall()
-                                    .label(tr(bardo, Text::RejectSceneImage))
-                                    .on_click(cx.listener(
-                                        move |this, _: &ClickEvent, window, cx| {
-                                            this.scene_action(window, cx, |bardo, id| {
-                                                bardo.reject_scene_image(id, index)
-                                            });
-                                        },
-                                    )),
+                                kit::button(
+                                    ("reject-scene-image", index),
+                                    tr(bardo, Text::RejectSceneImage),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.scene_action(window, cx, |bardo, id| {
+                                            bardo.reject_scene_image(id, index)
+                                        });
+                                    },
+                                )),
                             ),
-                    ),
-            )
-            .into_any_element(),
+                    )
+                    .anchor(TourAnchor::Control(Control::SceneRedraw))
+            }
         };
 
-        let prompt_label = h_flex()
-            .gap_2()
-            .items_center()
-            .child(field_label(tr(bardo, Text::SceneImagePrompt)))
-            .child(div().flex_1())
-            // Drawing while the prompt is open would draw the saved
-            // prompt, not the one being typed, so the actions wait for the
-            // editor to close.
-            .when(open.is_none(), |row| {
-                row.child(
-                    Button::new(("edit-scene-prompt", index))
-                        .ghost()
-                        .xsmall()
-                        .label(tr(bardo, Text::EditScenePrompt))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.edit_scene(index, ScenePromptField::Image, window, cx)
-                        })),
+        let mut prompt = InspectorSection::new(tr(bardo, Text::SceneImagePrompt));
+        // Drawing while the prompt is open would draw the saved prompt,
+        // not the one being typed, so the actions wait for the editor to
+        // close.
+        if open.is_none() {
+            prompt = prompt.action(
+                kit::button(
+                    ("edit-scene-prompt", index),
+                    tr(bardo, Text::EditScenePrompt),
+                    kit::Rank::Quiet,
                 )
-            })
-            .into_any_element();
-        let prompt: AnyElement = match editor {
-            Some(editor) => editor,
-            None => v_flex()
-                .gap_1()
-                .child(
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.edit_scene(index, ScenePromptField::Image, window, cx)
+                })),
+            );
+        }
+        prompt = match editor {
+            Some(editor) => prompt.body(editor),
+            None => {
+                let prompt = prompt.body(
                     kit::well(cx)
-                        .text_xs()
+                        .text_body()
                         .child(SharedString::from(scene.prompt().as_str().to_owned())),
-                )
-                .children(self.real_person_note(scene.prompt().as_str(), cx))
-                .into_any_element(),
+                );
+                match self.real_person_note(scene.prompt().as_str(), cx) {
+                    Some(note) => prompt.body(note),
+                    None => prompt,
+                }
+            }
         };
-        let redraw = (open.is_none()
-            && scene.image().is_some()
-            && !busy
-            && scene.pending().is_none())
-        .then(|| {
-            kit::anchor_in(
-                TourAnchor::Control(Control::SceneRedraw),
-                v_flex()
-                    .gap_1()
-                    .children(redraw_estimate.and_then(|estimate| {
-                        estimate_note(bardo, estimate, Text::EstimateRedraw, cx)
-                    }))
-                    .child(
-                        h_flex().child(
-                            self.paid(Button::new(("regenerate-scene-image", index)), cx)
-                                .outline()
-                                .small()
-                                .label(tr(bardo, Text::RegenerateSceneImage))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.run_scene(
-                                        SceneAction::Redraw(index),
-                                        BudgetConsent::Ask,
-                                        window,
-                                        cx,
-                                    );
-                                }))
-                                .tip_if(
-                                    gpui_kit::ElementId::from(("regenerate-scene-image", index)),
-                                    self.held(cx),
-                                ),
-                        ),
-                    ),
-                Some(&self.inspector_scroll),
-            )
-            .into_any_element()
-        });
-
         // The image shows someone as an older portrait did, or was drawn
         // without one: said where drawing again fixes it.
-        let old_portrait = self
+        if self
             .scenes
             .as_ref()
             .is_some_and(|view| view.old_portraits.contains(&index))
-            .then(|| {
-                kit::notice(Tone::Warning, tr(bardo, Text::SceneOldPortrait), cx)
-                    .text_xs()
-                    .into_any_element()
-            });
+        {
+            prompt = prompt.body(kit::notice(
+                Tone::Warning,
+                tr(bardo, Text::SceneOldPortrait),
+                cx,
+            ));
+        }
+        if open.is_none() && scene.image().is_some() && !busy && scene.pending().is_none() {
+            // Paid: off, and saying why, while the scenes are out of date.
+            let redraw = Action::on(
+                ("regenerate-scene-image", index),
+                tr(bardo, Text::RegenerateSceneImage),
+                kit::Rank::Secondary,
+                cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.run_scene(SceneAction::Redraw(index), BudgetConsent::Ask, window, cx);
+                }),
+            )
+            .estimate(
+                redraw_estimate
+                    .and_then(|estimate| estimate.cost_line(Text::EstimateCost))
+                    .map(|line| brief_cost(bardo, &line)),
+            )
+            .disabled(held);
+            prompt = prompt.body(kit::anchor_in(
+                TourAnchor::Control(Control::SceneRedraw),
+                kit::action(&redraw, cx),
+                Some(&self.inspector_scroll),
+            ));
+            // What drawing again passes for the first time.
+            for crossing in redraw_estimate
+                .and_then(|estimate| estimate.cost_line(Text::EstimateCost))
+                .map(|line| crate::spend::crossing_notes(bardo, &line, cx))
+                .unwrap_or_default()
+            {
+                prompt = prompt.body(crossing);
+            }
+        }
 
-        let media = usize::from(failure.is_some());
-        let chat = self.render_scene_chat(
-            index,
-            ChatTarget::Image,
-            scene.image().is_some(),
-            open.is_some(),
-            cx,
-        );
-        let place = self.render_scene_place(index, scene, open, busy, cx);
+        let place = self.scene_place_section(index, scene, open, busy, cx);
         let cast = self.render_scene_cast(index, scene, open, busy, cx);
-        let body = failure
+        let lead = failure.into_iter().chain(Some(media)).collect();
+        let rest = Some(prompt)
             .into_iter()
-            .chain(Some(picture))
-            .chain(kind)
-            .chain(found)
-            .chain(Some(
-                v_flex()
-                    .gap_1()
-                    .child(prompt_label)
-                    .child(prompt)
-                    .into_any_element(),
-            ))
-            .chain(old_portrait)
-            .chain(redraw)
-            .chain(chat)
+            .chain(kind.map(|kind| InspectorSection::of([kind]).ruled()))
+            .chain(found.map(|found| InspectorSection::of([found]).ruled()))
             .chain(place)
-            .chain(cast)
+            .chain(cast.map(|cast| InspectorSection::of([cast]).ruled()))
             .collect();
-        (body, media)
+        (lead, rest)
     }
 
     /// What a scene of an ad is (#278): the kinds its product's images
@@ -1822,13 +1867,14 @@ impl ProjectsScreen {
                 .into_iter()
                 .filter(|kind| kinds.offers(*kind, index, scenes) || *kind == current)
                 .map(|kind| {
-                    Button::new(("scene-kind", index * 10 + kind as usize))
-                        .xsmall()
-                        .outline()
-                        .label(tr(bardo, Text::SceneKindName(kind)))
-                        .selected(kind == current)
-                        .disabled(locked && kind != current)
-                        .on_click(cx.listener(set(kind, None)))
+                    kit::button(
+                        ("scene-kind", index * 10 + kind as usize),
+                        tr(bardo, Text::SceneKindName(kind)),
+                        kit::Rank::Secondary,
+                    )
+                    .selected(kind == current)
+                    .disabled(locked && kind != current)
+                    .on_click(cx.listener(set(kind, None)))
                 }),
         );
         let label = h_flex()
@@ -1857,22 +1903,27 @@ impl ProjectsScreen {
                                 n + 1,
                                 bardo.text(Text::ProductImageKindName(image.kind))
                             );
-                            Button::new(("scene-product-image", index * 10 + n))
-                                .xsmall()
-                                .outline()
-                                .label(SharedString::from(name))
-                                .selected(image.id == shown)
-                                .disabled(locked && image.id != shown)
-                                .on_click(cx.listener(set(current, Some(image.id))))
+                            kit::button(
+                                ("scene-product-image", index * 10 + n),
+                                SharedString::from(name),
+                                kit::Rank::Secondary,
+                            )
+                            .selected(image.id == shown)
+                            .disabled(locked && image.id != shown)
+                            .on_click(cx.listener(set(current, Some(image.id))))
                         }),
                     ))
             });
         let too_small = shown
             .filter(|shown| kinds.too_small(*shown, &scene.look()))
-            .map(|_| kit::notice(Tone::Warning, tr(bardo, Text::SceneImageTooSmall), cx).text_xs());
+            .map(|_| {
+                kit::notice(Tone::Warning, tr(bardo, Text::SceneImageTooSmall), cx).text_caption()
+            });
         let removed = shown
             .filter(|shown| !kinds.images.iter().any(|image| image.id == *shown))
-            .map(|_| kit::notice(Tone::Warning, tr(bardo, Text::SceneImageRemoved), cx).text_xs());
+            .map(|_| {
+                kit::notice(Tone::Warning, tr(bardo, Text::SceneImageRemoved), cx).text_caption()
+            });
         let product = self.render_product_check(index, scene, locked, editing, cx);
         Some(
             v_flex()
@@ -1907,7 +1958,7 @@ impl ProjectsScreen {
         if scene.image().is_some() && !scene.product_drawn() && !scene.pending_product_drawn() {
             return Some(
                 kit::notice(Tone::Warning, tr(bardo, Text::ProductNotDrawn), cx)
-                    .text_xs()
+                    .text_caption()
                     .into_any_element(),
             );
         }
@@ -1932,7 +1983,7 @@ impl ProjectsScreen {
             div()
                 .id((id, index))
                 .w_full()
-                .max_w(px(120.))
+                .max_w(kit::scaled_px(120.))
                 .aspect_ratio(1.)
                 .rounded_sm()
                 .overflow_hidden()
@@ -2035,13 +2086,14 @@ impl ProjectsScreen {
                             )
                             .child(
                                 self.paid(
-                                    Button::new(("product-draw-again", index))
-                                        .disabled(locked || editing || scene.pending().is_some()),
+                                    kit::button(
+                                        ("product-draw-again", index),
+                                        tr(bardo, Text::ProductDrawAgain),
+                                        kit::Rank::Secondary,
+                                    )
+                                    .disabled(locked || editing || scene.pending().is_some()),
                                     cx,
                                 )
-                                .xsmall()
-                                .outline()
-                                .label(tr(bardo, Text::ProductDrawAgain))
                                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                                     this.run_scene(
                                         SceneAction::Redraw(index),
@@ -2056,30 +2108,31 @@ impl ProjectsScreen {
                                 ),
                             )
                             .child(
-                                Button::new(("product-use-real", index))
-                                    .xsmall()
-                                    .ghost()
-                                    .label(tr(
+                                kit::button(
+                                    ("product-use-real", index),
+                                    tr(
                                         bardo,
                                         if concept {
                                             Text::ConceptUseImage
                                         } else {
                                             Text::ProductUseRealImage
                                         },
-                                    ))
-                                    .disabled(locked)
-                                    .on_click(cx.listener(
-                                        move |this, _: &ClickEvent, window, cx| {
-                                            this.scene_action(window, cx, |bardo, project| {
-                                                bardo.set_scene_kind(
-                                                    project,
-                                                    index,
-                                                    SceneKind::ProductShot,
-                                                    None,
-                                                )
-                                            });
-                                        },
-                                    )),
+                                    ),
+                                    kit::Rank::Quiet,
+                                )
+                                .disabled(locked)
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.scene_action(window, cx, |bardo, project| {
+                                            bardo.set_scene_kind(
+                                                project,
+                                                index,
+                                                SceneKind::ProductShot,
+                                                None,
+                                            )
+                                        });
+                                    },
+                                )),
                             ),
                     )
                     .children(estimate),
@@ -2092,17 +2145,17 @@ impl ProjectsScreen {
     /// a product image (#278): the picture, its kind and image, and what
     /// composing is. It has no prompt to edit, no place and no people:
     /// nothing of it is drawn.
-    fn composed_scene_body(
+    fn composed_scene_sections(
         &self,
         index: usize,
         scene: &Scene,
         kind: Option<AnyElement>,
         busy: bool,
         cx: &mut Context<Self>,
-    ) -> (Vec<AnyElement>, usize) {
+    ) -> (Vec<InspectorSection>, Vec<InspectorSection>) {
         let bardo = self.bardo.read(cx);
         let failure = scene.failure().map(|kind| {
-            kit::notice(
+            InspectorSection::of([kit::notice(
                 Tone::Danger,
                 format!(
                     "{} {}",
@@ -2111,58 +2164,58 @@ impl ProjectsScreen {
                 ),
                 cx,
             )
-            .text_xs()
-            .into_any_element()
+            .into_any_element()])
         });
         let project = self.scenes.as_ref().map(|view| view.project.id);
         let waits = self
             .scenes
             .as_ref()
             .is_some_and(|view| view.missing_shots.contains(&index));
+        let frame = self.frame(false, cx);
         let picture = match project {
-            Some(project) => shown_picture(bardo, project, scene, self.found_preview(scene), cx),
-            None => picture_frame(bardo, None, ObjectFit::Contain, cx),
+            Some(project) => {
+                shown_picture(bardo, project, scene, self.found_preview(scene), frame, cx)
+            }
+            None => picture_frame(bardo, None, ObjectFit::Contain, frame, cx),
         };
+        let mut media = InspectorSection::of([picture]);
         // Its picture waits to be composed (the video changed shape, or
         // composing failed): made here, for free.
-        let compose = (waits && !busy).then(|| {
-            v_flex()
-                .gap_1()
-                .items_start()
-                .child(
-                    kit::button(
-                        ("compose-scene", index),
-                        tr(bardo, Text::ComposeScene),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.run_scene(
-                                SceneAction::Redraw(index),
-                                BudgetConsent::Ask,
-                                window,
-                                cx,
-                            );
-                        },
-                    )),
+        if waits && !busy {
+            media = media
+                .body(
+                    h_flex().child(
+                        kit::button(
+                            ("compose-scene", index),
+                            tr(bardo, Text::ComposeScene),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.run_scene(
+                                    SceneAction::Redraw(index),
+                                    BudgetConsent::Ask,
+                                    window,
+                                    cx,
+                                );
+                            },
+                        )),
+                    ),
                 )
-                .child(muted(cx, tr(bardo, Text::SceneNotComposed)))
-                .into_any_element()
-        });
+                .body(muted(cx, tr(bardo, Text::SceneNotComposed)));
+        }
         let note = muted(cx, tr(bardo, Text::SceneComposed));
-        let media = usize::from(failure.is_some());
         let look = self.render_shot_look(index, scene, busy, cx);
         let card = self.render_end_card(index, busy, cx);
-        let body = failure
+        let lead = failure.into_iter().chain(Some(media)).collect();
+        let rest = kind
             .into_iter()
-            .chain(Some(picture))
-            .chain(compose)
-            .chain(kind)
             .chain(card)
             .chain(look)
-            .chain(Some(note))
+            .map(|block| InspectorSection::of([block]).ruled())
+            .chain(Some(InspectorSection::of([note])))
             .collect();
-        (body, media)
+        (lead, rest)
     }
 
     /// How a product shot looks (#285): its layout (where its image
@@ -2227,13 +2280,14 @@ impl ProjectsScreen {
                             // The layout shown is not picked again: it
                             // would compose the same picture once more.
                             let shown = *layout == shown_layout;
-                            Button::new(("shot-layout", index * 10 + *layout as usize))
-                                .xsmall()
-                                .outline()
-                                .label(tr(bardo, Text::ProductLayoutName(*layout)))
-                                .selected(shown)
-                                .disabled(locked && !shown)
-                                .when(!shown, |button| button.on_click(cx.listener(set(next))))
+                            kit::button(
+                                ("shot-layout", index * 10 + *layout as usize),
+                                tr(bardo, Text::ProductLayoutName(*layout)),
+                                kit::Rank::Secondary,
+                            )
+                            .selected(shown)
+                            .disabled(locked && !shown)
+                            .when(!shown, |button| button.on_click(cx.listener(set(next))))
                         })),
                 )
         });
@@ -2249,13 +2303,14 @@ impl ProjectsScreen {
                                 placement: place,
                                 ..look
                             };
-                            Button::new(("shot-place", index * 10 + place as usize))
-                                .xsmall()
-                                .outline()
-                                .label(tr(bardo, Text::ShotPlacementName(place)))
-                                .selected(place == look.placement)
-                                .disabled(locked && place != look.placement)
-                                .on_click(cx.listener(set(next)))
+                            kit::button(
+                                ("shot-place", index * 10 + place as usize),
+                                tr(bardo, Text::ShotPlacementName(place)),
+                                kit::Rank::Secondary,
+                            )
+                            .selected(place == look.placement)
+                            .disabled(locked && place != look.placement)
+                            .on_click(cx.listener(set(next)))
                         }),
                     ))
             });
@@ -2288,7 +2343,7 @@ impl ProjectsScreen {
                         let next = pick(*color);
                         div()
                             .id(("shot-swatch", (index * 4 + row) * 100 + n))
-                            .size(px(22.))
+                            .size(kit::scaled_px(22.))
                             .rounded_sm()
                             .border_2()
                             .border_color(if picked == Some(*color) {
@@ -2336,25 +2391,27 @@ impl ProjectsScreen {
                         },
                         ..look
                     };
-                    Button::new(("shot-direction", index * 10 + way as usize))
-                        .xsmall()
-                        .outline()
-                        .label(tr(bardo, Text::BackdropDirectionName(way)))
-                        .selected(way == direction)
-                        .disabled(locked && way != direction)
-                        .on_click(cx.listener(set(next)))
+                    kit::button(
+                        ("shot-direction", index * 10 + way as usize),
+                        tr(bardo, Text::BackdropDirectionName(way)),
+                        kit::Rank::Secondary,
+                    )
+                    .selected(way == direction)
+                    .disabled(locked && way != direction)
+                    .on_click(cx.listener(set(next)))
                 }))
         });
-        let auto = Button::new(("shot-backdrop-auto", index))
-            .xsmall()
-            .outline()
-            .label(tr(bardo, Text::ShotBackdropAuto))
-            .selected(look.backdrop == ShotBackdrop::Auto)
-            .disabled(locked && look.backdrop != ShotBackdrop::Auto)
-            .on_click(cx.listener(set(ShotLook {
-                backdrop: ShotBackdrop::Auto,
-                ..look
-            })));
+        let auto = kit::button(
+            ("shot-backdrop-auto", index),
+            tr(bardo, Text::ShotBackdropAuto),
+            kit::Rank::Secondary,
+        )
+        .selected(look.backdrop == ShotBackdrop::Auto)
+        .disabled(locked && look.backdrop != ShotBackdrop::Auto)
+        .on_click(cx.listener(set(ShotLook {
+            backdrop: ShotBackdrop::Auto,
+            ..look
+        })));
         // A backdrop is drawn in the video's frame, so it is shown whole.
         let wide = scene
             .shot()
@@ -2363,8 +2420,8 @@ impl ProjectsScreen {
         let thumb = |id: (&'static str, usize), path: PathBuf, picked: bool| {
             div()
                 .id(id)
-                .w(px(thumb_w))
-                .h(px(thumb_h))
+                .w(kit::scaled_px(thumb_w))
+                .h(kit::scaled_px(thumb_h))
                 .rounded_sm()
                 .overflow_hidden()
                 .border_2()
@@ -2396,16 +2453,19 @@ impl ProjectsScreen {
                     )
                     // Refused, with its reason, while a scene shows it.
                     .child(
-                        Button::new(("discard-kept-backdrop", index * 100 + n))
-                            .xsmall()
-                            .ghost()
-                            .label(tr(bardo, Text::DiscardShotBackdrop))
-                            .disabled(locked)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            ("discard-kept-backdrop", index * 100 + n),
+                            tr(bardo, Text::DiscardShotBackdrop),
+                            kit::Rank::Quiet,
+                        )
+                        .disabled(locked)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.scene_action(window, cx, |bardo, project| {
                                     bardo.discard_shot_backdrop(project, id)
                                 });
-                            })),
+                            },
+                        )),
                     )
                     .into_any_element()
             })
@@ -2435,32 +2495,34 @@ impl ProjectsScreen {
                                 false,
                             ))
                             .child(
-                                Button::new(("keep-shot-backdrop", index * 100 + n))
-                                    .xsmall()
-                                    .outline()
-                                    .label(tr(bardo, Text::KeepShotBackdrop))
-                                    .disabled(locked)
-                                    .on_click(cx.listener(
-                                        move |this, _: &ClickEvent, window, cx| {
-                                            this.scene_action(window, cx, |bardo, project| {
-                                                bardo.keep_shot_backdrop(project, id, Some(index))
-                                            });
-                                        },
-                                    )),
+                                kit::button(
+                                    ("keep-shot-backdrop", index * 100 + n),
+                                    tr(bardo, Text::KeepShotBackdrop),
+                                    kit::Rank::Secondary,
+                                )
+                                .disabled(locked)
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.scene_action(window, cx, |bardo, project| {
+                                            bardo.keep_shot_backdrop(project, id, Some(index))
+                                        });
+                                    },
+                                )),
                             )
                             .child(
-                                Button::new(("discard-shot-backdrop", index * 100 + n))
-                                    .xsmall()
-                                    .ghost()
-                                    .label(tr(bardo, Text::DiscardShotBackdrop))
-                                    .disabled(locked)
-                                    .on_click(cx.listener(
-                                        move |this, _: &ClickEvent, window, cx| {
-                                            this.scene_action(window, cx, |bardo, project| {
-                                                bardo.discard_shot_backdrop(project, id)
-                                            });
-                                        },
-                                    )),
+                                kit::button(
+                                    ("discard-shot-backdrop", index * 100 + n),
+                                    tr(bardo, Text::DiscardShotBackdrop),
+                                    kit::Rank::Quiet,
+                                )
+                                .disabled(locked)
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.scene_action(window, cx, |bardo, project| {
+                                            bardo.discard_shot_backdrop(project, id)
+                                        });
+                                    },
+                                )),
                             ),
                     )
             })
@@ -2481,19 +2543,22 @@ impl ProjectsScreen {
                     // One backdrop waits for its review before another
                     // is paid for. Drawing one does not follow the
                     // narration, so a stale plan does not hold it.
-                    Button::new(("draw-shot-backdrop", index))
-                        .outline()
-                        .xsmall()
-                        .label(tr(bardo, Text::DrawShotBackdrop))
-                        .disabled(waiting)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        ("draw-shot-backdrop", index),
+                        tr(bardo, Text::DrawShotBackdrop),
+                        kit::Rank::Secondary,
+                    )
+                    .disabled(waiting)
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.run_scene(
                                 SceneAction::DrawBackdrop,
                                 BudgetConsent::Ask,
                                 window,
                                 cx,
                             );
-                        })),
+                        },
+                    )),
                 )
                 .child(guide::info(
                     bardo,
@@ -2541,17 +2606,18 @@ impl ProjectsScreen {
         )
     }
 
-    /// The recurring place scene `index` happens in (#258): its name and
-    /// the one description every scene there is drawn with, with editing
-    /// it. `None` for a scene in a place of its own.
-    fn render_scene_place(
+    /// The place scene `index` is at (#258), as a fact: its name, with
+    /// editing its description as the quiet action; under it the
+    /// description, and saving the place to the World. `None` for a
+    /// scene at no named place.
+    fn scene_place_section(
         &self,
         index: usize,
         scene: &Scene,
         open: Option<ScenePromptField>,
         busy: bool,
         cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
+    ) -> Option<InspectorSection> {
         let plan = self.scenes.as_ref()?.plan.as_ref()?;
         let at = scene.place()?;
         let place = plan.place(at).ok()?.clone();
@@ -2560,101 +2626,87 @@ impl ProjectsScreen {
         let editor = (open == Some(ScenePromptField::Place(at)))
             .then(|| self.render_prompt_editor(index, None, cx));
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let title = h_flex()
-            .gap_1()
-            .items_center()
-            .child(field_label(tr(bardo, Text::ScenePlace)))
-            .child(guide::info(
+        let mut section = InspectorSection::new(tr(bardo, Text::ScenePlace))
+            .value(place.name.clone())
+            .beside(guide::info(
                 bardo,
                 ("scene-place-info", index),
                 tr(bardo, Text::ScenePlaceHint),
                 guide::refs::SCENES_SAME_PLACE,
             ))
-            .child(div().flex_1())
-            .when(open.is_none() && !busy, |row| {
-                row.child(
-                    Button::new(("edit-place", index))
-                        .ghost()
-                        .xsmall()
-                        .label(tr(bardo, Text::EditPlaceDescription))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.edit_scene(index, ScenePromptField::Place(at), window, cx)
-                        })),
+            .ruled();
+        if place.is_edited() {
+            section = section.beside(kit::chip(Tone::Info, tr(bardo, Text::PlaceEdited), cx));
+        }
+        if place.item().is_some() {
+            section = section.beside(kit::chip(
+                Tone::Neutral,
+                tr(bardo, Text::ScenesPlaceFromWorld),
+                cx,
+            ));
+        }
+        if open.is_none() && !busy {
+            section = section.action(
+                kit::button(
+                    ("edit-place", index),
+                    tr(bardo, Text::EditPlaceDescription),
+                    kit::Rank::Quiet,
                 )
-            });
-        let name = h_flex()
-            .gap_2()
-            .items_center()
-            .child(
-                div()
-                    .text_sm()
-                    .font_semibold()
-                    .child(SharedString::from(place.name.clone())),
-            )
-            .when(place.is_edited(), |row| {
-                row.child(kit::chip(Tone::Info, tr(bardo, Text::PlaceEdited), cx))
-            })
-            .when(place.item().is_some(), |row| {
-                row.child(kit::chip(
-                    Tone::Neutral,
-                    tr(bardo, Text::ScenesPlaceFromWorld),
-                    cx,
-                ))
-            });
-        let save = (open.is_none() && !busy && place.item().is_none()).then(|| {
-            h_flex()
-                .gap_2()
-                .flex_wrap()
-                .items_center()
-                .child(
-                    Button::new(("save-place-world", index))
-                        .ghost()
-                        .xsmall()
-                        .label(tr(bardo, Text::ScenesPlaceSaveProject))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.save_place_to_world(at, false, window, cx)
-                        })),
-                )
-                .child(
-                    Button::new(("save-place-library", index))
-                        .ghost()
-                        .xsmall()
-                        .label(tr(bardo, Text::ScenesPlaceSaveGlobal))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.save_place_to_world(at, true, window, cx)
-                        })),
-                )
-                .child(guide::info(
-                    bardo,
-                    ("save-place-info", index),
-                    tr(bardo, Text::ScenesPlaceSaveHint),
-                    guide::refs::SCENES_PLACE_WORLD,
-                ))
-        });
-        let description: AnyElement = match editor {
-            Some(editor) => editor,
-            None => kit::well(cx)
-                .text_xs()
-                .child(SharedString::from(place.description().as_str().to_owned()))
-                .into_any_element(),
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.edit_scene(index, ScenePromptField::Place(at), window, cx)
+                })),
+            );
+        }
+        section = match editor {
+            Some(editor) => section.body(editor),
+            None => section.body(
+                kit::well(cx)
+                    .text_body()
+                    .child(SharedString::from(place.description().as_str().to_owned())),
+            ),
         };
-        let left = left.then(|| {
-            div()
-                .text_xs()
-                .text_color(theme.muted_foreground)
-                .child(tr(bardo, Text::ScenePlaceLeft))
-        });
-        Some(
-            v_flex()
-                .gap_1()
-                .child(title)
-                .child(name)
-                .child(description)
-                .children(left)
-                .children(save)
-                .into_any_element(),
-        )
+        if left {
+            section = section.body(muted(cx, tr(bardo, Text::ScenePlaceLeft)));
+        }
+        if open.is_none() && !busy && place.item().is_none() {
+            section = section.body(
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .items_center()
+                    .child(
+                        kit::button(
+                            ("save-place-world", index),
+                            tr(bardo, Text::ScenesPlaceSaveProject),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.save_place_to_world(at, false, window, cx)
+                            },
+                        )),
+                    )
+                    .child(
+                        kit::button(
+                            ("save-place-library", index),
+                            tr(bardo, Text::ScenesPlaceSaveGlobal),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.save_place_to_world(at, true, window, cx)
+                            },
+                        )),
+                    )
+                    .child(guide::info(
+                        bardo,
+                        ("save-place-info", index),
+                        tr(bardo, Text::ScenesPlaceSaveHint),
+                        guide::refs::SCENES_PLACE_WORLD,
+                    )),
+            );
+        }
+        Some(section)
     }
 
     /// The recurring people (#246) and objects (#361) scene `index` shows,
@@ -2713,8 +2765,8 @@ impl ProjectsScreen {
             .zip(editors)
             .map(|((member, cast), editor)| {
                 let portrait = div()
-                    .w(px(56.))
-                    .h(px(84.))
+                    .w(kit::scaled_px(56.))
+                    .h(kit::scaled_px(84.))
                     .flex_none()
                     .rounded(t.radius)
                     .overflow_hidden()
@@ -2734,7 +2786,7 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(SharedString::from(cast.name.clone())),
                     )
@@ -2754,7 +2806,7 @@ impl ProjectsScreen {
                 let description: AnyElement = match editor {
                     Some(editor) => editor,
                     None => kit::well(cx)
-                        .text_xs()
+                        .text_caption()
                         .child(SharedString::from(cast.description().as_str().to_owned()))
                         .into_any_element(),
                 };
@@ -2768,20 +2820,23 @@ impl ProjectsScreen {
                         ),
                         cx,
                     )
-                    .text_xs()
+                    .text_caption()
                 });
                 // Without a portrait: it comes with the next drawing, or the
                 // user chose to go without one.
                 let described_only = cast.is_described_only();
                 let later = (described_only || cast.portrait().is_none()).then(|| {
-                    div().text_xs().text_color(theme.muted_foreground).child(tr(
-                        bardo,
-                        if described_only {
-                            texts.described_only_hint
-                        } else {
-                            texts.later
-                        },
-                    ))
+                    div()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        .child(tr(
+                            bardo,
+                            if described_only {
+                                texts.described_only_hint
+                            } else {
+                                texts.later
+                            },
+                        ))
                 });
                 let in_world = cast.character().is_some();
                 let save = (open.is_none() && !busy && !in_world).then(|| {
@@ -2790,22 +2845,28 @@ impl ProjectsScreen {
                         .flex_wrap()
                         .items_center()
                         .child(
-                            Button::new(("save-cast-world", member))
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::CastSaveToWorld))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                ("save-cast-world", member),
+                                tr(bardo, Text::CastSaveToWorld),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.save_cast_to_world(member, false, window, cx)
-                                })),
+                                },
+                            )),
                         )
                         .child(
-                            Button::new(("save-cast-library", member))
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::CastSaveToLibrary))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                ("save-cast-library", member),
+                                tr(bardo, Text::CastSaveToLibrary),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.save_cast_to_world(member, true, window, cx)
-                                })),
+                                },
+                            )),
                         )
                         .child(guide::info(
                             bardo,
@@ -2819,49 +2880,54 @@ impl ProjectsScreen {
                         .gap_2()
                         .flex_wrap()
                         .child(
-                            Button::new(("edit-cast", member))
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, texts.edit))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                ("edit-cast", member),
+                                tr(bardo, texts.edit),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.edit_scene(
                                         index,
                                         ScenePromptField::Cast(member),
                                         window,
                                         cx,
                                     )
-                                })),
+                                },
+                            )),
                         )
                         // Going without a portrait is the user's to choose
                         // for anyone, and taken back from the same place.
                         .when(described_only, |row| {
                             row.child(
-                                Button::new(("use-portrait", member))
-                                    .outline()
-                                    .xsmall()
-                                    .label(tr(bardo, texts.use_picture))
-                                    .on_click(cx.listener(
-                                        move |this, _: &ClickEvent, window, cx| {
-                                            this.scene_action(window, cx, |bardo, id| {
-                                                bardo.set_cast_described_only(id, member, false)
-                                            });
-                                        },
-                                    )),
+                                kit::button(
+                                    ("use-portrait", member),
+                                    tr(bardo, texts.use_picture),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.scene_action(window, cx, |bardo, id| {
+                                            bardo.set_cast_described_only(id, member, false)
+                                        });
+                                    },
+                                )),
                             )
                         })
                         .when(!described_only, |row| {
                             row.child(
-                                Button::new(("draw-without-portrait", member))
-                                    .ghost()
-                                    .xsmall()
-                                    .label(tr(bardo, texts.draw_without))
-                                    .on_click(cx.listener(
-                                        move |this, _: &ClickEvent, window, cx| {
-                                            this.scene_action(window, cx, |bardo, id| {
-                                                bardo.set_cast_described_only(id, member, true)
-                                            });
-                                        },
-                                    )),
+                                kit::button(
+                                    ("draw-without-portrait", member),
+                                    tr(bardo, texts.draw_without),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.scene_action(window, cx, |bardo, id| {
+                                            bardo.set_cast_described_only(id, member, true)
+                                        });
+                                    },
+                                )),
                             )
                         })
                         .when(
@@ -2869,24 +2935,28 @@ impl ProjectsScreen {
                                 && (cast.portrait().is_some() || cast.failure().is_some()),
                             |row| {
                                 row.child(
-                                    self.paid(Button::new(("redraw-portrait", member)), cx)
-                                        .outline()
-                                        .xsmall()
-                                        .label(tr(bardo, texts.redraw))
-                                        .on_click(cx.listener(
-                                            move |this, _: &ClickEvent, window, cx| {
-                                                this.run_scene(
-                                                    SceneAction::RedrawPortrait(member),
-                                                    BudgetConsent::Ask,
-                                                    window,
-                                                    cx,
-                                                );
-                                            },
-                                        ))
-                                        .tip_if(
-                                            gpui_kit::ElementId::from(("redraw-portrait", member)),
-                                            self.held(cx),
+                                    self.paid(
+                                        kit::button(
+                                            ("redraw-portrait", member),
+                                            tr(bardo, texts.redraw),
+                                            kit::Rank::Secondary,
                                         ),
+                                        cx,
+                                    )
+                                    .on_click(cx.listener(
+                                        move |this, _: &ClickEvent, window, cx| {
+                                            this.run_scene(
+                                                SceneAction::RedrawPortrait(member),
+                                                BudgetConsent::Ask,
+                                                window,
+                                                cx,
+                                            );
+                                        },
+                                    ))
+                                    .tip_if(
+                                        gpui_kit::ElementId::from(("redraw-portrait", member)),
+                                        self.held(cx),
+                                    ),
                                 )
                             },
                         )
@@ -2943,10 +3013,16 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_sm().child(tr(bardo, running)))
-                    .child(div().text_xs().text_color(theme.muted_foreground).child(
-                        SharedString::from(format!("{}%", job.progress().permille() / 10)),
-                    ))
+                    .child(div().text_body().child(tr(bardo, running)))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(theme.muted_foreground)
+                            .child(SharedString::from(format!(
+                                "{}%",
+                                job.progress().permille() / 10
+                            ))),
+                    )
                     .into_any_element(),
             ),
             JobState::Failed => {
@@ -2964,7 +3040,7 @@ impl ProjectsScreen {
                                 .gap_1()
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                                 )
                                 .child(kit::details(
@@ -2994,7 +3070,7 @@ impl ProjectsScreen {
                 ),
                 cx,
             )
-            .text_xs()
+            .text_caption()
             .into_any_element(),
         )
     }
@@ -3016,11 +3092,12 @@ impl ProjectsScreen {
             .child(kit::text_area(&self.scene_editor))
             .children(real_person)
             .children(self.scene_field_error.map(|error| {
-                kit::notice(Tone::Danger, tr(bardo, Text::SceneFieldError(error)), cx).text_xs()
+                kit::notice(Tone::Danger, tr(bardo, Text::SceneFieldError(error)), cx)
+                    .text_caption()
             }))
             .children(hint.map(|hint| {
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, hint))
             }))
@@ -3038,15 +3115,18 @@ impl ProjectsScreen {
                         )),
                     )
                     .child(
-                        Button::new(("cancel-scene-prompt", index))
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, Text::CancelScenePrompt))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            ("cancel-scene-prompt", index),
+                            tr(bardo, Text::CancelScenePrompt),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.editing_scene = None;
                                 this.scene_field_error = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -3074,7 +3154,7 @@ impl ProjectsScreen {
         } else {
             v_flex()
                 .gap_1()
-                .child(kit::well(cx).text_xs().child(SharedString::from(
+                .child(kit::well(cx).text_caption().child(SharedString::from(
                     scene.motion_prompt().as_str().to_owned(),
                 )))
                 .children(self.real_person_note(scene.motion_prompt().as_str(), cx))
@@ -3099,7 +3179,7 @@ impl ProjectsScreen {
             .items_center()
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .font_semibold()
                     .child(tr(bardo, Text::SceneMotionPrompt)),
             )
@@ -3152,7 +3232,7 @@ impl ProjectsScreen {
                 None => bardo.text_with(Text::SceneClipPlanUnpriced, &[("seconds", &seconds)]),
             };
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(text))
         });
@@ -3164,7 +3244,7 @@ impl ProjectsScreen {
                 .items_center()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, Text::SceneClipSlowedNext)),
                 )
@@ -3175,10 +3255,9 @@ impl ProjectsScreen {
                     guide::refs::CLIPS_STRETCH,
                 ))
         });
-        let model_gone = view
-            .model
-            .is_none()
-            .then(|| kit::notice(Tone::Warning, tr(bardo, Text::SceneClipModelGone), cx).text_xs());
+        let model_gone = view.model.is_none().then(|| {
+            kit::notice(Tone::Warning, tr(bardo, Text::SceneClipModelGone), cx).text_caption()
+        });
         // Its provider retired the scene's model: say which one runs.
         let model_replaced = view
             .replaces
@@ -3189,7 +3268,7 @@ impl ProjectsScreen {
                     Text::SceneClipModelReplaced,
                     &[("old", old), ("new", &new.name.to_string())],
                 );
-                kit::notice(Tone::Info, SharedString::from(text), cx).text_xs()
+                kit::notice(Tone::Info, SharedString::from(text), cx).text_caption()
             });
 
         // *Start from the previous scene* (#446): offered on a drawn scene
@@ -3266,7 +3345,7 @@ impl ProjectsScreen {
                 None if follow.on && !follow.offered => Some(Text::FollowOnNoStart),
                 None => None,
             }
-            .map(|text| kit::notice(Tone::Info, tr(bardo, text), cx).text_xs());
+            .map(|text| kit::notice(Tone::Info, tr(bardo, text), cx).text_caption());
             kit::anchor_in(
                 TourAnchor::Control(Control::ClipFollowOn),
                 v_flex()
@@ -3284,7 +3363,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_xs().child(tr(bardo, Text::SceneAnimating)))
+                    .child(div().text_caption().child(tr(bardo, Text::SceneAnimating)))
                     .into_any_element(),
             )
         } else {
@@ -3307,7 +3386,7 @@ impl ProjectsScreen {
                             ),
                             cx,
                         )
-                        .text_xs(),
+                        .text_caption(),
                     )
                     .children(detail.map(|detail| {
                         kit::details(
@@ -3324,41 +3403,48 @@ impl ProjectsScreen {
             h_flex()
                 .gap_2()
                 .child(
-                    Button::new(("edit-motion-prompt", index))
-                        .ghost()
-                        .xsmall()
-                        .label(tr(bardo, Text::EditMotionPrompt))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        ("edit-motion-prompt", index),
+                        tr(bardo, Text::EditMotionPrompt),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.edit_scene(index, ScenePromptField::Motion, window, cx)
-                        })),
+                        },
+                    )),
                 )
                 .when(
                     !view.is_busy() && view.model.is_some() && scene.pending_clip().is_none(),
                     |row| {
                         row.child(
-                            self.paid(Button::new(("animate-scene", index)), cx)
-                                .outline()
-                                .xsmall()
-                                .label(tr(
-                                    bardo,
-                                    if scene.clip().is_some() {
-                                        Text::AnimateSceneAgain
-                                    } else {
-                                        Text::AnimateScene
-                                    },
-                                ))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.run_scene(
-                                        SceneAction::Animate(index),
-                                        BudgetConsent::Ask,
-                                        window,
-                                        cx,
-                                    );
-                                }))
-                                .tip_if(
-                                    gpui_kit::ElementId::from(("animate-scene", index)),
-                                    self.held(cx),
+                            self.paid(
+                                kit::button(
+                                    ("animate-scene", index),
+                                    tr(
+                                        bardo,
+                                        if scene.clip().is_some() {
+                                            Text::AnimateSceneAgain
+                                        } else {
+                                            Text::AnimateScene
+                                        },
+                                    ),
+                                    kit::Rank::Secondary,
                                 ),
+                                cx,
+                            )
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.run_scene(
+                                    SceneAction::Animate(index),
+                                    BudgetConsent::Ask,
+                                    window,
+                                    cx,
+                                );
+                            }))
+                            .tip_if(
+                                gpui_kit::ElementId::from(("animate-scene", index)),
+                                self.held(cx),
+                            ),
                         )
                     },
                 )
@@ -3412,25 +3498,29 @@ impl ProjectsScreen {
                     },
                 )
                 .child(
-                    Button::new(("play-scene-clip", index))
-                        .ghost()
-                        .xsmall()
-                        .label(tr(bardo, Text::PlayClip))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.play_clip(&played, cx)
-                        })),
+                    kit::button(
+                        ("play-scene-clip", index),
+                        tr(bardo, Text::PlayClip),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| this.play_clip(&played, cx)),
+                    ),
                 )
                 .when(!view.is_busy(), |row| {
                     row.child(
-                        Button::new(("use-scene-still", index))
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, Text::UseSceneStill))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            ("use-scene-still", index),
+                            tr(bardo, Text::UseSceneStill),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.scene_action(window, cx, |bardo, id| {
                                     bardo.use_scene_still(id, index)
                                 });
-                            })),
+                            },
+                        )),
                     )
                 })
         });
@@ -3439,7 +3529,7 @@ impl ProjectsScreen {
             let played = clip.clone();
             kit::card(cx)
                 .p_2()
-                .gap_1p5()
+                .gap_2()
                 .border_color(accent_edge)
                 .child(
                     h_flex()
@@ -3448,7 +3538,7 @@ impl ProjectsScreen {
                         .items_center()
                         .child(
                             div()
-                                .text_sm()
+                                .text_body()
                                 .font_semibold()
                                 .child(tr(bardo, Text::ScenePendingClipTitle)),
                         )
@@ -3474,13 +3564,14 @@ impl ProjectsScreen {
                     h_flex()
                         .gap_2()
                         .child(
-                            Button::new(("play-pending-clip", index))
-                                .outline()
-                                .xsmall()
-                                .label(tr(bardo, Text::PlayClip))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.play_clip(&played, cx)
-                                })),
+                            kit::button(
+                                ("play-pending-clip", index),
+                                tr(bardo, Text::PlayClip),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.play_clip(&played, cx),
+                            )),
                         )
                         .child(
                             kit::button(
@@ -3497,15 +3588,18 @@ impl ProjectsScreen {
                             )),
                         )
                         .child(
-                            Button::new(("reject-scene-clip", index))
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::RejectSceneClip))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                ("reject-scene-clip", index),
+                                tr(bardo, Text::RejectSceneClip),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.scene_action(window, cx, |bardo, id| {
                                         bardo.reject_scene_clip(id, index)
                                     });
-                                })),
+                                },
+                            )),
                         ),
                 )
         });
@@ -3578,15 +3672,15 @@ impl ProjectsScreen {
         let review = (current.is_some() || pending.is_some()).then(|| {
             kit::anchor_in(
                 TourAnchor::Control(Control::ClipReview),
-                v_flex().gap_1p5().children(current).children(pending),
+                v_flex().gap_2().children(current).children(pending),
                 scroll,
             )
         });
         v_flex()
-            .gap_1p5()
+            .gap_2()
             .child(kit::anchor_in(
                 TourAnchor::Control(Control::ClipMotion),
-                v_flex().gap_1p5().child(motion_label).child(motion),
+                v_flex().gap_2().child(motion_label).child(motion),
                 scroll,
             ))
             .child(
@@ -3600,7 +3694,7 @@ impl ProjectsScreen {
                             .gap_1()
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .font_semibold()
                                     .child(tr(bardo, Text::SceneClipModel)),
                             )
@@ -3623,12 +3717,27 @@ impl ProjectsScreen {
     }
 }
 
-/// A scene's image filling a 16:9 box, or the box saying there is none.
-fn scene_picture(bardo: &Bardo, image: Option<&SceneImage>, cx: &App) -> AnyElement {
+/// How the inspector frames a scene's picture: in the video's shape,
+/// alone or as one of the two of a review.
+#[derive(Clone, Copy)]
+struct Frame {
+    upright: bool,
+    /// One of two side by side: it takes its column's width.
+    paired: bool,
+}
+
+/// How high an upright picture stands alone in the inspector: a picture
+/// shown for review, which keeps its px.
+const UPRIGHT_PICTURE: f32 = 246.;
+
+/// A scene's image filling a frame in the video's shape, or the frame
+/// saying there is none.
+fn scene_picture(bardo: &Bardo, image: Option<&SceneImage>, frame: Frame, cx: &App) -> AnyElement {
     picture_frame(
         bardo,
         image.map(|image| bardo.scene_image_path(image)),
         ObjectFit::Cover,
+        frame,
         cx,
     )
 }
@@ -3642,6 +3751,7 @@ fn shown_picture(
     project: VideoProjectId,
     scene: &Scene,
     found: Option<PathBuf>,
+    frame: Frame,
     cx: &App,
 ) -> AnyElement {
     let fit = if scene.is_undrawn() {
@@ -3650,100 +3760,110 @@ fn shown_picture(
         ObjectFit::Cover
     };
     let path = bardo.scene_picture_path(project, scene).or(found);
-    picture_frame(bardo, path, fit, cx)
+    picture_frame(bardo, path, fit, frame, cx)
 }
 
 /// The picture at `path` in a 16:9 frame. Shown whole (`Contain`), it
 /// takes the frame's shape itself: an image element otherwise takes its
 /// picture's own shape, and a tall picture would grow past the frame and
 /// be cut instead of fitted.
-fn framed(path: PathBuf, fit: ObjectFit) -> gpui_kit::Img {
+fn framed(path: PathBuf, fit: ObjectFit, upright: bool) -> gpui_kit::Img {
     let whole = matches!(fit, ObjectFit::Contain);
     let picture = img(path).size_full().object_fit(fit);
     if whole {
-        picture.aspect_ratio(16. / 9.)
+        picture.aspect_ratio(shape(upright))
     } else {
         picture
     }
 }
 
+/// The width of the video's frame over its height: 9:16 upright, 16:9
+/// wide.
+fn shape(upright: bool) -> f32 {
+    if upright { 9. / 16. } else { 16. / 9. }
+}
+
 /// A picture of a scene in the inspector's frame, or the frame saying
-/// there is none yet.
-fn picture_frame(bardo: &Bardo, path: Option<PathBuf>, fit: ObjectFit, cx: &App) -> AnyElement {
+/// there is none yet. A wide frame, and either of a pair, takes the
+/// width it is given; an upright one alone stands at its own height, so
+/// it never pushes what follows out of the inspector.
+fn picture_frame(
+    bardo: &Bardo,
+    path: Option<PathBuf>,
+    fit: ObjectFit,
+    frame: Frame,
+    cx: &App,
+) -> AnyElement {
     let t = look(cx).tokens;
     // Never shrunk: in an inspector taller than its panel, the picture
     // would give all its height to the text under it.
-    let frame = div()
-        .w_full()
+    let framed_box = div()
         .flex_none()
-        .aspect_ratio(16. / 9.)
+        .aspect_ratio(shape(frame.upright))
         .rounded(t.radius)
         .overflow_hidden()
-        .bg(t.sunken);
-    match path {
-        Some(path) => frame.child(framed(path, fit)).into_any_element(),
-        None => frame
+        .bg(t.sunken)
+        .map(|framed| {
+            if frame.upright && !frame.paired {
+                framed.h(kit::fixed(UPRIGHT_PICTURE))
+            } else {
+                framed.w_full()
+            }
+        });
+    let framed_box = match path {
+        Some(path) => framed_box.child(framed(path, fit, frame.upright)),
+        None => framed_box
             .flex()
             .items_center()
             .justify_center()
             .p_2()
-            .text_xs()
+            .text_caption()
             .text_color(t.text2)
-            .child(tr(bardo, Text::SceneNoImage))
-            .into_any_element(),
-    }
+            .child(tr(bardo, Text::SceneNoImage)),
+    };
+    // An upright picture alone starts at the section's start.
+    h_flex().child(framed_box).into_any_element()
 }
 
-/// A scene's state at a stage as a chip, "Ready" when nothing is left.
-fn state_chip(bardo: &Bardo, state: SceneState, composed: bool, cx: &App) -> AnyElement {
-    scene_chip(bardo, state, composed, cx).unwrap_or_else(|| {
-        kit::chip(Tone::Success, tr(bardo, Text::SceneStateDone), cx).into_any_element()
+/// A scene's state at a stage in a word, "Ready" when nothing is left.
+fn state_word(bardo: &Bardo, state: SceneState, composed: bool, cx: &App) -> AnyElement {
+    let state = scene_state(bardo, state, composed)
+        .unwrap_or_else(|| State::quiet(tr(bardo, Text::SceneStateDone)));
+    kit::state(&state, cx).into_any_element()
+}
+
+/// A scene's state in a word, `None` when nothing is left: what waits
+/// on the user (a picture to review, a product to check) and what is
+/// being made have the info dot, a failure the danger one, and what is
+/// still to make is said plainly. The picture of a `composed` scene is
+/// composed, not drawn (#278).
+fn scene_state(bardo: &Bardo, state: SceneState, composed: bool) -> Option<State> {
+    let (tone, text) = match state {
+        SceneState::Done => return None,
+        SceneState::ToDraw if composed => (None, Text::SceneCardToCompose),
+        SceneState::ToDraw => (None, Text::SceneCardToDraw),
+        SceneState::ToAnimate => (None, Text::SceneCardToAnimate),
+        SceneState::Animating => (Some(Tone::Info), Text::SceneCardAnimating),
+        SceneState::Review => (Some(Tone::Info), Text::SceneCardReview),
+        SceneState::Failed => (Some(Tone::Danger), Text::SceneCardFailed),
+        SceneState::CheckProduct => (Some(Tone::Warning), Text::ProductToCheckTag),
+    };
+    let word = tr(bardo, text);
+    Some(match tone {
+        Some(tone) => State::toned(tone, word),
+        None => State::to_do(word),
     })
 }
 
-/// A scene's state as a chip, `None` when nothing is left. The picture
-/// of a `composed` scene is composed, not drawn (#278).
-fn scene_chip(bardo: &Bardo, state: SceneState, composed: bool, cx: &App) -> Option<AnyElement> {
-    let (tone, icon, text): (Tone, Icon, Text) = match state {
-        SceneState::Done => return None,
-        SceneState::ToDraw if composed => (
-            Tone::Neutral,
-            Icon::new(Lucide::Image),
-            Text::SceneCardToCompose,
-        ),
-        SceneState::ToDraw => (
-            Tone::Neutral,
-            Icon::new(Lucide::Image),
-            Text::SceneCardToDraw,
-        ),
-        SceneState::ToAnimate => (
-            Tone::Neutral,
-            Icon::new(Lucide::Film),
-            Text::SceneCardToAnimate,
-        ),
-        SceneState::Animating => (
-            Tone::Info,
-            Icon::new(IconName::LoaderCircle),
-            Text::SceneCardAnimating,
-        ),
-        SceneState::Review => (Tone::Info, Icon::new(IconName::Eye), Text::SceneCardReview),
-        SceneState::Failed => (
-            Tone::Danger,
-            Icon::new(Tone::Danger.icon()),
-            Text::SceneCardFailed,
-        ),
-        SceneState::CheckProduct => (
-            Tone::Warning,
-            Icon::new(Lucide::ShieldCheck),
-            Text::ProductToCheckTag,
-        ),
-    };
-    Some(kit::chip_with(tone, icon, tr(bardo, text), cx).into_any_element())
+/// An action's cost beside it, in few words: the cost line without its
+/// label ("about $0.03 · asks first").
+fn brief_cost(bardo: &Bardo, line: &CostLine) -> SharedString {
+    SharedString::from(bardo.cost_line_text(&line.clone().bare()))
 }
 
 /// A small label over a field of the inspector.
 pub(super) fn field_label(text: SharedString) -> gpui_kit::Div {
-    div().text_xs().font_semibold().child(text)
+    div().text_caption().font_semibold().child(text)
 }
 
 /// A clip's length and model, the model named as people call it while it

@@ -219,7 +219,10 @@ pub use export::{
     ExportBlock, ExportError, ExportSummary, ExportTarget, ExportView, LicenceClaim,
     export_job_networks,
 };
-pub use fit::{HeaderFit, StageForm, StageNeeds, TITLE_AT_LEAST, fit_header, fit_strip, fit_tabs};
+pub use fit::{
+    HeaderFit, StageForm, StageNeeds, TITLE_AT_LEAST, ToolbarForm, ToolbarNeeds, fit_header,
+    fit_strip, fit_tabs, fit_toolbar,
+};
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
 pub use found_scenes::FoundMedia;
 pub use guide::{
