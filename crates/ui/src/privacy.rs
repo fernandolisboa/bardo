@@ -76,9 +76,11 @@ pub fn banner(bardo: &Entity<Bardo>, cx: &App) -> AnyElement {
         .gap_y_1p5()
         .px_4()
         .py_1p5()
-        .bg(t.selected)
+        // Something new to read or decide is the info tone; the accent is
+        // the primary action and what is chosen (#397).
+        .bg(t.info_bg)
         .border_b(t.border_width)
-        .border_color(t.accent_edge)
+        .border_color(t.info)
         .child(
             h_flex()
                 .flex_1()
@@ -88,7 +90,7 @@ pub fn banner(bardo: &Entity<Bardo>, cx: &App) -> AnyElement {
                 .child(
                     Icon::new(IconName::Info)
                         .size(px(16.))
-                        .text_color(t.accent_text)
+                        .text_color(t.info)
                         .flex_none(),
                 )
                 .child(
@@ -157,18 +159,17 @@ pub fn consent(bardo: &Entity<Bardo>, id: &'static str, cx: &App) -> AnyElement 
         .p_3()
         .rounded(t.radius)
         .border(t.border_width)
-        .border_color(t.accent_edge)
-        .bg(t.selected)
+        .border_color(t.info)
+        .bg(t.info_bg)
         .child(
             h_flex()
                 .gap_1p5()
                 .items_start()
                 .child(
-                    div().flex_none().pt(px(2.)).child(
-                        Icon::new(IconName::Info)
-                            .size(px(14.))
-                            .text_color(t.accent_text),
-                    ),
+                    div()
+                        .flex_none()
+                        .pt(px(2.))
+                        .child(Icon::new(IconName::Info).size(px(14.)).text_color(t.info)),
                 )
                 .child(
                     div()

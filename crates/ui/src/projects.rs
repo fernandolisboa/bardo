@@ -3319,7 +3319,8 @@ impl ProjectsScreen {
         kit::card(cx)
             .p_3()
             .gap_2()
-            .border_color(look(cx).tokens.accent_edge)
+            // A text to review is the info tone, never the accent.
+            .border_color(look(cx).tokens.info)
             .child(
                 h_flex()
                     .gap_1()

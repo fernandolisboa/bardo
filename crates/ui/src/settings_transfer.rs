@@ -865,9 +865,11 @@ pub fn banner(
         .gap_y_1p5()
         .px_4()
         .py_1p5()
-        .bg(t.selected)
+        // Something new to read or decide is the info tone; the accent is
+        // the primary action and what is chosen (#397).
+        .bg(t.info_bg)
         .border_b(t.border_width)
-        .border_color(t.accent_edge)
+        .border_color(t.info)
         .child(
             h_flex()
                 .flex_1()
@@ -877,7 +879,7 @@ pub fn banner(
                 .child(
                     Icon::new(IconName::Info)
                         .size(px(16.))
-                        .text_color(t.accent_text)
+                        .text_color(t.info)
                         .flex_none(),
                 )
                 .child(

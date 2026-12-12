@@ -794,7 +794,7 @@ impl ProjectsScreen {
             .flex_wrap()
             .gap_2()
             .items_center()
-            .border_color(look(cx).tokens.accent_edge)
+            .border_color(look(cx).tokens.info)
             .child(
                 h_flex()
                     .flex_1()
