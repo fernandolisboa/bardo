@@ -205,6 +205,17 @@ impl Encoders {
 
     /// The best working encoder of `codec` that is not hardware, for the
     /// fallback.
+    /// The encoder of the clips Bardo draws itself (composed scenes):
+    /// OpenH264, the same on every machine and tagging the colours it is
+    /// given; Media Foundation, software on some machines, writes no
+    /// colour tags, so a player reads its colours as BT.601.
+    pub fn for_drawn_clips(&self) -> Result<VideoEncoder, MediaError> {
+        match self.working.contains(&VideoEncoder::OpenH264) {
+            true => Ok(VideoEncoder::OpenH264),
+            false => self.software(VideoCodec::H264),
+        }
+    }
+
     pub fn software(&self, codec: VideoCodec) -> Result<VideoEncoder, MediaError> {
         self.of(codec)
             .find(|encoder| !encoder.is_hardware())

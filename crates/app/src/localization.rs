@@ -1634,6 +1634,9 @@ impl Bardo {
         let cut = localized_cut(&placed, &narration, &localization.cut, &map, &media);
         let saved = cut.to_saved(project.id, self.profile.id, placed.id, narration.id, now);
         self.localizations.place_scenes(&placed, &saved)?;
+        // Its composed scenes are composed again on its narration, for
+        // free (#503).
+        self.compose_waiting_quietly(project.id);
         Ok(placed)
     }
 }

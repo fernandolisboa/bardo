@@ -115,6 +115,10 @@ fn a_composed_scene_waits_to_compose_until_its_clip_is_made_for_what_it_holds() 
         .wanted_fingerprints(&project, &plan(&app, &project))
         .unwrap();
     assert_eq!(wanted[0], None, "a drawn scene wants no composed clip");
+    assert!(
+        app.jobs().iter().all(|job| !job.state().is_active()),
+        "reading starts nothing"
+    );
     add_clip(&app, &project, 1, wanted[1].clone().unwrap());
     let view = app.scenes(project.id).unwrap();
     assert!(view.to_compose.is_empty());
@@ -221,4 +225,201 @@ fn a_version_keeps_the_composition_with_its_entries_renamed_and_composes_again()
         scene.composition().and_then(|stored| stored.composition()),
         Some(&key_number(copy))
     );
+}
+
+/// Waits until no job of `app` runs and returns the ones that ran.
+fn settle(app: &Bardo) -> Vec<bardo_domain::Job> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        let jobs = app.jobs();
+        if jobs.iter().all(|job| !job.state().is_active()) {
+            return jobs;
+        }
+        assert!(std::time::Instant::now() < deadline, "a job never finished");
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+}
+
+#[test]
+fn the_scene_images_job_composes_a_composed_scene_for_free() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, before) = h.planned_project(&app);
+    compose(&app, &project, 0, title());
+    let wanted = app
+        .wanted_fingerprints(&project, &plan(&app, &project))
+        .unwrap();
+
+    done(
+        &app,
+        app.generate_scene_images(project.id, BudgetConsent::Ask)
+            .unwrap(),
+    );
+    let after = plan(&app, &project);
+    let clip = after.scenes()[0].composed_clip().cloned().unwrap();
+    assert_eq!(Some(clip.fingerprint.clone()), wanted[0]);
+    let aspect = app.video_format(&project).unwrap().aspect();
+    assert_eq!(clip.aspect, aspect);
+    assert_eq!(clip.length, after.scenes()[0].duration());
+    assert!(app.scenes(project.id).unwrap().to_compose.is_empty());
+
+    let calls = h.media.composed.lock().unwrap().clone();
+    assert_eq!(calls.len(), 1, "one clip, for the one composed scene");
+    let call = &calls[0];
+    assert_eq!(
+        call.encoder,
+        bardo_media::ffmpeg::VideoEncoder::OpenH264,
+        "software H.264, the same clip on every machine"
+    );
+    assert_eq!(call.size, bardo_domain::FrameShape::from(aspect).size());
+    assert_eq!(
+        call.frames,
+        bardo_media::composed::frame_count(clip.length),
+        "a frame for every 1/30 s of the scene"
+    );
+    assert!(call.destination.ends_with(&clip.file));
+    assert_eq!(
+        h.images.requests.lock().unwrap().len(),
+        before.scenes().len() - 1,
+        "no picture is paid for the composed scene"
+    );
+
+    // Nothing waits now: composing again has nothing to do.
+    assert_eq!(app.compose_waiting(project.id).unwrap(), None);
+}
+
+#[test]
+fn a_new_clip_replaces_the_old_and_a_fitted_plan_composes_again_by_itself() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    compose(&app, &project, 1, title());
+    let paid = h.images.requests.lock().unwrap().len();
+    done(&app, app.compose_waiting(project.id).unwrap().unwrap());
+    let first = plan(&app, &project).scenes()[1]
+        .composed_clip()
+        .cloned()
+        .unwrap();
+    assert!(app.scenes(project.id).unwrap().to_compose.is_empty());
+    assert!(!app.render_review(project.id).unwrap().scenes_to_compose);
+
+    // Another composition: composed again, the old clip goes.
+    compose(
+        &app,
+        &project,
+        1,
+        Composition::read(r#"{"format": 1, "design": "title", "title": "Pioneer"}"#).unwrap(),
+    );
+    done(&app, app.compose_waiting(project.id).unwrap().unwrap());
+    let second = plan(&app, &project).scenes()[1]
+        .composed_clip()
+        .cloned()
+        .unwrap();
+    assert_ne!(second.file, first.file);
+    assert_ne!(second.fingerprint, first.fingerprint);
+
+    // A new narration of the same text, fitted: the scene's length moves,
+    // and the scene is composed again with no user action.
+    crate::scenes::tests::narrate_again(&h, &app, &project, std::time::Duration::from_secs(4));
+    app.fit_scenes(project.id).unwrap();
+    settle(&app);
+    let third = plan(&app, &project).scenes()[1]
+        .composed_clip()
+        .cloned()
+        .unwrap();
+    assert_ne!(third.fingerprint, second.fingerprint);
+    assert_eq!(third.length, plan(&app, &project).scenes()[1].duration());
+    assert!(app.scenes(project.id).unwrap().to_compose.is_empty());
+    assert_eq!(h.media.composed.lock().unwrap().len(), 3);
+    assert_eq!(
+        h.images.requests.lock().unwrap().len(),
+        paid,
+        "composing pays for nothing"
+    );
+}
+
+#[test]
+fn a_cancelled_compose_leaves_the_scene_to_compose() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    compose(&app, &project, 1, title());
+    h.media
+        .composed_hold
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let id = app.compose_waiting(project.id).unwrap().unwrap();
+    assert!(app.scenes(project.id).unwrap().is_busy());
+    assert_eq!(
+        app.compose_waiting(project.id).unwrap(),
+        None,
+        "the running job composes it"
+    );
+    app.cancel_job(id).unwrap();
+    h.media
+        .composed_hold
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    let job = crate::scenes::tests::wait_done(&app, id);
+    assert_ne!(job.state(), bardo_domain::JobState::Done);
+
+    let after = plan(&app, &project);
+    assert_eq!(after.scenes()[1].composed_clip(), None);
+    assert_eq!(after.scenes()[1].failure(), None);
+    assert_eq!(app.scenes(project.id).unwrap().to_compose, vec![1]);
+    assert!(
+        h.media.composed.lock().unwrap().is_empty(),
+        "no clip was finished"
+    );
+}
+
+#[test]
+fn a_clip_that_fails_fails_the_scene_and_keeps_the_clip_it_had() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    compose(&app, &project, 1, title());
+    done(&app, app.compose_waiting(project.id).unwrap().unwrap());
+    let kept = plan(&app, &project).scenes()[1]
+        .composed_clip()
+        .cloned()
+        .unwrap();
+
+    compose(
+        &app,
+        &project,
+        1,
+        Composition::read(r#"{"format": 1, "design": "title", "title": "Pioneer"}"#).unwrap(),
+    );
+    h.media
+        .composed_failing
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let id = app.compose_waiting(project.id).unwrap().unwrap();
+    let job = crate::scenes::tests::wait_done(&app, id);
+    assert_eq!(job.state(), bardo_domain::JobState::Failed);
+    let failure = job.failure().unwrap();
+    assert_eq!(failure.kind, bardo_domain::JobFailureKind::Media);
+    assert!(failure.detail.contains("scene 2"), "{}", failure.detail);
+
+    let after = plan(&app, &project);
+    assert_eq!(after.scenes()[1].composed_clip(), Some(&kept));
+    assert_eq!(
+        after.scenes()[1].failure(),
+        Some(bardo_domain::JobFailureKind::Media)
+    );
+    assert_eq!(app.scenes(project.id).unwrap().to_compose, vec![1]);
+
+    // Nothing tries again by itself: the user does, from Scenes.
+    let jobs = app.jobs().len();
+    assert!(app.render_review(project.id).unwrap().scenes_to_compose);
+    assert_eq!(app.jobs().len(), jobs);
+    h.media
+        .composed_failing
+        .store(false, std::sync::atomic::Ordering::SeqCst);
+    done(
+        &app,
+        app.generate_scene_images(project.id, BudgetConsent::Ask)
+            .unwrap(),
+    );
+    let after = plan(&app, &project);
+    assert_ne!(after.scenes()[1].composed_clip(), Some(&kept));
+    assert_eq!(after.scenes()[1].failure(), None);
 }

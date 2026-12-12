@@ -6,7 +6,8 @@
 //!
 //! The cut stays in its frame. For each shape the composed pictures (the
 //! product shots and the end card) are composed again in that shape, so
-//! the product and the text stay whole; every other picture and clip
+//! the product and the text stay whole, and so are composed scenes' clips
+//! (#503), whose designs lay out from the frame's width and height; every other picture and clip
 //! fills the frame through a window, centered unless the user moves it
 //! for that clip in that shape (in 16:9 from a vertical cut each shows
 //! whole with bars, as the cut's own framing does); the captions are laid
@@ -20,6 +21,9 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
+
+use crate::composed_scenes::{ClipOrder, ComposeLook, draw_composed};
+use bardo_media::composed::ComposeError;
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
@@ -264,6 +268,10 @@ struct PlacementPayload {
     /// What the review went with, kept with each shape's export.
     disclosure: String,
     acknowledged: Vec<String>,
+    /// What composed scenes are drawn in (#503); none in a job from
+    /// before them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    compose_look: Option<crate::composed_scenes::ComposeLook>,
 }
 
 /// The shapes a job has written, by code.
@@ -350,7 +358,10 @@ impl Bardo {
             .unwrap_or_default();
         let format = self.video_format(&project)?.aspect();
         let pictures_wait = match &plan {
-            Some(plan) => !self.missing_shots(&project, plan, format)?.is_empty(),
+            Some(plan) => {
+                !self.missing_shots(&project, plan, format)?.is_empty()
+                    || !self.scenes_to_compose(&project, plan)?.is_empty()
+            }
             None => false,
         };
         let loudness = self.placement_loudness(project.id, cut)?;
@@ -479,6 +490,29 @@ impl Bardo {
             let Some(clip) = render.video.get_mut(index) else {
                 continue;
             };
+            // A composed scene is drawn again in the shape (#503), never
+            // shown through a window.
+            if let (Some(scene), Picture::Scene(at)) = (
+                scene.filter(|scene| scene.is_composed_scene()),
+                &item.picture,
+            ) {
+                if let Some(source) = scene.composed_clip().map(|clip| clip.file.as_str()) {
+                    let file = composed_file(shape, source);
+                    clip.source = ClipSource::Video(self.files.path(project, &file));
+                    clip.framing = bardo_media::ffmpeg::Framing::Fit;
+                    if !composed
+                        .iter()
+                        .any(|order: &ComposeOrder| order.file == file)
+                    {
+                        composed.push(ComposeOrder {
+                            scene: *at,
+                            source: source.to_owned(),
+                            file,
+                        });
+                    }
+                }
+                continue;
+            }
             if let Some(scene) = scene.filter(|scene| scene.shows_composed_shot()) {
                 // Composed again in the shape: the product and text whole.
                 if let (Some(source), Picture::Scene(at)) = (scene.picture(), &item.picture) {
@@ -708,6 +742,7 @@ impl Bardo {
             .unwrap_or(u64::MAX),
             disclosure: now.publishing.disclosure.code().to_owned(),
             acknowledged: now.publishing.keys(),
+            compose_look: Some(self.compose_look(&project)?),
         };
         let job = Job::new(self.profile.id, JobKind::PlacementExport, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -831,6 +866,15 @@ impl Monitor for ShapeMonitor<'_> {
     }
 }
 
+/// Stops composing once the job is told to.
+struct StopWith<'a>(&'a JobContext);
+
+impl bardo_media::ffmpeg::Monitor for StopWith<'_> {
+    fn should_stop(&self) -> bool {
+        self.0.should_stop()
+    }
+}
+
 fn unexpected(error: impl std::fmt::Display) -> JobFailure {
     JobFailure::unexpected(error.to_string())
 }
@@ -857,6 +901,8 @@ impl PlacementHandler {
         product: ProductId,
         shape: FrameShape,
         orders: &[ComposeOrder],
+        look: Option<&ComposeLook>,
+        cx: &JobContext,
     ) -> Result<(), JobFailure> {
         if orders
             .iter()
@@ -872,6 +918,14 @@ impl PlacementHandler {
             .ok_or_else(|| JobFailure::unexpected("the project has no scenes"))?;
         for order in orders {
             if self.files().exists(project, &order.file) {
+                continue;
+            }
+            if let Some(scene) = plan
+                .scene(order.scene)
+                .ok()
+                .filter(|scene| scene.is_composed_scene())
+            {
+                self.compose_clip_in(project, shape, order, scene, look, cx)?;
                 continue;
             }
             let scene = plan
@@ -928,6 +982,60 @@ impl PlacementHandler {
                 .map_err(unexpected)?;
         }
         Ok(())
+    }
+
+    /// Draws composed scene `order.scene`'s clip again in `shape`, from
+    /// the scene as it is now: one that shows another clip than the
+    /// reviewed one fails the shape.
+    fn compose_clip_in(
+        &self,
+        project: VideoProjectId,
+        shape: FrameShape,
+        order: &ComposeOrder,
+        scene: &bardo_domain::Scene,
+        look: Option<&ComposeLook>,
+        cx: &JobContext,
+    ) -> Result<(), JobFailure> {
+        let changed = || {
+            JobFailure::new(
+                JobFailureKind::Files,
+                format!(
+                    "scene {} changed since the review: review the export again",
+                    order.scene + 1
+                ),
+            )
+        };
+        let clip = scene.composed_clip().ok_or_else(changed)?;
+        if clip.file != order.source {
+            return Err(changed());
+        }
+        let look = look.ok_or_else(|| JobFailure::unexpected("no look to compose in"))?;
+        let narration = self
+            .scenes
+            .narrations
+            .narration(project)
+            .map_err(unexpected)?;
+        // Drawn as the clip the review saw: what it was made for, cues
+        // and all.
+        let look = ComposeLook {
+            aspect: clip.aspect,
+            ..look.clone()
+        };
+        let drawn = ClipOrder::of(scene, narration.as_ref(), &look)
+            .filter(|drawn| drawn.fingerprint == clip.fingerprint)
+            .ok_or_else(changed)?;
+        let path = self.files().path(project, &order.file);
+        match draw_composed(self.media(), &drawn, shape, &path, &StopWith(cx)) {
+            Ok(()) => Ok(()),
+            Err(ComposeError::Cancelled) => Err(JobFailure::new(
+                JobFailureKind::Files,
+                "stopped while composing a scene",
+            )),
+            Err(error) => Err(JobFailure::new(
+                JobFailureKind::Media,
+                format!("scene {} could not be composed: {error}", order.scene + 1),
+            )),
+        }
     }
 
     /// Renders `plan` in `shape` with the best H.264 encoder, then with
@@ -1007,7 +1115,14 @@ impl JobHandler for PlacementHandler {
                 checkpoint.done.push(order.shape.clone());
                 continue;
             }
-            self.compose(project, product, shape, &order.composed)?;
+            self.compose(
+                project,
+                product,
+                shape,
+                &order.composed,
+                payload.compose_look.as_ref(),
+                cx,
+            )?;
             let rendered = rendered_file(shape, payload.queued_at);
             let destination = self.files().path(project, &rendered);
             let monitor = ShapeMonitor {
@@ -1423,6 +1538,70 @@ mod tests {
             .unwrap();
         let edited = self::review(&app, &project);
         assert!(edited.shapes.iter().all(|s| s.last.is_some() && !s.current));
+    }
+
+    #[test]
+    fn a_composed_scene_is_drawn_again_in_every_shape_of_the_export() {
+        let h = Harness::new();
+        let exports: Arc<NotedExports> = Arc::default();
+        let (app, project) = ad(&h, &exports);
+        // Scene 3, drawn, made composed by hand.
+        let mut plan = app.scene_plans.scene_plan(project.id).unwrap().unwrap();
+        let composition = bardo_domain::Composition::read(
+            r#"{"format": 1, "design": "title", "title": "Refill it"}"#,
+        )
+        .unwrap();
+        assert!(
+            plan.set_scene_composed(2, Some(composition), SystemTime::now())
+                .unwrap()
+        );
+        app.scene_plans.save_scene_plan(&plan).unwrap();
+        write_texts(&h, &app, &project);
+        assert!(review(&app, &project).pictures_wait, "its clip is not made");
+        done(&app, app.compose_waiting(project.id).unwrap().unwrap());
+        let made = h.media.composed.lock().unwrap().len();
+        let clip = app
+            .scene_plans
+            .scene_plan(project.id)
+            .unwrap()
+            .unwrap()
+            .scenes()[2]
+            .composed_clip()
+            .cloned()
+            .unwrap();
+
+        let review = review(&app, &project);
+        assert!(!review.pictures_wait);
+        let portrait = shape(&review, FrameShape::Portrait);
+        let scenes: Vec<_> = portrait.clips.iter().map(|clip| clip.scene).collect();
+        assert_eq!(scenes, [Some(0)], "no window on the composed scene");
+        let all = FrameShape::for_ads(review.cut);
+        done(
+            &app,
+            app.start_placement_export(&review, &all, &review.publishing.keys())
+                .unwrap(),
+        );
+
+        let drawn = h.media.composed.lock().unwrap()[made..].to_vec();
+        assert_eq!(drawn.len(), all.len(), "one clip per shape");
+        let calls = h.media.renders();
+        for ((call, shape), clip_drawn) in calls.iter().zip(all).zip(&drawn) {
+            assert_eq!(clip_drawn.size, shape.size(), "{shape}");
+            assert_eq!(
+                clip_drawn.frames,
+                bardo_media::composed::frame_count(clip.length)
+            );
+            let order = self::shape(&review, shape)
+                .composed
+                .iter()
+                .find(|order| order.source == clip.file)
+                .unwrap();
+            assert!(clip_drawn.destination.ends_with(&order.file));
+            assert!(call.plan.video.iter().any(|item| matches!(
+                &item.source,
+                ClipSource::Video(path) if path.ends_with(&order.file)
+            )));
+        }
     }
 
     #[test]

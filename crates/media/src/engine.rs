@@ -11,7 +11,7 @@ use bardo_domain::RgbFrame;
 use crate::ffmpeg::{
     ControlOutput, Encoders, Ffmpeg, FrameSink, FrameSize, FrameSource, FrameStream, GrayDepth,
     GraySink, GraySource, Loudness, LoudnessTarget, MediaError, MediaInfo, Monitor, Output,
-    ProxySettings, RenderPlan, ThumbnailSpec, VoiceCut, Waveform,
+    ProxySettings, RenderPlan, ThumbnailSpec, VideoEncoder, VoiceCut, Waveform,
 };
 
 /// The media work the editor and the render need: probing, proxies,
@@ -188,6 +188,16 @@ pub trait MediaEngine: Send + Sync {
         destination: &Path,
         output: &ControlOutput,
         voice: &VoiceCut,
+    ) -> Result<Box<dyn FrameSink>, MediaError>;
+
+    /// Starts a composed scene's clip at `destination` (#503) from RGBA
+    /// frames of `size`, encoded by `encoder`, tagged BT.709; the file is
+    /// there once the sink finishes.
+    fn composed_writer(
+        &self,
+        destination: &Path,
+        size: (u32, u32),
+        encoder: VideoEncoder,
     ) -> Result<Box<dyn FrameSink>, MediaError>;
 
     /// A Recording-mode control video: the stretch of `source` the voice
@@ -446,6 +456,15 @@ impl MediaEngine for BundledFfmpeg {
         voice: &VoiceCut,
     ) -> Result<Box<dyn FrameSink>, MediaError> {
         self.ffmpeg()?.control_writer(destination, output, voice)
+    }
+
+    fn composed_writer(
+        &self,
+        destination: &Path,
+        size: (u32, u32),
+        encoder: VideoEncoder,
+    ) -> Result<Box<dyn FrameSink>, MediaError> {
+        self.ffmpeg()?.composed_writer(destination, size, encoder)
     }
 
     fn cut_recording(

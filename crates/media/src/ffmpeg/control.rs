@@ -200,3 +200,58 @@ impl Ffmpeg {
         Ok(RgbFrame { width, height, rgb })
     }
 }
+
+/// The bitrate of a composed clip: flat colours and sharp text, kept
+/// clean before the render encodes them again.
+pub const COMPOSED_BITRATE: u32 = 8_000_000;
+
+impl Ffmpeg {
+    /// Starts a composed clip at `destination` (#503): RGBA frames of
+    /// `size` come in through the sink at the cut's rate, and are encoded
+    /// by `encoder` as H.264 in MP4 with no sound, converted and tagged
+    /// BT.709 so the graphics' colours come back as they were drawn. Only
+    /// pixels come in: no text of the scene reaches ffmpeg.
+    pub fn composed_writer(
+        &self,
+        destination: &Path,
+        size: (u32, u32),
+        encoder: VideoEncoder,
+    ) -> Result<Box<dyn FrameSink>, MediaError> {
+        let (width, height) = size;
+        let mut command = self.ffmpeg();
+        command
+            .args(["-y", "-f", "rawvideo", "-pix_fmt", "rgba"])
+            .args([
+                "-s",
+                &format!("{width}x{height}"),
+                "-framerate",
+                &bardo_domain::FPS.to_string(),
+            ])
+            .args(["-i", "pipe:0", "-an", "-sn", "-dn"])
+            .args([
+                "-vf",
+                "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+            ])
+            .args(encoder.args(COMPOSED_BITRATE, bardo_domain::FPS))
+            .args([
+                "-colorspace",
+                "bt709",
+                "-color_primaries",
+                "bt709",
+                "-color_trc",
+                "bt709",
+                "-color_range",
+                "tv",
+                "-movflags",
+                "+faststart",
+                "-f",
+                "mp4",
+            ])
+            .arg(path_arg(&partial_path(destination)));
+        Ok(Box::new(FfvWriter::start(
+            command,
+            width as usize * height as usize * 4,
+            destination,
+        )?))
+    }
+}

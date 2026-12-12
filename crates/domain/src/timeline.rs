@@ -528,8 +528,10 @@ impl Timeline {
             if composed || drawn_whole {
                 item.framing = Framing::Fit;
             }
-            // The end card holds still: its text is read, not toured.
-            if item.scene().is_some() && item.scene() == self.card {
+            // The end card holds still: its text is read, not toured; a
+            // composed scene's clip moves by itself and takes no motion
+            // on stills (#503).
+            if drawn_whole || (item.scene().is_some() && item.scene() == self.card) {
                 item.motion = None;
                 continue;
             }
@@ -2379,6 +2381,53 @@ pub(crate) mod tests {
         );
         assert!(cut.files().contains(&"shot-1.png"));
         assert!(!cut.files().contains(&"scene-1.mp4"));
+    }
+
+    #[test]
+    fn a_composed_scene_plays_its_clip_whole_and_takes_no_motion() {
+        let mut plan = plan_with_a_product_shot();
+        let narration = narration(3_000);
+        let composition =
+            crate::Composition::read(r#"{"format": 1, "design": "title", "title": "Voyager"}"#)
+                .unwrap();
+        assert!(
+            plan.set_scene_composed(2, Some(composition), SystemTime::UNIX_EPOCH)
+                .unwrap()
+        );
+        plan.add_composed_clip(
+            2,
+            crate::ComposedClip {
+                file: "composed-2.mp4".into(),
+                fingerprint: "made for".into(),
+                aspect: AspectRatio::Vertical,
+                length: Duration::from_secs(1),
+            },
+            SystemTime::UNIX_EPOCH,
+        )
+        .unwrap();
+        let strong = crate::MotionStrength::Strong;
+        let cut = Timeline::rough_cut(&plan, &narration, AspectRatio::Vertical)
+            .with_motion(crate::MotionDefault::new(
+                crate::MotionPattern::Same(MotionKind::ZoomIn),
+                strong,
+            ))
+            .with_composed_whole(&plan);
+        let item = &cut.video()[2];
+        assert_eq!(
+            item.source,
+            VideoSource::Clip {
+                file: "composed-2.mp4".into(),
+                length: Duration::from_secs(1),
+                stretched_from: None,
+                from: Duration::ZERO,
+            }
+        );
+        assert_eq!(item.motion, None, "the clip moves by itself");
+        assert_eq!(item.framing_in(AspectRatio::Vertical), Framing::Fit);
+        assert!(
+            cut.video()[0].motion.is_some(),
+            "a drawn scene keeps its zoom"
+        );
     }
 
     #[test]
