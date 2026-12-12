@@ -1,0 +1,128 @@
+# Claude plan spec
+
+- Status: Proposed. Defaults chosen on 2026-12-12; each slice may revisit its own details before it starts.
+- Date: 2026-12-12
+- Parent issue: #544 (its body links it to the PRD, #4); this spec: #545
+- Builds on: the Claude text generator (`crates/ai/src/claude.rs`, streamed answers of ADR-0031), web research (ADR-0037), the Higgsfield plan (ADR-0028: a provider without a key, *Plans you sign in to*), costs and budgets, a stopped job gives up its request (ADR-0034), run ahead (ADR-0058)
+- Decision record: ADR-0060 (`docs/adr/0060-claude-text-can-run-on-the-users-own-plan-through-their-claude-code.md`)
+
+## Goal
+
+Every text task in Bardo (themes, scripts, scene plans, the scene chat, Ask Bardo, dossier research, checks) is written by Claude through the Claude API, paid in dollars from a key. A user who already pays for a Claude plan (Pro, Max, Ultra) has usage included in it that Bardo cannot reach today. The **Claude plan route** lets Bardo write that text through the user's own installed and signed-in **Claude Code**, so it draws from the plan's usage instead of the API balance. The API key stays, as the route the user falls back to.
+
+## What Anthropic allows (checked 2026-12-12)
+
+- The help center article *Using Claude Code with your Pro or Max plan* (support.claude.com, article 15036540) says, in its updates of 2026-06-15 and 2026-10-07, that the Agent SDK, `claude -p` and third-party app usage signed in with a plan draw from the plan's limits.
+- Claude Code's *Legal and compliance* page says subscription OAuth is meant for ordinary use of Claude Code and Anthropic's own apps; that developers may not offer a Claude.ai sign-in in their own apps, route requests through Free, Pro, Max or Ultra credentials on behalf of their users, or collect, store or intermediate Claude.ai credentials or session tokens; and that this does not prevent an end user from signing in to the unmodified Claude Code binary with their own plan. It also says the advertised limits assume ordinary, individual use, and that Anthropic may enforce these rules without notice.
+- What Bardo therefore never does: offer a Claude sign-in, read, copy or keep Claude Code's tokens, call the API with them, modify or ship Claude Code, or run it for anyone but the user at the computer. The user installs Claude Code and signs in to it themselves; Bardo runs that unmodified program as the user would in a terminal.
+- A shortcut that needs no code: Max, Ultra and Team plans include monthly API credits since 2026-10-07 (same article), spent with a key from the Claude Console organization linked to the plan. Saved as Bardo's Claude key, that key pays from those credits through the existing route. The guide says so next to the route's setting.
+
+## Principles
+
+- **Off until the user turns it on.** The API key stays the default route. The user picks the plan route in Settings, after Bardo has found Claude Code and read that it is signed in to a plan.
+- **Either one first.** The user chooses which route comes first and whether the other takes over when the first one cannot pay: a user with API credits in their plan spends those first through the key and moves to the plan's usage when they run out; another starts on the plan and keeps the key for when its limit is reached.
+- **Bardo never touches the sign-in.** Signing in and out happens in Claude Code (`claude auth login`, `/login`). Bardo only asks `claude auth status` and reads the answer.
+- **Never money without a yes.** Bardo never moves from the plan to the API key unless the user turned that on. Without it, a plan that runs out stops the job, says when the limit resets, and offers *Use the API key for this job*.
+- **Same jobs, same rules.** The route is behind the `TextGenerator` and `WebResearcher` ports: every feature, its templates, its stop, its retries and its records work unchanged. A job knows which route wrote its text only through what Costs records.
+- **Nothing of the user's setup leaks in.** Bardo's runs load none of the user's Claude Code settings, hooks, MCP servers, skills, CLAUDE.md or memory, and give Claude no tool unless the task needs one.
+
+## Vocabulary
+
+Each slice adds its terms to `docs/CONTEXT.md` when it lands.
+
+| Term | Meaning |
+| --- | --- |
+| **Claude route** | How Bardo reaches Claude for text: the *API key* (the default) or the *Claude plan*. One setting for all text tasks, naming the route that comes first. |
+| **Route switch** | The other route taking over a job when the first one cannot pay: the API key's credit balance is used up, or the plan's limit is reached. Off by default, one setting for each direction. |
+| **Claude plan** | `Provider::ClaudePlan` (code `claude-plan`): the user's own Claude plan, reached through their own Claude Code. A provider without a key, shown under **Plans you sign in to** like the Higgsfield plan. |
+| **Claude Code** | Anthropic's command-line program, installed and signed in by the user. Bardo finds it, checks its version and sign-in, and runs it once per text request. |
+| **Plan run** | One run of `claude -p` for one text request or one research. |
+| **Plan limit** | The plan's usage windows (a five-hour window and a weekly one) as Claude Code reports them: allowed, warning, or refused until a reset time. |
+
+## How it works
+
+### Finding Claude Code
+
+1. Settings › API keys › **Plans you sign in to** gets a **Claude plan** card. It looks for Claude Code on `PATH` (`claude.exe`, then `claude.cmd`) and in the native installer's folder (`%USERPROFILE%\.local\bin`); the user can also pick the file.
+2. **Check** runs `claude --version` (below the minimum version the card says to update) and `claude auth status` (JSON). It reads `authMethod`:
+   - `claude.ai` or `oauth_token`: signed in to a plan; the card shows *Signed in* and, when the answer has it, the account and the sign-in's end date (`loginExpiresAt`).
+   - `none`: the card says to run `claude auth login` in a terminal, with the steps.
+   - `api_key`, `api_key_helper` or `third_party`: Claude Code would bill a key or a cloud provider, not the plan; the route cannot be turned on, and the card says why.
+3. **Check** then makes one tiny plan run (a one-word answer at the lowest effort) with the isolation below, so a refused plan, an old version or a blocked network shows on the card and not in a job.
+4. The route can be picked once a check passed. The check runs again when Bardo starts and before the first plan run of a session; a failed check turns the route's jobs into a clear *Claude plan unavailable* failure with the card's reason.
+
+### A plan run
+
+Bardo starts Claude Code with no window (`CREATE_NO_WINDOW`), from a folder of its own that holds nothing (under the data home), and never puts the user's text on the command line (Windows limits its length, and a batch-file launcher re-parses it). The request goes in on standard input; the instructions go in a file Bardo writes for the run and removes after.
+
+| Flag | Why |
+| --- | --- |
+| `-p --input-format stream-json --output-format stream-json --verbose` | The request in as a user message (its pictures as image blocks), events out as they happen: progress, usage, limits, the result. |
+| `--include-partial-messages` | Text as it is written, for the progress the API route shows (ADR-0031). |
+| `--system-prompt-file <file>` | The request's instructions replace Claude Code's own system prompt. |
+| `--model <id>` and `--effort <level>` | The same model and effort the API route sends (`claude::model_id`, `claude::effort_settings`). |
+| `--json-schema <file or json>` | A `TextFormat::Json` request: the answer is read from `structured_output`; a run that ends without it fails as an unreadable answer, as on the API route. |
+| `--tools ""` | No tool for writing; research names its own (below). |
+| `--setting-sources ""` (or `project` from the empty folder, if the check finds an empty list refused), `--strict-mcp-config`, `--disable-slash-commands` | None of the user's settings, hooks, MCP servers, skills or commands. |
+| `--permission-mode dontAsk --permission-prompts none` | Nothing waits on a prompt nobody can answer. |
+| `--no-session-persistence` | Bardo's requests do not fill the user's Claude Code history. |
+| `--max-turns` | One turn for writing; the research's limit for research. |
+
+`--bare` is not used: Anthropic documents that bare mode ignores the plan sign-in. The environment of the run drops `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` and the `CLAUDE_CODE_USE_*` provider switches, so a variable set for something else cannot turn the plan run into a billed one; `CLAUDE_CODE_MAX_OUTPUT_TOKENS` is set from `claude::max_tokens`.
+
+What the check must confirm on a real plan, and the slice records as fixtures: that the run uses the plan with these flags, that no CLAUDE.md or memory of the user's reaches the request, that image blocks are accepted on standard input, and which events carry the limits.
+
+### Stop, failures and retries
+
+- **Stop.** A job that is cancelled ends the run (the process is killed). The answer is given up as a lost answer (`AnswerLost`) once the request was written to the run, as `Unreachable` before; the plan counts what was written, and Costs records it at no charge.
+- **Failures** are read from the `result` event and the exit code: not signed in or sign-in expired (`authentication_failed`, `oauth_org_not_allowed`) fail as a missing key with the card's reason; `rate_limit` and a `rate_limit_event` with status `rejected` fail as a **plan limit** (below); `overloaded` and `server_error` are retried by Claude Code itself (`system/api_retry` events show as *retrying*) and then fail as unreachable; a run that exits without a `result` fails as a lost answer. Bardo adds no retry of its own beyond what the API route has.
+- **Time.** A run that writes nothing for 5 minutes is ended, as the API route's idle watch does (`crates/ai/src/idle.rs`).
+- **Several at once.** At most 2 plan runs at a time; others wait in the job queue as text jobs do (ADR-0036).
+
+### Plan limits and the route switch
+
+- Each `rate_limit_event` is kept for the session: status, reset time and use (`utilization`) when given. Costs and the Claude plan card show the latest: *Plan: 62% of the window used, resets at 17:40*.
+- `allowed_warning`: the run goes on; a notice says the plan is near its limit and when it resets.
+- `rejected` (or `errorCode: credits_required`): the job fails as a **plan limit**, naming the reset time. Its failure offers **Use the API key for this job** (with its price, as any paid text call shows) and **Try again after the reset**. The setting **When the plan's limit is reached, use the API key** (off by default) makes that choice ahead of time; a run ahead (ADR-0058) uses it as set and stops otherwise.
+- The other way round: with the API key first, a request the API refuses because the credit balance is used up (`billing_error`, or a credit balance message, which the API route already reads as `LimitReached`) is sent again on the plan when **When the API credits run out, use the Claude plan** is on (off by default; it spends no money) and the plan's last check passed. A rate limit of the API does not switch: it passes by itself. Without the setting the failure offers **Use the Claude plan for this job**.
+- A switch is for the request that failed and the rest of that job; the next job starts on the first route again, so credits added to the API or a reset plan are used again without the user changing anything. A request is switched only when the first route refused it before writing anything (nothing billed); a lost answer is never sent again on the other route.
+- A plan with usage credits turned on (`overageEnabled`) may bill past its limit. The card says so when Claude Code reports it; Bardo does not turn it on or off.
+
+### Costs
+
+- A plan run is recorded under the Claude plan with its tokens (input, output, cache) and its model, at US$ 0: the plan is paid by the month, so its runs do not count against the dollar budgets. The line also shows what the same tokens would cost on the API (Claude's rates in the rate table), labelled *API value*.
+- `total_cost_usd` from Claude Code is not used: Anthropic documents it as a client-side estimate.
+- A job that moved to the API key records that part under Claude, as today.
+
+### Research
+
+Dossier and theme research (ADR-0037) runs on the plan with `--tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch"`. Claude Code fetches pages from the user's computer, not from Anthropic's servers. The research's search and fetch limits are counted from the run's tool calls and the run is ended when a limit is reached; the pages read and cited become `ResearchNotes::pages` from the tool results. If the recorded answers show that the sources cannot be read back reliably, research stays on the API key and the card says *Research uses the API key*; that is the slice's call, written in its PR.
+
+## Screens
+
+- **Settings › API keys › Plans you sign in to › Claude plan**: where Claude Code was found, its version, *Signed in* or what to do, the latest plan limit, **Check**, and the help link. No sign-in or sign-out button: those are Claude Code's.
+- **Settings › AI › Claude route**: which comes first, *API key* or *Claude plan*, and the two switches, **When the API credits run out, use the Claude plan** and **When the plan's limit is reached, use the API key** (both off). The plan options are disabled with their reason until a check passed.
+- **Costs**: plan runs at US$ 0 with their *API value*, and the plan limit line.
+- **Jobs**: a plan limit failure with its two actions; a used-up API balance offers the plan; a switched job says which route wrote it.
+- The guide gets a page *Use your Claude plan*, in pt-BR and en-US, with numbered steps to install Claude Code and sign in, the API credits shortcut, and what Anthropic's terms say; the tour lights the card and the setting.
+
+## Not in scope
+
+- Any other way to reach a plan: Claude.ai tokens, the Agent SDK in-process, a browser session.
+- Plans of other providers for text (Gemini, ChatGPT).
+- A plan route for images, voice or video: Claude writes text only.
+- Bardo for other people (#148): the route is for the user's own plan on their own computer; making Bardo available to others reopens this decision.
+
+## Testing
+
+- Adapter tests run a stand-in `claude` (a small test binary in the workspace) that replays recorded event streams: success, JSON answer, pictures, partial text, limit warning, limit refusal, expired sign-in, old version, research with its tool calls, a run that dies.
+- No real plan runs per slice. What needs a signed-in plan goes on the real-account session of the regression pass (#233) as checks; what needs Windows goes on #239.
+
+## Slices
+
+In order; each depends on the one before.
+
+1. **Find and check Claude Code.** `Provider::ClaudePlan`, the card with **Check** (find, version, `auth status`, one tiny run), the stand-in `claude` for tests, guide page and tour step. No route yet.
+2. **Write text on the plan.** The plan-run adapter behind `TextGenerator`: prose, JSON, pictures, partial text, stop, failures, idle watch, two at a time; the **Claude route** setting; Costs at US$ 0 with *API value*.
+3. **Plan limits and the route switch.** Limit events kept and shown (card, Costs), the warning notice, the plan limit failure with **Use the API key for this job**, a used-up API balance with **Use the Claude plan for this job**, and the two switch settings; run ahead follows them.
+4. **Research on the plan.** `WebResearcher` on the plan with WebSearch and WebFetch, limits counted, pages read back; or the recorded reason it stays on the API key.
