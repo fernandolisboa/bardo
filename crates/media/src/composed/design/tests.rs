@@ -442,7 +442,9 @@ fn every_type_pair_draws_the_whole_drawable_set() {
 /// The frame's pixels outside `room`.
 fn outside(frame: &[u8], (width, _): (u32, u32), room: Area) -> Vec<u8> {
     frame
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .enumerate()
         .filter(|(index, _)| {
             let (x, y) = (
