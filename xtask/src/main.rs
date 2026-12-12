@@ -5,7 +5,8 @@
 //!
 //! `cargo xtask lint-sizes [--list] [--record]`: the size ratchet of the
 //! interface styles (issue #396): two counts of sizes the interface crate
-//! writes by hand, each of which may only go down.
+//! writes by hand. The first is zero and has no allowance (issue #403); the
+//! second may only go down.
 //!
 //! `cargo xtask fetch-ffmpeg`: downloads the pinned ffmpeg build into
 //! `.ffmpeg/bin` (ADR-0007).
