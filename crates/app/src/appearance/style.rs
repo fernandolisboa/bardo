@@ -149,12 +149,36 @@ pub struct MiniatureSlots {
     /// The room a row leaves above and under its miniature: the slot's
     /// height is the density's row with a miniature less twice this.
     pub inset: f32,
+    /// The height of a scene's picture in the gallery, upright (9:16) and
+    /// wide (16:9). A picture shown for review: it keeps its px at every
+    /// interface size.
+    pub gallery_upright: f32,
+    pub gallery_wide: f32,
 }
 
 impl MiniatureSlots {
     /// The width of a slot `height` high.
     pub fn width(height: f32) -> f32 {
         (height * 16. / 9.).round()
+    }
+
+    /// The width of a slot `height` high in the video's shape, where
+    /// scenes are reviewed: 9:16 when `upright`, 16:9 otherwise.
+    pub fn shaped(height: f32, upright: bool) -> f32 {
+        if upright {
+            (height * 9. / 16.).round()
+        } else {
+            Self::width(height)
+        }
+    }
+
+    /// The height of a scene's picture in the gallery.
+    pub fn gallery(&self, upright: bool) -> f32 {
+        if upright {
+            self.gallery_upright
+        } else {
+            self.gallery_wide
+        }
     }
 
     /// The height of the slot in a row `row` high (the density's row
@@ -503,6 +527,19 @@ mod tests {
                 (MiniatureSlots::width(height), height)
             }),
             [(82., 46.), (96., 54.), (110., 62.)]
+        );
+        // Where scenes are reviewed the slot takes the video's shape:
+        // 30 × 54 upright in a comfortable row, and the gallery's
+        // pictures are 222 high upright (125 wide) and 124 high wide
+        // (220 wide).
+        assert_eq!(MiniatureSlots::shaped(54., true), 30.);
+        assert_eq!(MiniatureSlots::shaped(54., false), 96.);
+        assert_eq!(
+            [true, false].map(|upright| {
+                let height = slots.gallery(upright);
+                (MiniatureSlots::shaped(height, upright), height)
+            }),
+            [(125., 222.), (220., 124.)]
         );
         let look = at(Density::Comfortable);
         assert_eq!(

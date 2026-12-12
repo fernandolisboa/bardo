@@ -15,6 +15,8 @@ Scenes cut the narration into the shots the video shows, each with an image. The
 
 Before planning, **Who appears** picks the characters, places and objects of the [world](world.md) this video shows, from the project's World and the global library: up to three characters, three places and six objects, each with an **instruction for this video** (only in the last scenes, for instance). Picking a character offers its [belongings](world.md#belongings) first. The plan gets the characters as the **fixed cast** (with their belongings), the places as **fixed places** and the objects as **fixed objects**: their name, their appearance as written and their notes, and Claude may add extras and places of the video but never another item of the world. Scenes are drawn with the [reference pictures](world.md#pictures) for the video's look of the characters they show, the place they happen in and the objects they show (up to three a scene), each drawn first if there is none yet; an object or place whose picture could not be drawn is drawn from its description. With nothing picked, the plan is asked exactly as before.
 
+On the stage it rests as one line, **Who appears:** with the names picked, so the scenes stay in sight; **Edit** opens the choice under the line and **Close** folds it again. A choice you have not saved yet stays open, and so does one you changed after the scenes were planned, until you plan again.
+
 It also shows on [Themes](themes-ranking.md) right under **Video started**, so you can pick when you create the video. Changing who appears after the scenes were planned marks the plan for review: the stage says so until you plan again.
 
 <a id="plan"></a>
@@ -22,7 +24,7 @@ It also shows on [Themes](themes-ranking.md) right under **Video started**, so y
 
 **Plan scenes** has Claude turn the narration into a storyboard, from the **image prompt template** ([Templates](templates.md)), the channel's aesthetic notes and the video's [visual style](#style). It first writes down the story the images tell from the first to the last, then splits the narration into scenes on its sentences, so that each scene follows from the one before it, and writes an image prompt and a [motion prompt](clips.md#motion) for each one. It also lists the [people who come back](#cast) and the [places the video returns to](#same-place).
 
-The plan grows with the narration: a one-minute video has about ten scenes, a ten-minute one about a hundred, and that plan takes Claude a few minutes to write. Bardo reads the answer while it is being written, so a long plan is not given up on while it is still arriving, and the estimate under **Plan scenes** follows the narration's length. A narration that could take more than about 245 scenes (a little over 16 minutes of short sentences, more when they are long) is not planned: its plan might not fit in one answer, and an answer that is cut is paid for and lost. The stage says so in place of the button; use a shorter narration or split the video into more than one.
+The plan grows with the narration: a one-minute video has about ten scenes, a ten-minute one about a hundred, and that plan takes Claude a few minutes to write. Bardo reads the answer while it is being written, so a long plan is not given up on while it is still arriving, and the estimate beside **Plan scenes** follows the narration's length. A narration that could take more than about 245 scenes (a little over 16 minutes of short sentences, more when they are long) is not planned: its plan might not fit in one answer, and an answer that is cut is paid for and lost. The stage says so in place of the button; use a shorter narration or split the video into more than one.
 
 Cancelling the plan in [Jobs](jobs.md#cancel) stops it within moments: Bardo closes the request instead of waiting for the end of the answer, and [Costs](costs.md#spent) counts an estimate of what Claude may have charged. When the whole answer arrives just as you cancel, it is paid and kept: **Plan scenes** then makes the plan from it without asking Claude again. The same goes for an answer that arrived and whose plan Bardo could not save. While a cancelled plan or image job lets go of what it had already sent, the stage says **Cancelled. Finishing what was already sent…** and starts nothing new, so the same work is not paid twice; for an image being drawn this can take as long as that one image.
 
@@ -31,22 +33,24 @@ Cancelling the plan in [Jobs](jobs.md#cancel) stops it within moments: Bardo clo
 <a id="list"></a>
 ## The scenes
 
-The scenes appear in order, each with its time, its image and where it stands: **To draw**, **Review**, **Failed** or ready. Pick a scene to see it in full; ↑ and ↓ move through them, and Enter uses the new image of a scene under review.
+The scenes appear in order, each with its number, its picture in the video's shape, its time and where it stands: **To draw**, **Review**, **Failed** or **Ready**. A scene that waits for you, is being made or failed carries a dot before its word, in the table, in the gallery and on the stage's name in the stage strip, which also says how many wait. Pick a scene to see it in full; ↑ and ↓ move through them, and Enter uses the new image of a scene under review.
+
+The bar above the scenes holds, from its start, [All or pending](#filter), [Table or gallery](#view) and the stage's actions: **Plan again**, and the stage's next step (**Generate N images**, for instance) with its estimate beside it. In a narrow window the estimate goes into the button's tooltip and **Plan again** shows as its icon. What the stage has to tell you (the scenes are out of date, some are in another style) is one line under the bar, with its action at the end; a line too long for the window is cut and its tooltip says it whole.
 
 <a id="view"></a>
 ## Table or gallery
 
 Above the scenes, **Table** and **Gallery** choose how they are shown, here and on the [Clips](clips.md) stage, in every video:
 
-- **Table**: one row per scene, with its picture, time, narration and image prompt, and its image, clip, model and cost in columns. The rows scroll under the column names, and the help menu (the **?** in the header) says what the keys do. A window too narrow for every column gives them up from the right: the image prompt first, then cost, model and clip; with room for fewer than two of those, one column with each scene's state stands in their place. What gave way is in the picked scene, beside the table.
-- **Gallery**: one card per scene, with its picture in front, and its number, time and state over it.
+- **Table**: one row per scene, with its number, its picture, the narration over the image prompt, its time, and its image, clip, model and cost in columns, then its state. The picked row is raised. The rows scroll under the column names, and the help menu (the **?** in the header) says what the keys do. A window too narrow for every column gives them up from the right: cost first, then model, clip and image, and never leaves one of them alone; then the time, and last the state. What gave way is in the picked scene, beside the table.
+- **Gallery**: one picture per scene, in the video's shape, with its number, its time (or its state, when it waits for something) and its narration under it. The pictures wrap to the window's width. In the narrowest window the gallery gives way to the table, and its button says so.
 
-Either way the picked scene opens beside the scenes, and ↑, ↓ and Enter do the same. The choice is also in [Settings › Appearance](settings.md#scenes-view), where **The interface style's** leaves it to the interface style.
+Either way the picked scene opens beside the scenes, and ↑, ↓ and Enter do the same. In a window under 960 px wide it lies over the scenes instead, and its close button brings them back. Bancada shows the table unless you choose otherwise. The choice is also in [Settings › Appearance](settings.md#scenes-view), where **The interface style's** leaves it to the interface style.
 
 <a id="scene"></a>
 ## A scene
 
-The picked scene shows the narration it covers, its image and its **image prompt**. **Edit prompt** changes what the next drawing shows (up to 4,000 characters); a scene whose prompt you changed is marked **Edited**. **Generation details** says which model drew the image, with how many tokens and which template version.
+The picked scene opens in sections, under its number and time: its picture (the current and the new one side by side while one waits for review, with **Use new image** and **Keep current** under them), the **narration** it covers, its **image prompt**, its place, its people and objects, and **Adjust with AI**. On Scenes, a scene that can have a clip says where it stands in a line with **Open in Clips**; on Clips, the image has **Open in Scenes**. **Edit prompt** changes what the next drawing shows (up to 4,000 characters); a scene whose prompt you changed is marked **Edited**. **Generation details** says which model drew the image, with how many tokens and which template version.
 
 <a id="found"></a>
 ## Found media in the plan

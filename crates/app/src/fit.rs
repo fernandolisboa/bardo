@@ -152,6 +152,52 @@ pub fn fit_strip(room: f32, stages: &[StageNeeds], current: usize, gap: f32) -> 
     forms
 }
 
+/// What a toolbar's end shows when the bar is too short for all of it.
+/// Each form gives up one more thing than the one before it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ToolbarForm {
+    /// Not even the bare actions fit: they show from the first and the
+    /// bar cuts the rest (a window narrower than Bardo's smallest).
+    Cut,
+    /// The actions as icons where they have one, the leading one whole
+    /// without its estimate.
+    Icons,
+    /// The actions that do not lead as icons, the leading one whole with
+    /// its estimate.
+    Lead,
+    /// Every action whole; the facts have left.
+    Actions,
+    /// The facts and every action.
+    Whole,
+}
+
+/// What the end of a toolbar needs in each form, widest first.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ToolbarNeeds {
+    pub whole: f32,
+    pub actions: f32,
+    pub lead: f32,
+    pub icons: f32,
+}
+
+/// Fits a toolbar's line into `room`: `start` is what its controls need
+/// (the filter, the view switch), which never yield, and `end` what its
+/// facts and actions need in each form. The facts leave first, then the
+/// actions that do not lead shrink to icons, then the leading action's
+/// estimate leaves (it stays in its tooltip).
+pub fn fit_toolbar(room: f32, start: f32, end: ToolbarNeeds, gap: f32) -> ToolbarForm {
+    let left = room - start - if start > 0. { gap } else { 0. };
+    [
+        (ToolbarForm::Whole, end.whole),
+        (ToolbarForm::Actions, end.actions),
+        (ToolbarForm::Lead, end.lead),
+        (ToolbarForm::Icons, end.icons),
+    ]
+    .into_iter()
+    .find(|(_, needed)| *needed <= left)
+    .map_or(ToolbarForm::Cut, |(form, _)| form)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -346,5 +392,37 @@ mod tests {
     #[test]
     fn a_strip_of_no_stages_is_empty() {
         assert!(fit_strip(100., &[], 0, GAP).is_empty());
+    }
+    const END: ToolbarNeeds = ToolbarNeeds {
+        whole: 400.,
+        actions: 300.,
+        lead: 220.,
+        icons: 120.,
+    };
+
+    #[test]
+    fn a_toolbar_with_room_shows_its_facts_and_every_action() {
+        assert_eq!(fit_toolbar(700., 200., END, GAP), ToolbarForm::Whole);
+        assert_eq!(fit_toolbar(608., 200., END, GAP), ToolbarForm::Whole);
+    }
+
+    #[test]
+    fn a_toolbars_facts_leave_first_then_actions_shrink_then_the_estimate_leaves() {
+        assert_eq!(fit_toolbar(607., 200., END, GAP), ToolbarForm::Actions);
+        assert_eq!(fit_toolbar(507., 200., END, GAP), ToolbarForm::Lead);
+        assert_eq!(fit_toolbar(427., 200., END, GAP), ToolbarForm::Icons);
+        assert_eq!(fit_toolbar(328., 200., END, GAP), ToolbarForm::Icons);
+    }
+
+    #[test]
+    fn a_toolbar_too_short_for_its_icons_is_cut_and_never_wraps() {
+        assert_eq!(fit_toolbar(327., 200., END, GAP), ToolbarForm::Cut);
+        assert_eq!(fit_toolbar(0., 200., END, GAP), ToolbarForm::Cut);
+    }
+
+    #[test]
+    fn a_toolbar_without_controls_gives_its_whole_line_to_the_end() {
+        assert_eq!(fit_toolbar(400., 0., END, GAP), ToolbarForm::Whole);
+        assert_eq!(fit_toolbar(399., 0., END, GAP), ToolbarForm::Actions);
     }
 }

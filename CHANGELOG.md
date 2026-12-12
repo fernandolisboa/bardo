@@ -83,6 +83,18 @@ installer, and its notes there are the section below.
   next step; **Videos** before an open video's name, or in the sidebar, brings
   the list back. The small copies are kept apart from your work, outside
   backups and project packages.
+- **Scenes you can read at a glance** (#401): on the Scenes and Clips stages
+  the **table** shows each scene's picture in the video's shape, its
+  narration over its prompt, its time and its state, with the image, clip,
+  model and cost as columns while the window has room; the **gallery** shows
+  one picture per scene with its number, time and narration under it, and
+  gives way to the table in the narrowest window. Bancada starts on the
+  table. One bar holds the filter, the view and the stage's actions with
+  their estimate; what the stage has to say is one line with its action; and
+  **Who appears** rests as one line until you press **Edit**. The picked
+  scene opens in sections: picture, narration, prompt, place, people and
+  **Adjust with AI**, with **Open in Clips** or **Open in Scenes** to the
+  other stage. A scene to review carries a dot and its word everywhere.
 - **Keyboard focus has its own ring** (#397), apart from the selection: a
   chosen row in a list, the scenes table or the gallery shows a ring in the
   theme's focus color while the keyboard drives it. Under high contrast what

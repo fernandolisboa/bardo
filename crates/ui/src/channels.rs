@@ -1712,7 +1712,8 @@ impl Render for ChannelsScreen {
                 .chain(Some(default_style))
                 .chain(project)
                 .collect(),
-            media: None,
+            heading: None,
+            sections: Vec::new(),
             footer: None,
             scroll: None,
             pinned: None,

@@ -4,8 +4,9 @@
 //! guide and settings pinned at its foot; each screen's header on top, the
 //! project stages as a stepper under it; a collection (or a feed) with the
 //! inspector in a right column, or a list beside the record it opens. A
-//! video's scenes are the gallery or the table of [`crate::parts::scenes`],
-//! with the inspector beside either.
+//! video's scenes are the table or the gallery of [`crate::parts::scenes`]
+//! under their toolbar, with the inspector, drawn from its sections,
+//! beside either (issue #401).
 
 mod videos;
 
@@ -47,13 +48,6 @@ const LIST_WIDTH: f32 = 300.;
 const COMPACT_LIST_WIDTH: f32 = 240.;
 /// The longest a page's text runs.
 const PAGE_WIDTH: f32 = 920.;
-/// The most cards per row of a grid.
-const GRID_COLUMNS: u16 = 3;
-/// The narrowest a card gets before the grid drops a column.
-const CARD_MIN_WIDTH: f32 = 160.;
-/// The space between cards, and around the main column's content.
-const GRID_GAP: f32 = 12.;
-const MAIN_PADDING: f32 = 16.;
 /// The most of the main column's height that what leads a stage (its
 /// toolbar, its notices) takes over a table of scenes; past it the lead
 /// scrolls by itself, so the rows never lose their room.
@@ -131,14 +125,6 @@ impl Fit {
         } else {
             self.screen
         }
-    }
-
-    /// Cards per row of a grid in the main column, beside the inspector
-    /// when there is one: as many as keep each card readable.
-    fn grid_columns(self, inspector: bool) -> u16 {
-        let main = self.main(inspector) - 2. * MAIN_PADDING;
-        let fit = ((main + GRID_GAP) / (CARD_MIN_WIDTH + GRID_GAP)).floor();
-        (fit.max(1.) as u16).min(GRID_COLUMNS)
     }
 }
 
@@ -558,6 +544,7 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
         mut header,
         stages,
         toolbar,
+        tools,
         notices,
         collection,
         inspector,
@@ -605,9 +592,20 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
             collection.kind != CollectionKind::List
         });
     let mut toolbar = toolbar;
-    let bar = toolbar
-        .take_if(|_| barred)
-        .map(|toolbar| toolbar_bar(toolbar, cx));
+    // A toolbar given as data is a line the kit fits to the bar's room.
+    let bar = match tools {
+        Some(tools) => {
+            let height = kit::scaled_px(t.bars.toolbar);
+            Some(toolbar_bar(
+                kit::toolbar_line(tools, height).into_any_element(),
+                true,
+                cx,
+            ))
+        }
+        None => toolbar
+            .take_if(|_| barred)
+            .map(|toolbar| toolbar_bar(toolbar, false, cx)),
+    };
     lead.extend(toolbar.map(|toolbar| {
         kit::anchor_in(TourAnchor::Toolbar, toolbar, scroll.as_ref()).into_any_element()
     }));
@@ -889,18 +887,25 @@ fn aside_under(aside: Vec<AnyElement>, cx: &App) -> AnyElement {
 /// The toolbar as a bar: a line as high as the style's toolbar, a
 /// hairline under it. What a screen puts in it that needs more than the
 /// line (an estimate under an action) makes it taller, never cut.
-fn toolbar_bar(toolbar: AnyElement, cx: &App) -> AnyElement {
+fn toolbar_bar(toolbar: AnyElement, line: bool, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let bar = h_flex()
         .relative()
         .flex_none()
         .min_h(kit::scaled(t.bars.toolbar))
         .px_4()
-        .py_1()
+        // A line is as high as the bar and never wraps.
+        .when(!line, |bar| bar.py_1())
         .items_center()
         .border_b(t.border_width)
         .border_color(t.border)
-        .child(div().flex_1().min_w_0().child(toolbar))
+        .map(|bar| {
+            if line {
+                bar.child(toolbar)
+            } else {
+                bar.child(div().flex_1().min_w_0().child(toolbar))
+            }
+        })
         .tour_anchor(TourAnchor::Toolbar, Side::Below, None);
     #[cfg(feature = "showcase")]
     let bar = bar.child(
@@ -957,8 +962,9 @@ fn main_with_inspector(
                             .flex_shrink(1.)
                             .max_h(relative(TABLE_LEAD_AT_MOST))
                             .overflow_y_scroll()
-                            .p_4()
-                            .gap_3()
+                            .px_4()
+                            .py_3()
+                            .gap_2()
                             .border_b(t.border_width)
                             .border_color(t.border)
                             .children(lead)
@@ -968,8 +974,7 @@ fn main_with_inspector(
                 .child(scenes::table(collection, content, width, cx))
         }
         collection => {
-            let columns = fit.grid_columns(inspector.is_some());
-            let items = collection.map(|collection| collection_body(collection, columns, cx));
+            let items = collection.map(|collection| collection_body(collection, cx));
             #[cfg(feature = "showcase")]
             BEFORE_COLLECTION.set(12.);
             v_flex()
@@ -1086,6 +1091,11 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
     let t = &look(cx).tokens;
     let footer = inspector.footer;
     let scroll = inspector.scroll;
+    let sections: Vec<AnyElement> = inspector
+        .sections
+        .into_iter()
+        .map(|section| kit::inspector_section(section, scroll.as_ref(), cx))
+        .collect();
     let close = over.then(|| {
         h_flex().flex_none().justify_end().px_2().pt_2().child(
             kit::icon_button(
@@ -1127,8 +1137,17 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
                 .p_4()
                 .when(over, |inspector| inspector.pt_0())
                 .gap_3()
+                .children(
+                    inspector
+                        .heading
+                        .map(|heading| kit::inspector_heading(heading, cx)),
+                )
                 .children(inspector.title)
-                .children(inspector.body),
+                .children(inspector.body)
+                // Sections stand farther apart than what one holds.
+                .children(
+                    (!sections.is_empty()).then(|| v_flex().flex_none().gap_4().children(sections)),
+                ),
         )
         .children(footer.map(|footer| {
             div()
@@ -1152,11 +1171,23 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
         .into_any_element()
 }
 
-fn inspector_body(inspector: Inspector, _cx: &App) -> AnyElement {
+fn inspector_body(inspector: Inspector, cx: &App) -> AnyElement {
+    let scroll = inspector.scroll;
     v_flex()
         .gap_4()
+        .children(
+            inspector
+                .heading
+                .map(|heading| kit::inspector_heading(heading, cx)),
+        )
         .children(inspector.title)
         .children(inspector.body)
+        .children(
+            inspector
+                .sections
+                .into_iter()
+                .map(|section| kit::inspector_section(section, scroll.as_ref(), cx)),
+        )
         .children(inspector.footer)
         .children(inspector.pinned)
         .tour_anchor(TourAnchor::Inspector, Side::Below, None)
@@ -1164,7 +1195,7 @@ fn inspector_body(inspector: Inspector, _cx: &App) -> AnyElement {
 }
 
 /// A grid or a feed, with its controls above.
-fn collection_body(collection: Collection, columns: u16, cx: &App) -> AnyElement {
+fn collection_body(collection: Collection, cx: &App) -> AnyElement {
     let empty = collection.is_empty();
     let focus = collection.keys.as_ref().map(|keys| keys.focus.clone());
     let controls = (!collection.controls.is_empty()).then(|| {
@@ -1177,7 +1208,7 @@ fn collection_body(collection: Collection, columns: u16, cx: &App) -> AnyElement
     let items: AnyElement = if empty {
         div().children(collection.empty).into_any_element()
     } else if collection.kind == CollectionKind::Grid {
-        scenes::gallery(collection.tiles, columns, focus.as_ref(), cx)
+        scenes::gallery(collection.tiles, collection.upright, focus.as_ref(), cx)
     } else {
         v_flex()
             .gap_3()
@@ -1423,7 +1454,6 @@ mod tests {
             assert_eq!(fit.columns.aside, 288.);
             assert_eq!(fit.main(true), window - 204. - 372.);
         }
-        assert_eq!(fit(1260., false).grid_columns(true), GRID_COLUMNS);
     }
 
     #[test]
@@ -1480,17 +1510,6 @@ mod tests {
             COLUMNS,
         );
         assert_eq!(rail.nav, 48.);
-    }
-
-    #[test]
-    fn the_grid_drops_columns_rather_than_squeeze_its_cards() {
-        for (window, columns) in [(1260., 3), (960., 2), (640., 3)] {
-            let fit = fit(window, false);
-            assert_eq!(fit.grid_columns(true), columns, "{window}");
-            let main = fit.main(true) - 2. * MAIN_PADDING;
-            let card = (main - GRID_GAP * f32::from(columns - 1)) / f32::from(columns);
-            assert!(card >= CARD_MIN_WIDTH, "{window}: {card}");
-        }
     }
 
     #[test]

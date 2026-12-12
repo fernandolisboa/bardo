@@ -3,13 +3,13 @@
 //! on a drawn scene, whether it matches its found neighbour's look and
 //! whether it is a reconstruction.
 
+use crate::kit::TextRoles as _;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{MediaAssetId, Scene};
 use bardo_app::{Bardo, Control, FoundMedia, ReuseNotice, Stage, Text, TourAnchor, scene_states};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
-use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, Selectable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Window, div};
 
@@ -76,7 +76,7 @@ pub(crate) fn reuse_notice(
                 )),
                 cx,
             )
-            .text_xs()
+            .text_caption()
             .into_any_element(),
         );
     }
@@ -84,7 +84,7 @@ pub(crate) fn reuse_notice(
         h_flex()
             .gap_1()
             .items_center()
-            .child(div().text_xs().child(SharedString::from(
+            .child(div().text_caption().child(SharedString::from(
                 bardo.text_with(Text::ReuseShareLine, &[("percent", &percent)]),
             )))
             .child(guide::info(
@@ -108,8 +108,8 @@ pub(crate) fn synthetic_reasons(
     }
     Some(
         v_flex()
-            .gap_0p5()
-            .text_xs()
+            .gap_1()
+            .text_caption()
             .child(div().child(tr(bardo, Text::SyntheticReasonsTitle)))
             .children(reasons.iter().map(|reason| {
                 div().child(SharedString::from(format!(
@@ -243,39 +243,45 @@ impl ProjectsScreen {
             let choices = h_flex()
                 .gap_1()
                 .child(
-                    Button::new(("scene-shows-drawn", index))
-                        .xsmall()
-                        .outline()
-                        .label(tr(bardo, Text::SceneShowsDrawn))
-                        .selected(!found)
-                        .disabled(locked && found)
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        ("scene-shows-drawn", index),
+                        tr(bardo, Text::SceneShowsDrawn),
+                        kit::Rank::Secondary,
+                    )
+                    .selected(!found)
+                    .disabled(locked && found)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.scene_action(window, cx, |bardo, id| {
                                 bardo.set_scene_drawn(id, index)
                             });
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    Button::new(("scene-shows-found", index))
-                        .xsmall()
-                        .outline()
-                        .label(tr(bardo, Text::SceneShowsFound))
-                        .selected(found)
-                        .disabled(kept.is_none() || (locked && !found))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        ("scene-shows-found", index),
+                        tr(bardo, Text::SceneShowsFound),
+                        kit::Rank::Secondary,
+                    )
+                    .selected(found)
+                    .disabled(kept.is_none() || (locked && !found))
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             if let Some(asset) = kept {
                                 this.scene_action(window, cx, |bardo, id| {
                                     bardo.set_scene_found(id, index, asset)
                                 });
                             }
-                        })),
+                        },
+                    )),
                 );
             body = body.child(kit::anchor(
                 TourAnchor::Control(Control::SceneFound),
                 v_flex().gap_1().child(label).child(choices),
             ));
             if view.found.is_empty() {
-                body = body.child(div().text_xs().child(tr(bardo, Text::SceneFoundNone)));
+                body = body.child(div().text_caption().child(tr(bardo, Text::SceneFoundNone)));
             }
         }
         if found {
@@ -286,17 +292,20 @@ impl ProjectsScreen {
                     .child(field_label(tr(bardo, Text::SceneFoundPick)))
                     .children(view.found.iter().enumerate().map(|(n, media)| {
                         let asset = media.asset;
-                        Button::new(("scene-found-media", index * 1000 + n))
-                            .xsmall()
-                            .ghost()
-                            .label(media_label(bardo, n + 1, media))
-                            .selected(current == Some(asset))
-                            .disabled(locked && current != Some(asset))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            ("scene-found-media", index * 1000 + n),
+                            media_label(bardo, n + 1, media),
+                            kit::Rank::Quiet,
+                        )
+                        .selected(current == Some(asset))
+                        .disabled(locked && current != Some(asset))
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.scene_action(window, cx, |bardo, id| {
                                     bardo.set_scene_found(id, index, asset)
                                 });
-                            }))
+                            },
+                        ))
                     })),
             );
             if let Some(shot) = scene.found().filter(|shot| shot.is_footage()) {
@@ -332,10 +341,14 @@ impl ProjectsScreen {
                 if scene.footage_holds() {
                     body = body.child(
                         kit::notice(Tone::Warning, tr(bardo, Text::SceneFootageHolds), cx)
-                            .text_xs(),
+                            .text_caption(),
                     );
                 } else if shot.played_over(length) > shot.left() {
-                    body = body.child(div().text_xs().child(tr(bardo, Text::SceneFootageSlowed)));
+                    body = body.child(
+                        div()
+                            .text_caption()
+                            .child(tr(bardo, Text::SceneFootageSlowed)),
+                    );
                 }
             }
         }

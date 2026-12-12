@@ -68,9 +68,9 @@ O idioma da interface define as palavras do próprio Bardo: as telas, as mensage
 
 Como as etapas Cenas e Clipes mostram as cenas de um vídeo, em todos os vídeos:
 
-- **A do estilo da interface**: a visualização que o estilo da interface traz. Na Bancada, a galeria.
+- **A do estilo da interface**: a visualização que o estilo da interface traz. Na Bancada, a tabela.
 - **Tabela**: uma linha por cena, com a imagem, o tempo, a narração e o prompt da imagem, e a imagem, o clipe, o modelo e o custo em colunas.
-- **Galeria**: um cartão por cena, com a imagem na frente.
+- **Galeria**: uma imagem por cena, no formato do vídeo, com o número, o tempo e a narração embaixo. Na janela mais estreita ela dá lugar à tabela.
 
 As duas etapas têm a mesma escolha acima das cenas ([Cenas](scenes.md#view)). Nas duas visualizações a cena escolhida abre ao lado das cenas, e ↑, ↓ e Enter funcionam do mesmo jeito ([Atalhos de teclado](shortcuts.md#lists)).
 

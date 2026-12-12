@@ -110,13 +110,6 @@ impl Action {
         self
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "screens move onto actions and facts slice by slice (#398 on)"
-        )
-    )]
     pub fn disabled(mut self, reason: Option<SharedString>) -> Self {
         self.disabled = reason;
         self
@@ -206,6 +199,9 @@ pub struct ScreenParts {
     pub stages: Option<Stages>,
     /// Actions over the collection or the page: filters, the primary action.
     pub toolbar: Option<AnyElement>,
+    /// The toolbar as data (#401), in place of `toolbar`: a style shapes
+    /// it and decides what yields in a short bar.
+    pub tools: Option<Toolbar>,
     /// Messages about the whole screen: saved, failed, a budget question.
     pub notices: Vec<AnyElement>,
     pub collection: Option<Collection>,
@@ -241,6 +237,7 @@ impl ScreenParts {
             header,
             stages: None,
             toolbar: None,
+            tools: None,
             notices: Vec::new(),
             collection: None,
             inspector: None,
@@ -252,6 +249,99 @@ impl ScreenParts {
             dock: None,
             overlay: None,
         }
+    }
+}
+
+/// The toolbar over a collection, as data (#401): what filters and
+/// shows the items at its start; at its end the facts about what comes
+/// next (the next stage's estimate) and the actions on every item, the
+/// one that leads last. One line: in a short bar the facts leave, then
+/// the actions that do not lead shrink to their icons, then the leading
+/// one's estimate goes to its tooltip.
+#[derive(Default)]
+pub struct Toolbar {
+    /// The filter, the view switch, and marks about the whole collection.
+    pub controls: Vec<AnyElement>,
+    pub facts: Vec<Fact>,
+    pub actions: Vec<Action>,
+    /// What the actions do, behind an info mark after them.
+    pub info: Option<AnyElement>,
+}
+
+/// The state of an item in a word: "Ready", "Review". A state that
+/// waits on the user or failed has a dot in its tone before the word, so
+/// it is told by a shape and a word, never by color alone.
+#[derive(Debug, Clone, PartialEq)]
+pub struct State {
+    pub word: SharedString,
+    /// The dot's tone; `None` for a state that needs nothing (no dot,
+    /// the quieter ink).
+    pub tone: Option<crate::kit::Tone>,
+    /// Something is still to be made or decided: where room is short (a
+    /// gallery's caption) such a state shows and one at rest does not.
+    pub pending: bool,
+}
+
+impl State {
+    /// A state with nothing left to do: "Ready".
+    pub fn quiet(word: impl Into<SharedString>) -> Self {
+        Self {
+            word: word.into(),
+            tone: None,
+            pending: false,
+        }
+    }
+
+    /// A state with something left that asks nothing of the user yet:
+    /// "To draw".
+    pub fn to_do(word: impl Into<SharedString>) -> Self {
+        Self {
+            word: word.into(),
+            tone: None,
+            pending: true,
+        }
+    }
+
+    /// A state with a dot in `tone`.
+    pub fn toned(tone: crate::kit::Tone, word: impl Into<SharedString>) -> Self {
+        Self {
+            word: word.into(),
+            tone: Some(tone),
+            pending: true,
+        }
+    }
+}
+
+/// A notice as one line (#401): what it says, what says more behind an
+/// info mark, what it costs and its action at the end. What does not fit
+/// is cut with an ellipsis and stays in the line's tooltip.
+pub struct NoticeLine {
+    pub tone: crate::kit::Tone,
+    pub text: SharedString,
+    /// An info mark after the text.
+    pub info: Option<AnyElement>,
+    /// Quiet actions at the line's end, each with its estimate.
+    pub actions: Vec<Action>,
+}
+
+impl NoticeLine {
+    pub fn new(tone: crate::kit::Tone, text: impl Into<SharedString>) -> Self {
+        Self {
+            tone,
+            text: text.into(),
+            info: None,
+            actions: Vec::new(),
+        }
+    }
+
+    pub fn info(mut self, info: impl IntoElement) -> Self {
+        self.info = Some(info.into_any_element());
+        self
+    }
+
+    pub fn action(mut self, action: Action) -> Self {
+        self.actions.push(action);
+        self
     }
 }
 
@@ -501,6 +591,9 @@ pub struct Collection {
     pub headings: Headings,
     /// ↑/↓ and Enter over the items, when they take the keyboard.
     pub keys: Option<CollectionKeys>,
+    /// Whether the pictures of a `Grid` are upright (9:16): its slots
+    /// take the video's shape.
+    pub upright: bool,
 }
 
 impl Collection {
@@ -514,6 +607,7 @@ impl Collection {
             empty: None,
             headings: Headings::default(),
             keys: None,
+            upright: false,
         }
     }
 
@@ -542,6 +636,9 @@ pub struct Tile {
     pub text: Option<SharedString>,
     /// Its state, as a chip.
     pub status: Option<AnyElement>,
+    /// Its state in a word (#401): a table's state column, and what a
+    /// gallery says in place of the time while the item waits on the user.
+    pub state: Option<State>,
     /// Small state marks: image and clip icons.
     pub marks: Vec<AnyElement>,
     /// Whether the state needs the user (drawn edged).
@@ -569,6 +666,7 @@ impl Tile {
             title: None,
             text: None,
             status: None,
+            state: None,
             marks: Vec::new(),
             attention: false,
             failed: false,
@@ -680,7 +778,7 @@ pub struct Headings {
     pub picture: Option<SharedString>,
     pub time: Option<SharedString>,
     pub text: Option<SharedString>,
-    pub detail: Option<SharedString>,
+    pub state: Option<SharedString>,
 }
 
 /// The keyboard over a collection: what ↑/↓ and Enter do, and the focus
@@ -778,12 +876,9 @@ pub struct Inspector {
     /// The item's name line, with what sits beside it.
     pub title: Option<AnyElement>,
     pub body: Vec<AnyElement>,
-    /// Which part of `body` is the item's picture, or its current and new
-    /// one side by side; a style may set it apart.
-    pub media: Option<usize>,
     /// Pinned at the bottom: provenance behind "Generation details".
     pub footer: Option<AnyElement>,
-    /// The scroll that holds `body` (but not a picture set apart), when the
+    /// The scroll that holds `body` , when the
     /// screen tags controls in it for a tour: the arrangement tracks it where it
     /// scrolls the inspector on its own, beside a grid or under a table.
     pub scroll: Option<ScrollHandle>,
@@ -792,6 +887,88 @@ pub struct Inspector {
     /// inspector column, it stays under the item's scroll; the other
     /// arrangements draw it after the footer, inside what scrolls.
     pub pinned: Option<AnyElement>,
+    /// The item's name and what stands beside it on the heading's line,
+    /// as data (#401); a style gives it the heading's role.
+    pub heading: Option<InspectorHeading>,
+    /// The item's properties as sections (#401), after `body`: a style
+    /// draws each label, value and action its own way and sets the
+    /// sections apart.
+    pub sections: Vec<InspectorSection>,
+}
+
+/// The line that names the item in the inspector: "Scene 4", its time
+/// span in the figures family, and marks about it (*edited*).
+pub struct InspectorHeading {
+    pub title: SharedString,
+    pub figure: Option<SharedString>,
+    pub marks: Vec<AnyElement>,
+}
+
+/// One section of the inspector: a label with what stands beside it
+/// (an info mark), a value on the label's line when the section is a
+/// fact ("Place: The bridge"), quiet actions at the line's end, and its
+/// body under them.
+#[derive(Default)]
+pub struct InspectorSection {
+    pub label: Option<SharedString>,
+    pub value: Option<SharedString>,
+    /// After the label or the value: an info mark, a chip.
+    pub beside: Vec<AnyElement>,
+    /// At the end of the label's line.
+    pub actions: Vec<AnyElement>,
+    pub body: Vec<AnyElement>,
+    /// Whether a hairline sets it apart from the section before it.
+    pub ruled: bool,
+    /// What a tour lights the whole section as.
+    pub anchor: Option<TourAnchor>,
+}
+
+impl InspectorSection {
+    /// A section named `label`.
+    pub fn new(label: impl Into<SharedString>) -> Self {
+        Self {
+            label: Some(label.into()),
+            ..Self::default()
+        }
+    }
+
+    /// A section without a line of its own: what it holds says what it is.
+    pub fn of(body: impl IntoIterator<Item = AnyElement>) -> Self {
+        Self {
+            body: body.into_iter().collect(),
+            ..Self::default()
+        }
+    }
+
+    pub fn value(mut self, value: impl Into<SharedString>) -> Self {
+        self.value = Some(value.into());
+        self
+    }
+
+    pub fn beside(mut self, element: impl IntoElement) -> Self {
+        self.beside.push(element.into_any_element());
+        self
+    }
+
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.actions.push(action.into_any_element());
+        self
+    }
+
+    pub fn body(mut self, element: impl IntoElement) -> Self {
+        self.body.push(element.into_any_element());
+        self
+    }
+
+    pub fn ruled(mut self) -> Self {
+        self.ruled = true;
+        self
+    }
+
+    pub fn anchor(mut self, anchor: TourAnchor) -> Self {
+        self.anchor = Some(anchor);
+        self
+    }
 }
 
 impl Inspector {
@@ -799,10 +976,20 @@ impl Inspector {
         Self {
             title: None,
             body,
-            media: None,
             footer: None,
             scroll: None,
             pinned: None,
+            heading: None,
+            sections: Vec::new(),
+        }
+    }
+
+    /// An inspector of sections under a heading.
+    pub fn of_sections(heading: InspectorHeading, sections: Vec<InspectorSection>) -> Self {
+        Self {
+            heading: Some(heading),
+            sections,
+            ..Self::new(Vec::new())
         }
     }
 }

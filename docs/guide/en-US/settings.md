@@ -68,9 +68,9 @@ The interface language sets Bardo's own words: the screens, the messages and thi
 
 How the Scenes and Clips stages show a video's scenes, in every video:
 
-- **The interface style's**: the view the interface style brings with it. In Bancada, the gallery.
+- **The interface style's**: the view the interface style brings with it. In Bancada, the table.
 - **Table**: one row per scene, with its picture, time, narration and image prompt, and the image, clip, model and cost in columns.
-- **Gallery**: one card per scene, with its picture in front.
+- **Gallery**: one picture per scene, in the video's shape, with its number, time and narration under it. In the narrowest window it gives way to the table.
 
 Both stages have the same choice above the scenes ([Scenes](scenes.md#view)). In either view the picked scene opens beside the scenes, and ↑, ↓ and Enter work the same ([Keyboard shortcuts](shortcuts.md#lists)).
 

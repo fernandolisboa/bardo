@@ -34,6 +34,7 @@ mod families;
 pub mod lead;
 mod line;
 mod miniature;
+mod sections;
 mod stock;
 
 use std::rc::Rc;
@@ -43,7 +44,9 @@ use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
 #[cfg(feature = "showcase")]
 pub use bars::title_on_screen;
-pub use bars::{FactsMore, StripStage, Tabs, header_line, more_menu, stage_strip, tab_row};
+pub use bars::{
+    FactsMore, StripStage, Tabs, header_line, more_menu, stage_strip, tab_row, toolbar_line,
+};
 pub use families::{
     RowLook, Segment, action, action_icon, chip, chip_with, chosen_mark, fact, facts, focus_ring,
     focus_ring_while, segmented,
@@ -65,6 +68,7 @@ use gpui_kit::{
 };
 pub use lead::{Asked, Leading, lead_if};
 pub use miniature::{miniature, stage_segments};
+pub use sections::{inspector_heading, inspector_section, notice_line, state};
 pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, progress, text_area, tip};
 
 use crate::appearance::{look, medium_controls, tokens};

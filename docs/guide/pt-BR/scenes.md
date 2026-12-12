@@ -15,6 +15,8 @@ As cenas dividem a narração nos planos que o vídeo mostra, cada um com uma im
 
 Antes de planejar, **Quem aparece** escolhe os personagens, lugares e objetos do [mundo](world.md) que este vídeo mostra, entre o Mundo do projeto e a biblioteca global: até três personagens, três lugares e seis objetos, cada um com uma **instrução para este vídeo** (só nas últimas cenas, por exemplo). Escolher um personagem oferece primeiro os [pertences](world.md#belongings) dele. O plano recebe os personagens como **elenco fixo** (com os pertences), os lugares como **lugares fixos** e os objetos como **objetos fixos**: o nome, a aparência como está escrita e as notas, e o Claude pode acrescentar figurantes e lugares do vídeo, mas nunca outro item do mundo. As cenas são desenhadas com as [imagens de referência](world.md#pictures), no visual do vídeo, dos personagens que mostram, do lugar onde acontecem e dos objetos que mostram (até três por cena), cada uma desenhada antes se ainda não existir; um objeto ou lugar cuja imagem não pôde ser desenhada é desenhado a partir da descrição. Sem nada escolhido, o plano é pedido exatamente como antes.
 
+Na etapa ele fica em uma linha, **Quem aparece:** com os nomes escolhidos, para as cenas continuarem à vista; **Editar** abre a escolha embaixo da linha e **Fechar** recolhe de novo. Uma escolha ainda não salva continua aberta, e também uma que você mudou depois que as cenas foram planejadas, até planejar de novo.
+
 Ele também aparece em [Temas](themes-ranking.md) logo abaixo de **Vídeo iniciado**, para você escolher ao criar o vídeo. Mudar quem aparece depois que as cenas foram planejadas marca o plano para revisão: a etapa avisa até você planejar de novo.
 
 <a id="plan"></a>
@@ -22,7 +24,7 @@ Ele também aparece em [Temas](themes-ranking.md) logo abaixo de **Vídeo inicia
 
 **Planejar cenas** faz o Claude transformar a narração num storyboard, a partir do **modelo de prompts de imagem** ([Modelos](templates.md)), das notas de estética do canal e do [estilo visual](#style) do vídeo. Primeiro ele escreve a história que as imagens contam da primeira à última, depois divide a narração em cenas pelas frases, de modo que cada cena continue a anterior, e escreve um prompt de imagem e um [prompt de movimento](clips.md#motion) para cada uma. Ele também lista as [pessoas que voltam](#cast) e os [lugares aos quais o vídeo volta](#same-place).
 
-O plano cresce com a narração: um vídeo de um minuto tem cerca de dez cenas, um de dez minutos cerca de cem, e esse plano leva alguns minutos para o Claude escrever. O Bardo lê a resposta enquanto ela é escrita, então um plano longo não é abandonado enquanto ainda está chegando, e a estimativa sob **Planejar cenas** acompanha a duração da narração. Uma narração que pode render mais de cerca de 245 cenas (pouco mais de 16 minutos de frases curtas, mais quando elas são longas) não é planejada: o plano poderia não caber numa resposta, e uma resposta cortada é paga e perdida. A etapa avisa no lugar do botão; use uma narração mais curta ou divida o vídeo em mais de um.
+O plano cresce com a narração: um vídeo de um minuto tem cerca de dez cenas, um de dez minutos cerca de cem, e esse plano leva alguns minutos para o Claude escrever. O Bardo lê a resposta enquanto ela é escrita, então um plano longo não é abandonado enquanto ainda está chegando, e a estimativa ao lado de **Planejar cenas** acompanha a duração da narração. Uma narração que pode render mais de cerca de 245 cenas (pouco mais de 16 minutos de frases curtas, mais quando elas são longas) não é planejada: o plano poderia não caber numa resposta, e uma resposta cortada é paga e perdida. A etapa avisa no lugar do botão; use uma narração mais curta ou divida o vídeo em mais de um.
 
 Cancelar o plano em [Tarefas](jobs.md#cancel) para ele em instantes: o Bardo fecha o pedido em vez de esperar o fim da resposta, e [Custos](costs.md#spent) conta uma estimativa do que o Claude pode ter cobrado. Quando a resposta inteira chega bem na hora em que você cancela, ela está paga e fica guardada: **Planejar cenas** faz o plano a partir dela sem pedir de novo ao Claude. O mesmo vale para uma resposta que chegou e cujo plano o Bardo não conseguiu salvar. Enquanto um plano ou uma tarefa de imagens cancelada termina o que já tinha enviado, a etapa diz **Cancelada. Terminando o que já tinha sido enviado…** e não começa nada novo, para o mesmo trabalho não ser pago duas vezes; no caso de uma imagem sendo desenhada, isso pode levar o tempo dessa imagem.
 
@@ -31,22 +33,24 @@ Cancelar o plano em [Tarefas](jobs.md#cancel) para ele em instantes: o Bardo fec
 <a id="list"></a>
 ## As cenas
 
-As cenas aparecem em ordem, cada uma com o tempo, a imagem e como está: **A gerar**, **Revisar**, **Falhou** ou pronta. Escolha uma cena para vê-la inteira; ↑ e ↓ percorrem as cenas, e Enter usa a nova imagem de uma cena em revisão.
+As cenas aparecem em ordem, cada uma com o número, a imagem no formato do vídeo, o tempo e como está: **A gerar**, **Revisar**, **Falhou** ou **Pronta**. Uma cena que espera por você, que está sendo feita ou que falhou leva um ponto antes da palavra, na tabela, na galeria e no nome da etapa na faixa de etapas, que também diz quantas esperam. Escolha uma cena para vê-la inteira; ↑ e ↓ percorrem as cenas, e Enter usa a nova imagem de uma cena em revisão.
+
+A barra acima das cenas traz, do começo, [Todas ou pendentes](#filter), [Tabela ou galeria](#view) e as ações da etapa: **Planejar de novo** e o próximo passo da etapa (**Gerar N imagens**, por exemplo) com a estimativa ao lado. Numa janela estreita a estimativa vai para a dica do botão e **Planejar de novo** aparece só como ícone. O que a etapa tem a dizer (as cenas estão desatualizadas, algumas estão em outro estilo) é uma linha embaixo da barra, com a ação no fim; uma linha comprida demais para a janela é cortada, e a dica dela diz tudo.
 
 <a id="view"></a>
 ## Tabela ou galeria
 
 Acima das cenas, **Tabela** e **Galeria** escolhem como elas aparecem, aqui e na etapa [Clipes](clips.md), em todos os vídeos:
 
-- **Tabela**: uma linha por cena, com a imagem, o tempo, a narração e o prompt da imagem, e a imagem, o clipe, o modelo e o custo em colunas. As linhas rolam embaixo dos nomes das colunas, e o menu de ajuda (o **?** do cabeçalho) diz o que as teclas fazem. Numa janela estreita demais para todas as colunas, elas saem da direita para a esquerda: primeiro o prompt da imagem, depois o custo, o modelo e o clipe; quando cabem menos de duas dessas, uma coluna com o estado de cada cena entra no lugar delas. O que saiu está na cena escolhida, ao lado da tabela.
-- **Galeria**: um cartão por cena, com a imagem na frente, e o número, o tempo e o estado por cima dela.
+- **Tabela**: uma linha por cena, com o número, a imagem, a narração em cima do prompt da imagem, o tempo, e a imagem, o clipe, o modelo e o custo em colunas, depois o estado. A linha escolhida fica em destaque. As linhas rolam embaixo dos nomes das colunas, e o menu de ajuda (o **?** do cabeçalho) diz o que as teclas fazem. Numa janela estreita demais para todas as colunas, elas saem da direita para a esquerda: primeiro o custo, depois o modelo, o clipe e a imagem, e nunca sobra uma delas sozinha; depois o tempo e, por último, o estado. O que saiu está na cena escolhida, ao lado da tabela.
+- **Galeria**: uma imagem por cena, no formato do vídeo, com o número, o tempo (ou o estado, quando a cena espera por algo) e a narração embaixo. As imagens quebram de linha conforme a largura da janela. Na janela mais estreita a galeria dá lugar à tabela, e o botão dela avisa.
 
-Nas duas a cena escolhida abre ao lado das cenas, e ↑, ↓ e Enter fazem o mesmo. A escolha também está em [Configurações › Aparência](settings.md#scenes-view), onde **A do estilo da interface** deixa a decisão com o estilo da interface.
+Nas duas a cena escolhida abre ao lado das cenas, e ↑, ↓ e Enter fazem o mesmo. Numa janela com menos de 960 px de largura ela fica por cima das cenas, e o botão de fechar traz as cenas de volta. A Bancada mostra a tabela, a menos que você escolha outra. A escolha também está em [Configurações › Aparência](settings.md#scenes-view), onde **A do estilo da interface** deixa a decisão com o estilo da interface.
 
 <a id="scene"></a>
 ## Uma cena
 
-A cena escolhida mostra o trecho da narração que ela cobre, a imagem e o **prompt de imagem**. **Editar prompt** muda o que o próximo desenho mostra (até 4.000 caracteres); uma cena cujo prompt você mudou ganha a marca **Editado**. **Detalhes da geração** diz qual modelo de IA desenhou a imagem, com quantos tokens e qual versão do modelo de prompts.
+A cena escolhida abre em seções, embaixo do número e do tempo: a imagem (a atual e a nova lado a lado enquanto uma espera revisão, com **Usar a nova imagem** e **Manter a atual** embaixo), a **narração** que ela cobre, o **prompt de imagem**, o lugar, as pessoas e os objetos, e **Ajustar com IA**. Em Cenas, uma cena que pode ter clipe diz como ele está numa linha com **Abrir em Clipes**; em Clipes, a imagem tem **Abrir em Cenas**. **Editar prompt** muda o que o próximo desenho mostra (até 4.000 caracteres); uma cena cujo prompt você mudou ganha a marca **Editado**. **Detalhes da geração** diz qual modelo de IA desenhou a imagem, com quantos tokens e qual versão do modelo de prompts.
 
 <a id="found"></a>
 ## Mídia encontrada no plano

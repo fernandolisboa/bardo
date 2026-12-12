@@ -1123,6 +1123,10 @@ empty = "Nenhuma cena ainda."
 plan = "Planejar cenas"
 plan_hint = "O Claude divide a narração em cenas pelas frases e escreve um prompt de imagem por cena, com a versão {n} do template de prompts de imagem."
 replan = "Planejar de novo"
+heading = "Cena {n}"
+next_clips = "{n} clipes"
+open_in_scenes = "Abrir em Cenas"
+open_in_clips = "Abrir em Clipes"
 replan_confirm = "Planejar de novo substitui estas cenas e os {n} arquivos de imagem e clipe delas."
 replan_confirm_button = "Planejar de novo e descartar os arquivos"
 replan_cancel = "Manter estas cenas"
@@ -2361,12 +2365,13 @@ style = "A do estilo da interface"
 table = "Tabela"
 gallery = "Galeria"
 switch = "Visualização das cenas"
+gallery_narrow = "Galeria: a janela está estreita demais para ela, então as cenas aparecem na tabela"
 not_saved = "Não foi possível salvar como as cenas aparecem. Tente de novo."
 
 [scenes_view.description]
 style = "A visualização que o estilo da interface escolhido traz."
 table = "Uma linha por cena, com imagem, clipe, modelo e custo em colunas."
-gallery = "Um cartão por cena, com a imagem na frente."
+gallery = "Uma imagem por cena, no formato do vídeo, com o número, o tempo e a narração embaixo."
 
 [scenes_view.of_style]
 table = "Agora: a tabela."
@@ -2381,8 +2386,8 @@ month_spend = "{amount} em {month}"
 [scenes.column]
 picture = "Imagem"
 time = "Tempo"
-narration = "Narração"
-prompt = "Prompt"
+narration = "Narração e prompt"
+state = "Estado"
 image = "Imagem"
 clip = "Clipe"
 model = "Modelo"
@@ -3440,11 +3445,11 @@ name = "Tour das Cenas"
 
 [tour.scenes.who]
 title = "Quem aparece"
-body = "Escolha os personagens do mundo que este vídeo mostra, cada um com uma instrução para ele. O plano os recebe como elenco fixo; mudá-los depois de planejar marca o plano para revisão."
+body = "A linha diz quem este vídeo mostra; Editar abre a escolha: os personagens do mundo, cada um com uma instrução para este vídeo. O plano os recebe como elenco fixo; mudá-los depois de planejar marca o plano para revisão."
 
 [tour.scenes.plan]
 title = "Planeje e desenhe"
-body = "Planejar cenas transforma a narração num storyboard: cenas pelas frases, uma continuando a outra, as pessoas, os lugares e os objetos que voltam e um prompt de imagem para cada cena. Depois desenhe as imagens que faltam de uma vez, cada uma com as anteriores como referência; a estimativa fica sob o botão."
+body = "Planejar cenas transforma a narração num storyboard: cenas pelas frases, uma continuando a outra, as pessoas, os lugares e os objetos que voltam e um prompt de imagem para cada cena. Depois desenhe as imagens que faltam de uma vez, cada uma com as anteriores como referência; a estimativa fica ao lado do botão."
 
 [tour.scenes.list]
 title = "As cenas"
@@ -5828,6 +5833,10 @@ missing_key = "Adicione uma chave do Gemini em Configurações para desenhar ima
 over_budget = "Desenhá-la passa do orçamento deste mês."
 
 [who_appears]
+line = "Quem aparece: {names}"
+line_none = "Quem aparece: nada escolhido"
+edit = "Editar"
+close = "Fechar"
 full_objects = "Até {n} objetos por vídeo."
 full_places = "Até {n} lugares por vídeo."
 belongs_to = "Pertence a {name}"
@@ -5835,7 +5844,6 @@ belongings = "Pertences dos personagens escolhidos"
 objects = "Objetos"
 places = "Lugares"
 characters = "Personagens"
-title = "Quem aparece"
 hint = "Personagens, lugares e objetos do mundo que este vídeo mostra. O planejador de cenas os recebe como fixos, com a sua instrução para este vídeo; ele pode acrescentar figurantes, mas nunca outro item do mundo."
 none = "Nada escolhido: o planejador de cenas cria todo o elenco e todos os lugares."
 none_available = "Nada para escolher ainda. Adicione personagens, lugares e objetos em Mundo, ou na biblioteca global."
