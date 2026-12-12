@@ -95,6 +95,14 @@ installer, and its notes there are the section below.
   scene opens in sections: picture, narration, prompt, place, people and
   **Adjust with AI**, with **Open in Clips** or **Open in Scenes** to the
   other stage. A scene to review carries a dot and its word everywhere.
+- **Forms in groups** (#402): Narrators, World, Products, Channels and a
+  network account show their fields in named groups, two columns wide when
+  the window has room. What you do with the item itself (import, duplicate,
+  export, archive, delete, move, share) is in the **⋯** menu beside its
+  title, and **Save** stays in sight at the foot of the form, lit while
+  there is something to save. Most info marks became hints that show under
+  a field while you are in it; the marks stay where a choice costs money or
+  follows a network's rule. World's list shows each item's picture.
 - **Keyboard focus has its own ring** (#397), apart from the selection: a
   chosen row in a list, the scenes table or the gallery shows a ring in the
   theme's focus color while the keyboard drives it. Under high contrast what

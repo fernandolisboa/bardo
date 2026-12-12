@@ -16,17 +16,18 @@ use bardo_app::{
     AD_ANGLES_PER_RUN, AdAngleDraft, AdAngleError, AdAngleRow, AdAnglesView, Bardo, BudgetConsent,
     Control, SpendEstimate, Text, TourAnchor,
 };
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Selectable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
-    Task, Window, div, px,
+    Task, Window, div,
 };
 
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -359,7 +360,7 @@ impl AnglesSection {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::AdAnglesHint)),
             )
@@ -383,7 +384,7 @@ impl AnglesSection {
                 Some(
                     v_flex()
                         .gap_1()
-                        .child(div().text_sm().child(label))
+                        .child(div().text_body().child(label))
                         .child(
                             h_flex()
                                 .gap_2()
@@ -395,7 +396,7 @@ impl AnglesSection {
                                 )))
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .text_color(theme.muted_foreground)
                                         .child(SharedString::from(format!("{percent}%"))),
                                 ),
@@ -418,7 +419,7 @@ impl AnglesSection {
                                 .gap_1()
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                                 )
                                 .child(kit::details(
@@ -546,14 +547,15 @@ impl AnglesSection {
                     .and_then(|estimate| estimate_note(bardo, estimate, Text::EstimateCost, cx)),
             )
             .when(view.unranked > 0, |card| {
-                card.child(div().text_xs().text_color(theme.muted_foreground).child(
-                    SharedString::from(
-                        bardo.text_with(
+                card.child(
+                    div()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        .child(SharedString::from(bardo.text_with(
                             Text::AdAnglesUnranked,
                             &[("n", &view.unranked.to_string())],
-                        ),
-                    ),
-                ))
+                        ))),
+                )
             })
             .children(
                 view.rank_estimate
@@ -614,13 +616,13 @@ impl AnglesSection {
             .child(
                 div()
                     .flex_none()
-                    .w(px(PART_NAME_WIDTH))
-                    .pt_0p5()
-                    .text_xs()
+                    .w(kit::scaled(PART_NAME_WIDTH))
+                    .pt(kit::scaled(2.))
+                    .text_caption()
                     .text_color(cx.theme().muted_foreground)
                     .child(tr(bardo, name)),
             )
-            .child(div().flex_1().min_w_0().text_sm().child(value))
+            .child(div().flex_1().min_w_0().text_body().child(value))
     }
 
     fn render_angle(
@@ -686,19 +688,19 @@ impl AnglesSection {
             .child(
                 h_flex()
                     .flex_grow(1.)
-                    .flex_basis(px(ANGLE_TITLE_MIN_WIDTH))
+                    .flex_basis(kit::scaled(ANGLE_TITLE_MIN_WIDTH))
                     .gap_2()
                     .min_w_0()
                     .items_start()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(theme.muted_foreground)
                             .child(SharedString::from(format!("{}.", ix + 1))),
                     )
                     .child(
                         v_flex()
-                            .gap_0p5()
+                            .gap(kit::scaled(2.))
                             .min_w_0()
                             .child(
                                 div()
@@ -708,7 +710,7 @@ impl AnglesSection {
                             .when(!idea.angle().is_empty(), |text| {
                                 text.child(
                                     div()
-                                        .text_sm()
+                                        .text_body()
                                         .text_color(theme.muted_foreground)
                                         .child(SharedString::from(idea.angle().to_owned())),
                                 )
@@ -730,11 +732,11 @@ impl AnglesSection {
 
         let framework = idea.framework();
         let format = v_flex()
-            .gap_0p5()
+            .gap(kit::scaled(2.))
             .child(tr(bardo, Text::AdFrameworkName(framework)))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::AdFrameworkSteps(framework))),
             );
@@ -931,7 +933,7 @@ impl AnglesSection {
             let error = editing.errors.iter().find(|e| fields.contains(e))?;
             Some(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.danger)
                     .child(tr(bardo, Text::AdAngleFieldError(*error)))
                     .into_any_element(),
@@ -964,7 +966,7 @@ impl AnglesSection {
                 );
         let framework = v_flex().gap_1().child(frameworks).child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, Text::AdFrameworkSteps(editing.framework))),
         );
@@ -1002,7 +1004,7 @@ impl AnglesSection {
             .child(kit::field(
                 tr(bardo, Text::ThemeTitle),
                 None,
-                Input::new(&self.title).into_any_element(),
+                kit::input(&self.title).into_any_element(),
                 error(&[
                     AdAngleFieldError::TitleRequired,
                     AdAngleFieldError::TitleTooLong,
@@ -1023,13 +1025,13 @@ impl AnglesSection {
             .child(kit::field(
                 tr(bardo, Text::AdAngleSegment),
                 None,
-                Input::new(&self.segment).into_any_element(),
+                kit::input(&self.segment).into_any_element(),
                 error(&[AdAngleFieldError::SegmentTooLong]),
             ))
             .child(kit::field(
                 tr(bardo, Text::AdAngleHook),
                 None,
-                Input::new(&self.hook).into_any_element(),
+                kit::input(&self.hook).into_any_element(),
                 error(&[
                     AdAngleFieldError::HookRequired,
                     AdAngleFieldError::HookTooLong,
@@ -1043,7 +1045,7 @@ impl AnglesSection {
             ))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::AdAngleEditHint)),
             )
@@ -1079,12 +1081,12 @@ impl AnglesSection {
 impl Render for AnglesSection {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let header = self.render_header(cx);
-        let column = v_flex().max_w(px(720.)).gap_4().child(header);
+        let column = v_flex().max_w(kit::scaled(720.)).gap_4().child(header);
         if self.product.is_none() {
             let bardo = self.bardo.read(cx);
             return column.child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(cx.theme().muted_foreground)
                     .child(tr(bardo, Text::AdAnglesSaveFirst)),
             );
@@ -1117,7 +1119,7 @@ impl Render for AnglesSection {
         let theme = cx.theme();
         let muted = |text: SharedString| {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(theme.muted_foreground)
                 .child(text)
         };
@@ -1128,7 +1130,7 @@ impl Render for AnglesSection {
                 Text::AdAnglesDiscarded,
                 &[("n", &view.discarded.to_string())],
             )))
-            .text_xs()
+            .text_caption()
         });
         column
             .child(kit::anchor_in(

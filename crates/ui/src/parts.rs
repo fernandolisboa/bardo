@@ -9,6 +9,7 @@
 //! What a part shows comes from `bardo_app` (the navigation, the project
 //! stages, the month's spend); nothing here decides anything.
 
+pub mod forms;
 pub mod scenes;
 
 use std::rc::Rc;
@@ -23,6 +24,8 @@ use gpui_kit::{
     AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, KeyDownEvent, ScrollHandle,
     SharedString, Stateful, Window,
 };
+
+pub use forms::{FieldHint, Form, FormField, FormGroup, FormHeading};
 
 use crate::kit::Asked;
 use crate::shell::tr;
@@ -417,6 +420,9 @@ pub struct MoreItem {
     pub checked: bool,
     /// A rule above the row: what follows cannot be undone.
     pub separated: bool,
+    /// Why it cannot run now, as a second line of the row; `None` while
+    /// it can.
+    pub disabled: Option<SharedString>,
     pub on_click: OnKey,
 }
 
@@ -431,8 +437,14 @@ impl MoreItem {
             icon: icon.into(),
             checked: false,
             separated: false,
+            disabled: None,
             on_click: Rc::new(on_click),
         }
+    }
+
+    pub fn disabled(mut self, reason: Option<SharedString>) -> Self {
+        self.disabled = reason;
+        self
     }
 
     pub fn checked(mut self, checked: bool) -> Self {
@@ -894,6 +906,10 @@ pub struct Inspector {
     /// draws each label, value and action its own way and sets the
     /// sections apart.
     pub sections: Vec<InspectorSection>,
+    /// The item as a form (#402), before `body`: its heading with the
+    /// *more* menu, then its groups of fields, in the columns the style
+    /// gives them.
+    pub form: Option<Form>,
 }
 
 /// The line that names the item in the inspector: "Scene 4", its time
@@ -981,6 +997,18 @@ impl Inspector {
             pinned: None,
             heading: None,
             sections: Vec::new(),
+            form: None,
+        }
+    }
+
+    /// An inspector that is a form, with what follows its groups (the
+    /// item's pictures, a panel of its own) and the bar that keeps *Save*
+    /// in sight.
+    pub fn of_form(form: Form, body: Vec<AnyElement>, pinned: Option<AnyElement>) -> Self {
+        Self {
+            form: Some(form),
+            pinned,
+            ..Self::new(body)
         }
     }
 

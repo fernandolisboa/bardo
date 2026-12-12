@@ -1,0 +1,290 @@
+//! A form drawn from its parts (issue #402, docs/spec/interface-styles.md,
+//! "Forms"): the item's **heading** with its *more* menu, then **groups**
+//! of fields under their names, two columns when the width allows and one
+//! below. A field shows what is wrong with it, else its hint.
+
+use bardo_app::{Side, form_rows};
+use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
+use gpui_kit::prelude::*;
+use gpui_kit::{AnyElement, App, Div, Focusable, ScrollHandle, SharedString, Window, div};
+
+use super::TextRoles as _;
+use crate::appearance::look;
+use crate::parts::{FieldHint, Form, FormField, FormGroup, FormHeading};
+use crate::tour::Anchored as _;
+
+/// A form: its heading, what is said about the whole item, then its
+/// groups, each set apart from the one before it by a hairline.
+/// `columns` is how many its fields take, from the room the arrangement
+/// has ([`bardo_app::form_columns`]); `scroll`, the scroll that holds the
+/// form, so a tour brings a group into view.
+pub fn form(form: Form, columns: usize, scroll: Option<&ScrollHandle>, cx: &App) -> Div {
+    let Form {
+        heading,
+        notices,
+        groups,
+    } = form;
+    v_flex()
+        .min_w_0()
+        .gap_4()
+        .children(heading.map(|heading| form_heading(heading, scroll, cx)))
+        .children(notices)
+        .children(
+            groups
+                .into_iter()
+                .enumerate()
+                .map(|(ix, group)| form_group(group, ix, columns, scroll, cx)),
+        )
+}
+
+/// The item's heading: its name in the heading's role, its marks, and
+/// the *more* menu at the line's end; quiet lines under it.
+pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &App) -> Div {
+    let t = &look(cx).tokens;
+    let FormHeading {
+        title,
+        marks,
+        notes,
+        more,
+        more_anchor,
+    } = heading;
+    // A menu with nothing in it (a new item no import can reach) is not
+    // drawn.
+    let more = more.filter(|more| !more.items.is_empty()).map(|more| {
+        let menu = div().relative().flex_none().child(super::more_menu(more));
+        match more_anchor {
+            Some(anchor) => menu.tour_anchor(anchor, Side::Below, scroll),
+            None => menu,
+        }
+    });
+    v_flex()
+        .min_w_0()
+        .gap_1()
+        .child(
+            h_flex()
+                .min_w_0()
+                .gap_2()
+                .items_center()
+                .child(
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_heading()
+                        .font_semibold()
+                        .text_color(t.text)
+                        .child(title),
+                )
+                .children(marks)
+                .child(div().flex_1())
+                .children(more),
+        )
+        .children(
+            notes
+                .into_iter()
+                .map(|note| div().text_body().text_color(t.text2).child(note)),
+        )
+}
+
+/// A group: its name as a small caption with what stands beside it, the
+/// line that says what it is for, its fields in rows, then its body.
+/// Every group but the first has a hairline over it.
+pub fn form_group(
+    group: FormGroup,
+    index: usize,
+    columns: usize,
+    scroll: Option<&ScrollHandle>,
+    cx: &App,
+) -> AnyElement {
+    let t = &look(cx).tokens;
+    let FormGroup {
+        name,
+        beside,
+        note,
+        fields,
+        body,
+        anchor,
+    } = group;
+    let named = name.is_some() || !beside.is_empty();
+    let name_line = named.then(|| {
+        h_flex()
+            .min_w_0()
+            .gap_1()
+            .items_center()
+            .children(name.map(|name| {
+                div()
+                    .text_caption()
+                    .font_semibold()
+                    .text_color(t.text2)
+                    .child(SharedString::from(name.to_uppercase()))
+            }))
+            .children(beside)
+    });
+    let wide: Vec<bool> = fields.iter().map(|field| field.wide).collect();
+    let rows = form_rows(&wide, columns);
+    let mut fields: Vec<Option<FormField>> = fields.into_iter().map(Some).collect();
+    let rows = rows.into_iter().map(|row| {
+        let alone = row.len() == 1;
+        let whole = alone && wide.get(row[0]).copied().unwrap_or(true);
+        let drawn = row.into_iter().filter_map(|ix| {
+            let field = fields.get_mut(ix)?.take()?;
+            Some(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(form_field(field, (index, ix), scroll, cx)),
+            )
+        });
+        h_flex()
+            .min_w_0()
+            .gap_4()
+            .items_start()
+            .children(drawn)
+            // A field alone on a row of two keeps one column's width.
+            .when(alone && !whole && columns > 1, |row| {
+                row.child(div().flex_1().min_w_0())
+            })
+    });
+    let drawn = v_flex()
+        .relative()
+        .flex_none()
+        .min_w_0()
+        .gap_3()
+        .when(index > 0, |group| {
+            group.pt_4().border_t(t.border_width).border_color(t.border)
+        })
+        .children(name_line)
+        .children(
+            note.filter(|note| note.shown)
+                .map(|note| field_hint(note, (index, usize::MAX), cx)),
+        )
+        .children(rows)
+        .children(body);
+    match anchor {
+        Some(anchor) => drawn
+            .tour_anchor(anchor, Side::Below, scroll)
+            .into_any_element(),
+        None => drawn.into_any_element(),
+    }
+}
+
+/// A field: its label with the info mark that stays, its control, and
+/// under it its error, else its hint while that shows.
+pub fn form_field(
+    field: FormField,
+    id: (usize, usize),
+    scroll: Option<&ScrollHandle>,
+    cx: &App,
+) -> Div {
+    let t = &look(cx).tokens;
+    let FormField {
+        label,
+        info,
+        control,
+        error,
+        hint,
+        wide: _,
+        anchor,
+    } = field;
+    let labeled = label.is_some() || info.is_some();
+    let label = labeled.then(|| {
+        h_flex()
+            .min_w_0()
+            .gap_1()
+            .items_center()
+            .children(label.map(|label| {
+                div()
+                    .min_w_0()
+                    .text_body()
+                    .font_semibold()
+                    .text_color(t.text)
+                    .child(label)
+            }))
+            .children(info)
+    });
+    let below = match error {
+        Some(error) => Some(field_error(error, cx).into_any_element()),
+        None => hint
+            .filter(|hint| hint.shown)
+            .map(|hint| field_hint(hint, id, cx).into_any_element()),
+    };
+    let drawn = v_flex()
+        .relative()
+        .min_w_0()
+        .gap_1()
+        .children(label)
+        .child(control)
+        .children(below);
+    match anchor {
+        Some(anchor) => drawn.tour_anchor(anchor, Side::Below, scroll),
+        None => drawn,
+    }
+}
+
+/// What is wrong with a field, under it: the caption's role in the
+/// danger ink.
+pub fn field_error(text: impl Into<SharedString>, cx: &App) -> Div {
+    div()
+        .text_caption()
+        .text_color(look(cx).tokens.danger)
+        .child(text.into())
+}
+
+/// A quiet line under a field or beside a control: the caption's role in
+/// the secondary ink.
+pub fn field_note(text: impl Into<SharedString>, cx: &App) -> Div {
+    div()
+        .text_caption()
+        .text_color(look(cx).tokens.text2)
+        .child(text.into())
+}
+
+/// A field's hint: its text, then the guide's link when it took an info
+/// mark's place.
+fn field_hint(hint: FieldHint, id: (usize, usize), cx: &App) -> Div {
+    let FieldHint { text, more, .. } = hint;
+    let link = more.map(|(label, section)| {
+        super::link(
+            SharedString::from(format!("field-hint-{}-{}", id.0, id.1)),
+            label,
+        )
+        .on_click(move |_, window, cx| crate::guide::open_section(section, window, cx))
+    });
+    v_flex()
+        .min_w_0()
+        .items_start()
+        .child(field_note(text, cx))
+        .children(link)
+}
+
+/// Whether `field` (an input, a select) or something inside it holds the
+/// keyboard's focus: while it does, the field shows its hint.
+pub fn holds_focus(field: &impl Focusable, window: &Window, cx: &App) -> bool {
+    field.focus_handle(cx).contains_focused(window, cx)
+}
+
+/// The bar that keeps a form's *Save* in sight under the item: what
+/// waits for an answer before the save goes through, then the button,
+/// what the last action did beside it, and under them why the button
+/// cannot run.
+pub fn save_bar(
+    asks: Vec<AnyElement>,
+    save: impl IntoElement,
+    notice: Option<AnyElement>,
+    blocked: Option<AnyElement>,
+) -> Div {
+    v_flex()
+        .min_w_0()
+        .gap_2()
+        .children(asks)
+        .child(
+            h_flex()
+                .min_w_0()
+                .gap_3()
+                .items_center()
+                .child(div().flex_none().child(save))
+                .children(notice.map(|notice| div().flex_1().min_w_0().child(notice))),
+        )
+        .children(blocked)
+}

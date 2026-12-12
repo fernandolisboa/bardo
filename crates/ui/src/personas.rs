@@ -9,6 +9,7 @@
 //! Rules, storage and the voice listing live in `bardo_app`; this file maps
 //! the form to a `PersonaDraft` and results back to the screen.
 
+use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     GenerationPresets, Persona, PersonaDetails, PersonaDraft, PersonaFieldError, PersonaId, Voice,
@@ -23,22 +24,24 @@ use bardo_app::{
     SaveBlock, SpendEstimate, Text, TourAnchor, VoiceSample, VoiceSampleError, VoiceSampling,
     VoiceStatus, persona_package_folder,
 };
-use gpui_kit::component::button::Button;
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, PathPromptOptions, ScrollHandle,
-    SharedString, Subscription, Task, Window, div, px,
+    SharedString, Subscription, Task, Window, div,
 };
 use std::collections::HashMap;
 
 use crate::kit::{self, Tone};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
-use crate::parts::{Action, Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
+use crate::parts::{
+    Action, Collection, CollectionKind, FieldHint, Form, FormField, FormGroup, FormHeading, Header,
+    Inspector, More, MoreItem, ScreenParts, Tile,
+};
 use crate::persona_look::LookSection;
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
@@ -225,6 +228,8 @@ pub struct PersonasScreen {
     import: Entity<ImportPanel>,
     /// How the listed narrators take part in sharing, for their tags.
     shared: HashMap<LibraryItem, Sharing>,
+    /// The form as it was last filled: *Save* leads while it differs.
+    pristine: PersonaDraft,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -256,9 +261,10 @@ impl PersonasScreen {
             })
             .collect();
 
-        let sharing = cx.new(|_| SharingPanel::new(bardo.clone(), "persona-sharing"));
-        let import =
-            cx.new(|_| ImportPanel::new(bardo.clone(), "persona-import", LibraryKind::Narrator));
+        let sharing = cx.new(|_| SharingPanel::new(bardo.clone(), "persona-sharing").in_menu());
+        let import = cx.new(|_| {
+            ImportPanel::new(bardo.clone(), "persona-import", LibraryKind::Narrator).in_menu()
+        });
         let mut subscriptions = vec![
             cx.subscribe_in(&sharing, window, |this, _, event, window, cx| {
                 this.shared_changed(*event, window, cx)
@@ -331,6 +337,7 @@ impl PersonasScreen {
             sharing,
             import,
             shared: HashMap::new(),
+            pristine: PersonaDraft::default(),
             _subscriptions: subscriptions,
         };
         screen.reload_list(cx);
@@ -462,6 +469,12 @@ impl PersonasScreen {
         self.stop_sample(cx);
         self.sample_note = None;
         self.sample_ask = None;
+        self.pristine = self.draft(cx);
+    }
+
+    /// Whether the form differs from what it was last filled with.
+    fn changed(&self, cx: &App) -> bool {
+        self.draft(cx) != self.pristine
     }
 
     fn presets(&self, cx: &App) -> GenerationPresets {
@@ -1050,7 +1063,7 @@ impl PersonasScreen {
             kit::notice(Tone::Danger, tr(bardo, Text::PersonasNotLoaded), cx).into_any_element()
         } else {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(
                     bardo,
@@ -1068,7 +1081,10 @@ impl PersonasScreen {
         collection
     }
 
-    fn render_voice(&self, cx: &mut Context<Self>) -> AnyElement {
+    /// The voice field's control (the voice, the picker's buttons, the
+    /// picker) and the *realistic voice* line with its info mark, which
+    /// stays: it is a network's rule.
+    fn render_voice(&self, cx: &mut Context<Self>) -> (AnyElement, AnyElement) {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let loading = self.listing.is_some();
@@ -1082,7 +1098,7 @@ impl PersonasScreen {
                         VoiceStatus::Unknown => None,
                     };
                     v_flex()
-                        .gap_0p5()
+                        .gap(kit::scaled(2.))
                         .child(
                             h_flex()
                                 .flex_wrap()
@@ -1093,13 +1109,16 @@ impl PersonasScreen {
                                         .font_semibold()
                                         .child(SharedString::from(voice.name().to_owned())),
                                 )
-                                .child(div().text_xs().text_color(theme.muted_foreground).child(
-                                    SharedString::from(format!(
-                                        "{} · {}",
-                                        bardo.text(Text::ProviderName(voice.provider())),
-                                        voice.id()
-                                    )),
-                                )),
+                                .child(
+                                    div()
+                                        .text_caption()
+                                        .text_color(theme.muted_foreground)
+                                        .child(SharedString::from(format!(
+                                            "{} · {}",
+                                            bardo.text(Text::ProviderName(voice.provider())),
+                                            voice.id()
+                                        ))),
+                                ),
                         )
                         .children(status.map(|(text, tone)| {
                             h_flex().child(kit::chip(tone, tr(bardo, text), cx))
@@ -1107,7 +1126,7 @@ impl PersonasScreen {
                         .into_any_element()
                 }
                 None => div()
-                    .text_sm()
+                    .text_body()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::PersonaVoiceNone))
                     .into_any_element(),
@@ -1122,11 +1141,7 @@ impl PersonasScreen {
             .flex_wrap()
             .gap_2()
             .child(
-                Button::new("toggle-voices")
-                    .small()
-                    .outline()
-                    .max_w_full()
-                    .label(tr(bardo, toggle))
+                kit::button("toggle-voices", tr(bardo, toggle), kit::Rank::Secondary)
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_picker(cx))),
             )
             .when(self.picker_open, |row| {
@@ -1146,18 +1161,6 @@ impl PersonasScreen {
             .picker_open
             .then(|| self.render_picker(cx).into_any_element());
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let error = self
-            .field_errors
-            .iter()
-            .find(|e| VOICE_ERRORS.contains(e))
-            .map(|error| {
-                div()
-                    .text_xs()
-                    .text_color(theme.danger)
-                    .child(tr(bardo, Text::PersonaFieldError(*error)))
-            });
-
         let realistic = h_flex()
             .gap_1()
             .items_center()
@@ -1180,41 +1183,15 @@ impl PersonasScreen {
                 guide::refs::PERSONAS_REALISTIC,
             ));
 
-        let scroll = Some(&self.form_scroll);
-        v_flex()
-            .gap_2()
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::PersonaVoice),
-                v_flex()
-                    .gap_2()
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::PersonaVoice)),
-                            )
-                            .child(guide::info(
-                                bardo,
-                                "persona-voice-info",
-                                tr(bardo, Text::PersonaVoiceHint),
-                                guide::refs::PERSONAS_VOICE,
-                            )),
-                    )
-                    .child(current)
-                    .child(buttons)
-                    .children(picker)
-                    .children(error),
-                scroll,
-            ))
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::PersonaRealistic),
-                realistic,
-                scroll,
-            ))
-            .into_any_element()
+        (
+            v_flex()
+                .gap_2()
+                .child(current)
+                .child(buttons)
+                .children(picker)
+                .into_any_element(),
+            realistic.into_any_element(),
+        )
     }
 
     fn render_picker(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -1227,7 +1204,7 @@ impl PersonasScreen {
         let message = |text: SharedString, color| {
             div()
                 .p_3()
-                .text_sm()
+                .text_body()
                 .text_color(color)
                 .child(text)
                 .into_any_element()
@@ -1247,15 +1224,19 @@ impl PersonasScreen {
                     .gap_1()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(theme.danger)
                             .child(tr(bardo, Text::VoicesFailed)),
                     )
-                    .child(div().text_xs().text_color(theme.muted_foreground).child(
-                        SharedString::from(
-                            bardo.text_with(Text::KeyCheckDetail, &[("detail", &failure.detail)]),
-                        ),
-                    ))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(theme.muted_foreground)
+                            .child(SharedString::from(bardo.text_with(
+                                Text::KeyCheckDetail,
+                                &[("detail", &failure.detail)],
+                            ))),
+                    )
                     .into_any_element();
             }
             Some(Ok(voices)) if voices.is_empty() => {
@@ -1308,7 +1289,7 @@ impl PersonasScreen {
                         ))
                     }) {
                         Some(button) => button.into_any_element(),
-                        None => div().w(px(PREVIEW_BUTTON)).into_any_element(),
+                        None => div().w(kit::scaled(PREVIEW_BUTTON)).into_any_element(),
                     };
                     kit::list_row(("voice", ix), selected, cx)
                         .child(
@@ -1331,14 +1312,14 @@ impl PersonasScreen {
                         )
                         .child(
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(theme.muted_foreground)
                                 .child(SharedString::from(traits.join(" · "))),
                         )
                         .when(!voice.description.is_empty(), |row| {
                             row.child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(theme.muted_foreground)
                                     .overflow_hidden()
                                     .whitespace_nowrap()
@@ -1359,7 +1340,7 @@ impl PersonasScreen {
                 div()
                     .px_3()
                     .pt_2()
-                    .text_xs()
+                    .text_caption()
                     .font_semibold()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::VoicesTitle)),
@@ -1368,84 +1349,62 @@ impl PersonasScreen {
             .child(
                 v_flex()
                     .id("voice-list")
-                    .max_h(px(280.))
+                    .max_h(kit::scaled(280.))
                     .overflow_y_scroll()
                     .p_1()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .children(rows),
             )
             .into_any_element()
     }
 
-    fn render_presets(&self, cx: &mut Context<Self>) -> AnyElement {
+    /// The presets as fields, a slider each with its value beside it and
+    /// what it does under it, then the sample that reads with them.
+    fn preset_fields(&self, cx: &mut Context<Self>) -> Vec<FormField> {
+        let sample = self.render_sample(cx);
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let rows: Vec<AnyElement> = self
+        let mut fields: Vec<FormField> = self
             .sliders
             .iter()
             .map(|(preset, slider)| {
                 let value = slider.read(cx).value().start().round();
-                let error = self.field_errors.contains(&preset.error()).then(|| {
-                    div()
-                        .text_xs()
-                        .text_color(theme.danger)
-                        .child(tr(bardo, Text::PersonaFieldError(preset.error())))
-                });
-                v_flex()
-                    .gap_1()
-                    .child(
-                        h_flex()
-                            .justify_between()
-                            .child(
-                                h_flex()
-                                    .gap_1()
-                                    .child(div().text_sm().child(tr(bardo, preset.label())))
-                                    .child(guide::info(
-                                        bardo,
-                                        ("preset-info", *preset as usize),
-                                        tr(bardo, preset.hint()),
-                                        guide::refs::PERSONAS_PRESETS,
-                                    )),
-                            )
-                            .child(div().text_sm().font_semibold().child(SharedString::from(
+                FormField::new(
+                    tr(bardo, preset.label()),
+                    h_flex()
+                        .gap_3()
+                        .items_center()
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .child(Slider::new(slider).horizontal()),
+                        )
+                        .child(div().flex_none().text_body().font_semibold().child(
+                            SharedString::from(
                                 bardo.text_with(Text::PresetPercent, &[("n", &value.to_string())]),
-                            ))),
-                    )
-                    .child(Slider::new(slider).horizontal())
-                    .children(error)
-                    .into_any_element()
+                            ),
+                        )),
+                )
+                .error(
+                    self.field_errors
+                        .contains(&preset.error())
+                        .then(|| tr(bardo, Text::PersonaFieldError(preset.error()))),
+                )
+                .hint(FieldHint::always(tr(bardo, preset.hint())))
             })
             .collect();
-
-        v_flex()
-            .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .child(
-                        div()
-                            .text_sm()
-                            .font_semibold()
-                            .child(tr(bardo, Text::PersonaPresets)),
-                    )
-                    .child(guide::info(
-                        bardo,
-                        "persona-presets-info",
-                        tr(bardo, Text::PersonaPresetsHint),
-                        guide::refs::PERSONAS_PRESETS,
-                    )),
-            )
-            .child(
-                div()
-                    .grid()
-                    .grid_cols(2)
-                    .items_start()
-                    .gap_x_6()
-                    .gap_y_4()
-                    .children(rows),
-            )
-            .child(self.render_sample(cx))
-            .into_any_element()
+        // What a sample costs stays behind its info mark.
+        fields.push(
+            FormField::new(tr(bardo, Text::VoiceSampleTitle), sample)
+                .info(guide::info(
+                    bardo,
+                    "voice-sample-info",
+                    tr(bardo, Text::VoiceSampleHint),
+                    guide::refs::PERSONAS_SAMPLE,
+                ))
+                .wide(),
+        );
+        fields
     }
 
     /// What the last sample cost, or why it did not play.
@@ -1478,11 +1437,11 @@ impl PersonasScreen {
                 }
             };
             v_flex()
-                .gap_0p5()
-                .child(div().text_xs().text_color(color).child(text))
+                .gap(kit::scaled(2.))
+                .child(div().text_caption().text_color(color).child(text))
                 .children(detail.map(|detail| {
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(SharedString::from(
                             bardo.text_with(Text::KeyCheckDetail, &[("detail", detail)]),
@@ -1509,7 +1468,7 @@ impl PersonasScreen {
         };
         let status = loading.then(|| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, Text::VoiceSampleReading))
         });
@@ -1532,23 +1491,6 @@ impl PersonasScreen {
 
         v_flex()
             .gap_2()
-            .pt_1()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .child(
-                        div()
-                            .text_sm()
-                            .font_semibold()
-                            .child(tr(bardo, Text::VoiceSampleTitle)),
-                    )
-                    .child(guide::info(
-                        bardo,
-                        "voice-sample-info",
-                        tr(bardo, Text::VoiceSampleHint),
-                        guide::refs::PERSONAS_SAMPLE,
-                    )),
-            )
             .child(
                 h_flex()
                     .gap_2()
@@ -1557,7 +1499,7 @@ impl PersonasScreen {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .child(Input::new(&self.sample_text)),
+                            .child(kit::input(&self.sample_text)),
                     )
                     .child(
                         kit::button_with_icon(
@@ -1601,34 +1543,92 @@ impl PersonasScreen {
         )
     }
 
-    /// *Bring into the project* for the edited global narrator: the button,
-    /// or its form once open. Only with a project open.
+    /// Whether *Bring into the project* is offered: the edited narrator
+    /// is a global one and a project is open.
+    fn can_bring(&self, cx: &App) -> bool {
+        self.edited_persona().is_some_and(Persona::is_global)
+            && library::open_project(self.bardo.read(cx)).is_some()
+    }
+
+    /// The *Bring into the project* form, once the item's menu opened it.
     fn render_bring(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let persona = self.edited_persona()?;
-        if !persona.is_global() {
-            return None;
-        }
+        let form = self.bring.as_ref()?;
+        let (_, project) = library::open_project(self.bardo.read(cx))?;
+        Some(library::render_bring(
+            "persona-bring",
+            &self.bardo,
+            (form, &project),
+            |this: &mut Self, window, cx| this.bring_in(window, cx),
+            |this: &mut Self, _, cx| {
+                this.bring = None;
+                cx.notify();
+            },
+            cx,
+        ))
+    }
+
+    /// The item's own actions, in its *more* menu (#402): the imports,
+    /// *Bring into the project*, *Duplicate*, *Export*, then what the
+    /// sharing panel offers.
+    fn more(&self, cx: &mut Context<Self>) -> More {
+        let screen = cx.entity().downgrade();
+        let run = |action: fn(&mut Self, &mut Window, &mut Context<Self>)| {
+            let screen = screen.clone();
+            move |window: &mut Window, cx: &mut App| {
+                let _ = screen.update(cx, |this, cx| action(this, window, cx));
+            }
+        };
         let bardo = self.bardo.read(cx);
-        let (_, project) = library::open_project(bardo)?;
-        Some(match &self.bring {
-            Some(form) => library::render_bring(
-                "persona-bring",
-                &self.bardo,
-                (form, &project),
-                |this: &mut Self, window, cx| this.bring_in(window, cx),
-                |this: &mut Self, _, cx| {
-                    this.bring = None;
-                    cx.notify();
-                },
-                cx,
-            ),
-            None => library::bring_button(
-                "bring-persona",
-                &self.bardo,
-                |this: &mut Self, window, cx| this.start_bring(window, cx),
-                cx,
-            ),
-        })
+        let mut items = ImportPanel::menu(&self.import, cx);
+        items.push(
+            MoreItem::new(
+                tr(bardo, Text::ImportPersona),
+                None,
+                run(|this, _, cx| {
+                    // One file dialog at a time.
+                    if this.dialog.is_none() {
+                        this.import(cx);
+                    }
+                }),
+            )
+            .disabled(self.no_project.then(|| tr(bardo, Text::LibraryNoProject))),
+        );
+        if self.can_bring(cx) && self.bring.is_none() {
+            items.push(MoreItem::new(
+                tr(bardo, Text::LibraryBring),
+                IconName::Plus,
+                run(Self::start_bring),
+            ));
+        }
+        if self.editing.is_some() {
+            items.push(
+                MoreItem::new(
+                    tr(bardo, Text::DuplicatePersona),
+                    None,
+                    run(Self::duplicate),
+                )
+                .separated(),
+            );
+            items.push(MoreItem::new(
+                tr(bardo, Text::ExportPersona),
+                None,
+                run(|this, _, cx| {
+                    if this.dialog.is_none() {
+                        this.export(cx);
+                    }
+                }),
+            ));
+        }
+        let mut shared = SharingPanel::menu(&self.sharing, cx).into_iter();
+        if let Some(first) = shared.next() {
+            items.push(first.separated());
+            items.extend(shared);
+        }
+        More {
+            id: "persona-more".into(),
+            name: tr(bardo, Text::FormItemActions),
+            items,
+        }
     }
 
     /// Why the edited persona cannot narrate, and how to fix it.
@@ -1647,7 +1647,7 @@ impl PersonasScreen {
             )))
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .child(tr(bardo, Text::VoiceFlagExplanation(flag))),
             )
             .children(
@@ -1660,7 +1660,7 @@ impl PersonasScreen {
                     .filter(|_| !loading)
                     .map(|error| {
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.danger)
                             .child(tr(bardo, error))
                     }),
@@ -1680,15 +1680,19 @@ impl PersonasScreen {
             .into_any_element()
     }
 
-    fn render_form(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    /// The narrator as a form: its heading with the *more* menu, what
+    /// is said about the whole item, and its groups; then the bar that
+    /// keeps *Save* in sight.
+    fn form(&self, cx: &mut Context<Self>) -> (Form, AnyElement) {
         let flag = self.edited_flag().map(|flag| self.render_flag(flag, cx));
-        let voice = self.render_voice(cx);
-        let presets = self.render_presets(cx);
+        let (voice, realistic) = self.render_voice(cx);
+        let presets = self.preset_fields(cx);
         let confirm = self
             .confirm
             .as_deref()
             .map(|uses| self.render_confirm(uses, cx));
         let bring = self.render_bring(cx);
+        let more = self.more(cx);
         let linked = self.sharing.read(cx).is_linked();
         // With no project open, the main button creates in the global
         // library and the top of the form says so (#464).
@@ -1702,47 +1706,35 @@ impl PersonasScreen {
             true,
         );
         let block = main.blocked();
-        let has_sharing = self.sharing.read(cx).has_content();
-        let global_note = self
-            .edited_persona()
-            .filter(|persona| self.scope == LibraryScope::Project && persona.is_global())
-            .map(|_| library::global_note(self.bardo.read(cx), cx));
+        let changed = self.changed(cx);
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let scroll = Some(&self.form_scroll);
-        let error_for = |fields: &[PersonaFieldError]| -> Option<AnyElement> {
+        let error_for = |fields: &[PersonaFieldError]| -> Option<SharedString> {
             let error = self.field_errors.iter().find(|e| fields.contains(e))?;
-            Some(
-                div()
-                    .text_xs()
-                    .text_color(theme.danger)
-                    .child(tr(bardo, Text::PersonaFieldError(*error)))
-                    .into_any_element(),
-            )
-        };
-        let field = |label: Text, control: AnyElement, below: Option<AnyElement>| {
-            kit::field(tr(bardo, label), None, control, below)
+            Some(tr(bardo, Text::PersonaFieldError(*error)))
         };
 
         let (title, action) = match self.editing {
             Some(_) => (Text::EditPersonaTitle, Text::SavePersona),
             None => (Text::NewPersonaTitle, Text::CreatePersona),
         };
-        let usage = self.editing.map(|_| {
-            let text: SharedString = if self.usage.is_empty() {
+        let mut heading = FormHeading::new(tr(bardo, title))
+            .more(Some(more), Some(TourAnchor::Control(Control::PersonaShare)));
+        if self.editing.is_some() {
+            heading = heading.note(if self.usage.is_empty() {
                 tr(bardo, Text::PersonaUnused)
             } else {
                 let places: Vec<String> = self.usage.iter().map(LibraryUse::line).collect();
                 bardo
                     .text_with(Text::PersonaUsedBy, &[("places", &places.join("; "))])
                     .into()
-            };
-            div()
-                .text_sm()
-                .text_color(theme.muted_foreground)
-                .child(text)
-        });
-        // Shrinks and wraps beside the buttons; a copy's name can be long.
+            });
+        }
+        if self
+            .edited_persona()
+            .is_some_and(|persona| self.scope == LibraryScope::Project && persona.is_global())
+        {
+            heading = heading.note(tr(bardo, Text::LibraryGlobalNote));
+        }
         let notice = self.notice.as_ref().map(|notice| {
             let (tone, text): (Tone, SharedString) = match notice {
                 Notice::Saved => (Tone::Success, tr(bardo, Text::PersonaSaved)),
@@ -1782,132 +1774,104 @@ impl PersonasScreen {
                 ),
                 Notice::Error(text) => (Tone::Danger, tr(bardo, *text)),
             };
-            kit::notice(tone, text, cx)
+            kit::notice(tone, text, cx).into_any_element()
         });
 
-        div().child(
-            v_flex()
-                .max_w(px(720.))
-                .gap_4()
-                .child(
-                    v_flex()
-                        .gap_1()
-                        .child(kit::title(tr(bardo, title)))
-                        .children(usage)
-                        .children(global_note),
-                )
-                .children(library::main_save_notice(bardo, main, cx))
-                .children(library::import_row(&self.import, bring, cx))
-                .children(flag)
-                .child(
-                    kit::card(cx)
-                        .p_4()
-                        .gap_4()
-                        .child(field(
-                            Text::PersonaName,
-                            Input::new(&self.name).into_any_element(),
-                            error_for(NAME_ERRORS),
+        // About the whole item, under the heading. The sharing panel
+        // comes up here while a form one of its actions opened waits.
+        let mut notices: Vec<AnyElement> = Vec::new();
+        notices.extend(library::main_save_notice(bardo, main, cx));
+        if self.import.read(cx).has_content() {
+            notices.push(self.import.clone().into_any_element());
+        }
+        notices.extend(bring);
+        notices.extend(flag);
+        let sharing_open = self.sharing.read(cx).form_open();
+        if sharing_open {
+            notices.push(self.sharing.clone().into_any_element());
+        }
+
+        let groups = vec![
+            FormGroup::unnamed().field(
+                FormField::new(tr(bardo, Text::PersonaName), kit::input(&self.name))
+                    .error(error_for(NAME_ERRORS)),
+            ),
+            FormGroup::new(tr(bardo, Text::FormGroupVoice))
+                .field(
+                    FormField::new(tr(bardo, Text::PersonaVoice), voice)
+                        .error(error_for(VOICE_ERRORS))
+                        // Where the voice is kept: said while the
+                        // picker is open.
+                        .hint(guide::hint(
+                            bardo,
+                            tr(bardo, Text::PersonaVoiceHint),
+                            guide::refs::PERSONAS_VOICE,
+                            self.picker_open,
                         ))
-                        .child(voice)
-                        .child(kit::anchor_in(
-                            TourAnchor::Control(Control::PersonaStyle),
-                            v_flex()
-                                .gap_4()
-                                .child(field(
-                                    Text::PersonaTone,
-                                    kit::text_area(&self.tone).into_any_element(),
-                                    error_for(TONE_ERRORS),
-                                ))
-                                .child(field(
-                                    Text::PersonaScriptStyle,
-                                    kit::text_area(&self.script_style).into_any_element(),
-                                    error_for(SCRIPT_STYLE_ERRORS),
-                                )),
-                            scroll,
-                        ))
-                        .child(kit::anchor_in(
-                            TourAnchor::Control(Control::PersonaPresets),
-                            presets,
-                            scroll,
-                        )),
+                        .wide()
+                        .anchor(TourAnchor::Control(Control::PersonaVoice)),
                 )
-                .child(kit::anchor_in(
-                    TourAnchor::Control(Control::PersonaLook),
-                    self.look.clone(),
-                    scroll,
+                .field(
+                    FormField::unlabeled(realistic)
+                        .wide()
+                        .anchor(TourAnchor::Control(Control::PersonaRealistic)),
+                ),
+            FormGroup::new(tr(bardo, Text::FormGroupWriting))
+                .field(
+                    FormField::new(tr(bardo, Text::PersonaTone), kit::text_area(&self.tone))
+                        .error(error_for(TONE_ERRORS)),
+                )
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::PersonaScriptStyle),
+                        kit::text_area(&self.script_style),
+                    )
+                    .error(error_for(SCRIPT_STYLE_ERRORS)),
+                )
+                .anchor(TourAnchor::Control(Control::PersonaStyle)),
+            FormGroup::new(tr(bardo, Text::PersonaPresets))
+                .note(guide::hint(
+                    bardo,
+                    tr(bardo, Text::PersonaPresetsHint),
+                    guide::refs::PERSONAS_PRESETS,
+                    true,
                 ))
-                .children(confirm)
-                .when(has_sharing, |form| {
-                    form.child(kit::anchor_in(
-                        TourAnchor::Control(Control::LibrarySharing),
-                        self.sharing.clone(),
-                        scroll,
-                    ))
-                })
-                .child(kit::anchor_in(
-                    TourAnchor::Control(Control::PersonaShare),
-                    h_flex()
-                        .flex_wrap()
-                        .gap_3()
-                        .child(
-                            kit::button(
-                                "save-persona",
-                                tr(bardo, main.label(action)),
-                                kit::lead_if(
-                                    !(self.confirm.is_some() || block.is_some()),
-                                    kit::Lead::Decision,
-                                ),
-                            )
-                            .disabled(self.confirm.is_some() || block.is_some())
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                if main == MainSave::CreateGlobal {
-                                    this.create_global(window, cx);
-                                } else {
-                                    this.save(false, window, cx);
-                                }
-                            }))
-                            .tip_if(
-                                gpui_kit::ElementId::from("save-persona"),
-                                block.map(|block| tr(bardo, block.reason())),
-                            ),
-                        )
-                        .when(self.editing.is_some(), |row| {
-                            row.child(
-                                kit::button(
-                                    "duplicate-persona",
-                                    tr(bardo, Text::DuplicatePersona),
-                                    kit::Rank::Secondary,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, window, cx| this.duplicate(window, cx),
-                                )),
-                            )
-                            .child(
-                                kit::button(
-                                    "export-persona",
-                                    tr(bardo, Text::ExportPersona),
-                                    kit::Rank::Secondary,
-                                )
-                                .disabled(self.dialog.is_some())
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.export(cx)),
-                                ),
-                            )
-                            .child(guide::info(
-                                bardo,
-                                "persona-export-info",
-                                tr(bardo, Text::PersonaExportHint),
-                                guide::refs::PERSONAS_SHARE,
-                            ))
-                        })
-                        .children(notice.map(|notice| notice.flex_1()))
-                        .children(block.map(|block| {
-                            div()
-                                .w_full()
-                                .child(library::save_block_note(bardo, block, cx))
-                        })),
-                    scroll,
-                )),
+                .fields(presets)
+                .anchor(TourAnchor::Control(Control::PersonaPresets)),
+        ];
+
+        let held = self.confirm.is_some() || block.is_some();
+        let save = kit::button(
+            "save-persona",
+            tr(bardo, main.label(action)),
+            kit::lead_if(!held && changed, kit::Lead::Decision),
+        )
+        .disabled(held)
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            if main == MainSave::CreateGlobal {
+                this.create_global(window, cx);
+            } else {
+                this.save(false, window, cx);
+            }
+        }))
+        .tip_if(
+            gpui_kit::ElementId::from("save-persona"),
+            block.map(|block| tr(bardo, block.reason())),
+        );
+        let bar = kit::save_bar(
+            confirm.into_iter().collect(),
+            save,
+            notice,
+            block.map(|block| library::save_block_note(bardo, block, cx)),
+        )
+        .into_any_element();
+        (
+            Form {
+                heading: Some(heading),
+                notices,
+                groups,
+            },
+            bar,
         )
     }
 }
@@ -1915,33 +1879,53 @@ impl PersonasScreen {
 impl Render for PersonasScreen {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let collection = self.collection(cx);
-        let form = self.render_form(cx).into_any_element();
+        let (form, bar) = self.form(cx);
+        let scroll = Some(&self.form_scroll);
+        // After the groups: the look, then the sharing panel while none
+        // of its forms is open (an open one shows at the top).
+        let mut body = vec![
+            kit::anchor_in(
+                TourAnchor::Control(Control::PersonaLook),
+                self.look.clone(),
+                scroll,
+            )
+            .into_any_element(),
+        ];
+        let sharing = self.sharing.read(cx);
+        if sharing.has_card() && !sharing.form_open() {
+            body.push(
+                kit::anchor_in(
+                    TourAnchor::Control(Control::LibrarySharing),
+                    self.sharing.clone(),
+                    scroll,
+                )
+                .into_any_element(),
+            );
+        }
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Narrators, cx);
         header.help.explain(
             tr(bardo, Text::PersonasHint),
             Some(guide::refs::PERSONAS_LIBRARY),
         );
-        header.actions = vec![
-            Action::on(
-                "import-persona",
-                tr(bardo, Text::ImportPersona),
-                kit::Rank::Secondary,
-                cx.listener(|this, _: &ClickEvent, _, cx| this.import(cx)),
-            )
-            .held(self.dialog.is_some() || self.no_project),
-            Action::on(
-                "new-persona",
-                tr(bardo, Text::NewPersona),
-                kit::Lead::Create,
-                cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
-            ),
-        ];
+        // What the export holds was the info mark beside its button.
+        header.help.explain(
+            tr(bardo, Text::PersonaExportHint),
+            Some(guide::refs::PERSONAS_SHARE),
+        );
+        header.actions = vec![Action::on(
+            "new-persona",
+            tr(bardo, Text::NewPersona),
+            kit::Lead::Create,
+            cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+        )];
         let mut parts = ScreenParts::new(header);
         // The month's budgets past 80%, once for the screen (#462).
         parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
-        parts.inspector = Some(Inspector::new(vec![form]));
+        let mut inspector = Inspector::of_form(form, body, Some(bar));
+        inspector.scroll = Some(self.form_scroll.clone());
+        parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());
         layout::screen(parts, cx)
     }

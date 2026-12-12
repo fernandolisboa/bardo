@@ -7,6 +7,7 @@
 //! claims of their own. Rules, storage and the job live in `bardo_app`;
 //! this file maps them to the screen.
 
+use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use std::time::Duration;
 
@@ -18,8 +19,7 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, BudgetConsent, Control, SheetError, SheetRun, SheetView, SpendEstimate, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
@@ -28,7 +28,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
-    div, px,
+    div,
 };
 
 use crate::guide;
@@ -643,7 +643,7 @@ impl SheetSection {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::SheetHint)),
             )
@@ -665,7 +665,7 @@ impl SheetSection {
                     .child(Spinner::new().small())
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::SheetJobStopping)),
                     )
@@ -685,7 +685,7 @@ impl SheetSection {
                                 .gap_2()
                                 .items_center()
                                 .child(Spinner::new().small())
-                                .child(div().text_sm().text_color(theme.muted_foreground).child(
+                                .child(div().text_body().text_color(theme.muted_foreground).child(
                                     tr(
                                         bardo,
                                         if researching {
@@ -698,7 +698,7 @@ impl SheetSection {
                         )
                         .child(
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(theme.muted_foreground)
                                 .child(tr(bardo, Text::SheetBusyNote)),
                         )
@@ -761,7 +761,7 @@ impl SheetSection {
             .is_some_and(|sheet| sheet.researched_at.is_some());
         let hint = |text: SharedString| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(text)
         };
@@ -889,7 +889,7 @@ impl SheetSection {
         let error = self.field_errors.iter().find(|e| fields.contains(e))?;
         Some(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(cx.theme().danger)
                 .child(tr(bardo, Text::SheetFieldError(*error)))
                 .into_any_element(),
@@ -958,7 +958,7 @@ impl SheetSection {
             .child(kit::field(
                 tr(bardo, Text::SheetCategory),
                 None,
-                Input::new(&self.category).disabled(busy).into_any_element(),
+                kit::input(&self.category).disabled(busy).into_any_element(),
                 category_error,
             ))
             .child(restricted)
@@ -984,37 +984,38 @@ impl SheetSection {
         // no longer says which is which.
         let listed = rows.iter().enumerate().map(|(ix, row)| {
             let mut remove = Some(
-                Button::new((part.id(), ix))
-                    .xsmall()
-                    .ghost()
-                    .label(tr(bardo, Text::SheetRemoveRow))
-                    .disabled(busy)
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        let rows = &mut this.rows[part.index()];
-                        if ix < rows.len() {
-                            rows.remove(ix);
-                        }
-                        this.notice = None;
-                        cx.notify();
-                    })),
+                kit::button(
+                    (part.id(), ix),
+                    tr(bardo, Text::SheetRemoveRow),
+                    kit::Rank::Quiet,
+                )
+                .disabled(busy)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    let rows = &mut this.rows[part.index()];
+                    if ix < rows.len() {
+                        rows.remove(ix);
+                    }
+                    this.notice = None;
+                    cx.notify();
+                })),
             );
             let fields = row.iter().zip(labels).map(|(input, label)| {
                 v_flex()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .child(
                         h_flex()
                             .justify_between()
                             .items_center()
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(theme.muted_foreground)
                                     .child(tr(bardo, *label)),
                             )
                             // Beside the first field's name.
                             .children(remove.take()),
                     )
-                    .child(Input::new(input).disabled(busy))
+                    .child(kit::input(input).disabled(busy))
             });
             kit::well(cx)
                 .p_3()
@@ -1023,7 +1024,7 @@ impl SheetSection {
         });
         let empty = rows.is_empty().then(|| {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, Text::SheetRowsEmpty))
         });
@@ -1118,10 +1119,7 @@ impl SheetSection {
             .map(|url| {
                 let url = url.to_owned();
                 let shown = url.clone();
-                Button::new(("claim-source", ix))
-                    .xsmall()
-                    .link()
-                    .label(tr(bardo, Text::ClaimOpenSource))
+                kit::link(("claim-source", ix), tr(bardo, Text::ClaimOpenSource))
                     .on_click(move |_, _, cx| cx.open_url(&url))
                     .tip_if(
                         gpui_kit::ElementId::from(("claim-source", ix)),
@@ -1139,7 +1137,7 @@ impl SheetSection {
             ))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(SharedString::from(parts.join(" · "))),
             )
@@ -1177,7 +1175,7 @@ impl SheetSection {
             return kit::well(cx)
                 .p_3()
                 .gap_2()
-                .child(Input::new(&edit.text))
+                .child(kit::input(&edit.text))
                 .child(h_flex().flex_wrap().child(kinds))
                 .child(
                     h_flex()
@@ -1278,7 +1276,7 @@ impl SheetSection {
             .gap_2()
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .child(SharedString::from(claim.text().to_owned())),
             )
             .child(source)
@@ -1323,7 +1321,7 @@ impl SheetSection {
             );
             listed.push(
                 div()
-                    .text_sm()
+                    .text_body()
                     .font_semibold()
                     .child(heading)
                     .into_any_element(),
@@ -1336,7 +1334,7 @@ impl SheetSection {
         let theme = cx.theme();
         let empty = sheet.claims().is_empty().then(|| {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, Text::SheetClaimsNone))
         });
@@ -1361,7 +1359,7 @@ impl SheetSection {
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
         let add = v_flex()
             .gap_2()
-            .child(Input::new(&self.new_claim).disabled(busy))
+            .child(kit::input(&self.new_claim).disabled(busy))
             .child(
                 h_flex()
                     .flex_wrap()
@@ -1389,7 +1387,7 @@ impl SheetSection {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::SheetClaimsHint)),
             )
@@ -1420,10 +1418,7 @@ impl SheetSection {
                 (page.url.starts_with("https://") || page.url.starts_with("http://")).then(|| {
                     let url = page.url.clone();
                     let shown = url.clone();
-                    Button::new(("sheet-source", ix))
-                        .xsmall()
-                        .link()
-                        .label(tr(bardo, Text::ClaimOpenSource))
+                    kit::link(("sheet-source", ix), tr(bardo, Text::ClaimOpenSource))
                         .on_click(move |_, _, cx| cx.open_url(&url))
                         .tip_if(
                             gpui_kit::ElementId::from(("sheet-source", ix)),
@@ -1434,7 +1429,7 @@ impl SheetSection {
                 .flex_wrap()
                 .gap_2()
                 .items_center()
-                .child(div().min_w_0().text_sm().child(SharedString::from(title)))
+                .child(div().min_w_0().text_body().child(SharedString::from(title)))
                 .children(link)
         });
         kit::card(cx)
@@ -1443,7 +1438,7 @@ impl SheetSection {
             .child(kit::section_heading(tr(bardo, Text::SheetSourcesTitle)))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(when),
             )
@@ -1458,12 +1453,12 @@ impl Render for SheetSection {
             self.fill(window, cx);
         }
         let header = self.render_header(cx);
-        let column = v_flex().max_w(px(720.)).gap_4().child(header);
+        let column = v_flex().max_w(kit::scaled(720.)).gap_4().child(header);
         if self.product.is_none() {
             let bardo = self.bardo.read(cx);
             return column.child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(cx.theme().muted_foreground)
                     .child(tr(bardo, Text::SheetSaveFirst)),
             );

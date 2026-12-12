@@ -220,8 +220,8 @@ pub use export::{
     export_job_networks,
 };
 pub use fit::{
-    HeaderFit, StageForm, StageNeeds, TITLE_AT_LEAST, ToolbarForm, ToolbarNeeds, fit_header,
-    fit_strip, fit_tabs, fit_toolbar,
+    FORM_TWO_FROM, HeaderFit, StageForm, StageNeeds, TITLE_AT_LEAST, ToolbarForm, ToolbarNeeds,
+    fit_header, fit_strip, fit_tabs, fit_toolbar, form_columns, form_rows,
 };
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
 pub use found_scenes::FoundMedia;

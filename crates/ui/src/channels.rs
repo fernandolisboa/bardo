@@ -14,18 +14,22 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::ProjectId;
 use bardo_app::{Bardo, ChannelError, Control, Destination, GuideRef, MoveBlock, Text, TourAnchor};
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
-use gpui_kit::component::select::{Select, SelectEvent, SelectState};
+use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{ActiveTheme as _, IndexPath, Selectable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div, px,
+    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
 };
 
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::model_picker::{ModelPicker, OnModel};
-use crate::parts::{Action, Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
+use crate::parts::{
+    Action, Collection, CollectionKind, FieldHint, Form, FormField, FormGroup, FormHeading, Header,
+    Inspector, More, MoreItem, ScreenParts, Tile,
+};
 use crate::shell::tr;
 use crate::style_in_use::{StyleTarget, StyleUsePanel, SuggestionsApplied};
 use crate::{guide, layout};
@@ -297,6 +301,8 @@ pub struct ChannelsScreen {
     moving: Option<Moving>,
     /// The form's scroll, so the tour brings its fields into view.
     form_scroll: ScrollHandle,
+    /// The form as it was last filled: *Save* leads while it differs.
+    pristine: ChannelDraft,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -474,6 +480,7 @@ impl ChannelsScreen {
             notice: None,
             moving: None,
             form_scroll: ScrollHandle::new(),
+            pristine: ChannelDraft::default(),
             _subscriptions: subscriptions,
         };
         screen.relabel(window, cx);
@@ -789,8 +796,8 @@ impl ChannelsScreen {
         }
     }
 
-    /// The channel's project and Move to another project, under the form
-    /// of a channel being edited.
+    /// The project of the channel being edited, under the form's heading,
+    /// and *Move to another project* once the channel's menu opened it.
     fn render_project(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let id = self.editing?;
         let channel = self.channels.iter().find(|channel| channel.id == id)?;
@@ -810,29 +817,17 @@ impl ChannelsScreen {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .text_sm()
+                    .text_body()
                     .truncate()
                     .child(SharedString::from(
                         bardo.text_with(Text::ChannelProjectLabel, &[("project", &name)]),
                     )),
-            )
-            .when(self.moving.is_none(), |line| {
-                line.child(
-                    kit::button(
-                        "move-channel",
-                        tr(bardo, Text::MoveChannel),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| this.open_move(window, cx)),
-                    ),
-                )
-            });
+            );
         let panel = self.moving.as_ref().map(|moving| {
             let channel_name = channel.details.name().to_owned();
             let mut body = v_flex()
                 .gap_3()
-                .child(div().text_sm().font_semibold().child(SharedString::from(
+                .child(div().text_body().font_semibold().child(SharedString::from(
                     bardo.text_with(Text::MoveChannelTitle, &[("channel", &channel_name)]),
                 )));
             if !moving.blocks.is_empty() {
@@ -843,7 +838,7 @@ impl ChannelsScreen {
                             .pt_1()
                             .children(moving.blocks.iter().map(|block| {
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .child(tr(bardo, Text::MoveChannelBlock(*block)))
                             })),
                     ),
@@ -852,20 +847,20 @@ impl ChannelsScreen {
                 body = body
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::MoveChannelHint)),
                     )
                     .child(kit::field(
                         tr(bardo, Text::MoveChannelTarget),
                         None,
-                        Select::new(target).into_any_element(),
+                        kit::select(target).into_any_element(),
                         None,
                     ));
             } else if moving.error.is_none() {
                 body = body.child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, Text::MoveChannelNoOther)),
                 );
@@ -904,9 +899,11 @@ impl ChannelsScreen {
             )
         });
         Some(
-            v_flex()
-                .max_w(px(640.))
-                .child(kit::card(cx).p_4().gap_3().child(line).children(panel))
+            kit::card(cx)
+                .p_4()
+                .gap_3()
+                .child(line)
+                .children(panel)
                 .into_any_element(),
         )
     }
@@ -1024,6 +1021,7 @@ impl ChannelsScreen {
         self.motion_strength.update(cx, |select, cx| {
             select.set_selected_value(&draft.motion.strength, window, cx)
         });
+        self.pristine = self.draft(cx);
     }
 
     /// Shows on the form the settings a style's suggestions wrote to the
@@ -1286,7 +1284,7 @@ impl ChannelsScreen {
             kit::notice(Tone::Danger, tr(bardo, Text::ChannelsNotLoaded), cx).into_any_element()
         } else {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(bardo, Text::ChannelsEmpty))
                 .into_any_element()
@@ -1354,309 +1352,317 @@ impl ChannelsScreen {
         )
     }
 
-    fn render_form(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    /// Whether the form holds something the saved channel does not:
+    /// *Save* leads while it does.
+    fn changed(&self, cx: &App) -> bool {
+        self.draft(cx) != self.pristine
+    }
+
+    /// The channel as a form in groups, and the bar that keeps *Save* in
+    /// sight.
+    fn form(&self, window: &Window, cx: &mut Context<Self>) -> (Form, AnyElement) {
         let (clip_picker, take_picker) = self.model_pickers(cx);
+        let project = self.render_project(cx);
+        let changed = self.changed(cx);
+        let stretches = self.clip_fit.read(cx).selected_value() == Some(&ClipFit::Stretch);
+        let mode = self.production.read(cx).selected_value().copied();
+        let screen = cx.entity().downgrade();
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let error_for = |fields: &[ChannelFieldError]| -> Option<AnyElement> {
+        let error_for = |fields: &[ChannelFieldError]| -> Option<SharedString> {
             let error = self.field_errors.iter().find(|e| fields.contains(e))?;
-            Some(
-                div()
-                    .text_xs()
-                    .text_color(theme.danger)
-                    .child(tr(bardo, Text::ChannelFieldError(*error)))
-                    .into_any_element(),
-            )
+            Some(tr(bardo, Text::ChannelFieldError(*error)))
         };
-        let field = |label: Text, control: AnyElement, below: Option<AnyElement>| {
-            kit::field(tr(bardo, label), None, control, below)
+        // What explains a field shows under it while the field holds the
+        // focus.
+        let hint = |text: Text, section: GuideRef, focused: bool| {
+            guide::hint(bardo, tr(bardo, text), section, focused)
         };
-        // Explanations go behind an ⓘ beside the label.
-        let explained =
-            |id: &'static str, label: Text, hint: Text, section: GuideRef, control: AnyElement| {
-                kit::field(
-                    tr(bardo, label),
-                    Some(guide::info(bardo, id, tr(bardo, hint), section)),
-                    control,
-                    None,
-                )
-            };
+        // Money keeps its info mark: what a choice costs or saves.
+        let info = |id: &'static str, text: Text, section: GuideRef| {
+            guide::info(bardo, id, tr(bardo, text), section)
+        };
+        let on = |select: &dyn Fn(&Window, &App) -> bool| select(window, cx);
         // Each choice is a button of its own, so the row wraps on a narrow
         // window.
-        let depth_picker = h_flex()
-            .flex_wrap()
-            .gap_1()
-            .children(
-                std::iter::once(None)
-                    .chain(ResearchDepth::ALL.into_iter().map(Some))
-                    .enumerate()
-                    .map(|(ix, depth)| {
-                        kit::button(
-                            ("channel-research-depth", ix),
-                            match depth {
-                                Some(depth) => tr(bardo, Text::DossierDepthName(depth)),
-                                None => tr(bardo, Text::ChannelResearchDepthAsSettings),
-                            },
-                            kit::Rank::Secondary,
-                        )
-                        .selected(depth == self.research_depth)
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| {
-                                this.research_depth = depth;
-                                cx.notify();
-                            },
-                        ))
-                    }),
-            )
-            .into_any_element();
-        let scroll = Some(&self.form_scroll);
-        let tagged =
-            |anchor: TourAnchor, element: AnyElement| kit::anchor_in(anchor, element, scroll);
-        let hint = |text: Text| {
-            div()
-                .text_xs()
-                .text_color(theme.muted_foreground)
-                .child(tr(bardo, text))
-                .into_any_element()
-        };
+        let depth_picker = h_flex().flex_wrap().gap_1().children(
+            std::iter::once(None)
+                .chain(ResearchDepth::ALL.into_iter().map(Some))
+                .enumerate()
+                .map(|(ix, depth)| {
+                    kit::button(
+                        ("channel-research-depth", ix),
+                        match depth {
+                            Some(depth) => tr(bardo, Text::DossierDepthName(depth)),
+                            None => tr(bardo, Text::ChannelResearchDepthAsSettings),
+                        },
+                        kit::Rank::Secondary,
+                    )
+                    .selected(depth == self.research_depth)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            this.research_depth = depth;
+                            cx.notify();
+                        },
+                    ))
+                }),
+        );
 
-        let action = match self.editing {
-            Some(_) => Text::SaveChannel,
-            None => Text::CreateChannel,
+        let (title, action) = match self.editing {
+            Some(_) => (Text::EditChannelTitle, Text::SaveChannel),
+            None => (Text::NewChannelTitle, Text::CreateChannel),
         };
-        let notice = self.notice.as_ref().map(|notice| match notice {
-            Notice::Saved => kit::notice(Tone::Success, tr(bardo, Text::ChannelSaved), cx),
-            Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, *text), cx),
-            Notice::Moved(text) => kit::notice(Tone::Success, text.clone(), cx),
+        // The channel's own action: moving it to another project.
+        let more = (self.editing.is_some() && self.moving.is_none()).then(|| More {
+            id: "channel-more".into(),
+            name: tr(bardo, Text::FormItemActions),
+            items: vec![MoreItem::new(
+                tr(bardo, Text::MoveChannel),
+                None,
+                move |window, cx| {
+                    let _ = screen.update(cx, |this, cx| this.open_move(window, cx));
+                },
+            )],
+        });
+        let heading = FormHeading::new(tr(bardo, title)).more(more, None);
+        let notice = self.notice.as_ref().map(|notice| {
+            match notice {
+                Notice::Saved => kit::notice(Tone::Success, tr(bardo, Text::ChannelSaved), cx),
+                Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, *text), cx),
+                Notice::Moved(text) => kit::notice(Tone::Success, text.clone(), cx),
+            }
+            .into_any_element()
         });
 
-        v_flex().max_w(px(640.)).child(
-            kit::card(cx)
-                .p_4()
-                .gap_4()
-                .child(field(
-                    Text::ChannelName,
-                    Input::new(&self.name).into_any_element(),
-                    error_for(NAME_ERRORS),
+        let groups = vec![
+            FormGroup::unnamed().field(
+                FormField::new(tr(bardo, Text::ChannelName), kit::input(&self.name))
+                    .error(error_for(NAME_ERRORS))
+                    .wide(),
+            ),
+            FormGroup::new(tr(bardo, Text::FormGroupNicheLook))
+                .field(
+                    FormField::new(tr(bardo, Text::ChannelNiche), kit::input(&self.niche))
+                        .error(error_for(NICHE_ERRORS)),
+                )
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ChannelStyle),
+                        kit::select(&self.style).search_placeholder(tr(bardo, Text::ChannelStyle)),
+                    )
+                    .hint(hint(
+                        Text::ChannelStyleHint,
+                        guide::refs::CHANNELS_STYLE,
+                        on(&|window, cx| kit::holds_focus(&self.style, window, cx)),
+                    )),
+                )
+                .field(
+                    FormField::new(tr(bardo, Text::ChannelThemes), kit::text_area(&self.themes))
+                        .error(error_for(THEME_ERRORS))
+                        .hint(FieldHint::always(tr(bardo, Text::ChannelThemesHint))),
+                )
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ChannelAestheticNotes),
+                        kit::text_area(&self.aesthetic_notes),
+                    )
+                    .error(error_for(AESTHETIC_NOTES_ERRORS)),
+                )
+                .anchor(TourAnchor::Control(Control::ChannelNiche)),
+            FormGroup::new(tr(bardo, Text::FormGroupMarket))
+                .field(FormField::new(
+                    tr(bardo, Text::ChannelLanguage),
+                    kit::select(&self.language),
                 ))
-                .child(tagged(
-                    TourAnchor::Control(Control::ChannelNiche),
-                    v_flex()
-                        .gap_4()
-                        .child(field(
-                            Text::ChannelNiche,
-                            Input::new(&self.niche).into_any_element(),
-                            error_for(NICHE_ERRORS),
-                        ))
-                        .child(field(
-                            Text::ChannelThemes,
-                            kit::text_area(&self.themes).into_any_element(),
-                            error_for(THEME_ERRORS).or_else(|| Some(hint(Text::ChannelThemesHint))),
-                        ))
-                        .child(field(
-                            Text::ChannelAestheticNotes,
-                            kit::text_area(&self.aesthetic_notes).into_any_element(),
-                            error_for(AESTHETIC_NOTES_ERRORS),
-                        ))
-                        .child(explained(
-                            "channel-style-info",
-                            Text::ChannelStyle,
-                            Text::ChannelStyleHint,
-                            guide::refs::CHANNELS_STYLE,
-                            Select::new(&self.style)
-                                .search_placeholder(tr(bardo, Text::ChannelStyle))
-                                .into_any_element(),
-                        ))
-                        .into_any_element(),
+                .field(FormField::new(
+                    tr(bardo, Text::ChannelCountry),
+                    kit::select(&self.country)
+                        .search_placeholder(tr(bardo, Text::ChannelCountrySearch)),
                 ))
-                .child(tagged(
-                    TourAnchor::Control(Control::ChannelMarket),
-                    h_flex()
-                        .gap_4()
-                        .child(div().flex_1().child(field(
-                            Text::ChannelLanguage,
-                            Select::new(&self.language).into_any_element(),
-                            None,
-                        )))
-                        .child(
-                            div().flex_1().child(field(
-                                Text::ChannelCountry,
-                                Select::new(&self.country)
-                                    .search_placeholder(tr(bardo, Text::ChannelCountrySearch))
-                                    .into_any_element(),
-                                None,
-                            )),
-                        )
-                        .into_any_element(),
-                ))
-                .child(tagged(
-                    TourAnchor::Control(Control::ChannelPersona),
-                    explained(
-                        "channel-persona-info",
-                        Text::ChannelPersona,
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ChannelPersona),
+                        kit::select(&self.persona)
+                            .search_placeholder(tr(bardo, Text::PersonasTitle)),
+                    )
+                    .hint(hint(
                         Text::ChannelPersonaHint,
                         guide::refs::CHANNELS_PERSONA,
-                        Select::new(&self.persona)
-                            .search_placeholder(tr(bardo, Text::PersonasTitle))
-                            .into_any_element(),
-                    )
-                    .into_any_element(),
-                ))
-                .child(tagged(
-                    TourAnchor::Control(Control::ChannelFormat),
-                    v_flex()
-                        .gap_4()
-                        .child(explained(
-                            "channel-format-info",
-                            Text::ChannelFormat,
+                        on(&|window, cx| kit::holds_focus(&self.persona, window, cx)),
+                    ))
+                    .anchor(TourAnchor::Control(Control::ChannelPersona)),
+                )
+                .anchor(TourAnchor::Control(Control::ChannelMarket)),
+            FormGroup::new(tr(bardo, Text::FormGroupVideos))
+                .field(
+                    FormField::new(tr(bardo, Text::ChannelFormat), kit::select(&self.format)).hint(
+                        hint(
                             Text::ChannelFormatHint,
                             guide::refs::CHANNELS_FORMAT,
-                            Select::new(&self.format).into_any_element(),
-                        ))
-                        .child(explained(
-                            "channel-production-info",
-                            Text::ChannelProduction,
-                            Text::ChannelProductionHint,
-                            guide::refs::CHANNELS_PRODUCTION,
-                            v_flex()
-                                .gap_1()
-                                .child(Select::new(&self.production))
-                                .children(self.production.read(cx).selected_value().map(|mode| {
-                                    div()
-                                        .text_xs()
-                                        .text_color(cx.theme().muted_foreground)
-                                        .child(tr(bardo, Text::ProductionModeAbout(*mode)))
-                                }))
-                                .into_any_element(),
-                        ))
-                        .into_any_element(),
-                ))
-                .child(tagged(
-                    TourAnchor::Control(Control::ChannelDefaults),
-                    v_flex()
-                        .gap_4()
-                        .child(explained(
-                            "channel-clip-model-info",
-                            Text::ChannelClipModel,
-                            Text::ChannelClipModelHint,
-                            guide::refs::CHANNELS_DEFAULTS,
-                            clip_picker,
-                        ))
-                        .child(explained(
+                            on(&|window, cx| kit::holds_focus(&self.format, window, cx)),
+                        ),
+                    ),
+                )
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ChannelProduction),
+                        kit::select(&self.production),
+                    )
+                    .info(info(
+                        "channel-production-info",
+                        Text::ChannelProductionHint,
+                        guide::refs::CHANNELS_PRODUCTION,
+                    ))
+                    .hint(
+                        mode.map(|mode| {
+                            FieldHint::always(tr(bardo, Text::ProductionModeAbout(mode)))
+                        }),
+                    ),
+                )
+                .anchor(TourAnchor::Control(Control::ChannelFormat)),
+            {
+                let mut group = FormGroup::new(tr(bardo, Text::FormGroupProduction))
+                    .field(
+                        FormField::new(tr(bardo, Text::ChannelClipModel), clip_picker)
+                            .info(info(
+                                "channel-clip-model-info",
+                                Text::ChannelClipModelHint,
+                                guide::refs::CHANNELS_DEFAULTS,
+                            ))
+                            .wide(),
+                    )
+                    .field(
+                        FormField::new(
+                            tr(bardo, Text::ChannelClipFit),
+                            kit::select(&self.clip_fit),
+                        )
+                        .info(info(
                             "channel-clip-fit-info",
-                            Text::ChannelClipFit,
                             Text::ChannelClipFitHint,
                             guide::refs::CHANNELS_CLIP_FIT,
-                            Select::new(&self.clip_fit).into_any_element(),
-                        ))
-                        .when(
-                            self.clip_fit.read(cx).selected_value() == Some(&ClipFit::Stretch),
-                            |fields| {
-                                fields.child(explained(
-                                    "channel-stretch-limit-info",
-                                    Text::ChannelStretchLimit,
-                                    Text::ChannelStretchLimitHint,
-                                    guide::refs::CHANNELS_CLIP_FIT,
-                                    Select::new(&self.stretch_limit).into_any_element(),
-                                ))
-                            },
+                        )),
+                    );
+                if stretches {
+                    group = group.field(
+                        FormField::new(
+                            tr(bardo, Text::ChannelStretchLimit),
+                            kit::select(&self.stretch_limit),
                         )
-                        .child(explained(
-                            "channel-take-model-info",
-                            Text::ChannelTakeModel,
-                            Text::ChannelTakeModelHint,
+                        .info(info(
+                            "channel-stretch-limit-info",
+                            Text::ChannelStretchLimitHint,
+                            guide::refs::CHANNELS_CLIP_FIT,
+                        )),
+                    );
+                }
+                group
+                    .field(
+                        FormField::new(tr(bardo, Text::ChannelTakeModel), take_picker)
+                            .info(info(
+                                "channel-take-model-info",
+                                Text::ChannelTakeModelHint,
+                                guide::refs::CHANNELS_DEFAULTS,
+                            ))
+                            .wide(),
+                    )
+                    .field(
+                        FormField::new(tr(bardo, Text::ChannelResearchDepth), depth_picker)
+                            .info(info(
+                                "channel-research-depth-info",
+                                Text::ChannelResearchDepthHint,
+                                guide::refs::DOSSIER_RESEARCH_DEPTH,
+                            ))
+                            .wide(),
+                    )
+                    .anchor(TourAnchor::Control(Control::ChannelDefaults))
+            },
+            FormGroup::new(tr(bardo, Text::FormGroupEditing))
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ChannelCaptionStyle),
+                        kit::select(&self.caption_style),
+                    )
+                    .hint(hint(
+                        Text::ChannelCaptionStyleHint,
+                        guide::refs::CHANNELS_DEFAULTS,
+                        on(&|window, cx| kit::holds_focus(&self.caption_style, window, cx)),
+                    )),
+                )
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ChannelCaptionHighlight),
+                        kit::select(&self.caption_highlight),
+                    )
+                    .hint(hint(
+                        Text::ChannelCaptionHighlightHint,
+                        guide::refs::CHANNELS_DEFAULTS,
+                        on(&|window, cx| kit::holds_focus(&self.caption_highlight, window, cx)),
+                    )),
+                )
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ChannelTransition),
+                        kit::select(&self.transition),
+                    )
+                    .hint(hint(
+                        Text::ChannelTransitionHint,
+                        guide::refs::CHANNELS_DEFAULTS,
+                        on(&|window, cx| kit::holds_focus(&self.transition, window, cx)),
+                    )),
+                )
+                .field(FormField::new(
+                    tr(bardo, Text::ChannelTransitionLength),
+                    kit::select(&self.transition_length),
+                ))
+                .field(
+                    FormField::new(tr(bardo, Text::ChannelMotion), kit::select(&self.motion)).hint(
+                        hint(
+                            Text::ChannelMotionHint,
                             guide::refs::CHANNELS_DEFAULTS,
-                            take_picker,
-                        ))
-                        .child(explained(
-                            "channel-research-depth-info",
-                            Text::ChannelResearchDepth,
-                            Text::ChannelResearchDepthHint,
-                            guide::refs::DOSSIER_RESEARCH_DEPTH,
-                            depth_picker,
-                        ))
-                        .child(
-                            h_flex()
-                                .gap_4()
-                                .items_start()
-                                .child(div().flex_1().min_w_0().child(explained(
-                                    "channel-caption-style-info",
-                                    Text::ChannelCaptionStyle,
-                                    Text::ChannelCaptionStyleHint,
-                                    guide::refs::CHANNELS_DEFAULTS,
-                                    Select::new(&self.caption_style).into_any_element(),
-                                )))
-                                .child(div().w(px(160.)).flex_none().child(explained(
-                                    "channel-caption-highlight-info",
-                                    Text::ChannelCaptionHighlight,
-                                    Text::ChannelCaptionHighlightHint,
-                                    guide::refs::CHANNELS_DEFAULTS,
-                                    Select::new(&self.caption_highlight).into_any_element(),
-                                ))),
-                        )
-                        .child(
-                            h_flex()
-                                .gap_4()
-                                .items_start()
-                                .child(div().flex_1().min_w_0().child(explained(
-                                    "channel-transition-info",
-                                    Text::ChannelTransition,
-                                    Text::ChannelTransitionHint,
-                                    guide::refs::CHANNELS_DEFAULTS,
-                                    Select::new(&self.transition).into_any_element(),
-                                )))
-                                .child(div().w(px(112.)).flex_none().child(kit::field(
-                                    tr(bardo, Text::ChannelTransitionLength),
-                                    None,
-                                    Select::new(&self.transition_length).into_any_element(),
-                                    None,
-                                ))),
-                        )
-                        .child(
-                            h_flex()
-                                .gap_4()
-                                .items_start()
-                                .child(div().flex_1().min_w_0().child(explained(
-                                    "channel-motion-info",
-                                    Text::ChannelMotion,
-                                    Text::ChannelMotionHint,
-                                    guide::refs::CHANNELS_DEFAULTS,
-                                    Select::new(&self.motion).into_any_element(),
-                                )))
-                                .child(div().w(px(112.)).flex_none().child(kit::field(
-                                    tr(bardo, Text::ChannelMotionStrength),
-                                    None,
-                                    Select::new(&self.motion_strength).into_any_element(),
-                                    None,
-                                ))),
-                        )
-                        .child(explained(
-                            "channel-thumbnail-look-info",
-                            Text::ChannelThumbnailLook,
-                            Text::ChannelThumbnailLookHint,
-                            guide::refs::CHANNELS_DEFAULTS,
-                            Select::new(&self.thumbnail_look).into_any_element(),
-                        ))
-                        .child(explained(
-                            "channel-finish-info",
-                            Text::ChannelFinish,
+                            on(&|window, cx| kit::holds_focus(&self.motion, window, cx)),
+                        ),
+                    ),
+                )
+                .field(FormField::new(
+                    tr(bardo, Text::ChannelMotionStrength),
+                    kit::select(&self.motion_strength),
+                ))
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ChannelThumbnailLook),
+                        kit::select(&self.thumbnail_look),
+                    )
+                    .hint(hint(
+                        Text::ChannelThumbnailLookHint,
+                        guide::refs::CHANNELS_DEFAULTS,
+                        on(&|window, cx| kit::holds_focus(&self.thumbnail_look, window, cx)),
+                    )),
+                )
+                .field(
+                    FormField::new(tr(bardo, Text::ChannelFinish), kit::select(&self.finish)).hint(
+                        hint(
                             Text::ChannelFinishHint,
                             guide::refs::CHANNELS_FINISH,
-                            Select::new(&self.finish).into_any_element(),
-                        ))
-                        .into_any_element(),
-                ))
-                .child(
-                    h_flex()
-                        .gap_3()
-                        .child(
-                            kit::button("save-channel", tr(bardo, action), kit::Lead::Decision)
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.save(window, cx)
-                                })),
-                        )
-                        .children(notice),
+                            on(&|window, cx| kit::holds_focus(&self.finish, window, cx)),
+                        ),
+                    ),
                 ),
+        ];
+
+        let save = kit::button(
+            "save-channel",
+            tr(bardo, action),
+            kit::lead_if(changed, kit::Lead::Decision),
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)));
+        let bar = kit::save_bar(Vec::new(), save, notice, None).into_any_element();
+        (
+            Form {
+                heading: Some(heading),
+                // The move to another project, while it is open.
+                notices: project.into_iter().collect(),
+                groups,
+            },
+            bar,
         )
     }
 }
@@ -1665,20 +1671,20 @@ impl ChannelsScreen {
     /// The channel's default style (#383), in a card of its own with its
     /// own Save; a channel not created yet says to create it first.
     fn render_default_style(&self, cx: &mut Context<Self>) -> AnyElement {
-        let card = kit::card(cx).max_w(px(640.)).p_4().gap_2();
+        let card = kit::card(cx).p_4().gap_2();
         if self.editing.is_some() {
             return card.child(self.default_style.clone()).into_any_element();
         }
         let bardo = self.bardo.read(cx);
         card.child(
             div()
-                .text_sm()
+                .text_body()
                 .font_semibold()
                 .child(tr(bardo, Text::StyleUseChannelTitle)),
         )
         .child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(bardo, Text::StyleUseNewChannel)),
         )
@@ -1687,11 +1693,10 @@ impl ChannelsScreen {
 }
 
 impl Render for ChannelsScreen {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let collection = self.collection(cx);
-        let form = self.render_form(cx).into_any_element();
+        let (form, bar) = self.form(window, cx);
         let default_style = self.render_default_style(cx);
-        let project = self.render_project(cx);
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Channels, cx);
         header.actions.push(Action::on(
@@ -1700,24 +1705,11 @@ impl Render for ChannelsScreen {
             kit::Lead::Create,
             cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
         ));
-        let title = match self.editing {
-            Some(_) => Text::EditChannelTitle,
-            None => Text::NewChannelTitle,
-        };
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);
-        parts.inspector = Some(Inspector {
-            title: Some(kit::section_heading(tr(bardo, title)).into_any_element()),
-            body: std::iter::once(form)
-                .chain(Some(default_style))
-                .chain(project)
-                .collect(),
-            heading: None,
-            sections: Vec::new(),
-            footer: None,
-            scroll: None,
-            pinned: None,
-        });
+        let mut inspector = Inspector::of_form(form, vec![default_style], Some(bar));
+        inspector.scroll = Some(self.form_scroll.clone());
+        parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());
         layout::screen(parts, cx)
     }

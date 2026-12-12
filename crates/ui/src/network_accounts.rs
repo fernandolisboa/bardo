@@ -20,14 +20,12 @@ use bardo_app::{
     AccountChoice, Bardo, ConnectionError, ConnectionState, Control, GuideRef, NetworkAccountError,
     Text, TokenConnected, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
-use gpui_kit::component::menu::DropdownMenu as _;
+use gpui_kit::component::button::ButtonVariants as _;
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
-use gpui_kit::component::select::{Select, SelectEvent, SelectState};
+use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, IndexPath, Sizable as _, StyledExt as _, h_flex,
-    v_flex,
+    ActiveTheme as _, Disableable as _, IconName, IndexPath, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -36,10 +34,12 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
-use crate::guide;
 use crate::icons::Lucide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::parts::{FieldHint, Form, FormField, FormGroup, FormHeading, More, MoreItem};
 use crate::shell::tr;
+use crate::{guide, layout};
 
 /// One option of a select: a domain value and its label.
 #[derive(Clone)]
@@ -237,6 +237,8 @@ pub struct NetworkAccountsPanel {
     /// The scroll the panel sits in, so the tour brings its cards into
     /// view; the screen hands it to its arrangement.
     scroll: ScrollHandle,
+    /// The form as it was last filled: *Save* leads while it differs.
+    pristine: NetworkAccountDraft,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -351,6 +353,7 @@ impl NetworkAccountsPanel {
             pasting: None,
             token_error: None,
             scroll: ScrollHandle::new(),
+            pristine: NetworkAccountDraft::default(),
             _subscriptions: subscriptions,
         }
     }
@@ -555,6 +558,7 @@ impl NetworkAccountsPanel {
         self.codec.update(cx, |select, cx| {
             select.set_selected_value(&draft.codec, window, cx)
         });
+        self.pristine = self.draft(cx);
     }
 
     fn draft(&self, cx: &App) -> NetworkAccountDraft {
@@ -1133,7 +1137,7 @@ impl NetworkAccountsPanel {
         .then(|| self.render_paste(id, network, cx));
         let hint = matches!(state, ConnectionState::ReconnectNeeded { .. }).then(|| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(look(cx).tokens.text2)
                 .child(tr(bardo, Text::ConnectionReconnectHint(network)))
         });
@@ -1158,7 +1162,7 @@ impl NetworkAccountsPanel {
         });
         Some(
             v_flex()
-                .gap_1p5()
+                .gap(kit::scaled(6.))
                 .pt_1()
                 .child(
                     h_flex()
@@ -1191,7 +1195,7 @@ impl NetworkAccountsPanel {
         let ix = network as usize;
         let error = self.token_error.map(|error| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(tokens.danger)
                 .child(tr(bardo, error))
         });
@@ -1203,17 +1207,17 @@ impl NetworkAccountsPanel {
             .p_3()
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .font_semibold()
                     .child(tr(bardo, Text::ConnectionTokenLabel(network))),
             )
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::ConnectionTokenHelp(network))),
             )
-            .child(Input::new(&self.token))
+            .child(kit::input(&self.token))
             .children(error)
             .child(
                 h_flex()
@@ -1279,52 +1283,51 @@ impl NetworkAccountsPanel {
             .iter()
             .find(|account| account.id == id)
             .map_or(Network::InstagramReels, |account| account.network);
-        let rows =
-            choices.iter().enumerate().map(|(index, choice)| {
-                h_flex()
-                    .flex_wrap()
-                    .items_center()
-                    .gap_2()
-                    .py_1p5()
-                    .px_2()
-                    .bg(tokens.sunken)
-                    .border(tokens.border_width)
-                    .border_color(tokens.border)
-                    .rounded(tokens.radius)
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_semibold()
-                                    .child(SharedString::from(choice.name.clone())),
-                            )
-                            .child(div().text_xs().text_color(tokens.text2).child(
-                                SharedString::from(bardo.text_with(
-                                    Text::ConnectionChoiceVia(network),
-                                    &[("via", &choice.via)],
-                                )),
-                            )),
-                    )
-                    .child(
-                        kit::button(
-                            SharedString::from(format!("use-account-{index}")),
-                            tr(bardo, Text::ConnectionUseAccount),
-                            kit::Rank::Secondary,
+        let rows = choices.iter().enumerate().map(|(index, choice)| {
+            h_flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .py(kit::scaled(6.))
+                .px_2()
+                .bg(tokens.sunken)
+                .border(tokens.border_width)
+                .border_color(tokens.border)
+                .rounded(tokens.radius)
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            div()
+                                .text_body()
+                                .font_semibold()
+                                .child(SharedString::from(choice.name.clone())),
                         )
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| this.choose_account(id, index, cx),
+                        .child(div().text_caption().text_color(tokens.text2).child(
+                            SharedString::from(bardo.text_with(
+                                Text::ConnectionChoiceVia(network),
+                                &[("via", &choice.via)],
+                            )),
                         )),
+                )
+                .child(
+                    kit::button(
+                        SharedString::from(format!("use-account-{index}")),
+                        tr(bardo, Text::ConnectionUseAccount),
+                        kit::Rank::Secondary,
                     )
-                    .into_any_element()
-            });
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| this.choose_account(id, index, cx),
+                    )),
+                )
+                .into_any_element()
+        });
         v_flex()
-            .gap_1p5()
+            .gap(kit::scaled(6.))
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .child(tr(bardo, Text::ConnectionChoose(network))),
             )
             .children(rows.collect::<Vec<_>>())
@@ -1398,7 +1401,7 @@ impl NetworkAccountsPanel {
                     v_flex()
                         .gap_2()
                         .pt_2()
-                        .child(div().text_sm().child(SharedString::from(bardo.text_with(
+                        .child(div().text_body().child(SharedString::from(bardo.text_with(
                             Text::NetworkAccountRemoveConfirm,
                             &[("network", &bardo.text(Text::NetworkName(network)))],
                         ))))
@@ -1442,7 +1445,7 @@ impl NetworkAccountsPanel {
                                     .font_semibold()
                                     .child(tr(bardo, Text::NetworkName(network))),
                             )
-                            .child(div().text_sm().text_color(theme.muted_foreground).child(
+                            .child(div().text_body().text_color(theme.muted_foreground).child(
                                 SharedString::from(format!("@{}", account.details.handle())),
                             ))
                             .child(preset)
@@ -1460,31 +1463,30 @@ impl NetworkAccountsPanel {
                                 .into_any_element(),
                             ))
                             .child({
-                                // Removing is rare: it waits in the "⋯" menu.
-                                let panel = cx.entity();
-                                let remove = tr(bardo, Text::RemoveNetworkAccount);
-                                Button::new(("account-more", network as usize))
-                                    .small()
-                                    .ghost()
-                                    .icon(IconName::Ellipsis)
-                                    .dropdown_menu(move |menu, _, _| {
-                                        let panel = panel.clone();
-                                        menu.item(kit::menu_item(remove.clone()).on_click(
-                                            move |_, _, cx| {
-                                                panel.update(cx, |this, cx| {
-                                                    this.confirm_remove = Some(id);
-                                                    this.notice = None;
-                                                    cx.notify();
-                                                });
-                                            },
-                                        ))
-                                    })
+                                // Removing is rare: it waits in the item's
+                                // *more* menu.
+                                let panel = cx.entity().downgrade();
+                                kit::more_menu(More {
+                                    id: ("account-more", network as usize).into(),
+                                    name: tr(bardo, Text::FormItemActions),
+                                    items: vec![MoreItem::new(
+                                        tr(bardo, Text::RemoveNetworkAccount),
+                                        None,
+                                        move |_, cx| {
+                                            let _ = panel.update(cx, |this, cx| {
+                                                this.confirm_remove = Some(id);
+                                                this.notice = None;
+                                                cx.notify();
+                                            });
+                                        },
+                                    )],
+                                })
                             }),
                     )
                     .child(tagged(
                         TourAnchor::Control(Control::AccountPreset),
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(SharedString::from(
                                 bardo.preset_summary(&account.render_preset(self.format())),
@@ -1509,7 +1511,7 @@ impl NetworkAccountsPanel {
             .collect();
         if free.is_empty() {
             return div()
-                .text_sm()
+                .text_body()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, Text::AllNetworksAdded))
                 .into_any_element();
@@ -1551,42 +1553,14 @@ impl NetworkAccountsPanel {
     fn render_form(&self, editing: Editing, cx: &mut Context<Self>) -> AnyElement {
         let notice = self.render_notice(cx);
         let draft = self.draft(cx);
+        let changed = draft != self.pristine;
+        let columns = layout::form_columns(cx);
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
         let network = editing.network();
         let network_name = bardo.text(Text::NetworkName(network)).into_owned();
-        let error_for = |fields: &[NetworkAccountFieldError]| -> Option<AnyElement> {
+        let error_for = |fields: &[NetworkAccountFieldError]| -> Option<SharedString> {
             let error = self.field_errors.iter().find(|e| fields.contains(e))?;
-            Some(
-                div()
-                    .text_xs()
-                    .text_color(theme.danger)
-                    .child(tr(bardo, Text::NetworkAccountFieldError(*error)))
-                    .into_any_element(),
-            )
-        };
-        let hint = |text: SharedString| {
-            div()
-                .text_xs()
-                .text_color(theme.muted_foreground)
-                .child(text)
-                .into_any_element()
-        };
-        let field = |label: Text, control: AnyElement, below: Option<AnyElement>| {
-            v_flex()
-                .flex_1()
-                .min_w_0()
-                .gap_1()
-                .child(div().text_sm().font_semibold().child(tr(bardo, label)))
-                .child(control)
-                .children(below)
-        };
-        let section = |id: &'static str, title: Text, about: Text, more: GuideRef| {
-            h_flex()
-                .pt_2()
-                .gap_1()
-                .child(div().font_semibold().child(tr(bardo, title)))
-                .child(guide::info(bardo, id, tr(bardo, about), more))
+            Some(tr(bardo, Text::NetworkAccountFieldError(*error)))
         };
 
         let (title, action) = match editing {
@@ -1595,12 +1569,16 @@ impl NetworkAccountsPanel {
         };
         let only_public = network.visibilities().len() == 1;
         let visibility: AnyElement = if only_public {
-            hint(SharedString::from(bardo.text_with(
-                Text::AccountVisibilityOnlyPublic,
-                &[("network", &network_name)],
-            )))
+            kit::field_note(
+                SharedString::from(bardo.text_with(
+                    Text::AccountVisibilityOnlyPublic,
+                    &[("network", &network_name)],
+                )),
+                cx,
+            )
+            .into_any_element()
         } else {
-            Select::new(&self.visibility).into_any_element()
+            kit::select(&self.visibility).into_any_element()
         };
         let preview = SharedString::from(bardo.text_with(
             Text::RenderPresetEffective,
@@ -1610,121 +1588,115 @@ impl NetworkAccountsPanel {
             )],
         ));
 
+        let form = Form {
+            heading: Some(FormHeading::new(SharedString::from(
+                bardo.text_with(title, &[("network", &network_name)]),
+            ))),
+            notices: Vec::new(),
+            groups: vec![
+                FormGroup::unnamed().field(
+                    FormField::new(tr(bardo, Text::AccountHandle), kit::input(&self.handle))
+                        .error(error_for(HANDLE_ERRORS)),
+                ),
+                FormGroup::new(tr(bardo, Text::AccountMetadataTitle))
+                    .note(guide::hint(
+                        bardo,
+                        tr(bardo, Text::AccountMetadataHint),
+                        guide::refs::ACCOUNTS_METADATA,
+                        true,
+                    ))
+                    .field(FormField::new(
+                        tr(bardo, Text::AccountLanguage),
+                        kit::select(&self.language),
+                    ))
+                    .field(
+                        FormField::new(tr(bardo, Text::AccountVisibility), visibility)
+                            .error(error_for(VISIBILITY_ERRORS)),
+                    )
+                    .field(
+                        FormField::new(tr(bardo, Text::AccountTags), kit::text_area(&self.tags))
+                            .error(error_for(TAG_ERRORS))
+                            .hint(FieldHint::always(tr(bardo, Text::AccountTagsHint))),
+                    )
+                    .field(
+                        FormField::new(
+                            tr(bardo, Text::AccountFooter),
+                            kit::text_area(&self.footer),
+                        )
+                        .error(error_for(FOOTER_ERRORS)),
+                    ),
+                // What a network takes is its rule: the info mark stays.
+                FormGroup::new(tr(bardo, Text::RenderPresetTitle))
+                    .beside(guide::info(
+                        bardo,
+                        "render-preset-info",
+                        tr(bardo, Text::RenderPresetHint),
+                        guide::refs::ACCOUNTS_PRESET,
+                    ))
+                    .field(FormField::new(
+                        tr(bardo, Text::RenderPresetAspect),
+                        kit::select(&self.aspect),
+                    ))
+                    .field(FormField::new(
+                        tr(bardo, Text::RenderPresetResolution),
+                        kit::select(&self.resolution),
+                    ))
+                    .field(FormField::new(
+                        tr(bardo, Text::RenderPresetCodec),
+                        kit::select(&self.codec),
+                    ))
+                    .field(
+                        FormField::new(
+                            tr(bardo, Text::RenderPresetBitrate),
+                            kit::input(&self.bitrate),
+                        )
+                        .error(error_for(BITRATE_ERRORS)),
+                    )
+                    .field(
+                        FormField::new(
+                            tr(bardo, Text::RenderPresetMaxDuration),
+                            kit::input(&self.max_duration),
+                        )
+                        .error(error_for(DURATION_ERRORS))
+                        .hint(FieldHint::always(tr(
+                            bardo,
+                            Text::RenderPresetMaxDurationHint,
+                        ))),
+                    )
+                    .field(
+                        FormField::new(
+                            tr(bardo, Text::RenderPresetLoudness),
+                            kit::input(&self.loudness),
+                        )
+                        .error(error_for(LOUDNESS_ERRORS)),
+                    )
+                    .body(kit::field_note(preview, cx)),
+            ],
+        };
+        let buttons = h_flex()
+            .gap_2()
+            .child(
+                kit::button(
+                    "save-account",
+                    tr(bardo, action),
+                    kit::lead_if(changed, kit::Lead::Decision),
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx))),
+            )
+            .child(
+                kit::button(
+                    "close-account",
+                    tr(bardo, Text::CancelNetworkAccount),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx))),
+            );
         kit::card(cx)
             .p_4()
-            .gap_3()
+            .gap_4()
             .border_color(look(cx).tokens.accent_edge)
-            .child(div().text_lg().font_semibold().child(SharedString::from(
-                bardo.text_with(title, &[("network", &network_name)]),
-            )))
-            .child(field(
-                Text::AccountHandle,
-                Input::new(&self.handle).into_any_element(),
-                error_for(HANDLE_ERRORS),
-            ))
-            .child(section(
-                "account-metadata-info",
-                Text::AccountMetadataTitle,
-                Text::AccountMetadataHint,
-                guide::refs::ACCOUNTS_METADATA,
-            ))
-            .child(
-                h_flex()
-                    .gap_4()
-                    .items_start()
-                    .child(field(
-                        Text::AccountLanguage,
-                        Select::new(&self.language).into_any_element(),
-                        None,
-                    ))
-                    .child(field(
-                        Text::AccountVisibility,
-                        visibility,
-                        error_for(VISIBILITY_ERRORS),
-                    )),
-            )
-            .child(field(
-                Text::AccountTags,
-                kit::text_area(&self.tags).into_any_element(),
-                error_for(TAG_ERRORS).or_else(|| Some(hint(tr(bardo, Text::AccountTagsHint)))),
-            ))
-            .child(field(
-                Text::AccountFooter,
-                kit::text_area(&self.footer).into_any_element(),
-                error_for(FOOTER_ERRORS),
-            ))
-            .child(section(
-                "render-preset-info",
-                Text::RenderPresetTitle,
-                Text::RenderPresetHint,
-                guide::refs::ACCOUNTS_PRESET,
-            ))
-            .child(
-                h_flex()
-                    .gap_4()
-                    .items_start()
-                    .child(field(
-                        Text::RenderPresetAspect,
-                        Select::new(&self.aspect).into_any_element(),
-                        None,
-                    ))
-                    .child(field(
-                        Text::RenderPresetResolution,
-                        Select::new(&self.resolution).into_any_element(),
-                        None,
-                    ))
-                    .child(field(
-                        Text::RenderPresetCodec,
-                        Select::new(&self.codec).into_any_element(),
-                        None,
-                    )),
-            )
-            .child(
-                h_flex()
-                    .gap_4()
-                    .items_start()
-                    .child(field(
-                        Text::RenderPresetBitrate,
-                        Input::new(&self.bitrate).into_any_element(),
-                        error_for(BITRATE_ERRORS),
-                    ))
-                    .child(field(
-                        Text::RenderPresetMaxDuration,
-                        Input::new(&self.max_duration).into_any_element(),
-                        error_for(DURATION_ERRORS)
-                            .or_else(|| Some(hint(tr(bardo, Text::RenderPresetMaxDurationHint)))),
-                    ))
-                    .child(field(
-                        Text::RenderPresetLoudness,
-                        Input::new(&self.loudness).into_any_element(),
-                        error_for(LOUDNESS_ERRORS),
-                    )),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(theme.muted_foreground)
-                    .child(preview),
-            )
-            .child(
-                h_flex()
-                    .gap_3()
-                    .child(
-                        kit::button("save-account", tr(bardo, action), kit::Lead::Decision)
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.save(window, cx)
-                            })),
-                    )
-                    .child(
-                        kit::button(
-                            "close-account",
-                            tr(bardo, Text::CancelNetworkAccount),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx))),
-                    )
-                    .children(notice),
-            )
+            .child(kit::form(form, columns, Some(&self.scroll), cx))
+            .child(kit::save_bar(Vec::new(), buttons, notice, None))
             .into_any_element()
     }
 }
@@ -1739,7 +1711,7 @@ impl Render for NetworkAccountsPanel {
         let theme = cx.theme();
         let muted = |text: Text| {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, text))
                 .into_any_element()

@@ -20,10 +20,10 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, PictureView, SpendEstimate, Text, TourAnchor,
     WorldError, WorldItemCard,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::button::ButtonVariants as _;
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
-use gpui_kit::component::select::{Select, SelectEvent, SelectState};
+use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IndexPath, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -31,12 +31,14 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ObjectFit, PathPromptOptions, ScrollHandle, SharedString,
-    Subscription, Task, Window, div, img, px,
+    Subscription, Task, Window, div, img,
 };
 
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{
-    Action, Collection, CollectionKind, Header, Inspector, More, MoreItem, ScreenParts, Tile,
+    Action, Collection, CollectionKind, Form, FormField, FormGroup, FormHeading, Header, Inspector,
+    More, MoreItem, ScreenParts, Tile,
 };
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
@@ -272,13 +274,14 @@ impl WorldScreen {
         let belongs = cx.new(|cx| {
             SelectState::new(SearchableVec::new(Vec::new()), None, window, cx).searchable(true)
         });
-        let sharing = cx.new(|_| SharingPanel::new(bardo.clone(), "world-sharing"));
+        let sharing = cx.new(|_| SharingPanel::new(bardo.clone(), "world-sharing").in_menu());
         let import = cx.new(|_| {
             ImportPanel::new(
                 bardo.clone(),
                 "world-import",
                 LibraryKind::World(WorldKind::Character),
             )
+            .in_menu()
         });
         // Linked copies made while a folder could not be reached catch up.
         bardo.read(cx).follow_world_pictures();
@@ -1047,7 +1050,7 @@ impl WorldScreen {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::WorldImportHint)),
             )
@@ -1149,7 +1152,7 @@ impl WorldScreen {
                 kind_texts(self.kind).empty
             };
             div()
-                .text_sm()
+                .text_body()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(bardo, text))
                 .into_any_element()
@@ -1161,20 +1164,9 @@ impl WorldScreen {
         collection
     }
 
-    fn error_for(&self, fields: &[WorldItemFieldError], cx: &App) -> Option<AnyElement> {
-        let error = self.field_errors.iter().find(|e| fields.contains(e))?;
-        Some(
-            div()
-                .text_xs()
-                .text_color(cx.theme().danger)
-                .child(tr(self.bardo.read(cx), Text::WorldItemFieldError(*error)))
-                .into_any_element(),
-        )
-    }
-
     fn muted(text: impl IntoElement, cx: &App) -> AnyElement {
         div()
-            .text_xs()
+            .text_caption()
             .text_color(cx.theme().muted_foreground)
             .child(text)
             .into_any_element()
@@ -1206,13 +1198,14 @@ impl WorldScreen {
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.keep(id, cx))),
                 )
                 .child(
-                    Button::new(("discard-world-picture", ix))
-                        .xsmall()
-                        .ghost()
-                        .label(tr(bardo, Text::WorldPictureDiscard))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.discard(id, false, cx)
-                        })),
+                    kit::button(
+                        ("discard-world-picture", ix),
+                        tr(bardo, Text::WorldPictureDiscard),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| this.discard(id, false, cx)),
+                    ),
                 )
                 .into_any_element()
         } else if self.confirm_remove == Some(id) {
@@ -1220,7 +1213,7 @@ impl WorldScreen {
                 .gap_1()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .child(tr(bardo, Text::WorldPictureRemoveAsk)),
                 )
                 .child(
@@ -1228,47 +1221,54 @@ impl WorldScreen {
                         .flex_wrap()
                         .gap_1()
                         .child(
-                            Button::new(("confirm-remove-world-picture", ix))
-                                .xsmall()
-                                .danger()
-                                .label(tr(bardo, Text::WorldPictureRemove))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.discard(id, true, cx)
-                                })),
+                            kit::button(
+                                ("confirm-remove-world-picture", ix),
+                                tr(bardo, Text::WorldPictureRemove),
+                                kit::Rank::Danger,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.discard(id, true, cx),
+                            )),
                         )
                         .child(
-                            Button::new(("cancel-remove-world-picture", ix))
-                                .xsmall()
-                                .ghost()
-                                .label(tr(bardo, Text::CharacterCancel))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                ("cancel-remove-world-picture", ix),
+                                tr(bardo, Text::CharacterCancel),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.confirm_remove = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .into_any_element()
         } else {
             h_flex()
                 .child(
-                    Button::new(("remove-world-picture", ix))
-                        .xsmall()
-                        .outline()
-                        .label(tr(bardo, Text::WorldPictureRemove))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    kit::button(
+                        ("remove-world-picture", ix),
+                        tr(bardo, Text::WorldPictureRemove),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             this.confirm_remove = Some(id);
                             cx.notify();
-                        })),
+                        },
+                    )),
                 )
                 .into_any_element()
         };
         v_flex()
-            .w(px(THUMBNAIL + 24.))
+            .w(kit::fixed(THUMBNAIL + 24.))
             .gap_1()
             .child(
                 div()
                     .flex_none()
-                    .size(px(THUMBNAIL))
+                    .size(kit::fixed(THUMBNAIL))
                     .rounded_md()
                     .overflow_hidden()
                     .border_1()
@@ -1280,7 +1280,7 @@ impl WorldScreen {
                             .object_fit(ObjectFit::Contain),
                     ),
             )
-            .child(div().text_sm().font_semibold().child(look))
+            .child(div().text_body().font_semibold().child(look))
             .when(!kept, |col| {
                 col.child(h_flex().child(kit::chip(
                     Tone::Warning,
@@ -1323,10 +1323,10 @@ impl WorldScreen {
                     .flex_wrap()
                     .gap_2()
                     .items_end()
-                    .child(div().min_w(px(200.)).flex_1().child(kit::field(
+                    .child(div().min_w(kit::scaled(200.)).flex_1().child(kit::field(
                         tr(bardo, Text::WorldPictureLook),
                         None,
-                        Select::new(&self.look).into_any_element(),
+                        kit::select(&self.look).into_any_element(),
                         None,
                     )))
                     .child(
@@ -1411,7 +1411,7 @@ impl WorldScreen {
                         if tiles.is_empty() {
                             col.child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .text_color(cx.theme().muted_foreground)
                                     .child(tr(bardo, Text::WorldPicturesNone)),
                             )
@@ -1446,85 +1446,6 @@ impl WorldScreen {
             .into_any_element()
     }
 
-    /// A character's belongings, read only: an object chooses its owner.
-    fn render_belongings(&self, cx: &App) -> Option<AnyElement> {
-        let card = self.editing_card()?;
-        if card.character.kind != WorldKind::Character {
-            return None;
-        }
-        let bardo = self.bardo.read(cx);
-        let text: SharedString = match self.belongings.is_empty() {
-            true => tr(bardo, Text::CharacterBelongingsNone),
-            false => self.belongings.join(", ").into(),
-        };
-        Some(
-            v_flex()
-                .gap_0p5()
-                .child(
-                    div()
-                        .text_sm()
-                        .font_semibold()
-                        .child(tr(bardo, Text::CharacterBelongings)),
-                )
-                .child(Self::muted(text, cx))
-                .into_any_element(),
-        )
-    }
-
-    /// The character an object belongs to, saved as soon as it is chosen.
-    fn render_belongs_to(&self, cx: &App) -> Option<AnyElement> {
-        if self.kind != WorldKind::Object {
-            return None;
-        }
-        let bardo = self.bardo.read(cx);
-        Some(
-            kit::field(
-                tr(bardo, Text::ObjectBelongsTo),
-                Some(guide::info(
-                    bardo,
-                    "object-belongs-to-info",
-                    tr(bardo, Text::ObjectBelongsToHint),
-                    guide::refs::WORLD_BELONGINGS,
-                )),
-                Select::new(&self.belongs)
-                    .disabled(self.editing.is_none())
-                    .into_any_element(),
-                None,
-            )
-            .into_any_element(),
-        )
-    }
-
-    fn render_uses(&self, cx: &App) -> Option<AnyElement> {
-        let card = self.editing_card()?;
-        let bardo = self.bardo.read(cx);
-        let text: SharedString = if card.uses.is_empty() {
-            tr(bardo, Text::CharacterUsesNone)
-        } else {
-            card.uses
-                .iter()
-                .map(|used| match used.archived {
-                    true => bardo.text_with(Text::CharacterUseArchived, &[("title", &used.title)]),
-                    false => used.title.clone(),
-                })
-                .collect::<Vec<_>>()
-                .join(", ")
-                .into()
-        };
-        Some(
-            v_flex()
-                .gap_0p5()
-                .child(
-                    div()
-                        .text_sm()
-                        .font_semibold()
-                        .child(tr(bardo, Text::CharacterUses)),
-                )
-                .child(Self::muted(text, cx))
-                .into_any_element(),
-        )
-    }
-
     fn render_delete(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
@@ -1541,7 +1462,7 @@ impl WorldScreen {
             )))
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::CharacterDeleteHint)),
             )
@@ -1591,7 +1512,7 @@ impl WorldScreen {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(theme.muted_foreground)
                     .child(SharedString::from(bardo.text_with(
                         Text::CharacterDropsPictures,
@@ -1603,12 +1524,17 @@ impl WorldScreen {
                     .gap_2()
                     .pt_1()
                     .child(
-                        Button::new("confirm-character-drops")
-                            .warning()
-                            .label(tr(bardo, Text::CharacterDropsConfirm))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "confirm-character-drops",
+                            tr(bardo, Text::CharacterDropsConfirm),
+                            kit::Rank::Secondary,
+                        )
+                        .warning()
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.save(true, window, cx);
-                            })),
+                            },
+                        )),
                     )
                     .child(
                         kit::button(
@@ -1627,35 +1553,109 @@ impl WorldScreen {
             .into_any_element()
     }
 
-    fn render_form(&self, cx: &mut Context<Self>) -> AnyElement {
-        // The list already says to open a project; once is enough (#464).
-        if self.no_project {
-            return div().into_any_element();
+    /// Whether the form holds something the saved item does not: *Save*
+    /// leads while it does.
+    fn changed(&self, cx: &App) -> bool {
+        match self.filled {
+            Some(_) => self.dirty(cx),
+            None => self.draft(cx) != WorldItemDraft::default(),
         }
-        let pictures = self.render_pictures(cx);
-        let uses = self.render_uses(cx);
-        let belongings = self.render_belongings(cx);
-        let belongs_to = self.render_belongs_to(cx);
+    }
+
+    /// The item's own actions, behind its *more* button: bringing one in,
+    /// *Duplicate*, *Archive* or *Restore*, *Delete*, then what the
+    /// sharing panel offers.
+    fn more(&self, cx: &mut Context<Self>) -> More {
+        let screen = cx.entity().downgrade();
+        let run = |action: fn(&mut Self, &mut Window, &mut Context<Self>)| {
+            let screen = screen.clone();
+            move |window: &mut Window, cx: &mut App| {
+                let _ = screen.update(cx, |this, cx| action(this, window, cx));
+            }
+        };
+        let bardo = self.bardo.read(cx);
+        let mut items = ImportPanel::menu(&self.import, cx);
+        if self.editing.is_some() {
+            let archived = self
+                .editing_card()
+                .is_some_and(|card| card.character.is_archived());
+            items.push(
+                MoreItem::new(
+                    tr(bardo, Text::CharacterDuplicate),
+                    None,
+                    run(Self::duplicate),
+                )
+                .separated(),
+            );
+            items.push(if archived {
+                MoreItem::new(
+                    tr(bardo, Text::CharacterRestore),
+                    None,
+                    run(|this, _, cx| this.set_archived(false, cx)),
+                )
+            } else {
+                MoreItem::new(
+                    tr(bardo, Text::CharacterArchive),
+                    None,
+                    run(|this, _, cx| this.set_archived(true, cx)),
+                )
+            });
+            // Asks first: the question shows over *Save*.
+            items.push(MoreItem::new(
+                tr(bardo, Text::CharacterDelete),
+                None,
+                run(|this, _, cx| {
+                    this.confirm_delete = true;
+                    this.notice = None;
+                    cx.notify();
+                }),
+            ));
+        }
+        let mut shared = SharingPanel::menu(&self.sharing, cx).into_iter();
+        if let Some(first) = shared.next() {
+            items.push(first.separated());
+            items.extend(shared);
+        }
+        More {
+            id: "world-item-more".into(),
+            name: tr(bardo, Text::FormItemActions),
+            items,
+        }
+    }
+
+    /// The item's form in groups and the bar that keeps *Save* in sight;
+    /// `None` on World with no open project, where the list already says
+    /// to open one (#464).
+    fn form(&self, window: &Window, cx: &mut Context<Self>) -> Option<(Form, AnyElement)> {
+        if self.no_project {
+            return None;
+        }
         let texts = kind_texts(self.kind);
         let delete = self.confirm_delete.then(|| self.render_delete(cx));
         let drops = self
             .confirm_drops
             .clone()
             .map(|(looks, videos)| self.render_drops(&looks, videos, cx));
-        let [name_error, appearance_error, notes_error] =
-            [NAME_ERRORS, APPEARANCE_ERRORS, NOTES_ERRORS].map(|fields| self.error_for(fields, cx));
+        let more = self.more(cx);
         let linked = self.sharing.read(cx).is_linked();
-        let has_sharing = self.sharing.read(cx).has_content();
+        let changed = self.changed(cx);
+        let [on_appearance, on_notes, on_owner] = [
+            kit::holds_focus(&self.appearance, window, cx),
+            kit::holds_focus(&self.always, window, cx) || kit::holds_focus(&self.never, window, cx),
+            kit::holds_focus(&self.belongs, window, cx),
+        ];
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let scroll = Some(&self.form_scroll);
-        let archived = self
-            .editing_card()
-            .is_some_and(|card| card.character.is_archived());
+        let error_for = |fields: &[WorldItemFieldError]| -> Option<SharedString> {
+            let error = self.field_errors.iter().find(|e| fields.contains(e))?;
+            Some(tr(bardo, Text::WorldItemFieldError(*error)))
+        };
         let (title, action) = match self.editing {
             Some(_) => (texts.edit_title, Text::CharacterSave),
             None => (texts.new_title, texts.create),
         };
+        let heading = FormHeading::new(tr(bardo, title))
+            .note(tr(bardo, texts.form_hint))
+            .more(Some(more), Some(TourAnchor::Control(Control::WorldActions)));
         let notice = self.notice.as_ref().map(|notice| {
             let (tone, text): (Tone, SharedString) = match notice {
                 Notice::Saved => (Tone::Success, tr(bardo, Text::CharacterSaved)),
@@ -1675,165 +1675,182 @@ impl WorldScreen {
                 ),
                 Notice::Error(text) => (Tone::Danger, text.clone()),
             };
-            kit::notice(tone, text, cx)
+            kit::notice(tone, text, cx).into_any_element()
         });
-        let actions = h_flex()
-            .flex_wrap()
-            .gap_3()
-            .child(
-                kit::button(
-                    "save-character",
-                    tr(bardo, action),
-                    kit::lead_if(!linked, kit::Lead::Decision),
-                )
-                .disabled(linked)
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.save(false, window, cx);
-                })),
+
+        // About the whole item, under the heading. The sharing panel
+        // comes up here while a form one of its actions opened waits.
+        let mut notices: Vec<AnyElement> = Vec::new();
+        if self.import.read(cx).has_content() {
+            notices.push(self.import.clone().into_any_element());
+        }
+        if self.sharing.read(cx).form_open() {
+            notices.push(self.sharing.clone().into_any_element());
+        }
+
+        let notes_hint = || {
+            guide::hint(
+                bardo,
+                tr(bardo, Text::CharacterNotesHint),
+                guide::refs::WORLD_APPEARANCE,
+                on_notes,
             )
-            .when(self.editing.is_some(), |row| {
-                row.child(
-                    kit::button(
-                        "duplicate-character",
-                        tr(bardo, Text::CharacterDuplicate),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| this.duplicate(window, cx)),
-                    ),
-                )
-                .child(
-                    kit::button(
-                        "archive-character",
-                        tr(
-                            bardo,
-                            if archived {
-                                Text::CharacterRestore
-                            } else {
-                                Text::CharacterArchive
-                            },
-                        ),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| this.set_archived(!archived, cx),
-                    )),
-                )
-                .child(
-                    kit::button(
-                        "delete-character",
-                        tr(bardo, Text::CharacterDelete),
-                        kit::Rank::Quiet,
-                    )
-                    .disabled(self.confirm_delete)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.confirm_delete = true;
-                        this.notice = None;
-                        cx.notify();
-                    })),
-                )
-                .child(guide::info(
-                    bardo,
-                    "character-actions-info",
-                    tr(bardo, Text::CharacterActionsHint),
-                    guide::refs::WORLD_ARCHIVE,
-                ))
-            })
-            .children(notice.map(|notice| notice.flex_1().min_w_0()));
-        let field = |label: Text, control: AnyElement, below: Option<AnyElement>| {
-            kit::field(tr(bardo, label), None, control, below)
         };
-        div()
-            .child(
-                v_flex()
-                    .max_w(px(720.))
-                    .gap_4()
-                    .child(
-                        v_flex().gap_1().child(kit::title(tr(bardo, title))).child(
-                            div()
-                                .text_sm()
-                                .text_color(theme.muted_foreground)
-                                .child(tr(bardo, texts.form_hint)),
-                        ),
+        let mut groups = vec![
+            FormGroup::unnamed()
+                .field(
+                    FormField::new(tr(bardo, Text::CharacterName), kit::input(&self.name))
+                        .error(error_for(NAME_ERRORS))
+                        .wide(),
+                )
+                .field(
+                    FormField::new(
+                        tr(bardo, texts.appearance),
+                        kit::text_area(&self.appearance),
                     )
-                    .child(self.import.clone())
-                    .child(
-                        kit::card(cx).p_4().gap_4().child(kit::anchor_in(
-                            TourAnchor::Control(Control::WorldCharacter),
-                            v_flex()
-                                .gap_4()
-                                .child(field(
-                                    Text::CharacterName,
-                                    Input::new(&self.name).into_any_element(),
-                                    name_error,
-                                ))
-                                .child(kit::field(
-                                    tr(bardo, texts.appearance),
-                                    Some(guide::info(
-                                        bardo,
-                                        "character-appearance-info",
-                                        tr(bardo, texts.appearance_hint),
-                                        guide::refs::WORLD_APPEARANCE,
-                                    )),
-                                    kit::text_area(&self.appearance).into_any_element(),
-                                    appearance_error,
-                                ))
-                                .child(kit::field(
-                                    tr(bardo, Text::CharacterAlways),
-                                    Some(guide::info(
-                                        bardo,
-                                        "character-notes-info",
-                                        tr(bardo, Text::CharacterNotesHint),
-                                        guide::refs::WORLD_APPEARANCE,
-                                    )),
-                                    kit::text_area(&self.always).into_any_element(),
-                                    None,
-                                ))
-                                .child(field(
-                                    Text::CharacterNever,
-                                    kit::text_area(&self.never).into_any_element(),
-                                    notes_error,
-                                ))
-                                .children(belongs_to)
-                                .children(belongings)
-                                .children(uses),
-                            scroll,
-                        )),
-                    )
-                    .children(drops)
-                    .children(delete)
-                    .child(kit::anchor_in(
-                        TourAnchor::Control(Control::WorldActions),
-                        actions,
-                        scroll,
+                    .error(error_for(APPEARANCE_ERRORS))
+                    .hint(guide::hint(
+                        bardo,
+                        tr(bardo, texts.appearance_hint),
+                        guide::refs::WORLD_APPEARANCE,
+                        on_appearance,
                     ))
-                    .when(has_sharing, |form| {
-                        form.child(kit::anchor_in(
-                            TourAnchor::Control(Control::LibrarySharing),
-                            self.sharing.clone(),
-                            scroll,
-                        ))
+                    .wide(),
+                )
+                .anchor(TourAnchor::Control(Control::WorldCharacter)),
+            FormGroup::new(tr(bardo, Text::FormGroupNotes))
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::CharacterAlways),
+                        kit::text_area(&self.always),
+                    )
+                    .hint(notes_hint()),
+                )
+                .field(
+                    FormField::new(tr(bardo, Text::CharacterNever), kit::text_area(&self.never))
+                        .error(error_for(NOTES_ERRORS)),
+                ),
+        ];
+        // What ties the item to the rest: its owner or its belongings,
+        // and the videos it appears in.
+        let mut ties = FormGroup::new(tr(bardo, Text::FormGroupTies));
+        if self.kind == WorldKind::Object {
+            ties = ties.field(
+                FormField::new(
+                    tr(bardo, Text::ObjectBelongsTo),
+                    kit::select(&self.belongs).disabled(self.editing.is_none()),
+                )
+                .hint(guide::hint(
+                    bardo,
+                    tr(bardo, Text::ObjectBelongsToHint),
+                    guide::refs::WORLD_BELONGINGS,
+                    on_owner,
+                )),
+            );
+        }
+        if let Some(card) = self.editing_card() {
+            if card.character.kind == WorldKind::Character {
+                let text: SharedString = match self.belongings.is_empty() {
+                    true => tr(bardo, Text::CharacterBelongingsNone),
+                    false => self.belongings.join(", ").into(),
+                };
+                ties = ties.field(FormField::new(
+                    tr(bardo, Text::CharacterBelongings),
+                    kit::field_note(text, cx),
+                ));
+            }
+            let text: SharedString = if card.uses.is_empty() {
+                tr(bardo, Text::CharacterUsesNone)
+            } else {
+                card.uses
+                    .iter()
+                    .map(|used| match used.archived {
+                        true => {
+                            bardo.text_with(Text::CharacterUseArchived, &[("title", &used.title)])
+                        }
+                        false => used.title.clone(),
                     })
-                    .child(kit::anchor_in(
-                        TourAnchor::Control(Control::WorldPictures),
-                        pictures,
-                        scroll,
-                    )),
-            )
-            .into_any_element()
+                    .collect::<Vec<_>>()
+                    .join(", ")
+                    .into()
+            };
+            ties = ties.field(FormField::new(
+                tr(bardo, Text::CharacterUses),
+                kit::field_note(text, cx),
+            ));
+        }
+        if !ties.fields.is_empty() {
+            groups.push(ties);
+        }
+
+        let save = kit::button(
+            "save-character",
+            tr(bardo, action),
+            kit::lead_if(!linked && changed, kit::Lead::Decision),
+        )
+        .disabled(linked)
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.save(false, window, cx);
+        }));
+        let bar = kit::save_bar(
+            drops.into_iter().chain(delete).collect(),
+            save,
+            notice,
+            None,
+        )
+        .into_any_element();
+        Some((
+            Form {
+                heading: Some(heading),
+                notices,
+                groups,
+            },
+            bar,
+        ))
     }
 }
 
 impl Render for WorldScreen {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let collection = self.collection(cx);
-        let form = self.render_form(cx);
+        let form = self.form(window, cx);
+        let scroll = Some(&self.form_scroll);
+        // After the groups: the sharing panel while none of its forms is
+        // open (an open one shows at the top), then the pictures.
+        let mut body: Vec<AnyElement> = Vec::new();
+        if form.is_some() {
+            let sharing = self.sharing.read(cx);
+            if sharing.has_card() && !sharing.form_open() {
+                body.push(
+                    kit::anchor_in(
+                        TourAnchor::Control(Control::LibrarySharing),
+                        self.sharing.clone(),
+                        scroll,
+                    )
+                    .into_any_element(),
+                );
+            }
+            let pictures = self.render_pictures(cx);
+            body.push(
+                kit::anchor_in(
+                    TourAnchor::Control(Control::WorldPictures),
+                    pictures,
+                    scroll,
+                )
+                .into_any_element(),
+            );
+        }
         let archived = self.archived_count();
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::World, cx);
         header.help.explain(
             tr(bardo, Text::WorldHint),
             Some(guide::refs::WORLD_CHARACTERS),
+        );
+        // What the item's menu does was the info mark beside its buttons.
+        header.help.explain(
+            tr(bardo, Text::CharacterActionsHint),
+            Some(guide::refs::WORLD_ARCHIVE),
         );
         let kind = self.kind;
         header.controls.push(
@@ -1891,7 +1908,12 @@ impl Render for WorldScreen {
         // The month's budgets past 80%, once for the screen (#462).
         parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
-        parts.inspector = Some(Inspector::new(vec![form]));
+        let mut inspector = match form {
+            Some((form, bar)) => Inspector::of_form(form, body, Some(bar)),
+            None => Inspector::new(Vec::new()),
+        };
+        inspector.scroll = Some(self.form_scroll.clone());
+        parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());
         layout::screen(parts, cx)
     }

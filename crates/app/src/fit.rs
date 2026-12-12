@@ -198,6 +198,42 @@ pub fn fit_toolbar(room: f32, start: f32, end: ToolbarNeeds, gap: f32) -> Toolba
     .map_or(ToolbarForm::Cut, |(form, _)| form)
 }
 
+/// The least room, in px at 100%, in which a form's groups lay their
+/// fields in two columns (#402): a Wide window's record column in
+/// Bancada has it, a Medium or a Narrow one's does not.
+pub const FORM_TWO_FROM: f32 = 560.;
+
+/// How many columns a form's fields take in `room`: two when the width
+/// allows, one below.
+pub fn form_columns(room: f32) -> usize {
+    if room >= FORM_TWO_FROM { 2 } else { 1 }
+}
+
+/// A form group's fields in rows, as indices into `wide` (one flag per
+/// field, in order): a wide field (a text area, a picker of several
+/// parts) takes a row of its own, the others fill `columns` per row in
+/// their order. A field left alone on a row keeps one column's width.
+pub fn form_rows(wide: &[bool], columns: usize) -> Vec<Vec<usize>> {
+    let columns = columns.max(1);
+    let mut rows: Vec<Vec<usize>> = Vec::new();
+    let mut open = false;
+    for (ix, wide) in wide.iter().enumerate() {
+        if *wide {
+            rows.push(vec![ix]);
+            open = false;
+            continue;
+        }
+        match rows.last_mut().filter(|row| open && row.len() < columns) {
+            Some(row) => row.push(ix),
+            None => {
+                rows.push(vec![ix]);
+                open = true;
+            }
+        }
+    }
+    rows
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -424,5 +460,42 @@ mod tests {
     fn a_toolbar_without_controls_gives_its_whole_line_to_the_end() {
         assert_eq!(fit_toolbar(400., 0., END, GAP), ToolbarForm::Whole);
         assert_eq!(fit_toolbar(399., 0., END, GAP), ToolbarForm::Actions);
+    }
+    #[test]
+    fn a_form_takes_two_columns_when_the_width_allows() {
+        // Bancada at 1260 px: 1260 less the navigation (204), the list
+        // (300) and the record's padding (48).
+        assert_eq!(form_columns(708.), 2);
+        assert_eq!(form_columns(FORM_TWO_FROM), 2);
+        // At 640 px: less the rail (48), the compact list (240) and the
+        // padding.
+        assert_eq!(form_columns(304.), 1);
+        assert_eq!(form_columns(FORM_TWO_FROM - 1.), 1);
+    }
+
+    #[test]
+    fn fields_pair_up_in_two_columns_and_a_wide_one_takes_its_row() {
+        // name, kind | description (wide) | offer, link | call to action
+        let wide = [false, false, true, false, false, false];
+        assert_eq!(
+            form_rows(&wide, 2),
+            vec![vec![0, 1], vec![2], vec![3, 4], vec![5]]
+        );
+        // A field before a wide one stays alone: order is never changed.
+        assert_eq!(
+            form_rows(&[false, true, false], 2),
+            vec![vec![0], vec![1], vec![2]]
+        );
+    }
+
+    #[test]
+    fn one_column_gives_every_field_its_row() {
+        assert_eq!(
+            form_rows(&[false, false, true, false], 1),
+            vec![vec![0], vec![1], vec![2], vec![3]]
+        );
+        assert!(form_rows(&[], 2).is_empty());
+        // No columns at all reads as one.
+        assert_eq!(form_rows(&[false, false], 0), vec![vec![0], vec![1]]);
     }
 }

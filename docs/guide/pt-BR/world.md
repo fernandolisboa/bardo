@@ -63,6 +63,8 @@ Todo vídeo seguinte no mesmo visual recebe a imagem mantida de graça: a estima
 <a id="archive"></a>
 ## Duplicar, arquivar e excluir
 
+Eles ficam no menu **⋯** do item, ao lado do título; **Salvar** fica no pé do formulário e acende enquanto o formulário tem alterações.
+
 - **Duplicar** copia os campos e as imagens mantidas com um novo nome.
 - **Arquivar** esconde o item de [Quem aparece](scenes.md#who-appears); os vídeos que já o escolheram continuam com ele. **Restaurar** o traz de volta.
 - **Excluir** remove o item com suas imagens. É recusado enquanto um vídeo em andamento o usa, e a mensagem cita esses vídeos: arquive o item, ou arquive ou exclua esses vídeos antes. Os vídeos que o mostraram mantêm suas imagens; a pessoa do elenco ou o lugar passa a ser do próprio vídeo, e os objetos de um personagem excluído deixam de pertencer a ele.
@@ -70,7 +72,7 @@ Todo vídeo seguinte no mesmo visual recebe a imagem mantida de graça: a estima
 <a id="sharing"></a>
 ## Compartilhar com outros projetos
 
-Abaixo das ações, **Compartilhamento** marca um item como **Compartilhável** para seus outros projetos, exporta uma cópia para um deles, torna o item global ou o salva em arquivo; **Importar de outro projeto** e **Abrir arquivo de item…**, no topo, trazem um para cá. Uma cópia vinculada segue toda mudança do original, e as imagens chegam logo depois. Veja [Compartilhar entre projetos](global-library.md#sharing).
+No menu **⋯** do item, ao lado do título, as ações de compartilhamento marcam um item como **Compartilhável** para seus outros projetos, exportam uma cópia para um deles, tornam o item global ou o salvam em arquivo; **Importar de outro projeto** e **Abrir arquivo de item…**, no mesmo menu, trazem um para cá. Uma cópia vinculada segue toda mudança do original, e as imagens chegam logo depois. Veja [Compartilhar entre projetos](global-library.md#sharing).
 
 <a id="save"></a>
 ## Salvar uma pessoa do vídeo no mundo
