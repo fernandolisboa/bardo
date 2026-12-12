@@ -2437,7 +2437,7 @@ resume = "Retomar"
 product_unchecked = "Confira o produto em cada cena do produto em uso, em Cenas, ou use ali a imagem real antes de renderizar."
 product_unchecked_scenes = "O produto não foi conferido em: cena {scenes}. Confira em Cenas, ou use ali a imagem real."
 end_card_out_of_date = "O cartão final mostra um design anterior, ou ainda não foi composto. Componha em Cenas antes de renderizar: é grátis."
-scenes_to_compose = "Algumas cenas compostas esperam o seu clipe. Componha em Cenas antes de renderizar: é grátis."
+scenes_to_compose = "Algumas cenas compostas esperam o seu clipe. O Bardo faz esses clipes sozinho, de graça, e a renderização espera por eles. Se algum falhou, faça as imagens das cenas de novo em Cenas."
 
 [render.settings]
 title = "Ajustes deste vídeo"

@@ -669,6 +669,15 @@ struct ImagesPayload {
     /// its current image is edited instead of drawn again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     edit: Option<ImageEdit>,
+    /// The composed scenes that waited for their clip when the job was
+    /// started (#503), composed first, for free; any other that waits by
+    /// then is composed too.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    composed: Vec<usize>,
+    /// What the clips are drawn in, as the job was started; jobs from
+    /// before composed scenes compose nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    compose_look: Option<crate::composed_scenes::ComposeLook>,
 }
 
 impl ImagesPayload {
@@ -1479,7 +1488,10 @@ impl SceneHandler {
             .map_err(|_| unexpected(format!("unknown frame shape {}", payload.aspect)))?;
         let style = &payload.look();
         // Portraits drawn on the way to a scene are counted as they come.
-        let mut total = payload.portraits.len() + payload.shots.len() + payload.scenes.len();
+        let mut total = payload.portraits.len()
+            + payload.shots.len()
+            + payload.composed.len()
+            + payload.scenes.len();
         let mut failed: Vec<JobFailure> = Vec::new();
         // The scenes left undrawn for lack of a portrait, by scene number,
         // under the people whose portrait is missing.
@@ -1566,6 +1578,59 @@ impl SceneHandler {
                 }
             }
             step(&mut cx, &mut done, total)?;
+        }
+        // Composed clips next: free too (#503). The scenes listed when the
+        // job was started, then any other that waits by now.
+        if let Some(look) = &payload.compose_look {
+            let mut tried: Vec<usize> = Vec::new();
+            loop {
+                let Some(plan) = self.saved_plan(project, plan_id)? else {
+                    return Ok(());
+                };
+                let narration = self.narrations.narration(project).map_err(unexpected)?;
+                let next = payload
+                    .composed
+                    .iter()
+                    .copied()
+                    .chain(0..plan.scenes().len())
+                    .find(|index| {
+                        !tried.contains(index)
+                            && plan.scenes().get(*index).is_some_and(|scene| {
+                                crate::composed_scenes::ClipOrder::of(
+                                    scene,
+                                    narration.as_ref(),
+                                    look,
+                                )
+                                .is_some_and(|order| {
+                                    scene.needs_composing(Some(&order.fingerprint))
+                                })
+                            })
+                    });
+                let Some(index) = next else {
+                    break;
+                };
+                tried.push(index);
+                if !payload.composed.contains(&index) {
+                    total += 1;
+                }
+                if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
+                    return Ok(());
+                }
+                match self.compose_clip(project, plan_id, index, look, cx.as_deref()) {
+                    Ok(crate::composed_scenes::Composed::Done) => {}
+                    Ok(crate::composed_scenes::Composed::Stopped) => return Ok(()),
+                    Err(failure)
+                        if matches!(
+                            failure.kind,
+                            JobFailureKind::Files | JobFailureKind::Media
+                        ) =>
+                    {
+                        failed.push(failure)
+                    }
+                    Err(failure) => return Err(failure),
+                }
+                step(&mut cx, &mut done, total)?;
+            }
         }
         for (position, &index) in payload.scenes.iter().enumerate() {
             // A new plan replaced this one: its scenes are gone.
@@ -2988,6 +3053,9 @@ impl Bardo {
         // times under this same plan and narration: it goes, and the
         // editor builds the rough cut on the new ones.
         self.scene_plans.save_fitted_plan(&fitted)?;
+        // Its cues read their times again: composed scenes are composed
+        // again, for free (#503).
+        self.compose_waiting_quietly(plan.project);
         Ok(fitted)
     }
 
@@ -3122,7 +3190,8 @@ impl Bardo {
     }
 
     /// Starts a job that composes the pictures of the composed scenes
-    /// `shots` of an ad's plan (#278). Free: no key, no budget, and the
+    /// `shots` of an ad's plan (#278), and the clip of every composed
+    /// scene that waits for one (#503). Free: no key, no budget, and the
     /// plan need not be on the narration.
     pub(crate) fn compose_scenes(
         &self,
@@ -3131,6 +3200,7 @@ impl Bardo {
         shots: Vec<usize>,
     ) -> Result<JobId, SceneError> {
         self.scenes_idle(plan.project)?;
+        let composed = self.scenes_to_compose(project, plan)?;
         let payload = ImagesPayload {
             project: plan.project.to_string(),
             plan: plan.id.to_string(),
@@ -3143,6 +3213,8 @@ impl Bardo {
             shots,
             product: project.product.map(|product| product.to_string()),
             edit: None,
+            composed,
+            compose_look: Some(self.compose_look(project)?),
         };
         let job = Job::new(self.profile.id, JobKind::SceneImages, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -3201,7 +3273,7 @@ impl Bardo {
             .filter(|&index| !plan.scene(index).is_ok_and(|scene| scene.is_undrawn()))
             .collect();
         if scenes.is_empty() && portraits.is_empty() {
-            if shots.is_empty() {
+            if shots.is_empty() && self.scenes_to_compose(&project, plan)?.is_empty() {
                 return Err(SceneError::NothingToGenerate);
             }
             return self.compose_scenes(plan, &project, shots);
@@ -3256,6 +3328,9 @@ impl Bardo {
             product: project.product.map(|product| product.to_string()),
             shots,
             edit,
+            // Composed first, for free (#503).
+            composed: self.scenes_to_compose(&project, plan)?,
+            compose_look: Some(self.compose_look(&project)?),
         };
         let job = Job::new(self.profile.id, JobKind::SceneImages, to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
@@ -3274,19 +3349,23 @@ impl Bardo {
         let project = self.scenes_project(project)?;
         let aspect = self.video_format(&project)?.aspect();
         let shots = self.missing_shots(&project, &plan, aspect)?;
-        if missing.is_empty() && shots.is_empty() {
+        if missing.is_empty()
+            && shots.is_empty()
+            && self.scenes_to_compose(&project, &plan)?.is_empty()
+        {
             return Err(SceneError::NothingToGenerate);
         }
         self.draw_scenes(&plan, missing, Vec::new(), shots, consent)
     }
 
     /// Starts a job that composes every picture an ad's composed scenes
-    /// wait for (#278), and draws nothing: free, with no key asked.
+    /// wait for (#278) and every composed scene's clip (#503), and draws
+    /// nothing: free, with no key asked.
     pub fn compose_missing_shots(&self, project: VideoProjectId) -> Result<JobId, SceneError> {
         let plan = self.own_plan(project)?;
         let project = self.scenes_project(project)?;
         let shots = self.missing_shots(&project, &plan, self.video_format(&project)?.aspect())?;
-        if shots.is_empty() {
+        if shots.is_empty() && self.scenes_to_compose(&project, &plan)?.is_empty() {
             return Err(SceneError::NothingToGenerate);
         }
         self.compose_scenes(&plan, &project, shots)
