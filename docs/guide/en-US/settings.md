@@ -26,6 +26,8 @@ The tabs run across the top of the screen and go onto another line when the wind
 
 The tabs are one row under the header; the ones a narrow window has no room for wait in the **⋯** at its end. Each tab has its own tour: **Tour this screen** in the help menu (the **?** in the header), or Shift+F1, starts the one of the tab you are on.
 
+Every tab is a form in groups: a group's name in small capitals, then its fields, side by side in two columns when the window has the room and one under the other when it does not. What explains a group stands under its name, and what explains a field under the field: a field you type in or pick from shows it while you are in it, a switch or a choice of buttons always. Where that line has more to say, it ends with **More in the guide**, which opens the section about it. What is wrong with a field shows under it in its place. On Appearance, **Scenes and chat** holds the scenes view and the scene chat, and **Language and help** the interface language, the hints and Ask Bardo's model.
+
 <a id="interface-style"></a>
 ## Interface style
 

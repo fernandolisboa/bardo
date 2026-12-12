@@ -105,6 +105,7 @@ pub fn form_group(
         fields,
         body,
         anchor,
+        head_anchor,
     } = group;
     let named = name.is_some() || !beside.is_empty();
     let name_line = named.then(|| {
@@ -146,6 +147,22 @@ pub fn form_group(
                 row.child(div().flex_1().min_w_0())
             })
     });
+    // The name and the note as one part, which a tour may light alone.
+    let note = note
+        .filter(|note| note.shown)
+        .map(|note| field_hint(note, (index, usize::MAX), cx));
+    let head = (name_line.is_some() || note.is_some()).then(|| {
+        let head = v_flex()
+            .relative()
+            .min_w_0()
+            .gap_3()
+            .children(name_line)
+            .children(note);
+        match head_anchor {
+            Some(anchor) => head.tour_anchor(anchor, Side::Below, scroll),
+            None => head,
+        }
+    });
     let drawn = v_flex()
         .relative()
         .flex_none()
@@ -154,11 +171,7 @@ pub fn form_group(
         .when(index > 0, |group| {
             group.pt_4().border_t(t.border_width).border_color(t.border)
         })
-        .children(name_line)
-        .children(
-            note.filter(|note| note.shown)
-                .map(|note| field_hint(note, (index, usize::MAX), cx)),
-        )
+        .children(head)
         .children(rows)
         .children(body);
     match anchor {

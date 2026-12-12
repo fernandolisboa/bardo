@@ -20,7 +20,7 @@ Para enviar a uma rede e ler os números dela, o Bardo entra nela com um app que
 | TikTok | Um app (ou o sandbox dele) na sua conta do TikTok for Developers | Client key e client secret |
 | X | Um app no seu X Developer Console, com OAuth 2.0 e créditos | OAuth 2.0 client ID e client secret |
 
-A Kick não tem cartão: o Bardo exporta os posts dela para você postar à mão. A linha embaixo do nome da rede, em cada cartão, diz do que o app precisa; o guia de cada rede mostra o caminho passo a passo.
+A Kick não tem grupo aqui: o Bardo exporta os posts dela para você postar à mão. A linha embaixo do nome de cada rede diz do que o app precisa; o guia de cada rede mostra o caminho passo a passo.
 
 <a id="why"></a>
 ## Por que o Bardo não traz nenhum
@@ -37,7 +37,7 @@ Configurar um app leva alguns minutos por rede, uma vez só:
 <a id="step-by-step"></a>
 ## Passo a passo de cada app
 
-O **Passo a passo** de cada cartão abre uma tela com a configuração daquela rede: cada etapa no site de desenvolvedores da rede, com um link direto para a página onde ela acontece, e, no fim, os campos do cartão para colar o ID e a chave secreta e salvar. **Voltar** leva de volta à aba. Os passos são as primeiras seções do guia da rede.
+O **Passo a passo** de cada rede abre uma tela com a configuração daquela rede: cada etapa no site de desenvolvedores da rede, com um link direto para a página onde ela acontece, e, no fim, os campos do app para colar o ID e a chave secreta e salvar. **Voltar** leva de volta à aba. Os passos são as primeiras seções do guia da rede.
 
 <a id="audits"></a>
 ## Auditorias e revisões
@@ -47,14 +47,14 @@ Ao lado do Passo a passo, **Auditorias e revisões** abre do mesmo jeito a parte
 <a id="save"></a>
 ## Salvar um app
 
-Cole o ID do app (o TikTok chama de client key) e a chave secreta do site de desenvolvedores da rede no cartão dela e escolha **Salvar**. O Bardo confere o formato e diz embaixo do campo o que parece errado. **Trocar** salva um par novo por cima do antigo, por exemplo depois de você gerar uma chave secreta nova; **Remover** esquece o par.
+Cole o ID do app (o TikTok chama de client key) e a chave secreta do site de desenvolvedores da rede nos campos dela e escolha **Salvar**. O Bardo confere o formato e diz embaixo do campo o que parece errado. **Trocar** salva um par novo por cima do antigo, por exemplo depois de você gerar uma chave secreta nova; **Remover** esquece o par.
 
 Se uma rede deixar de aceitar o ID ou a chave salvos, conectar ou verificar uma conta avisa e aponta de volta para cá.
 
 <a id="kept"></a>
 ## Onde elas ficam
 
-O ID e a chave secreta vão para o Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo, como as suas [chaves de API](api-keys.md). Eles nunca chegam ao banco de dados, aos logs nem às mensagens de erro do Bardo, e a chave secreta não aparece de novo: o cartão diz **Salvas, chave secreta terminada em** e os quatro últimos caracteres dela.
+O ID e a chave secreta vão para o Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo, como as suas [chaves de API](api-keys.md). Eles nunca chegam ao banco de dados, aos logs nem às mensagens de erro do Bardo, e a chave secreta não aparece de novo: a marca ao lado do nome do app diz **Salvas, chave secreta terminada em** e os quatro últimos caracteres dela.
 
 <a id="connect"></a>
 ## Depois, conecte

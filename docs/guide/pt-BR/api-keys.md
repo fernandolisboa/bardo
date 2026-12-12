@@ -19,7 +19,7 @@ O Bardo não tem IA própria nem conta para criar. Ele trabalha com as suas cont
 - **Higgsfield** gera clipes de vídeo pelos modelos que oferece. Você só precisa dela para clipes, se escolher os modelos dela.
 - **Plano Higgsfield** gera clipes de vídeo pagos com os créditos do seu plano no higgsfield.ai, sem chave de API. Você faz login nele pelo navegador ([abaixo](#higgsfield-plan)).
 - **Kling** gera clipes de vídeo direto dos modelos do próprio Kling (Kling 3.0, 2.6 e 2.5 Turbo), e clipes interpretados com o Kling 3.0 Motion Control ([Captura de atuação](capture.md#kling)). Você só precisa dela se escolher os modelos dele.
-- **BytePlus ModelArk** gera clipes interpretados com o Seedance 2.5 direto do ModelArk, cuja versão final completa o rascunho aprovado. Você só precisa dela para clipes interpretados, se escolher esse modelo de tomada. O cartão dela recebe a chave do ModelArk e um bucket seu de armazenamento de objetos para os arquivos da tomada.
+- **BytePlus ModelArk** gera clipes interpretados com o Seedance 2.5 direto do ModelArk, cuja versão final completa o rascunho aprovado. Você só precisa dela para clipes interpretados, se escolher esse modelo de tomada. O campo dela recebe a chave do ModelArk e um bucket seu de armazenamento de objetos para os arquivos da tomada.
 - **TypeSafe (JEV)** é o motor de decisão: ranqueia ideias de vídeo e pontua sugestões de corte. Você precisa dele para ranquear ideias e sugerir cortes.
 - **YouTube Data API** traz a pesquisa de nicho e as estatísticas públicas dos vídeos. Você precisa dela para a pesquisa e para os números públicos dos seus posts.
 
@@ -28,15 +28,15 @@ Você não precisa de todas as chaves no primeiro dia. Uma tela que depende de u
 <a id="higgsfield-plan"></a>
 ## O plano Higgsfield
 
-A Higgsfield vende duas coisas separadas: a API, com saldo em dólar e chave (o cartão **Higgsfield**), e os planos do higgsfield.ai, com créditos mensais. O Bardo pode gastar os créditos do plano em clipes pelo servidor MCP oficial da Higgsfield, que os termos da Higgsfield abrem para apps como o Bardo. O cartão dele fica em **Planos com login**, abaixo das chaves.
+A Higgsfield vende duas coisas separadas: a API, com saldo em dólar e chave (o campo **Higgsfield**), e os planos do higgsfield.ai, com créditos mensais. O Bardo pode gastar os créditos do plano em clipes pelo servidor MCP oficial da Higgsfield, que os termos da Higgsfield abrem para apps como o Bardo. O campo dele fica em **Planos com login**, abaixo das chaves.
 
-1. No cartão **Plano Higgsfield**, clique em **Fazer login**. O Bardo abre a página da Higgsfield no navegador.
+1. No campo **Plano Higgsfield**, clique em **Fazer login**. O Bardo abre a página da Higgsfield no navegador.
 2. Entre com a sua conta do higgsfield.ai e permita o Bardo. A página diz que o Bardo está conectado; feche a aba.
-3. O cartão diz **Com login** e mostra o seu plano e os créditos restantes. Depois que o Bardo reinicia, **Ver créditos** lê de novo.
+3. O campo diz **Com login** e mostra o seu plano e os créditos restantes. Depois que o Bardo reinicia, **Ver créditos** lê de novo.
 
 Depois, escolha um modelo marcado **Plano Higgsfield** para os seus clipes ([Modelo de vídeo](clips.md#model)). Antes de cada clipe, o Bardo pergunta à Higgsfield quanto ele custa em créditos e recusa quando o plano não consegue pagar. Cada clipe é enviado uma vez só: se a resposta se perde no caminho, o Bardo procura o clipe na sua biblioteca da Higgsfield em vez de enviar de novo, e quando a biblioteca não o mostra a cena pede que você confira a biblioteca antes de animá-la de novo. Cada clipe fica registrado em [Custos](bardo:go/costs) pelas tarifas por segundo dos modelos do plano, calculadas a US$ 0,049 por crédito (quanto custa um crédito no plano Plus). Em outro plano, edite essas tarifas em Custos.
 
-O login fica no Gerenciador de Credenciais do Windows, como uma chave, e é renovado sozinho. Se a Higgsfield deixar de aceitá-lo, o cartão diz **Login expirado**; clique em **Fazer login de novo** e tente de novo, em [Tarefas](jobs.md), os clipes que pararam por isso. **Encerrar login** esquece o login no Bardo; para encerrar o acesso do Bardo na Higgsfield também, remova-o na sua conta da Higgsfield.
+O login fica no Gerenciador de Credenciais do Windows, como uma chave, e é renovado sozinho. Se a Higgsfield deixar de aceitá-lo, o campo diz **Login expirado**; clique em **Fazer login de novo** e tente de novo, em [Tarefas](jobs.md), os clipes que pararam por isso. **Encerrar login** esquece o login no Bardo; para encerrar o acesso do Bardo na Higgsfield também, remova-o na sua conta da Higgsfield.
 
 <a id="decision-engine"></a>
 ## Motor de decisão
@@ -53,7 +53,7 @@ O **Limite de análise**, abaixo do motor de decisão, é o máximo de minutos d
 <a id="step-by-step"></a>
 ## Passo a passo de cada chave
 
-O **Passo a passo** de cada cartão abre uma tela que guia você até a chave daquele provedor: onde criar a conta, qual página gera a chave (com um link direto para ela), o que marcar e como a chave se parece. O último passo é o próprio campo do cartão, então você cola, salva e testa a chave sem sair dessa tela. **Voltar** leva de volta à aba.
+O **Passo a passo** de cada provedor abre uma tela que guia você até a chave daquele provedor: onde criar a conta, qual página gera a chave (com um link direto para ela), o que marcar e como a chave se parece. O último passo é o próprio campo do provedor, então você cola, salva e testa a chave sem sair dessa tela. **Voltar** leva de volta à aba.
 
 Os mesmos passos estão em [Como obter cada chave de API](get-api-keys.md).
 
@@ -69,7 +69,7 @@ Um projeto pode usar uma chave própria para um provedor no lugar da salva aqui,
 <a id="masked"></a>
 ## O que o Bardo mostra de uma chave
 
-Depois de salva, uma chave nunca mais aparece: o cartão dela diz **Chave salva, terminada em** e os quatro últimos caracteres, para você saber qual chave é. Sempre que um texto sai do app (o log, mensagens de erro, a tela), uma chave salva aparece mascarada, até dentro da mensagem do próprio provedor. Para trocar uma chave, cole a nova e use **Trocar chave**.
+Depois de salva, uma chave nunca mais aparece: a marca ao lado do nome do provedor diz **Chave salva, terminada em** e os quatro últimos caracteres, para você saber qual chave é. Sempre que um texto sai do app (o log, mensagens de erro, a tela), uma chave salva aparece mascarada, até dentro da mensagem do próprio provedor. Para trocar uma chave, cole a nova e use **Trocar chave**.
 
 <a id="testing"></a>
 ## Testar uma chave

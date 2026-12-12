@@ -87,6 +87,8 @@ market = "Mercado e narrador"
 videos = "Vídeos"
 production = "Padrões de produção"
 editing = "Padrões da edição"
+scenes_chat = "Cenas e chat"
+language_help = "Idioma e ajuda"
 item_actions = "Ações do item"
 
 [channels]
@@ -499,7 +501,6 @@ replace = "Trocar chave"
 test = "Testar chave"
 testing = "Testando…"
 remove = "Remover"
-info = "Onde as chaves ficam"
 
 [decision_engine]
 label = "Motor de decisão"
@@ -2761,7 +2762,6 @@ off = "Nunca"
 [app_credentials]
 title = "Credenciais de app"
 hint = "O Bardo entra em cada rede com um app que você registra nela, e não traz nenhum próprio. O ID e a chave secreta do app ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca no banco de dados nem nos logs do Bardo."
-info = "Onde as credenciais ficam"
 not_set = "Não salvas"
 saved = "Salvas, chave secreta terminada em {hint}"
 unreadable = "Não foi possível ler estas credenciais do Gerenciador de Credenciais do Windows."
@@ -3799,7 +3799,7 @@ body = "Cada rede pode revisar o seu app, para mais cota ou mais contas. Com o s
 
 [tour.networks.kept]
 title = "Onde ficam guardados"
-body = "As credenciais salvas vão para o Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca para o banco de dados ou os logs do Bardo. O cartão mostra só os quatro últimos caracteres da chave secreta."
+body = "As credenciais salvas vão para o Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca para o banco de dados ou os logs do Bardo. Ao lado do nome do app, o Bardo mostra só os quatro últimos caracteres da chave secreta."
 
 [tour.networks.connect]
 title = "Depois, conecte"
@@ -3930,11 +3930,11 @@ body = "Escolha o motor que ranqueia as ideias de vídeo e pontua as sugestões 
 
 [tour.keys.card]
 title = "Uma chave por provedor"
-body = "Cada cartão diz o que o provedor faz por você. Cole a chave que você criou no site dele e salve; a BytePlus pede cinco campos, a chave dela e o seu bucket. Uma tela que precisa de uma chave que falta avisa."
+body = "Cada provedor tem um campo, e a linha abaixo dele diz o que o provedor faz por você. Cole a chave que você criou no site dele e salve; a BytePlus pede cinco campos, a chave dela e o seu bucket. Uma tela que precisa de uma chave que falta avisa."
 
 [tour.keys.setup]
 title = "Passo a passo"
-body = "Ainda não tem a chave? Passo a passo abre uma tela que guia você pelo site do provedor, com um link direto para cada página, e termina no campo deste cartão para colar a chave."
+body = "Ainda não tem a chave? Passo a passo abre uma tela que guia você pelo site do provedor, com um link direto para cada página, e termina no campo deste provedor para colar a chave."
 
 [tour.keys.test]
 title = "Testar chave"
@@ -3942,7 +3942,7 @@ body = "Com a chave salva, Testar chave faz a chamada mais barata que precisa de
 
 [tour.keys.kept]
 title = "Onde as chaves ficam"
-body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca para o banco de dados nem para os logs do Bardo. Uma chave salva nunca mais aparece: o cartão mostra só os quatro últimos caracteres, e em todo texto que sai do Bardo a chave aparece mascarada."
+body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca para o banco de dados nem para os logs do Bardo. Uma chave salva nunca mais aparece: ao lado do nome do provedor, o Bardo mostra só os quatro últimos caracteres, e em todo texto que sai do Bardo a chave aparece mascarada."
 
 [tour.keys.plan]
 title = "Planos com login"
@@ -3977,7 +3977,7 @@ body = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel emb
 
 [tour.appearance.tours]
 title = "Tours em telas novas"
-body = "Dicas: o botão de ajuda de uma tela mostra Tour desta tela até você fazer ou pular o tour dela. Os tours nunca começam sozinhos. Abaixo, escolha qual modelo responde o Pergunte ao Bardo."
+body = "Dicas: o botão de ajuda de uma tela mostra Tour desta tela até você fazer ou pular o tour dela. Os tours nunca começam sozinhos. Depois dele, escolha qual modelo responde o Pergunte ao Bardo."
 
 
 [tour.metrics-sync]
@@ -4064,8 +4064,8 @@ title = "Chaves próprias"
 body = "Uma chave salva aqui paga o trabalho deste projeto no lugar da chave do app. Ela fica no Gerenciador de Credenciais do Windows, só para este projeto."
 
 [tour.project-keys.card]
-title = "Um cartão por provedor"
-body = "Salve, teste, substitua ou remova a chave do projeto. Sem ela, o cartão diz que o projeto usa a chave do app."
+title = "Um campo por provedor"
+body = "Salve, teste, substitua ou remova a chave do projeto. Sem ela, a marca ao lado do nome do provedor diz que o projeto usa a chave do app."
 
 [tour.project-keys.budget]
 title = "O orçamento dele"
@@ -6068,7 +6068,6 @@ budget_needs_key = "Salve antes a chave própria deste projeto: o orçamento con
 no_such_project = "Este projeto não existe mais. Abra outro."
 title = "Chaves próprias de {name}"
 hint = "Uma chave salva aqui paga o trabalho deste projeto no lugar da chave do app, e o que ela paga conta no orçamento deste projeto, não no do app. Um provedor sem chave aqui usa a chave de Chaves de API."
-info = "Como funciona a chave própria"
 no_project_open = "Abra um projeto para dar a ele chaves próprias. O trabalho fora de um projeto sempre usa as chaves de Chaves de API."
 uses_app = "Usa a chave do app"
 budget_label = "Orçamento mensal desta chave"

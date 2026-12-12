@@ -25,6 +25,8 @@ use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::layout;
+use crate::parts::{FieldHint, Form, FormField, FormGroup};
 use crate::shell::tr;
 
 /// A bank's *Test search*: running, or what it found.
@@ -39,6 +41,10 @@ enum Added {
     Done(String),
     Refused(String),
 }
+
+/// Where the ids of the key fields inside the banks' fields start, so
+/// the link of a key's hint has an id no field of the form has.
+const KEY_FIELDS: usize = 1000;
 
 pub struct MediaBanksPanel {
     bardo: Entity<Bardo>,
@@ -293,6 +299,7 @@ impl MediaBanksPanel {
         bank: BankCode,
         key_saved: bool,
         id: usize,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let input = self.keys.get(&bank)?;
@@ -316,22 +323,12 @@ impl MediaBanksPanel {
         } else {
             kit::chip(Tone::Neutral, tr(bardo, Text::BanksKeyNone), cx)
         };
-        let row = v_flex()
-            .gap_1()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(div().text_body().child(tr(bardo, label)))
-                    .child(guide::info(
-                        bardo,
-                        ("bank-key-info", id),
-                        tr(bardo, hint),
-                        guide_ref,
-                    ))
-                    .child(state),
-            )
-            .child(
+        // What the mark beside the label said shows under the key while
+        // its field holds the focus.
+        let focused = kit::holds_focus(input, window, cx);
+        let row = kit::form_field(
+            FormField::new(
+                tr(bardo, label),
                 h_flex()
                     .flex_wrap()
                     .gap_1()
@@ -368,7 +365,13 @@ impl MediaBanksPanel {
                         )
                         .on_click(move |_, _, cx| cx.open_url(page))
                     })),
-            );
+            )
+            .info(state)
+            .hint(guide::hint(bardo, tr(bardo, hint), guide_ref, focused)),
+            (KEY_FIELDS + id, 0),
+            None,
+            cx,
+        );
         Some(if bank == BankCode::Pexels {
             kit::anchor_in(
                 TourAnchor::Control(Control::SettingsBankKey),
@@ -461,40 +464,30 @@ impl MediaBanksPanel {
         })
     }
 
-    fn render_bank(&self, setting: &BankSetting, id: usize, cx: &mut Context<Self>) -> AnyElement {
+    /// A bank as a field of the form: its name with whether it is
+    /// searched, its switch, its key when it takes one, *Test search*,
+    /// then what the bank is.
+    fn bank_field(
+        &self,
+        setting: &BankSetting,
+        id: usize,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> FormField {
         let bank = setting.bank;
-        let key = self.render_key(bank, setting.key_saved, id, cx);
+        let key = self.render_key(bank, setting.key_saved, id, window, cx);
         let test = self.render_test(bank, cx);
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
         let needs_key = bank.key() == KeyNeed::Required && !setting.key_saved;
         let testing = matches!(self.tests.get(&bank), Some(Test::Running(_)));
-        kit::card(cx)
-            .p_4()
+        let state = if setting.on {
+            kit::chip(Tone::Success, tr(bardo, Text::BanksOn), cx)
+        } else {
+            kit::chip(Tone::Neutral, tr(bardo, Text::BanksOff), cx)
+        };
+        let control = v_flex()
+            .min_w_0()
             .gap_2()
-            .child(
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .items_center()
-                    .child(kit::section_heading(bank.name()))
-                    .child(if setting.on {
-                        kit::chip(Tone::Success, tr(bardo, Text::BanksOn), cx)
-                    } else {
-                        kit::chip(Tone::Neutral, tr(bardo, Text::BanksOff), cx)
-                    }),
-            )
-            .child(
-                div()
-                    .text_body()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::BankAbout(bank))),
-            )
-            .children(
-                self.errors
-                    .get(&bank)
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, *error), cx)),
-            )
             .child(
                 kit::checkbox(
                     ("bank-on", id),
@@ -532,8 +525,11 @@ impl MediaBanksPanel {
                         .on_click(move |_, _, cx| cx.open_url(bank.home())),
                     )
                     .children(test),
-            )
-            .into_any_element()
+            );
+        FormField::new(bank.name(), control)
+            .info(state)
+            .error(self.errors.get(&bank).map(|error| tr(bardo, *error)))
+            .hint(FieldHint::always(tr(bardo, Text::BankAbout(bank))))
     }
 
     /// A custom bank (#443): its description's name and version, what it
@@ -541,17 +537,18 @@ impl MediaBanksPanel {
     /// description's claim), its switch, which waits for a *Test search*
     /// that finds results, its key when the description asks for one, and
     /// *Remove bank*.
-    fn render_custom(
+    fn custom_field(
         &self,
         setting: &CustomBankSetting,
         id: usize,
+        window: &Window,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
+    ) -> FormField {
         let bank = setting.code();
         let description = &setting.description;
         let key = description
             .needs_key()
-            .then(|| self.render_key(bank, setting.key_saved, id, cx))
+            .then(|| self.render_key(bank, setting.key_saved, id, window, cx))
             .flatten();
         let test = self.render_test(bank, cx);
         let bardo = self.bardo.read(cx);
@@ -585,42 +582,37 @@ impl MediaBanksPanel {
         };
         let home = description.home.clone();
         let custom_id = setting.id;
-        kit::card(cx)
-            .p_4()
+        let state = h_flex()
             .gap_2()
-            .child(
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .items_center()
-                    .child(kit::section_heading(description.name.clone()))
-                    .child(kit::chip(
-                        Tone::Neutral,
-                        tr(bardo, Text::CustomBankBadge),
-                        cx,
-                    ))
-                    .child(
-                        div()
-                            .text_caption()
-                            .text_color(tokens.text2)
-                            .child(SharedString::from(bardo.text_with(
-                                Text::CustomBankVersion,
-                                &[("version", &description.version.to_string())],
-                            ))),
-                    )
-                    .child(if setting.on {
-                        kit::chip(Tone::Success, tr(bardo, Text::BanksOn), cx)
-                    } else {
-                        kit::chip(Tone::Neutral, tr(bardo, Text::BanksOff), cx)
-                    })
-                    .when(!setting.tested, |row| {
-                        row.child(kit::chip(
-                            Tone::Warning,
-                            tr(bardo, Text::CustomBankUntested),
-                            cx,
-                        ))
-                    }),
-            )
+            .flex_wrap()
+            .items_center()
+            .child(kit::chip(
+                Tone::Neutral,
+                tr(bardo, Text::CustomBankBadge),
+                cx,
+            ))
+            .child(kit::field_note(
+                bardo.text_with(
+                    Text::CustomBankVersion,
+                    &[("version", &description.version.to_string())],
+                ),
+                cx,
+            ))
+            .child(if setting.on {
+                kit::chip(Tone::Success, tr(bardo, Text::BanksOn), cx)
+            } else {
+                kit::chip(Tone::Neutral, tr(bardo, Text::BanksOff), cx)
+            })
+            .when(!setting.tested, |row| {
+                row.child(kit::chip(
+                    Tone::Warning,
+                    tr(bardo, Text::CustomBankUntested),
+                    cx,
+                ))
+            });
+        let control = v_flex()
+            .min_w_0()
+            .gap_2()
             .child(note(bardo.text_with(
                 Text::CustomBankOffers,
                 &[("kinds", &kinds), ("hosts", &description.hosts.join(", "))],
@@ -629,17 +621,6 @@ impl MediaBanksPanel {
                 Text::CustomBankLicences,
                 &[("licences", &licences)],
             )))
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::CustomBankClaim)),
-            )
-            .children(
-                self.errors
-                    .get(&bank)
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, *error), cx)),
-            )
             .child(
                 kit::checkbox(
                     ("bank-on", id),
@@ -687,78 +668,63 @@ impl MediaBanksPanel {
                         )),
                     )
                     .children(test),
-            )
-            .into_any_element()
+            );
+        FormField::new(description.name.clone(), control)
+            .info(state)
+            .error(self.errors.get(&bank).map(|error| tr(bardo, *error)))
+            .hint(FieldHint::always(tr(bardo, Text::CustomBankClaim)))
     }
 
-    /// *Custom banks*: what they are, *Add a bank from a file*, what the
-    /// last file did, and each custom bank.
-    fn render_customs(&self, cx: &mut Context<Self>) -> AnyElement {
+    /// *Custom banks*: what they are, each custom bank, *Add a bank from
+    /// a file* and what the last file did.
+    fn customs_group(&self, window: &Window, cx: &mut Context<Self>) -> FormGroup {
         let custom = self.custom.clone().unwrap_or(Ok(Vec::new()));
-        let cards: Vec<AnyElement> = match &custom {
+        let fields: Vec<FormField> = match &custom {
             Ok(banks) => banks
                 .iter()
                 .enumerate()
-                .map(|(at, setting)| self.render_custom(setting, BankCode::ALL.len() + at, cx))
+                .map(|(at, setting)| {
+                    self.custom_field(setting, BankCode::ALL.len() + at, window, cx)
+                })
                 .collect(),
             Err(_) => Vec::new(),
         };
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
         let added = self.added.as_ref().map(|added| match added {
             Added::Done(text) => kit::notice(Tone::Success, SharedString::from(text.clone()), cx),
             Added::Refused(text) => kit::notice(Tone::Danger, SharedString::from(text.clone()), cx),
         });
-        let none = matches!(&custom, Ok(banks) if banks.is_empty()).then(|| {
-            div()
-                .text_body()
-                .text_color(tokens.text2)
-                .child(tr(bardo, Text::CustomBanksNone))
-        });
+        let none = matches!(&custom, Ok(banks) if banks.is_empty())
+            .then(|| kit::field_note(tr(bardo, Text::CustomBanksNone), cx));
         let failed = custom
             .is_err()
             .then(|| kit::notice(Tone::Danger, tr(bardo, Text::BanksNotRead), cx));
-        kit::anchor_in(
-            TourAnchor::Control(Control::SettingsCustomBanks),
-            v_flex()
-                .gap_3()
-                .child(
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(kit::section_heading(tr(bardo, Text::CustomBanksTitle)))
-                        .child(guide::info(
-                            bardo,
-                            "custom-banks-info",
-                            tr(bardo, Text::CustomBanksHint),
-                            guide::refs::MEDIA_BANKS_CUSTOM,
-                        )),
+        // What the mark beside the title said, under it, with the guide's
+        // link.
+        let mut group = FormGroup::new(tr(bardo, Text::CustomBanksTitle))
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::CustomBanksHint),
+                guide::refs::MEDIA_BANKS_CUSTOM,
+                true,
+            ))
+            .fields(fields)
+            .anchor(TourAnchor::Control(Control::SettingsCustomBanks));
+        for part in [failed, none, added].into_iter().flatten() {
+            group = group.body(part);
+        }
+        group.body(
+            h_flex().child(
+                kit::button(
+                    "custom-bank-add",
+                    tr(bardo, Text::CustomBanksAdd),
+                    kit::Rank::Secondary,
                 )
-                .child(
-                    div()
-                        .text_body()
-                        .text_color(tokens.text2)
-                        .child(tr(bardo, Text::CustomBanksHint)),
-                )
-                .child(
-                    h_flex().child(
-                        kit::button(
-                            "custom-bank-add",
-                            tr(bardo, Text::CustomBanksAdd),
-                            kit::Rank::Secondary,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| this.choose_file(window, cx),
-                        )),
-                    ),
-                )
-                .children(added)
-                .children(failed)
-                .children(none)
-                .children(cards),
-            Some(&self.scroll),
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.choose_file(window, cx)),
+                ),
+            ),
         )
-        .into_any_element()
     }
 }
 
@@ -779,83 +745,48 @@ impl Render for MediaBanksPanel {
                 self.key_input(setting.code(), window, cx);
             }
         }
-        let banks: Vec<AnyElement> = match &settings {
+        let banks: Vec<FormField> = match &settings {
             Ok(settings) => settings
                 .iter()
                 .enumerate()
-                .map(|(at, setting)| self.render_bank(setting, at, cx))
+                .map(|(at, setting)| self.bank_field(setting, at, window, cx))
                 .collect(),
             Err(_) => Vec::new(),
         };
-        let customs = self.render_customs(cx);
+        let customs = self.customs_group(window, cx);
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
-        let failed = settings
-            .is_err()
-            .then(|| kit::notice(Tone::Danger, tr(bardo, Text::BanksNotRead), cx));
-        v_flex()
-            .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::BanksTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "media-banks-info",
-                        tr(bardo, Text::BanksHint),
-                        guide::refs::MEDIA_BANKS,
-                    )),
-            )
-            .child(
-                div()
-                    .text_body()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::BanksHint)),
-            )
-            .children(failed)
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::SettingsMediaBanks),
-                v_flex().gap_3().children(banks),
-                Some(&self.scroll),
-            ))
-            .child(customs)
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::SettingsBankSent),
-                kit::card(cx)
-                    .p_4()
-                    .gap_2()
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(kit::section_heading(tr(bardo, Text::BanksSentTitle)))
-                            .child(guide::info(
-                                bardo,
-                                "media-banks-sent-info",
-                                tr(bardo, Text::BanksSentBody),
-                                guide::refs::MEDIA_BANKS_SENT,
-                            )),
+        let said = |text: Text, section| guide::hint(bardo, tr(bardo, text), section, true);
+        let mut searched = FormGroup::new(tr(bardo, Text::BanksTitle))
+            .note(said(Text::BanksHint, guide::refs::MEDIA_BANKS))
+            .fields(banks)
+            .anchor(TourAnchor::Control(Control::SettingsMediaBanks));
+        if settings.is_err() {
+            searched = searched.body(kit::notice(Tone::Danger, tr(bardo, Text::BanksNotRead), cx));
+        }
+        let sent = FormGroup::new(tr(bardo, Text::BanksSentTitle))
+            .note(said(Text::BanksSentBody, guide::refs::MEDIA_BANKS_SENT))
+            .body(
+                h_flex().child(
+                    kit::button(
+                        "media-banks-sent-read",
+                        tr(bardo, Text::SettingsDossierSentRead),
+                        kit::Rank::Quiet,
                     )
-                    .child(
-                        div()
-                            .text_body()
-                            .text_color(tokens.text2)
-                            .child(tr(bardo, Text::BanksSentBody)),
-                    )
-                    .child(
-                        h_flex().child(
-                            kit::button(
-                                "media-banks-sent-read",
-                                tr(bardo, Text::SettingsDossierSentRead),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(|_, window, cx| {
-                                guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
-                            }),
-                        ),
-                    ),
-                Some(&self.scroll),
-            ))
+                    .on_click(|_, window, cx| {
+                        guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
+                    }),
+                ),
+            )
+            .anchor(TourAnchor::Control(Control::SettingsBankSent));
+        kit::form(
+            Form {
+                heading: None,
+                notices: Vec::new(),
+                groups: vec![searched, customs, sent],
+            },
+            layout::page_form_columns(cx),
+            Some(&self.scroll),
+            cx,
+        )
     }
 }

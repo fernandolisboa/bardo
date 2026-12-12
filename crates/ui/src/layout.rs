@@ -368,6 +368,26 @@ pub fn form_columns(cx: &App) -> usize {
     }
 }
 
+/// How many columns the fields of a form take on a page with no list
+/// beside it, in the style on screen (#551): Settings.
+pub fn page_form_columns(cx: &App) -> usize {
+    match current(cx) {
+        UiStyle::Bancada => bancada::page_form_columns(cx),
+    }
+}
+
+/// A panel's section as a group of the page's form (#551): a Settings
+/// panel that draws its own groups. `index` is the group's place on the
+/// page; every group but the first has a hairline over it.
+pub fn page_group(
+    group: crate::parts::FormGroup,
+    index: usize,
+    scroll: Option<&gpui_kit::ScrollHandle>,
+    cx: &App,
+) -> AnyElement {
+    crate::kit::form_group(group, index, page_form_columns(cx), scroll, cx)
+}
+
 /// A screen from its parts.
 pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
     let dock = parts.dock.take();

@@ -128,6 +128,13 @@ impl Fit {
         (self.screen - self.list()).min(PAGE_WIDTH) - 2. * RECORD_PAD
     }
 
+    /// The room a form has on a page with no list beside it (Settings),
+    /// in px at 100%: the screen less its padding on each side, no wider
+    /// than a page.
+    fn page(self) -> f32 {
+        (self.screen - 2. * RECORD_PAD).min(PAGE_WIDTH)
+    }
+
     /// What the main column keeps of the screen's width with an
     /// inspector on it: all of it under an inspector that lies over.
     fn main(self, inspector: bool) -> f32 {
@@ -554,6 +561,10 @@ fn nav_row(
 /// (#402): two when the width allows, one below.
 pub(super) fn form_columns(cx: &App) -> usize {
     bardo_app::form_columns(Fit::on_screen(cx).record())
+}
+
+pub(super) fn page_form_columns(cx: &App) -> usize {
+    bardo_app::form_columns(Fit::on_screen(cx).page())
 }
 
 pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
@@ -1520,6 +1531,28 @@ mod tests {
                 let columns = bardo_app::form_columns(room);
                 assert!(
                     columns == 1 || room / 2. >= bardo_app::FORM_TWO_FROM / 2.,
+                    "{window} {jobs}"
+                );
+            }
+        }
+    }
+
+    /// Issue #551's forms with no list beside them (Settings): two
+    /// columns from 1000 px of window, one at 640, and never a column
+    /// narrower than half of what two ask for.
+    #[test]
+    fn a_form_on_a_page_takes_two_columns_at_1000_and_one_at_640() {
+        assert_eq!(fit(1260., false).page(), PAGE_WIDTH);
+        assert_eq!(bardo_app::form_columns(fit(1260., false).page()), 2);
+        assert_eq!(fit(1000., false).page(), 1000. - 204. - 2. * RECORD_PAD);
+        assert_eq!(bardo_app::form_columns(fit(1000., false).page()), 2);
+        assert_eq!(bardo_app::form_columns(fit(640., false).page()), 1);
+        for window in [640., 800., 960., 1100., 1260., 1920.] {
+            for jobs in [false, true] {
+                let room = fit(window, jobs).page();
+                let columns = bardo_app::form_columns(room);
+                assert!(
+                    columns == 1 || room >= bardo_app::FORM_TWO_FROM,
                     "{window} {jobs}"
                 );
             }

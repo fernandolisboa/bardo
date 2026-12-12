@@ -6,7 +6,7 @@ group: getting-started
 
 # Como obter cada chave de API
 
-Como obter a chave de cada provedor de [Configurações › Chaves de API](bardo:go/settings/keys), uma seção por provedor. No Bardo, o **Passo a passo** de cada cartão mostra os mesmos passos numa tela própria, com o campo do cartão no fim para colar a chave. Veja [Suas chaves de API](api-keys.md) para o que cada provedor faz.
+Como obter a chave de cada provedor de [Configurações › Chaves de API](bardo:go/settings/keys), uma seção por provedor. No Bardo, o **Passo a passo** de cada provedor mostra os mesmos passos numa tela própria, com o campo do provedor no fim para colar a chave. Veja [Suas chaves de API](api-keys.md) para o que cada provedor faz.
 
 Algumas coisas valem para todo provedor:
 
@@ -17,7 +17,7 @@ Algumas coisas valem para todo provedor:
 <a id="byteplus"></a>
 ## BytePlus ModelArk
 
-Você só precisa disto para clipes interpretados com o Seedance 2.5 direto do BytePlus ModelArk, que faz um rascunho barato em 480p e depois completa esse mesmo rascunho em 1080p. O ModelArk só lê o vídeo de controle de uma tomada por um link, então o Bardo também guarda os arquivos da tomada por um tempo num bucket seu de armazenamento de objetos (TOS). O cartão tem cinco campos: a chave de API do ModelArk, um ID de chave de acesso e o segredo dele, o bucket e a região.
+Você só precisa disto para clipes interpretados com o Seedance 2.5 direto do BytePlus ModelArk, que faz um rascunho barato em 480p e depois completa esse mesmo rascunho em 1080p. O ModelArk só lê o vídeo de controle de uma tomada por um link, então o Bardo também guarda os arquivos da tomada por um tempo num bucket seu de armazenamento de objetos (TOS). O campo do provedor tem cinco campos próprios: a chave de API do ModelArk, um ID de chave de acesso e o segredo dele, o bucket e a região.
 
 1. Abra o [console da BytePlus](https://console.byteplus.com/) e entre, ou crie uma conta. Conclua a verificação da conta quando o console pedir: os modelos Seedance do ModelArk e o TOS exigem uma conta verificada.
 2. Adicione saldo na [visão geral de cobrança](https://console.byteplus.com/finance/overview) (Billing overview). O ModelArk só libera o Seedance 2.5 para uma conta verificada com pelo menos US$ 30 em Credits, um AI Savings Plan de US$ 30 ou mais, ou um pacote de recursos do modelo. Cada tomada é cobrada em tokens: cerca de US$ 3,70 por um rascunho de 30 segundos e US$ 20 pela versão final dele.
@@ -53,7 +53,7 @@ Você só precisa disto para clipes interpretados com o Seedance 2.5 direto do B
    ```
 
    Escolha **Submit**. Depois escolha **User management › User** e **Create new user**, dê o nome `bardo`, ligue **Programmatic access** e deixe **Console access** desligado, escolha **Next**, adicione a política `bardo-takes`, escolha **Next** e **Submit**. Na aba **Access key** do usuário, escolha **Create access key** e copie o ID da chave de acesso e a chave de acesso secreta. O segredo aparece só desta vez.
-8. Preencha o cartão **BytePlus ModelArk** em [Configurações › Chaves de API](bardo:go/settings/keys): a chave de API, o ID da chave de acesso, a chave de acesso secreta, o nome do bucket e a região (`ap-southeast-1`, a não ser que você tenha criado o bucket em outra). Escolha **Salvar chave** e depois **Testar chave**. O teste pede ao ModelArk uma tarefa que não pode existir e grava, lê e apaga um arquivo pequeno em `bardo/takes/`, o que custa quase nada. Para trocar qualquer um dos cinco depois, preencha os cinco de novo.
+8. Preencha o campo **BytePlus ModelArk** em [Configurações › Chaves de API](bardo:go/settings/keys): a chave de API, o ID da chave de acesso, a chave de acesso secreta, o nome do bucket e a região (`ap-southeast-1`, a não ser que você tenha criado o bucket em outra). Escolha **Salvar chave** e depois **Testar chave**. O teste pede ao ModelArk uma tarefa que não pode existir e grava, lê e apaga um arquivo pequeno em `bardo/takes/`, o que custa quase nada. Para trocar qualquer um dos cinco depois, preencha os cinco de novo.
 
 O Seedance 2.5 recusa rostos reais no que recebe, então uma foto sua vai pela biblioteca de assets do ModelArk, pelo id dela na aparência da persona (Personas › A aparência). Uma aparência desenhada pode ir como imagem, ou também por um id de asset. No [Model Playground](https://ai.byteplus.com/ark/region:ap-southeast-1/experience/gen_video?model=dreamina-seedance-2-5-260628) do ModelArk:
 
@@ -68,7 +68,7 @@ O Seedance 2.5 recusa rostos reais no que recebe, então uma foto sua vai pela b
 2. Adicione créditos: abra [Settings › Billing](https://platform.claude.com/settings/billing) e escolha **Buy credits**. A API não responde sem saldo. Na mesma página dá para ligar a recarga automática (**Auto-reload**).
 3. Abra [Settings › API keys](https://platform.claude.com/settings/keys) e escolha **Create key**. Dê um nome (por exemplo `Bardo`), escolha a validade e deixe **Linked account** como você mesmo.
 4. Copie a chave. Ela começa com `sk-ant-` e aparece só desta vez.
-5. Cole no cartão **Claude** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**.
+5. Cole no campo **Claude** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**.
 
 <a id="elevenlabs"></a>
 ## ElevenLabs
@@ -81,7 +81,7 @@ O Seedance 2.5 recusa rostos reais no que recebe, então uma foto sua vai pela b
    - **Forced Alignment**: Access (o tempo de cada palavra para as legendas);
    - **Music**: Access (a música do vídeo, se você gerar no Bardo).
 4. Escolha **Create key** e copie a chave. Ela aparece só desta vez.
-5. Cole no cartão **ElevenLabs** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**. Uma chave sem um desses recursos falha com uma mensagem que diz qual falta.
+5. Cole no campo **ElevenLabs** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**. Uma chave sem um desses recursos falha com uma mensagem que diz qual falta.
 
 <a id="gemini"></a>
 ## Gemini
@@ -90,7 +90,7 @@ O Seedance 2.5 recusa rostos reais no que recebe, então uma foto sua vai pela b
 2. Configure o faturamento. Os modelos de imagem (Nano Banana) e de vídeo (Gemini Omni Flash) do Google não têm nível gratuito, então o projeto precisa de uma conta de faturamento. Em [API Keys](https://aistudio.google.com/api-keys) ou [Projects](https://aistudio.google.com/projects), escolha **Set up billing** ao lado do projeto e siga os passos; uma conta pré-paga precisa de saldo, que você gerencia em [Billing](https://aistudio.google.com/billing). Quando o saldo pré-pago chega a zero, o Google recusa as chamadas até você recarregar.
 3. Em [API Keys](https://aistudio.google.com/api-keys), escolha **Create API key** e o projeto.
 4. Copie a chave. Dependendo de quando foi criada, ela começa com `AIza` ou com `AQ.`; copie a chave inteira.
-5. Cole no cartão **Gemini** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**.
+5. Cole no campo **Gemini** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**.
 
 <a id="higgsfield"></a>
 ## Higgsfield
@@ -101,7 +101,7 @@ Você só precisa desta chave para clipes de vídeo dos modelos da Higgsfield.
 2. Adicione créditos em [Credits](https://open.higgsfield.ai/credits). Cada geração é paga com esse saldo; sem créditos, a Higgsfield recusa a chamada.
 3. Abra [API keys](https://open.higgsfield.ai/api-keys) e crie uma chave. A Higgsfield dá duas partes para cada chave: um **ID da chave** (key ID) e uma **chave secreta** (secret).
 4. Copie as duas. O Bardo recebe as duas num campo só, unidas por dois-pontos: `KEY_ID:KEY_SECRET` (o ID, um `:` e a chave secreta, sem espaços).
-5. Cole no cartão **Higgsfield** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**.
+5. Cole no campo **Higgsfield** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**.
 
 <a id="higgsfield-plan"></a>
 ## Plano Higgsfield
@@ -109,8 +109,8 @@ Você só precisa desta chave para clipes de vídeo dos modelos da Higgsfield.
 O plano Higgsfield não usa chave: você faz login na sua conta do higgsfield.ai.
 
 1. Tenha um plano com créditos no [higgsfield.ai](https://higgsfield.ai). O console e o saldo da API, acima, são outro produto e não são necessários para isto.
-2. Em [Configurações › Chaves de API](bardo:go/settings/keys), em **Planos com login**, escolha **Fazer login** no cartão **Plano Higgsfield**.
-3. Faça login na página que abre no navegador e permita o Bardo. De volta ao Bardo, o cartão mostra o seu plano e os créditos.
+2. Em [Configurações › Chaves de API](bardo:go/settings/keys), em **Planos com login**, escolha **Fazer login** no campo **Plano Higgsfield**.
+3. Faça login na página que abre no navegador e permita o Bardo. De volta ao Bardo, o campo mostra o seu plano e os créditos.
 
 <a id="kling"></a>
 ## Kling
@@ -121,7 +121,7 @@ Você só precisa desta chave para clipes de vídeo ou clipes interpretados dire
 2. Compre um pacote de recursos de vídeo em [Pricing](https://kling.ai/dev/pricing?scrollTo=video). Cada clipe gasta unidades dele por segundo (1 unidade custa US$ 0,14; o Kling 3.0 em 720p gasta 0,6 unidade por segundo). Há um pacote de teste para a primeira vez. Os pacotes vencem e, sem unidades, o Kling recusa a chamada.
 3. Abra [API Keys](https://kling.ai/dev/api-key) e escolha **+ Create a new API Key**. Dê um nome a ela, como Bardo, e confirme.
 4. Copie a chave. Ela aparece só desta vez. Use esta chave de API, não um par **Access Key** e **Secret Key**: os endpoints novos do Kling, que são os que o Bardo chama, não aceitam o par.
-5. Cole no cartão **Kling** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**.
+5. Cole no campo **Kling** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**.
 
 <a id="typesafe"></a>
 ## TypeSafe (JEV)
@@ -129,7 +129,7 @@ Você só precisa desta chave para clipes de vídeo ou clipes interpretados dire
 1. Abra o [console da TypeSafe](https://console.typesafe.ai/) e entre, ou crie uma conta.
 2. Abra [API keys](https://console.typesafe.ai/keys) e crie uma chave. Dê um nome (por exemplo `Bardo`).
 3. Copie a chave.
-4. Cole no cartão **TypeSafe (JEV)** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**.
+4. Cole no campo **TypeSafe (JEV)** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**.
 
 A [documentação da TypeSafe](https://docs.typesafe.ai/introduction/quickstart) explica mais sobre as chaves e os modelos JEV.
 
@@ -143,4 +143,4 @@ Esta é uma chave de API simples num projeto do Google Cloud, à parte do login 
 3. Abra [Credentials](https://console.cloud.google.com/apis/credentials) (Credenciais) e escolha **Create credentials › API key** (Criar credenciais › Chave de API).
 4. Em **API restrictions**, escolha **Restrict key** e marque **YouTube Data API v3** (o Google pede uma restrição antes de criar a chave). Deixe **Authenticate API calls through a service account** desmarcado. Escolha **Create**.
 5. Copie a chave de **API key created**. Ela começa com `AIza`.
-6. Cole no cartão **YouTube Data API** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**. O teste usa 1 unidade da cota do dia. Antes, uma vez só, o cartão pede que você aceite a [política de privacidade](https://fernandolisboa.github.io/bardo/pt-BR/privacy.html) do Bardo.
+6. Cole no campo **YouTube Data API** em [Configurações › Chaves de API](bardo:go/settings/keys), escolha **Salvar chave** e depois **Testar chave**. O teste usa 1 unidade da cota do dia. Antes, uma vez só, o campo pede que você aceite a [política de privacidade](https://fernandolisboa.github.io/bardo/pt-BR/privacy.html) do Bardo.

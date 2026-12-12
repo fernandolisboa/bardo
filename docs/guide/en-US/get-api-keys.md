@@ -6,7 +6,7 @@ group: getting-started
 
 # Getting each API key
 
-How to get the key for each provider in [Settings › API keys](bardo:go/settings/keys), one section per provider. In Bardo, each card's **Step by step** shows the same steps on a screen of their own, with the card's field at the end to paste the key into. See [Your API keys](api-keys.md) for what each provider does.
+How to get the key for each provider in [Settings › API keys](bardo:go/settings/keys), one section per provider. In Bardo, each provider's **Step by step** shows the same steps on a screen of their own, with the provider's field at the end to paste the key into. See [Your API keys](api-keys.md) for what each provider does.
 
 A few things hold for every provider:
 
@@ -17,7 +17,7 @@ A few things hold for every provider:
 <a id="byteplus"></a>
 ## BytePlus ModelArk
 
-You need this only for performed clips with Seedance 2.5 straight from BytePlus ModelArk, which makes a cheap 480p draft and then finishes that same draft at 1080p. ModelArk reads a take's control video only from a link, so Bardo also puts the take's files for a while in an object storage (TOS) bucket of yours. The card has five fields: the ModelArk API key, an access key ID and its secret, the bucket and the region.
+You need this only for performed clips with Seedance 2.5 straight from BytePlus ModelArk, which makes a cheap 480p draft and then finishes that same draft at 1080p. ModelArk reads a take's control video only from a link, so Bardo also puts the take's files for a while in an object storage (TOS) bucket of yours. The provider's field has five fields of its own: the ModelArk API key, an access key ID and its secret, the bucket and the region.
 
 1. Open the [BytePlus console](https://console.byteplus.com/) and sign in, or create an account. Complete the account's verification when the console asks: ModelArk's Seedance models and TOS need a verified account.
 2. Add funds on the [Billing overview](https://console.byteplus.com/finance/overview). ModelArk turns Seedance 2.5 on only for a verified account with at least US$ 30 in Credits, an AI Savings Plan of US$ 30 or more, or a resource pack for the model. Each take is billed in tokens: about US$ 3.70 for a 30-second draft and US$ 20 for its final.
@@ -53,7 +53,7 @@ You need this only for performed clips with Seedance 2.5 straight from BytePlus 
    ```
 
    Select **Submit**. Then select **User management › User** and **Create new user**, name it `bardo`, turn on **Programmatic access** and leave **Console access** off, select **Next**, add the `bardo-takes` policy, select **Next** and **Submit**. On the user's **Access key** tab, select **Create access key** and copy the access key ID and the secret access key. The secret shows only this once.
-8. Fill in the **BytePlus ModelArk** card in [Settings › API keys](bardo:go/settings/keys): the API key, the access key ID, the secret access key, the bucket's name and the region (`ap-southeast-1`, unless you made the bucket elsewhere). Select **Save key**, then **Test key**. The test asks ModelArk for a task that cannot exist and writes, reads and deletes a small file in `bardo/takes/`, which costs next to nothing. To change any of the five later, fill in all five again.
+8. Fill in the **BytePlus ModelArk** field in [Settings › API keys](bardo:go/settings/keys): the API key, the access key ID, the secret access key, the bucket's name and the region (`ap-southeast-1`, unless you made the bucket elsewhere). Select **Save key**, then **Test key**. The test asks ModelArk for a task that cannot exist and writes, reads and deletes a small file in `bardo/takes/`, which costs next to nothing. To change any of the five later, fill in all five again.
 
 Seedance 2.5 refuses real faces in what it is sent, so a photo of you goes through ModelArk's asset library instead, by its id on the persona's look (Personas › The look). A drawn look can go as its image, or by an asset id too. In ModelArk's [Model Playground](https://ai.byteplus.com/ark/region:ap-southeast-1/experience/gen_video?model=dreamina-seedance-2-5-260628):
 
@@ -68,7 +68,7 @@ Seedance 2.5 refuses real faces in what it is sent, so a photo of you goes throu
 2. Add credits: open [Settings › Billing](https://platform.claude.com/settings/billing) and select **Buy credits**. The API does not answer without a balance. You can turn on **Auto-reload** on the same page.
 3. Open [Settings › API keys](https://platform.claude.com/settings/keys) and select **Create key**. Give it a name (for example `Bardo`), pick an expiration, and leave **Linked account** as yourself.
 4. Copy the key. It starts with `sk-ant-` and shows only this once.
-5. Paste it into the **Claude** card in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
+5. Paste it into the **Claude** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
 <a id="elevenlabs"></a>
 ## ElevenLabs
@@ -81,7 +81,7 @@ Seedance 2.5 refuses real faces in what it is sent, so a photo of you goes throu
    - **Forced Alignment**: Access (word timings for the captions);
    - **Music**: Access (the video's music, if you generate it in Bardo).
 4. Select **Create key** and copy the key. It shows only this once.
-5. Paste it into the **ElevenLabs** card in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. A key missing one of those features fails with a message naming it.
+5. Paste it into the **ElevenLabs** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. A key missing one of those features fails with a message naming it.
 
 <a id="gemini"></a>
 ## Gemini
@@ -90,7 +90,7 @@ Seedance 2.5 refuses real faces in what it is sent, so a photo of you goes throu
 2. Set up billing. Google's image models (Nano Banana) and video models (Gemini Omni Flash) have no free tier, so the project needs a billing account. On [API Keys](https://aistudio.google.com/api-keys) or [Projects](https://aistudio.google.com/projects), select **Set up billing** next to the project and follow the steps; a prepaid account needs a balance, which you manage in [Billing](https://aistudio.google.com/billing). When a prepaid balance reaches zero, Google refuses the calls until you top it up.
 3. On [API Keys](https://aistudio.google.com/api-keys), select **Create API key** and pick the project.
 4. Copy the key. Depending on when it was made it starts with `AIza` or `AQ.`; copy all of it.
-5. Paste it into the **Gemini** card in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
+5. Paste it into the **Gemini** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
 <a id="higgsfield"></a>
 ## Higgsfield
@@ -101,7 +101,7 @@ You need this key only for video clips from Higgsfield's models.
 2. Add credits on [Credits](https://open.higgsfield.ai/credits). Each generation is paid from that balance; without credits Higgsfield refuses the call.
 3. Open [API keys](https://open.higgsfield.ai/api-keys) and create a key. Higgsfield gives each key two parts: a **key ID** and a **secret**.
 4. Copy both. Bardo takes them in one field, joined by a colon: `KEY_ID:KEY_SECRET` (the ID, a `:`, then the secret, with no spaces).
-5. Paste that into the **Higgsfield** card in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
+5. Paste that into the **Higgsfield** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
 <a id="higgsfield-plan"></a>
 ## Higgsfield plan
@@ -109,8 +109,8 @@ You need this key only for video clips from Higgsfield's models.
 The Higgsfield plan takes no key: you sign in to your higgsfield.ai account instead.
 
 1. Have a plan with credits on [higgsfield.ai](https://higgsfield.ai). The API's console and balance above are a separate product and are not needed for this.
-2. In [Settings › API keys](bardo:go/settings/keys), under **Plans you sign in to**, select **Sign in** on the **Higgsfield plan** card.
-3. Sign in in the browser page that opens and allow Bardo. Back in Bardo, the card shows your plan and its credits.
+2. In [Settings › API keys](bardo:go/settings/keys), under **Plans you sign in to**, select **Sign in** on the **Higgsfield plan** field.
+3. Sign in in the browser page that opens and allow Bardo. Back in Bardo, the field shows your plan and its credits.
 
 <a id="kling"></a>
 ## Kling
@@ -121,7 +121,7 @@ You need this key only for video clips or performed clips straight from Kling. K
 2. Buy a video resource package on [Pricing](https://kling.ai/dev/pricing?scrollTo=video). Each clip spends units from it by the second (1 unit is US$ 0.14; Kling 3.0 at 720p spends 0.6 units a second). There is a trial package for a first try. Packages expire, and without units Kling refuses the call.
 3. Open [API Keys](https://kling.ai/dev/api-key) and select **+ Create a new API Key**. Name it, for example Bardo, and confirm.
 4. Copy the key. It shows only this once. Use this API key, not an **Access Key** and **Secret Key** pair: Kling's newer endpoints, the ones Bardo calls, do not take the pair.
-5. Paste it into the **Kling** card in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
+5. Paste it into the **Kling** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
 <a id="typesafe"></a>
 ## TypeSafe (JEV)
@@ -129,7 +129,7 @@ You need this key only for video clips or performed clips straight from Kling. K
 1. Open the [TypeSafe console](https://console.typesafe.ai/) and sign in, or create an account.
 2. Open [API keys](https://console.typesafe.ai/keys) and create a key. Name it (for example `Bardo`).
 3. Copy the key.
-4. Paste it into the **TypeSafe (JEV)** card in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
+4. Paste it into the **TypeSafe (JEV)** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**.
 
 The [TypeSafe documentation](https://docs.typesafe.ai/introduction/quickstart) has more on keys and the JEV models.
 
@@ -143,4 +143,4 @@ This is a plain API key in a Google Cloud project, apart from the YouTube sign-i
 3. Open [Credentials](https://console.cloud.google.com/apis/credentials) and select **Create credentials › API key**.
 4. Under **API restrictions**, choose **Restrict key** and tick **YouTube Data API v3** (Google asks for a restriction before it makes the key). Leave **Authenticate API calls through a service account** off. Select **Create**.
 5. Copy the key from **API key created**. It starts with `AIza`.
-6. Paste it into the **YouTube Data API** card in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. The test uses 1 unit of the day's quota. The card asks you to accept Bardo's [privacy policy](https://fernandolisboa.github.io/bardo/en-US/privacy.html) first, once.
+6. Paste it into the **YouTube Data API** field in [Settings › API keys](bardo:go/settings/keys), select **Save key**, then **Test key**. The test uses 1 unit of the day's quota. The field asks you to accept Bardo's [privacy policy](https://fernandolisboa.github.io/bardo/en-US/privacy.html) first, once.

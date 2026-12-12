@@ -25,6 +25,8 @@ use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::layout;
+use crate::parts::FormGroup;
 use crate::shell::tr;
 
 /// How often the tab checks the job queue for changes, as the Jobs panel
@@ -550,18 +552,17 @@ impl BackupPanel {
                 JobState::Failed => Some(failure(bardo, &backup.job, Text::BackupFailed, cx)),
                 _ => None,
             });
-        kit::anchor_in(
-            TourAnchor::Control(Control::BackupCreate),
-            v_flex()
-                .gap_2()
-                .child(kit::section_heading(tr(bardo, Text::BackupTitle)))
-                .child(body(Text::BackupSummary))
-                .child(media)
-                .child(action)
-                .children(result),
+        layout::page_group(
+            FormGroup::new(tr(bardo, Text::BackupTitle))
+                .body(body(Text::BackupSummary))
+                .body(media)
+                .body(action)
+                .bodies(result)
+                .anchor(TourAnchor::Control(Control::BackupCreate)),
+            0,
             Some(&self.scroll),
+            cx,
         )
-        .into_any_element()
     }
 
     fn render_automatic(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -607,12 +608,9 @@ impl BackupPanel {
             .automatic
             .first()
             .and_then(|saved| saved.path.parent().map(PathBuf::from));
-        kit::anchor_in(
-            TourAnchor::Control(Control::BackupAutomatic),
-            v_flex()
-                .gap_2()
-                .child(kit::section_heading(tr(bardo, Text::BackupAutomaticTitle)))
-                .child(
+        layout::page_group(
+            FormGroup::new(tr(bardo, Text::BackupAutomaticTitle))
+                .body(
                     kit::checkbox(
                         "backup-automatic",
                         tr(bardo, Text::BackupAutomaticSwitch),
@@ -624,13 +622,13 @@ impl BackupPanel {
                         }),
                     ),
                 )
-                .child(
+                .body(
                     div()
                         .text_caption()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::BackupAutomaticHint)),
                 )
-                .child(if rows.is_empty() {
+                .body(if rows.is_empty() {
                     div()
                         .text_body()
                         .text_color(t.text2)
@@ -639,7 +637,7 @@ impl BackupPanel {
                 } else {
                     v_flex().children(rows).into_any_element()
                 })
-                .children(folder.map(|folder| {
+                .bodies(folder.map(|folder| {
                     h_flex().child(
                         kit::button(
                             "backup-open-folder",
@@ -648,10 +646,12 @@ impl BackupPanel {
                         )
                         .on_click(move |_, _, cx| cx.open_with_system(&folder)),
                     )
-                })),
+                }))
+                .anchor(TourAnchor::Control(Control::BackupAutomatic)),
+            1,
             Some(&self.scroll),
+            cx,
         )
-        .into_any_element()
     }
 
     fn render_review(&self, review: &RestoreReview, cx: &mut Context<Self>) -> AnyElement {
@@ -783,18 +783,15 @@ impl BackupPanel {
             })
         };
         let busy = self.view.restore_block == Some(RestoreBlock::Restoring);
-        kit::anchor_in(
-            TourAnchor::Control(Control::BackupRestore),
-            v_flex()
-                .gap_2()
-                .child(kit::section_heading(tr(bardo, Text::BackupRestoreTitle)))
-                .child(
+        layout::page_group(
+            FormGroup::new(tr(bardo, Text::BackupRestoreTitle))
+                .body(
                     div()
                         .text_body()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::BackupRestoreSummary)),
                 )
-                .child(
+                .body(
                     h_flex().child(
                         kit::button(
                             "backup-restore-file",
@@ -806,15 +803,17 @@ impl BackupPanel {
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.pick_backup(cx))),
                     ),
                 )
-                .children(state)
-                .children(
+                .bodies(state)
+                .bodies(
                     self.review
                         .as_ref()
                         .map(|review| self.render_review(review, cx)),
-                ),
+                )
+                .anchor(TourAnchor::Control(Control::BackupRestore)),
+            3,
             Some(&self.scroll),
+            cx,
         )
-        .into_any_element()
     }
 }
 
@@ -904,8 +903,8 @@ impl Render for BackupPanel {
             .error
             .map(|error| kit::notice(Tone::Danger, tr(self.bardo.read(cx), error), cx));
         v_flex()
-            .max_w(kit::scaled(720.))
-            .gap_5()
+            .min_w_0()
+            .gap_4()
             .children(after)
             .children(error)
             .child(self.render_back_up(cx))

@@ -20,7 +20,7 @@ To upload to a network and read its numbers, Bardo signs in to it with an app yo
 | TikTok | An app (or its sandbox) in your TikTok for Developers account | Client key and client secret |
 | X | An app in your X Developer Console, with OAuth 2.0 and credits | OAuth 2.0 client ID and client secret |
 
-Kick has no card: Bardo exports its posts for you to post by hand. Each card's line under the network's name says what the app needs; the network's guide walks through it step by step.
+Kick has no group here: Bardo exports its posts for you to post by hand. The line under each network's name says what the app needs; the network's guide walks through it step by step.
 
 <a id="why"></a>
 ## Why Bardo ships none
@@ -37,7 +37,7 @@ Setting an app up takes a few minutes per network, once:
 <a id="step-by-step"></a>
 ## Step by step for each app
 
-Each card's **Step by step** opens a screen with that network's setup: each step on the network's developer site, with a link straight to the page it happens on, and the card's fields at the end to paste the ID and secret into and save. **Back** returns to the tab. The steps are the first sections of the network's guide.
+Each network's **Step by step** opens a screen with that network's setup: each step on the network's developer site, with a link straight to the page it happens on, and the app's fields at the end to paste the ID and secret into and save. **Back** returns to the tab. The steps are the first sections of the network's guide.
 
 <a id="audits"></a>
 ## Audits and reviews
@@ -47,14 +47,14 @@ Next to Step by step, **Audits and reviews** opens the network's part of [Platfo
 <a id="save"></a>
 ## Saving an app
 
-Paste the app's ID (TikTok calls it the client key) and secret from the network's developer site into its card, and select **Save**. Bardo checks their shape and says under a field what looks wrong. **Replace** saves a new pair over the old one, for example after you make a new secret; **Remove** forgets them.
+Paste the app's ID (TikTok calls it the client key) and secret from the network's developer site into its fields, and select **Save**. Bardo checks their shape and says under a field what looks wrong. **Replace** saves a new pair over the old one, for example after you make a new secret; **Remove** forgets them.
 
 If a network stops accepting the saved ID or secret, connecting or checking an account says so and points back here.
 
 <a id="kept"></a>
 ## Where they are kept
 
-The ID and secret go to Windows Credential Manager under your Windows account, per Bardo profile, like your [API keys](api-keys.md). They never reach Bardo's database, logs or error messages, and the secret never shows again: the card says **Saved, secret ending in** its last four characters.
+The ID and secret go to Windows Credential Manager under your Windows account, per Bardo profile, like your [API keys](api-keys.md). They never reach Bardo's database, logs or error messages, and the secret never shows again: the mark beside the app's name says **Saved, secret ending in** its last four characters.
 
 <a id="connect"></a>
 ## Then connect

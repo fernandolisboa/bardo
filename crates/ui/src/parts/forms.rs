@@ -74,6 +74,9 @@ pub struct FormGroup {
     pub body: Vec<AnyElement>,
     /// What a tour or a pointer lights the whole group as.
     pub anchor: Option<TourAnchor>,
+    /// What a tour or a pointer lights the group's name and its note as,
+    /// where the group is too long to light whole: a list of keys.
+    pub head_anchor: Option<TourAnchor>,
 }
 
 impl FormGroup {
@@ -114,11 +117,25 @@ impl FormGroup {
         self
     }
 
+    /// [`Self::body`] for each of `elements`: what may not be there.
+    pub fn bodies<E: IntoElement>(mut self, elements: impl IntoIterator<Item = E>) -> Self {
+        self.body
+            .extend(elements.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
     pub fn anchor(mut self, anchor: TourAnchor) -> Self {
         self.anchor = Some(anchor);
         self
     }
+
+    pub fn head_anchor(mut self, anchor: TourAnchor) -> Self {
+        self.head_anchor = Some(anchor);
+        self
+    }
 }
+
+impl FluentBuilder for FormGroup {}
 
 /// One field: its label, its control, and under it what is wrong with
 /// what was typed, else what explains it.

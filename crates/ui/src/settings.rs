@@ -45,7 +45,7 @@ use crate::appearance::{self, look};
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{Header, PlaceTabs, ScreenParts};
+use crate::parts::{FieldHint, Form, FormField, FormGroup, Header, PlaceTabs, ScreenParts};
 use crate::shell::tr;
 use crate::{guide, layout};
 
@@ -1143,13 +1143,18 @@ impl SettingsScreen {
     /// A network's app card. The tour lights the first card's parts
     /// (`first`); on the setup screen (`in_setup`) the card has no Step by
     /// step, since its steps are right above it.
-    fn render_credentials_card(
+    /// A network's app as a group of the form: its name with whether its
+    /// credentials are saved, what the app is for, the ID and the secret
+    /// side by side, then what can be done with them. The tour lights the
+    /// first one (`first`). On the setup screen (`in_setup`) the group has
+    /// no Step by step, since its steps are right above it.
+    fn credentials_group(
         &self,
         status: AppCredentialsStatus,
         first: bool,
         in_setup: bool,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
+    ) -> FormGroup {
         let network = status.network;
         let steps = (!in_setup).then(|| {
             self.setup_button(
@@ -1170,7 +1175,6 @@ impl SettingsScreen {
             }))
         });
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
         let row = &self.credentials[&network];
         let saved = matches!(status.state, KeyState::Saved { .. });
 
@@ -1190,7 +1194,7 @@ impl SettingsScreen {
                 kit::chip(Tone::Danger, tr(bardo, Text::AppCredentialsUnreadable), cx)
             }
         };
-        // The tour shows the first card's state, and the card itself.
+        // The tour shows the first app's state, and the app itself.
         let scroll = Some(&self.scroll);
         let state = if first {
             kit::anchor_in(
@@ -1202,24 +1206,15 @@ impl SettingsScreen {
         } else {
             state.into_any_element()
         };
-        let field_error = |fields: &[AppCredentialsFieldError]| {
-            let error = row.field_errors.iter().find(|e| fields.contains(e))?;
-            Some(
-                div()
-                    .text_caption()
-                    .text_color(tokens.danger)
-                    .child(tr(bardo, Text::AppCredentialsFieldError(network, *error))),
-            )
-        };
-        let field = |label: Text, input: &Entity<InputState>, fields| {
-            v_flex()
-                .flex_1()
-                .min_w(kit::scaled(240.))
-                .gap_1()
-                .child(div().text_body().font_semibold().child(tr(bardo, label)))
-                .child(kit::input(input))
-                .children(field_error(fields))
-        };
+        let field =
+            |label: Text, input: &Entity<InputState>, fields: &[AppCredentialsFieldError]| {
+                let error = row
+                    .field_errors
+                    .iter()
+                    .find(|error| fields.contains(error))
+                    .map(|error| tr(bardo, Text::AppCredentialsFieldError(network, *error)));
+                FormField::new(tr(bardo, label), kit::input(input)).error(error)
+            };
         let save = kit::button(
             ("save-credentials", network as usize),
             tr(
@@ -1235,7 +1230,7 @@ impl SettingsScreen {
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
             this.save_credentials(network, window, cx)
         }));
-        // One row per key: none of them is the screen's primary action.
+        // One group per app: none of them is the screen's primary action.
         let save = save.outline();
         // YouTube's app waits for the privacy policy (ADR-0012).
         let consent = (network == Network::YouTube && !bardo.privacy_accepted())
@@ -1244,144 +1239,101 @@ impl SettingsScreen {
         let error = row
             .error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
+        let lit = |anchor, button: Option<Button>| {
+            button.map(|button| {
+                if first {
+                    kit::anchor_in(anchor, button, scroll).into_any_element()
+                } else {
+                    button.into_any_element()
+                }
+            })
+        };
+        let actions = h_flex()
+            .flex_wrap()
+            .items_center()
+            .gap_2()
+            .child(save)
+            .when(status.state != KeyState::NotSet, |actions| {
+                actions.child(
+                    kit::button(
+                        ("remove-credentials", network as usize),
+                        tr(bardo, Text::RemoveAppCredentials),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| this.remove_credentials(network, cx),
+                    )),
+                )
+            })
+            .children(lit(TourAnchor::Control(Control::CredentialsSetup), steps))
+            .children(lit(TourAnchor::Control(Control::CredentialsAudits), audits));
 
-        let card =
-            kit::card(cx)
-                .p_4()
-                .gap_3()
-                .child(
-                    h_flex()
-                        .flex_wrap()
-                        .justify_between()
-                        .gap_3()
-                        .child(
-                            v_flex()
-                                .flex_1()
-                                .min_w(kit::scaled(240.))
-                                .gap(kit::scaled(2.))
-                                .child(
-                                    div()
-                                        .font_semibold()
-                                        .child(tr(bardo, Text::AppCredentialsName(network))),
-                                )
-                                .child(
-                                    div()
-                                        .text_caption()
-                                        .text_color(tokens.text2)
-                                        .child(tr(bardo, Text::AppCredentialsPurpose(network))),
-                                )
-                                .when(!in_setup, |column| {
-                                    // Each its own width, at the start of
-                                    // the line.
-                                    let lit = |anchor, button: Option<Button>| {
-                                        button.map(|button| {
-                                            if first {
-                                                kit::anchor_in(anchor, button, scroll)
-                                                    .into_any_element()
-                                            } else {
-                                                button.into_any_element()
-                                            }
-                                        })
-                                    };
-                                    column.child(
-                                        h_flex()
-                                            .flex_wrap()
-                                            .ml(kit::scaled(-6.))
-                                            .gap_1()
-                                            .children(lit(
-                                                TourAnchor::Control(Control::CredentialsSetup),
-                                                steps,
-                                            ))
-                                            .children(lit(
-                                                TourAnchor::Control(Control::CredentialsAudits),
-                                                audits,
-                                            )),
-                                    )
-                                }),
-                        )
-                        .child(state),
-                )
-                .children(consent)
-                .child(
-                    h_flex()
-                        .flex_wrap()
-                        .items_start()
-                        .gap_3()
-                        .child(field(
-                            Text::ClientId(network),
-                            &row.client_id,
-                            CLIENT_ID_ERRORS,
-                        ))
-                        .child(field(
-                            Text::ClientSecret(network),
-                            &row.client_secret,
-                            CLIENT_SECRET_ERRORS,
-                        )),
-                )
-                .child(h_flex().gap_2().child(save).when(
-                    status.state != KeyState::NotSet,
-                    |actions| {
-                        actions.child(
-                            kit::button(
-                                ("remove-credentials", network as usize),
-                                tr(bardo, Text::RemoveAppCredentials),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
-                                    this.remove_credentials(network, cx)
-                                },
-                            )),
-                        )
-                    },
-                ))
-                .children(error);
-        if first {
-            kit::anchor_in(TourAnchor::Control(Control::CredentialsCard), card, scroll)
-                .into_any_element()
-        } else {
-            card.into_any_element()
+        let mut group = FormGroup::new(tr(bardo, Text::AppCredentialsName(network)))
+            .beside(state)
+            .note(FieldHint::always(tr(
+                bardo,
+                Text::AppCredentialsPurpose(network),
+            )))
+            .field(field(
+                Text::ClientId(network),
+                &row.client_id,
+                CLIENT_ID_ERRORS,
+            ))
+            .field(field(
+                Text::ClientSecret(network),
+                &row.client_secret,
+                CLIENT_SECRET_ERRORS,
+            ));
+        if let Some(consent) = consent {
+            group = group.body(consent);
         }
+        group = group.body(actions);
+        if let Some(error) = error {
+            group = group.body(error);
+        }
+        if first {
+            group = group.anchor(TourAnchor::Control(Control::CredentialsCard));
+        }
+        group
     }
 
+    /// Settings › Networks: where the credentials are kept, then one
+    /// group per network's app.
     fn render_networks(&self, cx: &mut Context<Self>) -> AnyElement {
         let statuses = self.bardo.read(cx).app_credentials();
-        let cards: Vec<_> = statuses
+        let apps: Vec<_> = statuses
             .into_iter()
             .enumerate()
-            .map(|(index, status)| self.render_credentials_card(status, index == 0, false, cx))
+            .map(|(index, status)| self.credentials_group(status, index == 0, false, cx))
             .collect();
         let bardo = self.bardo.read(cx);
-        v_flex()
-            .gap_3()
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::CredentialsWhy),
-                kit::section_heading(tr(bardo, Text::AppCredentialsTitle)).child(
-                    guide::labeled_info(
-                        bardo,
-                        "app-credentials-info",
-                        Some(tr(bardo, Text::AppCredentialsInfo)),
-                        tr(bardo, Text::AppCredentialsHint),
-                        guide::refs::CREDENTIALS_KEPT,
-                    ),
-                ),
-                Some(&self.scroll),
+        // What the mark beside the title said, under it, with the guide's
+        // link.
+        let kept = FormGroup::new(tr(bardo, Text::AppCredentialsTitle))
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::AppCredentialsHint),
+                guide::refs::CREDENTIALS_KEPT,
+                true,
             ))
-            .children(cards)
-            .into_any_element()
+            .head_anchor(TourAnchor::Control(Control::CredentialsWhy));
+        self.tab_form(std::iter::once(kept).chain(apps).collect(), cx)
     }
 
-    /// A provider's card. The tour lights the first card (`first`), and the
-    /// Test key of the first card with a saved key (`first_saved`). On the setup screen (`in_setup`) the card has no
+    /// A provider's key as a field of the form: the provider's name with
+    /// whether its key is saved, the key and what can be done with it,
+    /// then what the provider is for. The tour lights the first one
+    /// (`first`), and the Test key of the first one with a saved key
+    /// (`first_saved`). On the setup screen (`in_setup`) the field has no
     /// Step by step, since its steps are right above it.
-    fn render_card(
+    fn key_field(
         &self,
         status: ProviderKeyStatus,
         first: bool,
         first_saved: bool,
         in_setup: bool,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
+    ) -> FormField {
         let provider = status.provider;
         let steps = (!in_setup).then(|| {
             self.setup_button(
@@ -1392,7 +1344,6 @@ impl SettingsScreen {
         });
         let byteplus = (provider == Provider::BytePlus).then(|| self.render_byteplus_fields(cx));
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
         let row = &self.rows[&provider];
         let testing = row.testing.is_some();
         let saved = matches!(status.state, KeyState::Saved { .. });
@@ -1423,17 +1374,12 @@ impl SettingsScreen {
                     cx,
                 ))
                 .children(check.detail.map(|detail| {
-                    div()
-                        .text_caption()
-                        .text_color(tokens.text2)
-                        .child(SharedString::from(
-                            bardo.text_with(Text::KeyCheckDetail, &[("detail", &detail)]),
-                        ))
+                    kit::field_note(
+                        bardo.text_with(Text::KeyCheckDetail, &[("detail", &detail)]),
+                        cx,
+                    )
                 }))
         });
-        let error = row
-            .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
 
         let test_label = if testing {
             Text::TestingKey
@@ -1461,133 +1407,105 @@ impl SettingsScreen {
                 this.save(provider, window, cx)
             }
         }));
-        // One row per key: none of them is the screen's primary action.
+        // One field per key: none of them is the screen's primary action.
         let save = save.outline();
         // YouTube's key waits for the privacy policy (ADR-0012).
         let consent = (provider == Provider::YouTubeData && !bardo.privacy_accepted())
             .then(|| crate::privacy::consent(&self.bardo, "key", cx));
         let save = save.disabled(consent.is_some());
 
-        let card = kit::card(cx)
-            .p_4()
+        let actions = h_flex()
             .gap_2()
-            .child(
-                h_flex()
-                    .justify_between()
-                    .items_start()
-                    .gap_3()
-                    .child(
-                        // Shrinks so the description wraps beside the state.
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .gap(kit::scaled(2.))
-                            .child(
-                                div()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::ProviderName(provider))),
-                            )
-                            .child(
-                                div()
-                                    .text_caption()
-                                    .text_color(tokens.text2)
-                                    .child(tr(bardo, Text::ProviderPurpose(provider))),
-                            )
-                            .children(steps.map(|steps| {
-                                // Its own width, at the start of the line.
-                                h_flex().ml(kit::scaled(-6.)).child(if first {
-                                    kit::anchor_in(
-                                        TourAnchor::Control(Control::KeySetup),
-                                        steps,
-                                        scroll,
-                                    )
-                                    .into_any_element()
-                                } else {
-                                    steps.into_any_element()
-                                })
-                            })),
+            .flex_wrap()
+            .items_center()
+            .when(provider != Provider::BytePlus, |actions| {
+                actions.child(
+                    div()
+                        .flex_1()
+                        .min_w(kit::scaled(200.))
+                        .child(kit::input(&row.input)),
+                )
+            })
+            .child(save)
+            // Hidden, not disabled, until there is a key to act on.
+            .when(saved, |actions| {
+                let test = kit::button(
+                    ("test-key", provider as usize),
+                    tr(bardo, test_label),
+                    kit::Rank::Secondary,
+                )
+                .loading(testing)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    if this.rows[&provider].testing.is_none() {
+                        this.test(provider, cx)
+                    }
+                }));
+                if first_saved {
+                    actions.child(kit::anchor_in(
+                        TourAnchor::Control(Control::KeyTest),
+                        test,
+                        scroll,
+                    ))
+                } else {
+                    actions.child(test)
+                }
+            })
+            .when(status.state != KeyState::NotSet, |actions| {
+                actions.child(
+                    kit::button(
+                        ("remove-key", provider as usize),
+                        tr(bardo, Text::RemoveKey),
+                        kit::Rank::Quiet,
                     )
-                    .child(div().flex_none().child(state)),
-            )
+                    .on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| this.remove(provider, cx)),
+                    ),
+                )
+            })
+            .children(steps.map(|steps| {
+                if first {
+                    kit::anchor_in(TourAnchor::Control(Control::KeySetup), steps, scroll)
+                        .into_any_element()
+                } else {
+                    steps.into_any_element()
+                }
+            }));
+        let control = v_flex()
+            .min_w_0()
+            .gap_2()
             .children(consent)
             .children(byteplus)
-            .child(
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .when(provider != Provider::BytePlus, |actions| {
-                        actions.child(
-                            div()
-                                .flex_1()
-                                .min_w(kit::scaled(200.))
-                                .child(kit::input(&row.input)),
-                        )
-                    })
-                    .child(save)
-                    // Hidden, not disabled, until there is a key to act on.
-                    .when(saved, |actions| {
-                        let test = kit::button(
-                            ("test-key", provider as usize),
-                            tr(bardo, test_label),
-                            kit::Rank::Secondary,
-                        )
-                        .loading(testing)
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| {
-                                if this.rows[&provider].testing.is_none() {
-                                    this.test(provider, cx)
-                                }
-                            },
-                        ));
-                        if first_saved {
-                            actions.child(kit::anchor_in(
-                                TourAnchor::Control(Control::KeyTest),
-                                test,
-                                scroll,
-                            ))
-                        } else {
-                            actions.child(test)
-                        }
-                    })
-                    .when(status.state != KeyState::NotSet, |actions| {
-                        actions.child(
-                            kit::button(
-                                ("remove-key", provider as usize),
-                                tr(bardo, Text::RemoveKey),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| this.remove(provider, cx),
-                            )),
-                        )
-                    }),
-            )
-            .children(error)
+            .child(actions)
             .children(check);
-        if first {
-            kit::anchor_in(TourAnchor::Control(Control::KeyCard), card, scroll).into_any_element()
-        } else {
-            card.into_any_element()
+
+        let mut field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
+            .info(state)
+            .error(row.error.map(|error| tr(bardo, error)))
+            .hint(FieldHint::always(tr(
+                bardo,
+                Text::ProviderPurpose(provider),
+            )));
+        // Five fields of its own: the whole row.
+        if provider == Provider::BytePlus {
+            field = field.wide();
         }
+        if first {
+            field = field.anchor(TourAnchor::Control(Control::KeyCard));
+        }
+        field
     }
 
-    /// The BytePlus card's fields: the ModelArk key, the access key pair
+    /// The BytePlus key's fields: the ModelArk key, the access key pair
     /// and the bucket with its region, each with what is wrong with it.
     fn render_byteplus_fields(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
         let field = |field: BytePlusField| {
             let error = self
                 .byteplus
                 .errors
                 .iter()
                 .find(|error| error.field() == field)
-                .map(|error| {
-                    div()
-                        .text_caption()
-                        .text_color(tokens.danger)
-                        .child(tr(bardo, Text::BytePlusFieldError(*error)))
-                });
+                .map(|error| kit::field_error(tr(bardo, Text::BytePlusFieldError(*error)), cx));
             v_flex()
                 .flex_1()
                 .min_w(kit::scaled(220.))
@@ -1610,27 +1528,17 @@ impl SettingsScreen {
                     .gap_3()
                     .children(BytePlusField::ALL.map(field)),
             )
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::BytePlusCardNote)),
-            )
+            .child(kit::field_note(tr(bardo, Text::BytePlusCardNote), cx))
             .into_any_element()
     }
 
-    /// A plan's card (ADR-0028): signed in or not, the plan and its
-    /// credits, and signing in, checking and signing out. The tour lights
-    /// the first one (`first`).
-    fn render_plan_card(
-        &self,
-        status: PlanStatus,
-        first: bool,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    /// A plan as a field of the form (ADR-0028): the provider's name with
+    /// whether Bardo is signed in, the plan and its credits, and signing
+    /// in, checking and signing out. The tour lights the first one
+    /// (`first`).
+    fn plan_field(&self, status: PlanStatus, first: bool, cx: &mut Context<Self>) -> FormField {
         let provider = status.provider;
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
         let row = self.plan_rows.get(&provider);
         let busy = row.is_some_and(|row| row.work.is_some());
         let checking = busy && row.is_some_and(|row| row.checking);
@@ -1706,7 +1614,7 @@ impl SettingsScreen {
             .on_click(
                 cx.listener(move |this, _: &ClickEvent, _, cx| this.sign_in_plan(provider, cx)),
             );
-            // One row per plan: none is the screen's primary action.
+            // One field per plan: none is the screen's primary action.
             let sign_in = sign_in.outline();
             h_flex()
                 .gap_2()
@@ -1757,137 +1665,89 @@ impl SettingsScreen {
         let notice = row
             .and_then(|row| row.notice.clone())
             .map(|(tone, text)| kit::notice(tone, text, cx));
-        let card =
-            kit::card(cx)
-                .p_4()
-                .gap_2()
-                .child(
-                    h_flex()
-                        .justify_between()
-                        .items_start()
-                        .gap_3()
-                        .child(
-                            v_flex()
-                                .flex_1()
-                                .min_w_0()
-                                .gap(kit::scaled(2.))
-                                .child(
-                                    div()
-                                        .font_semibold()
-                                        .child(tr(bardo, Text::ProviderName(provider))),
-                                )
-                                .child(
-                                    div()
-                                        .text_caption()
-                                        .text_color(tokens.text2)
-                                        .child(tr(bardo, Text::ProviderPurpose(provider))),
-                                )
-                                .children(account.map(|account| {
-                                    div().text_body().font_semibold().child(account)
-                                })),
-                        )
-                        .child(div().flex_none().child(state)),
-                )
-                .child(actions)
-                .children(notice);
+        let control = v_flex()
+            .min_w_0()
+            .gap_2()
+            .children(account.map(|account| div().text_body().font_semibold().child(account)))
+            .child(actions)
+            .children(notice);
+        let field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
+            .info(state)
+            .hint(FieldHint::always(tr(
+                bardo,
+                Text::ProviderPurpose(provider),
+            )));
         if first {
-            kit::anchor_in(
-                TourAnchor::Control(Control::PlanCard),
-                card,
-                Some(&self.scroll),
-            )
-            .into_any_element()
+            field.anchor(TourAnchor::Control(Control::PlanCard))
         } else {
-            card.into_any_element()
+            field
         }
     }
 
-    /// The plans Bardo signs in to instead of a key, under the keys.
-    fn render_plans(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let plans = self.bardo.read(cx).plans();
-        if plans.is_empty() {
-            return None;
-        }
-        let cards: Vec<_> = plans
+    /// Settings › API keys: the decision engine and the analysis limit,
+    /// then the providers' keys and the plans Bardo signs in to instead
+    /// of a key.
+    fn render_keys(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+        let plans: Vec<FormField> = self
+            .bardo
+            .read(cx)
+            .plans()
             .into_iter()
             .enumerate()
-            .map(|(index, status)| self.render_plan_card(status, index == 0, cx))
+            .map(|(index, status)| self.plan_field(status, index == 0, cx))
             .collect();
-        let bardo = self.bardo.read(cx);
-        Some(
-            v_flex()
-                .gap_3()
-                .child(
-                    kit::section_heading(tr(bardo, Text::PlansTitle)).child(guide::info(
-                        bardo,
-                        "plans-info",
-                        tr(bardo, Text::PlansHint),
-                        guide::refs::HIGGSFIELD_PLAN,
-                    )),
-                )
-                .children(cards)
-                .into_any_element(),
-        )
-    }
-
-    fn render_keys(&self, cx: &mut Context<Self>) -> AnyElement {
-        let plans = self.render_plans(cx);
         let statuses = self.bardo.read(cx).provider_keys();
         let first_saved = statuses
             .iter()
             .position(|status| matches!(status.state, KeyState::Saved { .. }));
-        let cards: Vec<_> = statuses
+        let keys: Vec<FormField> = statuses
             .into_iter()
             .enumerate()
             .map(|(index, status)| {
-                self.render_card(status, index == 0, Some(index) == first_saved, false, cx)
+                self.key_field(status, index == 0, Some(index) == first_saved, false, cx)
             })
             .collect();
         let bardo = self.bardo.read(cx);
-        v_flex()
-            .gap_3()
-            .children(
-                self.engine_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+        // What a mark said shows under its field while the field holds
+        // the focus; the line that was always there stays at rest.
+        let engine_hint = if kit::holds_focus(&self.decision_engine, window, cx) {
+            guide::hint(
+                bardo,
+                format!(
+                    "{} {}",
+                    bardo.text(Text::DecisionEngineHint),
+                    bardo.text(Text::DecisionEngineCaption)
+                )
+                .into(),
+                guide::refs::DECISION_ENGINE,
+                true,
             )
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::DecisionEngine),
-                kit::field(
+        } else {
+            FieldHint::always(tr(bardo, Text::DecisionEngineCaption))
+        };
+        let limit_hint = if kit::holds_focus(&self.analysis_limit, window, cx) {
+            guide::hint(
+                bardo,
+                tr(bardo, Text::SettingsAnalysisLimitHint),
+                guide::refs::ANALYSIS_LIMIT,
+                true,
+            )
+        } else {
+            FieldHint::always(tr(bardo, Text::SettingsAnalysisLimitCaption))
+        };
+        let choices = FormGroup::unnamed()
+            .field(
+                FormField::new(
                     tr(bardo, Text::DecisionEngineLabel),
-                    Some(guide::info(
-                        bardo,
-                        "decision-engine-info",
-                        tr(bardo, Text::DecisionEngineHint),
-                        guide::refs::DECISION_ENGINE,
-                    )),
-                    div()
-                        .w(kit::scaled(280.))
-                        .child(kit::select(&self.decision_engine))
-                        .into_any_element(),
-                    Some(
-                        div()
-                            .text_caption()
-                            .text_color(look(cx).tokens.text2)
-                            .child(tr(bardo, Text::DecisionEngineCaption))
-                            .into_any_element(),
-                    ),
-                ),
-                Some(&self.scroll),
-            ))
-            .children(
-                self.limit_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    kit::select(&self.decision_engine),
+                )
+                .error(self.engine_error.map(|error| tr(bardo, error)))
+                .hint(engine_hint)
+                .anchor(TourAnchor::Control(Control::DecisionEngine)),
             )
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::AnalysisLimit),
-                kit::field(
+            .field(
+                FormField::new(
                     tr(bardo, Text::SettingsAnalysisLimit),
-                    Some(guide::info(
-                        bardo,
-                        "analysis-limit-info",
-                        tr(bardo, Text::SettingsAnalysisLimitHint),
-                        guide::refs::ANALYSIS_LIMIT,
-                    )),
                     h_flex()
                         .gap_2()
                         .items_center()
@@ -1897,43 +1757,60 @@ impl SettingsScreen {
                                 .text_body()
                                 .text_color(look(cx).tokens.text2)
                                 .child(tr(bardo, Text::SettingsAnalysisLimitMinutes)),
-                        )
-                        .into_any_element(),
-                    Some(
-                        div()
-                            .text_caption()
-                            .text_color(look(cx).tokens.text2)
-                            .child(tr(bardo, Text::SettingsAnalysisLimitCaption))
-                            .into_any_element(),
-                    ),
-                ),
-                Some(&self.scroll),
+                        ),
+                )
+                .error(self.limit_error.map(|error| tr(bardo, error)))
+                .hint(limit_hint)
+                .anchor(TourAnchor::Control(Control::AnalysisLimit)),
+            );
+        let kept = FormGroup::new(tr(bardo, Text::ProviderKeysTitle))
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::ProviderKeysHint),
+                guide::refs::KEYS_KEPT,
+                true,
             ))
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::KeysKept),
-                kit::section_heading(tr(bardo, Text::ProviderKeysTitle)).child(
-                    guide::labeled_info(
+            .fields(keys)
+            .head_anchor(TourAnchor::Control(Control::KeysKept));
+        let mut groups = vec![choices, kept];
+        if !plans.is_empty() {
+            groups.push(
+                FormGroup::new(tr(bardo, Text::PlansTitle))
+                    .note(guide::hint(
                         bardo,
-                        "provider-keys-info",
-                        Some(tr(bardo, Text::ProviderKeysInfo)),
-                        tr(bardo, Text::ProviderKeysHint),
-                        guide::refs::KEYS_KEPT,
-                    ),
-                ),
-                Some(&self.scroll),
-            ))
-            .children(cards)
-            .children(plans)
-            .into_any_element()
+                        tr(bardo, Text::PlansHint),
+                        guide::refs::HIGGSFIELD_PLAN,
+                        true,
+                    ))
+                    .fields(plans),
+            );
+        }
+        self.tab_form(groups, cx)
     }
 
-    fn render_tab(&self, tab: SettingsTab, cx: &mut Context<Self>) -> AnyElement {
+    /// A tab as a form (#551): its groups, in the columns the page has
+    /// room for.
+    fn tab_form(&self, groups: Vec<FormGroup>, cx: &App) -> AnyElement {
+        kit::form(
+            Form {
+                heading: None,
+                notices: Vec::new(),
+                groups,
+            },
+            layout::page_form_columns(cx),
+            Some(&self.scroll),
+            cx,
+        )
+        .into_any_element()
+    }
+
+    fn render_tab(&self, tab: SettingsTab, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         match tab {
-            SettingsTab::Keys => self.render_keys(cx),
+            SettingsTab::Keys => self.render_keys(window, cx),
             SettingsTab::Networks => self.render_networks(cx),
             SettingsTab::Publishing => self.render_publishing(cx),
             SettingsTab::Appearance => self.render_appearance(cx),
-            SettingsTab::Metrics => self.render_metrics(cx),
+            SettingsTab::Metrics => self.render_metrics(window, cx),
             SettingsTab::Dossier => self.render_dossier(cx),
             SettingsTab::MediaBanks => self.media_banks.clone().into_any_element(),
             SettingsTab::Storage => self.storage.clone().into_any_element(),
@@ -2064,14 +1941,26 @@ impl SettingsScreen {
                 .provider_keys()
                 .into_iter()
                 .find(|status| status.provider == provider)
-                .map(|status| self.render_card(status, false, false, true, cx)),
+                .map(|status| {
+                    let field = self.key_field(status, false, false, true, cx);
+                    kit::form_field(field, (0, 0), Some(&self.scroll), cx).into_any_element()
+                }),
             SetupTarget::App(network) => self
                 .bardo
                 .read(cx)
                 .app_credentials()
                 .into_iter()
                 .find(|status| status.network == network)
-                .map(|status| self.render_credentials_card(status, false, true, cx)),
+                .map(|status| {
+                    let group = self.credentials_group(status, false, true, cx);
+                    kit::form_group(
+                        group,
+                        0,
+                        layout::page_form_columns(cx),
+                        Some(&self.scroll),
+                        cx,
+                    )
+                }),
             // Nothing to paste: the audit happens on the network's site.
             SetupTarget::Audit(_) => None,
         };
@@ -2105,6 +1994,8 @@ impl SettingsScreen {
             .into_any_element()
     }
 
+    /// Settings › Appearance: the interface style, the theme, then the
+    /// choices about the scenes, the chat and the help.
     fn render_appearance(&self, cx: &mut Context<Self>) -> AnyElement {
         // One card per interface style, however many there are.
         let chosen_style = self.bardo.read(cx).ui_style();
@@ -2147,12 +2038,7 @@ impl SettingsScreen {
                         .flex_1()
                         .min_w(kit::scaled(240.))
                         .child(div().font_semibold().child(tr(bardo, title)))
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(t.text2)
-                                .child(tr(bardo, hint)),
-                        ),
+                        .child(kit::field_note(tr(bardo, hint), cx)),
                 )
         };
 
@@ -2232,86 +2118,69 @@ impl SettingsScreen {
             cx,
         );
 
-        // Each part the tour lights, in the page's scroll.
         let scroll = Some(&self.scroll);
-        let part = |anchor: TourAnchor, children: Vec<AnyElement>| {
-            kit::anchor_in(anchor, v_flex().gap_3().children(children), scroll)
+        // What a mark beside a title said, under the title or the choice,
+        // with the guide's link. A choice of segments holds no focus, so
+        // its hint always shows.
+        let said =
+            |text: Text, section: GuideRef| guide::hint(bardo, tr(bardo, text), section, true);
+        // A choice and, under it, what the option chosen does.
+        let choice = |segments: gpui_kit::Div, chosen: AnyElement| {
+            v_flex()
+                .min_w_0()
+                .gap_1()
+                .child(h_flex().flex_wrap().child(segments))
+                .child(chosen)
         };
-        let style_part = part(
-            TourAnchor::Control(Control::AppearanceStyle),
-            vec![
-                kit::section_heading(tr(bardo, Text::AppearanceStyle))
-                    .child(guide::info(
-                        bardo,
-                        "interface-style-info",
-                        tr(bardo, Text::AppearanceStyleHint),
-                        guide::refs::SETTINGS_INTERFACE_STYLE,
-                    ))
-                    .into_any_element(),
+
+        let style_group = FormGroup::new(tr(bardo, Text::AppearanceStyle))
+            .note(said(
+                Text::AppearanceStyleHint,
+                guide::refs::SETTINGS_INTERFACE_STYLE,
+            ))
+            .body(
                 h_flex()
                     .flex_wrap()
                     .items_stretch()
                     .gap_3()
-                    .children(styles)
-                    .into_any_element(),
-            ],
-        );
-        let follow_part = part(
-            TourAnchor::Control(Control::AppearanceFollow),
-            vec![
-                kit::section_heading(tr(bardo, Text::AppearanceTheme)).into_any_element(),
-                follow.into_any_element(),
-            ],
-        );
-        let theme_part = part(
-            TourAnchor::Control(Control::AppearanceTheme),
-            vec![
-                always.into_any_element(),
-                h_flex()
-                    .flex_wrap()
+                    .children(styles),
+            )
+            .anchor(TourAnchor::Control(Control::AppearanceStyle));
+        let theme_group = FormGroup::new(tr(bardo, Text::AppearanceTheme))
+            .body(kit::anchor_in(
+                TourAnchor::Control(Control::AppearanceFollow),
+                follow,
+                scroll,
+            ))
+            .body(kit::anchor_in(
+                TourAnchor::Control(Control::AppearanceTheme),
+                v_flex()
                     .gap_3()
-                    .children(cards)
-                    .into_any_element(),
-            ],
-        );
-        let language_part = part(
-            TourAnchor::Control(Control::AppearanceLanguage),
-            vec![
-                kit::section_heading(tr(bardo, Text::UiLanguageLabel)).into_any_element(),
-                h_flex().child(language_switch).into_any_element(),
-            ],
-        );
+                    .child(always)
+                    .child(h_flex().flex_wrap().gap_3().children(cards)),
+                scroll,
+            ));
+
         // How a video's scenes are shown: the choice, and what it shows.
         let scenes_view = bardo.scenes_view();
-        let scenes_part = part(
-            TourAnchor::Control(Control::AppearanceScenesView),
-            vec![
-                kit::section_heading(tr(bardo, Text::AppearanceScenesView))
-                    .child(guide::info(
-                        bardo,
-                        "scenes-view-info",
-                        tr(bardo, Text::AppearanceScenesViewHint),
-                        guide::refs::SETTINGS_SCENES_VIEW,
-                    ))
-                    .into_any_element(),
-                h_flex()
-                    .flex_wrap()
-                    .child(kit::segmented(
-                        "scenes-view",
-                        ScenesView::ALL
-                            .iter()
-                            .map(|choice| tr(bardo, Text::ScenesViewName(*choice))),
-                        ScenesView::ALL
-                            .iter()
-                            .position(|choice| *choice == scenes_view),
-                        cx.listener(|this, picked: &usize, _, cx| {
-                            if let Some(choice) = ScenesView::ALL.get(*picked) {
-                                this.set_scenes_view(*choice, cx);
-                            }
-                        }),
-                        cx,
-                    ))
-                    .into_any_element(),
+        let scenes_field = FormField::new(
+            tr(bardo, Text::AppearanceScenesView),
+            choice(
+                kit::segmented(
+                    "scenes-view",
+                    ScenesView::ALL
+                        .iter()
+                        .map(|choice| tr(bardo, Text::ScenesViewName(*choice))),
+                    ScenesView::ALL
+                        .iter()
+                        .position(|choice| *choice == scenes_view),
+                    cx.listener(|this, picked: &usize, _, cx| {
+                        if let Some(choice) = ScenesView::ALL.get(*picked) {
+                            this.set_scenes_view(*choice, cx);
+                        }
+                    }),
+                    cx,
+                ),
                 h_flex()
                     .flex_wrap()
                     .gap_1()
@@ -2323,137 +2192,111 @@ impl SettingsScreen {
                         line.child(tr(bardo, Text::ScenesViewOfStyle(bardo.scenes_form())))
                     })
                     .into_any_element(),
-            ],
-        );
+            ),
+        )
+        .hint(said(
+            Text::AppearanceScenesViewHint,
+            guide::refs::SETTINGS_SCENES_VIEW,
+        ))
+        .anchor(TourAnchor::Control(Control::AppearanceScenesView));
         // Where the scene chat opens (#371): the choice, and what it does.
         let placement = bardo.chat_placement();
-        let chat_part = part(
-            TourAnchor::Control(Control::AppearanceChatPlacement),
-            vec![
-                kit::section_heading(tr(bardo, Text::AppearanceChatPlacement))
-                    .child(guide::info(
-                        bardo,
-                        "chat-placement-info",
-                        tr(bardo, Text::AppearanceChatPlacementHint),
-                        guide::refs::SETTINGS_CHAT_PLACEMENT,
-                    ))
+        let chat_field = FormField::new(
+            tr(bardo, Text::AppearanceChatPlacement),
+            choice(
+                kit::segmented(
+                    "chat-placement",
+                    ChatPlacement::ALL.map(|choice| tr(bardo, Text::ChatPlacementName(choice))),
+                    ChatPlacement::ALL
+                        .into_iter()
+                        .position(|choice| choice == placement),
+                    cx.listener(|this, picked: &usize, _, cx| {
+                        if let Some(choice) = ChatPlacement::ALL.get(*picked) {
+                            this.set_chat_placement(*choice, cx);
+                        }
+                    }),
+                    cx,
+                ),
+                kit::field_note(tr(bardo, Text::ChatPlacementDescription(placement)), cx)
                     .into_any_element(),
-                h_flex()
-                    .flex_wrap()
-                    .child(kit::segmented(
-                        "chat-placement",
-                        ChatPlacement::ALL.map(|choice| tr(bardo, Text::ChatPlacementName(choice))),
-                        ChatPlacement::ALL
-                            .into_iter()
-                            .position(|choice| choice == placement),
-                        cx.listener(|this, picked: &usize, _, cx| {
-                            if let Some(choice) = ChatPlacement::ALL.get(*picked) {
-                                this.set_chat_placement(*choice, cx);
-                            }
-                        }),
-                        cx,
-                    ))
-                    .into_any_element(),
-                div()
-                    .text_caption()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::ChatPlacementDescription(placement)))
-                    .into_any_element(),
-            ],
-        );
-        let tours_part = part(
-            TourAnchor::Control(Control::AppearanceTours),
-            vec![
-                kit::section_heading(tr(bardo, Text::ToursSettingTitle)).into_any_element(),
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(
-                        kit::checkbox(
-                            "offer-screen-tours",
-                            tr(bardo, Text::ToursSettingOffer),
-                            bardo.offers_screen_tours(),
-                        )
-                        .on_click(cx.listener(
-                            |this, checked: &bool, _, cx| {
-                                this.set_offer_tours(*checked, cx);
-                            },
-                        )),
-                    )
-                    .child(guide::info(
-                        bardo,
-                        "offer-screen-tours-info",
-                        tr(bardo, Text::ToursSettingHint),
-                        guide::refs::SETTINGS_TOURS,
-                    ))
-                    .into_any_element(),
-            ],
-        );
+            ),
+        )
+        .hint(said(
+            Text::AppearanceChatPlacementHint,
+            guide::refs::SETTINGS_CHAT_PLACEMENT,
+        ))
+        .anchor(TourAnchor::Control(Control::AppearanceChatPlacement));
+        let working_group = FormGroup::new(tr(bardo, Text::FormGroupScenesChat))
+            .field(scenes_field)
+            .field(chat_field);
+
+        let language_field = FormField::new(
+            tr(bardo, Text::UiLanguageLabel),
+            h_flex().flex_wrap().child(language_switch),
+        )
+        .anchor(TourAnchor::Control(Control::AppearanceLanguage));
+        let tours_field = FormField::new(
+            tr(bardo, Text::ToursSettingTitle),
+            kit::checkbox(
+                "offer-screen-tours",
+                tr(bardo, Text::ToursSettingOffer),
+                bardo.offers_screen_tours(),
+            )
+            .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                this.set_offer_tours(*checked, cx);
+            })),
+        )
+        .hint(said(Text::ToursSettingHint, guide::refs::SETTINGS_TOURS))
+        .anchor(TourAnchor::Control(Control::AppearanceTours));
         // Which model answers Ask Bardo (#422): the choice, and what it
         // costs.
         let help_model = bardo.help_model();
-        let help_part = part(
-            TourAnchor::Control(Control::AppearanceHelpModel),
-            vec![
-                kit::section_heading(tr(bardo, Text::HelpModelTitle))
-                    .child(guide::info(
-                        bardo,
-                        "help-model-info",
-                        tr(bardo, Text::HelpModelHint),
-                        guide::refs::SETTINGS_HELP_MODEL,
-                    ))
+        let help_field = FormField::new(
+            tr(bardo, Text::HelpModelTitle),
+            choice(
+                kit::segmented(
+                    "help-model",
+                    HelpModel::ALL.map(|choice| tr(bardo, Text::HelpModelName(choice))),
+                    HelpModel::ALL
+                        .into_iter()
+                        .position(|choice| choice == help_model),
+                    cx.listener(|this, picked: &usize, _, cx| {
+                        if let Some(choice) = HelpModel::ALL.get(*picked) {
+                            this.set_help_model(*choice, cx);
+                        }
+                    }),
+                    cx,
+                ),
+                kit::field_note(tr(bardo, Text::HelpModelDescription(help_model)), cx)
                     .into_any_element(),
-                h_flex()
-                    .flex_wrap()
-                    .child(kit::segmented(
-                        "help-model",
-                        HelpModel::ALL.map(|choice| tr(bardo, Text::HelpModelName(choice))),
-                        HelpModel::ALL
-                            .into_iter()
-                            .position(|choice| choice == help_model),
-                        cx.listener(|this, picked: &usize, _, cx| {
-                            if let Some(choice) = HelpModel::ALL.get(*picked) {
-                                this.set_help_model(*choice, cx);
-                            }
-                        }),
-                        cx,
-                    ))
-                    .into_any_element(),
-                div()
-                    .text_caption()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::HelpModelDescription(help_model)))
-                    .into_any_element(),
-            ],
-        );
+            ),
+        )
+        .hint(said(Text::HelpModelHint, guide::refs::SETTINGS_HELP_MODEL))
+        .anchor(TourAnchor::Control(Control::AppearanceHelpModel));
+        let help_group = FormGroup::new(tr(bardo, Text::FormGroupLanguageHelp))
+            .field(language_field)
+            .field(tours_field)
+            .field(help_field);
 
+        let form = self.tab_form(
+            vec![style_group, theme_group, working_group, help_group],
+            cx,
+        );
         v_flex()
             .gap_3()
             .children(
                 self.appearance_error
                     .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
             )
-            .child(style_part)
-            .child(div().h_2())
-            .child(follow_part)
-            .child(theme_part)
-            .child(div().h_2())
-            .child(language_part)
-            .child(div().h_2())
-            .child(scenes_part)
-            .child(div().h_2())
-            .child(chat_part)
-            .child(div().h_2())
-            .child(tours_part)
-            .child(div().h_2())
-            .child(help_part)
+            .child(form)
             .into_any_element()
     }
 
+    /// Settings › Publishing: the background agent, whether it runs, and
+    /// what it sends.
     fn render_publishing(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
-        let scroll = Some(&self.scroll);
         let working = self.agent_work.is_some();
         let status = bardo.background_agent();
         let (tone, label) = match status {
@@ -2461,16 +2304,13 @@ impl SettingsScreen {
             AgentStatus::Running => (Tone::Success, Text::AgentStatusRunning),
             AgentStatus::NotRunning => (Tone::Warning, Text::AgentStatusNotRunning),
         };
-        let switch = kit::anchor_in(
-            TourAnchor::Control(Control::AgentSwitch),
+        // What the mark beside the switch said, under it, with the
+        // guide's link: a checkbox holds no focus.
+        let switch = FormField::new(
+            tr(bardo, Text::AgentQuestion),
             v_flex()
-                .gap_1()
-                .child(
-                    div()
-                        .text_body()
-                        .font_semibold()
-                        .child(tr(bardo, Text::AgentQuestion)),
-                )
+                .min_w_0()
+                .gap_2()
                 .child(
                     div()
                         .text_body()
@@ -2478,39 +2318,32 @@ impl SettingsScreen {
                         .child(tr(bardo, Text::AgentExplanation)),
                 )
                 .child(
-                    h_flex()
-                        .pt_1()
-                        .gap_1()
-                        .items_center()
-                        .child(
-                            kit::checkbox(
-                                "background-agent",
-                                tr(bardo, Text::AgentSwitch),
-                                status != AgentStatus::Off,
-                            )
-                            .disabled(working)
-                            .on_click(cx.listener(
-                                |this, checked: &bool, _, cx| {
-                                    this.set_background_agent(*checked, cx);
-                                },
-                            )),
-                        )
-                        .child(guide::info(
-                            bardo,
-                            "background-agent-info",
-                            tr(bardo, Text::AgentHint),
-                            guide::refs::AGENT_ON,
-                        )),
+                    kit::checkbox(
+                        "background-agent",
+                        tr(bardo, Text::AgentSwitch),
+                        status != AgentStatus::Off,
+                    )
+                    .disabled(working)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.set_background_agent(*checked, cx);
+                    })),
                 ),
-            scroll,
-        );
+        )
+        .error(self.agent_error.map(|error| tr(bardo, error)))
+        .hint(guide::hint(
+            bardo,
+            tr(bardo, Text::AgentHint),
+            guide::refs::AGENT_ON,
+            true,
+        ))
+        .wide()
+        .anchor(TourAnchor::Control(Control::AgentSwitch));
         let state = if working {
             kit::notice(Tone::Info, tr(bardo, Text::AgentWorking), cx)
         } else {
             kit::notice(tone, tr(bardo, label), cx)
         };
-        let status_part = kit::anchor_in(
-            TourAnchor::Control(Control::AgentStatus),
+        let status_field = FormField::unlabeled(
             h_flex()
                 .flex_wrap()
                 .gap_3()
@@ -2530,28 +2363,15 @@ impl SettingsScreen {
                         )),
                     )
                 }),
-            scroll,
-        );
-        let note = |text: Text| {
-            div()
-                .text_caption()
-                .text_color(t.text2)
-                .child(tr(bardo, text))
-        };
-        v_flex()
-            .max_w(kit::scaled(720.))
-            .gap_3()
-            .children(
-                self.agent_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
-            )
-            .child(kit::section_heading(tr(bardo, Text::AgentTitle)))
-            .child(switch)
-            .child(status_part)
-            .child(div().h_1())
-            .child(note(Text::AgentSends))
-            .child(note(Text::AgentLimits))
-            .into_any_element()
+        )
+        .wide()
+        .anchor(TourAnchor::Control(Control::AgentStatus));
+        let agent = FormGroup::new(tr(bardo, Text::AgentTitle))
+            .field(switch)
+            .field(status_field)
+            .body(kit::field_note(tr(bardo, Text::AgentSends), cx))
+            .body(kit::field_note(tr(bardo, Text::AgentLimits), cx));
+        self.tab_form(vec![agent], cx)
     }
 
     /// Asks where to save a diagnostics export, then writes it on a
@@ -2606,199 +2426,200 @@ impl SettingsScreen {
 
     /// Bardo's version, the FFmpeg it ships with its license and source,
     /// the third-party notices (issue #135) and the diagnostics export
-    /// (issue #140).
+    /// (issue #140), as groups of one form; the updates and the privacy
+    /// policy draw their own group between them.
     fn render_about(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let look = look(cx);
         let t = look.tokens;
+        let columns = layout::page_form_columns(cx);
         let scroll = Some(&self.scroll);
         let about = bardo.about();
-        let body = |text: String| div().text_body().text_color(t.text2).child(text);
-        let version = kit::anchor_in(
-            TourAnchor::Control(Control::AboutVersion),
-            v_flex()
-                .gap_2()
-                .child(crate::brand::Lockup::new(
-                    px(40.),
-                    crate::brand::Ink::interface(look.theme, t.accent_text),
-                    t.text,
-                ))
-                .child(
-                    div()
-                        .text_body()
-                        .font_semibold()
-                        .child(bardo.text_with(Text::AboutVersion, &[("version", about.version)])),
-                )
-                .child(body(bardo.text(Text::AboutSummary).into_owned()))
-                .when(
-                    bardo_storage::data_home() == bardo_storage::DataHome::Development,
-                    |about| about.child(kit::notice(Tone::Info, tr(bardo, Text::AboutDevCopy), cx)),
-                ),
-            scroll,
-        );
+        let says = |text: String| FieldHint::always(text);
+        let version = FormGroup::unnamed()
+            .body(
+                v_flex()
+                    .gap_2()
+                    .child(crate::brand::Lockup::new(
+                        kit::scaled_px(40.),
+                        crate::brand::Ink::interface(look.theme, t.accent_text),
+                        t.text,
+                    ))
+                    .child(
+                        div().text_body().font_semibold().child(
+                            bardo.text_with(Text::AboutVersion, &[("version", about.version)]),
+                        ),
+                    )
+                    .child(
+                        div()
+                            .text_body()
+                            .text_color(t.text2)
+                            .child(tr(bardo, Text::AboutSummary)),
+                    )
+                    .when(
+                        bardo_storage::data_home() == bardo_storage::DataHome::Development,
+                        |about| {
+                            about.child(kit::notice(Tone::Info, tr(bardo, Text::AboutDevCopy), cx))
+                        },
+                    ),
+            )
+            .anchor(TourAnchor::Control(Control::AboutVersion));
         let source = about.ffmpeg_source.clone();
         let license = about.ffmpeg_license.clone();
-        let ffmpeg = kit::anchor_in(
-            TourAnchor::Control(Control::AboutFfmpeg),
-            v_flex()
-                .gap_2()
-                .child(kit::section_heading(tr(bardo, Text::AboutFfmpegTitle)))
-                .child(body(bardo.text_with(
-                    Text::AboutFfmpeg,
-                    &[("version", about.ffmpeg_version.as_str())],
-                )))
-                .child(
-                    h_flex()
-                        .flex_wrap()
-                        .gap_2()
-                        .child(
-                            kit::button(
-                                "about-ffmpeg-source",
-                                tr(bardo, Text::AboutFfmpegSource),
-                                kit::Rank::Secondary,
-                            )
-                            .on_click(move |_, _, cx| cx.open_url(&source)),
+        let ffmpeg = FormGroup::new(tr(bardo, Text::AboutFfmpegTitle))
+            .note(says(bardo.text_with(
+                Text::AboutFfmpeg,
+                &[("version", about.ffmpeg_version.as_str())],
+            )))
+            .body(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .child(
+                        kit::button(
+                            "about-ffmpeg-source",
+                            tr(bardo, Text::AboutFfmpegSource),
+                            kit::Rank::Secondary,
                         )
-                        .child(
-                            kit::button(
-                                "about-ffmpeg-license",
-                                tr(bardo, Text::AboutFfmpegLicense),
-                                kit::Rank::Secondary,
-                            )
-                            .on_click(move |_, _, cx| match &license {
-                                Some(path) => cx.open_with_system(path),
-                                None => cx.open_url(bardo_app::LGPL_URL),
-                            }),
-                        ),
-                ),
-            scroll,
-        );
+                        .on_click(move |_, _, cx| cx.open_url(&source)),
+                    )
+                    .child(
+                        kit::button(
+                            "about-ffmpeg-license",
+                            tr(bardo, Text::AboutFfmpegLicense),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(move |_, _, cx| match &license {
+                            Some(path) => cx.open_with_system(path),
+                            None => cx.open_url(bardo_app::LGPL_URL),
+                        }),
+                    ),
+            )
+            .anchor(TourAnchor::Control(Control::AboutFfmpeg));
         let notices_path = about.notices.clone();
-        let notices = kit::anchor_in(
-            TourAnchor::Control(Control::AboutNotices),
-            v_flex()
-                .gap_2()
-                .child(kit::section_heading(tr(bardo, Text::AboutNoticesTitle)))
-                .child(body(bardo.text(Text::AboutNotices).into_owned()))
-                .child(match notices_path {
-                    Some(path) => h_flex()
-                        .child(
-                            kit::button(
-                                "about-notices",
-                                tr(bardo, Text::AboutOpenNotices),
-                                kit::Rank::Secondary,
-                            )
-                            .on_click(move |_, _, cx| cx.open_with_system(&path)),
+        let notices = FormGroup::new(tr(bardo, Text::AboutNoticesTitle))
+            .note(says(bardo.text(Text::AboutNotices).into_owned()))
+            .body(match notices_path {
+                Some(path) => h_flex()
+                    .child(
+                        kit::button(
+                            "about-notices",
+                            tr(bardo, Text::AboutOpenNotices),
+                            kit::Rank::Secondary,
                         )
-                        .into_any_element(),
-                    None => div()
-                        .text_caption()
-                        .text_color(t.text2)
-                        .child(tr(bardo, Text::AboutNoNotices))
-                        .into_any_element(),
-                }),
-            scroll,
-        );
+                        .on_click(move |_, _, cx| cx.open_with_system(&path)),
+                    )
+                    .into_any_element(),
+                None => kit::field_note(tr(bardo, Text::AboutNoNotices), cx).into_any_element(),
+            })
+            .anchor(TourAnchor::Control(Control::AboutNotices));
         let exporting = self.diagnostics.is_some();
-        let diagnostics = kit::anchor_in(
-            TourAnchor::Control(Control::AboutDiagnostics),
-            v_flex()
-                .gap_2()
-                .child(kit::section_heading(tr(bardo, Text::AboutDiagnosticsTitle)))
-                .child(body(bardo.text(Text::AboutDiagnostics).into_owned()))
-                .child(
+        let mut diagnostics = FormGroup::new(tr(bardo, Text::AboutDiagnosticsTitle))
+            .note(says(bardo.text(Text::AboutDiagnostics).into_owned()))
+            .body(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .child(
+                        kit::button(
+                            "about-export-diagnostics",
+                            tr(
+                                bardo,
+                                if exporting {
+                                    Text::AboutExportingDiagnostics
+                                } else {
+                                    Text::AboutExportDiagnostics
+                                },
+                            ),
+                            kit::Rank::Secondary,
+                        )
+                        .loading(exporting)
+                        .disabled(exporting)
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.export_diagnostics(window, cx),
+                        )),
+                    )
+                    .child(
+                        kit::button(
+                            "about-open-logs",
+                            tr(bardo, Text::AboutOpenLogs),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(|_, _, cx| {
+                            if let Some(logs) = bardo_app::logging::logs_dir() {
+                                // A fresh install may not have logged yet.
+                                let _ = std::fs::create_dir_all(&logs);
+                                cx.open_with_system(&logs);
+                            }
+                        }),
+                    ),
+            )
+            .anchor(TourAnchor::Control(Control::AboutDiagnostics));
+        if let Some(notice) = self.diagnostics_notice.as_ref() {
+            diagnostics = diagnostics.body(match notice {
+                DiagnosticsNotice::Saved(path) => {
+                    let reveal = path.clone();
                     h_flex()
                         .flex_wrap()
                         .gap_2()
+                        .child(kit::notice(
+                            Tone::Success,
+                            bardo.text_with(
+                                Text::AboutDiagnosticsSaved,
+                                &[("path", path.display().to_string().as_str())],
+                            ),
+                            cx,
+                        ))
                         .child(
                             kit::button(
-                                "about-export-diagnostics",
-                                tr(
-                                    bardo,
-                                    if exporting {
-                                        Text::AboutExportingDiagnostics
-                                    } else {
-                                        Text::AboutExportDiagnostics
-                                    },
-                                ),
-                                kit::Rank::Secondary,
+                                "about-show-diagnostics",
+                                tr(bardo, Text::AboutShowDiagnostics),
+                                kit::Rank::Quiet,
                             )
-                            .loading(exporting)
-                            .disabled(exporting)
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| {
-                                    this.export_diagnostics(window, cx)
-                                },
-                            )),
+                            .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
                         )
-                        .child(
-                            kit::button(
-                                "about-open-logs",
-                                tr(bardo, Text::AboutOpenLogs),
-                                kit::Rank::Secondary,
-                            )
-                            .on_click(|_, _, cx| {
-                                if let Some(logs) = bardo_app::logging::logs_dir() {
-                                    // A fresh install may not have logged yet.
-                                    let _ = std::fs::create_dir_all(&logs);
-                                    cx.open_with_system(&logs);
-                                }
-                            }),
-                        ),
-                )
-                .children(self.diagnostics_notice.as_ref().map(|notice| {
-                    match notice {
-                        DiagnosticsNotice::Saved(path) => {
-                            let reveal = path.clone();
-                            h_flex()
-                                .flex_wrap()
-                                .gap_2()
-                                .child(kit::notice(
-                                    Tone::Success,
-                                    bardo.text_with(
-                                        Text::AboutDiagnosticsSaved,
-                                        &[("path", path.display().to_string().as_str())],
-                                    ),
-                                    cx,
-                                ))
-                                .child(
-                                    kit::button(
-                                        "about-show-diagnostics",
-                                        tr(bardo, Text::AboutShowDiagnostics),
-                                        kit::Rank::Quiet,
-                                    )
-                                    .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
-                                )
-                                .into_any_element()
-                        }
-                        DiagnosticsNotice::Failed => {
-                            kit::notice(Tone::Danger, tr(bardo, Text::AboutDiagnosticsFailed), cx)
-                                .into_any_element()
-                        }
-                        DiagnosticsNotice::DialogFailed => {
-                            kit::notice(Tone::Danger, tr(bardo, Text::FileDialogFailed), cx)
-                                .into_any_element()
-                        }
-                    }
-                })),
-            scroll,
-        );
+                        .into_any_element()
+                }
+                DiagnosticsNotice::Failed => {
+                    kit::notice(Tone::Danger, tr(bardo, Text::AboutDiagnosticsFailed), cx)
+                        .into_any_element()
+                }
+                DiagnosticsNotice::DialogFailed => {
+                    kit::notice(Tone::Danger, tr(bardo, Text::FileDialogFailed), cx)
+                        .into_any_element()
+                }
+            });
+        }
+        // One form: the groups before and after the two panels that draw
+        // their own, each set apart by its hairline.
+        let group =
+            |group: FormGroup, index: usize| kit::form_group(group, index, columns, scroll, cx);
         v_flex()
-            .max_w(kit::scaled(720.))
-            .gap_5()
-            .child(version)
+            .min_w_0()
+            .gap_4()
+            .child(group(version, 0))
             .child(self.updates.clone())
             .child(self.privacy.clone())
-            .child(ffmpeg)
-            .child(notices)
-            .child(diagnostics)
+            .child(group(ffmpeg, 3))
+            .child(group(notices, 4))
+            .child(group(diagnostics, 5))
             .into_any_element()
     }
 
-    /// Settings › Dossier: the default research depth (#436).
+    /// Settings › Dossier: the default research depth (#436), the
+    /// channels with a depth of their own, what a dossier sends, the
+    /// licences found media may have, the review's model and the reuse
+    /// notice's share.
     fn render_dossier(&self, cx: &mut Context<Self>) -> AnyElement {
+        let licences = self.licences_group(cx);
+        let review = self.review_model_group(cx);
+        let reuse = self.reuse_threshold_group(cx);
         let bardo = self.bardo.read(cx);
         let current = bardo.research_depth();
+        // What a mark beside a title or a choice said, under it, with the
+        // guide's link.
+        let said =
+            |text: Text, section: GuideRef| guide::hint(bardo, tr(bardo, text), section, true);
         // Channels of every project that research at a depth of their own.
         let overrides: Vec<(String, ResearchDepth)> = bardo
             .all_channels()
@@ -2829,130 +2650,65 @@ impl SettingsScreen {
                     cx.notify();
                 }))
             }));
-        v_flex()
-            .gap_3()
-            .children(
-                self.depth_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
-            )
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::SettingsResearchDepth),
-                kit::field(
-                    tr(bardo, Text::SettingsResearchDepth),
-                    Some(guide::info(
-                        bardo,
-                        "settings-research-depth-info",
-                        tr(bardo, Text::SettingsResearchDepthHint),
-                        guide::refs::DOSSIER_RESEARCH_DEPTH,
-                    )),
-                    depths.into_any_element(),
-                    Some(
-                        div()
-                            .text_caption()
-                            .text_color(look(cx).tokens.text2)
-                            .child(tr(bardo, Text::SettingsResearchDepthHint))
-                            .into_any_element(),
-                    ),
+        let research = FormGroup::unnamed().field(
+            FormField::new(tr(bardo, Text::SettingsResearchDepth), depths)
+                .error(self.depth_error.map(|error| tr(bardo, error)))
+                .hint(said(
+                    Text::SettingsResearchDepthHint,
+                    guide::refs::DOSSIER_RESEARCH_DEPTH,
+                ))
+                .wide()
+                .anchor(TourAnchor::Control(Control::SettingsResearchDepth)),
+        );
+        let mut channels = FormGroup::new(tr(bardo, Text::SettingsDossierChannelsTitle))
+            .note(said(
+                Text::SettingsDossierChannelsHint,
+                guide::refs::DOSSIER_SETTINGS_CHANNELS,
+            ))
+            .anchor(TourAnchor::Control(Control::SettingsDossierChannels));
+        if overrides.is_empty() {
+            channels = channels.body(kit::field_note(
+                tr(bardo, Text::SettingsDossierChannelsNone),
+                cx,
+            ));
+        }
+        for (name, depth) in overrides {
+            channels = channels.body(div().text_body().child(bardo.text_with(
+                Text::SettingsDossierChannelLine,
+                &[
+                    ("channel", &name),
+                    ("depth", &bardo.text(Text::DossierDepthName(depth))),
+                ],
+            )));
+        }
+        let channels = channels.body(
+            h_flex().child(
+                kit::button(
+                    "settings-dossier-channels-open",
+                    tr(bardo, Text::SettingsDossierChannelsOpen),
+                    kit::Rank::Secondary,
+                )
+                .on_click(|_, window, cx| {
+                    guide::go(GuidePlace::Screen(Destination::Channels), window, cx)
+                }),
+            ),
+        );
+        let sent = FormGroup::new(tr(bardo, Text::SettingsDossierSentTitle))
+            .note(FieldHint::always(tr(bardo, Text::SettingsDossierSentBody)))
+            .body(
+                h_flex().child(
+                    kit::button(
+                        "settings-dossier-sent-read",
+                        tr(bardo, Text::SettingsDossierSentRead),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(|_, window, cx| {
+                        guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
+                    }),
                 ),
-                Some(&self.scroll),
-            ))
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::SettingsDossierChannels),
-                kit::card(cx)
-                    .p_4()
-                    .gap_2()
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(kit::section_heading(tr(
-                                bardo,
-                                Text::SettingsDossierChannelsTitle,
-                            )))
-                            .child(guide::info(
-                                bardo,
-                                "settings-dossier-channels-info",
-                                tr(bardo, Text::SettingsDossierChannelsHint),
-                                guide::refs::DOSSIER_SETTINGS_CHANNELS,
-                            )),
-                    )
-                    .child(
-                        div()
-                            .text_caption()
-                            .text_color(look(cx).tokens.text2)
-                            .child(tr(
-                                bardo,
-                                if overrides.is_empty() {
-                                    Text::SettingsDossierChannelsNone
-                                } else {
-                                    Text::SettingsDossierChannelsHint
-                                },
-                            )),
-                    )
-                    .children(overrides.into_iter().map(|(name, depth)| {
-                        div().text_body().child(bardo.text_with(
-                            Text::SettingsDossierChannelLine,
-                            &[
-                                ("channel", &name),
-                                ("depth", &bardo.text(Text::DossierDepthName(depth))),
-                            ],
-                        ))
-                    }))
-                    .child(
-                        h_flex().child(
-                            kit::button(
-                                "settings-dossier-channels-open",
-                                tr(bardo, Text::SettingsDossierChannelsOpen),
-                                kit::Rank::Secondary,
-                            )
-                            .on_click(|_, window, cx| {
-                                guide::go(GuidePlace::Screen(Destination::Channels), window, cx)
-                            }),
-                        ),
-                    ),
-                Some(&self.scroll),
-            ))
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::SettingsDossierSent),
-                kit::card(cx)
-                    .p_4()
-                    .gap_2()
-                    .child(kit::section_heading(tr(
-                        bardo,
-                        Text::SettingsDossierSentTitle,
-                    )))
-                    .child(
-                        div()
-                            .text_body()
-                            .text_color(look(cx).tokens.text2)
-                            .child(tr(bardo, Text::SettingsDossierSentBody)),
-                    )
-                    .child(
-                        h_flex().child(
-                            kit::button(
-                                "settings-dossier-sent-read",
-                                tr(bardo, Text::SettingsDossierSentRead),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(|_, window, cx| {
-                                guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
-                            }),
-                        ),
-                    ),
-                Some(&self.scroll),
-            ))
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::SettingsLicences),
-                self.render_licences(cx),
-                Some(&self.scroll),
-            ))
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::SettingsReviewModel),
-                self.render_review_model(cx),
-                Some(&self.scroll),
-            ))
-            .child(self.render_reuse_threshold(cx))
-            .into_any_element()
+            )
+            .anchor(TourAnchor::Control(Control::SettingsDossierSent));
+        self.tab_form(vec![research, channels, sent, licences, review, reuse], cx)
     }
 
     fn set_reuse_threshold(&mut self, percent: i64, cx: &mut Context<Self>) {
@@ -2967,147 +2723,102 @@ impl SettingsScreen {
 
     /// Settings › Dossier: the share of someone else's material above
     /// which Edit and the reviews show the reuse notice (#444).
-    fn render_reuse_threshold(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn reuse_threshold_group(&self, cx: &mut Context<Self>) -> FormGroup {
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
         let threshold = bardo.reuse_threshold();
         let percent = i64::from(threshold.percent());
         let step = i64::from(ReuseThreshold::STEP);
-        kit::card(cx)
-            .p_4()
+        let stepper = h_flex()
             .gap_2()
+            .items_center()
             .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(
-                        bardo,
-                        Text::SettingsReuseThreshold,
-                    )))
-                    .child(guide::info(
-                        bardo,
-                        "settings-reuse-threshold-info",
-                        tr(bardo, Text::SettingsReuseThresholdHint),
-                        guide::refs::DOSSIER_SETTINGS_REUSE,
-                    )),
+                kit::icon_button(
+                    "reuse-threshold-less",
+                    IconName::Minus,
+                    tr(bardo, Text::SettingsReuseThresholdLess),
+                    kit::Rank::Secondary,
+                )
+                .disabled(threshold.percent() <= ReuseThreshold::MIN)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.set_reuse_threshold(percent - step, cx)
+                })),
             )
             .child(
                 div()
-                    .text_body()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::SettingsReuseThresholdHint)),
-            )
-            .children(
-                self.reuse_threshold_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .font_semibold()
+                    .child(SharedString::from(format!("{percent}%"))),
             )
             .child(
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        kit::icon_button(
-                            "reuse-threshold-less",
-                            IconName::Minus,
-                            tr(bardo, Text::SettingsReuseThresholdLess),
-                            kit::Rank::Secondary,
-                        )
-                        .disabled(threshold.percent() <= ReuseThreshold::MIN)
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| {
-                                this.set_reuse_threshold(percent - step, cx)
-                            },
-                        )),
-                    )
-                    .child(
-                        div()
-                            .font_semibold()
-                            .child(SharedString::from(format!("{percent}%"))),
-                    )
-                    .child(
-                        kit::icon_button(
-                            "reuse-threshold-more",
-                            IconName::Plus,
-                            tr(bardo, Text::SettingsReuseThresholdMore),
-                            kit::Rank::Secondary,
-                        )
-                        .disabled(threshold.percent() >= ReuseThreshold::MAX)
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| {
-                                this.set_reuse_threshold(percent + step, cx)
-                            },
-                        )),
-                    ),
+                kit::icon_button(
+                    "reuse-threshold-more",
+                    IconName::Plus,
+                    tr(bardo, Text::SettingsReuseThresholdMore),
+                    kit::Rank::Secondary,
+                )
+                .disabled(threshold.percent() >= ReuseThreshold::MAX)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.set_reuse_threshold(percent + step, cx)
+                })),
+            );
+        FormGroup::new(tr(bardo, Text::SettingsReuseThreshold))
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::SettingsReuseThresholdHint),
+                guide::refs::DOSSIER_SETTINGS_REUSE,
+                true,
+            ))
+            .field(
+                FormField::unlabeled(stepper)
+                    .error(self.reuse_threshold_error.map(|error| tr(bardo, error))),
             )
-            .into_any_element()
     }
 
     /// Settings › Dossier: which model the media review reads thumbnails
     /// with (#441).
-    fn render_review_model(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn review_model_group(&self, cx: &mut Context<Self>) -> FormGroup {
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
         let chosen = bardo.media_review_model();
-        kit::card(cx)
-            .p_4()
-            .gap_2()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::ReviewModelTitle)))
-                    .child(guide::info(
+        let segments = kit::segmented(
+            "review-model",
+            ReviewModel::ALL.map(|choice| tr(bardo, Text::ReviewModelName(choice))),
+            ReviewModel::ALL
+                .into_iter()
+                .position(|choice| choice == chosen),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(choice) = ReviewModel::ALL.get(*picked) {
+                    let choice = *choice;
+                    let saved = this.bardo.update(cx, |bardo, cx| {
+                        let saved = bardo.set_media_review_model(choice);
+                        cx.notify();
+                        saved
+                    });
+                    this.review_model_error = saved.err().map(|_| Text::ReviewModelNotSaved);
+                    cx.notify();
+                }
+            }),
+            cx,
+        );
+        FormGroup::new(tr(bardo, Text::ReviewModelTitle))
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::ReviewModelHint),
+                guide::refs::DOSSIER_SETTINGS_REVIEW_MODEL,
+                true,
+            ))
+            .field(
+                FormField::unlabeled(h_flex().flex_wrap().child(segments))
+                    .error(self.review_model_error.map(|error| tr(bardo, error)))
+                    .hint(FieldHint::always(tr(
                         bardo,
-                        "settings-review-model-info",
-                        tr(bardo, Text::ReviewModelHint),
-                        guide::refs::DOSSIER_SETTINGS_REVIEW_MODEL,
-                    )),
+                        Text::ReviewModelDescription(chosen),
+                    ))),
             )
-            .child(
-                div()
-                    .text_body()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::ReviewModelHint)),
-            )
-            .children(
-                self.review_model_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
-            )
-            .child(
-                h_flex().flex_wrap().child(kit::segmented(
-                    "review-model",
-                    ReviewModel::ALL.map(|choice| tr(bardo, Text::ReviewModelName(choice))),
-                    ReviewModel::ALL
-                        .into_iter()
-                        .position(|choice| choice == chosen),
-                    cx.listener(|this, picked: &usize, _, cx| {
-                        if let Some(choice) = ReviewModel::ALL.get(*picked) {
-                            let choice = *choice;
-                            let saved = this.bardo.update(cx, |bardo, cx| {
-                                let saved = bardo.set_media_review_model(choice);
-                                cx.notify();
-                                saved
-                            });
-                            this.review_model_error =
-                                saved.err().map(|_| Text::ReviewModelNotSaved);
-                            cx.notify();
-                        }
-                    }),
-                    cx,
-                )),
-            )
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::ReviewModelDescription(chosen))),
-            )
-            .into_any_element()
+            .anchor(TourAnchor::Control(Control::SettingsReviewModel))
     }
 
     /// Settings › Dossier: the licences found media may have, and *Allow
     /// ShareAlike licences* (#439).
-    fn render_licences(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn licences_group(&self, cx: &mut Context<Self>) -> FormGroup {
         let bardo = self.bardo.read(cx);
         let allowed = bardo.allow_share_alike();
         let tokens = look(cx).tokens;
@@ -3147,129 +2858,85 @@ impl SettingsScreen {
                         .flex_wrap()
                         .gap_x_2()
                         .child(div().text_body().child(tr(bardo, Text::LicenceName(code))))
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(tokens.text2)
-                                .child(tr(bardo, offered)),
-                        ),
+                        .child(kit::field_note(tr(bardo, offered), cx)),
                 )
-                .child(
-                    div()
-                        .text_caption()
-                        .text_color(tokens.text2)
-                        .child(tr(bardo, credit)),
-                )
+                .child(kit::field_note(tr(bardo, credit), cx))
                 .children(code.conditions().into_iter().map(|condition| {
-                    div().text_caption().text_color(tokens.text2).child(format!(
-                        "• {}",
-                        bardo.text(Text::LicenceConditionText(condition))
-                    ))
+                    kit::field_note(
+                        format!("• {}", bardo.text(Text::LicenceConditionText(condition))),
+                        cx,
+                    )
                 }))
         };
-        kit::card(cx)
-            .p_4()
-            .gap_2()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::SettingsLicencesTitle)))
-                    .child(guide::info(
+        let share_alike = kit::checkbox(
+            "settings-share-alike",
+            tr(bardo, Text::SettingsShareAlike),
+            allowed,
+        )
+        .on_click(cx.listener(|this, checked: &bool, _, cx| {
+            let on = *checked;
+            let saved = this
+                .bardo
+                .update(cx, |bardo, _| bardo.set_allow_share_alike(on));
+            this.share_alike_error = saved.err().map(|_| Text::SettingsShareAlikeNotSaved);
+            cx.notify();
+        }));
+        FormGroup::new(tr(bardo, Text::SettingsLicencesTitle))
+            .note(guide::hint(
+                bardo,
+                tr(bardo, Text::SettingsLicencesHint),
+                guide::refs::DOSSIER_SETTINGS_LICENCES,
+                true,
+            ))
+            .field(
+                FormField::unlabeled(share_alike)
+                    .error(self.share_alike_error.map(|error| tr(bardo, error)))
+                    .hint(guide::hint(
                         bardo,
-                        "settings-licences-info",
-                        tr(bardo, Text::SettingsLicencesHint),
-                        guide::refs::DOSSIER_SETTINGS_LICENCES,
-                    )),
-            )
-            .child(
-                div()
-                    .text_body()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::SettingsLicencesHint)),
-            )
-            .children(
-                self.share_alike_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
-            )
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(
-                        kit::checkbox(
-                            "settings-share-alike",
-                            tr(bardo, Text::SettingsShareAlike),
-                            allowed,
-                        )
-                        .on_click(cx.listener(
-                            |this, checked: &bool, _, cx| {
-                                let on = *checked;
-                                let saved = this
-                                    .bardo
-                                    .update(cx, |bardo, _| bardo.set_allow_share_alike(on));
-                                this.share_alike_error =
-                                    saved.err().map(|_| Text::SettingsShareAlikeNotSaved);
-                                cx.notify();
-                            },
-                        )),
-                    )
-                    .child(guide::info(
-                        bardo,
-                        "settings-share-alike-info",
                         tr(bardo, Text::SettingsShareAlikeHint),
                         guide::refs::DOSSIER_SHARE_ALIKE,
-                    )),
+                        true,
+                    ))
+                    .wide(),
             )
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::SettingsShareAlikeHint)),
-            )
-            .child(v_flex().children(families.into_iter().map(line)))
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::SettingsLicencesRefused)),
-            )
-            .into_any_element()
+            .body(v_flex().children(families.into_iter().map(line)))
+            .body(kit::field_note(
+                tr(bardo, Text::SettingsLicencesRefused),
+                cx,
+            ))
+            .anchor(TourAnchor::Control(Control::SettingsLicences))
     }
 
-    fn render_metrics(&self, cx: &mut Context<Self>) -> AnyElement {
+    /// Settings › Metrics: when a start syncs the posts' numbers.
+    fn render_metrics(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        v_flex()
-            .gap_3()
-            .children(
-                self.metrics_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+        // What the mark said shows before the line that was always there
+        // while the picker holds the focus.
+        let hint = if kit::holds_focus(&self.metrics_sync, window, cx) {
+            guide::hint(
+                bardo,
+                format!(
+                    "{} {}",
+                    bardo.text(Text::MetricsSettingHint),
+                    bardo.text(Text::MetricsSyncHint)
+                )
+                .into(),
+                guide::refs::METRICS_ON_START,
+                true,
             )
-            .child(kit::anchor_in(
-                TourAnchor::Control(Control::MetricsSync),
-                kit::field(
-                    tr(bardo, Text::MetricsSettingLabel),
-                    Some(guide::info(
-                        bardo,
-                        "metrics-sync-info",
-                        tr(bardo, Text::MetricsSettingHint),
-                        guide::refs::METRICS_ON_START,
-                    )),
-                    div()
-                        .w(kit::scaled(280.))
-                        .child(kit::select(&self.metrics_sync))
-                        .into_any_element(),
-                    Some(
-                        div()
-                            .text_caption()
-                            .text_color(look(cx).tokens.text2)
-                            .child(tr(bardo, Text::MetricsSyncHint))
-                            .into_any_element(),
-                    ),
-                ),
-                Some(&self.scroll),
-            ))
-            .into_any_element()
+        } else {
+            FieldHint::always(tr(bardo, Text::MetricsSyncHint))
+        };
+        let sync = FormGroup::unnamed().field(
+            FormField::new(
+                tr(bardo, Text::MetricsSettingLabel),
+                kit::select(&self.metrics_sync),
+            )
+            .error(self.metrics_error.map(|error| tr(bardo, error)))
+            .hint(hint)
+            .anchor(TourAnchor::Control(Control::MetricsSync)),
+        );
+        self.tab_form(vec![sync], cx)
     }
 
     /// An interface style as a sketch of where things go, its name and one
@@ -3366,7 +3033,8 @@ impl SettingsScreen {
         // The corners the theme draws with under the style on screen: its
         // own for a terminal or high contrast theme, the style's otherwise.
         let now = look(cx);
-        let radius = px(bardo_app::resolve(now.style, theme, now.accent, now.density).radius);
+        let radius =
+            kit::fixed(bardo_app::resolve(now.style, theme, now.accent, now.density).radius);
         let bar = |width: f32, color: Hsla| {
             div()
                 .h(kit::scaled(5.))
@@ -3529,10 +3197,10 @@ pub(crate) fn outcome_tone(outcome: KeyCheckOutcome) -> Tone {
 }
 
 impl Render for SettingsScreen {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let body = match (self.tab, self.setup) {
             (tab, Some(target)) if target.tab() == tab => self.render_setup(target, cx),
-            (tab, _) => self.render_tab(tab, cx),
+            (tab, _) => self.render_tab(tab, window, cx),
         };
         let bardo = self.bardo.read(cx);
         // Eleven tabs on one row: the ones with no room wait in its

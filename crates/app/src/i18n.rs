@@ -1788,7 +1788,6 @@ pub enum Text {
     ProjectBudgetLabel,
     ProjectKeyUsesApp,
     ProjectKeysNoProjectOpen,
-    ProjectKeysInfo,
     ProjectKeysHint,
     ProjectKeysTitle,
     SettingsProjectTab,
@@ -2291,11 +2290,9 @@ pub enum Text {
     UiThemeNotSaved,
     UiThemeName(UiTheme),
     UiThemeKind(UiTheme),
-    ProviderKeysInfo,
     SettingsNetworksTab,
     AppCredentialsTitle,
     AppCredentialsHint,
-    AppCredentialsInfo,
     AppCredentialsName(Network),
     AppCredentialsPurpose(Network),
     ClientId(Network),
@@ -3929,6 +3926,10 @@ pub enum Text {
     FormGroupVideos,
     FormGroupProduction,
     FormGroupEditing,
+    /// Settings › Appearance (#551): how the scenes and their chat show.
+    FormGroupScenesChat,
+    /// Settings › Appearance (#551): the language, the tours, Ask Bardo.
+    FormGroupLanguageHelp,
     FormItemActions,
     /// The Dossier stage's suggestion; placeholders: `{finish}`.
     DossierFinishSuggestion,
@@ -6623,7 +6624,6 @@ impl Text {
             Text::SettingsNetworksTab => "settings.networks_tab",
             Text::AppCredentialsTitle => "app_credentials.title",
             Text::AppCredentialsHint => "app_credentials.hint",
-            Text::AppCredentialsInfo => "app_credentials.info",
             Text::AppCredentialsName(network) => {
                 return format!("app_credentials.{}.name", network.code()).into();
             }
@@ -7645,7 +7645,6 @@ impl Text {
             Text::ProjectBudgetLabel => "project_keys.budget_label",
             Text::ProjectKeyUsesApp => "project_keys.uses_app",
             Text::ProjectKeysNoProjectOpen => "project_keys.no_project_open",
-            Text::ProjectKeysInfo => "project_keys.info",
             Text::ProjectKeysHint => "project_keys.hint",
             Text::ProjectKeysTitle => "project_keys.title",
             Text::SettingsProjectTab => "settings.project_tab",
@@ -8138,7 +8137,6 @@ impl Text {
                 (ThemeFamily::Base, ThemeMode::Light) => "ui_theme_kind.light",
                 (ThemeFamily::Base, ThemeMode::Dark) => "ui_theme_kind.dark",
             },
-            Text::ProviderKeysInfo => "provider_keys.info",
             Text::Details => "app.details",
             Text::NavBudgetsUsed => "nav.budgets_used",
             Text::NavIdeasCount => "nav.ideas_count",
@@ -9646,6 +9644,8 @@ impl Text {
             Text::FormGroupVideos => "forms.videos",
             Text::FormGroupProduction => "forms.production",
             Text::FormGroupEditing => "forms.editing",
+            Text::FormGroupScenesChat => "forms.scenes_chat",
+            Text::FormGroupLanguageHelp => "forms.language_help",
             Text::FormItemActions => "forms.item_actions",
             Text::DossierFinishSuggestion => "dossier.finish.suggestion",
             Text::DossierUseFinish => "dossier.finish.use",
@@ -11485,7 +11485,6 @@ mod tests {
             Text::ProjectBudgetLabel,
             Text::ProjectKeyUsesApp,
             Text::ProjectKeysNoProjectOpen,
-            Text::ProjectKeysInfo,
             Text::ProjectKeysHint,
             Text::ProjectKeysTitle,
             Text::SettingsProjectTab,
@@ -12224,12 +12223,10 @@ mod tests {
         texts.push(Text::UiThemeNotSaved);
         texts.extend(UiTheme::ALL.map(Text::UiThemeName));
         texts.extend(UiTheme::ALL.map(Text::UiThemeKind));
-        texts.push(Text::ProviderKeysInfo);
         texts.extend([
             Text::SettingsNetworksTab,
             Text::AppCredentialsTitle,
             Text::AppCredentialsHint,
-            Text::AppCredentialsInfo,
             Text::AppCredentialsNotSet,
             Text::AppCredentialsSaved,
             Text::AppCredentialsUnreadable,
@@ -12946,6 +12943,8 @@ mod tests {
             Text::FormGroupVideos,
             Text::FormGroupProduction,
             Text::FormGroupEditing,
+            Text::FormGroupScenesChat,
+            Text::FormGroupLanguageHelp,
             Text::FormItemActions,
             Text::DossierFinishSuggestion,
             Text::DossierUseFinish,
