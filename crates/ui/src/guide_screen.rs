@@ -418,6 +418,10 @@ impl GuideScreen {
     /// Ctrl+F1 or the menu's *Ask Bardo…*: the keyboard in the field, the
     /// page under it as it was.
     pub fn ask_bardo(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // What went wrong on the Guide is not news in the panel, nor the
+        // other way round.
+        self.budget = None;
+        self.problem = None;
         self.focus_search(window, cx);
         cx.notify();
     }
@@ -562,6 +566,10 @@ impl GuideScreen {
     /// previous or next page.
     fn step(&mut self, step: Step, cx: &mut Context<Self>) {
         if self.query.trim().is_empty() {
+            // The panel lists no pages to move through.
+            if self.in_panel(cx) {
+                return;
+            }
             // The pages, then *Your questions*, as the contents list them.
             let pages = self.page_order(cx);
             let questions = self.saved_questions(cx);
@@ -638,6 +646,9 @@ impl GuideScreen {
                     .offered(&self.query, None, &self.offered, cx)
                     .and_then(|(_, _, saved)| saved);
                 if let Some(saved) = saved {
+                    if self.in_panel(cx) {
+                        self.clear_search(window, cx);
+                    }
                     self.open_answer(saved.conversation, cx);
                 }
             }
@@ -686,6 +697,11 @@ impl GuideScreen {
                 // The row is no longer under the keyboard: a later Enter
                 // in the field opens a section again, never a second ask.
                 self.cursor.typed();
+                // The panel shows the rows or the answer, not both: the
+                // question asked leaves the field.
+                if conversation.is_none() && self.in_panel(cx) {
+                    self.clear_search(window, cx);
+                }
                 if conversation.is_some() {
                     self.follow_up
                         .update(cx, |input, cx| input.set_value("", window, cx));
@@ -2057,7 +2073,14 @@ impl GuideScreen {
             }
         }
 
-        let step = following.map(|following| self.following_line(&following, cx));
+        // The step followed, while its conversation is the one shown.
+        let shown = match self.view {
+            View::Answer(conversation) if self.query.trim().is_empty() => Some(conversation),
+            _ => None,
+        };
+        let step = following
+            .filter(|following| Some(following.conversation) == shown)
+            .map(|following| self.following_line(&following, cx));
         let notices = self.notices(cx);
         v_flex()
             .id("ask-panel")
@@ -2069,14 +2092,14 @@ impl GuideScreen {
             .children(notices)
             .children(step)
             .child(
-                v_flex()
+                div()
                     .id("ask-panel-body")
                     .flex_1()
                     .min_h_0()
-                    .gap_1()
                     .overflow_y_scroll()
                     .track_scroll(&self.panel_scroll)
-                    .children(body),
+                    // Rows keep their height and the body scrolls.
+                    .child(v_flex().gap_1().children(body)),
             )
             .into_any_element()
     }

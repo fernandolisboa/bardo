@@ -4184,7 +4184,7 @@ editor_tour = "Começar o tour do editor"
 next_cut = "Próxima sugestão"
 accept_cut = "Aceitar a sugestão"
 reject_cut = "Rejeitar a sugestão"
-ask_open = "Pergunte ao Bardo: o painel de perguntas sobre a tela (fora do editor)"
+ask_open = "Pergunte ao Bardo: o painel de perguntas por cima da tela (fora do editor)"
 ask_send = "Perguntar ao Bardo o que foi escrito (pago; Enter sozinho nunca pergunta)"
 
 [agent]

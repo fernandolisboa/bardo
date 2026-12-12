@@ -112,22 +112,31 @@ impl Bardo {
         }
     }
 
+    /// The panel goes and leaves the pointer of its step lit: the step
+    /// opened a place the panel is not offered over (the editor, the
+    /// Guide).
+    pub fn leave_ask_panel(&mut self) {
+        self.tours.ask_panel = None;
+    }
+
     pub fn ask_panel_is_open(&self) -> bool {
         self.tours.ask_panel.is_some()
     }
 
     /// The panel as a window of `class` draws it; `None` while it is
-    /// closed.
+    /// closed, and while a pointer that is not its step's shows (a link's
+    /// in an answer): the panel steps aside rather than cover what is lit.
     pub fn ask_panel(&self, class: WindowClass) -> Option<AskPanelView> {
         let panel = self.tours.ask_panel.as_ref()?;
-        Some(match &panel.following {
+        match &panel.following {
             Some(following)
                 if self.pointer_of(following.conversation) || class == WindowClass::Narrow =>
             {
-                AskPanelView::Folded(following.clone())
+                Some(AskPanelView::Folded(following.clone()))
             }
-            following => AskPanelView::Open(following.clone()),
-        })
+            _ if self.pointer().is_some() => None,
+            following => Some(AskPanelView::Open(following.clone())),
+        }
     }
 
     /// Whether the pointer on screen is a step of `conversation`.
@@ -423,12 +432,28 @@ mod tests {
         assert!(app.pointer().is_none());
         assert!(!app.ask_panel_is_open());
 
-        // A link's pointer is not the panel's: closing the panel leaves it.
+        // A link's pointer is not the panel's: the panel steps aside while
+        // it shows, and closing the panel leaves it.
         app.open_ask_panel(AskGround::Screen);
         app.show_pointer(crate::PointerTarget::switcher(), NOTHING_OPEN, false)
             .unwrap();
+        assert_eq!(app.ask_panel(WindowClass::Wide), None);
+        assert!(app.ask_panel_is_open());
         app.close_ask_panel();
         assert!(app.pointer().is_some());
+    }
+
+    #[test]
+    fn a_step_that_opens_the_editor_or_the_guide_leaves_its_pointer_lit() {
+        let h = Harness::new();
+        let mut app = h.start();
+        let page = three_steps();
+        app.open_ask_panel(AskGround::Screen);
+        app.follow_panel_step(&page, 0, 0, NOTHING_OPEN, false)
+            .unwrap();
+        app.leave_ask_panel();
+        assert!(!app.ask_panel_is_open());
+        assert_eq!(app.pointer().unwrap().answer, Some(page.conversation));
     }
 
     #[test]

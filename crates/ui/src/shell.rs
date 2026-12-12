@@ -743,10 +743,14 @@ impl Shell {
             GuideEvent::Section(section) => self.open_section(section, window, cx),
             GuideEvent::AskBardo => self.ask_bardo(window, cx),
             // From the Ask panel's step, the panel unfolds where it is.
-            GuideEvent::PointerBack(_) if self.bardo.read(cx).ask_panel_is_open() => {
-                self.bardo.update(cx, |bardo, _| bardo.unfold_ask_panel());
-                self.guide_screen
-                    .update(cx, |screen, cx| screen.focus_search(window, cx));
+            GuideEvent::PointerBack(conversation) if self.bardo.read(cx).ask_panel_is_open() => {
+                self.bardo.update(cx, |bardo, _| {
+                    bardo.unfold_ask_panel();
+                    bardo.close_pointer();
+                });
+                self.guide_screen.update(cx, |screen, cx| {
+                    screen.back_to_answer(conversation, window, cx);
+                });
             }
             GuideEvent::PointerBack(conversation) => self.back_to_answer(conversation, window, cx),
             GuideEvent::PointerFollow(target) => self.show_pointer(target, window, cx),
@@ -821,7 +825,8 @@ impl Shell {
     /// screen rather than its menu.
     fn show(&mut self, place: Destination, window: &mut Window, cx: &mut Context<Self>) {
         if place == Destination::Guide {
-            self.bardo.update(cx, |bardo, _| bardo.close_ask_panel());
+            // A step may light something on the Guide: its pointer stays.
+            self.bardo.update(cx, |bardo, _| bardo.leave_ask_panel());
             self.remember_guide_origin(cx);
             self.screen = Destination::Guide;
             cx.notify();
@@ -892,9 +897,11 @@ impl Shell {
         } else {
             AskGround::Screen
         };
-        let opened = self
-            .bardo
-            .update(cx, |bardo, _| bardo.open_ask_panel(ground));
+        // Asked again while folded: the whole panel, with its field.
+        let opened = self.bardo.update(cx, |bardo, _| {
+            bardo.unfold_ask_panel();
+            bardo.open_ask_panel(ground)
+        });
         if !opened {
             self.open_guide(window, cx);
         }
@@ -1240,6 +1247,7 @@ impl Shell {
 
     /// The Guide screen at `section`, over the editor when it is open.
     fn show_section(&mut self, section: GuideRef, cx: &mut Context<Self>) {
+        self.bardo.update(cx, |bardo, _| bardo.leave_ask_panel());
         self.remember_guide_origin(cx);
         self.guide_screen.update(cx, |screen, cx| {
             screen.open(section.page, Some(section.section), cx);
@@ -1378,8 +1386,9 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // The Ask panel is not offered over the editor.
-        self.bardo.update(cx, |bardo, _| bardo.close_ask_panel());
+        // The Ask panel is not offered over the editor; a step that opened
+        // it keeps its pointer.
+        self.bardo.update(cx, |bardo, _| bardo.leave_ask_panel());
         let bardo = self.bardo.clone();
         let editor = cx.new(|cx| EditorScreen::new(bardo, project, window, cx));
         let subscription =
@@ -1591,6 +1600,7 @@ impl Render for Shell {
         let panel = {
             let bardo = self.bardo.read(cx);
             (self.editor.is_none()
+                && self.screen != Destination::Guide
                 && !self.missed.read(cx).is_open()
                 && bardo.tour_step(false).is_none())
             .then(|| bardo.ask_panel(class))
@@ -1733,22 +1743,38 @@ impl Shell {
                 ("steps", &following.steps.to_string()),
             ],
         );
-        let pressed =
-            |id: &'static str,
-             button: AnyElement,
-             act: fn(&mut Shell, &mut Window, &mut Context<Shell>)| {
-                div()
-                    .id(id)
-                    .flex_none()
-                    .on_mouse_down(
-                        gpui_kit::MouseButton::Left,
-                        cx.listener(move |this, _, window, cx| {
-                            act(this, window, cx);
-                            cx.stop_propagation();
-                        }),
-                    )
-                    .child(button)
-            };
+        // A press acts at once: the pointer goes on any press, and the bar
+        // may go with it before a click would land. Enter or Space on a
+        // focused button acts as its click.
+        type Act = fn(&mut Shell, &mut Window, &mut Context<Shell>);
+        let pressed = |id: &'static str, button: AnyElement, act: Act| {
+            div()
+                .id(id)
+                .flex_none()
+                .on_mouse_down(
+                    gpui_kit::MouseButton::Left,
+                    cx.listener(move |this, _, window, cx| {
+                        act(this, window, cx);
+                        cx.stop_propagation();
+                    }),
+                )
+                .child(button)
+        };
+        let keyed = |act: Act| {
+            cx.listener(move |this, event: &ClickEvent, window, cx| {
+                if event.is_keyboard() {
+                    act(this, window, cx);
+                }
+            })
+        };
+        let next_step: Act = |this, window, cx| this.next_panel_step(window, cx);
+        let show_answer: Act = |this, window, cx| {
+            this.bardo.update(cx, |bardo, _| bardo.unfold_ask_panel());
+            this.guide_screen
+                .update(cx, |screen, cx| screen.focus_search(window, cx));
+            cx.notify();
+        };
+        let close: Act = |this, _, cx| this.close_ask_panel(cx);
         let next = following.has_next().then(|| {
             pressed(
                 "ask-bar-next-step",
@@ -1758,8 +1784,9 @@ impl Shell {
                     tr(bardo, Text::AskPanelNextStep),
                     kit::Lead::NextStep,
                 )
+                .on_click(keyed(next_step))
                 .into_any_element(),
-                |this, window, cx| this.next_panel_step(window, cx),
+                next_step,
             )
         });
         let show_answer = pressed(
@@ -1769,13 +1796,9 @@ impl Shell {
                 tr(bardo, Text::AskPanelShowAnswer),
                 kit::Rank::Secondary,
             )
+            .on_click(keyed(show_answer))
             .into_any_element(),
-            |this, window, cx| {
-                this.bardo.update(cx, |bardo, _| bardo.unfold_ask_panel());
-                this.guide_screen
-                    .update(cx, |screen, cx| screen.focus_search(window, cx));
-                cx.notify();
-            },
+            show_answer,
         );
         let close = pressed(
             "ask-bar-close",
@@ -1785,8 +1808,9 @@ impl Shell {
                 tr(bardo, Text::AskPanelClose),
                 kit::Rank::Quiet,
             )
+            .on_click(keyed(close))
             .into_any_element(),
-            |this, _, cx| this.close_ask_panel(cx),
+            close,
         );
         let bar = kit::overlay(cx)
             .id("ask-panel-bar")
@@ -2022,6 +2046,9 @@ impl Shell {
             }
             bardo_app::ShowcasePlace::Guide => {
                 self.close_editor(window, cx);
+                // The Ask panel's shot left a conversation on the Guide.
+                self.guide_screen
+                    .update(cx, |screen, cx| screen.open_at(None, window, cx));
                 self.show(Destination::Guide, window, cx);
             }
             bardo_app::ShowcasePlace::AskPanel => {
