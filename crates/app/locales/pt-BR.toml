@@ -4184,7 +4184,7 @@ editor_tour = "Começar o tour do editor"
 next_cut = "Próxima sugestão"
 accept_cut = "Aceitar a sugestão"
 reject_cut = "Rejeitar a sugestão"
-ask_open = "Pergunte ao Bardo: o Guia com o teclado no campo (fora do editor)"
+ask_open = "Pergunte ao Bardo: o painel de perguntas por cima da tela (fora do editor)"
 ask_send = "Perguntar ao Bardo o que foi escrito (pago; Enter sozinho nunca pergunta)"
 
 [agent]
@@ -6401,6 +6401,14 @@ busy = "Outra pergunta está sendo respondida. Aguarde ou pare-a na página dela
 saved = "Sua resposta anterior · grátis"
 not_sent = "Não foi possível enviar a pergunta. Tente de novo."
 conversation_full = "Esta conversa já tem 10 perguntas. Comece outra."
+
+[ask_panel]
+hint = "Pergunte como fazer algo no Bardo. Buscar no guia é grátis; uma pergunta mostra o preço antes de ser enviada."
+close = "Fechar"
+open_in_guide = "Abrir no Guia"
+step = "Passo {number} de {steps}"
+next_step = "Próximo passo"
+show_answer = "Ver a resposta"
 
 [help_model]
 title = "Pergunte ao Bardo"

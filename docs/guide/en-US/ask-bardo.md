@@ -11,7 +11,7 @@ When you know what you want but not where Bardo does it, ask in your own words. 
 <a id="asking"></a>
 ## Asking a question
 
-Type in the Guide's field, **Search the guide or ask a question**: F1 opens it, and so do **Ctrl+F1** from any screen but the editor and **Ask Bardo…** in the help menu, behind the **?** in every screen's header. While you type, the guide's best matching sections are listed, free and without going online. Above them, the **Ask Bardo** row names the model and the most the question can cost (*under $0.01*).
+Type in the Guide's field, **Search the guide or ask a question** (F1 opens it), or in the [Ask panel](#panel), which **Ctrl+F1** and **Ask Bardo…** in the help menu, behind the **?** in every screen's header, open over the screen you are on. While you type, the guide's best matching sections are listed, free and without going online. Above them, the **Ask Bardo** row names the model and the most the question can cost (*under $0.01*).
 
 Enter never asks: it opens the highlighted section, as it always did. To ask, press **Ctrl+Enter**, click the row, or move onto it with the arrows and press Enter. A question you already asked in the same words is listed first, as **Your earlier answer**, and shows again at no cost.
 
@@ -20,13 +20,20 @@ Questions are paid with the app's Claude key, whatever project is open: a projec
 <a id="answer"></a>
 ## The answer
 
-The answer opens in the Guide as a page of its own: your question, a short lead, numbered steps, and the guide sections it came from, as links. **Show me** beside a step opens its place and lights the control, with a card that holds the step; **Back to the answer** on the card brings you back to the page. A place that needs an open project or video while none is open is not opened: the card says why and offers to show where to open one.
+The answer opens in the Guide as a page of its own: your question, a short lead, numbered steps, and the guide sections it came from, as links. **Show me** beside a step opens its place and lights the control, with a card that holds the step; **Back to the answer** on the card brings you back to the page (in the [Ask panel](#panel), back to the panel). A place that needs an open project or video while none is open is not opened: the card says why and offers to show where to open one.
 
 Bardo checks the answer against what it sent: a place, control or section the guide does not have is left out, and a name the guide does not use is marked. When the guide does not cover the question, the answer says so and lists the nearest sections; a question that is not about using Bardo is answered as out of scope; an unclear one gets a question back, which you answer in the field under it.
 
 Under the answer are what it cost and the model that answered, and **Copy**, which copies it as text; **Delete** is at the top of the page. While Bardo reads the guide, **Stop** gives the question up, and nothing more is paid unless you **Try again**. A question that failed says why and offers **Try again**, which never pays again for a reply already received.
 
 Everything on the page works from the keyboard: Tab and Shift+Tab, or ↑ ↓, move between its buttons and links, **Clear my questions** included, Enter or Space presses the one with the ring, and Esc goes back to the field.
+
+<a id="panel"></a>
+## The Ask panel
+
+**Ask Bardo…** in the help menu, or **Ctrl+F1**, opens the **Ask panel** at the side of the screen you are on, so you can ask without leaving it. It holds the same field, results, answers and follow-up as the Guide, on the same conversations: a question asked there is in [Your questions](#your-questions) too. The place asked from is the screen under the panel, wherever you moved since it opened. With nothing typed it lists your latest questions. A section of the guide picked in it, a source, or the book button at its top opens the Guide, and the panel closes; **Esc** in its empty field, or its close button, closes it.
+
+The panel stays open while you follow the steps and move between places. **Show me** folds it to a bar with the step's number and text, **Next step**, **Show the answer** and a close button, at the window's edge away from what is lit, so it never covers what is lit. In a wide window the panel opens again once the lit control and its card go; in a window under 960 px wide it stays a bar while you follow the steps, until **Show the answer**. The panel is not offered over the editor, where Ctrl+F1 does nothing and **Ask Bardo…** opens the Guide over it, nor over the Guide, whose own field takes the keyboard. A tour that starts closes it, and while a link's *show me* in an answer lights something, the panel steps aside.
 
 <a id="follow-up"></a>
 ## Following up

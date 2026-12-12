@@ -21,11 +21,14 @@ pub enum ShowcasePlace {
     Place(GuidePlace),
     /// The user guide's own screen.
     Guide,
+    /// The Ask panel (#423) open over the Overview, on the newest saved
+    /// conversation in the shot's language.
+    AskPanel,
 }
 
 impl ShowcasePlace {
     /// Every place: the screens, the stages and the Settings tabs in the
-    /// guide's order, then the Guide screen. The Videos, Settings and
+    /// guide's order, then the Guide screen and the Ask panel. The Videos, Settings and
     /// Global library screens always show one of their stages or tabs,
     /// which stand for them.
     pub fn all() -> Vec<ShowcasePlace> {
@@ -40,7 +43,7 @@ impl ShowcasePlace {
                 )
             })
             .map(ShowcasePlace::Place)
-            .chain([ShowcasePlace::Guide])
+            .chain([ShowcasePlace::Guide, ShowcasePlace::AskPanel])
             .collect()
     }
 
@@ -50,6 +53,7 @@ impl ShowcasePlace {
         match self {
             ShowcasePlace::Place(place) => place.code().replace('/', "-"),
             ShowcasePlace::Guide => Destination::Guide.code().to_owned(),
+            ShowcasePlace::AskPanel => "ask-panel".to_owned(),
         }
     }
 }
@@ -103,12 +107,14 @@ pub fn base_theme() -> UiTheme {
 }
 
 /// The places every theme is shown on: the busiest ones, with lists,
-/// cards, charts, inputs and the timeline.
-pub const THEMED_PLACES: [ShowcasePlace; 4] = [
+/// cards, charts, inputs and the timeline, and the Ask panel, an overlay
+/// over a screen.
+pub const THEMED_PLACES: [ShowcasePlace; 5] = [
     ShowcasePlace::Place(GuidePlace::Stage(Stage::Render)),
     ShowcasePlace::Place(GuidePlace::Stage(Stage::Edit)),
     ShowcasePlace::Place(GuidePlace::Screen(Destination::Costs)),
     ShowcasePlace::Place(GuidePlace::Settings(SettingsTab::Appearance)),
+    ShowcasePlace::AskPanel,
 ];
 
 impl Shot {
@@ -525,6 +531,8 @@ mod tests {
         let places = ShowcasePlace::all();
         assert!(places.contains(&ShowcasePlace::Place(GuidePlace::Stage(Stage::Edit))));
         assert!(places.contains(&ShowcasePlace::Guide));
+        assert!(places.contains(&ShowcasePlace::AskPanel));
+        assert_eq!(ShowcasePlace::AskPanel.code(), "ask-panel");
         assert!(!places.contains(&ShowcasePlace::Place(GuidePlace::Screen(
             Destination::Settings
         ))));

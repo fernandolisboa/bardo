@@ -2374,6 +2374,9 @@ pub(crate) struct TourBook {
     pub(crate) pointer: Option<crate::pointers::PointerRun>,
     /// The answer's step the pointer came from (#422).
     pub(crate) pointer_step: Option<crate::pointers::PointerStep>,
+    /// The Ask panel while it is open (#423), which follows an answer's
+    /// steps with the pointer.
+    pub(crate) ask_panel: Option<crate::help::AskPanel>,
     /// The first-run offer was answered (or a tour started) this session.
     offer_answered: bool,
 }
@@ -2400,6 +2403,7 @@ impl TourBook {
             run: None,
             pointer: None,
             pointer_step: None,
+            ask_panel: None,
             offer_answered: false,
         }
     }
@@ -2541,8 +2545,9 @@ impl Bardo {
         self.close_update_notes();
         self.close_video_settings();
         let book = &mut self.tours;
-        // A tour takes over from a pointer.
+        // A tour takes over from a pointer, and from the Ask panel.
         book.pointer = None;
+        book.ask_panel = None;
         book.record_run();
         book.offer_answered = true;
         let run = TourRun::new(tour, step, from);

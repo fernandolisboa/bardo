@@ -1254,6 +1254,11 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
+/// A tile as a row, outside a collection.
+pub(super) fn tile_row(tile: Tile, cx: &App) -> AnyElement {
+    row(tile, None, cx)
+}
+
 /// A tile as a row: title and state, then its line.
 fn row(tile: Tile, focus: Option<&FocusHandle>, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
