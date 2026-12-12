@@ -8,7 +8,7 @@ tour: overview
 
 # Visão geral
 
-A **Visão geral** é onde o Bardo abre: o projeto aberto num relance. Ela lista os vídeos em andamento do projeto com o passo que faz cada um avançar, as ideias esperando você e, ao lado, os canais do projeto, o gasto dele neste mês e os narradores. [Mostre-me](bardo:tour/overview).
+A **Visão geral** é onde o Bardo abre: o projeto aberto num relance. Ela põe em destaque o vídeo que você abriu por último, com o passo que o faz avançar, lista os outros vídeos em andamento do projeto, as ideias esperando você e, ao lado, os canais do projeto, o gasto dele neste mês e os narradores. [Mostre-me](bardo:tour/overview).
 
 <a id="navigation"></a>
 ## Como se localizar
@@ -23,21 +23,27 @@ Tarefas, Custos, o Guia e as Configurações continuam fixos no pé da barra lat
 <a id="videos"></a>
 ## Vídeos em andamento
 
-**Continuar de onde parou** mostra um cartão para cada vídeo do projeto que ainda não foi publicado, do mais novo ao mais antigo. Cada cartão traz o título do vídeo, o canal e o formato (um anúncio diz que é anúncio), a etapa do próximo passo e como essa etapa está, como [Vídeos](projects.md) mostra ("Clipes: 7 de 14 clipes").
+**Continuar de onde parou** põe em destaque um vídeo do projeto que ainda não foi publicado: o que você abriu por último, ou o mais novo enquanto você não abriu nenhum. Ele traz o título do vídeo, o canal e o formato em texto simples (um anúncio leva uma marca), a etapa do próximo passo e como essa etapa está, como [Vídeos](projects.md) mostra ("Clipes: 7 de 14 clipes").
+
+**Também em andamento** lista os outros vídeos do projeto que ainda não foram publicados, do mais novo ao mais antigo, cada um com o canal, o formato e o próximo passo em uma linha.
 
 Um vídeo já publicado numa rede fica de fora. Um vídeo cuja publicação espera para sair continua na lista, e diz que espera.
 
 <a id="next-steps"></a>
 ## O próximo passo
 
-Cada cartão diz o que faz o vídeo avançar, na cor de destaque: confirmar um briefing, escrever ou revisar o roteiro, gravar a narração, planejar as cenas, desenhar ou revisar imagens, animar clipes, abrir o editor para montar o corte, renderizar, exportar e, por fim, enviar o vídeo ou vincular a publicação. O Bardo escolhe a primeira etapa, em ordem, que espera por você. Imagens ou clipes que ainda faltam deixam de contar depois que o vídeo é renderizado: um corte montado com imagens paradas no lugar deles já seguiu em frente.
+O vídeo em destaque diz o que o faz avançar: confirmar um briefing, escrever ou revisar o roteiro, gravar a narração, planejar as cenas, desenhar ou revisar imagens, animar clipes, abrir o editor para montar o corte, renderizar, exportar e, por fim, enviar o vídeo ou vincular a publicação. O Bardo escolhe a primeira etapa, em ordem, que espera por você. Imagens ou clipes que ainda faltam deixam de contar depois que o vídeo é renderizado: um corte montado com imagens paradas no lugar deles já seguiu em frente.
 
-Quando o passo chama um provedor pago, o cartão mostra quanto custaria ("cerca de US$ 1,40"), pela mesma estimativa que a etapa mostra antes de começar. **Continuar** abre o vídeo nessa etapa; montar o corte abre o [editor](editor.md).
+**Continuar** abre o vídeo em destaque nessa etapa; montar o corte abre o [editor](editor.md). É o único botão da tela na cor de destaque: o Bardo dá essa cor a uma só ação em cada tela, a que faz o trabalho avançar. Quando o passo chama um provedor pago, o custo fica ao lado do botão ("cerca de US$ 1,40"), pela mesma estimativa que a etapa mostra antes de começar. **Abrir vídeo**, ao lado, mostra o vídeo onde você o deixou.
+
+Um vídeo em **Também em andamento** tem o seu **Continuar**, mais discreto, com o custo ao lado; abrir um vídeo ali faz dele o destaque quando você voltar.
 
 Alguns vídeos não esperam nada que você possa fazer:
 
-- enquanto uma tarefa do vídeo roda, o cartão diz que o Bardo está trabalhando naquela etapa;
-- quando a publicação espera para sair, agendada no Bardo ou na rede, o cartão diz quando, e **Abrir** mostra o vídeo.
+- enquanto uma tarefa do vídeo roda, ele diz que o Bardo está trabalhando naquela etapa;
+- quando a publicação espera para sair, agendada no Bardo ou na rede, ele diz quando, e **Abrir vídeo** (**Abrir** na lista) mostra o vídeo.
+
+A tela fica então sem botão na cor de destaque: nada ali espera por você.
 
 <a id="ideas"></a>
 ## Ideias esperando você

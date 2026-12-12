@@ -13,6 +13,7 @@
 //! The editor keeps the user's typing: it is refilled only when the stored
 //! text changes (first generation, accepting a new script).
 
+use crate::kit::Leading as _;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
@@ -30,12 +31,11 @@ use bardo_app::{
     opening_stage, project_stages,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::tag::Tag;
 use gpui_kit::component::{
     ActiveTheme as _, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
@@ -48,6 +48,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::dossier::{DossierChanged, DossierPanel};
 use crate::icons::Lucide;
+use crate::kit::Tipped as _;
 use crate::kit::{self, Tone};
 use crate::parts::{Header, ScreenParts, Stages};
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
@@ -930,6 +931,8 @@ impl ProjectsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // The Overview features the video the user opened last (#397).
+        self.bardo.read(cx).video_opened(project);
         if self.project == Some(project) {
             return;
         }
@@ -2142,16 +2145,17 @@ impl ProjectsScreen {
     /// *Show archived*, beside the channel.
     fn archived_toggle(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        Button::new("videos-show-archived")
-            .ghost()
-            .small()
-            .icon(IconName::Inbox)
-            .label(tr(bardo, Text::VideosShowArchived))
-            .selected(self.show_archived)
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.toggle_archived(window, cx);
-            }))
-            .into_any_element()
+        kit::button_with_icon(
+            "videos-show-archived",
+            IconName::Inbox,
+            tr(bardo, Text::VideosShowArchived),
+            kit::Rank::Quiet,
+        )
+        .selected(self.show_archived)
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.toggle_archived(window, cx);
+        }))
+        .into_any_element()
     }
 
     /// The header: Projects › channel, the project and its switcher, its
@@ -2220,30 +2224,34 @@ impl ProjectsScreen {
                 (project.id, SharedString::from(title))
             })
             .collect();
-        let switcher = Button::new("project-switcher")
-            .ghost()
-            .small()
-            .icon(IconName::ChevronsUpDown)
-            .tooltip(tr(bardo, Text::ProjectSwitch))
-            .dropdown_menu(move |menu, _, _| {
+        let switcher = kit::icon_button(
+            "project-switcher",
+            IconName::ChevronsUpDown,
+            tr(bardo, Text::ProjectSwitch),
+            kit::Rank::Quiet,
+        )
+        .with_button(|button| {
+            button.dropdown_menu(move |menu, _, _| {
                 projects
                     .iter()
                     .fold(menu.scrollable(true), |menu, (id, title)| {
                         let id = *id;
                         let screen = screen.clone();
                         menu.item(
-                            PopupMenuItem::new(title.clone())
+                            kit::menu_item(title.clone())
                                 .checked(id == current)
                                 .on_click(move |_, window, cx| {
                                     let _ = screen.update(cx, |this, cx| {
                                         if this.project != Some(id) {
+                                            this.bardo.read(cx).video_opened(id);
                                             this.select_project(Some(id), window, cx);
                                         }
                                     });
                                 }),
                         )
                     })
-            });
+            })
+        });
         let mut header = Header::new(
             kit::anchor(
                 TourAnchor::Control(Control::ProjectSwitcher),
@@ -2258,7 +2266,7 @@ impl ProjectsScreen {
                             .child(SharedString::from(project.title.clone())),
                     )
                     .when(archived, |row| {
-                        row.child(div().flex_none().child(kit::status(
+                        row.child(div().flex_none().child(kit::chip(
                             Tone::Neutral,
                             tr(bardo, Text::ArchivedTag),
                             cx,
@@ -2270,11 +2278,8 @@ impl ProjectsScreen {
                             div()
                                 .id("project-concept-badge")
                                 .flex_none()
-                                .child(kit::status(Tone::Info, tr(bardo, Text::ConceptBadge), cx))
-                                .tooltip(move |window, cx| {
-                                    gpui_kit::component::tooltip::Tooltip::new(hint.clone())
-                                        .build(window, cx)
-                                }),
+                                .child(kit::chip(Tone::Info, tr(bardo, Text::ConceptBadge), cx))
+                                .tooltip(crate::kit::tip(hint.clone())),
                         )
                     })
                     .child(switcher),
@@ -2335,21 +2340,23 @@ impl ProjectsScreen {
         );
         let delete_label = tr(bardo, Text::DeleteAction);
         let menu_screen = cx.entity().downgrade();
-        let more = Button::new("video-more")
-            .ghost()
-            .small()
-            .icon(IconName::Ellipsis)
-            .tooltip(tr(bardo, Text::VideoMoreActions))
-            .dropdown_menu(move |menu, _, _| {
+        let more = kit::icon_button(
+            "video-more",
+            IconName::Ellipsis,
+            tr(bardo, Text::VideoMoreActions),
+            kit::Rank::Quiet,
+        )
+        .with_button(|button| {
+            button.dropdown_menu(move |menu, _, _| {
                 let folder = folder.clone();
                 let (to_archive, to_delete) = (menu_screen.clone(), menu_screen.clone());
                 menu.item(
-                    PopupMenuItem::new(show_folder.clone())
+                    kit::menu_item(show_folder.clone())
                         .icon(IconName::FolderOpen)
                         .on_click(move |_, _, cx| cx.open_with_system(&folder)),
                 )
                 .item(
-                    PopupMenuItem::new(archive_label.clone())
+                    kit::menu_item(archive_label.clone())
                         .icon(if archived {
                             IconName::Undo
                         } else {
@@ -2367,7 +2374,7 @@ impl ProjectsScreen {
                 )
                 .separator()
                 .item(
-                    PopupMenuItem::new(delete_label.clone())
+                    kit::menu_item(delete_label.clone())
                         .icon(IconName::Delete)
                         .on_click(move |_, window, cx| {
                             let _ = to_delete.update(cx, |this, cx| {
@@ -2375,29 +2382,31 @@ impl ProjectsScreen {
                             });
                         }),
                 )
-            });
+            })
+        });
         if let Some((new, movable)) = loose_actions {
             header.actions.push(new);
             header.actions.extend(movable);
         }
         // The summary collapses, for every video, to give the stage room.
-        let toggle = Button::new("video-summary-toggle")
-            .ghost()
-            .small()
-            .icon(if shown {
+        let toggle = kit::icon_button(
+            "video-summary-toggle",
+            if shown {
                 IconName::ChevronUp
             } else {
                 IconName::ChevronDown
-            })
-            .tooltip(tr(
+            },
+            tr(
                 bardo,
                 if shown {
                     Text::ProjectSummaryHide
                 } else {
                     Text::ProjectSummaryShow
                 },
-            ))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_summary(cx)));
+            ),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_summary(cx)));
         header.actions.push(
             h_flex()
                 .gap_1()
@@ -2493,9 +2502,7 @@ impl ProjectsScreen {
                 .id(id)
                 .flex_none()
                 .child(value)
-                .tooltip(move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(setting.clone()).build(window, cx)
-                })
+                .tooltip(crate::kit::tip(setting.clone()))
         };
         let dot = || div().flex_none().text_color(muted).child("·");
         // Each part of the summary is a chip, so a narrow window wraps it
@@ -2597,13 +2604,14 @@ impl ProjectsScreen {
             ))
             .child(kit::anchor(
                 TourAnchor::Control(Control::ProjectSettingsEdit),
-                Button::new("video-settings-edit")
-                    .ghost()
-                    .xsmall()
-                    .icon(Lucide::Pencil)
-                    .label(tr(bardo, Text::ProjectSettingsEdit))
-                    .tooltip(tr(bardo, Text::ProjectSettingsEditHint))
-                    .on_click(open),
+                kit::button_with_icon(
+                    "video-settings-edit",
+                    Lucide::Pencil,
+                    tr(bardo, Text::ProjectSettingsEdit),
+                    kit::Rank::Quiet,
+                )
+                .on_click(open)
+                .tip(tr(bardo, Text::ProjectSettingsEditHint)),
             ));
         Some(row.into_any_element())
     }
@@ -2797,12 +2805,13 @@ impl ProjectsScreen {
                     .child(kit::title(bardo.text(Text::ProjectSettingsTitle))),
             )
             .child(
-                Button::new("video-settings-close")
-                    .small()
-                    .ghost()
-                    .icon(IconName::Close)
-                    .tooltip(tr(bardo, Text::ProjectSettingsClose))
-                    .on_click(close),
+                kit::icon_button(
+                    "video-settings-close",
+                    IconName::Close,
+                    tr(bardo, Text::ProjectSettingsClose),
+                    kit::Rank::Quiet,
+                )
+                .on_click(close),
             );
         let card = kit::overlay(cx)
             .w(px(640.))
@@ -2863,20 +2872,18 @@ impl ProjectsScreen {
         // apart from it (with the way back), or not yet offered it.
         let default = match production.cap_choice {
             SpendCap::Default => Some(
-                Tag::secondary()
-                    .small()
-                    .child(tr(bardo, Text::SpendCapDefault))
-                    .into_any_element(),
+                kit::chip(Tone::Neutral, tr(bardo, Text::SpendCapDefault), cx).into_any_element(),
             ),
             SpendCap::Own(_) | SpendCap::Off => Some(
-                Button::new("use-default-spend-cap")
-                    .ghost()
-                    .small()
-                    .label(SharedString::from(
+                kit::button(
+                    "use-default-spend-cap",
+                    SharedString::from(
                         bardo.text_with(Text::SpendCapUseDefault, &[("cap", &default_cap)]),
-                    ))
-                    .on_click(use_default)
-                    .into_any_element(),
+                    ),
+                    kit::Rank::Quiet,
+                )
+                .on_click(use_default)
+                .into_any_element(),
             ),
             SpendCap::NotOffered => None,
         };
@@ -2970,11 +2977,12 @@ impl ProjectsScreen {
                                         .child(Input::new(&self.spend_cap_input).small()),
                                 )
                                 .child(
-                                    Button::new("save-spend-cap")
-                                        .ghost()
-                                        .small()
-                                        .label(tr(bardo, Text::SaveSpendCap))
-                                        .on_click(save),
+                                    kit::button(
+                                        "save-spend-cap",
+                                        tr(bardo, Text::SaveSpendCap),
+                                        kit::Rank::Quiet,
+                                    )
+                                    .on_click(save),
                                 )
                                 .children(default)
                                 .into_any_element(),
@@ -3048,117 +3056,126 @@ impl ProjectsScreen {
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::ScriptTitle)))
             .children(script.map(|script| {
-                Tag::secondary()
-                    .small()
-                    .child(SharedString::from(bardo.text_with(
+                kit::fact(
+                    &crate::parts::Fact::new(SharedString::from(bardo.text_with(
                         Text::ScriptWords,
                         &[("n", &script.text().word_count().to_string())],
-                    )))
+                    ))),
+                    cx,
+                )
             }))
             .when(script.is_some_and(|script| script.is_edited()), |row| {
-                row.child(kit::status(Tone::Info, tr(bardo, Text::ScriptEdited), cx))
+                row.child(kit::chip(Tone::Info, tr(bardo, Text::ScriptEdited), cx))
             });
 
-        let body: AnyElement = match script {
-            None => tagged(
-                TourAnchor::Control(Control::ScriptBody),
-                v_flex()
-                    .gap_2()
-                    .child(muted(cx, tr(bardo, Text::ScriptEmpty)))
-                    .children(estimate)
-                    .when(!running, |body| {
-                        body.child(
-                            h_flex()
-                                .gap_1()
-                                .child(
-                                    Button::new("generate-script")
-                                        .primary()
-                                        .label(tr(bardo, Text::GenerateScript))
-                                        .on_click(cx.listener(
-                                            |this, _: &ClickEvent, window, cx| {
+        let body: AnyElement =
+            match script {
+                None => tagged(
+                    TourAnchor::Control(Control::ScriptBody),
+                    v_flex()
+                        .gap_2()
+                        .child(muted(cx, tr(bardo, Text::ScriptEmpty)))
+                        .children(estimate)
+                        .when(!running, |body| {
+                            body.child(
+                                h_flex()
+                                    .gap_1()
+                                    .child(
+                                        kit::button(
+                                            "generate-script",
+                                            tr(bardo, Text::GenerateScript),
+                                            kit::Lead::NextStep,
+                                        )
+                                        .on_click(
+                                            cx.listener(|this, _: &ClickEvent, window, cx| {
                                                 this.generate(BudgetConsent::Ask, window, cx)
+                                            }),
+                                        ),
+                                    )
+                                    .child(guide::info(
+                                        bardo,
+                                        "generate-script-info",
+                                        SharedString::from(bardo.text_with(
+                                            if view.template.body.kind() == TemplateKind::AdScript {
+                                                Text::GenerateAdScriptHint
+                                            } else {
+                                                Text::GenerateScriptHint
                                             },
+                                            &[("n", &view.template.number.to_string())],
                                         )),
+                                        guide::refs::SCRIPT_WRITE,
+                                    )),
+                            )
+                        })
+                        .into_any_element(),
+                ),
+                Some(script) => v_flex()
+                    .gap_2()
+                    .when(script.pending().is_some(), |body| {
+                        body.child(div().font_semibold().child(tr(bardo, Text::ScriptCurrent)))
+                    })
+                    .child(tagged(
+                        TourAnchor::Control(Control::ScriptBody),
+                        v_flex()
+                            .child(kit::text_area(&self.editor))
+                            .into_any_element(),
+                    ))
+                    .children(self.field_error.map(|error| {
+                        kit::notice(Tone::Danger, tr(bardo, Text::ScriptFieldError(error)), cx)
+                            .text_xs()
+                    }))
+                    .child(tagged(
+                        TourAnchor::Control(Control::ScriptActions),
+                        h_flex()
+                            .gap_2()
+                            .flex_wrap()
+                            .items_center()
+                            .child(
+                                kit::button(
+                                    "save-script",
+                                    tr(bardo, Text::SaveScript),
+                                    kit::Lead::Decision,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| this.save(window, cx),
+                                )),
+                            )
+                            .child(
+                                kit::button(
+                                    "revert-script",
+                                    tr(bardo, Text::RevertScript),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| this.revert(window, cx),
+                                )),
+                            )
+                            .child(div().flex_1())
+                            .when(!running, |row| {
+                                row.child(
+                                    kit::button(
+                                        "regenerate-script",
+                                        tr(bardo, Text::RegenerateScript),
+                                        kit::Rank::Secondary,
+                                    )
+                                    .on_click(cx.listener(
+                                        |this, _: &ClickEvent, window, cx| {
+                                            this.generate(BudgetConsent::Ask, window, cx)
+                                        },
+                                    )),
                                 )
                                 .child(guide::info(
                                     bardo,
-                                    "generate-script-info",
-                                    SharedString::from(bardo.text_with(
-                                        if view.template.body.kind() == TemplateKind::AdScript {
-                                            Text::GenerateAdScriptHint
-                                        } else {
-                                            Text::GenerateScriptHint
-                                        },
-                                        &[("n", &view.template.number.to_string())],
-                                    )),
-                                    guide::refs::SCRIPT_WRITE,
-                                )),
-                        )
-                    })
+                                    "regenerate-script-info",
+                                    tr(bardo, Text::RegenerateScriptHint),
+                                    guide::refs::SCRIPT_REVIEW,
+                                ))
+                            })
+                            .into_any_element(),
+                    ))
+                    .children(estimate)
                     .into_any_element(),
-            ),
-            Some(script) => v_flex()
-                .gap_2()
-                .when(script.pending().is_some(), |body| {
-                    body.child(div().font_semibold().child(tr(bardo, Text::ScriptCurrent)))
-                })
-                .child(tagged(
-                    TourAnchor::Control(Control::ScriptBody),
-                    v_flex()
-                        .child(Textarea::new(&self.editor))
-                        .into_any_element(),
-                ))
-                .children(self.field_error.map(|error| {
-                    kit::notice(Tone::Danger, tr(bardo, Text::ScriptFieldError(error)), cx)
-                        .text_xs()
-                }))
-                .child(tagged(
-                    TourAnchor::Control(Control::ScriptActions),
-                    h_flex()
-                        .gap_2()
-                        .flex_wrap()
-                        .items_center()
-                        .child(
-                            Button::new("save-script")
-                                .primary()
-                                .small()
-                                .label(tr(bardo, Text::SaveScript))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.save(window, cx)
-                                })),
-                        )
-                        .child(
-                            Button::new("revert-script")
-                                .ghost()
-                                .small()
-                                .label(tr(bardo, Text::RevertScript))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.revert(window, cx)
-                                })),
-                        )
-                        .child(div().flex_1())
-                        .when(!running, |row| {
-                            row.child(
-                                Button::new("regenerate-script")
-                                    .outline()
-                                    .small()
-                                    .label(tr(bardo, Text::RegenerateScript))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                        this.generate(BudgetConsent::Ask, window, cx)
-                                    })),
-                            )
-                            .child(guide::info(
-                                bardo,
-                                "regenerate-script-info",
-                                tr(bardo, Text::RegenerateScriptHint),
-                                guide::refs::SCRIPT_REVIEW,
-                            ))
-                        })
-                        .into_any_element(),
-                ))
-                .children(estimate)
-                .into_any_element(),
-        };
+            };
 
         let ask = self.script_ask.as_ref().map(|estimate| {
             budget_question(
@@ -3193,13 +3210,16 @@ impl ProjectsScreen {
                             .min_w_0(),
                     )
                     .child(
-                        Button::new("keep-script-after-brief")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::ScriptKeepAfterBrief))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "keep-script-after-brief",
+                            tr(bardo, Text::ScriptKeepAfterBrief),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.keep_script_after_brief(window, cx)
-                            })),
+                            },
+                        )),
                     )
                     .into_any_element()
             });
@@ -3299,7 +3319,8 @@ impl ProjectsScreen {
         kit::card(cx)
             .p_3()
             .gap_2()
-            .border_color(look(cx).tokens.accent_edge)
+            // A text to review is the info tone, never the accent.
+            .border_color(look(cx).tokens.info)
             .child(
                 h_flex()
                     .gap_1()
@@ -3330,22 +3351,24 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(
-                        Button::new("accept-script")
-                            .primary()
-                            .small()
-                            .label(tr(bardo, Text::AcceptScript))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.review(true, window, cx)
-                            })),
+                        kit::button(
+                            "accept-script",
+                            tr(bardo, Text::AcceptScript),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.review(true, window, cx),
+                        )),
                     )
                     .child(
-                        Button::new("reject-script")
-                            .ghost()
-                            .small()
-                            .label(tr(bardo, Text::RejectScript))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.review(false, window, cx)
-                            })),
+                        kit::button(
+                            "reject-script",
+                            tr(bardo, Text::RejectScript),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.review(false, window, cx),
+                        )),
                     ),
             )
             .child(
@@ -3505,7 +3528,7 @@ impl ProjectsScreen {
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::NarrationTitle)))
             .when(view.stale, |row| {
-                row.child(kit::status(
+                row.child(kit::chip(
                     Tone::Warning,
                     tr(bardo, Text::NarrationStaleTag),
                     cx,
@@ -3543,34 +3566,39 @@ impl ProjectsScreen {
         };
         let can_generate =
             !running && view.script.is_some() && view.persona.is_some() && flag.is_none();
-        let generate = Button::new("generate-narration")
-            .label(tr(
+        let generate = kit::button(
+            "generate-narration",
+            tr(
                 bardo,
                 if narration.is_some() {
                     Text::RegenerateNarration
                 } else {
                     Text::GenerateNarration
                 },
-            ))
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.generate_narration(PicturesConsent::Ask, BudgetConsent::Ask, window, cx)
-            }));
-        let generate = if narration.is_some() && !view.stale {
-            generate.outline().small()
-        } else {
-            generate.primary().small()
-        };
+            ),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.generate_narration(PicturesConsent::Ask, BudgetConsent::Ask, window, cx)
+        }));
+        let generate = generate
+            .leading(
+                "generate-narration",
+                kit::lead_if(narration.is_none() || view.stale, kit::Lead::NextStep),
+            )
+            .small();
         let choosing = self.choosing_recording.is_some()
             || self.recording.is_some()
             || self.capture.choosing.is_some()
             || self.capture.chosen.is_some();
         let can_import = !running && !choosing && view.script.is_some();
         let capture_button = can_import.then_some(capture_button);
-        let import = Button::new("import-narration")
-            .label(tr(bardo, Text::ImportNarration))
-            .outline()
-            .small()
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.choose_recording(cx)));
+        let import = kit::button(
+            "import-narration",
+            tr(bardo, Text::ImportNarration),
+            kit::Rank::Secondary,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.choose_recording(cx)));
         let chosen = self
             .recording
             .as_ref()
@@ -3830,18 +3858,19 @@ impl ProjectsScreen {
             .gap_3()
             .items_center()
             .child(
-                Button::new("toggle-narration")
-                    .primary()
-                    .small()
-                    .label(tr(
+                kit::button(
+                    "toggle-narration",
+                    tr(
                         bardo,
                         if playing {
                             Text::NarrationPause
                         } else {
                             Text::NarrationPlay
                         },
-                    ))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_playback(cx))),
+                    ),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_playback(cx))),
             )
             .child(
                 div()
@@ -4011,29 +4040,31 @@ impl ProjectsScreen {
                 h_flex()
                     .gap_2()
                     .child(
-                        Button::new("use-recording")
-                            .primary()
-                            .small()
-                            .label(tr(bardo, Text::UseRecording))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "use-recording",
+                            tr(bardo, Text::UseRecording),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.import_recording(
                                     PicturesConsent::Ask,
                                     BudgetConsent::Ask,
                                     window,
                                     cx,
                                 )
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("cancel-recording")
-                            .ghost()
-                            .small()
-                            .label(tr(bardo, Text::CancelRecording))
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| {
-                                    this.cancel_recording(cx)
-                                }),
-                            ),
+                        kit::button(
+                            "cancel-recording",
+                            tr(bardo, Text::CancelRecording),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.cancel_recording(cx)),
+                        ),
                     ),
             )
             .into_any_element()

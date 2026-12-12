@@ -4,7 +4,6 @@
 
 use bardo_app::bardo_domain::JobKind;
 use bardo_app::{Bardo, BudgetConsent, ClaimsCheckView, ScriptError, Text};
-use gpui_kit::component::button::Button;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -26,20 +25,20 @@ fn states_nothing(check: &ClaimsCheckView) -> bool {
 /// Where a check stands: out of date, or how much it found unbacked.
 fn claims_status(bardo: &Bardo, check: &ClaimsCheckView, cx: &App) -> Div {
     if check.outdated {
-        return kit::status(Tone::Warning, tr(bardo, Text::ScriptClaimsOutdated), cx);
+        return kit::chip(Tone::Warning, tr(bardo, Text::ScriptClaimsOutdated), cx);
     }
     if states_nothing(check) {
         // Nothing stated is nothing to back: neither good nor bad news.
-        return kit::status(
+        return kit::chip(
             Tone::Neutral,
             tr(bardo, Text::ScriptClaimsNothingStated),
             cx,
         );
     }
     match check.unbacked.len() {
-        0 => kit::status(Tone::Success, tr(bardo, Text::ScriptClaimsClean), cx),
-        1 => kit::status(Tone::Warning, tr(bardo, Text::ScriptClaimsUnbackedOne), cx),
-        n => kit::status(
+        0 => kit::chip(Tone::Success, tr(bardo, Text::ScriptClaimsClean), cx),
+        1 => kit::chip(Tone::Warning, tr(bardo, Text::ScriptClaimsUnbackedOne), cx),
+        n => kit::chip(
             Tone::Warning,
             SharedString::from(
                 bardo.text_with(Text::ScriptClaimsUnbacked, &[("n", &n.to_string())]),
@@ -204,21 +203,22 @@ impl ProjectsScreen {
             .as_deref()
             .is_some_and(|saved| self.editor.read(cx).value().trim() != saved.trim());
         let again = (!self.running()).then(|| {
-            let button = Button::new("check-claims")
-                .small()
-                .outline()
-                .disabled(unsaved)
-                .label(tr(
+            let button = kit::button(
+                "check-claims",
+                tr(
                     bardo,
                     if check.is_some() {
                         Text::CheckScriptClaimsAgain
                     } else {
                         Text::CheckScriptClaims
                     },
-                ))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.check_claims(BudgetConsent::Ask, window, cx)
-                }));
+                ),
+                kit::Rank::Secondary,
+            )
+            .disabled(unsaved)
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.check_claims(BudgetConsent::Ask, window, cx)
+            }));
             let note = if unsaved {
                 Some(
                     kit::notice(Tone::Info, tr(bardo, Text::ScriptClaimsSaveFirst), cx)

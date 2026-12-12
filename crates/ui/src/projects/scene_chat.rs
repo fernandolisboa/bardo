@@ -9,6 +9,8 @@
 //! floating next to the picked scene. Docked and floating, it follows the
 //! picked scene; in a narrow window it stays beside the scene.
 
+use crate::kit::Leading as _;
+use gpui_kit::component::Selectable as _;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -22,8 +24,8 @@ use bardo_app::{
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Textarea, TextareaState};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::input::TextareaState;
+use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -36,6 +38,7 @@ use gpui_kit::{
 use super::ProjectsScreen;
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::Tipped as _;
 use crate::kit::{self, Tone};
 use crate::layout;
 use crate::parts::ScreenParts;
@@ -331,13 +334,16 @@ impl ProjectsScreen {
                 kit::anchor(
                     TourAnchor::Control(Control::SceneChat),
                     h_flex().child(
-                        Button::new(("open-scene-chat", index))
-                            .outline()
-                            .small()
-                            .label(tr(bardo, Text::SceneChatOpen))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            ("open-scene-chat", index),
+                            tr(bardo, Text::SceneChatOpen),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.open_scene_chat(index, target, window, cx)
-                            })),
+                            },
+                        )),
                     ),
                 )
                 .into_any_element()
@@ -479,9 +485,7 @@ impl ProjectsScreen {
             .hover(|edge| edge.bg(tokens.hover))
             .tooltip({
                 let text = tr(bardo, Text::SceneChatResize);
-                move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx)
-                }
+                crate::kit::tip(text.clone())
             })
             .on_drag(DockResize, |_, _, _, cx| cx.new(|_| NoDragPreview));
         v_flex()
@@ -617,9 +621,7 @@ impl ProjectsScreen {
             .hover(|bar| bar.bg(tokens.hover))
             .tooltip({
                 let text = tr(bardo, Text::SceneChatMove);
-                move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx)
-                }
+                crate::kit::tip(text.clone())
             })
             .child(div().w(px(36.)).h(px(4.)).rounded_full().bg(tokens.border))
             .on_mouse_down(
@@ -720,8 +722,9 @@ impl ProjectsScreen {
                 let picked = which == target;
                 Button::new((id, index))
                     .xsmall()
-                    .when(picked, |button| button.primary())
-                    .when(!picked, |button| button.ghost())
+                    // The target picked is told as chosen, not as an action.
+                    .ghost()
+                    .selected(picked)
                     .label(tr(bardo, label))
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         if this.scene_chat.target != which {
@@ -867,7 +870,7 @@ impl ProjectsScreen {
                     div()
                         .w_full()
                         .min_w_0()
-                        .child(Textarea::new(input).disabled(!open || answering)),
+                        .child(kit::text_area(input).disabled(!open || answering)),
                 )
                 .child(
                     h_flex().child(
@@ -876,12 +879,16 @@ impl ProjectsScreen {
                             Button::new(("send-scene-chat", index)).disabled(!open || answering),
                             cx,
                         )
-                        .primary()
+                        .leading(("send-scene-chat", index), kit::Lead::Decision)
                         .xsmall()
                         .label(SharedString::from(label))
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| this.send_scene_chat(window, cx),
-                        )),
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.send_scene_chat(window, cx)
+                        }))
+                        .tip_if(
+                            gpui_kit::ElementId::from(("send-scene-chat", index)),
+                            self.held(cx),
+                        ),
                     ),
                 )
                 .into_any_element()
@@ -908,27 +915,28 @@ impl ProjectsScreen {
             .into_iter()
             .map(|placement| (placement, tr(bardo, Text::ChatPlacementName(placement))))
             .collect();
-        Button::new(("scene-chat-placement", index))
-            .ghost()
-            .xsmall()
-            .label(tr(bardo, Text::ChatPlacementName(self.chat_shown(cx))))
-            .tooltip(tr(bardo, Text::SceneChatPlacement))
-            .dropdown_menu(move |menu, _, _| {
-                names.iter().fold(menu, |menu, (placement, name)| {
-                    let placement = *placement;
-                    let screen = screen.clone();
-                    menu.item(
-                        PopupMenuItem::new(name.clone())
-                            .checked(placement == chosen)
-                            .on_click(move |_, _, cx| {
-                                let _ = screen.update(cx, |this, cx| {
-                                    this.place_scene_chat(placement, cx);
-                                });
-                            }),
-                    )
-                })
+        kit::button(
+            ("scene-chat-placement", index),
+            tr(bardo, Text::ChatPlacementName(self.chat_shown(cx))),
+            kit::Rank::Quiet,
+        )
+        .dropdown_menu(move |menu, _, _| {
+            names.iter().fold(menu, |menu, (placement, name)| {
+                let placement = *placement;
+                let screen = screen.clone();
+                menu.item(
+                    kit::menu_item(name.clone())
+                        .checked(placement == chosen)
+                        .on_click(move |_, _, cx| {
+                            let _ = screen.update(cx, |this, cx| {
+                                this.place_scene_chat(placement, cx);
+                            });
+                        }),
+                )
             })
-            .into_any_element()
+        })
+        .tip(tr(bardo, Text::SceneChatPlacement))
+        .into_any_element()
     }
 
     /// One message: the user's request, or Claude's reply with its options
@@ -1031,7 +1039,7 @@ impl ProjectsScreen {
                                             div().text_sm().font_semibold().child(tr(bardo, name)),
                                         )
                                         .when(recommended, |row| {
-                                            row.child(kit::status(
+                                            row.child(kit::chip(
                                                 Tone::Info,
                                                 tr(bardo, Text::SceneChatRecommended),
                                                 cx,
@@ -1064,19 +1072,28 @@ impl ProjectsScreen {
                                                 ),
                                             cx,
                                         )
-                                        .when(recommended, |button| button.primary())
-                                        .when(!recommended, |button| button.outline())
+                                        // One per option of every reply:
+                                        // none leads the screen.
+                                        .outline()
+                                        .selected(recommended)
                                         .xsmall()
                                         .label(SharedString::from(label))
-                                        .on_click(
-                                            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                        .on_click(cx.listener(
+                                            move |this, _: &ClickEvent, window, cx| {
                                                 this.run_scene_chat(
                                                     ChatAsk::Apply(id, option),
                                                     BudgetConsent::Ask,
                                                     window,
                                                     cx,
                                                 )
-                                            }),
+                                            },
+                                        ))
+                                        .tip_if(
+                                            gpui_kit::ElementId::from((
+                                                "apply-scene-chat",
+                                                n * 10 + option,
+                                            )),
+                                            self.held(cx),
                                         ),
                                     ),
                                 )

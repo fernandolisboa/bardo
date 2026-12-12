@@ -7,6 +7,7 @@
 //! export for networks. A shape not exported yet, or out of date, is
 //! chosen until the user unticks it.
 
+use crate::kit::Tipped as _;
 use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
@@ -17,13 +18,9 @@ use bardo_app::{
     Bardo, PlacementClip, PlacementError, PlacementReview, PlacementShape, Stage, Text,
     placement_job_shapes,
 };
-use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
-use gpui_kit::component::progress::Progress;
-use gpui_kit::component::{
-    Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::input::{Input, InputState, TextareaState};
+use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ObjectFit, SharedString, Window, div, img, px, relative,
@@ -337,7 +334,7 @@ impl ProjectsScreen {
                 v_flex()
                     .gap_1()
                     .child(label(tr(bardo, Text::PlacementPrimary)))
-                    .child(Textarea::new(&self.placements.primary))
+                    .child(kit::text_area(&self.placements.primary))
                     .child(counter(typed.primary().chars().count(), AD_PRIMARY_MAX)),
             )
             .child(
@@ -358,13 +355,16 @@ impl ProjectsScreen {
         if self.placements.dirty(cx) {
             column = column.child(
                 h_flex().child(
-                    Button::new("placement-texts-save")
-                        .small()
-                        .primary()
-                        .label(tr(bardo, Text::PlacementTextsSave))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "placement-texts-save",
+                        tr(bardo, Text::PlacementTextsSave),
+                        kit::Lead::Decision,
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.save_ad_texts(window, cx);
-                        })),
+                        },
+                    )),
                 ),
             );
         }
@@ -398,23 +398,26 @@ impl ProjectsScreen {
                 .flex_wrap()
                 .items_center()
                 .child(
-                    Checkbox::new(("placement-shape", i))
-                        .label(SharedString::from(bardo.placement_shape_text(which)))
-                        .checked(self.placements.chosen(shape))
-                        .disabled(busy)
-                        .on_click(move |checked: &bool, _, cx| {
-                            let checked = *checked;
-                            let _ = screen
-                                .update(cx, |this, cx| this.choose_placement(which, checked, cx));
-                        }),
+                    kit::checkbox(
+                        ("placement-shape", i),
+                        SharedString::from(bardo.placement_shape_text(which)),
+                        self.placements.chosen(shape),
+                    )
+                    .disabled(busy)
+                    .on_click(move |checked: &bool, _, cx| {
+                        let checked = *checked;
+                        let _ =
+                            screen.update(cx, |this, cx| this.choose_placement(which, checked, cx));
+                    }),
                 )
-                .child(kit::status(tone, tr(bardo, state), cx))
+                .child(kit::chip(tone, tr(bardo, state), cx))
                 .children(file.map(|file: PathBuf| {
-                    Button::new(("placement-folder", i))
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::PlacementShowFolder))
-                        .on_click(move |_, _, cx| cx.reveal_path(&file))
+                    kit::button(
+                        ("placement-folder", i),
+                        tr(bardo, Text::PlacementShowFolder),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(move |_, _, cx| cx.reveal_path(&file))
                 }))
         });
         v_flex().gap_1().children(rows).into_any_element()
@@ -485,12 +488,15 @@ impl ProjectsScreen {
                     .xsmall()
                     .outline()
                     .label(arrow)
-                    .tooltip(tr(bardo, text))
                     // An axis with no room moves nothing on screen.
                     .disabled(busy || crop_window(clip.source, shape, position) == rect)
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         this.move_window(shape, key.clone(), position, window, cx);
                     }))
+                    .tip_if(
+                        gpui_kit::ElementId::from((id.clone(), i)),
+                        Some(tr(bardo, text)),
+                    )
             });
         let center = {
             let key = clip.key.clone();
@@ -518,7 +524,7 @@ impl ProjectsScreen {
                     )
                     .children(
                         clip.moved
-                            .then(|| kit::status(Tone::Info, tr(bardo, Text::PlacementMoved), cx)),
+                            .then(|| kit::chip(Tone::Info, tr(bardo, Text::PlacementMoved), cx)),
                     ),
             )
             .child(frame)
@@ -557,20 +563,18 @@ impl ProjectsScreen {
                 guide::refs::EXPORTING_ADS,
             ));
         let codes: Vec<FrameShape> = review.shapes.iter().map(|shape| shape.shape).collect();
-        let picker = ButtonGroup::new("placement-shown")
-            .outline()
-            .small()
-            .children(codes.iter().map(|shape| {
-                Button::new(shape.folder())
-                    .label(shape.code())
-                    .selected(Some(*shape) == shown)
-            }))
-            .on_click(cx.listener(move |this, clicked: &Vec<usize>, _, cx| {
-                if let Some(shape) = clicked.first().and_then(|&i| codes.get(i)) {
+        let picker = kit::segmented(
+            "placement-shown",
+            codes.clone().into_iter().map(|shape| shape.code()),
+            codes.iter().position(|shape| Some(*shape) == shown),
+            cx.listener(move |this, picked: &usize, _, cx| {
+                if let Some(shape) = codes.get(*picked) {
                     this.placements.shown = Some(*shape);
                     cx.notify();
                 }
-            }));
+            }),
+            cx,
+        );
         let mut column = v_flex().gap_2().child(title).child(h_flex().child(picker));
         let Some(shape) = shown.and_then(|shown| {
             review
@@ -626,21 +630,23 @@ impl ProjectsScreen {
                                 ("total", &total.to_string()),
                             ],
                         ))))
+                        .child(div().w(px(160.)).child(kit::progress(
+                            "placement-progress",
+                            job.progress().permille() as f32 / 10.0,
+                            None,
+                            cx,
+                        )))
                         .child(
-                            div().w(px(160.)).child(
-                                Progress::new("placement-progress")
-                                    .small()
-                                    .value(job.progress().permille() as f32 / 10.0),
-                            ),
-                        )
-                        .child(
-                            Button::new("placement-cancel")
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::CancelJob))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                "placement-cancel",
+                                tr(bardo, Text::CancelJob),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
                                     this.cancel_placements(window, cx);
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .into_any_element();
@@ -665,14 +671,18 @@ impl ProjectsScreen {
             row = row.child(muted(cx, tr(bardo, Text::PlacementNothingChosen)));
         }
         row = row.child(
-            Button::new("placement-start")
-                .small()
-                .primary()
-                .disabled(!review.ready() || chosen == 0 || left > 0 || unsaved)
-                .label(tr(bardo, Text::PlacementStart))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.start_placements(window, cx);
-                })),
+            kit::button(
+                "placement-start",
+                tr(bardo, Text::PlacementStart),
+                kit::lead_if(
+                    !(!review.ready() || chosen == 0 || left > 0 || unsaved),
+                    kit::Lead::NextStep,
+                ),
+            )
+            .disabled(!review.ready() || chosen == 0 || left > 0 || unsaved)
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.start_placements(window, cx);
+            })),
         );
         column.child(row).into_any_element()
     }

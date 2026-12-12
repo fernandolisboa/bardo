@@ -1,0 +1,370 @@
+//! The three families a screen draws with (issue #397,
+//! docs/spec/interface-styles.md, "Three families"), told apart at a
+//! glance:
+//!
+//! - a **button** is an action, with a rank ([`button`](super::button));
+//! - a **chip** is a state (*ready*, *to review*, *failed*): small, with a
+//!   tone, never clickable ([`chip`]);
+//! - a **fact** is something true about the item (a channel, a format, a
+//!   narrator, a price): plain text with a label or an icon, no ground and
+//!   no border ([`fact`]).
+//!
+//! The **segmented control** ([`segmented`]) shows its choice raised, and
+//! a row tells what is chosen from what holds the keyboard's focus
+//! ([`RowLook`]).
+
+use std::rc::Rc;
+
+use bardo_app::bardo_domain::ThemeFamily;
+use gpui_kit::component::button::{
+    Button, ButtonCustomVariant, ButtonRounded, ButtonVariants as _,
+};
+use gpui_kit::component::{
+    Disableable as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex,
+};
+use gpui_kit::prelude::*;
+use gpui_kit::{App, Div, FocusHandle, Hsla, SharedString, Window, div};
+
+use super::{Asked, Rank, TextRoles as _, Tipped as _, Tone, control_class, fixed, scaled};
+use crate::appearance::{Tokens, look, tokens};
+use crate::parts::{Action, Fact};
+
+/// A state: icon, short label and color on its tint, never color alone,
+/// and never clickable.
+pub fn chip(tone: Tone, label: impl Into<SharedString>, cx: &App) -> Div {
+    chip_with(tone, tone.icon(), label, cx)
+}
+
+/// [`chip`] with an icon of its own.
+pub fn chip_with(
+    tone: Tone,
+    icon: impl Into<Icon>,
+    label: impl Into<SharedString>,
+    cx: &App,
+) -> Div {
+    let (ink, tint) = tone.colors(cx);
+    let look = look(cx);
+    // High contrast outlines chips so they hold without their tint.
+    let outlined = look.theme.family() == ThemeFamily::HighContrast;
+    // A terminal theme squares its chips; its family says so.
+    let square = look.theme.family() == ThemeFamily::Terminal;
+    h_flex()
+        .flex_none()
+        .gap_1()
+        .h(scaled(20.))
+        .pl(scaled(6.))
+        .pr(scaled(8.))
+        .map(|chip| {
+            if square {
+                chip.rounded(fixed(2.))
+            } else {
+                chip.rounded_full()
+            }
+        })
+        .bg(tint)
+        .text_color(ink)
+        .text_caption()
+        .font_semibold()
+        .when(outlined, |chip| {
+            chip.border(look.tokens.border_width).border_color(ink)
+        })
+        // In a column narrower than the chip, its label ends in "…"
+        // rather than run past the column's edge.
+        .max_w_full()
+        .child(icon.into().size(scaled(12.)).text_color(ink).flex_none())
+        .child(
+            div()
+                .min_w_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .text_ellipsis()
+                .child(label.into()),
+        )
+}
+
+/// A fact: plain text, with its label or icon before it in the quieter
+/// ink. No ground and no border, so it never reads as a button or a chip.
+pub fn fact(fact: &Fact, cx: &App) -> Div {
+    use gpui_kit::component::ActiveTheme as _;
+    let t = &look(cx).tokens;
+    h_flex()
+        .flex_none()
+        .max_w_full()
+        .gap_1()
+        .text_body()
+        .text_color(t.text)
+        .children(
+            fact.icon
+                .clone()
+                .map(|icon| Icon::new(icon).size(scaled(13.)).text_color(t.text2)),
+        )
+        .children(fact.label.clone().map(|label| {
+            div()
+                .flex_none()
+                .text_color(t.text2)
+                .child(SharedString::from(format!("{label}:")))
+        }))
+        .child(
+            div()
+                .min_w_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .text_ellipsis()
+                .when(fact.figure, |value| {
+                    value.font_family(cx.theme().mono_font_family.clone())
+                })
+                .child(fact.value.clone()),
+        )
+}
+
+/// Facts on a line, a middle dot between them; the line wraps between
+/// facts, never inside one.
+pub fn facts(facts: &[Fact], cx: &App) -> Div {
+    let t = &look(cx).tokens;
+    let mut line = h_flex().min_w_0().flex_wrap().gap_x_2().gap_y_1();
+    for (ix, one) in facts.iter().enumerate() {
+        let one = fact(one, cx);
+        line = line.child(if ix == 0 {
+            one
+        } else {
+            // The dot goes down to the next line with the fact it
+            // precedes: a line never ends on one.
+            h_flex()
+                .min_w_0()
+                .max_w_full()
+                .gap_2()
+                .child(div().flex_none().text_body().text_color(t.text2).child("·"))
+                .child(one.flex_shrink(1.))
+        });
+    }
+    line
+}
+
+/// One choice of a [`segmented`] control.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Segment {
+    pub label: SharedString,
+    pub disabled: bool,
+}
+
+impl<T: Into<SharedString>> From<T> for Segment {
+    fn from(label: T) -> Self {
+        Self {
+            label: label.into(),
+            disabled: false,
+        }
+    }
+}
+
+impl Segment {
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+}
+
+/// A segmented control: a few choices side by side in a well, the chosen
+/// one raised on it, in the strong weight and the text's own ink (never
+/// the gray of something disabled). Each segment is a button, so the
+/// keyboard reaches it; `on_pick` gets the index of the one clicked.
+pub fn segmented<S: Into<Segment>>(
+    id: impl Into<SharedString>,
+    segments: impl IntoIterator<Item = S>,
+    selected: Option<usize>,
+    on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Div {
+    let id: SharedString = id.into();
+    let look = look(cx);
+    let t = look.tokens;
+    let high_contrast = look.theme.family() == ThemeFamily::HighContrast;
+    let on_pick = Rc::new(on_pick);
+    // A segment is as high as a control less the well's edge and padding.
+    let inset = 2. + f32::from(t.border_width);
+    let height = gpui_kit::rems(t.control.0 - scaled(2. * inset).0);
+    let raised = ButtonCustomVariant::new(cx)
+        .color(t.raised)
+        .foreground(t.text)
+        .hover(t.raised)
+        .active(t.raised)
+        .shadow(!crate::appearance::overlay_shadow().is_empty());
+    let resting = ButtonCustomVariant::new(cx)
+        .foreground(t.text2)
+        .hover(t.hover)
+        .active(t.hover);
+    let corner = (t.radius - fixed(2.)).max(fixed(0.));
+    let buttons = segments.into_iter().enumerate().map(|(ix, segment)| {
+        let segment: Segment = segment.into();
+        let chosen = selected == Some(ix);
+        let on_pick = Rc::clone(&on_pick);
+        Button::new(gpui_kit::ElementId::NamedInteger(id.clone(), ix as u64))
+            .with_size(control_class())
+            .custom(if chosen { raised } else { resting })
+            .h(height)
+            .px(t.control_pad)
+            .rounded(ButtonRounded::Size(corner))
+            .selected(chosen)
+            .disabled(segment.disabled)
+            .accessibility_label(segment.label.clone())
+            // High contrast tells the choice by a check too, never by its
+            // ground alone.
+            .when(chosen && high_contrast, |button| {
+                button.icon(Icon::new(IconName::Check))
+            })
+            .child(
+                div()
+                    .whitespace_nowrap()
+                    .text_body()
+                    .when(chosen, |label| label.font_semibold())
+                    .child(segment.label),
+            )
+            .on_click(move |_, window, cx| on_pick(&ix, window, cx))
+    });
+    h_flex()
+        .flex_none()
+        .h(t.control)
+        .p(fixed(2.))
+        .gap(fixed(2.))
+        .bg(t.sunken)
+        .border(t.border_width)
+        .border_color(t.border)
+        .rounded(t.radius)
+        .children(buttons)
+}
+
+/// How a row of a list or a table is drawn, by whether it is the chosen
+/// one and whether it holds the keyboard's focus. The two never share a
+/// treatment: what is chosen has the selection's tint and edge; focus is
+/// a ring of its own, outside that edge, in the theme's focus color
+/// whatever the accent.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RowLook {
+    /// The row's ground; `None` leaves the surface it lies on.
+    pub ground: Option<Hsla>,
+    /// The row's edge; `None` draws none (the room is kept).
+    pub edge: Option<Hsla>,
+    /// The focus ring, drawn outside the edge.
+    pub ring: Option<Hsla>,
+    /// Whether the row says it is chosen without color: a check, or its
+    /// title in the strong weight. High contrast always does.
+    pub marked: bool,
+}
+
+impl RowLook {
+    pub fn of(selected: bool, focused: bool, t: &Tokens, family: ThemeFamily) -> Self {
+        Self {
+            ground: selected.then_some(t.selected),
+            edge: selected.then_some(t.accent_edge),
+            ring: focused.then_some(t.focus),
+            marked: selected && family == ThemeFamily::HighContrast,
+        }
+    }
+
+    /// [`RowLook::of`] under the theme on screen.
+    pub fn on_screen(selected: bool, focused: bool, cx: &App) -> Self {
+        let look = look(cx);
+        Self::of(selected, focused, &look.tokens, look.theme.family())
+    }
+}
+
+/// How far outside a row's edge its focus ring is drawn, and how wide.
+const RING_GAP: f32 = 1.;
+const RING_WIDTH: f32 = 2.;
+
+/// The focus ring of the row (or card) it is a child of, which has to be
+/// `relative`: 2 px in `color`, outside the row's own edge with a hair of
+/// ground between, so a chosen row that holds the focus shows both. It
+/// takes no room and no clicks.
+pub fn focus_ring(color: Hsla) -> Div {
+    let out = fixed(-(RING_GAP + RING_WIDTH));
+    div()
+        .absolute()
+        .top(out)
+        .bottom(out)
+        .left(out)
+        .right(out)
+        .border(fixed(RING_WIDTH))
+        .border_color(color)
+        .rounded(tokens().radius + fixed(RING_GAP + RING_WIDTH))
+}
+
+/// [`focus_ring`] for the chosen row of a collection the keyboard drives:
+/// drawn while `focus` (the collection's) holds the window's focus and
+/// the keyboard was used last, so a click never leaves a ring behind. It
+/// asks the window as it paints, so no screen tracks focus to show it.
+///
+/// `outside` is how the ring sits: outside the row's edge, or just
+/// inside it for a row that fills a scrolling table from side to side,
+/// where a ring outside would be cut off.
+pub fn focus_ring_while(focus: FocusHandle, color: Hsla, outside: bool) -> impl IntoElement {
+    let (out, radius) = if outside {
+        (
+            fixed(-(RING_GAP + RING_WIDTH)),
+            tokens().radius + fixed(RING_GAP + RING_WIDTH),
+        )
+    } else {
+        (fixed(0.), fixed(0.))
+    };
+    gpui_kit::canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| {
+            if focus.is_focused(window) && window.last_input_was_keyboard() {
+                window.paint_quad(gpui_kit::quad(
+                    bounds,
+                    radius,
+                    gpui_kit::transparent_black(),
+                    fixed(RING_WIDTH),
+                    color,
+                    gpui_kit::BorderStyle::default(),
+                ));
+            }
+        },
+    )
+    .absolute()
+    .top(out)
+    .bottom(out)
+    .left(out)
+    .right(out)
+}
+
+/// The mark of a chosen row under high contrast: a check before its
+/// title.
+pub fn chosen_mark(cx: &App) -> Icon {
+    Icon::new(IconName::Check)
+        .size(scaled(13.))
+        .text_color(look(cx).tokens.text)
+        .flex_none()
+}
+
+/// An action, drawn: a button of its rank, its estimate beside it in the
+/// quieter ink, and why it cannot run as its tooltip while it cannot.
+pub fn action(action: &Action, cx: &App) -> Div {
+    let t = &look(cx).tokens;
+    // An action that cannot run never leads the screen.
+    let asked = match (action.asked, &action.disabled) {
+        (Asked::Lead(_), Some(_)) => Asked::Rank(Rank::Secondary),
+        (asked, _) => asked,
+    };
+    let button = match action.icon.clone() {
+        Some(icon) => super::button_with_icon(action.id.clone(), icon, action.label.clone(), asked),
+        None => super::button(action.id.clone(), action.label.clone(), asked),
+    };
+    let on_click = action.on_click.clone();
+    let button = button
+        .disabled(action.disabled.is_some())
+        .on_click(move |event, window, cx| on_click(event, window, cx));
+    let row = h_flex().flex_none().gap_2().items_center();
+    let row = match action.disabled.clone() {
+        Some(reason) => row.child(button.tip_as((action.id.clone(), "why"), reason)),
+        None => row.child(button),
+    };
+    row.children(action.estimate.clone().map(|estimate| {
+        use gpui_kit::component::ActiveTheme as _;
+        div()
+            .flex_none()
+            .text_caption()
+            .text_color(t.text2)
+            .font_family(cx.theme().mono_font_family.clone())
+            .child(estimate)
+    }))
+}

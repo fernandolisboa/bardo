@@ -1,0 +1,262 @@
+//! One primary action per screen (issue #397, docs/spec/interface-styles.md,
+//! "The primary action").
+//!
+//! A screen gives every button a [`Rank`]. The accent fill, the primary
+//! rank, is for one action at a time, and which one is decided by where
+//! the action comes from, its [`Lead`], strongest first: an open dialog's,
+//! then the pending decision of the picked item, then the stage's next
+//! step, then the screen's create action. A button that may lead says
+//! which of the four it is and asks [`Leads`], which answers primary to
+//! one button of the strongest lead on screen and secondary to every
+//! other.
+//!
+//! Screens are drawn part by part, and a dialog after the screen under it,
+//! so no button knows what else is on screen while it is built. [`Leads`]
+//! therefore decides from the frame before: a frame collects the leads
+//! that asked, and the next one grants the strongest of them. Within a
+//! frame the first button of the granted lead takes it, so no frame ever
+//! shows two primary buttons; the frame in which the strongest lead
+//! changes (a dialog opens) draws its newcomer as secondary and asks to be
+//! drawn again.
+
+/// What a button is for. The screen says it and a style only draws it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Rank {
+    /// The screen's one primary action: the accent fill.
+    Primary,
+    /// An ordinary action.
+    Secondary,
+    /// An action that stays out of the way: text only.
+    Quiet,
+    /// An action that destroys something.
+    Danger,
+}
+
+/// Where a screen's primary action may come from, strongest first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Lead {
+    /// The screen's create action, in its header (*New video*).
+    Create,
+    /// The stage's next step, in its toolbar (*Draw the scenes*), or the
+    /// featured video's on the Overview.
+    NextStep,
+    /// The pending decision of the picked item (*Use new*), and a form's
+    /// *Save* while the form has changes.
+    Decision,
+    /// The action of an open dialog. Nothing behind a dialog is primary.
+    Dialog,
+}
+
+impl Lead {
+    /// Every lead, weakest first.
+    pub const ALL: [Lead; 4] = [Lead::Create, Lead::NextStep, Lead::Decision, Lead::Dialog];
+
+    /// A stable name for reports (the showcase walk's).
+    pub fn code(self) -> &'static str {
+        match self {
+            Lead::Create => "create",
+            Lead::NextStep => "next-step",
+            Lead::Decision => "decision",
+            Lead::Dialog => "dialog",
+        }
+    }
+}
+
+/// Who leads a window, frame by frame. `K` names a button (its element
+/// id), so a button built twice in a frame (measured, then drawn) gets
+/// the same answer both times.
+#[derive(Debug, Clone, Default)]
+pub struct Leads<K> {
+    /// The lead that may be primary in this frame: the strongest of the
+    /// frame before.
+    granted: Option<Lead>,
+    /// The button that took the granted lead in this frame.
+    holder: Option<K>,
+    /// The strongest lead that asked in this frame.
+    strongest: Option<Lead>,
+    /// Buttons of the granted lead that asked after its holder.
+    contested: usize,
+}
+
+impl<K: PartialEq> Leads<K> {
+    pub fn new() -> Self {
+        Self {
+            granted: None,
+            holder: None,
+            strongest: None,
+            contested: 0,
+        }
+    }
+
+    /// Starts a frame: the strongest lead of the frame that ended is the
+    /// one this frame grants.
+    pub fn begin_frame(&mut self) {
+        self.granted = self.strongest.take();
+        self.holder = None;
+        self.contested = 0;
+    }
+
+    /// The rank of the button `key`, which may lead as `lead`: primary for
+    /// the first button of the granted lead, secondary otherwise.
+    pub fn claim(&mut self, lead: Lead, key: K) -> Rank {
+        self.strongest = self.strongest.max(Some(lead));
+        if self.granted != Some(lead) {
+            return Rank::Secondary;
+        }
+        match &self.holder {
+            None => {
+                self.holder = Some(key);
+                Rank::Primary
+            }
+            Some(holder) if *holder == key => Rank::Primary,
+            Some(_) => {
+                self.contested += 1;
+                Rank::Secondary
+            }
+        }
+    }
+
+    /// Whether the frame just drawn has to be drawn again: its strongest
+    /// lead is not the one it granted.
+    pub fn unsettled(&self) -> bool {
+        self.strongest != self.granted
+    }
+
+    /// The lead granted in this frame, once a button took it.
+    pub fn leading(&self) -> Option<Lead> {
+        self.holder.as_ref().and(self.granted)
+    }
+
+    /// How many buttons asked for the granted lead after it was taken: a
+    /// screen that names two actions of the same lead. They are drawn
+    /// secondary; the showcase walk reports them.
+    pub fn contested(&self) -> usize {
+        self.contested
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Draws `frame` (the buttons that ask, in drawing order) and gives
+    /// each one's rank.
+    fn draw(leads: &mut Leads<&'static str>, frame: &[(Lead, &'static str)]) -> Vec<Rank> {
+        leads.begin_frame();
+        frame
+            .iter()
+            .map(|(lead, key)| leads.claim(*lead, key))
+            .collect()
+    }
+
+    /// Draws `frame` until it settles, and gives the ranks it settled on.
+    fn settle(leads: &mut Leads<&'static str>, frame: &[(Lead, &'static str)]) -> Vec<Rank> {
+        let mut ranks = draw(leads, frame);
+        let mut frames = 1;
+        while leads.unsettled() {
+            ranks = draw(leads, frame);
+            frames += 1;
+            assert!(frames <= 3, "a frame settles in two draws");
+        }
+        ranks
+    }
+
+    fn primaries(ranks: &[Rank]) -> usize {
+        ranks.iter().filter(|rank| **rank == Rank::Primary).count()
+    }
+
+    #[test]
+    fn the_strongest_lead_on_screen_is_the_primary_action() {
+        let mut leads = Leads::new();
+        let screen = [
+            (Lead::Create, "new-video"),
+            (Lead::NextStep, "draw-scenes"),
+            (Lead::Decision, "use-new"),
+        ];
+        assert_eq!(
+            settle(&mut leads, &screen),
+            [Rank::Secondary, Rank::Secondary, Rank::Primary]
+        );
+        assert_eq!(leads.leading(), Some(Lead::Decision));
+
+        // Without a pending decision the stage's next step leads, and
+        // without one the create action.
+        assert_eq!(
+            settle(&mut leads, &screen[..2]),
+            [Rank::Secondary, Rank::Primary]
+        );
+        assert_eq!(settle(&mut leads, &screen[..1]), [Rank::Primary]);
+        assert_eq!(settle(&mut leads, &[]), []);
+        assert_eq!(leads.leading(), None);
+    }
+
+    #[test]
+    fn nothing_behind_a_dialog_is_primary() {
+        let mut leads = Leads::new();
+        let screen = [(Lead::NextStep, "render"), (Lead::Decision, "save")];
+        settle(&mut leads, &screen);
+        let with_dialog = [screen[0], screen[1], (Lead::Dialog, "confirm")];
+        assert_eq!(
+            settle(&mut leads, &with_dialog),
+            [Rank::Secondary, Rank::Secondary, Rank::Primary]
+        );
+    }
+
+    #[test]
+    fn no_frame_shows_two_primary_actions_while_the_lead_changes() {
+        let mut leads = Leads::new();
+        let screen = [(Lead::NextStep, "render")];
+        settle(&mut leads, &screen);
+        // The frame the dialog opens in still grants the next step.
+        let with_dialog = [screen[0], (Lead::Dialog, "confirm")];
+        let opening = draw(&mut leads, &with_dialog);
+        assert_eq!(opening, [Rank::Primary, Rank::Secondary]);
+        assert!(leads.unsettled());
+        assert_eq!(
+            draw(&mut leads, &with_dialog),
+            [Rank::Secondary, Rank::Primary]
+        );
+        assert!(!leads.unsettled());
+        // And the frame it closes in grants nothing behind it yet.
+        let closing = draw(&mut leads, &screen);
+        assert_eq!(primaries(&closing), 0);
+        assert!(leads.unsettled());
+        assert_eq!(draw(&mut leads, &screen), [Rank::Primary]);
+    }
+
+    #[test]
+    fn two_actions_of_one_lead_give_one_primary_and_are_counted() {
+        let mut leads = Leads::new();
+        let cards = [
+            (Lead::Decision, "approve-0"),
+            (Lead::Decision, "approve-1"),
+            (Lead::Decision, "approve-2"),
+        ];
+        assert_eq!(
+            settle(&mut leads, &cards),
+            [Rank::Primary, Rank::Secondary, Rank::Secondary]
+        );
+        assert_eq!(leads.contested(), 2);
+    }
+
+    #[test]
+    fn a_button_built_twice_in_a_frame_keeps_its_rank() {
+        let mut leads = Leads::new();
+        let measured_then_drawn = [(Lead::Create, "new"), (Lead::Create, "new")];
+        assert_eq!(
+            settle(&mut leads, &measured_then_drawn),
+            [Rank::Primary, Rank::Primary]
+        );
+        assert_eq!(leads.contested(), 0);
+    }
+
+    #[test]
+    fn leads_order_from_the_create_action_up_to_the_dialog() {
+        let mut sorted = Lead::ALL;
+        sorted.sort();
+        assert_eq!(sorted, Lead::ALL);
+        assert!(Lead::Dialog > Lead::Decision);
+        assert!(Lead::Decision > Lead::NextStep);
+        assert!(Lead::NextStep > Lead::Create);
+    }
+}

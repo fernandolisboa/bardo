@@ -1248,10 +1248,12 @@ impl Shell {
             )));
             navigation.budgets = spend.budget_percent.map(|percent| BudgetMeter {
                 percent,
+                // A bar under its budgets shows a reached value, in the
+                // accent; one that warns takes the warning's tone.
                 tone: match spend.level() {
-                    BudgetLevel::Reached => Tone::Danger,
-                    BudgetLevel::Warning => Tone::Warning,
-                    BudgetLevel::Under => Tone::Accent,
+                    BudgetLevel::Reached => Some(Tone::Danger),
+                    BudgetLevel::Warning => Some(Tone::Warning),
+                    BudgetLevel::Under => None,
                 },
                 line: SharedString::from(
                     bardo.text_with(Text::NavBudgetsUsed, &[("percent", &percent.to_string())]),
@@ -1266,6 +1268,8 @@ impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The tour's anchors are recorded afresh as this frame prepaints.
         crate::tour::begin_frame(window, cx);
+        // Who may be the primary action is settled a frame at a time (#397).
+        kit::lead::begin_frame(window, cx);
         // The screens draw after the shell, fitted to the window.
         layout::set_room(
             layout::Room {

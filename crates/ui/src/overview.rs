@@ -5,19 +5,23 @@
 //! shows comes from `Bardo::overview`; this screen only lays it out.
 
 use bardo_app::bardo_domain::VideoProjectId;
-use bardo_app::{Bardo, Control, Destination, NextStep, OverviewView, Stage, Text, TourAnchor};
+use std::rc::Rc;
+
+use bardo_app::{
+    Bardo, Control, Destination, NextStep, OverviewView, Stage, StepRank, Text, TourAnchor,
+    VideoInProgress,
+};
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, PathPromptOptions, SharedString, Task,
-    Window, div,
+    Window, div, relative,
 };
 
 use crate::appearance::look;
-use crate::kit::{self, Tone};
-use crate::parts::{Header, ScreenParts};
+use crate::kit::{self, TextRoles as _, Tone};
+use crate::parts::{Action, Fact, Header, OnClick, ScreenParts};
 use crate::shell::tr;
 use crate::{guide, layout};
 
@@ -120,12 +124,16 @@ impl OverviewScreen {
                 ))
                 .child(
                     h_flex().child(
-                        Button::new("overview-locate")
-                            .small()
-                            .label(tr(bardo, Text::LocateFolder))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "overview-locate",
+                            tr(bardo, Text::LocateFolder),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.locate(id, window, cx);
-                            })),
+                            },
+                        )),
                     ),
                 )
                 .children(
@@ -158,98 +166,202 @@ impl OverviewScreen {
             .is_some_and(|view| !view.channels.is_empty())
     }
 
+    /// What opens `video` at `stage` (`None`: where it was left).
+    fn open(video: VideoProjectId, stage: Option<Stage>, cx: &mut Context<Self>) -> OnClick {
+        let screen = cx.entity().downgrade();
+        Rc::new(move |_, _, cx| {
+            let _ = screen.update(cx, |_, cx| cx.emit(OpenVideo { video, stage }));
+        })
+    }
+
+    /// A video's facts on a line: its channel and its format; an ad says
+    /// so with a chip, which is a state of the video.
+    fn facts(&self, video: &VideoInProgress, cx: &App) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let facts = [
+            Fact::new(video.channel_name.clone()),
+            Fact::new(tr(bardo, Text::VideoFormatName(video.format))),
+        ];
+        h_flex()
+            .gap_2()
+            .flex_wrap()
+            .child(kit::facts(&facts, cx))
+            .children(
+                video
+                    .is_ad
+                    .then(|| kit::chip(Tone::Info, tr(bardo, Text::OverviewAd), cx)),
+            )
+            .into_any_element()
+    }
+
+    /// The video touched last, with the step that moves it on as the
+    /// screen's one primary action and *Open video* quiet beside it.
+    fn featured(
+        &self,
+        view: &OverviewView,
+        video: &VideoInProgress,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let facts = self.facts(video, cx);
+        let step = Self::open(video.id, video.next.stage(), cx);
+        let open = Self::open(video.id, None, cx);
+        let bardo = self.bardo.read(cx);
+        let t = look(cx).tokens;
+        let stage_line = video.status.map(|status| {
+            SharedString::from(format!(
+                "{}: {}",
+                bardo.text(Text::StageName(status.stage)),
+                bardo.stage_note(status.note)
+            ))
+        });
+        let to_do = matches!(video.next, NextStep::Do(_));
+        let mut actions = Vec::new();
+        if let StepRank::Leads(lead) = view.step_rank(video.id) {
+            actions.push(
+                Action::new(
+                    "overview-continue",
+                    tr(bardo, Text::OverviewContinue),
+                    lead,
+                    step,
+                )
+                .estimate(
+                    bardo
+                        .next_step_estimate(&video.next)
+                        .map(SharedString::from),
+                ),
+            );
+        }
+        actions.push(Action::new(
+            "overview-open",
+            tr(bardo, Text::OverviewOpenVideo),
+            if to_do {
+                kit::Rank::Quiet
+            } else {
+                kit::Rank::Secondary
+            },
+            open,
+        ));
+        let next = v_flex()
+            .gap_2()
+            .child(
+                div()
+                    .text_body()
+                    .text_color(if to_do { t.text } else { t.text2 })
+                    .child(SharedString::from(bardo.next_step_label(&video.next))),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .children(actions.iter().map(|action| kit::action(action, cx))),
+            );
+        kit::panel(cx)
+            .child(
+                div()
+                    .text_display()
+                    .line_height(relative(1.25))
+                    .font_semibold()
+                    .child(SharedString::from(video.title.clone())),
+            )
+            .child(facts)
+            .children(stage_line.map(|line| div().text_caption().text_color(t.text2).child(line)))
+            // The featured video's step is what the tour lights.
+            .child(kit::anchor(
+                TourAnchor::Control(Control::OverviewNextStep),
+                next,
+            ))
+            .into_any_element()
+    }
+
+    /// A video under the featured one: its facts, its step in words and a
+    /// quiet action that goes there.
+    fn other(&self, ix: usize, video: &VideoInProgress, cx: &mut Context<Self>) -> AnyElement {
+        let facts = self.facts(video, cx);
+        let step = Self::open(video.id, video.next.stage(), cx);
+        let bardo = self.bardo.read(cx);
+        let t = look(cx).tokens;
+        let to_do = matches!(video.next, NextStep::Do(_));
+        let action = Action::new(
+            ("overview-other", ix),
+            tr(
+                bardo,
+                if to_do {
+                    Text::OverviewContinue
+                } else {
+                    Text::OverviewOpen
+                },
+            ),
+            kit::Rank::Quiet,
+            step,
+        )
+        .estimate(
+            bardo
+                .next_step_estimate(&video.next)
+                .map(SharedString::from),
+        );
+        h_flex()
+            .gap_3()
+            .items_center()
+            .when(ix > 0, |row| {
+                row.border_t(t.border_width).border_color(t.border).pt_2()
+            })
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_heading()
+                            .font_semibold()
+                            .child(SharedString::from(video.title.clone())),
+                    )
+                    .child(facts)
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(t.text2)
+                            .child(SharedString::from(bardo.next_step_label(&video.next))),
+                    ),
+            )
+            .child(kit::action(&action, cx))
+            .into_any_element()
+    }
+
     fn videos(&self, view: &OverviewView, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let heading = kit::section_heading(tr(bardo, Text::OverviewPickUp));
-        if view.videos.is_empty() {
+        let Some(featured) = view.featured() else {
             return kit::anchor(
                 TourAnchor::Control(Control::OverviewVideos),
                 v_flex().gap_2().child(heading).child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::OverviewNoVideos)),
                 ),
             )
             .into_any_element();
-        }
-        let mut cards = Vec::new();
-        for (ix, video) in view.videos.iter().enumerate() {
-            let bardo = self.bardo.read(cx);
-            let format = tr(bardo, Text::VideoFormatName(video.format));
-            let mut chips = vec![
-                kit::status(Tone::Neutral, video.channel_name.clone(), cx).into_any_element(),
-                kit::status(Tone::Neutral, format, cx).into_any_element(),
-            ];
-            if video.is_ad {
-                chips.push(
-                    kit::status(Tone::Info, tr(bardo, Text::OverviewAd), cx).into_any_element(),
-                );
-            }
-            let stage_line = video.status.map(|status| {
-                SharedString::from(format!(
-                    "{}: {}",
-                    bardo.text(Text::StageName(status.stage)),
-                    bardo.stage_note(status.note)
-                ))
-            });
-            let next_line = SharedString::from(bardo.next_step_text(&video.next));
-            let to_do = matches!(video.next, NextStep::Do(_));
-            let stage = video.next.stage();
-            let id = video.id;
-            let button = if to_do {
-                Button::new(SharedString::from(format!("overview-continue-{ix}")))
-                    .primary()
-                    .small()
-                    .label(tr(bardo, Text::OverviewContinue))
-            } else {
-                Button::new(SharedString::from(format!("overview-open-{ix}")))
-                    .small()
-                    .label(tr(bardo, Text::OverviewOpen))
-            }
-            .on_click(cx.listener(move |_, _, _, cx| {
-                cx.emit(OpenVideo { video: id, stage });
-            }));
-            let next = h_flex()
-                .gap_3()
-                .items_center()
-                .flex_wrap()
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w(gpui_kit::px(200.))
-                        .text_sm()
-                        .text_color(if to_do { t.accent_text } else { t.text2 })
-                        .child(next_line),
-                )
-                .child(button);
-            // The first card's step is what the tour lights.
-            let next = if ix == 0 {
-                kit::anchor(TourAnchor::Control(Control::OverviewNextStep), next).into_any_element()
-            } else {
-                next.into_any_element()
-            };
-            cards.push(
-                kit::card(cx)
-                    .p_3()
-                    .gap_2()
-                    .child(
-                        div()
-                            .font_semibold()
-                            .child(SharedString::from(video.title.clone())),
-                    )
-                    .child(h_flex().gap_1p5().flex_wrap().children(chips))
-                    .children(
-                        stage_line.map(|line| div().text_xs().text_color(t.text2).child(line)),
-                    )
-                    .child(next)
-                    .into_any_element(),
-            );
-        }
+        };
+        let also = kit::section_heading(tr(bardo, Text::OverviewAlso));
+        let featured = self.featured(view, featured, cx);
+        let others: Vec<AnyElement> = view
+            .others()
+            .enumerate()
+            .map(|(ix, video)| self.other(ix, video, cx))
+            .collect();
         kit::anchor(
             TourAnchor::Control(Control::OverviewVideos),
-            v_flex().gap_2().child(heading).children(cards),
+            v_flex()
+                .gap_2()
+                .child(heading)
+                .child(featured)
+                .when(!others.is_empty(), |videos| {
+                    videos
+                        .child(also.pt_2())
+                        .child(kit::panel(cx).children(others))
+                }),
         )
         .into_any_element()
     }
@@ -276,21 +388,21 @@ impl OverviewScreen {
         };
         kit::anchor(
             TourAnchor::Control(Control::OverviewIdeas),
-            kit::card(cx)
-                .p_3()
-                .gap_2()
+            kit::panel(cx)
                 .child(kit::section_heading(tr(bardo, Text::OverviewIdeasTitle)))
                 .children(
                     lines
                         .into_iter()
-                        .map(|line| div().text_sm().text_color(t.text).child(line)),
+                        .map(|line| div().text_body().text_color(t.text).child(line)),
                 )
                 .child(
                     h_flex().child(
-                        Button::new("overview-open-ideas")
-                            .small()
-                            .label(tr(bardo, Text::OverviewOpenIdeas))
-                            .on_click(cx.listener(|_, _, _, cx| cx.emit(OpenIdeas))),
+                        kit::button(
+                            "overview-open-ideas",
+                            tr(bardo, Text::OverviewOpenIdeas),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(OpenIdeas))),
                     ),
                 ),
         )
@@ -304,7 +416,7 @@ impl OverviewScreen {
         let t = look(cx).tokens;
         let label = |text: Text| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(t.text2)
                 .font_semibold()
                 .child(tr(bardo, text))
@@ -318,12 +430,12 @@ impl OverviewScreen {
             v_flex()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .child(SharedString::from(channel.details.name().to_owned())),
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .child(SharedString::from(place)),
                 )
@@ -331,7 +443,7 @@ impl OverviewScreen {
         let narrators: Vec<AnyElement> = if view.narrators.is_empty() {
             vec![
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::OverviewNoNarrator))
                     .into_any_element(),
@@ -341,7 +453,7 @@ impl OverviewScreen {
                 .iter()
                 .map(|name| {
                     div()
-                        .text_sm()
+                        .text_body()
                         .child(SharedString::from(name.clone()))
                         .into_any_element()
                 })
@@ -349,9 +461,7 @@ impl OverviewScreen {
         };
         kit::anchor(
             TourAnchor::Control(Control::OverviewProject),
-            kit::card(cx)
-                .p_3()
-                .gap_3()
+            kit::panel(cx)
                 .child(
                     v_flex()
                         .gap_1()
@@ -361,7 +471,7 @@ impl OverviewScreen {
                 .child(
                     v_flex().gap_1().child(label(Text::OverviewSpent)).child(
                         div()
-                            .text_lg()
+                            .text_display()
                             .font_semibold()
                             .child(SharedString::from(bardo.money(view.spent))),
                     ),
@@ -402,17 +512,21 @@ impl Render for OverviewScreen {
                             .items_start()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .text_color(look(cx).tokens.text2)
                                     .child(tr(bardo, Text::LooseOverview)),
                             )
                             .child(
-                                Button::new("overview-loose-videos")
-                                    .small()
-                                    .label(tr(bardo, Text::LooseOpenVideos))
-                                    .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    "overview-loose-videos",
+                                    tr(bardo, Text::LooseOpenVideos),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    |_, _: &ClickEvent, _, cx| {
                                         cx.emit(OpenLooseVideos);
-                                    })),
+                                    },
+                                )),
                             )
                             .into_any_element(),
                     ],
@@ -422,7 +536,7 @@ impl Render for OverviewScreen {
             Some(view) if view.channels.is_empty() => (
                 vec![
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(look(cx).tokens.text2)
                         .child(tr(self.bardo.read(cx), Text::OverviewNoProject))
                         .into_any_element(),

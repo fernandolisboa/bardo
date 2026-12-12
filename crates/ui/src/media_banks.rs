@@ -12,8 +12,6 @@ use bardo_app::{
     BankSetting, Bardo, Control, CustomBankAdded, CustomBankSetting, TEST_TERM, TestFound, Text,
     TourAnchor, description_problem,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
@@ -313,9 +311,9 @@ impl MediaBanksPanel {
             )
         };
         let state = if key_saved {
-            kit::status(Tone::Success, tr(bardo, Text::BanksKeySaved), cx)
+            kit::chip(Tone::Success, tr(bardo, Text::BanksKeySaved), cx)
         } else {
-            kit::status(Tone::Neutral, tr(bardo, Text::BanksKeyNone), cx)
+            kit::chip(Tone::Neutral, tr(bardo, Text::BanksKeyNone), cx)
         };
         let row = v_flex()
             .gap_1()
@@ -339,32 +337,35 @@ impl MediaBanksPanel {
                     .items_center()
                     .child(div().flex_1().min_w_40().child(Input::new(input).small()))
                     .child(
-                        Button::new(("bank-key-save", id))
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::BanksKeySave))
-                            .disabled(input.read(cx).value().trim().is_empty())
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.save_key(bank, window, cx)
-                            })),
+                        kit::button(
+                            ("bank-key-save", id),
+                            tr(bardo, Text::BanksKeySave),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(input.read(cx).value().trim().is_empty())
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| this.save_key(bank, window, cx),
+                        )),
                     )
                     .when(key_saved, |row| {
                         row.child(
-                            Button::new(("bank-key-remove", id))
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::BanksKeyRemove))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.remove_key(bank, cx)
-                                })),
+                            kit::button(
+                                ("bank-key-remove", id),
+                                tr(bardo, Text::BanksKeyRemove),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.remove_key(bank, cx),
+                            )),
                         )
                     })
                     .children(bank.key_page().map(|page| {
-                        Button::new(("bank-key-get", id))
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::BanksKeyGet))
-                            .on_click(move |_, _, cx| cx.open_url(page))
+                        kit::button(
+                            ("bank-key-get", id),
+                            tr(bardo, Text::BanksKeyGet),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(move |_, _, cx| cx.open_url(page))
                     })),
             );
         Some(if bank == BankCode::Pexels {
@@ -414,7 +415,7 @@ impl MediaBanksPanel {
             .into_any_element(),
             Test::Found(found) => {
                 let count = found.count;
-                let status = kit::status(
+                let status = kit::chip(
                     Tone::Success,
                     if count == 1 {
                         bardo.text_with(Text::BanksTestFoundOne, &[("term", TEST_TERM)])
@@ -477,9 +478,9 @@ impl MediaBanksPanel {
                     .items_center()
                     .child(kit::section_heading(bank.name()))
                     .child(if setting.on {
-                        kit::status(Tone::Success, tr(bardo, Text::BanksOn), cx)
+                        kit::chip(Tone::Success, tr(bardo, Text::BanksOn), cx)
                     } else {
-                        kit::status(Tone::Neutral, tr(bardo, Text::BanksOff), cx)
+                        kit::chip(Tone::Neutral, tr(bardo, Text::BanksOff), cx)
                     }),
             )
             .child(
@@ -494,13 +495,15 @@ impl MediaBanksPanel {
                     .map(|error| kit::notice(Tone::Danger, tr(bardo, *error), cx)),
             )
             .child(
-                Checkbox::new(("bank-on", id))
-                    .label(tr(bardo, Text::BanksSearchThis))
-                    .checked(setting.on)
-                    .disabled(needs_key && !setting.on)
-                    .on_click(cx.listener(move |this, checked: &bool, _, cx| {
-                        this.set_on(bank, *checked, cx)
-                    })),
+                kit::checkbox(
+                    ("bank-on", id),
+                    tr(bardo, Text::BanksSearchThis),
+                    setting.on,
+                )
+                .disabled(needs_key && !setting.on)
+                .on_click(
+                    cx.listener(move |this, checked: &bool, _, cx| this.set_on(bank, *checked, cx)),
+                ),
             )
             .children(key)
             .child(
@@ -509,21 +512,23 @@ impl MediaBanksPanel {
                     .gap_2()
                     .items_center()
                     .child(
-                        Button::new(("bank-test", id))
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::BanksTest))
-                            .disabled(needs_key || testing)
-                            .on_click(
-                                cx.listener(move |this, _: &ClickEvent, _, cx| this.test(bank, cx)),
-                            ),
+                        kit::button(
+                            ("bank-test", id),
+                            tr(bardo, Text::BanksTest),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(needs_key || testing)
+                        .on_click(
+                            cx.listener(move |this, _: &ClickEvent, _, cx| this.test(bank, cx)),
+                        ),
                     )
                     .child(
-                        Button::new(("bank-home", id))
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::BanksOpenSite))
-                            .on_click(move |_, _, cx| cx.open_url(bank.home())),
+                        kit::button(
+                            ("bank-home", id),
+                            tr(bardo, Text::BanksOpenSite),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(move |_, _, cx| cx.open_url(bank.home())),
                     )
                     .children(test),
             )
@@ -588,7 +593,7 @@ impl MediaBanksPanel {
                     .flex_wrap()
                     .items_center()
                     .child(kit::section_heading(description.name.clone()))
-                    .child(kit::status(
+                    .child(kit::chip(
                         Tone::Neutral,
                         tr(bardo, Text::CustomBankBadge),
                         cx,
@@ -603,12 +608,12 @@ impl MediaBanksPanel {
                             ))),
                     )
                     .child(if setting.on {
-                        kit::status(Tone::Success, tr(bardo, Text::BanksOn), cx)
+                        kit::chip(Tone::Success, tr(bardo, Text::BanksOn), cx)
                     } else {
-                        kit::status(Tone::Neutral, tr(bardo, Text::BanksOff), cx)
+                        kit::chip(Tone::Neutral, tr(bardo, Text::BanksOff), cx)
                     })
                     .when(!setting.tested, |row| {
-                        row.child(kit::status(
+                        row.child(kit::chip(
                             Tone::Warning,
                             tr(bardo, Text::CustomBankUntested),
                             cx,
@@ -635,13 +640,15 @@ impl MediaBanksPanel {
                     .map(|error| kit::notice(Tone::Danger, tr(bardo, *error), cx)),
             )
             .child(
-                Checkbox::new(("bank-on", id))
-                    .label(tr(bardo, Text::BanksSearchThis))
-                    .checked(setting.on)
-                    .disabled((needs_key || !setting.tested) && !setting.on)
-                    .on_click(cx.listener(move |this, checked: &bool, _, cx| {
-                        this.set_on(bank, *checked, cx)
-                    })),
+                kit::checkbox(
+                    ("bank-on", id),
+                    tr(bardo, Text::BanksSearchThis),
+                    setting.on,
+                )
+                .disabled((needs_key || !setting.tested) && !setting.on)
+                .on_click(
+                    cx.listener(move |this, checked: &bool, _, cx| this.set_on(bank, *checked, cx)),
+                ),
             )
             .children(key)
             .child(
@@ -650,30 +657,33 @@ impl MediaBanksPanel {
                     .gap_2()
                     .items_center()
                     .child(
-                        Button::new(("bank-test", id))
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::BanksTest))
-                            .disabled(needs_key || testing)
-                            .on_click(
-                                cx.listener(move |this, _: &ClickEvent, _, cx| this.test(bank, cx)),
-                            ),
+                        kit::button(
+                            ("bank-test", id),
+                            tr(bardo, Text::BanksTest),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(needs_key || testing)
+                        .on_click(
+                            cx.listener(move |this, _: &ClickEvent, _, cx| this.test(bank, cx)),
+                        ),
                     )
                     .child(
-                        Button::new(("bank-home", id))
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::BanksOpenSite))
-                            .on_click(move |_, _, cx| cx.open_url(&home)),
+                        kit::button(
+                            ("bank-home", id),
+                            tr(bardo, Text::BanksOpenSite),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(move |_, _, cx| cx.open_url(&home)),
                     )
                     .child(
-                        Button::new(("bank-remove", id))
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::CustomBankRemove))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.remove(custom_id, cx)
-                            })),
+                        kit::button(
+                            ("bank-remove", id),
+                            tr(bardo, Text::CustomBankRemove),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| this.remove(custom_id, cx),
+                        )),
                     )
                     .children(test),
             )
@@ -731,13 +741,14 @@ impl MediaBanksPanel {
                 )
                 .child(
                     h_flex().child(
-                        Button::new("custom-bank-add")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::CustomBanksAdd))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.choose_file(window, cx)
-                            })),
+                        kit::button(
+                            "custom-bank-add",
+                            tr(bardo, Text::CustomBanksAdd),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.choose_file(window, cx),
+                        )),
                     ),
                 )
                 .children(added)
@@ -833,13 +844,14 @@ impl Render for MediaBanksPanel {
                     )
                     .child(
                         h_flex().child(
-                            Button::new("media-banks-sent-read")
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::SettingsDossierSentRead))
-                                .on_click(|_, window, cx| {
-                                    guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
-                                }),
+                            kit::button(
+                                "media-banks-sent-read",
+                                tr(bardo, Text::SettingsDossierSentRead),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(|_, window, cx| {
+                                guide::open_section(guide::refs::PRIVACY_SHARED, window, cx)
+                            }),
                         ),
                     ),
                 Some(&self.scroll),

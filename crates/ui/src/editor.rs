@@ -892,9 +892,7 @@ impl EditorScreen {
                             .child(tr(bardo, Text::TourNew)),
                     )
                 })
-                .tooltip(|window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new("Shift+F1").build(window, cx)
-                })
+                .tooltip(crate::kit::tip("Shift+F1"))
                 .on_click(move |_, window, cx| guide::start_tour(started, window, cx))
         });
         h_flex()
@@ -1347,9 +1345,7 @@ impl EditorScreen {
                     .text_color(color(TEXT_2)),
             )
             .child(tr(bardo, Text::FinishName(finish.unwrap_or_default())))
-            .tooltip(move |window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(finish_tip.clone()).build(window, cx)
-            })
+            .tooltip(crate::kit::tip(finish_tip.clone()))
             .when(has_cut, |button| {
                 button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     if let Some(editor) = this.editor.as_mut() {
@@ -2170,12 +2166,10 @@ impl EditorScreen {
                         .text_color(color(TEXT_2))
                         .child(name.clone()),
                 };
-                chip.tooltip(move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(name.clone()).build(window, cx)
-                })
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.edit(EditAction::SetCaptionHighlight(choice), cx);
-                }))
+                chip.tooltip(crate::kit::tip(name.clone()))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.edit(EditAction::SetCaptionHighlight(choice), cx);
+                    }))
             }));
         let remove = tool_button("inspector-remove", true, false)
             .border_1()

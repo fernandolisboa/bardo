@@ -181,14 +181,15 @@ impl ProjectsScreen {
             .items_center()
             .flex_wrap()
             .child(
-                Button::new("credits-recheck")
-                    .small()
-                    .outline()
-                    .label(tr(bardo, Text::RecheckPages))
-                    .disabled(running)
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.recheck_pages(video, cx);
-                    })),
+                kit::button(
+                    "credits-recheck",
+                    tr(bardo, Text::RecheckPages),
+                    kit::Rank::Secondary,
+                )
+                .disabled(running)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.recheck_pages(video, cx);
+                })),
             )
             .child(guide::info(
                 bardo,
@@ -253,7 +254,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .flex_wrap()
-                    .child(kit::status(tone, line, cx))
+                    .child(kit::chip(tone, line, cx))
                     .when(tone == Tone::Warning && opens, |row| {
                         row.child(
                             Button::new(("credits-open-page", ix))

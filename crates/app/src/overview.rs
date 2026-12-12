@@ -13,7 +13,8 @@ use bardo_domain::{
 };
 
 use crate::{
-    AppError, Bardo, SpendEstimate, Stage, StageNote, StageState, StageStatus, Text, project_stages,
+    AppError, Bardo, Lead, SpendEstimate, Stage, StageNote, StageState, StageStatus, Text,
+    project_stages,
 };
 
 /// What moves a video on, or why nothing does yet.
@@ -269,6 +270,9 @@ pub struct VideoInProgress {
     pub status: Option<StageStatus>,
     pub next: NextStep,
     pub created_at: SystemTime,
+    /// When the user touched it last: when it was opened last, or created
+    /// for a video never opened (#397).
+    pub touched_at: SystemTime,
 }
 
 /// The ideas of the open project that wait for the user.
@@ -302,7 +306,57 @@ pub struct OverviewView {
     pub narrators: Vec<String>,
 }
 
+impl OverviewView {
+    /// The video the Overview features: the one touched last (#397,
+    /// docs/spec/interface-styles.md, "The primary action"). Two touched
+    /// at the same instant keep the list's order, newest first.
+    pub fn featured(&self) -> Option<&VideoInProgress> {
+        self.videos
+            .iter()
+            .rev()
+            .max_by_key(|video| video.touched_at)
+    }
+
+    /// The videos listed under the featured one, newest first.
+    pub fn others(&self) -> impl Iterator<Item = &VideoInProgress> {
+        let featured = self.featured().map(|video| video.id);
+        self.videos
+            .iter()
+            .filter(move |video| Some(video.id) != featured)
+    }
+
+    /// How the button that opens `video` ranks: the featured video's next
+    /// step may lead the screen; every other button, and the featured
+    /// video's while it has nothing to do, is quiet.
+    pub fn step_rank(&self, video: VideoProjectId) -> StepRank {
+        match self.featured() {
+            Some(featured) if featured.id == video && matches!(featured.next, NextStep::Do(_)) => {
+                StepRank::Leads(Lead::NextStep)
+            }
+            _ => StepRank::Quiet,
+        }
+    }
+}
+
+/// How a video's button on the Overview ranks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StepRank {
+    /// It may be the screen's primary action, as this lead.
+    Leads(Lead),
+    Quiet,
+}
+
 impl Bardo {
+    /// Notes that the user opened `video` now: the Overview features the
+    /// video touched last. Best effort: a video that cannot be noted
+    /// keeps its place.
+    pub fn video_opened(&self, video: VideoProjectId) {
+        let now = crate::publications::whole_millis(SystemTime::now());
+        if let Err(error) = self.themes.project_opened(video, now) {
+            tracing::warn!("a video's opening was not noted: {error}");
+        }
+    }
+
     /// The open project's overview: empty without a project.
     pub fn overview(&self) -> Result<OverviewView, AppError> {
         let channels = self.channels()?;
@@ -310,6 +364,11 @@ impl Bardo {
         let mut ideas = IdeasWaiting::default();
         // An archived video is put away: it is not in progress (#336).
         let archived = self.archived_videos();
+        let opened: std::collections::HashMap<_, _> = self
+            .themes
+            .opened_projects(self.profile.id)?
+            .into_iter()
+            .collect();
         for channel in &channels {
             let projects = self.themes.projects(channel.id)?;
             let started: HashSet<_> = projects.iter().filter_map(|video| video.theme).collect();
@@ -359,6 +418,9 @@ impl Bardo {
                     status,
                     next,
                     created_at: video.created_at,
+                    touched_at: opened
+                        .get(&video.id)
+                        .map_or(video.created_at, |at| (*at).max(video.created_at)),
                 });
             }
         }
@@ -430,6 +492,30 @@ impl Bardo {
                 self.text(Text::OverviewWaiting).into_owned()
             }
         }
+    }
+
+    /// The step alone, as the featured video words it beside its button:
+    /// "Next step: animate the scenes without a clip (7)". The estimate
+    /// goes beside the button ([`Bardo::next_step_estimate`]).
+    pub fn next_step_label(&self, next: &NextStep) -> String {
+        match next {
+            NextStep::Do(action) => self.text_with(
+                Text::OverviewNextLabel,
+                &[("step", &self.step_text(action.step))],
+            ),
+            _ => self.next_step_text(next),
+        }
+    }
+
+    /// What the step is expected to cost, as its button shows it ("about
+    /// $1.40"); `None` for a step that costs nothing or is not the user's.
+    pub fn next_step_estimate(&self, next: &NextStep) -> Option<String> {
+        let NextStep::Do(action) = next else {
+            return None;
+        };
+        let total = action.estimate.as_ref()?.total();
+        (total > Money::default())
+            .then(|| self.text_with(Text::OverviewAbout, &[("amount", &self.money(total))]))
     }
 
     fn step_text(&self, step: StepKind) -> String {
@@ -974,6 +1060,88 @@ mod tests {
             let other = app.overview().unwrap();
             assert!(other.videos.is_empty() && other.ideas.is_empty());
             assert_eq!(other.spent, Money::default());
+        }
+
+        /// A video in progress, started at `secs`.
+        fn start(app: &Bardo, channel: ChannelId, title: &str, secs: u64) -> VideoProjectId {
+            let at = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(secs);
+            let mut approved = theme(app, channel, title);
+            let video = approved.approve(at).unwrap();
+            app.themes.start_project(&approved, &video).unwrap();
+            video.id
+        }
+
+        #[test]
+        fn several_videos_in_progress_give_the_screen_one_primary_action() {
+            let (app, _) = app();
+            let space = app
+                .create_channel(ChannelDraft {
+                    name: "Space Archives".into(),
+                    ..ChannelDraft::default()
+                })
+                .unwrap();
+            let apollo = start(&app, space.id, "Apollo", 1_700_000_000);
+            let voyager = start(&app, space.id, "Voyager", 1_700_000_100);
+            let gemini = start(&app, space.id, "Gemini", 1_700_000_200);
+
+            // Each has a step to do, and only one may lead the screen:
+            // the newest while none was opened.
+            let view = app.overview().unwrap();
+            assert_eq!(view.videos.len(), 3);
+            assert!(
+                view.videos
+                    .iter()
+                    .all(|video| matches!(video.next, NextStep::Do(_)))
+            );
+            let leading = |view: &OverviewView| -> Vec<VideoProjectId> {
+                view.videos
+                    .iter()
+                    .filter(|video| view.step_rank(video.id) != StepRank::Quiet)
+                    .map(|video| video.id)
+                    .collect()
+            };
+            assert_eq!(leading(&view), [gemini]);
+            assert_eq!(view.step_rank(gemini), StepRank::Leads(Lead::NextStep));
+            assert_eq!(view.featured().map(|video| video.id), Some(gemini));
+            assert_eq!(
+                view.others().map(|video| video.id).collect::<Vec<_>>(),
+                [voyager, apollo]
+            );
+
+            // The video the user opened last takes its place, and the
+            // others stay listed newest first.
+            app.video_opened(apollo);
+            let view = app.overview().unwrap();
+            assert_eq!(leading(&view), [apollo]);
+            assert_eq!(
+                view.others().map(|video| video.id).collect::<Vec<_>>(),
+                [gemini, voyager]
+            );
+        }
+
+        #[test]
+        fn a_featured_video_with_nothing_to_do_leaves_the_screen_without_a_primary_action() {
+            let view = OverviewView {
+                videos: vec![VideoInProgress {
+                    id: VideoProjectId::new(),
+                    title: "Apollo".into(),
+                    channel: ChannelId::new(),
+                    channel_name: "Space Archives".into(),
+                    format: VideoFormat::Short,
+                    is_ad: false,
+                    status: None,
+                    next: NextStep::Working(Stage::Scenes),
+                    created_at: SystemTime::UNIX_EPOCH,
+                    touched_at: SystemTime::UNIX_EPOCH,
+                }],
+                ideas: IdeasWaiting::default(),
+                channels: Vec::new(),
+                spent: Money::default(),
+                narrators: Vec::new(),
+            };
+            let video = view.videos[0].id;
+            assert_eq!(view.featured().map(|video| video.id), Some(video));
+            assert_eq!(view.step_rank(video), StepRank::Quiet);
         }
     }
 }

@@ -15,9 +15,8 @@ use bardo_app::bardo_domain::{
     PersonaId, PersonaLook, Provider,
 };
 use bardo_app::{Bardo, BudgetConsent, LookError, LookView, SpendEstimate, Text};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::button::Button;
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
@@ -459,22 +458,24 @@ impl LookSection {
         };
         let look = &shown.look;
         let tag = match look.source {
-            LookSource::Drawn => kit::status(Tone::Accent, tr(bardo, Text::LookDrawnTag), cx),
-            LookSource::Imported => kit::status(Tone::Info, tr(bardo, Text::LookImportedTag), cx),
+            LookSource::Drawn => kit::chip(Tone::Neutral, tr(bardo, Text::LookDrawnTag), cx),
+            LookSource::Imported => kit::chip(Tone::Info, tr(bardo, Text::LookImportedTag), cx),
         };
         let realistic = h_flex()
             .gap_1()
             .items_center()
             .child(
-                Checkbox::new("persona-look-realistic")
-                    .min_w_0()
-                    .checked(look.realistic)
-                    // A photo of you is a real person.
-                    .disabled(look.source == LookSource::Imported)
-                    .label(tr(bardo, Text::LookRealistic))
-                    .on_click(
-                        cx.listener(|this, checked: &bool, _, cx| this.set_realistic(*checked, cx)),
-                    ),
+                kit::checkbox(
+                    "persona-look-realistic",
+                    tr(bardo, Text::LookRealistic),
+                    look.realistic,
+                )
+                .min_w_0()
+                // A photo of you is a real person.
+                .disabled(look.source == LookSource::Imported)
+                .on_click(
+                    cx.listener(|this, checked: &bool, _, cx| this.set_realistic(*checked, cx)),
+                ),
             )
             .child(guide::info(
                 bardo,
@@ -497,33 +498,32 @@ impl LookSection {
                         .flex_wrap()
                         .gap_2()
                         .child(
-                            Button::new("confirm-remove-look")
-                                .small()
-                                .danger()
-                                .label(tr(bardo, Text::LookRemoveYes))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.remove(cx)),
-                                ),
+                            kit::button(
+                                "confirm-remove-look",
+                                tr(bardo, Text::LookRemoveYes),
+                                kit::Rank::Danger,
+                            )
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.remove(cx))),
                         )
                         .child(
-                            Button::new("cancel-remove-look")
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::LookCancel))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                "cancel-remove-look",
+                                tr(bardo, Text::LookCancel),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.removing = false;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .into_any_element()
         } else {
             h_flex()
                 .child(
-                    Button::new("remove-look")
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::LookRemove))
+                    kit::button("remove-look", tr(bardo, Text::LookRemove), kit::Rank::Quiet)
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.removing = true;
                             this.notice = None;
@@ -585,22 +585,28 @@ impl LookSection {
                                     .flex_wrap()
                                     .gap_2()
                                     .child(
-                                        Button::new("keep-look")
-                                            .small()
-                                            .primary()
-                                            .label(tr(bardo, Text::LookKeep))
-                                            .on_click(cx.listener(
-                                                |this, _: &ClickEvent, _, cx| this.keep(cx),
-                                            )),
+                                        kit::button(
+                                            "keep-look",
+                                            tr(bardo, Text::LookKeep),
+                                            kit::Lead::Decision,
+                                        )
+                                        .on_click(
+                                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                                this.keep(cx)
+                                            }),
+                                        ),
                                     )
                                     .child(
-                                        Button::new("discard-look")
-                                            .small()
-                                            .ghost()
-                                            .label(tr(bardo, Text::LookDiscard))
-                                            .on_click(cx.listener(
-                                                |this, _: &ClickEvent, _, cx| this.discard(cx),
-                                            )),
+                                        kit::button(
+                                            "discard-look",
+                                            tr(bardo, Text::LookDiscard),
+                                            kit::Rank::Quiet,
+                                        )
+                                        .on_click(
+                                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                                                this.discard(cx)
+                                            }),
+                                        ),
                                     ),
                             ),
                     ),
@@ -675,7 +681,7 @@ impl LookSection {
             .child(kit::field(
                 tr(bardo, Text::LookDescription),
                 None,
-                Textarea::new(&self.description).into_any_element(),
+                kit::text_area(&self.description).into_any_element(),
                 error.map(IntoElement::into_any_element),
             ))
             .child(
@@ -693,34 +699,38 @@ impl LookSection {
                     .flex_wrap()
                     .gap_2()
                     .child(
-                        Button::new("draw-look")
-                            .small()
-                            .outline()
-                            .label(tr(
+                        kit::button(
+                            "draw-look",
+                            tr(
                                 bardo,
                                 if again {
                                     Text::LookDrawAgain
                                 } else {
                                     Text::LookDraw
                                 },
-                            ))
-                            .loading(drawing)
-                            .disabled(drawing || self.ask.is_some())
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.draw(BudgetConsent::Ask, cx)
-                            })),
+                            ),
+                            kit::Rank::Secondary,
+                        )
+                        .loading(drawing)
+                        .disabled(drawing || self.ask.is_some())
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| this.draw(BudgetConsent::Ask, cx),
+                        )),
                     )
                     .when(self.importing.is_none(), |row| {
                         row.child(
-                            Button::new("import-look")
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::LookImport))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                "import-look",
+                                tr(bardo, Text::LookImport),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.importing = Some(false);
                                     this.notice = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         )
                     }),
             )
@@ -749,38 +759,42 @@ impl LookSection {
                     .child(tr(bardo, Text::LookImportHint)),
             )
             .child(
-                Checkbox::new("persona-look-shows-me")
-                    .min_w_0()
-                    .checked(shows_me)
-                    .label(tr(bardo, Text::LookShowsMe))
-                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                        this.importing = Some(*checked);
-                        cx.notify();
-                    })),
+                kit::checkbox(
+                    "persona-look-shows-me",
+                    tr(bardo, Text::LookShowsMe),
+                    shows_me,
+                )
+                .min_w_0()
+                .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                    this.importing = Some(*checked);
+                    cx.notify();
+                })),
             )
             .child(
                 h_flex()
                     .flex_wrap()
                     .gap_2()
                     .child(
-                        Button::new("choose-look-photo")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::LookChoosePhoto))
-                            .disabled(!shows_me || self.dialog.is_some())
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.choose_photo(cx)),
-                            ),
+                        kit::button(
+                            "choose-look-photo",
+                            tr(bardo, Text::LookChoosePhoto),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(!shows_me || self.dialog.is_some())
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.choose_photo(cx))),
                     )
                     .child(
-                        Button::new("cancel-look-import")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::LookCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-look-import",
+                            tr(bardo, Text::LookCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.importing = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -876,13 +890,14 @@ impl LookSection {
                         ],
                     ))))
                     .child(
-                        Button::new(("remove-look-asset", provider as usize))
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::LookAssetRemove))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.remove_asset(provider, cx)
-                            })),
+                        kit::button(
+                            ("remove-look-asset", provider as usize),
+                            tr(bardo, Text::LookAssetRemove),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| this.remove_asset(provider, cx),
+                        )),
                     )
                     .into_any_element(),
                 None => {
@@ -934,15 +949,16 @@ impl LookSection {
                                 )
                                 .child(
                                     h_flex().items_end().child(
-                                        Button::new(("save-look-asset", provider as usize))
-                                            .small()
-                                            .outline()
-                                            .label(tr(bardo, Text::LookAssetSave))
-                                            .on_click(cx.listener(
-                                                move |this, _: &ClickEvent, window, cx| {
-                                                    this.save_asset(provider, picked, window, cx)
-                                                },
-                                            )),
+                                        kit::button(
+                                            ("save-look-asset", provider as usize),
+                                            tr(bardo, Text::LookAssetSave),
+                                            kit::Rank::Secondary,
+                                        )
+                                        .on_click(
+                                            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                                this.save_asset(provider, picked, window, cx)
+                                            }),
+                                        ),
                                     ),
                                 ),
                         )

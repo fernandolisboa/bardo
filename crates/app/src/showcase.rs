@@ -11,7 +11,7 @@ use bardo_domain::{
 };
 use serde::Serialize;
 
-use crate::{Destination, EditorPalette, GuidePlace, SettingsTab, Stage, palette};
+use crate::{Destination, EditorPalette, GuidePlace, Lead, SettingsTab, Stage, palette};
 
 /// A place a shot shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -234,7 +234,7 @@ impl Shot {
 
     /// What the window shows once the shot is on screen, for the script to
     /// check the screenshot against.
-    pub fn ready(&self, title: &str) -> ShotReady {
+    pub fn ready(&self, title: &str, primary: Option<Lead>, also_asked: usize) -> ShotReady {
         // The editor keeps its own darker grounds in every theme.
         let grounds = if self.place == ShowcasePlace::Place(GuidePlace::Stage(Stage::Edit)) {
             let colors = EditorPalette::for_theme(self.theme);
@@ -253,6 +253,8 @@ impl Shot {
             height: self.size.height,
             title: title.to_owned(),
             grounds: grounds.map(|color| format!("#{:06X}", color.0)).to_vec(),
+            primary: primary.map(Lead::code),
+            also_asked,
         }
     }
 }
@@ -273,6 +275,12 @@ pub struct ShotReady {
     /// The theme's grounds (window, cards, controls, wells; the editor's
     /// own in the editor): most of a screenshot is one of them.
     pub grounds: Vec<String>,
+    /// What the shot's one primary button is (the lead that holds it), or
+    /// `None` when the screen shows none (issue #397).
+    pub primary: Option<&'static str>,
+    /// How many more buttons asked for that lead and were drawn as
+    /// ordinary actions instead.
+    pub also_asked: usize,
 }
 
 #[cfg(test)]
@@ -439,8 +447,9 @@ mod tests {
             place: ShowcasePlace::Guide,
             scenes: ScenesView::Style,
         };
-        let ready = shot.ready("Bardo");
+        let ready = shot.ready("Bardo", Some(Lead::NextStep), 1);
         assert_eq!(ready.name, "bancada-black-gold-pt-BR-640x600-guide");
+        assert_eq!((ready.primary, ready.also_asked), (Some("next-step"), 1));
         assert_eq!(ready.style, "bancada");
         assert_eq!(ready.place, "guide");
         assert_eq!(ready.title, "Bardo");
@@ -463,7 +472,7 @@ mod tests {
             shot.name(),
             "bancada-paper-en-US-1000x700-videos-scenes-table"
         );
-        assert_eq!(shot.ready("Bardo").place, "videos-scenes-table");
+        assert_eq!(shot.ready("Bardo", None, 0).place, "videos-scenes-table");
     }
 
     /// The screenshot check tells themes apart by their window ground.

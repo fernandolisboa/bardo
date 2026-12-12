@@ -21,7 +21,6 @@ use bardo_app::{
     excerpt_start,
 };
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -672,7 +671,7 @@ impl ReferenceSection {
             ReferenceVideoState::Failed(_) => (Tone::Danger, Text::ReferenceVideoFailed),
             ReferenceVideoState::NotAnalysed => (Tone::Neutral, Text::ReferenceVideoNotAnalysed),
         };
-        kit::status(tone, tr(bardo, text), cx).into_any_element()
+        kit::chip(tone, tr(bardo, text), cx).into_any_element()
     }
 
     /// What an analysed video taught: measures, the six observations, its
@@ -1131,24 +1130,26 @@ impl ReferenceSection {
                         .flex_wrap()
                         .gap_2()
                         .child(
-                            Button::new(("reference-save-label", ix))
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::ReferenceVideoSaveLabel))
-                                .disabled(busy)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.save_label(id, cx)
-                                })),
+                            kit::button(
+                                ("reference-save-label", ix),
+                                tr(bardo, Text::ReferenceVideoSaveLabel),
+                                kit::Rank::Secondary,
+                            )
+                            .disabled(busy)
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.save_label(id, cx),
+                            )),
                         )
                         .child(
-                            Button::new(("reference-remove", ix))
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::ReferenceVideoRemove))
-                                .disabled(busy)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.remove(id, cx)
-                                })),
+                            kit::button(
+                                ("reference-remove", ix),
+                                tr(bardo, Text::ReferenceVideoRemove),
+                                kit::Rank::Quiet,
+                            )
+                            .disabled(busy)
+                            .on_click(
+                                cx.listener(move |this, _: &ClickEvent, _, cx| this.remove(id, cx)),
+                            ),
                         ),
                 )
                 .child(Self::small(tr(bardo, Text::ReferenceVideoRemoveHint), cx))
@@ -1304,17 +1305,21 @@ impl ReferenceSection {
                         .gap_1()
                         .items_center()
                         .child(
-                            Checkbox::new(("reference-board", ix))
-                                .label(tr(bardo, Text::ReferenceVideoMakeBoard))
-                                .checked(entry.board)
-                                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                            kit::checkbox(
+                                ("reference-board", ix),
+                                tr(bardo, Text::ReferenceVideoMakeBoard),
+                                entry.board,
+                            )
+                            .on_click(cx.listener(
+                                move |this, checked: &bool, _, cx| {
                                     if let Some(entry) =
                                         this.add.as_mut().and_then(|form| form.entries.get_mut(ix))
                                     {
                                         entry.board = *checked;
                                     }
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         )
                         .child(guide::info(
                             bardo,
@@ -1398,14 +1403,15 @@ impl ReferenceSection {
                     .gap_2()
                     .items_center()
                     .child(
-                        Button::new("reference-choose-files")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::ReferenceVideoChooseFiles))
-                            .disabled(self.pick.is_some())
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.choose_files(window, cx)
-                            })),
+                        kit::button(
+                            "reference-choose-files",
+                            tr(bardo, Text::ReferenceVideoChooseFiles),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(self.pick.is_some())
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.choose_files(window, cx),
+                        )),
                     )
                     .when(form.entries.is_empty(), |row| {
                         row.child(
@@ -1434,13 +1440,16 @@ impl ReferenceSection {
                         None,
                     )))
                     .child(
-                        Button::new("reference-add-link")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::ReferenceVideoAddLink))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "reference-add-link",
+                            tr(bardo, Text::ReferenceVideoAddLink),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| {
                                 this.add_link(window, cx)
-                            })),
+                            }),
+                        ),
                     ),
             )
             .children(
@@ -1468,15 +1477,17 @@ impl ReferenceSection {
             })
             .when(files, |card| {
                 card.child(
-                    Checkbox::new("reference-confirm")
-                        .label(tr(bardo, Text::ReferenceVideoConfirmMany))
-                        .checked(form.confirmed)
-                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                            if let Some(form) = &mut this.add {
-                                form.confirmed = *checked;
-                            }
-                            cx.notify();
-                        })),
+                    kit::checkbox(
+                        "reference-confirm",
+                        tr(bardo, Text::ReferenceVideoConfirmMany),
+                        form.confirmed,
+                    )
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        if let Some(form) = &mut this.add {
+                            form.confirmed = *checked;
+                        }
+                        cx.notify();
+                    })),
                 )
             })
             .child(
@@ -1485,27 +1496,31 @@ impl ReferenceSection {
                     .gap_2()
                     .items_center()
                     .child(
-                        Button::new("reference-start-add")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, action))
-                            .disabled(block.is_some())
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.add(BudgetConsent::Ask, cx)
-                            })),
+                        kit::button(
+                            "reference-start-add",
+                            tr(bardo, action),
+                            kit::lead_if(!block.is_some(), kit::Lead::Decision),
+                        )
+                        .disabled(block.is_some())
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| this.add(BudgetConsent::Ask, cx),
+                        )),
                     )
                     .when(!new, |row| {
                         row.child(
-                            Button::new("reference-cancel-add")
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::ReferenceVideoCancelAdd))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                "reference-cancel-add",
+                                tr(bardo, Text::ReferenceVideoCancelAdd),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.add = None;
                                     this.ask = None;
                                     this.pick = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         )
                     })
                     // A disabled start says what is missing (#461).
@@ -1597,14 +1612,17 @@ impl Render for ReferenceSection {
                         .gap_1()
                         .child(
                             h_flex().child(
-                                Button::new("reference-analyse-waiting")
-                                    .small()
-                                    .outline()
-                                    .label(tr(bardo, Text::ReferenceVideoAnalyseWaiting))
-                                    .disabled(self.ask.is_some())
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    "reference-analyse-waiting",
+                                    tr(bardo, Text::ReferenceVideoAnalyseWaiting),
+                                    kit::Rank::Secondary,
+                                )
+                                .disabled(self.ask.is_some())
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
                                         this.analyse(BudgetConsent::Ask, cx)
-                                    })),
+                                    },
+                                )),
                             ),
                         )
                         .children(ceiling_note(bardo, estimate, None, cx))
@@ -1618,14 +1636,17 @@ impl Render for ReferenceSection {
                                 .gap_1()
                                 .items_center()
                                 .child(
-                                    Button::new("style-write-again")
-                                        .small()
-                                        .outline()
-                                        .label(tr(bardo, Text::StyleWriteAgain))
-                                        .disabled(self.ask.is_some())
-                                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                    kit::button(
+                                        "style-write-again",
+                                        tr(bardo, Text::StyleWriteAgain),
+                                        kit::Rank::Secondary,
+                                    )
+                                    .disabled(self.ask.is_some())
+                                    .on_click(cx.listener(
+                                        |this, _: &ClickEvent, _, cx| {
                                             this.write_again(BudgetConsent::Ask, cx)
-                                        })),
+                                        },
+                                    )),
                                 )
                                 .child(guide::info(
                                     bardo,
@@ -1636,27 +1657,27 @@ impl Render for ReferenceSection {
                         )
                         .children(ceiling_note(bardo, estimate, None, cx))
                 });
-                let add =
-                    self.add.is_none().then(|| {
-                        v_flex()
-                            .gap_1()
-                            .child(
-                                h_flex().child(
-                                    Button::new("add-reference-video")
-                                        .small()
-                                        .primary()
-                                        .label(tr(bardo, Text::ReferenceVideoAdd))
-                                        .disabled(!view.can_add || busy)
-                                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                            this.open_add(cx)
-                                        })),
+                let add = self.add.is_none().then(|| {
+                    v_flex()
+                        .gap_1()
+                        .child(
+                            h_flex().child(
+                                kit::button(
+                                    "add-reference-video",
+                                    tr(bardo, Text::ReferenceVideoAdd),
+                                    kit::lead_if(!(!view.can_add || busy), kit::Lead::Create),
+                                )
+                                .disabled(!view.can_add || busy)
+                                .on_click(
+                                    cx.listener(|this, _: &ClickEvent, _, cx| this.open_add(cx)),
                                 ),
-                            )
-                            .children(
-                                (!view.can_add)
-                                    .then(|| Self::small(tr(bardo, Text::ReferenceVideosFull), cx)),
-                            )
-                    });
+                            ),
+                        )
+                        .children(
+                            (!view.can_add)
+                                .then(|| Self::small(tr(bardo, Text::ReferenceVideosFull), cx)),
+                        )
+                });
                 card.children(
                     view.videos
                         .is_empty()

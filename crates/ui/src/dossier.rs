@@ -23,12 +23,10 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, DossierError, DossierRun, DossierView, EntryAction,
     SpendEstimate, Stage, Text, TourAnchor, start_refusal,
 };
-use gpui_kit::component::button::{Button, ButtonGroup, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, StyledExt as _,
     h_flex, v_flex,
@@ -862,12 +860,16 @@ impl DossierPanel {
                 v_flex()
                     .gap_0p5()
                     .child(
-                        Checkbox::new((id, mark as usize))
-                            .label(tr(bardo, Text::DossierMarkName(mark)))
-                            .checked(marks.uses(mark))
-                            .on_click(cx.listener(move |this, checked: &bool, window, cx| {
+                        kit::checkbox(
+                            (id, mark as usize),
+                            tr(bardo, Text::DossierMarkName(mark)),
+                            marks.uses(mark),
+                        )
+                        .on_click(cx.listener(
+                            move |this, checked: &bool, window, cx| {
                                 on_click(this, mark, *checked, window, cx)
-                            })),
+                            },
+                        )),
                     )
                     .child(
                         div()
@@ -878,7 +880,7 @@ impl DossierPanel {
                     )
             }))
             .when(marks.is_dramatized(), |boxes| {
-                boxes.child(kit::status(
+                boxes.child(kit::chip(
                     Tone::Info,
                     tr(bardo, Text::DossierDramatized),
                     cx,
@@ -922,22 +924,26 @@ impl DossierPanel {
                     .flex_wrap()
                     .gap_2()
                     .child(
-                        Button::new("dossier-start")
-                            .primary()
-                            .label(tr(bardo, Text::DossierStart))
-                            .disabled(self.start_marks.is_empty())
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.start(false, window, cx)
-                            })),
+                        kit::button(
+                            "dossier-start",
+                            tr(bardo, Text::DossierStart),
+                            kit::lead_if(!self.start_marks.is_empty(), kit::Lead::NextStep),
+                        )
+                        .disabled(self.start_marks.is_empty())
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.start(false, window, cx),
+                        )),
                     )
                     .when(researched(self.start_marks), |row| {
                         row.child(
-                            Button::new("dossier-start-research")
-                                .outline()
-                                .label(tr(bardo, Text::DossierStartAndResearch))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.start(true, window, cx)
-                                })),
+                            kit::button(
+                                "dossier-start-research",
+                                tr(bardo, Text::DossierStartAndResearch),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.start(true, window, cx),
+                            )),
                         )
                     }),
             )
@@ -1046,13 +1052,16 @@ impl DossierPanel {
                             .gap_1()
                             .items_center()
                             .child(
-                                Button::new("dossier-use-finish")
-                                    .small()
-                                    .primary()
-                                    .label(bardo.text_with(Text::DossierUseFinish, &fill))
-                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    "dossier-use-finish",
+                                    bardo.text_with(Text::DossierUseFinish, &fill),
+                                    kit::Lead::Decision,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| {
                                         this.apply_finish(finish, cx);
-                                    })),
+                                    },
+                                )),
                             )
                             .child(guide::info(
                                 bardo,
@@ -1116,15 +1125,14 @@ impl DossierPanel {
             .flex_wrap()
             .gap_1()
             .children(ResearchDepth::ALL.into_iter().map(|depth| {
-                Button::new(("dossier-depth", depth as usize))
-                    .small()
-                    .outline()
-                    .label(tr(bardo, Text::DossierDepthName(depth)))
-                    .selected(depth == self.depth)
-                    .disabled(held)
-                    .on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| this.set_depth(depth, cx)),
-                    )
+                kit::button(
+                    ("dossier-depth", depth as usize),
+                    tr(bardo, Text::DossierDepthName(depth)),
+                    kit::Rank::Secondary,
+                )
+                .selected(depth == self.depth)
+                .disabled(held)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.set_depth(depth, cx)))
             }));
         let ask = self.ask.as_ref().map(|estimate| {
             budget_question(
@@ -1147,30 +1155,32 @@ impl DossierPanel {
             .flex_wrap()
             .gap_2()
             .child(
-                Button::new("dossier-research")
-                    .small()
-                    .primary()
-                    .label(tr(
+                kit::button(
+                    "dossier-research",
+                    tr(
                         bardo,
                         if researched_before {
                             Text::DossierResearchAgain
                         } else {
                             Text::DossierResearch
                         },
-                    ))
-                    .loading(active)
-                    .disabled(held)
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.research(BudgetConsent::Ask, window, cx)
-                    })),
+                    ),
+                    kit::lead_if(!held, kit::Lead::NextStep),
+                )
+                .loading(active)
+                .disabled(held)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.research(BudgetConsent::Ask, window, cx)
+                })),
             )
             .when(active && view.stopping.is_none(), |row| {
                 row.child(
-                    Button::new("dossier-research-stop")
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::DossierResearchStop))
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.stop(cx))),
+                    kit::button(
+                        "dossier-research-stop",
+                        tr(bardo, Text::DossierResearchStop),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.stop(cx))),
                 )
             });
         let card = card
@@ -1246,30 +1256,32 @@ impl DossierPanel {
             .flex_wrap()
             .gap_2()
             .child(
-                Button::new("dossier-bible")
-                    .small()
-                    .primary()
-                    .label(tr(
+                kit::button(
+                    "dossier-bible",
+                    tr(
                         bardo,
                         if written_before {
                             Text::DossierBibleWriteAgain
                         } else {
                             Text::DossierBibleWrite
                         },
-                    ))
-                    .loading(active)
-                    .disabled(held)
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.write_bible(BudgetConsent::Ask, window, cx)
-                    })),
+                    ),
+                    kit::Rank::Secondary,
+                )
+                .loading(active)
+                .disabled(held)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.write_bible(BudgetConsent::Ask, window, cx)
+                })),
             )
             .when(active && view.stopping.is_none(), |row| {
                 row.child(
-                    Button::new("dossier-bible-stop")
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::DossierResearchStop))
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.stop(cx))),
+                    kit::button(
+                        "dossier-bible-stop",
+                        tr(bardo, Text::DossierResearchStop),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.stop(cx))),
                 )
             });
         let card = kit::card(cx)
@@ -1509,7 +1521,7 @@ impl DossierPanel {
                         )
                         .child(div().flex_1().min_w_0().child(text))
                         .when(question.done, |row| {
-                            row.child(kit::status(
+                            row.child(kit::chip(
                                 Tone::Neutral,
                                 tr(bardo, Text::DossierQuestionLookedUp),
                                 cx,
@@ -1530,14 +1542,15 @@ impl DossierPanel {
                 ),
             )
             .child(
-                Button::new("dossier-question-add")
-                    .small()
-                    .outline()
-                    .label(tr(bardo, Text::DossierQuestionAdd))
-                    .disabled(busy || full)
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.add_question(window, cx)
-                    })),
+                kit::button(
+                    "dossier-question-add",
+                    tr(bardo, Text::DossierQuestionAdd),
+                    kit::Rank::Secondary,
+                )
+                .disabled(busy || full)
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.add_question(window, cx)),
+                ),
             );
         let card = kit::card(cx)
             .p_4()
@@ -1556,7 +1569,7 @@ impl DossierPanel {
             )
             .child(muted(cx, tr(bardo, Text::DossierQuestionsHint)))
             .when(busy, |card| {
-                card.child(kit::status(Tone::Info, tr(bardo, Text::DossierBusy), cx))
+                card.child(kit::chip(Tone::Info, tr(bardo, Text::DossierBusy), cx))
             })
             .when(questions.is_empty(), |card| {
                 card.child(muted(cx, tr(bardo, Text::DossierQuestionsNone)))
@@ -1675,35 +1688,35 @@ impl DossierPanel {
         };
         // A mark the video does not use yet is offered too: saving ticks
         // it on.
-        let mark = ButtonGroup::new("dossier-form-mark")
-            .small()
-            .outline()
-            .children(Mark::ALL.map(|mark| {
-                Button::new(("dossier-form-mark-choice", mark as usize))
-                    .label(tr(bardo, Text::DossierMarkName(mark)))
-                    .selected(self.form_mark == mark)
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(mark) = clicked.first().and_then(|&i| Mark::ALL.get(i)) {
+        let mark = kit::segmented(
+            "dossier-form-mark",
+            Mark::ALL.map(|mark| tr(bardo, Text::DossierMarkName(mark))),
+            Mark::ALL
+                .into_iter()
+                .position(|mark| self.form_mark == mark),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(mark) = Mark::ALL.get(*picked) {
                     this.form_mark = *mark;
                     cx.notify();
                 }
-            }));
-        let kind = ButtonGroup::new("dossier-form-kind")
-            .small()
-            .outline()
-            .children(EntryKind::ALL.map(|kind| {
-                Button::new(("dossier-form-kind-choice", kind as usize))
-                    .label(tr(bardo, Text::DossierKindName(kind)))
-                    .selected(self.form_kind == kind)
-            }))
-            .on_click(cx.listener(|this, clicked: &Vec<usize>, _, cx| {
-                if let Some(kind) = clicked.first().and_then(|&i| EntryKind::ALL.get(i)) {
+            }),
+            cx,
+        );
+        let kind = kit::segmented(
+            "dossier-form-kind",
+            EntryKind::ALL.map(|kind| tr(bardo, Text::DossierKindName(kind))),
+            EntryKind::ALL
+                .into_iter()
+                .position(|kind| self.form_kind == kind),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(kind) = EntryKind::ALL.get(*picked) {
                     this.form_kind = *kind;
                     this.field_errors.clear();
                     cx.notify();
                 }
-            }));
+            }),
+            cx,
+        );
         let title = match form {
             Form::Add => Text::DossierAddTitle,
             Form::Edit(_) => Text::DossierEditTitle,
@@ -1752,7 +1765,7 @@ impl DossierPanel {
             .child(kit::field(
                 tr(bardo, Text::DossierFieldText),
                 None,
-                Textarea::new(&self.text).into_any_element(),
+                kit::text_area(&self.text).into_any_element(),
                 Some(text_error.unwrap_or_else(|| hint(Text::DossierFieldTextHint))),
             ))
             .child(kit::field(
@@ -1768,23 +1781,27 @@ impl DossierPanel {
                 h_flex()
                     .gap_2()
                     .child(
-                        Button::new("dossier-form-save")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::DossierSave))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.save_form(window, cx)
-                            })),
+                        kit::button(
+                            "dossier-form-save",
+                            tr(bardo, Text::DossierSave),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.save_form(window, cx),
+                        )),
                     )
                     .child(
-                        Button::new("dossier-form-cancel")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::DossierCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "dossier-form-cancel",
+                            tr(bardo, Text::DossierCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.close_form(window, cx);
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1852,7 +1869,7 @@ impl DossierPanel {
             .gap_y_1()
             .items_center()
             .child(faint(SharedString::from(heading)).font_semibold())
-            .child(kit::status(
+            .child(kit::chip(
                 state_tone,
                 tr(bardo, Text::DossierStateName(entry.state)),
                 cx,
@@ -1860,7 +1877,7 @@ impl DossierPanel {
             .when(
                 entry.state != EntryState::Rejected && entry.is_real_person(),
                 |head| {
-                    head.child(kit::status(
+                    head.child(kit::chip(
                         Tone::Info,
                         tr(bardo, Text::DossierRealPerson),
                         cx,
@@ -1870,7 +1887,7 @@ impl DossierPanel {
             .when(
                 entry.state == EntryState::Suggested && entry.checks_numbers(),
                 |head| {
-                    head.child(kit::status(
+                    head.child(kit::chip(
                         Tone::Warning,
                         tr(bardo, Text::DossierCheckNumbers),
                         cx,
@@ -1878,7 +1895,7 @@ impl DossierPanel {
                 },
             )
             .when(in_world, |head| {
-                head.child(kit::status(
+                head.child(kit::chip(
                     Tone::Neutral,
                     tr(bardo, Text::DossierInWorld),
                     cx,
@@ -1937,35 +1954,38 @@ impl DossierPanel {
                 .items_center()
                 .child(div().text_sm().child(tr(bardo, Text::DossierDeleteAsk)))
                 .child(
-                    Button::new(("dossier-delete-yes", ix))
-                        .small()
-                        .danger()
-                        .label(tr(bardo, Text::DossierDeleteYes))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.delete(id, window, cx)
-                        })),
+                    kit::button(
+                        ("dossier-delete-yes", ix),
+                        tr(bardo, Text::DossierDeleteYes),
+                        kit::Rank::Danger,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| this.delete(id, window, cx),
+                    )),
                 )
                 .child(
-                    Button::new(("dossier-delete-no", ix))
-                        .small()
-                        .ghost()
-                        .label(tr(bardo, Text::DossierDeleteNo))
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.asking_delete = None;
-                            cx.notify();
-                        })),
+                    kit::button(
+                        ("dossier-delete-no", ix),
+                        tr(bardo, Text::DossierDeleteNo),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.asking_delete = None;
+                        cx.notify();
+                    })),
                 )
         });
         // While *Delete* asks, its question is all the row offers.
         let actions = (!asking).then(|| {
             let lead = offered.lead.map(|action| {
-                Button::new(("dossier-lead", ix))
-                    .small()
-                    .outline()
-                    .label(tr(bardo, action.label()))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.act(id, action, window, cx)
-                    }))
+                kit::button(
+                    ("dossier-lead", ix),
+                    tr(bardo, action.label()),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.act(id, action, window, cx)
+                }))
             });
             let to_world = matches!(
                 offered.lead,
@@ -1985,27 +2005,31 @@ impl DossierPanel {
                 .iter()
                 .map(|action| (*action, tr(bardo, action.label())))
                 .collect();
-            let more = Button::new(("dossier-more", ix))
-                .small()
-                .ghost()
-                .icon(IconName::Ellipsis)
-                .tooltip(tr(bardo, Text::VideoMoreActions))
-                // The menu opens inward, under the button's right edge.
-                .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, _| {
-                    for (action, label) in &items {
-                        let (panel, action) = (panel.clone(), *action);
-                        // What cannot be taken back stands apart.
-                        if action == EntryAction::Delete {
-                            menu = menu.separator();
+            let more = kit::icon_button(
+                ("dossier-more", ix),
+                IconName::Ellipsis,
+                tr(bardo, Text::VideoMoreActions),
+                kit::Rank::Quiet,
+            )
+            .with_button(|button| {
+                button
+                    // The menu opens inward, under the button's right edge.
+                    .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, _| {
+                        for (action, label) in &items {
+                            let (panel, action) = (panel.clone(), *action);
+                            // What cannot be taken back stands apart.
+                            if action == EntryAction::Delete {
+                                menu = menu.separator();
+                            }
+                            menu = menu.item(kit::menu_item(label.clone()).on_click(
+                                move |_, window, cx| {
+                                    panel.update(cx, |this, cx| this.act(id, action, window, cx));
+                                },
+                            ));
                         }
-                        menu = menu.item(PopupMenuItem::new(label.clone()).on_click(
-                            move |_, window, cx| {
-                                panel.update(cx, |this, cx| this.act(id, action, window, cx));
-                            },
-                        ));
-                    }
-                    menu
-                });
+                        menu
+                    })
+            });
             h_flex()
                 .flex_none()
                 .gap_1()
@@ -2072,7 +2096,7 @@ impl DossierPanel {
                     for (choice, label) in &mark_choices {
                         let (panel, choice) = (panel.clone(), *choice);
                         menu = menu.item(
-                            PopupMenuItem::new(label.clone())
+                            kit::menu_item(label.clone())
                                 .checked(choice == mark)
                                 .on_click(move |_, _, cx| {
                                     panel.update(cx, |this, cx| {
@@ -2105,7 +2129,7 @@ impl DossierPanel {
                 for (choice, label) in &kind_choices {
                     let (panel, choice) = (panel.clone(), *choice);
                     menu = menu.item(
-                        PopupMenuItem::new(label.clone())
+                        kit::menu_item(label.clone())
                             .checked(choice == kind)
                             .on_click(move |_, _, cx| {
                                 panel.update(cx, |this, cx| {
@@ -2198,14 +2222,15 @@ impl DossierPanel {
         let bardo = self.bardo.read(cx);
         let waiting = dossier.waiting();
         let full = dossier.kept() >= bardo_app::bardo_domain::MAX_DOSSIER_ENTRIES;
-        let add = Button::new("dossier-add")
-            .small()
-            .primary()
-            .label(tr(bardo, Text::DossierAdd))
-            .disabled(self.form.is_some() || full)
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.open_form(Form::Add, window, cx)
-            }));
+        let add = kit::button(
+            "dossier-add",
+            tr(bardo, Text::DossierAdd),
+            kit::lead_if(!(self.form.is_some() || full), kit::Lead::Create),
+        )
+        .disabled(self.form.is_some() || full)
+        .on_click(
+            cx.listener(|this, _: &ClickEvent, window, cx| this.open_form(Form::Add, window, cx)),
+        );
         let confirm_all = (waiting > 0).then(|| {
             if self.asking_confirm_all {
                 v_flex()
@@ -2217,23 +2242,27 @@ impl DossierPanel {
                         h_flex()
                             .gap_2()
                             .child(
-                                Button::new("dossier-confirm-all-yes")
-                                    .small()
-                                    .primary()
-                                    .label(tr(bardo, Text::DossierConfirmAllYes))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                        this.confirm_all(window, cx)
-                                    })),
+                                kit::button(
+                                    "dossier-confirm-all-yes",
+                                    tr(bardo, Text::DossierConfirmAllYes),
+                                    kit::Lead::Decision,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| this.confirm_all(window, cx),
+                                )),
                             )
                             .child(
-                                Button::new("dossier-confirm-all-no")
-                                    .small()
-                                    .ghost()
-                                    .label(tr(bardo, Text::DossierConfirmAllNo))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                kit::button(
+                                    "dossier-confirm-all-no",
+                                    tr(bardo, Text::DossierConfirmAllNo),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
                                         this.asking_confirm_all = false;
                                         cx.notify();
-                                    })),
+                                    },
+                                )),
                             ),
                     )
                     .into_any_element()
@@ -2242,15 +2271,18 @@ impl DossierPanel {
                     .gap_1()
                     .items_center()
                     .child(
-                        Button::new("dossier-confirm-all")
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::DossierConfirmAll))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "dossier-confirm-all",
+                            tr(bardo, Text::DossierConfirmAll),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.asking_confirm_all = true;
                                 this.notice = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(guide::info(
                         bardo,
@@ -2379,25 +2411,28 @@ impl Render for DossierPanel {
         };
         let tabs = kit::anchor(
             TourAnchor::Control(Control::DossierTabs),
-            TabBar::new("dossier-tabs")
-                .segmented()
-                .small()
-                .selected_index(match self.tab {
+            kit::segmented(
+                "dossier-tabs",
+                [
+                    tr(bardo, Text::DossierTabResearch),
+                    entries_label,
+                    tr(bardo, Text::DossierTabMedia),
+                ],
+                Some(match self.tab {
                     DossierTab::Research => 0,
                     DossierTab::Entries => 1,
                     DossierTab::Media => 2,
-                })
-                .child(Tab::new().label(tr(bardo, Text::DossierTabResearch)))
-                .child(Tab::new().label(entries_label))
-                .child(Tab::new().label(tr(bardo, Text::DossierTabMedia)))
-                .on_click(cx.listener(|this, index: &usize, _, cx| {
+                }),
+                cx.listener(|this, index: &usize, _, cx| {
                     this.tab = match *index {
                         1 => DossierTab::Entries,
                         2 => DossierTab::Media,
                         _ => DossierTab::Research,
                     };
                     cx.notify();
-                })),
+                }),
+                cx,
+            ),
         );
         let body = match self.tab {
             DossierTab::Research => self.render_topic(&view, &dossier, cx),

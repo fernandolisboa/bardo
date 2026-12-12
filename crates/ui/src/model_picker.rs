@@ -9,12 +9,12 @@ use bardo_app::bardo_domain::{
     pick_model,
 };
 use bardo_app::{Bardo, Text};
-use gpui_kit::component::button::Button;
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ElementId, SharedString, Window, div};
 
+use crate::kit;
 use crate::shell::tr;
 
 /// What picking a model does: `None` follows the default.
@@ -222,11 +222,11 @@ impl ModelPicker {
         // is without opening.
         let single = items.len() <= 1 && follow.is_none();
         let on_pick = Rc::clone(&self.on_pick);
-        let mut button = Button::new(ElementId::Name(
-            format!("{}-{}", self.id, level.code()).into(),
-        ))
-        .outline()
-        .label(label)
+        let mut button = kit::button(
+            ElementId::Name(format!("{}-{}", self.id, level.code()).into()),
+            label,
+            kit::Rank::Secondary,
+        )
         .disabled(self.disabled || single);
         button = if self.compact {
             button.xsmall()
@@ -244,7 +244,7 @@ impl ModelPicker {
                         let on_pick = Rc::clone(&on_pick);
                         menu = menu
                             .item(
-                                PopupMenuItem::new(follow.clone())
+                                kit::menu_item(follow.clone())
                                     .checked(following)
                                     .on_click(move |_, window, cx| on_pick(None, window, cx)),
                             )
@@ -255,7 +255,7 @@ impl ModelPicker {
                         let to = to.clone();
                         let default = default.clone();
                         menu = menu.item(
-                            PopupMenuItem::new(title.clone())
+                            kit::menu_item(title.clone())
                                 .checked(*checked)
                                 .disabled(to.is_none())
                                 .on_click(move |_, window, cx| {

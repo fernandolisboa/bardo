@@ -9,6 +9,7 @@
 //! Render button asks for confirmation, then queues one job that the
 //! stage follows (progress, cancel, resume).
 
+use gpui_kit::component::Selectable as _;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
@@ -19,10 +20,9 @@ use bardo_app::{
     Bardo, Control, RenderError, RenderReview, RenderTarget, Stage, Text, TourAnchor,
     render_job_files,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::progress::Progress;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -60,16 +60,14 @@ fn target_state(review: &RenderReview, target: &RenderTarget) -> TargetState {
 
 fn state_chip(bardo: &Bardo, state: TargetState, cx: &App) -> AnyElement {
     match state {
-        TargetState::Checking => {
-            kit::status(Tone::Neutral, tr(bardo, Text::RenderStateChecking), cx)
-        }
-        TargetState::Blocked => kit::status(Tone::Danger, tr(bardo, Text::RenderStateBlocked), cx),
-        TargetState::Warnings(n) => kit::status(
+        TargetState::Checking => kit::chip(Tone::Neutral, tr(bardo, Text::RenderStateChecking), cx),
+        TargetState::Blocked => kit::chip(Tone::Danger, tr(bardo, Text::RenderStateBlocked), cx),
+        TargetState::Warnings(n) => kit::chip(
             Tone::Warning,
             bardo.text_with(Text::RenderStateWarnings, &[("n", &n.to_string())]),
             cx,
         ),
-        TargetState::Ready => kit::status(Tone::Success, tr(bardo, Text::RenderStateReady), cx),
+        TargetState::Ready => kit::chip(Tone::Success, tr(bardo, Text::RenderStateReady), cx),
     }
     .into_any_element()
 }
@@ -83,7 +81,7 @@ fn gate_line(bardo: &Bardo, gate: &Gate, cx: &App) -> AnyElement {
     h_flex()
         .gap_2()
         .items_start()
-        .child(kit::status(tone, tr(bardo, level), cx))
+        .child(kit::chip(tone, tr(bardo, level), cx))
         .child(
             div()
                 .min_w_0()
@@ -375,21 +373,23 @@ impl ProjectsScreen {
                         ("total", &total.to_string()),
                     ],
                 ))))
+                .child(div().w(px(160.)).child(kit::progress(
+                    "render-progress",
+                    job.progress().permille() as f32 / 10.0,
+                    None,
+                    cx,
+                )))
                 .child(
-                    div().w(px(160.)).child(
-                        Progress::new("render-progress")
-                            .small()
-                            .value(job.progress().permille() as f32 / 10.0),
-                    ),
-                )
-                .child(
-                    Button::new("render-cancel")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::CancelJob))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        "render-cancel",
+                        tr(bardo, Text::CancelJob),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.render_job_action(false, window, cx);
-                        })),
+                        },
+                    )),
                 );
             return row.into_any_element();
         }
@@ -397,38 +397,41 @@ impl ProjectsScreen {
             self.render_checking.is_none() && (review.is_checked() || self.render_check_failed);
         if checkable {
             row = row.child(
-                Button::new("render-check-again")
-                    .small()
-                    .ghost()
-                    .label(tr(bardo, Text::RenderCheckAgain))
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.check_render_again(window, cx);
-                    })),
+                kit::button(
+                    "render-check-again",
+                    tr(bardo, Text::RenderCheckAgain),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.check_render_again(window, cx);
+                })),
             );
         }
         if stopped && !exporting {
             row = row.child(
-                Button::new("render-resume")
-                    .small()
-                    .outline()
-                    .label(tr(bardo, Text::RenderResume))
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.render_job_action(true, window, cx);
-                    })),
+                kit::button(
+                    "render-resume",
+                    tr(bardo, Text::RenderResume),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.render_job_action(true, window, cx);
+                })),
             );
         }
         if chosen > 0 && !self.confirm_render && !exporting {
             row = row.child(
-                Button::new("render-start")
-                    .small()
-                    .primary()
-                    .label(SharedString::from(
+                kit::button(
+                    "render-start",
+                    SharedString::from(
                         bardo.text_with(Text::RenderStart, &[("n", &chosen.to_string())]),
-                    ))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.confirm_render = true;
-                        cx.notify();
-                    })),
+                    ),
+                    kit::Lead::NextStep,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.confirm_render = true;
+                    cx.notify();
+                })),
             );
         }
         row.into_any_element()
@@ -565,23 +568,29 @@ impl ProjectsScreen {
                     .gap_2()
                     .justify_end()
                     .child(
-                        Button::new("render-confirm-back")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::RenderConfirmBack))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "render-confirm-back",
+                            tr(bardo, Text::RenderConfirmBack),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.confirm_render = false;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("render-confirm")
-                            .small()
-                            .primary()
-                            .label(tr(bardo, Text::RenderConfirm))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "render-confirm",
+                            tr(bardo, Text::RenderConfirm),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
                                 this.start_render(window, cx);
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -602,7 +611,7 @@ impl ProjectsScreen {
     ) -> Checkbox {
         let screen = cx.entity().downgrade();
         let account = target.account;
-        let mut checkbox = Checkbox::new(id).checked(self.is_chosen(target)).on_click(
+        let mut checkbox = kit::checkbox_alone(id, self.is_chosen(target)).on_click(
             move |checked: &bool, _, cx| {
                 let include = *checked;
                 let _ = screen.update(cx, |this, cx| this.toggle_target(account, include, cx));
@@ -756,7 +765,7 @@ impl ProjectsScreen {
         if review.is_checked() {
             let checks = if target.gates.is_empty() {
                 vec![
-                    kit::status(Tone::Success, tr(bardo, Text::RenderStateReady), cx)
+                    kit::chip(Tone::Success, tr(bardo, Text::RenderStateReady), cx)
                         .into_any_element(),
                 ]
             } else {
@@ -790,12 +799,12 @@ impl ProjectsScreen {
                 .gap_1()
                 .items_center()
                 .child(match (&target.last, target.last_current) {
-                    (None, _) => kit::status(Tone::Neutral, tr(bardo, Text::RenderLastNone), cx),
+                    (None, _) => kit::chip(Tone::Neutral, tr(bardo, Text::RenderLastNone), cx),
                     (Some(_), true) => {
-                        kit::status(Tone::Success, tr(bardo, Text::RenderLastCurrent), cx)
+                        kit::chip(Tone::Success, tr(bardo, Text::RenderLastCurrent), cx)
                     }
                     (Some(_), false) => {
-                        kit::status(Tone::Warning, tr(bardo, Text::RenderLastOutdated), cx)
+                        kit::chip(Tone::Warning, tr(bardo, Text::RenderLastOutdated), cx)
                     }
                 })
                 .when(target.last.is_some() && !target.last_current, |row| {
@@ -812,9 +821,9 @@ impl ProjectsScreen {
         if let Some(render) = &target.last {
             let on_target = render.loudness_on_target().map(|on_target| {
                 if on_target {
-                    kit::status(Tone::Success, tr(bardo, Text::RenderLoudnessOnTarget), cx)
+                    kit::chip(Tone::Success, tr(bardo, Text::RenderLoudnessOnTarget), cx)
                 } else {
-                    kit::status(Tone::Warning, tr(bardo, Text::RenderLoudnessOffTarget), cx)
+                    kit::chip(Tone::Warning, tr(bardo, Text::RenderLoudnessOffTarget), cx)
                 }
             });
             last.push(
@@ -837,11 +846,12 @@ impl ProjectsScreen {
                 last.push(
                     h_flex()
                         .child(
-                            Button::new("render-show-file")
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::RenderShowFile))
-                                .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
+                            kit::button(
+                                "render-show-file",
+                                tr(bardo, Text::RenderShowFile),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
                         )
                         .into_any_element(),
                 );
@@ -923,11 +933,8 @@ fn choice_row<T: Copy + PartialEq + 'static>(
                             this.render_settings_saved = false;
                             cx.notify();
                         }));
-                    if value == picked {
-                        button.primary()
-                    } else {
-                        button.outline()
-                    }
+                    // The value picked is told as chosen, not as an action.
+                    button.outline().selected(value == picked)
                 }),
         )
         .into_any_element()
@@ -1179,24 +1186,26 @@ impl ProjectsScreen {
             .flex_wrap()
             .items_center()
             .child(
-                Button::new("render-settings-save")
-                    .small()
-                    .primary()
-                    .label(tr(bardo, Text::RenderSettingsSave))
-                    .disabled(!editable || !changed)
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.save_render_settings(false, window, cx);
-                    })),
+                kit::button(
+                    "render-settings-save",
+                    tr(bardo, Text::RenderSettingsSave),
+                    kit::lead_if(!(!editable || !changed), kit::Lead::Decision),
+                )
+                .disabled(!editable || !changed)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.save_render_settings(false, window, cx);
+                })),
             )
             .child(
-                Button::new("render-settings-restore")
-                    .small()
-                    .ghost()
-                    .label(tr(bardo, Text::RenderSettingsRestore))
-                    .disabled(!editable || !restorable)
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.save_render_settings(true, window, cx);
-                    })),
+                kit::button(
+                    "render-settings-restore",
+                    tr(bardo, Text::RenderSettingsRestore),
+                    kit::Rank::Quiet,
+                )
+                .disabled(!editable || !restorable)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.save_render_settings(true, window, cx);
+                })),
             );
         v_flex()
             .gap_2()

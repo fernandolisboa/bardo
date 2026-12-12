@@ -5,8 +5,7 @@
 
 use bardo_app::bardo_domain::{BudgetLevel, Money};
 use bardo_app::{Bardo, BudgetAlert, CostLine, ProviderEstimate, SpendEstimate, Text};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Window, div};
 
@@ -195,18 +194,20 @@ pub(crate) fn budget_question(
             h_flex()
                 .gap_2()
                 .child(
-                    Button::new(ElementId::Name(format!("{id}-confirm").into()))
-                        .danger()
-                        .small()
-                        .label(tr(bardo, Text::BudgetConfirm))
-                        .on_click(confirm),
+                    kit::button(
+                        ElementId::Name(format!("{id}-confirm").into()),
+                        tr(bardo, Text::BudgetConfirm),
+                        kit::Rank::Danger,
+                    )
+                    .on_click(confirm),
                 )
                 .child(
-                    Button::new(ElementId::Name(format!("{id}-cancel").into()))
-                        .ghost()
-                        .small()
-                        .label(tr(bardo, Text::BudgetCancel))
-                        .on_click(cancel),
+                    kit::button(
+                        ElementId::Name(format!("{id}-cancel").into()),
+                        tr(bardo, Text::BudgetCancel),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cancel),
                 ),
         )
         .into_any_element()

@@ -14,13 +14,10 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::ProjectId;
 use bardo_app::{Bardo, ChannelError, Control, Destination, GuideRef, MoveBlock, Text, TourAnchor};
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::{
-    ActiveTheme as _, IndexPath, Selectable as _, Sizable as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, IndexPath, Selectable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div, px,
@@ -821,12 +818,14 @@ impl ChannelsScreen {
             )
             .when(self.moving.is_none(), |line| {
                 line.child(
-                    Button::new("move-channel")
-                        .small()
-                        .label(tr(bardo, Text::MoveChannel))
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.open_move(window, cx)
-                        })),
+                    kit::button(
+                        "move-channel",
+                        tr(bardo, Text::MoveChannel),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(
+                        cx.listener(|this, _: &ClickEvent, window, cx| this.open_move(window, cx)),
+                    ),
                 )
             });
         let panel = self.moving.as_ref().map(|moving| {
@@ -878,24 +877,28 @@ impl ChannelsScreen {
                 h_flex()
                     .gap_2()
                     .child(
-                        Button::new("move-channel-cancel")
-                            .ghost()
-                            .small()
-                            .label(tr(bardo, Text::ProjectFormCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "move-channel-cancel",
+                            tr(bardo, Text::ProjectFormCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.moving = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                     .when(moving.target.is_some(), |row| {
                         row.child(
-                            Button::new("move-channel-confirm")
-                                .primary()
-                                .small()
-                                .label(tr(bardo, Text::MoveChannelConfirm))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.confirm_move(window, cx)
-                                })),
+                            kit::button(
+                                "move-channel-confirm",
+                                tr(bardo, Text::MoveChannelConfirm),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.confirm_move(window, cx),
+                            )),
                         )
                     }),
             )
@@ -1388,18 +1391,21 @@ impl ChannelsScreen {
                     .chain(ResearchDepth::ALL.into_iter().map(Some))
                     .enumerate()
                     .map(|(ix, depth)| {
-                        Button::new(("channel-research-depth", ix))
-                            .small()
-                            .outline()
-                            .label(match depth {
+                        kit::button(
+                            ("channel-research-depth", ix),
+                            match depth {
                                 Some(depth) => tr(bardo, Text::DossierDepthName(depth)),
                                 None => tr(bardo, Text::ChannelResearchDepthAsSettings),
-                            })
-                            .selected(depth == self.research_depth)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            },
+                            kit::Rank::Secondary,
+                        )
+                        .selected(depth == self.research_depth)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 this.research_depth = depth;
                                 cx.notify();
-                            }))
+                            },
+                        ))
                     }),
             )
             .into_any_element();
@@ -1444,12 +1450,12 @@ impl ChannelsScreen {
                         ))
                         .child(field(
                             Text::ChannelThemes,
-                            Textarea::new(&self.themes).into_any_element(),
+                            kit::text_area(&self.themes).into_any_element(),
                             error_for(THEME_ERRORS).or_else(|| Some(hint(Text::ChannelThemesHint))),
                         ))
                         .child(field(
                             Text::ChannelAestheticNotes,
-                            Textarea::new(&self.aesthetic_notes).into_any_element(),
+                            kit::text_area(&self.aesthetic_notes).into_any_element(),
                             error_for(AESTHETIC_NOTES_ERRORS),
                         ))
                         .child(explained(
@@ -1644,9 +1650,7 @@ impl ChannelsScreen {
                     h_flex()
                         .gap_3()
                         .child(
-                            Button::new("save-channel")
-                                .primary()
-                                .label(tr(bardo, action))
+                            kit::button("save-channel", tr(bardo, action), kit::Lead::Decision)
                                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                                     this.save(window, cx)
                                 })),
@@ -1693,14 +1697,13 @@ impl Render for ChannelsScreen {
         header.info =
             guide::header_info(bardo, Destination::Channels, self.has_content(), None, cx);
         header.actions.push(
-            Button::new("new-channel")
-                .small()
-                .primary()
-                .label(tr(bardo, Text::NewChannel))
-                .on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
-                )
-                .into_any_element(),
+            kit::button(
+                "new-channel",
+                tr(bardo, Text::NewChannel),
+                kit::Lead::Create,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)))
+            .into_any_element(),
         );
         let title = match self.editing {
             Some(_) => Text::EditChannelTitle,

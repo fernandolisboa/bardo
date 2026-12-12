@@ -1,0 +1,216 @@
+//! The stock parts of the component library that size themselves by a
+//! size class or by the window's rem (issue #397, what the spike #394 left
+//! open): the checkbox, the text area, the tooltip, a menu's rows and the
+//! progress bar, each built here at the interface style's sizes, and the
+//! rem scope.
+//!
+//! What stays with the library, and why:
+//!
+//! - **Tabs** (`TabBar`) move with the tab row of #399.
+//! - **Switch and slider** take no text and are sized in rem units, so
+//!   they follow the interface size as they are; the theme gives them the
+//!   accent.
+//! - **A menu** keeps the library's own frame and shadow; only its rows
+//!   are drawn here. A rem scope around a menu's trigger would shrink the
+//!   trigger with it, so the kit draws the rows instead ([`menu_item`]).
+
+use gpui_kit::component::Sizable as _;
+use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::input::{Textarea, TextareaState};
+use gpui_kit::component::menu::PopupMenuItem;
+use gpui_kit::component::progress::Progress;
+use gpui_kit::component::tooltip::Tooltip;
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, AnyView, App, Bounds, Element, ElementId, Entity, GlobalElementId,
+    InspectorElementId, LayoutId, Pixels, SharedString, Stateful, Window, div,
+};
+
+use super::{TextRoles as _, Tone, control_class};
+use crate::appearance::{look, tokens};
+
+/// A stock checkbox with `label`, its text at the body role.
+pub fn checkbox(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    checked: bool,
+) -> Checkbox {
+    Checkbox::new(id)
+        .with_size(control_class())
+        .label(label.into())
+        .checked(checked)
+        .text_body()
+}
+
+/// A stock checkbox that stands by itself: its label is drawn elsewhere
+/// (the caller names it for screen readers), or set only sometimes.
+pub fn checkbox_alone(id: impl Into<ElementId>, checked: bool) -> Checkbox {
+    Checkbox::new(id)
+        .with_size(control_class())
+        .checked(checked)
+        .text_body()
+}
+
+/// A stock text area over `state`, at the style's side padding, corners
+/// and body role. Its height is its lines' (the state says how many).
+pub fn text_area(state: &Entity<TextareaState>) -> Textarea {
+    let t = tokens();
+    Textarea::new(state)
+        .with_size(control_class())
+        .px(t.control_pad)
+        .text_size(t.body)
+        .rounded(t.radius)
+}
+
+/// What draws a tooltip saying `text`, at the caption role: for GPUI's
+/// `.tooltip(..)` on any element with an id. A tooltip is drawn at the
+/// window's root, and the library's own (a stock button's `.tooltip`)
+/// cannot be given a size, so every tooltip is attached through here.
+pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    let text = text.into();
+    move |window, cx| Tooltip::new(text.clone()).text_caption().build(window, cx)
+}
+
+/// Attaches tooltips to elements that cannot carry one of the kit's (a
+/// stock button): the element goes in a box that shows it.
+pub trait Tipped: IntoElement + Sized {
+    /// `self` with a tooltip saying `text`. The box takes its id from the
+    /// text; give rows that repeat a tooltip an id each with
+    /// [`Tipped::tip_as`].
+    fn tip(self, text: impl Into<SharedString>) -> Stateful<gpui_kit::Div> {
+        let text = text.into();
+        self.tip_as(ElementId::Name(format!("tip:{text}").into()), text)
+    }
+
+    /// [`Tipped::tip`] with an id of its own.
+    fn tip_as(
+        self,
+        id: impl Into<ElementId>,
+        text: impl Into<SharedString>,
+    ) -> Stateful<gpui_kit::Div> {
+        div().id(id).flex_none().child(self).tooltip(tip(text))
+    }
+
+    /// A tooltip under `id` (the element's own id will do: the box
+    /// derives its own from it) when there is something to say; the same
+    /// box without one otherwise, so both arms are one type. For a button
+    /// that says why it is held back.
+    fn tip_if(
+        self,
+        id: impl Into<ElementId>,
+        text: Option<SharedString>,
+    ) -> Stateful<gpui_kit::Div> {
+        let boxed = div().id((id.into(), "tip")).flex_none().child(self);
+        match text {
+            Some(text) => boxed.tooltip(tip(text)),
+            None => boxed,
+        }
+    }
+}
+
+impl<E: IntoElement> Tipped for E {}
+
+/// A row of a popup menu saying `label`, at the body role. The library
+/// sizes its own label rows at 0.875 rem whatever the style, so the kit
+/// draws the row; an icon, a check, what a click runs and whether it is
+/// disabled are set on it as on any item.
+pub fn menu_item(label: impl Into<SharedString>) -> PopupMenuItem {
+    let label = label.into();
+    PopupMenuItem::element(move |_, _| div().text_body().child(label.clone()))
+}
+
+/// A progress bar at `percent`. It shows a reached value, so it takes the
+/// accent; a bar that warns (a budget nearly spent) or fails takes its
+/// tone.
+pub fn progress(id: impl Into<ElementId>, percent: f32, tone: Option<Tone>, cx: &App) -> Progress {
+    let t = &look(cx).tokens;
+    let color = match tone {
+        Some(Tone::Warning) => t.warning_fill,
+        Some(tone) => tone.ink(cx),
+        None => t.accent,
+    };
+    Progress::new(id)
+        .small()
+        .color(color)
+        .value(percent.clamp(0., 100.))
+}
+
+/// `child` drawn with `rem` px as its rem, whatever the window's is: what
+/// is written in rem units under it (the library's own sizes too)
+/// resolves against `rem`, and an overlay opened from inside keeps it.
+/// The editor is held at 100% in one under *Interface size* (#408).
+pub struct RemScope {
+    rem: Pixels,
+    child: AnyElement,
+}
+
+/// See [`RemScope`].
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the editor's scope arrives with #408")
+)]
+pub fn rem_scope(rem: f32, child: impl IntoElement) -> RemScope {
+    RemScope {
+        rem: super::fixed(rem),
+        child: child.into_any_element(),
+    }
+}
+
+impl IntoElement for RemScope {
+    type Element = Self;
+
+    fn into_element(self) -> Self {
+        self
+    }
+}
+
+impl Element for RemScope {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        let layout = window.with_rem_size(Some(self.rem), |window| {
+            self.child.request_layout(window, cx)
+        });
+        (layout, ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        window.with_rem_size(Some(self.rem), |window| self.child.prepaint(window, cx));
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        (): &mut (),
+        (): &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        window.with_rem_size(Some(self.rem), |window| self.child.paint(window, cx));
+    }
+}

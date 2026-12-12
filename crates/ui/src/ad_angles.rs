@@ -16,14 +16,9 @@ use bardo_app::{
     AD_ANGLES_PER_RUN, AdAngleDraft, AdAngleError, AdAngleRow, AdAnglesView, Bardo, BudgetConsent,
     Control, SpendEstimate, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
-use gpui_kit::component::progress::Progress;
-use gpui_kit::component::tag::Tag;
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
-    v_flex,
+    ActiveTheme as _, Disableable as _, Selectable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -392,13 +387,12 @@ impl AnglesSection {
                         .child(
                             h_flex()
                                 .gap_2()
-                                .child(
-                                    div().flex_1().child(
-                                        Progress::new("ad-angles-progress")
-                                            .small()
-                                            .value(f32::from(percent)),
-                                    ),
-                                )
+                                .child(div().flex_1().child(kit::progress(
+                                    "ad-angles-progress",
+                                    f32::from(percent),
+                                    None,
+                                    cx,
+                                )))
                                 .child(
                                     div()
                                         .text_xs()
@@ -452,15 +446,14 @@ impl AnglesSection {
             .gap_1()
             .children(view.channels.iter().enumerate().map(|(ix, channel)| {
                 let id = channel.id;
-                Button::new(("ad-angles-channel", ix))
-                    .small()
-                    .outline()
-                    .label(SharedString::from(channel.details.name().to_owned()))
-                    .selected(view.channel == Some(id))
-                    .disabled(running)
-                    .on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| this.pick_channel(id, cx)),
-                    )
+                kit::button(
+                    ("ad-angles-channel", ix),
+                    SharedString::from(channel.details.name().to_owned()),
+                    kit::Rank::Secondary,
+                )
+                .selected(view.channel == Some(id))
+                .disabled(running)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.pick_channel(id, cx)))
             }));
         let channel = (!view.channels.is_empty()).then(|| {
             kit::field(
@@ -488,26 +481,28 @@ impl AnglesSection {
             .flex_wrap()
             .items_center()
             .child(
-                Button::new("suggest-ad-angles")
-                    .small()
-                    .primary()
-                    .label(tr(bardo, Text::SuggestAdAngles))
-                    .loading(running)
-                    .disabled(held || !ready)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.suggest(false, BudgetConsent::Ask, cx)
-                    })),
+                kit::button(
+                    "suggest-ad-angles",
+                    tr(bardo, Text::SuggestAdAngles),
+                    kit::lead_if(!(held || !ready), kit::Lead::NextStep),
+                )
+                .loading(running)
+                .disabled(held || !ready)
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.suggest(false, BudgetConsent::Ask, cx)
+                })),
             )
             .when(view.unranked > 0, |row| {
                 row.child(
-                    Button::new("rank-ad-angles")
-                        .small()
-                        .outline()
-                        .label(tr(bardo, Text::RankAdAngles))
-                        .disabled(held)
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.suggest(true, BudgetConsent::Ask, cx)
-                        })),
+                    kit::button(
+                        "rank-ad-angles",
+                        tr(bardo, Text::RankAdAngles),
+                        kit::Rank::Secondary,
+                    )
+                    .disabled(held)
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.suggest(true, BudgetConsent::Ask, cx)
+                    })),
                 )
             })
             .child(guide::info(
@@ -597,13 +592,14 @@ impl AnglesSection {
                         .min_w_0(),
                 )
                 .child(
-                    Button::new("open-started-ad-project")
-                        .small()
-                        .primary()
-                        .label(tr(bardo, Text::AdAngleOpenProject))
-                        .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                            cx.emit(OpenProject(project))
-                        })),
+                    kit::button(
+                        "open-started-ad-project",
+                        tr(bardo, Text::AdAngleOpenProject),
+                        kit::Lead::Decision,
+                    )
+                    .on_click(
+                        cx.listener(move |_, _: &ClickEvent, _, cx| cx.emit(OpenProject(project))),
+                    ),
                 )
                 .into_any_element(),
         )
@@ -650,32 +646,35 @@ impl AnglesSection {
             .flex_none()
             .flex_wrap()
             .when(approved, |tags| {
-                tags.child(kit::status(
+                tags.child(kit::chip(
                     Tone::Success,
                     tr(bardo, Text::AdAngleApproved),
                     cx,
                 ))
             })
             .when(row.sensitive, |tags| {
-                tags.child(kit::status(
+                tags.child(kit::chip(
                     Tone::Warning,
                     tr(bardo, Text::AdAngleSensitive),
                     cx,
                 ))
             })
             .children(angle.ranking().map(|ranking| {
-                h_flex()
-                    .gap_1()
-                    .child(Tag::primary().small().child(SharedString::from(format!(
-                        "{} {}",
-                        bardo.text(Text::ThemePriority),
-                        ranking.priority().value()
-                    ))))
-                    .child(Tag::secondary().small().child(SharedString::from(format!(
-                        "{} {}%",
-                        bardo.text(Text::ThemeConfidence),
-                        ranking.confidence().percent()
-                    ))))
+                kit::facts(
+                    &[
+                        crate::parts::Fact::labeled(
+                            tr(bardo, Text::ThemePriority),
+                            ranking.priority().value().to_string(),
+                        )
+                        .figure(),
+                        crate::parts::Fact::labeled(
+                            tr(bardo, Text::ThemeConfidence),
+                            format!("{}%", ranking.confidence().percent()),
+                        )
+                        .figure(),
+                    ],
+                    cx,
+                )
             }));
 
         let header = h_flex()
@@ -747,7 +746,7 @@ impl AnglesSection {
                     .items_center()
                     .child(div().min_w_0().child(SharedString::from(text.clone())))
                     .when(claim.sensitive, |line| {
-                        line.child(kit::status(
+                        line.child(kit::chip(
                             Tone::Warning,
                             tr(bardo, Text::ClaimSensitive),
                             cx,
@@ -755,7 +754,7 @@ impl AnglesSection {
                     })
                     .into_any_element(),
                 // The sheet no longer confirms it.
-                None => kit::status(Tone::Warning, tr(bardo, Text::AdAngleClaimGone), cx)
+                None => kit::chip(Tone::Warning, tr(bardo, Text::AdAngleClaimGone), cx)
                     .into_any_element(),
             }
         }));
@@ -815,7 +814,7 @@ impl AnglesSection {
             // An approved angle is ranked no more.
             None => (!approved).then(|| {
                 h_flex()
-                    .child(kit::status(
+                    .child(kit::chip(
                         Tone::Warning,
                         tr(bardo, Text::AdAngleNotRanked),
                         cx,
@@ -831,13 +830,14 @@ impl AnglesSection {
         let actions: AnyElement = if approved {
             h_flex()
                 .children(row.project.map(|project| {
-                    Button::new(("open-ad-project", ix))
-                        .outline()
-                        .small()
-                        .label(tr(bardo, Text::AdAngleOpenProject))
-                        .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
-                            cx.emit(OpenProject(project))
-                        }))
+                    kit::button(
+                        ("open-ad-project", ix),
+                        tr(bardo, Text::AdAngleOpenProject),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(
+                        cx.listener(move |_, _: &ClickEvent, _, cx| cx.emit(OpenProject(project))),
+                    )
                 }))
                 .into_any_element()
         } else {
@@ -847,31 +847,32 @@ impl AnglesSection {
                 .gap_2()
                 .flex_wrap()
                 .child(
-                    Button::new(("approve-ad-angle", ix))
-                        .primary()
-                        .small()
-                        .label(tr(bardo, Text::ApproveAdAngle))
-                        .on_click(
-                            cx.listener(move |this, _: &ClickEvent, _, cx| this.approve(id, cx)),
-                        ),
+                    kit::button(
+                        ("approve-ad-angle", ix),
+                        tr(bardo, Text::ApproveAdAngle),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.approve(id, cx))),
                 )
                 .child(
-                    Button::new(("edit-ad-angle", ix))
-                        .outline()
-                        .small()
-                        .label(tr(bardo, Text::EditTheme))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        ("edit-ad-angle", ix),
+                        tr(bardo, Text::EditTheme),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.start_edit(&edited, window, cx)
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    Button::new(("discard-ad-angle", ix))
-                        .ghost()
-                        .small()
-                        .label(tr(bardo, Text::DiscardTheme))
-                        .on_click(
-                            cx.listener(move |this, _: &ClickEvent, _, cx| this.discard(id, cx)),
-                        ),
+                    kit::button(
+                        ("discard-ad-angle", ix),
+                        tr(bardo, Text::DiscardTheme),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.discard(id, cx))),
                 )
                 .child(guide::info(
                     bardo,
@@ -945,17 +946,20 @@ impl AnglesSection {
                         .into_iter()
                         .enumerate()
                         .map(|(ix, choice)| {
-                            Button::new(("ad-angle-framework", ix))
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::AdFrameworkName(choice)))
-                                .selected(choice == editing.framework)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                ("ad-angle-framework", ix),
+                                tr(bardo, Text::AdFrameworkName(choice)),
+                                kit::Rank::Secondary,
+                            )
+                            .selected(choice == editing.framework)
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
                                     if let Some(editing) = this.editing.as_mut() {
                                         editing.framework = choice;
                                         cx.notify();
                                     }
-                                }))
+                                },
+                            ))
                         }),
                 );
         let framework = v_flex().gap_1().child(frameworks).child(
@@ -977,20 +981,21 @@ impl AnglesSection {
             .children(view.claims.iter().enumerate().map(|(ix, claim)| {
                 let id = claim.id;
                 let checked = editing.claims.contains(&id);
-                Checkbox::new(("ad-angle-claim", ix))
-                    .small()
-                    .label(SharedString::from(claim.text().to_owned()))
-                    .checked(checked)
-                    .disabled(!checked && full)
-                    .on_click(cx.listener(move |this, checked: &bool, _, cx| {
-                        if let Some(editing) = this.editing.as_mut() {
-                            editing.claims.retain(|claim| *claim != id);
-                            if *checked {
-                                editing.claims.push(id);
-                            }
-                            cx.notify();
+                kit::checkbox(
+                    ("ad-angle-claim", ix),
+                    SharedString::from(claim.text().to_owned()),
+                    checked,
+                )
+                .disabled(!checked && full)
+                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                    if let Some(editing) = this.editing.as_mut() {
+                        editing.claims.retain(|claim| *claim != id);
+                        if *checked {
+                            editing.claims.push(id);
                         }
-                    }))
+                        cx.notify();
+                    }
+                }))
             }));
         v_flex()
             .gap_3()
@@ -1006,7 +1011,7 @@ impl AnglesSection {
             .child(kit::field(
                 tr(bardo, Text::ThemeAngle),
                 None,
-                Textarea::new(&self.angle).into_any_element(),
+                kit::text_area(&self.angle).into_any_element(),
                 error(&[AdAngleFieldError::AngleTooLong]),
             ))
             .child(kit::field(
@@ -1046,23 +1051,25 @@ impl AnglesSection {
                 h_flex()
                     .gap_2()
                     .child(
-                        Button::new("save-ad-angle")
-                            .primary()
-                            .small()
-                            .label(tr(bardo, Text::SaveTheme))
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_edit(cx)),
-                            ),
+                        kit::button(
+                            "save-ad-angle",
+                            tr(bardo, Text::SaveTheme),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.save_edit(cx))),
                     )
                     .child(
-                        Button::new("cancel-ad-angle")
-                            .ghost()
-                            .small()
-                            .label(tr(bardo, Text::CancelThemeEdit))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-ad-angle",
+                            tr(bardo, Text::CancelThemeEdit),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.editing = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()

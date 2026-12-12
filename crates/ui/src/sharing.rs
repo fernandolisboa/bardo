@@ -8,6 +8,8 @@
 //! live in `bardo_app` (`item_sharing`, `import_item`, `export_item`,
 //! `unlink_item`, `make_item_global`, `save_item_file`, `open_item_file`).
 
+use crate::kit::Leading as _;
+use gpui_kit::component::Selectable as _;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -16,11 +18,8 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{Bardo, ItemSharing, PictureFollowing, SharingError, Text, persona_package_folder};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::{
-    Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, Entity, EventEmitter, PathPromptOptions, SharedString,
@@ -362,15 +361,14 @@ impl SharingPanel {
                     .child(kit::notice(Tone::Warning, text, cx))
                     .child(
                         h_flex().child(
-                            Button::new(ElementId::Name(format!("{id}-lost-ok").into()))
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::SharingLostOk))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| {
-                                        this.dismiss_lost(cx)
-                                    }),
-                                ),
+                            kit::button(
+                                ElementId::Name(format!("{id}-lost-ok").into()),
+                                tr(bardo, Text::SharingLostOk),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.dismiss_lost(cx)),
+                            ),
                         ),
                     )
                     .into_any_element(),
@@ -389,12 +387,10 @@ impl SharingPanel {
         };
         let pictures = match state.pictures {
             PictureFollowing::Current => None,
-            PictureFollowing::Updating => Some(kit::status(
-                Tone::Info,
-                tr(bardo, Text::SharingUpdating),
-                cx,
-            )),
-            PictureFollowing::WaitingForFolder => Some(kit::status(
+            PictureFollowing::Updating => {
+                Some(kit::chip(Tone::Info, tr(bardo, Text::SharingUpdating), cx))
+            }
+            PictureFollowing::WaitingForFolder => Some(kit::chip(
                 Tone::Warning,
                 tr(bardo, Text::SharingWaitingForFolder),
                 cx,
@@ -408,7 +404,7 @@ impl SharingPanel {
                     h_flex()
                         .gap_2()
                         .flex_wrap()
-                        .child(kit::status_with(Tone::Info, Lucide::Link, follows, cx))
+                        .child(kit::chip_with(Tone::Info, Lucide::Link, follows, cx))
                         .children(pictures),
                 )
                 .child(
@@ -419,11 +415,12 @@ impl SharingPanel {
                 )
                 .child(
                     h_flex().child(
-                        Button::new(ElementId::Name(format!("{id}-unlink").into()))
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::SharingUnlink))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.unlink(cx))),
+                        kit::button(
+                            ElementId::Name(format!("{id}-unlink").into()),
+                            tr(bardo, Text::SharingUnlink),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.unlink(cx))),
                     ),
                 )
                 .into_any_element(),
@@ -460,21 +457,20 @@ impl SharingPanel {
         let chosen = *to;
         let picks = projects.iter().enumerate().map(|(ix, (project, label))| {
             let project = *project;
-            let button = Button::new(ElementId::Name(format!("{id}-export-{ix}").into()))
-                .small()
-                .label(SharedString::from(label.clone()))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    if let Some(Form::Export { to, error, .. }) = &mut this.form {
-                        *to = Some(project);
-                        *error = None;
-                    }
-                    cx.notify();
-                }));
-            if chosen == Some(project) {
-                button.primary()
-            } else {
-                button.outline()
-            }
+            let button = kit::button(
+                ElementId::Name(format!("{id}-export-{ix}").into()),
+                SharedString::from(label.clone()),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                if let Some(Form::Export { to, error, .. }) = &mut this.form {
+                    *to = Some(project);
+                    *error = None;
+                }
+                cx.notify();
+            }));
+            // The project picked is told as chosen, not as an action.
+            button.outline().selected(chosen == Some(project))
         });
         let confirm_label = chosen
             .and_then(|chosen| projects.iter().find(|(project, _)| *project == chosen))
@@ -524,14 +520,15 @@ impl SharingPanel {
                     h_flex()
                         .gap_2()
                         .child(
-                            Button::new(ElementId::Name(format!("{id}-export-confirm").into()))
-                                .primary()
-                                .small()
-                                .label(confirm_label)
-                                .disabled(chosen.is_none())
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                    this.export(window, cx)
-                                })),
+                            kit::button(
+                                ElementId::Name(format!("{id}-export-confirm").into()),
+                                confirm_label,
+                                kit::lead_if(!chosen.is_none(), kit::Lead::Decision),
+                            )
+                            .disabled(chosen.is_none())
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.export(window, cx),
+                            )),
                         )
                         .child(cancel_button(id, tr(bardo, Text::LibraryCancel), cx)),
                 )
@@ -589,15 +586,19 @@ impl SharingPanel {
                     h_flex()
                         .gap_2()
                         .child({
-                            let button =
-                                Button::new(ElementId::Name(format!("{id}-global-confirm").into()))
-                                    .small()
-                                    .label(tr(bardo, Text::SharingMakeGlobal))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                        this.make_global(window, cx)
-                                    }));
+                            let button = kit::button(
+                                ElementId::Name(format!("{id}-global-confirm").into()),
+                                tr(bardo, Text::SharingMakeGlobal),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.make_global(window, cx),
+                            ));
                             if users.is_empty() {
-                                button.primary()
+                                button.leading(
+                                    ElementId::Name(format!("{id}-global-confirm").into()),
+                                    kit::Lead::Decision,
+                                )
                             } else {
                                 button.warning()
                             }
@@ -610,14 +611,15 @@ impl SharingPanel {
 }
 
 fn cancel_button(id: &'static str, label: SharedString, cx: &mut Context<SharingPanel>) -> Button {
-    Button::new(ElementId::Name(format!("{id}-form-cancel").into()))
-        .ghost()
-        .small()
-        .label(label)
-        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-            this.form = None;
-            cx.notify();
-        }))
+    kit::button(
+        ElementId::Name(format!("{id}-form-cancel").into()),
+        label,
+        kit::Rank::Quiet,
+    )
+    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+        this.form = None;
+        cx.notify();
+    }))
 }
 
 /// The project that owns `item`, as far as its value tells.
@@ -673,12 +675,14 @@ impl Render for SharingPanel {
                     v_flex()
                         .gap_1()
                         .child(
-                            Checkbox::new(ElementId::Name(format!("{id}-shareable").into()))
-                                .checked(state.sharing.shareable)
-                                .label(tr(bardo, Text::SharingShareable))
-                                .on_click(cx.listener(|this, checked: &bool, _, cx| {
-                                    this.set_shareable(*checked, cx)
-                                })),
+                            kit::checkbox(
+                                ElementId::Name(format!("{id}-shareable").into()),
+                                tr(bardo, Text::SharingShareable),
+                                state.sharing.shareable,
+                            )
+                            .on_click(cx.listener(
+                                |this, checked: &bool, _, cx| this.set_shareable(*checked, cx),
+                            )),
                         )
                         .child(
                             div()
@@ -697,34 +701,41 @@ impl Render for SharingPanel {
                         .flex_wrap()
                         .when(own, |row| {
                             row.child(
-                                Button::new(ElementId::Name(format!("{id}-export").into()))
-                                    .small()
-                                    .outline()
-                                    .label(tr(bardo, Text::SharingExport))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                kit::button(
+                                    ElementId::Name(format!("{id}-export").into()),
+                                    tr(bardo, Text::SharingExport),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| {
                                         this.start_export(window, cx)
-                                    })),
+                                    },
+                                )),
                             )
                             .child(
-                                Button::new(ElementId::Name(format!("{id}-global").into()))
-                                    .small()
-                                    .outline()
-                                    .icon(IconName::Globe)
-                                    .label(tr(bardo, Text::SharingMakeGlobal))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                kit::button_with_icon(
+                                    ElementId::Name(format!("{id}-global").into()),
+                                    IconName::Globe,
+                                    tr(bardo, Text::SharingMakeGlobal),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| {
                                         this.start_global(window, cx)
-                                    })),
+                                    },
+                                )),
                             )
                         })
                         .child(
-                            Button::new(ElementId::Name(format!("{id}-save-file").into()))
-                                .small()
-                                .outline()
-                                .label(tr(bardo, Text::SharingSaveFile))
-                                .disabled(self.dialog.is_some())
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_file(cx)),
-                                ),
+                            kit::button(
+                                ElementId::Name(format!("{id}-save-file").into()),
+                                tr(bardo, Text::SharingSaveFile),
+                                kit::Rank::Secondary,
+                            )
+                            .disabled(self.dialog.is_some())
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_file(cx)),
+                            ),
                         ),
                 )
             })
@@ -964,19 +975,17 @@ impl ImportPanel {
             let clash = self.clash.as_ref().filter(|clash| clash.row == ix);
             let button = |copy: CopyKind, label: Text| {
                 let primary = clash.is_some_and(|clash| clash.copy == copy);
-                let button = Button::new(ElementId::Name(
-                    format!("{id}-import-{ix}-{}", copy_code(copy)).into(),
-                ))
-                .small()
-                .label(tr(bardo, label))
+                let button = kit::button(
+                    ElementId::Name(format!("{id}-import-{ix}-{}", copy_code(copy)).into()),
+                    tr(bardo, label),
+                    kit::Rank::Secondary,
+                )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.import(ix, copy, window, cx)
                 }));
-                if primary {
-                    button.primary()
-                } else {
-                    button.outline()
-                }
+                // One per item of the file: none leads the screen. The
+                // copy that settles a clash is the chosen one.
+                button.outline().selected(primary)
             };
             v_flex()
                 .gap_1()
@@ -1059,18 +1068,20 @@ impl Render for ImportPanel {
         let danger = look(cx).tokens.danger;
         let id = self.id;
         let pending = self.pending.as_ref().map(|(_, users)| {
-            let open = Button::new(ElementId::Name(format!("{id}-open-confirmed").into()))
-                .small()
-                .label(tr(bardo, Text::SharingOpenFile))
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    if let Some((path, users)) = this.pending.clone() {
-                        // The projects were shown: opening goes ahead.
-                        if users.is_some() {
-                            this.confirmed = true;
-                        }
-                        this.open_file(path, cx);
+            let open = kit::button(
+                ElementId::Name(format!("{id}-open-confirmed").into()),
+                tr(bardo, Text::SharingOpenFile),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                if let Some((path, users)) = this.pending.clone() {
+                    // The projects were shown: opening goes ahead.
+                    if users.is_some() {
+                        this.confirmed = true;
                     }
-                }));
+                    this.open_file(path, cx);
+                }
+            }));
             match users {
                 None => v_flex()
                     .gap_2()
@@ -1084,11 +1095,11 @@ impl Render for ImportPanel {
                             .gap_2()
                             .flex_wrap()
                             .child(
-                                Checkbox::new(ElementId::Name(
-                                    format!("{id}-confirm-pictures").into(),
-                                ))
-                                .checked(self.confirmed)
-                                .label(tr(bardo, Text::SharingConfirmPicturesCheck))
+                                kit::checkbox(
+                                    ElementId::Name(format!("{id}-confirm-pictures").into()),
+                                    tr(bardo, Text::SharingConfirmPicturesCheck),
+                                    self.confirmed,
+                                )
                                 .on_click(cx.listener(
                                     |this, checked: &bool, _, cx| {
                                         this.confirmed = *checked;
@@ -1096,7 +1107,13 @@ impl Render for ImportPanel {
                                     },
                                 )),
                             )
-                            .child(open.primary().disabled(!self.confirmed)),
+                            .child(
+                                open.leading(
+                                    ElementId::Name(format!("{id}-confirm-pictures-open").into()),
+                                    kit::lead_if(self.confirmed, kit::Lead::Decision),
+                                )
+                                .disabled(!self.confirmed),
+                            ),
                     ),
                 Some(users) => v_flex()
                     .gap_2()
@@ -1128,32 +1145,30 @@ impl Render for ImportPanel {
                     .flex_wrap()
                     .when(self.project_scope, |row| {
                         row.child(
-                            Button::new(ElementId::Name(format!("{id}-import").into()))
-                                .small()
-                                .outline()
-                                .icon(IconName::Plus)
-                                .label(tr(
+                            kit::button_with_icon(
+                                ElementId::Name(format!("{id}-import").into()),
+                                IconName::Plus,
+                                tr(
                                     bardo,
                                     if self.open {
                                         Text::SharingClose
                                     } else {
                                         Text::SharingImport
                                     },
-                                ))
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.toggle(cx)),
                                 ),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle(cx))),
                         )
                     })
                     .child(
-                        Button::new(ElementId::Name(format!("{id}-open-file").into()))
-                            .small()
-                            .outline()
-                            .label(tr(bardo, Text::SharingOpenFile))
-                            .disabled(self.dialog.is_some())
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.choose_file(cx)),
-                            ),
+                        kit::button(
+                            ElementId::Name(format!("{id}-open-file").into()),
+                            tr(bardo, Text::SharingOpenFile),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(self.dialog.is_some())
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.choose_file(cx))),
                     ),
             )
             .children(list)
@@ -1172,7 +1187,7 @@ pub fn sharing_tag(
 ) -> Option<AnyElement> {
     if sharing.is_linked() {
         Some(
-            kit::status_with(
+            kit::chip_with(
                 Tone::Info,
                 Lucide::Link,
                 tr(bardo, Text::SharingLinkedTag),
@@ -1182,8 +1197,8 @@ pub fn sharing_tag(
         )
     } else if sharing.shareable {
         Some(
-            kit::status_with(
-                Tone::Accent,
+            kit::chip_with(
+                Tone::Info,
                 Lucide::Share2,
                 tr(bardo, Text::SharingShareableTag),
                 cx,

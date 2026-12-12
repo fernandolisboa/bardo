@@ -28,8 +28,7 @@ use bardo_app::{
 };
 use gpui_kit::component::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
-use gpui_kit::component::tab::{Tab, TabBar};
+use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
@@ -1139,7 +1138,7 @@ impl StylesScreen {
                         )),
                 )
                 .children(Self::pending_change(bardo, &review.change, cx))
-                .child(Textarea::new(&self.pending_areas[ix]))
+                .child(kit::text_area(&self.pending_areas[ix]))
                 .children(problem)
                 .when(unsaved, |well| {
                     well.child(
@@ -1153,23 +1152,29 @@ impl StylesScreen {
                     h_flex()
                         .gap_2()
                         .child(
-                            Button::new(SharedString::from(format!("pending-accept-{code}")))
-                                .small()
-                                .primary()
-                                .label(tr(bardo, Text::PendingTextAccept))
-                                .disabled(blocked)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                SharedString::from(format!("pending-accept-{code}")),
+                                tr(bardo, Text::PendingTextAccept),
+                                kit::Rank::Secondary,
+                            )
+                            .disabled(blocked)
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.accept_pending(field, window, cx)
-                                })),
+                                },
+                            )),
                         )
                         .child(
-                            Button::new(SharedString::from(format!("pending-discard-{code}")))
-                                .small()
-                                .ghost()
-                                .label(tr(bardo, Text::PendingTextDiscard))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                SharedString::from(format!("pending-discard-{code}")),
+                                tr(bardo, Text::PendingTextDiscard),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.discard_pending(field, window, cx)
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .into_any_element(),
@@ -1450,13 +1455,17 @@ impl StylesScreen {
                             })),
                     )
                     .child(
-                        Button::new("cancel-render-line")
-                            .ghost()
-                            .label(tr(bardo, Text::LibraryCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-render-line",
+                            tr(bardo, Text::LibraryCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.confirm_line = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1525,21 +1534,27 @@ impl StylesScreen {
                     .gap_2()
                     .pt_1()
                     .child(
-                        Button::new("confirm-delete-style")
-                            .danger()
-                            .label(tr(bardo, Text::LearnedStyleConfirmDelete))
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.delete(window, cx)
-                            })),
+                        kit::button(
+                            "confirm-delete-style",
+                            tr(bardo, Text::LearnedStyleConfirmDelete),
+                            kit::Rank::Danger,
+                        )
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, window, cx| this.delete(window, cx)),
+                        ),
                     )
                     .child(
-                        Button::new("cancel-delete-style")
-                            .ghost()
-                            .label(tr(bardo, Text::LibraryCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-delete-style",
+                            tr(bardo, Text::LibraryCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.confirm_delete = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1713,7 +1728,7 @@ impl StylesScreen {
                         .child(kit::field(
                             tr(bardo, Text::StyleSectionName(section)),
                             None,
-                            Textarea::new(area).into_any_element(),
+                            kit::text_area(area).into_any_element(),
                             error.or_else(|| {
                                 Some(
                                     div()
@@ -1747,7 +1762,7 @@ impl StylesScreen {
                                             tr(bardo, Text::LearnedStyleRenderLineHint),
                                             guide::refs::STYLES_RENDER_LINE,
                                         )),
-                                        Textarea::new(&self.render_line).into_any_element(),
+                                        kit::text_area(&self.render_line).into_any_element(),
                                         line_error,
                                     ),
                                     scroll,
@@ -1820,17 +1835,21 @@ impl StylesScreen {
                     .gap_3()
                     .items_center()
                     .child(
-                        Button::new("save-style")
-                            .primary()
-                            .label(tr(bardo, main.label(action)))
-                            .disabled(!bar.enabled())
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "save-style",
+                            tr(bardo, main.label(action)),
+                            kit::lead_if(bar.enabled(), kit::Lead::Decision),
+                        )
+                        .disabled(!bar.enabled())
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 if main == MainSave::CreateGlobal {
                                     this.create_global(window, cx);
                                 } else {
                                     this.save(window, cx);
                                 }
-                            })),
+                            },
+                        )),
                     )
                     .child(guide::info(
                         bardo,
@@ -2017,19 +2036,22 @@ impl StylesScreen {
                             )),
                     )
                     .child(
-                        Button::new("delete-style")
-                            .small()
-                            .ghost()
-                            .label(tr(bardo, Text::LearnedStyleDelete))
-                            .disabled(self.confirm_delete.is_some())
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "delete-style",
+                            tr(bardo, Text::LearnedStyleDelete),
+                            kit::Rank::Quiet,
+                        )
+                        .disabled(self.confirm_delete.is_some())
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 // The card lists where it is used first.
                                 this.read_uses(cx);
                                 this.read_look_use(cx);
                                 this.confirm_delete = Some(this.uses.clone());
                                 this.notice = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .when(global_here, |head| {
@@ -2107,14 +2129,18 @@ impl StylesScreen {
                     )
                     .child(
                         h_flex().child(
-                            Button::new("style-by-hand")
-                                .outline()
-                                .label(tr(bardo, Text::NewStyleByHandStart))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                "style-by-hand",
+                                tr(bardo, Text::NewStyleByHandStart),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.by_hand = true;
                                     this.to_top();
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                     );
                 let body = v_flex()
@@ -2167,12 +2193,14 @@ impl StylesScreen {
                     .when(can_learn, |body| {
                         body.child(
                             h_flex().child(
-                                Button::new("style-ways")
-                                    .small()
-                                    .ghost()
-                                    .icon(IconName::ChevronLeft)
-                                    .label(tr(bardo, Text::NewStyleBackToWays))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                kit::button_with_icon(
+                                    "style-ways",
+                                    IconName::ChevronLeft,
+                                    tr(bardo, Text::NewStyleBackToWays),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
                                         this.by_hand = false;
                                         this.field_errors.clear();
                                         // What it said was about the
@@ -2182,7 +2210,8 @@ impl StylesScreen {
                                         }
                                         this.to_top();
                                         cx.notify();
-                                    })),
+                                    },
+                                )),
                             ),
                         )
                     })
@@ -2251,38 +2280,31 @@ impl Render for StylesScreen {
         let mut actions = vec![
             kit::anchor(
                 TourAnchor::Control(Control::StylesParts),
-                Part::ALL
-                    .into_iter()
-                    .fold(
-                        TabBar::new("styles-part")
-                            .segmented()
-                            .small()
-                            .selected_index(
-                                Part::ALL
-                                    .iter()
-                                    .position(|p| *p == part)
-                                    .unwrap_or_default(),
-                            ),
-                        |bar, part| bar.child(Tab::new().label(tr(bardo, part.label()))),
-                    )
-                    .on_click(cx.listener(|this, index: &usize, _, cx| {
+                kit::segmented(
+                    "styles-part",
+                    Part::ALL.map(|part| tr(bardo, part.label())),
+                    Part::ALL.iter().position(|p| *p == part),
+                    cx.listener(|this, index: &usize, _, cx| {
                         if let Some(part) = Part::ALL.get(*index) {
                             this.switch_part(*part, cx);
                         }
-                    })),
+                    }),
+                    cx,
+                ),
             )
             .into_any_element(),
         ];
         if part == Part::Learned {
             actions.push(
-                Button::new("new-learned-style")
-                    .small()
-                    .primary()
-                    .label(tr(bardo, Text::NewLearnedStyle))
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
-                    )
-                    .into_any_element(),
+                kit::button(
+                    "new-learned-style",
+                    tr(bardo, Text::NewLearnedStyle),
+                    kit::Lead::Create,
+                )
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+                )
+                .into_any_element(),
             );
         }
         header.actions = actions;

@@ -10,9 +10,16 @@
 //!   `text_title`, `text_display`), in regular or in GPUI's
 //!   `font_semibold`, the scale's two weights.
 //! - **Stock controls** are built here: [`button`], [`icon_button`],
-//!   [`input`] and [`select`] give each the interface style's height, side
-//!   padding, corners and text role at the density on screen. No screen
-//!   builds one or names a size class.
+//!   [`input`], [`select`], [`checkbox`], [`text_area`] and [`segmented`]
+//!   give each the interface style's height, side padding, corners and
+//!   text role at the density on screen, and [`tip`] and [`menu_item`] a
+//!   tooltip and a menu's row their text role. No screen builds one or
+//!   names a size class.
+//! - **Three families** (issue #397): a [`button`] is an action with a
+//!   [`Rank`], a [`chip`] a state with a [`Tone`], a [`fact`] plain text
+//!   about the item. A button that may be the screen's primary action
+//!   names its [`Lead`] instead of a rank, and the kit grants the primary
+//!   rank to one button at a time ([`lead`]).
 //! - **Other sizes** go through [`scaled`] (px at 100% interface size,
 //!   applied in rem units, so it follows the interface size) or [`fixed`]
 //!   (what stays in px by rule: a hairline, the focus ring, a picture).
@@ -22,10 +29,19 @@
 //!
 //! `cargo xtask lint-sizes` holds the rest of the interface to it.
 
+mod families;
+pub mod lead;
+mod stock;
+
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{Channel, ProjectColor, ThemeFamily};
+use bardo_app::bardo_domain::{Channel, ProjectColor};
 use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
+pub use bardo_app::{Lead, Rank};
+pub use families::{
+    RowLook, Segment, action, chip, chip_with, chosen_mark, fact, facts, focus_ring,
+    focus_ring_while, segmented,
+};
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
@@ -41,6 +57,8 @@ use gpui_kit::{
     AnyElement, App, BoxShadow, Div, ElementId, Entity, Hsla, Pixels, Rems, ScrollHandle,
     SharedString, Stateful, Window, div, rems,
 };
+pub use lead::{Asked, Leading, lead_if};
+pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, progress, text_area, tip};
 
 use crate::appearance::{look, medium_controls, tokens};
 use crate::tour::Anchored as _;
@@ -95,30 +113,18 @@ pub trait TextRoles: Styled + Sized {
 
 impl<T: Styled> TextRoles for T {}
 
-/// What a button is for (the screen says it; a style only draws it):
-/// the screen's one primary action, an ordinary action, a quiet one (text
-/// only) or one that destroys something.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Rank {
-    Primary,
-    Secondary,
-    Quiet,
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "no button of the shell destroys anything; screens name it as they move to the kit"
-        )
-    )]
-    Danger,
-}
-
 /// The stock button's frame at the style's sizes: the height and side
 /// padding of the density on screen and the style's corners, set through
 /// `Styled`, which the button applies after its size class (#394). The
 /// class still sets the icon's size and the inner gaps.
-fn stock_button(id: impl Into<ElementId>, rank: Rank) -> Button {
+fn stock_button(id: impl Into<ElementId>, asked: impl Into<Asked>) -> Button {
     let t = tokens();
+    let id = id.into();
+    // A button that may lead asks the window; it is primary only while
+    // its lead is the strongest on screen (issue #397).
+    let rank = lead::rank(asked.into(), &id);
+    #[cfg(test)]
+    tests::note_rank(&id, rank);
     let button = Button::new(id).with_size(control_class());
     let button = match rank {
         Rank::Primary => button.primary(),
@@ -144,7 +150,11 @@ fn control_class() -> Size {
 /// as a child that carries the body role's size, with the same text as the
 /// button's accessible name: a button gives its size class's text to an
 /// inner element that `Styled` does not reach (#394).
-pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, rank: Rank) -> Button {
+pub fn button(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    rank: impl Into<Asked>,
+) -> Button {
     let label = label.into();
     stock_button(id, rank)
         .accessibility_label(label.clone())
@@ -156,7 +166,7 @@ pub fn button_with_icon(
     id: impl Into<ElementId>,
     icon: impl Into<Icon>,
     label: impl Into<SharedString>,
-    rank: Rank,
+    rank: impl Into<Asked>,
 ) -> Button {
     let label = label.into();
     stock_button(id, rank)
@@ -171,7 +181,7 @@ pub fn button_with_icon(
 pub fn button_holding(
     id: impl Into<ElementId>,
     name: impl Into<SharedString>,
-    rank: Rank,
+    rank: impl Into<Asked>,
 ) -> Button {
     stock_button(id, rank).accessibility_label(name)
 }
@@ -191,20 +201,80 @@ fn button_label(label: SharedString) -> Div {
 }
 
 /// A stock button that shows an icon alone: square, as high as a control.
-/// `name` says what it does, to screen readers and on hover.
+/// `name` says what it does, to screen readers and in its tooltip, which
+/// the kit attaches at the caption role (a stock button's own tooltip
+/// takes no size).
 pub fn icon_button(
     id: impl Into<ElementId>,
     icon: impl Into<Icon>,
     name: impl Into<SharedString>,
-    rank: Rank,
-) -> Button {
+    rank: impl Into<Asked>,
+) -> IconButton {
+    let id = id.into();
     let name = name.into();
-    stock_button(id, rank)
-        .px_0()
-        .w(tokens().control)
-        .icon(icon.into())
-        .accessibility_label(name.clone())
-        .tooltip(name)
+    IconButton {
+        button: stock_button(id.clone(), rank)
+            .px_0()
+            .w(tokens().control)
+            .icon(icon.into())
+            .accessibility_label(name.clone()),
+        id,
+        name,
+    }
+}
+
+/// What [`icon_button`] builds: the button in the box that shows its
+/// tooltip. It takes what a screen sets on an icon button; what turns the
+/// button into something else (a menu's trigger) goes through
+/// [`IconButton::with_button`], and the box still shows the tooltip.
+#[derive(IntoElement)]
+pub struct IconButton<E: IntoElement + 'static = Button> {
+    button: E,
+    id: ElementId,
+    name: SharedString,
+}
+
+impl IconButton {
+    pub fn on_click(
+        mut self,
+        handler: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.button = self.button.on_click(handler);
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        use gpui_kit::component::Disableable as _;
+        self.button = self.button.disabled(disabled);
+        self
+    }
+
+    pub fn loading(mut self, loading: bool) -> Self {
+        self.button = self.button.loading(loading);
+        self
+    }
+
+    /// The button changed by `change`: a menu opened from it.
+    pub fn with_button<F: IntoElement + 'static>(
+        self,
+        change: impl FnOnce(Button) -> F,
+    ) -> IconButton<F> {
+        IconButton {
+            button: change(self.button),
+            id: self.id,
+            name: self.name,
+        }
+    }
+}
+
+impl<E: IntoElement + 'static> RenderOnce for IconButton<E> {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .id((self.id, "tip"))
+            .flex_none()
+            .child(self.button)
+            .tooltip(tip(self.name))
+    }
 }
 
 /// A stock one-line input over `state`, at the style's sizes.
@@ -345,29 +415,29 @@ pub fn refill_filter(
     });
 }
 
-/// A state's kind; picks the chip's colors.
+/// A state's kind; picks the chip's colors. The accent is no tone: it
+/// is for the screen's primary action and for what is chosen (issue
+/// #397). What waits for a review or is new takes [`Tone::Info`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
     Success,
     Warning,
     Danger,
+    /// To review, new, worth knowing.
     Info,
-    /// Selected, chosen, in review.
-    Accent,
     /// Present but nothing to act on.
     Neutral,
 }
 
 impl Tone {
     /// (ink, tint) of the tone.
-    fn colors(self, cx: &App) -> (Hsla, Hsla) {
+    pub(super) fn colors(self, cx: &App) -> (Hsla, Hsla) {
         let t = &look(cx).tokens;
         match self {
             Tone::Success => (t.success, t.success_bg),
             Tone::Warning => (t.warning, t.warning_bg),
             Tone::Danger => (t.danger, t.danger_bg),
             Tone::Info => (t.info, t.info_bg),
-            Tone::Accent => (t.accent_text, t.selected),
             Tone::Neutral => (t.text2, t.sunken),
         }
     }
@@ -379,7 +449,6 @@ impl Tone {
             Tone::Warning => IconName::TriangleAlert,
             Tone::Danger => IconName::CircleX,
             Tone::Info | Tone::Neutral => IconName::Info,
-            Tone::Accent => IconName::Star,
         }
     }
 
@@ -389,60 +458,8 @@ impl Tone {
     }
 }
 
-/// A state: icon, short label and color on its tint, never color alone.
-pub fn status(tone: Tone, label: impl Into<SharedString>, cx: &App) -> Div {
-    status_with(tone, tone.icon(), label, cx)
-}
-
-/// [`status`] with an icon of its own.
-pub fn status_with(
-    tone: Tone,
-    icon: impl Into<Icon>,
-    label: impl Into<SharedString>,
-    cx: &App,
-) -> Div {
-    let (ink, tint) = tone.colors(cx);
-    let look = look(cx);
-    // High contrast outlines chips so they hold without their tint.
-    let outlined = look.theme.family() == ThemeFamily::HighContrast;
-    // A terminal theme squares its chips; its family says so.
-    let square = look.theme.family() == ThemeFamily::Terminal;
-    h_flex()
-        .flex_none()
-        .gap_1()
-        .h(scaled(22.))
-        .pl(scaled(6.))
-        .pr(scaled(8.))
-        .map(|chip| {
-            if square {
-                chip.rounded(fixed(2.))
-            } else {
-                chip.rounded_full()
-            }
-        })
-        .bg(tint)
-        .text_color(ink)
-        .text_caption()
-        .font_semibold()
-        .when(outlined, |chip| {
-            chip.border(look.tokens.border_width).border_color(ink)
-        })
-        // In a column narrower than the chip, its label ends in "…"
-        // rather than run past the column's edge.
-        .max_w_full()
-        .child(icon.into().size(scaled(13.)).text_color(ink).flex_none())
-        .child(
-            div()
-                .min_w_0()
-                .overflow_hidden()
-                .whitespace_nowrap()
-                .text_ellipsis()
-                .child(label.into()),
-        )
-}
-
 /// A message after an action (saved, failed, exported to …): icon and
-/// text in the tone's ink; wraps, unlike a [`status`] chip.
+/// text in the tone's ink; wraps, unlike a [`chip`].
 pub fn notice(tone: Tone, text: impl Into<SharedString>, cx: &App) -> Div {
     let ink = tone.ink(cx);
     h_flex()
@@ -606,9 +623,17 @@ pub fn section_heading(text: impl Into<SharedString>) -> Div {
 /// is at least a row high and padded by the density on screen (at
 /// comfortable: 12 px on each side, 8 above and below).
 pub fn list_row(id: impl Into<ElementId>, selected: bool, cx: &App) -> Stateful<Div> {
-    let t = look(cx).tokens;
+    row(id, RowLook::on_screen(selected, false, cx), cx)
+}
+
+/// [`list_row`] drawn as `look` says: what is chosen has the selection's
+/// tint and edge, and the row that holds the keyboard's focus a ring of
+/// its own outside that edge (issue #397).
+pub fn row(id: impl Into<ElementId>, look: RowLook, cx: &App) -> Stateful<Div> {
+    let t = crate::appearance::look(cx).tokens;
     v_flex()
         .id(id)
+        .relative()
         .justify_center()
         .min_h(t.row)
         .px(t.panel * 0.75)
@@ -617,14 +642,12 @@ pub fn list_row(id: impl Into<ElementId>, selected: bool, cx: &App) -> Stateful<
         .rounded(t.radius)
         .cursor_pointer()
         .border(t.border_width)
-        .map(|row| {
-            if selected {
-                row.bg(t.selected).border_color(t.accent_edge)
-            } else {
-                row.border_color(gpui_kit::transparent_black())
-                    .hover(|row| row.bg(t.hover))
-            }
+        .border_color(look.edge.unwrap_or_else(gpui_kit::transparent_black))
+        .map(|row| match look.ground {
+            Some(ground) => row.bg(ground),
+            None => row.hover(|row| row.bg(t.hover)),
         })
+        .children(look.ring.map(focus_ring))
 }
 
 /// A form field: its label (with an ⓘ when it needs explaining), the
@@ -745,7 +768,7 @@ mod tests {
     use std::cell::RefCell;
     use std::collections::BTreeMap;
 
-    use bardo_app::bardo_domain::{Density, UiStyle, UiTheme, UiThemePreference};
+    use bardo_app::bardo_domain::{Density, ThemeFamily, UiStyle, UiTheme, UiThemePreference};
     use gpui_kit::{Bounds, Context, Render, TestAppContext, canvas};
 
     use super::*;
@@ -754,6 +777,23 @@ mod tests {
     thread_local! {
         /// What each probe measured in the last frame, by name.
         static SHEET: RefCell<BTreeMap<String, f32>> = const { RefCell::new(BTreeMap::new()) };
+        /// The rank each button was last built with, by its id.
+        static RANKS: RefCell<BTreeMap<String, Rank>> = const { RefCell::new(BTreeMap::new()) };
+    }
+
+    /// Notes the rank a button was built with.
+    pub(super) fn note_rank(id: &ElementId, rank: Rank) {
+        RANKS.with_borrow_mut(|ranks| {
+            ranks.insert(id.to_string(), rank);
+        });
+    }
+
+    fn rank_of(id: &str) -> Rank {
+        RANKS.with_borrow(|ranks| {
+            *ranks
+                .get(id)
+                .unwrap_or_else(|| panic!("no button {id}: {ranks:?}"))
+        })
     }
 
     fn note(key: &str, value: f32) {
@@ -825,11 +865,12 @@ mod tests {
 
     struct Controls {
         input: Entity<InputState>,
+        area: Entity<gpui_kit::component::input::TextareaState>,
         select: Entity<SelectState<SearchableVec<Choice>>>,
     }
 
     impl Render for Controls {
-        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
             let ranks = [
                 ("button.primary", Rank::Primary),
                 ("button.secondary", Rank::Secondary),
@@ -868,11 +909,68 @@ mod tests {
                     "select",
                     div().w(scaled(200.)).child(select(&self.select)),
                 ))
+                .child(measured(
+                    "segmented",
+                    segmented("view", ["Table", "Gallery"], Some(0), |_, _, _| {}, cx),
+                ))
+                .child(measured("chip", chip(Tone::Info, "To review", cx)))
+                .child(fact(
+                    &crate::parts::Fact::labeled("Narrator", "Archivist").icon(IconName::User),
+                    cx,
+                ))
+                // Under a scope the roles resolve against its rem.
+                .child(stock::rem_scope(
+                    32.,
+                    div().text_body().child(text_probe("scoped.text")),
+                ))
+                .child(measured(
+                    "text-area",
+                    div().w(scaled(240.)).child(text_area(&self.area)),
+                ))
         }
     }
 
-    #[gpui_kit::test]
-    fn stock_controls_take_the_styles_height_and_text_role(cx: &mut TestAppContext) {
+    thread_local! {
+        /// Whether the form of [`Leads`] is open, with its *Save*.
+        static FORM_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    /// A screen with a create action, two next steps and, while its form
+    /// is open, a decision.
+    struct Screen;
+
+    impl Render for Screen {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            lead::begin_test_frame();
+            let step = crate::parts::Action::new(
+                "step",
+                "Draw the scenes",
+                Lead::NextStep,
+                std::rc::Rc::new(|_, _, _| {}),
+            )
+            .icon(IconName::Play);
+            let held = crate::parts::Action::new(
+                "held",
+                "Animate the scenes",
+                Lead::Decision,
+                std::rc::Rc::new(|_, _, _| {}),
+            )
+            .disabled(Some("The scenes are out of date.".into()));
+            h_flex()
+                .child(button("create", "New video", Lead::Create))
+                .child(action(&step, cx))
+                .child(button("step-2", "Draw again", Lead::NextStep))
+                .child(action(&held, cx))
+                .children(
+                    FORM_OPEN
+                        .get()
+                        .then(|| button("save", "Save", Lead::Decision)),
+                )
+                .child(button("quiet", "Open video", Rank::Quiet))
+        }
+    }
+
+    fn init(cx: &mut TestAppContext) {
         cx.update(|cx| {
             gpui_kit::init(cx);
             appearance::init(
@@ -881,7 +979,126 @@ mod tests {
                 cx,
             );
         });
+    }
+
+    #[gpui_kit::test]
+    fn one_button_is_primary_however_many_ask(cx: &mut TestAppContext) {
+        init(cx);
+        lead::reset();
+        FORM_OPEN.set(false);
+        let (_, cx) = cx.add_window_view(|_, _| Screen);
+        let primaries = |ids: &[&str]| {
+            ids.iter()
+                .filter(|id| rank_of(id) == Rank::Primary)
+                .map(|id| (*id).to_owned())
+                .collect::<Vec<_>>()
+        };
+        let all = ["create", "step", "step-2", "held", "save", "quiet"];
+        let draw = |cx: &mut gpui_kit::VisualTestContext| {
+            // A change of who leads takes a frame to settle.
+            for _ in 0..2 {
+                cx.update(|window, cx| window.draw(cx).clear(cx));
+            }
+        };
+        draw(cx);
+        // The stage's next step leads over the create action; the second
+        // step and the action that cannot run stay ordinary.
+        assert_eq!(primaries(&all[..4]), ["step"]);
+        assert_eq!(rank_of("create"), Rank::Secondary);
+        assert_eq!(rank_of("step-2"), Rank::Secondary);
+        assert_eq!(rank_of("held"), Rank::Secondary);
+        assert_eq!(rank_of("quiet"), Rank::Quiet);
+        // The walk reports who leads and how many more asked for it.
+        assert_eq!(lead::on_screen(), (Some(Lead::NextStep), 1));
+
+        // A form opens: its Save is the pending decision, and leads.
+        FORM_OPEN.set(true);
+        draw(cx);
+        assert_eq!(primaries(&all), ["save"]);
+
+        // It closes: the step leads again.
+        FORM_OPEN.set(false);
+        RANKS.with_borrow_mut(|ranks| ranks.remove("save"));
+        draw(cx);
+        assert_eq!(primaries(&all[..4]), ["step"]);
+    }
+
+    #[gpui_kit::test]
+    fn a_focused_and_a_chosen_row_differ_in_every_theme(cx: &mut TestAppContext) {
+        init(cx);
+        cx.update(|cx| {
+            for theme in UiTheme::ALL {
+                appearance::show(theme, cx);
+                let plain = RowLook::on_screen(false, false, cx);
+                let chosen = RowLook::on_screen(true, false, cx);
+                let focused = RowLook::on_screen(false, true, cx);
+                let both = RowLook::on_screen(true, true, cx);
+                // What is chosen has a tint and an edge and no ring;
+                // focus is the ring alone; a chosen row in focus has both.
+                assert!(chosen.ground.is_some() && chosen.edge.is_some(), "{theme}");
+                assert_eq!(chosen.ring, None, "{theme}");
+                assert_eq!((focused.ground, focused.edge), (None, None), "{theme}");
+                assert!(focused.ring.is_some(), "{theme}");
+                assert_eq!((both.ground, both.edge), (chosen.ground, chosen.edge));
+                assert_eq!(both.ring, focused.ring, "{theme}");
+                for (a, b) in [
+                    (plain, chosen),
+                    (plain, focused),
+                    (chosen, focused),
+                    (chosen, both),
+                ] {
+                    assert_ne!(a, b, "{theme}");
+                }
+                // The ring is never the chosen row's own tint.
+                assert_ne!(focused.ring, chosen.ground, "{theme}");
+                // High contrast says what is chosen without color too.
+                let high_contrast = theme.family() == ThemeFamily::HighContrast;
+                assert_eq!(chosen.marked, high_contrast, "{theme}");
+                assert!(!focused.marked, "{theme}");
+            }
+        });
+    }
+
+    /// Issue #397: a screen asks for a lead, never for the primary rank,
+    /// so no screen can show two primary buttons.
+    #[test]
+    fn no_screen_names_the_primary_rank() {
+        fn visit(dir: &std::path::Path, found: &mut Vec<String>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    visit(&path, found);
+                    continue;
+                }
+                let name = path.to_string_lossy().replace('\\', "/");
+                // The kit grants the rank; the editor is not a screen of
+                // the styles.
+                if name.contains("/src/kit") || name.contains("/src/editor") {
+                    continue;
+                }
+                let source = std::fs::read_to_string(&path).unwrap();
+                for (number, line) in source.lines().enumerate() {
+                    let button = line.trim_start().starts_with(".primary()");
+                    if line.contains("Rank::Primary") || button {
+                        found.push(format!("{name}:{}", number + 1));
+                    }
+                }
+            }
+        }
+        let mut found = Vec::new();
+        visit(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            &mut found,
+        );
+        assert!(found.is_empty(), "the primary rank is named in {found:?}");
+    }
+
+    #[gpui_kit::test]
+    fn stock_controls_take_the_styles_height_and_text_role(cx: &mut TestAppContext) {
+        init(cx);
+        lead::reset();
         let (_, cx) = cx.add_window_view(|window, cx| Controls {
+            area: cx.new(|cx| gpui_kit::component::input::TextareaState::new(window, cx)),
             input: cx.new(|cx| InputState::new(window, cx).default_value("A rainy night")),
             select: cx.new(|cx| {
                 let choices = ["Portuguese (Brazil)", "English (United States)"]
@@ -905,6 +1122,7 @@ mod tests {
             "button.holding",
             "input",
             "select",
+            "segmented",
         ];
         for (density, height) in Density::ALL.into_iter().zip([24., 28., 32.]) {
             SHEET.with_borrow_mut(BTreeMap::clear);
@@ -919,6 +1137,9 @@ mod tests {
             for text in ["button.label", "input.text", "select.text"] {
                 assert_eq!(read(text), 13., "{text} at {density}");
             }
+            assert_eq!(read("scoped.text"), 26., "at {density}");
+            // A chip is a state, not a control: no density moves it.
+            assert_eq!(read("chip"), 20., "chip at {density}");
         }
     }
 
