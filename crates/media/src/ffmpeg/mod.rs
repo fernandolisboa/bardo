@@ -33,7 +33,7 @@ use std::time::Duration;
 
 pub use analysis::{ANALYSIS_FPS, ANALYSIS_LINES};
 pub use captions::{CaptionLine, CaptionLook, CaptionTrack, caption_look, highlight_colour};
-pub use control::{ControlOutput, FrameSink, VoiceCut};
+pub use control::{COMPOSED_BITRATE, ControlOutput, FrameSink, VoiceCut};
 pub use credits::{CreditPlace, CreditText};
 pub use encoders::{Encoders, VideoEncoder};
 pub use finish::TEST_CARD;

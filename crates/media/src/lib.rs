@@ -3,9 +3,11 @@
 //! probing, frames, waveforms, proxies, preview and render through the
 //! bundled ffmpeg (ADR-0007); the control videos' frames drawn on the
 //! processor (`control`); product shots composed from a product's own
-//! image, on the processor too (`product_shot`).
+//! image, on the processor too (`product_shot`); composed scenes drawn
+//! into clips (`composed`).
 
 pub mod audio;
+pub mod composed;
 pub mod control;
 mod engine;
 pub mod ffmpeg;
