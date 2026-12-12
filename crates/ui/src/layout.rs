@@ -328,6 +328,15 @@ pub fn shell(
     }
 }
 
+/// A tile drawn as a row of a list, as the interface style draws a
+/// collection's: for a list that is not a screen's collection (the Ask
+/// panel's results, #423).
+pub fn tile_row(tile: crate::parts::Tile, cx: &App) -> AnyElement {
+    match current(cx) {
+        UiStyle::Bancada => bancada::tile_row(tile, cx),
+    }
+}
+
 /// A screen from its parts.
 pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
     let dock = parts.dock.take();

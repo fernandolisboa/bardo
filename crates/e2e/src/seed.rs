@@ -19,6 +19,8 @@
 //!   sheet its facts make, two ad angles for the first channel and the ad
 //!   project one of them started, waiting at its Brief stage; and an
 //!   archived product.
+//! - A saved question to Ask Bardo in each language, with steps that show
+//!   a place, for the Ask panel (#423).
 
 use std::path::Path;
 use std::process::Command;
@@ -178,6 +180,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
     media_pool(&db, &probe, &ffmpeg, now)?;
     custom_bank(&db, profile, now)?;
     styles(&db, profile, &space, &ffmpeg, now)?;
+    help_questions(&db, profile, now)?;
     // A loose video under No project, from the channel's settings (#341).
     bardo
         .start_loose_video(bardo_app::LooseVideoDraft {
@@ -193,6 +196,82 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
         "project_folder": bardo.video_folder(probe.id),
         "channels": [space.details.name(), sea.details.name()],
     }))
+}
+
+/// A conversation with Ask Bardo in each language, as a help job saves
+/// its checked answer: the motivating question, answered in three steps.
+fn help_questions(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Result<()> {
+    use bardo_app::{
+        AnswerKind, CatalogPlace, Control, HelpAnswer, HelpPointer, HelpStep, TourAnchor,
+    };
+    let switcher = HelpPointer {
+        place: CatalogPlace::EveryScreen,
+        anchor: Some(TourAnchor::Control(Control::OpenProject)),
+    };
+    let products = HelpPointer {
+        place: CatalogPlace::At(bardo_app::GuidePlace::Library(
+            bardo_app::LibraryTab::Products,
+        )),
+        anchor: Some(TourAnchor::Control(Control::NewProduct)),
+    };
+    let answers = [
+        (
+            UiLanguage::EnUs,
+            "Why can't I create a product?",
+            "Products belong to a project, or to the Global library when none is open.",
+            [
+                "Open a project from the **project switcher**, or keep none open.",
+                "With no project open, go to **Global library › Products**.",
+                "Click **New product** and fill in its brief.",
+            ],
+        ),
+        (
+            UiLanguage::PtBr,
+            "Por que não consigo criar um produto?",
+            "Os produtos são de um projeto, ou da Biblioteca global quando nenhum está aberto.",
+            [
+                "Abra um projeto no **seletor de projetos**, ou deixe nenhum aberto.",
+                "Sem projeto aberto, vá para **Biblioteca global › Produtos**.",
+                "Clique em **Novo produto** e preencha o briefing.",
+            ],
+        ),
+    ];
+    for (minutes, (language, question, reply, steps)) in (1u64..).zip(answers) {
+        let answer = HelpAnswer {
+            kind: AnswerKind::Answer,
+            reply: reply.into(),
+            steps: steps
+                .iter()
+                .zip([Some(switcher), Some(products), None])
+                .map(|(text, pointer)| HelpStep {
+                    text: (*text).into(),
+                    pointer,
+                })
+                .collect(),
+            sources: vec!["products#library".into()],
+            unconfirmed: false,
+            unknown_names: false,
+        };
+        HelpRepository::save_help_question(
+            db,
+            &SavedHelpQuestion {
+                id: HelpQuestionId::new(),
+                owner: profile,
+                conversation: HelpConversationId::new(),
+                question: question.into(),
+                asked_from: Some("products".into()),
+                language,
+                answer: answer.to_saved(),
+                model: "claude-haiku-5-5".into(),
+                version: env!("CARGO_PKG_VERSION").into(),
+                costs: Vec::new(),
+                billed: Some(Money::from_micros(1_400)),
+                job: None,
+                asked_at: now - Duration::from_secs(60 * minutes),
+            },
+        )?;
+    }
+    Ok(())
 }
 
 /// The templates the recorded generations name, as a first generation

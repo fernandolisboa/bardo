@@ -4184,7 +4184,7 @@ editor_tour = "Start the editor's tour"
 next_cut = "Next suggestion"
 accept_cut = "Accept the suggestion"
 reject_cut = "Reject the suggestion"
-ask_open = "Ask Bardo: the Guide with the keyboard in its field (not in the editor)"
+ask_open = "Ask Bardo: the Ask panel over the screen (not in the editor)"
 ask_send = "Ask Bardo the question typed (paid; Enter alone never asks)"
 
 [agent]
@@ -6401,6 +6401,14 @@ busy = "Another question is being answered. Wait for it, or stop it on its page.
 saved = "Your earlier answer · free"
 not_sent = "Couldn't send the question. Try again."
 conversation_full = "This conversation already holds 10 questions. Start a new one."
+
+[ask_panel]
+hint = "Ask how to do something in Bardo. Searching the guide is free; a question shows its price before it is sent."
+close = "Close"
+open_in_guide = "Open in the Guide"
+step = "Step {number} of {steps}"
+next_step = "Next step"
+show_answer = "Show the answer"
 
 [help_model]
 title = "Ask Bardo"

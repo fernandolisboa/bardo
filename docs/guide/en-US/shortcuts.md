@@ -15,7 +15,7 @@ Keys are named as they are printed on the keyboard. The help menu, behind the **
 | --- | --- |
 | F1 | Opens the guide at the page for the screen you are on; type a few words or a whole question to search |
 | Shift+F1 | Starts the tour of the project stage you are on, else of the screen, when it has one |
-| Ctrl+F1 | Opens the guide with the keyboard in its field, to [ask Bardo](ask-bardo.md) a question; from any screen but the editor |
+| Ctrl+F1 | Opens the [Ask panel](ask-bardo.md#panel) over the screen you are on, with the keyboard in its field; on the Guide, its own field; not in the editor |
 | ↑ ↓ | Moves through the contents or the search results while you type, the Ask Bardo row included |
 | Enter | Opens the highlighted page; asks Bardo only when you moved onto its row with the arrows |
 | Ctrl+Enter | Asks Bardo the question typed, a paid call whose price the row shows |

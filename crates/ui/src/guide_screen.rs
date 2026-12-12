@@ -23,8 +23,8 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     AnswerAction, AnswerKind, AskCursor, AskOffer, AskPick, AskRow, AskRows, AskState, Bardo,
-    BudgetConsent, CatalogPlace, Destination, FollowUp, GuideHit, GuideLink, GuidePage, GuidePlace,
-    HelpAskError, HelpDeleteError, HelpPage, HelpPointer, HelpSent, HelpTurn, KeyState,
+    BudgetConsent, CatalogPlace, Destination, FollowUp, Following, GuideHit, GuideLink, GuidePage,
+    GuidePlace, HelpAskError, HelpDeleteError, HelpPage, HelpPointer, HelpSent, HelpTurn, KeyState,
     PendingState, PointerTarget, SettingsTab, SpendEstimate, Step, Text, TurnView,
 };
 use gpui_kit::component::StyledExt as _;
@@ -41,7 +41,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::guide;
-use crate::kit::{self, Tone};
+use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
 use crate::parts::{
     Collection, CollectionKeys, CollectionKind, Header, OnClick, ScreenParts, Tile,
@@ -83,12 +83,22 @@ pub enum GuideScreenEvent {
     /// A `bardo:show/` link: open the place and light the control (#419).
     Show(PointerTarget),
     /// An answer's *Show me* (#422): the step's pointer, its text, and the
-    /// conversation *Back to the answer* returns to.
+    /// conversation *Back to the answer* returns to; the turn and the step,
+    /// for the Ask panel's *Next step* (#423).
     ShowStep {
         pointer: HelpPointer,
         text: String,
         conversation: HelpConversationId,
+        turn: usize,
+        step: usize,
     },
+    /// From the Ask panel (#423): a section of the guide was picked; the
+    /// Guide shows it, and the panel closes.
+    ShowGuide,
+    /// The Ask panel's close button, or Esc in it.
+    ClosePanel,
+    /// The Ask panel's *Next step*, over the conversation on screen.
+    NextStep,
 }
 
 /// What the content shows.
@@ -196,6 +206,8 @@ pub struct GuideScreen {
     answer: RefCell<Option<(u64, HelpConversationId, Rc<HelpPage>)>>,
     /// Takes the keyboard over the answer page.
     answer_keys: FocusHandle,
+    /// The scroll of the Ask panel's body (#423).
+    panel_scroll: ScrollHandle,
     /// The answer page's action the keyboard is on.
     answer_at: Option<usize>,
     follow_up: Entity<InputState>,
@@ -296,6 +308,7 @@ impl GuideScreen {
             questions: RefCell::default(),
             answer: RefCell::default(),
             answer_keys: cx.focus_handle(),
+            panel_scroll: ScrollHandle::new(),
             answer_at: None,
             follow_up,
             follow_text: String::new(),
@@ -407,6 +420,24 @@ impl GuideScreen {
     pub fn ask_bardo(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.focus_search(window, cx);
         cx.notify();
+    }
+
+    /// The newest saved conversation in the interface's language (else the
+    /// newest), with nothing typed: what the look job's walk photographs
+    /// in the Ask panel.
+    #[cfg(feature = "showcase")]
+    pub fn show_newest_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_search(window, cx);
+        let language = self.bardo.read(cx).ui_language();
+        let questions = self.saved_questions(cx);
+        let newest = questions
+            .iter()
+            .find(|summary| summary.language == language)
+            .or_else(|| questions.first())
+            .map(|summary| summary.id);
+        if let Some(conversation) = newest {
+            self.open_answer(conversation, cx);
+        }
     }
 
     /// The search's results, ranked for the whole question and the place
@@ -599,6 +630,7 @@ impl GuideScreen {
                 let hits = self.hits(cx);
                 if let Some(hit) = hits.get(at) {
                     self.open(&hit.page, hit.section.as_deref(), cx);
+                    self.show_guide_from_panel(cx);
                 }
             }
             AskPick::Saved => {
@@ -704,6 +736,83 @@ impl GuideScreen {
         self.query.clear();
         self.cursor.typed();
         cx.notify();
+    }
+
+    /// Whether the field, results and answers are drawn in the Ask panel
+    /// over another screen (#423) rather than on the Guide.
+    fn in_panel(&self, cx: &App) -> bool {
+        self.bardo.read(cx).ask_panel_is_open()
+    }
+
+    /// A page of the guide opened from the Ask panel shows on the Guide.
+    fn show_guide_from_panel(&self, cx: &mut Context<Self>) {
+        if self.in_panel(cx) {
+            cx.emit(GuideScreenEvent::ShowGuide);
+        }
+    }
+
+    /// The field's placeholder, in the interface's language.
+    fn sync_placeholder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let language = self.bardo.read(cx).ui_language();
+        if self.language != Some(language) {
+            self.language = Some(language);
+            let placeholder = tr(self.bardo.read(cx), Text::GuideSearchPlaceholder);
+            self.search.update(cx, |search, cx| {
+                search.set_placeholder(placeholder, window, cx)
+            });
+        }
+    }
+
+    /// The conversation on screen, if any; a deleted one, or one cleared
+    /// elsewhere, leaves its page.
+    fn shown_answer(&mut self, cx: &App) -> Option<Rc<HelpPage>> {
+        let answer = match self.view {
+            View::Answer(conversation) => self
+                .help_page(conversation, cx)
+                .filter(|answer| !answer.is_empty()),
+            View::Page => None,
+        };
+        if matches!(self.view, View::Answer(_)) && answer.is_none() {
+            self.view = View::Page;
+        }
+        answer
+    }
+
+    /// The field, with the keys it takes over the rows under it: ↑/↓
+    /// through them, Esc clears it, and Tab goes on to the answer.
+    fn search_field(&self, answer_open: bool, cx: &mut Context<Self>) -> gpui_kit::Div {
+        div()
+            .w_full()
+            .capture_action(cx.listener(|this, _: &MoveUp, _, cx| {
+                this.step(Step::Previous, cx);
+                cx.stop_propagation();
+            }))
+            .capture_action(cx.listener(|this, _: &MoveDown, _, cx| {
+                this.step(Step::Next, cx);
+                cx.stop_propagation();
+            }))
+            .capture_action(cx.listener(|this, _: &Escape, window, cx| {
+                if !this.query.is_empty() {
+                    this.clear_search(window, cx);
+                    cx.stop_propagation();
+                }
+            }))
+            // Tab goes on to the answer page.
+            .capture_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                let stroke = &event.keystroke;
+                if answer_open && stroke.key == "tab" && !stroke.modifiers.shift {
+                    this.answer_keys.focus(window, cx);
+                    this.answer_at = Some(0);
+                    cx.stop_propagation();
+                    cx.notify();
+                }
+            }))
+            .child(
+                Input::new(&self.search)
+                    .small()
+                    .cleanable(true)
+                    .prefix(gpui_kit::component::Icon::new(IconName::Search).small()),
+            )
     }
 
     /// Follows a link clicked in a page.
@@ -856,14 +965,16 @@ impl GuideScreen {
         };
         match action {
             AnswerAction::ShowMe { turn, step } => {
-                let Some(step) = page.turns.get(turn).and_then(|turn| turn.steps.get(step)) else {
+                let Some(shown) = page.turns.get(turn).and_then(|view| view.steps.get(step)) else {
                     return;
                 };
-                if let Some(pointer) = step.pointer {
+                if let Some(pointer) = shown.pointer {
                     cx.emit(GuideScreenEvent::ShowStep {
                         pointer,
-                        text: step.text.clone(),
+                        text: shown.text.clone(),
                         conversation,
+                        turn,
+                        step,
                     });
                 }
             }
@@ -875,6 +986,7 @@ impl GuideScreen {
                     .and_then(|source| source.link.clone());
                 if let Some((page, section)) = link {
                     self.open(&page, section.as_deref(), cx);
+                    self.show_guide_from_panel(cx);
                 }
             }
             AnswerAction::AskAgain { turn } => {
@@ -999,38 +1111,7 @@ impl GuideScreen {
     fn collection(&self, page: &GuidePage, cx: &mut Context<Self>) -> Collection {
         let mut collection = Collection::new(CollectionKind::List, "guide-contents");
         let answer_open = matches!(self.view, View::Answer(_));
-        let search = div()
-            .w_full()
-            .capture_action(cx.listener(|this, _: &MoveUp, _, cx| {
-                this.step(Step::Previous, cx);
-                cx.stop_propagation();
-            }))
-            .capture_action(cx.listener(|this, _: &MoveDown, _, cx| {
-                this.step(Step::Next, cx);
-                cx.stop_propagation();
-            }))
-            .capture_action(cx.listener(|this, _: &Escape, window, cx| {
-                if !this.query.is_empty() {
-                    this.clear_search(window, cx);
-                    cx.stop_propagation();
-                }
-            }))
-            // Tab goes on to the answer page.
-            .capture_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                let stroke = &event.keystroke;
-                if answer_open && stroke.key == "tab" && !stroke.modifiers.shift {
-                    this.answer_keys.focus(window, cx);
-                    this.answer_at = Some(0);
-                    cx.stop_propagation();
-                    cx.notify();
-                }
-            }))
-            .child(
-                Input::new(&self.search)
-                    .small()
-                    .cleanable(true)
-                    .prefix(gpui_kit::component::Icon::new(IconName::Search).small()),
-            );
+        let search = self.search_field(answer_open, cx);
         collection.controls = vec![search.into_any_element()];
 
         let this = cx.entity().downgrade();
@@ -1843,16 +1924,213 @@ fn place_name(bardo: &Bardo, place: GuidePlace) -> String {
     bardo.place_name(CatalogPlace::At(place))
 }
 
+/// The most saved questions the Ask panel lists before one is asked.
+const PANEL_QUESTIONS: usize = 5;
+
+impl GuideScreen {
+    /// The Ask panel's body (#423): the field, the rows under it while
+    /// something is typed, else the conversation on screen, else the
+    /// latest saved questions; above them the step followed, with *Next
+    /// step*. The same field, rows, answers and follow-up as the Guide's,
+    /// on the same conversations.
+    pub fn panel(
+        &mut self,
+        following: Option<Following>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.sync_placeholder(window, cx);
+        let t = look(cx).tokens;
+        let answer = self.shown_answer(cx);
+        let bardo = self.bardo.read(cx);
+        let open_in_guide = kit::icon_button(
+            "ask-panel-open-in-guide",
+            IconName::BookOpen,
+            tr(bardo, Text::AskPanelOpenInGuide),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+            cx.emit(GuideScreenEvent::ShowGuide);
+        }));
+        let close = kit::icon_button(
+            "ask-panel-close",
+            IconName::Close,
+            tr(bardo, Text::AskPanelClose),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+            cx.emit(GuideScreenEvent::ClosePanel);
+        }));
+        let head = h_flex()
+            .gap_2()
+            .items_center()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_heading()
+                    .font_semibold()
+                    .child(tr(bardo, Text::AskRow)),
+            )
+            .child(open_in_guide)
+            .child(close);
+        let field = self.search_field(answer.is_some(), cx);
+
+        let mut body: Vec<AnyElement> = Vec::new();
+        if !self.query.trim().is_empty() {
+            let guide = self.bardo.read(cx).guide();
+            let page = guide
+                .page(&self.page)
+                .unwrap_or_else(|| guide.first())
+                .clone();
+            let collection = self.collection(&page, cx);
+            // The line that says nothing was found, after the field.
+            body.extend(collection.controls.into_iter().skip(1));
+            body.extend(
+                collection
+                    .tiles
+                    .into_iter()
+                    .map(|tile| layout::tile_row(tile, cx)),
+            );
+        } else if let Some(answer) = &answer {
+            body.push(self.answer_content(answer, window, cx));
+            // What the Guide shows in the header and beside the page, so
+            // the keyboard's order reaches nothing unseen.
+            let actions = answer.actions();
+            let delete = actions.contains(&AnswerAction::Delete).then(|| {
+                let button = kit::button_with_icon(
+                    "help-delete",
+                    IconName::Delete,
+                    tr(self.bardo.read(cx), Text::HelpAnswerDelete),
+                    kit::Rank::Quiet,
+                );
+                self.action_button(AnswerAction::Delete, &actions, button, cx)
+            });
+            let clear = kit::button(
+                "help-clear-questions",
+                tr(self.bardo.read(cx), Text::HelpAnswerClear),
+                kit::Rank::Quiet,
+            );
+            let clear = self.action_button(AnswerAction::Clear, &actions, clear, cx);
+            body.push(
+                h_flex()
+                    .pt_3()
+                    .gap_2()
+                    .flex_wrap()
+                    .children(delete)
+                    .child(clear)
+                    .into_any_element(),
+            );
+        } else {
+            let questions = self.saved_questions(cx);
+            let bardo = self.bardo.read(cx);
+            body.push(
+                div()
+                    .text_body()
+                    .text_color(t.text2)
+                    .child(tr(bardo, Text::AskPanelHint))
+                    .into_any_element(),
+            );
+            if !questions.is_empty() {
+                body.push(
+                    div()
+                        .pt_2()
+                        .text_caption()
+                        .font_semibold()
+                        .text_color(t.text2)
+                        .child(tr(bardo, Text::GuideYourQuestions).to_uppercase())
+                        .into_any_element(),
+                );
+            }
+            for summary in questions.iter().take(PANEL_QUESTIONS) {
+                let id = summary.id;
+                let mut tile = Tile::new(
+                    ElementId::Name(format!("ask-panel-question-{id}").into()),
+                    Rc::new(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.open_answer(id, cx);
+                    })),
+                );
+                let bardo = self.bardo.read(cx);
+                tile.title = Some(SharedString::from(one_line(&summary.question, TITLE_CHARS)));
+                tile.text = Some(SharedString::from(bardo.time_ago(summary.last_asked)));
+                body.push(layout::tile_row(tile, cx));
+            }
+        }
+
+        let step = following.map(|following| self.following_line(&following, cx));
+        let notices = self.notices(cx);
+        v_flex()
+            .id("ask-panel")
+            .size_full()
+            .min_h_0()
+            .gap_3()
+            .child(head)
+            .child(field)
+            .children(notices)
+            .children(step)
+            .child(
+                v_flex()
+                    .id("ask-panel-body")
+                    .flex_1()
+                    .min_h_0()
+                    .gap_1()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.panel_scroll)
+                    .children(body),
+            )
+            .into_any_element()
+    }
+
+    /// The step followed, over the answer: its number and text, and *Next
+    /// step* while there is one.
+    fn following_line(&self, following: &Following, cx: &mut Context<Self>) -> AnyElement {
+        let t = look(cx).tokens;
+        let bardo = self.bardo.read(cx);
+        let number = bardo.text_with(
+            Text::AskPanelStep,
+            &[
+                ("number", &(following.step + 1).to_string()),
+                ("steps", &following.steps.to_string()),
+            ],
+        );
+        let next = following.has_next().then(|| {
+            kit::button_with_icon(
+                "ask-panel-next-step",
+                IconName::ArrowRight,
+                tr(bardo, Text::AskPanelNextStep),
+                kit::Lead::NextStep,
+            )
+            .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                cx.emit(GuideScreenEvent::NextStep);
+            }))
+        });
+        kit::well(cx)
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .text_caption()
+                                    .font_semibold()
+                                    .text_color(t.text2)
+                                    .child(SharedString::from(number)),
+                            )
+                            .child(SharedString::from(following.text.clone())),
+                    )
+                    .children(next),
+            )
+            .into_any_element()
+    }
+}
+
 impl Render for GuideScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let language = self.bardo.read(cx).ui_language();
-        if self.language != Some(language) {
-            self.language = Some(language);
-            let placeholder = tr(self.bardo.read(cx), Text::GuideSearchPlaceholder);
-            self.search.update(cx, |search, cx| {
-                search.set_placeholder(placeholder, window, cx)
-            });
-        }
+        self.sync_placeholder(window, cx);
         if self.reveal.is_some() {
             let this = cx.entity().downgrade();
             window.on_next_frame(move |_, cx| {
@@ -1864,16 +2142,7 @@ impl Render for GuideScreen {
             .page(&self.page)
             .unwrap_or_else(|| guide.first())
             .clone();
-        // A deleted conversation, or one cleared elsewhere, leaves its page.
-        let answer = match self.view {
-            View::Answer(conversation) => self
-                .help_page(conversation, cx)
-                .filter(|answer| !answer.is_empty()),
-            View::Page => None,
-        };
-        if matches!(self.view, View::Answer(_)) && answer.is_none() {
-            self.view = View::Page;
-        }
+        let answer = self.shown_answer(cx);
         let bardo = self.bardo.read(cx);
         let mut parts = match &answer {
             Some(answer) => {

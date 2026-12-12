@@ -2,7 +2,8 @@
 //! request a help question sends, what Bardo checks of the answer, and the
 //! computed estimate (#420); the help job that sends the request and keeps
 //! the replies, and the saved questions (#421); what the Guide shows of
-//! them (#422): the field's rows and the answer page.
+//! them (#422): the field's rows and the answer page; the Ask panel over
+//! any screen (#423).
 //!
 //! A question goes like this:
 //!
@@ -21,6 +22,7 @@ mod answer;
 mod ask;
 mod estimate;
 mod job;
+mod panel;
 mod request;
 mod situation;
 mod view;
@@ -33,6 +35,8 @@ pub use estimate::{
     HelpEstimate, QUICK_MODEL_RATE_RISES_AT, output_limit, request_tokens, tokens_of,
 };
 pub(crate) use job::HelpQuestionHandler;
+pub(crate) use panel::AskPanel;
+pub use panel::{AskGround, AskPanelView, BarEdge, Following, folded_bar_edge};
 pub use request::{
     ANSWER_TOKENS, EarlierTurn, HelpCall, HelpSent, MAX_ANSWER_TEXT_CHARS, MAX_CONVERSATION,
     MAX_LOOK_SECTIONS, MAX_LOOK_WORDS, MAX_QUESTION_CHARS, MAX_REPLY_CHARS, MAX_STEP_CHARS,

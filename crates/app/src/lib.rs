@@ -227,11 +227,12 @@ pub use guide::{
 };
 pub use guide_site::{SiteFile, SiteOptions, guide_site};
 pub use help::{
-    AnswerAction, AnswerKind, AskCursor, AskOffer, AskPick, AskRow, AskRows, AskState, EarlierTurn,
-    FollowUp, HelpAnswer, HelpAnswerError, HelpAskError, HelpAsked, HelpCall, HelpDeleteError,
-    HelpEstimate, HelpPage, HelpPointer, HelpReply, HelpSent, HelpStep, HelpTurn, LibraryFacts,
-    NetworkFact, PendingState, PendingTurn, ProjectFacts, SentPlace, Situation, SourceView,
-    StepView, SwitcherState, TurnView, VideoFacts, check_answer,
+    AnswerAction, AnswerKind, AskCursor, AskGround, AskOffer, AskPanelView, AskPick, AskRow,
+    AskRows, AskState, BarEdge, EarlierTurn, FollowUp, Following, HelpAnswer, HelpAnswerError,
+    HelpAskError, HelpAsked, HelpCall, HelpDeleteError, HelpEstimate, HelpPage, HelpPointer,
+    HelpReply, HelpSent, HelpStep, HelpTurn, LibraryFacts, NetworkFact, PendingState, PendingTurn,
+    ProjectFacts, SentPlace, Situation, SourceView, StepView, SwitcherState, TurnView, VideoFacts,
+    check_answer, folded_bar_edge,
 };
 pub use i18n::{Catalog, Text};
 pub use item_file::ItemFileError;
