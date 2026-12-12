@@ -16,6 +16,7 @@ use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, SharedString, Window,
 
 use super::{ProjectsScreen, PromptShown, clock, muted};
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -495,7 +496,7 @@ impl ProjectsScreen {
             .gap_2()
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .font_semibold()
                     .child(tr(bardo, Text::MusicTrackHeading)),
             )
@@ -574,7 +575,7 @@ impl ProjectsScreen {
             .items_center()
             .child(play)
             .when(player.is_some(), |row| {
-                row.child(div().text_sm().child(SharedString::from(format!(
+                row.child(div().text_body().child(SharedString::from(format!(
                     "{} / {}",
                     clock(position),
                     clock(track.asset.duration)
@@ -624,7 +625,7 @@ impl ProjectsScreen {
                     .child(kit::chip(tone, tr(bardo, label), cx))
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(track.asset.name.clone()),
                     )
@@ -644,7 +645,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_sm().child(tr(bardo, Text::MusicTrackRunning)))
+                    .child(div().text_body().child(tr(bardo, Text::MusicTrackRunning)))
                     .into_any_element(),
             ),
             JobState::Failed => {
@@ -662,7 +663,7 @@ impl ProjectsScreen {
                                 .gap_1()
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                                 )
                                 .child(kit::details(
@@ -688,7 +689,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_sm().child(tr(bardo, Text::MusicPromptRunning)))
+                    .child(div().text_body().child(tr(bardo, Text::MusicPromptRunning)))
                     .into_any_element(),
             ),
             JobState::Failed => {
@@ -706,7 +707,7 @@ impl ProjectsScreen {
                                 .gap_1()
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                                 )
                                 .child(kit::details(

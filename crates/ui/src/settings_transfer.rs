@@ -16,18 +16,16 @@ use bardo_app::{
     SettingsFileInfo, SettingsGroup, SettingsItem, SettingsOffer, SettingsPassword,
     SettingsTransferError, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{
-    Disableable as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::{Disableable as _, Icon, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString,
-    Subscription, Task, Window, div, px,
+    Subscription, Task, Window, div,
 };
 
 use crate::appearance::{self, look};
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::layout;
 use crate::shell::tr;
@@ -490,7 +488,7 @@ impl SettingsFilePanel {
             }
             let hint = (group == SettingsGroup::SignIns).then(|| {
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::SettingsFileSignInsHint))
             });
@@ -499,12 +497,12 @@ impl SettingsFilePanel {
                     .gap_1()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(tr(bardo, group_name(group))),
                     )
                     .children(hint)
-                    .child(v_flex().gap_1().pl(px(4.)).children(rows)),
+                    .child(v_flex().gap_1().pl(kit::scaled(4.)).children(rows)),
             )
         });
         v_flex().gap_3().children(groups).into_any_element()
@@ -527,23 +525,28 @@ impl SettingsFilePanel {
                 h_flex()
                     .flex_wrap()
                     .gap_3()
-                    .child(div().flex_1().min_w(px(200.)).child(kit::field(
+                    .child(div().flex_1().min_w(kit::scaled(200.)).child(kit::field(
                         tr(bardo, Text::SettingsFilePassword),
                         None,
-                        Input::new(&self.password).into_any_element(),
+                        kit::input(&self.password).into_any_element(),
                         None,
                     )))
-                    .child(div().flex_1().min_w(px(200.)).child(kit::field(
+                    .child(div().flex_1().min_w(kit::scaled(200.)).child(kit::field(
                         tr(bardo, Text::SettingsFilePasswordAgain),
                         None,
-                        Input::new(&self.again).into_any_element(),
+                        kit::input(&self.again).into_any_element(),
                         None,
                     ))),
             )
-            .child(div().text_xs().text_color(t.text2).child(bardo.text_with(
-                Text::SettingsFilePasswordHint,
-                &[("count", &bardo_app::MIN_PASSWORD_CHARS.to_string())],
-            )))
+            .child(
+                div()
+                    .text_caption()
+                    .text_color(t.text2)
+                    .child(bardo.text_with(
+                        Text::SettingsFilePasswordHint,
+                        &[("count", &bardo_app::MIN_PASSWORD_CHARS.to_string())],
+                    )),
+            )
             .children(self.error_notice(cx))
             .child(
                 h_flex()
@@ -593,11 +596,11 @@ impl SettingsFilePanel {
                 .gap_1()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(t.text2)
                         .child(path.display().to_string()),
                 )
-                .child(div().text_sm().child(bardo.text_with(
+                .child(div().text_body().child(bardo.text_with(
                     Text::SettingsFileMade,
                     &[
                         ("version", info.bardo_version.as_str()),
@@ -613,7 +616,7 @@ impl SettingsFilePanel {
                     .child(kit::field(
                         tr(bardo, Text::SettingsFilePassword),
                         None,
-                        Input::new(&self.import_password).into_any_element(),
+                        kit::input(&self.import_password).into_any_element(),
                         None,
                     ))
                     .children(self.error_notice(cx))
@@ -661,7 +664,7 @@ impl SettingsFilePanel {
                 })
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::SettingsFileReplaceNote)),
                 )
@@ -685,7 +688,7 @@ impl SettingsFilePanel {
                 ),
             Import::Done(outcome) => {
                 let failed = outcome.failed.iter().map(|(choice, why)| {
-                    div().pl(px(20.)).text_sm().child(format!(
+                    div().pl(kit::scaled(20.)).text_body().child(format!(
                         "{}: {}",
                         choice.label,
                         bardo.text(*why)
@@ -777,11 +780,12 @@ impl Render for SettingsFilePanel {
                     cx,
                 ))
                 .child(
-                    Button::new("settings-export-show")
-                        .ghost()
-                        .xsmall()
-                        .label(tr(bardo, Text::BackupShow))
-                        .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
+                    kit::button(
+                        "settings-export-show",
+                        tr(bardo, Text::BackupShow),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
                 )
         });
         let export = self
@@ -797,7 +801,7 @@ impl Render for SettingsFilePanel {
                 .child(kit::section_heading(tr(bardo, Text::SettingsFileTitle)))
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::SettingsFileSummary)),
                 )
@@ -862,9 +866,9 @@ pub fn banner(
         .flex_wrap()
         .items_center()
         .gap_x_3()
-        .gap_y_1p5()
+        .gap_y(kit::scaled(6.))
         .px_4()
-        .py_1p5()
+        .py(kit::scaled(6.))
         // Something new to read or decide is the info tone; the accent is
         // the primary action and what is chosen (#397).
         .bg(t.info_bg)
@@ -873,19 +877,19 @@ pub fn banner(
         .child(
             h_flex()
                 .flex_1()
-                .min_w(px(200.))
+                .min_w(kit::scaled(200.))
                 .gap_2()
                 .items_center()
                 .child(
                     Icon::new(IconName::Info)
-                        .size(px(16.))
+                        .size(kit::scaled(16.))
                         .text_color(t.info)
                         .flex_none(),
                 )
                 .child(
                     div()
                         .min_w_0()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .text_color(t.text)
                         .child(text),

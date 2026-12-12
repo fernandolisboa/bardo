@@ -14,16 +14,17 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, SUGGESTIONS_PER_RUN, SpendEstimate, Text,
     ThemeError, ThemesView, TourAnchor,
 };
-use gpui_kit::component::input::{Input, InputState, TextareaState};
+use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
-use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::select::{SelectEvent, SelectState};
+use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Task, Window, div, px,
+    AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts};
 use crate::shell::tr;
@@ -532,16 +533,16 @@ impl ThemesScreen {
             .when(self.channels.len() > 1, |form_el| {
                 form_el.child(field(
                     tr(bardo, Text::OwnIdeaChannel),
-                    Select::new(&form.channel).small().into_any_element(),
+                    kit::select(&form.channel).into_any_element(),
                 ))
             })
             .child(field(
                 tr(bardo, Text::ThemeTitle),
-                Input::new(&form.title).into_any_element(),
+                kit::input(&form.title).into_any_element(),
             ))
             .child(field(
                 tr(bardo, Text::ThemeAngle),
-                Input::new(&form.angle).into_any_element(),
+                kit::input(&form.angle).into_any_element(),
             ))
             .children(error)
             .child(
@@ -650,7 +651,7 @@ impl ThemesScreen {
             )
             .child(field(
                 tr(bardo, Text::InLineStyle),
-                Select::new(select).small().into_any_element(),
+                kit::select(select).into_any_element(),
             ))
             .child(
                 h_flex()
@@ -716,12 +717,12 @@ impl ThemesScreen {
             .gap_3()
             .child(field(
                 tr(bardo, Text::ThemesChannel),
-                kit::channel_pick(Select::new(&self.channel_select), &self.channels, cx),
+                kit::channel_pick(kit::select(&self.channel_select), &self.channels, cx),
             ))
             .child(if has_niche {
                 field(
                     tr(bardo, Text::ThemesNiche),
-                    Select::new(&self.niche_select).into_any_element(),
+                    kit::select(&self.niche_select).into_any_element(),
                 )
                 .into_any_element()
             } else {
@@ -878,7 +879,7 @@ impl ThemesScreen {
                 Some(
                     v_flex()
                         .gap_1()
-                        .child(div().text_sm().child(label))
+                        .child(div().text_body().child(label))
                         .child(
                             h_flex()
                                 .gap_2()
@@ -890,7 +891,7 @@ impl ThemesScreen {
                                 )))
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .text_color(theme.muted_foreground)
                                         .child(SharedString::from(format!("{percent}%"))),
                                 ),
@@ -913,7 +914,7 @@ impl ThemesScreen {
                                 .gap_1()
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                                 )
                                 .child(kit::details(
@@ -954,25 +955,21 @@ impl ThemesScreen {
         let theme = cx.theme();
         let discarded = self.view.as_ref().map_or(0, |view| view.discarded);
         let mut collection = Collection::new(CollectionKind::Feed, "themes-ideas");
-        collection.controls =
-            vec![
-                kit::section_heading(tr(bardo, Text::ThemesListTitle))
-                    .child(guide::info(
-                        bardo,
-                        "themes-ranking-info",
-                        tr(bardo, Text::ThemesRankingHint),
-                        guide::refs::THEMES_REASONS,
-                    ))
-                    .when(discarded > 0, |row| {
-                        row.child(div().text_xs().text_color(theme.muted_foreground).child(
-                            SharedString::from(bardo.text_with(
+        collection.controls = vec![
+            kit::section_heading(tr(bardo, Text::ThemesListTitle))
+                .when(discarded > 0, |row| {
+                    row.child(
+                        div()
+                            .text_caption()
+                            .text_color(theme.muted_foreground)
+                            .child(SharedString::from(bardo.text_with(
                                 Text::ThemesDiscarded,
                                 &[("n", &discarded.to_string())],
-                            )),
-                        ))
-                    })
-                    .into_any_element(),
-            ];
+                            ))),
+                    )
+                })
+                .into_any_element(),
+        ];
         collection.empty = Some(muted(cx, tr(bardo, Text::ThemesEmpty)));
         collection.cards = cards;
         collection
@@ -1034,14 +1031,14 @@ impl ThemesScreen {
         };
         let badge = div()
             .flex_none()
-            .size(px(28.))
+            .size(kit::scaled(28.))
             .rounded_full()
             .flex()
             .items_center()
             .justify_center()
             .bg(badge_tint)
             .text_color(badge_ink)
-            .text_sm()
+            .text_body()
             .font_semibold()
             .child(SharedString::from((ix + 1).to_string()));
         let header = h_flex().w_full().gap_3().items_start().child(badge).child(
@@ -1059,8 +1056,8 @@ impl ThemesScreen {
                         .child(
                             div()
                                 .flex_1()
-                                .min_w(px(IDEA_TITLE_MIN_WIDTH))
-                                .text_base()
+                                .min_w(kit::scaled(IDEA_TITLE_MIN_WIDTH))
+                                .text_heading()
                                 .font_semibold()
                                 .child(SharedString::from(idea.idea().title().to_owned())),
                         )
@@ -1070,7 +1067,7 @@ impl ThemesScreen {
                     text.child(
                         div()
                             .w_full()
-                            .text_sm()
+                            .text_body()
                             .text_color(theme.muted_foreground)
                             .child(SharedString::from(idea.idea().angle().to_owned())),
                     )
@@ -1079,7 +1076,7 @@ impl ThemesScreen {
                 .children(idea.in_line_of.as_deref().map(|style| {
                     div()
                         .w_full()
-                        .text_xs()
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(SharedString::from(
                             bardo.text_with(Text::ThemeInLineOf, &[("style", style)]),
@@ -1157,7 +1154,7 @@ impl ThemesScreen {
                     )
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::ThemeNoVideo)),
                     )
@@ -1234,7 +1231,13 @@ impl ThemesScreen {
             .p_4()
             .gap_3()
             .child(header)
-            .child(v_flex().pl(px(40.)).gap_3().child(reasons).child(body))
+            .child(
+                v_flex()
+                    .pl(kit::scaled(40.))
+                    .gap_3()
+                    .child(reasons)
+                    .child(body),
+            )
             .into_any_element()
     }
 
@@ -1247,7 +1250,7 @@ impl ThemesScreen {
                 .filter(|error| fields.contains(error))
                 .map(|error| {
                     kit::notice(Tone::Danger, tr(bardo, Text::ThemeFieldError(*error)), cx)
-                        .text_xs()
+                        .text_caption()
                         .into_any_element()
                 })
                 .collect()
@@ -1258,7 +1261,7 @@ impl ThemesScreen {
             .child(
                 field(
                     tr(bardo, Text::ThemeTitle),
-                    Input::new(&self.title).into_any_element(),
+                    kit::input(&self.title).into_any_element(),
                 )
                 .children(errors(&[
                     ThemeFieldError::TitleRequired,
@@ -1314,12 +1317,12 @@ impl ThemesScreen {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .child(SharedString::from(project.title.clone())),
                             )
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(theme.muted_foreground)
                                     .child(SharedString::from(project.niche.label().to_owned())),
                             ),
@@ -1327,7 +1330,7 @@ impl ThemesScreen {
                     .child(
                         div()
                             .flex_none()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(SharedString::from(bardo.time_ago(project.created_at))),
                     )
@@ -1357,13 +1360,13 @@ impl ThemesScreen {
 fn field(label: SharedString, input: AnyElement) -> gpui_kit::Div {
     v_flex()
         .gap_1()
-        .child(div().text_sm().font_semibold().child(label))
+        .child(div().text_body().font_semibold().child(label))
         .child(input)
 }
 
 fn muted(cx: &App, text: SharedString) -> AnyElement {
     div()
-        .text_sm()
+        .text_body()
         .text_color(cx.theme().muted_foreground)
         .child(text)
         .into_any_element()
@@ -1373,10 +1376,10 @@ fn muted(cx: &App, text: SharedString) -> AnyElement {
 pub(crate) fn reason(bardo: &Bardo, cx: &App, label: Text, reason: Reason) -> impl IntoElement {
     let theme = cx.theme();
     v_flex()
-        .gap_0p5()
+        .gap(kit::scaled(2.))
         .child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, label)),
         )
@@ -1386,17 +1389,20 @@ pub(crate) fn reason(bardo: &Bardo, cx: &App, label: Text, reason: Reason) -> im
                 .items_baseline()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(SharedString::from(reason.score.value().to_string())),
                 )
-                .child(div().text_xs().text_color(theme.muted_foreground).child(
-                    SharedString::from(format!(
-                        "{} {}%",
-                        bardo.text(Text::ThemeConfidence),
-                        reason.confidence.percent()
-                    )),
-                )),
+                .child(
+                    div()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        .child(SharedString::from(format!(
+                            "{} {}%",
+                            bardo.text(Text::ThemeConfidence),
+                            reason.confidence.percent()
+                        ))),
+                ),
         )
 }
 
@@ -1410,18 +1416,18 @@ fn past_performance(
     let theme = cx.theme();
     let line = match evidence {
         Some(evidence) => div()
-            .text_sm()
+            .text_body()
             .child(SharedString::from(bardo.performance_evidence(evidence))),
         None => div()
-            .text_sm()
+            .text_body()
             .text_color(theme.muted_foreground)
             .child(tr(bardo, Text::ThemesNoHistory)),
     };
     v_flex()
-        .gap_0p5()
+        .gap(kit::scaled(2.))
         .child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, Text::ThemePerformance)),
         )
@@ -1444,7 +1450,13 @@ fn research_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoEleme
 impl Render for ThemesScreen {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bardo = self.bardo.read(cx);
-        let header = Header::place(bardo, Destination::Themes, cx);
+        let mut header = Header::place(bardo, Destination::Themes, cx);
+        // The mark beside the list's title went (#403): how ideas are
+        // ranked is a sentence of the help menu.
+        header.help.explain(
+            tr(bardo, Text::ThemesRankingHint),
+            Some(guide::refs::THEMES_REASONS),
+        );
         let mut parts = ScreenParts::new(header);
         if self.channels.is_empty() {
             parts.content = vec![muted(cx, tr(bardo, Text::ThemesNoChannels))];

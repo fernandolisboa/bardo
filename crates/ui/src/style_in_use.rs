@@ -10,11 +10,10 @@ use bardo_app::bardo_domain::{
     VideoProjectId, VideoStyle, can_act,
 };
 use bardo_app::{Bardo, GuideRef, LookUse, Suggestions, Text, setting_label};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
-use gpui_kit::component::select::{Select, SelectEvent, SelectState};
+use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IndexPath, Sizable as _, StyledExt as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IndexPath, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -22,6 +21,7 @@ use gpui_kit::{
 };
 
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -653,7 +653,7 @@ impl StyleUsePanel {
         };
         let below = if empty {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(muted)
                 .child(tr(
                     bardo,
@@ -665,25 +665,25 @@ impl StyleUsePanel {
                 ))
                 .into_any_element()
         } else if visual {
-            let label = |text: Text| div().text_xs().font_semibold().child(tr(bardo, text));
+            let label = |text: Text| div().text_caption().font_semibold().child(tr(bardo, text));
             v_flex()
                 .gap_1()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(muted)
                         .child(tr(bardo, Text::StyleUseSectionWhere(section))),
                 )
                 .child(label(Text::LearnedStyleRenderLine))
                 .child(
                     kit::well(cx)
-                        .text_xs()
+                        .text_caption()
                         .child(SharedString::from(style.text.render_line().to_owned())),
                 )
                 .when(!words.is_empty(), |column| {
                     column.child(label(Text::StyleUseFramingNotes)).child(
                         kit::well(cx)
-                            .text_xs()
+                            .text_caption()
                             .child(SharedString::from(words.to_owned())),
                     )
                 })
@@ -693,13 +693,13 @@ impl StyleUsePanel {
                 .gap_1()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(muted)
                         .child(tr(bardo, Text::StyleUseSectionWhere(section))),
                 )
                 .child(
                     kit::well(cx)
-                        .text_xs()
+                        .text_caption()
                         .child(SharedString::from(words.to_owned())),
                 )
                 .into_any_element()
@@ -748,7 +748,12 @@ impl StyleUsePanel {
             .collect();
         let bardo = self.bardo.read(cx);
         let muted = cx.theme().muted_foreground;
-        let small = |text: Text| div().text_xs().text_color(muted).child(tr(bardo, text));
+        let small = |text: Text| {
+            div()
+                .text_caption()
+                .text_color(muted)
+                .child(tr(bardo, text))
+        };
         Some(
             v_flex()
                 .gap_3()
@@ -757,7 +762,7 @@ impl StyleUsePanel {
                         .gap_1()
                         .child(
                             div()
-                                .text_sm()
+                                .text_body()
                                 .font_semibold()
                                 .child(tr(bardo, Text::StyleUseSectionsTitle)),
                         )
@@ -786,7 +791,7 @@ impl StyleUsePanel {
                         )),
                         cx,
                     )
-                    .text_xs()
+                    .text_caption()
                 }))
                 .into_any_element(),
         )
@@ -802,7 +807,7 @@ impl StyleUsePanel {
         if self.followers.is_empty() {
             return Some(
                 kit::notice(Tone::Neutral, tr(bardo, Text::StyleUseFollowersNone), cx)
-                    .text_xs()
+                    .text_caption()
                     .into_any_element(),
             );
         }
@@ -819,12 +824,12 @@ impl StyleUsePanel {
                         ),
                         cx,
                     )
-                    .text_xs(),
+                    .text_caption(),
                 )
                 .child(
-                    kit::well(cx).text_xs().child(
+                    kit::well(cx).text_caption().child(
                         v_flex()
-                            .gap_0p5()
+                            .gap(kit::scaled(2.))
                             .children(
                                 self.followers
                                     .iter()
@@ -859,7 +864,7 @@ impl StyleUsePanel {
         };
         Some(
             kit::notice(tone, tr(bardo, text), cx)
-                .text_xs()
+                .text_caption()
                 .into_any_element(),
         )
     }
@@ -879,14 +884,16 @@ impl StyleUsePanel {
             } else {
                 Text::StyleUseNoStylesLoose
             };
-            div().text_xs().text_color(muted).child(tr(bardo, text))
+            div()
+                .text_caption()
+                .text_color(muted)
+                .child(tr(bardo, text))
         });
         let dirty = self.dirty();
-        let picker = self.select.as_ref().map(|select| {
-            Select::new(select)
-                .small()
-                .search_placeholder(tr(bardo, Text::StyleUsePick))
-        });
+        let picker = self
+            .select
+            .as_ref()
+            .map(|select| kit::select(select).search_placeholder(tr(bardo, Text::StyleUsePick)));
         let closes = !self.is_channel();
         v_flex()
             .gap_3()
@@ -895,7 +902,7 @@ impl StyleUsePanel {
                     .gap_1()
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(muted)
                             .child(tr(bardo, Text::StyleUseLabel)),
                     )
@@ -937,7 +944,7 @@ impl StyleUsePanel {
                     .when(dirty && notice.is_none(), |row| {
                         row.child(
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(muted)
                                 .child(tr(bardo, Text::StyleUseUnsaved)),
                         )
@@ -954,13 +961,18 @@ impl StyleUsePanel {
         let suggestions = self.suggestions.as_ref()?;
         let bardo = self.bardo.read(cx);
         let muted = cx.theme().muted_foreground;
-        let small = |text: Text| div().text_xs().text_color(muted).child(tr(bardo, text));
+        let small = |text: Text| {
+            div()
+                .text_caption()
+                .text_color(muted)
+                .child(tr(bardo, text))
+        };
         let heading = h_flex()
             .gap_1()
             .items_center()
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .font_semibold()
                     .child(tr(bardo, Text::StyleSuggestedTitle)),
             )
@@ -990,12 +1002,12 @@ impl StyleUsePanel {
                 bardo.text_with(Text::StyleApplySame, &[("now", &now)])
             };
             v_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .child(
                     h_flex()
                         .gap_2()
                         .flex_wrap()
-                        .text_sm()
+                        .text_body()
                         .child(
                             div()
                                 .text_color(muted)
@@ -1009,7 +1021,7 @@ impl StyleUsePanel {
                 )
                 .children(row.reason.as_ref().map(|reason| {
                     div()
-                        .text_xs()
+                        .text_caption()
                         .italic()
                         .text_color(muted)
                         .child(SharedString::from(reason.clone()))
@@ -1035,7 +1047,7 @@ impl StyleUsePanel {
                         .when(suggestions.cut_built, |block| {
                             block.child(
                                 kit::notice(Tone::Warning, tr(bardo, Text::StyleApplyCutBuilt), cx)
-                                    .text_xs(),
+                                    .text_caption(),
                             )
                         })
                         .child(
@@ -1083,18 +1095,14 @@ impl StyleUsePanel {
                 .flex_wrap()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(cx.theme().muted_foreground)
                         .child(tr(bardo, Text::StyleApplyOwnCut)),
                 )
                 .child(
-                    Button::new("style-own-cut-clear")
-                        .ghost()
-                        .xsmall()
-                        .label(tr(bardo, back))
-                        .on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| this.clear_own_cut(cx)),
-                        ),
+                    kit::button("style-own-cut-clear", tr(bardo, back), kit::Rank::Quiet).on_click(
+                        cx.listener(|this, _: &ClickEvent, _, cx| this.clear_own_cut(cx)),
+                    ),
                 )
                 .into_any_element(),
         )
@@ -1120,13 +1128,13 @@ impl StyleUsePanel {
         };
         let heading = if self.is_channel() {
             div()
-                .text_sm()
+                .text_body()
                 .font_semibold()
                 .child(tr(bardo, title))
                 .into_any_element()
         } else {
             div()
-                .text_xs()
+                .text_caption()
                 .font_semibold()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(bardo, title).to_uppercase())
@@ -1154,7 +1162,7 @@ impl Render for StyleUsePanel {
                 .child(title)
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(cx.theme().muted_foreground)
                         .child(tr(bardo, why)),
                 )
@@ -1174,17 +1182,20 @@ impl Render for StyleUsePanel {
                         .gap_2()
                         .items_center()
                         .flex_wrap()
-                        .child(div().text_sm().min_w_0().child(self.summary(bardo)))
+                        .child(div().text_body().min_w_0().child(self.summary(bardo)))
                         .child(
-                            Button::new("style-use-change")
-                                .outline()
-                                .xsmall()
-                                .label(tr(bardo, Text::StyleUseChange))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                "style-use-change",
+                                tr(bardo, Text::StyleUseChange),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.open = true;
                                     this.notice = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .children(notice)

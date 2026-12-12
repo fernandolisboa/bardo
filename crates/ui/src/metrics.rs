@@ -20,9 +20,8 @@ use bardo_app::{
     Text, TourAnchor, UploadState,
 };
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::popover::Popover;
-use gpui_kit::component::{Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Div, ElementId, ScrollHandle, SharedString, Stateful, Window, div, px,
@@ -32,6 +31,7 @@ use crate::appearance::look;
 use crate::editor::{drop_lost, drop_place, drop_when};
 use crate::guide;
 use crate::icons::Lucide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
@@ -77,10 +77,10 @@ pub fn bars(
     let last = shown.len().saturating_sub(1);
     h_flex()
         .id(id)
-        .h(px(height))
+        .h(kit::scaled(height))
         .w_full()
         .items_end()
-        .gap(px(2.))
+        .gap(kit::scaled(2.))
         .children(shown.iter().enumerate().map(|(ix, value)| {
             // A fifth of the height for the lowest, the rest by growth.
             let share = if high == low {
@@ -90,8 +90,8 @@ pub fn bars(
             };
             div()
                 .flex_1()
-                .max_w(px(bar))
-                .h(px((height * share).max(2.)))
+                .max_w(kit::scaled(bar))
+                .h(kit::scaled((height * share).max(2.)))
                 .rounded_t(t.radius.min(px(2.)))
                 .bg(if ix == last { t.accent } else { t.accent_edge })
         }))
@@ -118,13 +118,13 @@ fn stat_with(
 fn figure(label: SharedString, info: Option<Popover>, value: AnyElement, cx: &App) -> Div {
     let t = look(cx).tokens;
     v_flex()
-        .gap_0p5()
-        .min_w(px(72.))
+        .gap(kit::scaled(2.))
+        .min_w(kit::scaled(72.))
         .child(
             h_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .items_center()
-                .child(div().text_xs().text_color(t.text2).child(label))
+                .child(div().text_caption().text_color(t.text2).child(label))
                 .children(info),
         )
         .child(value)
@@ -141,7 +141,7 @@ fn stat_row(stats: Vec<Div>) -> Div {
 
 fn figure_value(text: SharedString, cx: &App) -> AnyElement {
     div()
-        .text_lg()
+        .text_heading()
         .font_semibold()
         .font_family(
             gpui_kit::component::ActiveTheme::theme(cx)
@@ -159,7 +159,7 @@ fn hidden(bardo: &Bardo, id: ElementId, cx: &App) -> AnyElement {
         .items_center()
         .child(
             div()
-                .text_sm()
+                .text_body()
                 .text_color(look(cx).tokens.text2)
                 .child(tr(bardo, Text::MetricHidden)),
         )
@@ -248,7 +248,7 @@ pub fn post_numbers(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> 
     }
     let change_line = post.views_change().map(|n| {
         div()
-            .text_xs()
+            .text_caption()
             .text_color(look(cx).tokens.text2)
             .child(SharedString::from(bardo.text_with(
                 if engaged {
@@ -366,7 +366,7 @@ fn insights_numbers(
         })
         .child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(t.text2)
                 .child(SharedString::from(line)),
         )
@@ -409,7 +409,7 @@ fn owner_numbers(
         .child(money(bardo, owner, id, cx))
         .child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(t.text2)
                 .child(SharedString::from(bardo.text_with(
                     Text::MetricsOwnerLine,
@@ -430,7 +430,7 @@ fn money(bardo: &Bardo, owner: &OwnerMetrics, id: &str, cx: &App) -> Div {
                 tr(bardo, Text::MetricNotMonetizedHint),
             )),
             div()
-                .text_sm()
+                .text_body()
                 .text_color(look(cx).tokens.text2)
                 .child(tr(bardo, Text::MetricNotMonetized))
                 .into_any_element(),
@@ -494,10 +494,10 @@ pub fn retention(
     let height = 56.;
     let chart = h_flex()
         .id(hint_id(id, "retention-bars"))
-        .h(px(height))
+        .h(kit::scaled(height))
         .w_full()
         .items_end()
-        .gap(px(1.))
+        .gap(kit::scaled(1.))
         .children(points.iter().enumerate().map(|(index, point)| {
             let share = point.watch.ten_thousandths() as f32 / high as f32;
             // The bar stands for the stretch since the bar before it.
@@ -510,7 +510,7 @@ pub fn retention(
                 .any(|drop| drop.from < point.elapsed && drop.to > since);
             div()
                 .flex_1()
-                .h(px((height * share).max(1.)))
+                .h(kit::scaled((height * share).max(1.)))
                 .rounded_t(t.radius.min(px(1.)))
                 .bg(if dropping { t.danger } else { t.accent_edge })
         }));
@@ -523,14 +523,14 @@ pub fn retention(
     Some(
         v_flex()
             .gap_1()
-            .max_w(px(420.))
+            .max_w(kit::scaled(420.))
             .child(
                 h_flex()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .items_center()
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .font_semibold()
                             .child(tr(bardo, Text::MetricsRetention)),
                     )
@@ -545,7 +545,7 @@ pub fn retention(
             .child(
                 h_flex()
                     .justify_between()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::MetricsRetentionStart))
                     .children(end.map(SharedString::from)),
@@ -571,7 +571,7 @@ pub fn history(bardo: &Bardo, post: &PublishedPost, cx: &App) -> Option<Div> {
                 .map(|before| post.history[before].views_to(snapshot));
             h_flex()
                 .gap_3()
-                .text_xs()
+                .text_caption()
                 .child(
                     div()
                         .flex_1()
@@ -580,14 +580,14 @@ pub fn history(bardo: &Bardo, post: &PublishedPost, cx: &App) -> Option<Div> {
                 )
                 .child(
                     div()
-                        .w(px(80.))
+                        .w(kit::scaled(80.))
                         .text_right()
                         .whitespace_nowrap()
                         .child(count(bardo, snapshot.views)),
                 )
                 .child(
                     div()
-                        .w(px(80.))
+                        .w(kit::scaled(80.))
                         .text_right()
                         .whitespace_nowrap()
                         .text_color(t.text2)
@@ -599,10 +599,10 @@ pub fn history(bardo: &Bardo, post: &PublishedPost, cx: &App) -> Option<Div> {
     Some(
         v_flex()
             .gap_1()
-            .max_w(px(420.))
+            .max_w(kit::scaled(420.))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .font_semibold()
                     .child(tr(bardo, Text::MetricsHistory)),
             )
@@ -618,8 +618,8 @@ pub fn sync_state(bardo: &Bardo, status: &MetricsStatus, id: &str, cx: &App) -> 
         return h_flex()
             .gap_2()
             .items_center()
-            .child(div().text_sm().child(tr(bardo, Text::MetricsSyncing)))
-            .child(div().w(px(120.)).child(kit::progress(
+            .child(div().text_body().child(tr(bardo, Text::MetricsSyncing)))
+            .child(div().w(kit::scaled(120.)).child(kit::progress(
                 ElementId::Name(format!("{id}-progress").into()),
                 job.progress().permille() as f32 / 10.0,
                 None,
@@ -631,7 +631,7 @@ pub fn sync_state(bardo: &Bardo, status: &MetricsStatus, id: &str, cx: &App) -> 
         None => bardo.text(Text::MetricsNotSynced).into_owned(),
     };
     div()
-        .text_sm()
+        .text_body()
         .text_color(t.text2)
         .child(SharedString::from(line))
 }
@@ -668,7 +668,7 @@ pub fn sync_notices(bardo: &Bardo, status: &MetricsStatus, id: &str, cx: &App) -
                 ))
                 .children(job.failure().map(|failure| {
                     div()
-                        .text_xs()
+                        .text_caption()
                         .child(tr(bardo, Text::JobFailureKindName(failure.kind)))
                 }))
                 .children(detail.map(|detail| {
@@ -729,7 +729,7 @@ fn missing_hint(bardo: &Bardo, network: Network) -> SharedString {
 
 fn when_line(bardo: &Bardo, text: Text, at: std::time::SystemTime, cx: &App) -> Div {
     div()
-        .text_sm()
+        .text_body()
         .text_color(look(cx).tokens.text2)
         .child(SharedString::from(
             bardo.text_with(text, &[("when", &bardo.time_ago(at))]),
@@ -901,7 +901,7 @@ fn upload_state(
     };
     let row = row.children(when.map(|(text, at)| {
         div()
-            .text_sm()
+            .text_body()
             .text_color(look(cx).tokens.text2)
             .child(SharedString::from(
                 bardo.text_with(text, &[("when", &bardo.publish_time_text(at))]),
@@ -956,26 +956,24 @@ fn upload_state(
 /// Under a video YouTube kept private: the guide's list of causes, and
 /// the audit's steps in Settings.
 fn kept_private_help(bardo: &Bardo, id: &str) -> Div {
-    let causes = Button::new(ElementId::Name(format!("{id}-kept-private-causes").into()))
-        .ghost()
-        .xsmall()
-        .icon(Lucide::Info)
-        .label(tr(bardo, Text::UploadRestrictedCauses))
-        .on_click(|_, window, cx| {
-            guide::open_section(guide::refs::YOUTUBE_KEPT_PRIVATE, window, cx)
-        });
-    let steps = Button::new(ElementId::Name(format!("{id}-kept-private-steps").into()))
-        .ghost()
-        .xsmall()
-        .icon(Lucide::BookOpen)
-        .label(tr(bardo, Text::SetupStepByStep))
-        .on_click(|_, window, cx| {
-            guide::open_setup(SetupTarget::Audit(Network::YouTube), window, cx)
-        });
+    let causes = kit::button_with_icon(
+        ElementId::Name(format!("{id}-kept-private-causes").into()),
+        Lucide::Info,
+        tr(bardo, Text::UploadRestrictedCauses),
+        kit::Rank::Quiet,
+    )
+    .on_click(|_, window, cx| guide::open_section(guide::refs::YOUTUBE_KEPT_PRIVATE, window, cx));
+    let steps = kit::button_with_icon(
+        ElementId::Name(format!("{id}-kept-private-steps").into()),
+        Lucide::BookOpen,
+        tr(bardo, Text::SetupStepByStep),
+        kit::Rank::Quiet,
+    )
+    .on_click(|_, window, cx| guide::open_setup(SetupTarget::Audit(Network::YouTube), window, cx));
     h_flex()
         .flex_wrap()
         .gap_1()
-        .ml(px(-6.))
+        .ml(kit::scaled(-6.))
         .child(causes)
         .child(steps)
 }
@@ -983,7 +981,7 @@ fn kept_private_help(bardo: &Bardo, id: &str) -> Div {
 /// A line in muted text naming the post's network.
 fn network_line(bardo: &Bardo, text: Text, network: Network, cx: &App) -> AnyElement {
     div()
-        .text_sm()
+        .text_body()
         .text_color(look(cx).tokens.text2)
         .child(SharedString::from(bardo.text_with(
             text,
@@ -1098,11 +1096,12 @@ pub fn drops(
         None
     };
     let opens = show.clone().filter(|_| !over.lined_up).map(|show| {
-        Button::new(SharedString::from(format!("{id}-drops-show")))
-            .xsmall()
-            .outline()
-            .label(tr(bardo, Text::RetentionShowInEditor))
-            .on_click(move |_, window, cx| show(None, window, cx))
+        kit::button(
+            SharedString::from(format!("{id}-drops-show")),
+            tr(bardo, Text::RetentionShowInEditor),
+            kit::Rank::Secondary,
+        )
+        .on_click(move |_, window, cx| show(None, window, cx))
     });
     let rows = over.drops.iter().enumerate().map(|(index, drop)| {
         let place = over.lined_up.then(|| drop_place(bardo, drop));
@@ -1111,27 +1110,28 @@ pub fn drops(
             .clone()
             .filter(|_| over.lined_up && at.is_some())
             .map(|show| {
-                Button::new(SharedString::from(format!("{id}-drop-show-{index}")))
-                    .xsmall()
-                    .ghost()
-                    .label(tr(bardo, Text::RetentionShowInEditor))
-                    .on_click(move |_, window, cx| show(at, window, cx))
+                kit::button(
+                    SharedString::from(format!("{id}-drop-show-{index}")),
+                    tr(bardo, Text::RetentionShowInEditor),
+                    kit::Rank::Quiet,
+                )
+                .on_click(move |_, window, cx| show(at, window, cx))
             });
         h_flex()
             .gap_2()
             .items_start()
             .child(
                 div()
-                    .mt_0p5()
-                    .min_w(px(18.))
-                    .h(px(18.))
+                    .mt(kit::scaled(2.))
+                    .min_w(kit::scaled(18.))
+                    .h(kit::scaled(18.))
                     .flex()
                     .items_center()
                     .justify_center()
                     .rounded(t.radius.min(px(4.)))
                     .border_1()
                     .border_color(t.danger)
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.danger)
                     .child((index + 1).to_string()),
             )
@@ -1139,22 +1139,22 @@ pub fn drops(
                 v_flex()
                     .flex_1()
                     .min_w_0()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .font_semibold()
                             .child(drop_when(bardo, drop)),
                     )
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(t.text2)
                             .child(drop_lost(bardo, drop)),
                     )
                     .children(place.map(|(scene, sentence)| {
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(t.text2)
                             .line_clamp(3)
                             .child(format!("{scene} · {sentence}"))
@@ -1163,15 +1163,15 @@ pub fn drops(
             .children(button)
     });
     let list = v_flex()
-        .gap_1p5()
-        .max_w(px(420.))
+        .gap(kit::scaled(6.))
+        .max_w(kit::scaled(420.))
         .child(
             h_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .items_center()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .font_semibold()
                         .child(tr(bardo, Text::RetentionDrops)),
                 )
@@ -1186,7 +1186,7 @@ pub fn drops(
         .when(over.drops.is_empty(), |list| {
             list.child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::RetentionNoDrops)),
             )

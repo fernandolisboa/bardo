@@ -1,7 +1,9 @@
 //! `cargo xtask lint-sizes`: the size ratchet of the interface styles
 //! (issue #396, ADR-0053, `docs/spec/interface-styles.md`, "How it enters
-//! the code"). Two counts of sizes the interface crate writes by hand, each
-//! of which may only go down; `xtask/sizes.toml` holds where they stand.
+//! the code"). Two counts of sizes the interface crate writes by hand.
+//! The first is zero and has no allowance (issue #403): the check fails on
+//! any size it counts. The second may only go down; `xtask/sizes.toml`
+//! holds where it stands.
 //!
 //! The **first** count is what a second interface style or a density would
 //! not reach. Outside the kit (`kit.rs`, `kit/`) and the arrangements (`layout.rs`,
@@ -190,8 +192,9 @@ pub fn count(kind: Kind, source: &str) -> Counts {
     }
 }
 
-/// Where the two counts stand.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// The two counts: the ones found, or the ones allowed (a first of zero
+/// and the second the record holds).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Record {
     pub first: usize,
     pub second: usize,
@@ -203,7 +206,7 @@ impl fmt::Display for Record {
     }
 }
 
-/// How the counts found compare with the record.
+/// How the counts found compare with what is allowed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
     /// As recorded.
@@ -211,7 +214,8 @@ pub enum Verdict {
     /// At least one went down and none up: the record has to follow, so
     /// the gain is kept.
     Gained,
-    /// At least one went up.
+    /// At least one went up: the first is over zero, or the second over
+    /// its record.
     Slipped,
 }
 
@@ -260,28 +264,45 @@ fn total(files: &BTreeMap<String, Counts>) -> Record {
     }
 }
 
+/// What `xtask/sizes.toml` holds: the second count only. A `first` key is
+/// refused, so the first count's allowance cannot come back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Stored {
+    second: usize,
+}
+
+/// What the record's text allows: no size of the first count, and the
+/// second it holds.
+fn allowed(text: &str) -> Result<Record, toml::de::Error> {
+    let stored: Stored = toml::from_str(text)?;
+    Ok(Record {
+        first: 0,
+        second: stored.second,
+    })
+}
+
 fn recorded(workspace: &Path) -> anyhow::Result<Record> {
     let path = workspace.join(RECORD);
     let text =
         std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-    toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))
+    allowed(&text).with_context(|| format!("parsing {}", path.display()))
 }
 
 fn write(workspace: &Path, record: Record) -> anyhow::Result<()> {
     let text = format!(
         "# The size ratchet (`cargo xtask lint-sizes`; xtask/src/sizes.rs says what\n\
-         # each count holds). Sizes the interface crate still writes by hand. Each\n\
+         # each count holds). The first count (text sizes, weights off the scale,\n\
+         # paddings and gaps off the scale, stock controls built outside the kit) is\n\
+         # zero and has no allowance: it is not recorded here, and the check fails on\n\
+         # any size it counts.\n\
+         \n\
+         # Other sizes in literal px the interface crate still writes by hand. The\n\
          # number may only go down: lower it with `cargo xtask lint-sizes --record`\n\
-         # in the change that removes a size, and never raise it.\n\
-         \n\
-         # Text sizes, weights off the scale, paddings and gaps off the scale, and\n\
-         # stock controls built outside the kit. Zero before a second interface\n\
-         # style or a density can be chosen.\n\
-         first = {}\n\
-         \n\
-         # Other sizes in literal px. Zero before the interface size is offered.\n\
+         # in the change that removes a size, and never raise it. Zero before the\n\
+         # interface size is offered.\n\
          second = {}\n",
-        record.first, record.second
+        record.second
     );
     let path = workspace.join(RECORD);
     std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))
@@ -338,8 +359,8 @@ pub fn lint(workspace: &Path, args: &[String]) -> anyhow::Result<ExitCode> {
         }
         Verdict::Slipped => {
             eprintln!(
-                "lint-sizes: {found}, over the record ({recorded}). This change writes a size \
-                 by hand.\n\
+                "lint-sizes: {found}, over what is allowed ({recorded}). This change writes a \
+                 size by hand. The first count has no allowance.\n\
                  \x20 first: text takes a role (`text_body()`, crates/ui/src/kit.rs), in regular \
                  or semibold; paddings and gaps use the scale's rem helpers (`_1` to `_6`, \
                  `_8`); stock buttons, inputs and selects are built by the kit.\n\
@@ -467,6 +488,25 @@ mod tests {
     }
 
     #[test]
+    fn the_first_count_has_no_allowance() {
+        let allowed = allowed("second = 5\n").unwrap();
+        assert_eq!(
+            allowed,
+            Record {
+                first: 0,
+                second: 5
+            }
+        );
+        let found = |first, second| verdict(allowed, Record { first, second });
+        assert_eq!(found(0, 5), Verdict::Holds);
+        assert_eq!(found(1, 5), Verdict::Slipped);
+        // A lower second never pays for a size of the first.
+        assert_eq!(found(1, 0), Verdict::Slipped);
+        // The record cannot grant one either.
+        assert!(super::allowed("first = 3\nsecond = 5\n").is_err());
+    }
+
+    #[test]
     fn the_record_matches_the_interface_crate() {
         let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let found = total(&survey(workspace).unwrap());
@@ -478,64 +518,36 @@ mod tests {
     }
 
     #[test]
-    fn the_kit_the_shell_and_the_arrangements_write_no_size_of_the_first_count() {
+    fn the_kit_and_the_arrangements_write_no_spacing_or_weight_off_the_scale() {
         let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let root = workspace.join(ROOT);
-        // Counted as a screen would be, the kit's own controls and text
-        // roles aside: it is where both are built.
-        for name in [
-            "kit.rs",
-            "kit/families.rs",
-            "kit/lead.rs",
-            "kit/stock.rs",
-            "kit/bars.rs",
-            "kit/line.rs",
-            "kit/miniature.rs",
-            "kit/sections.rs",
-            "layout.rs",
-            "layout/bancada.rs",
-            "layout/bancada/videos.rs",
-            "miniatures.rs",
-            "overview.rs",
-            "projects/list.rs",
-            "projects/scenes.rs",
-            "projects/scene_chat.rs",
-            "projects/found_scenes.rs",
-            "who_appears.rs",
-            "shell.rs",
-            "title_bar.rs",
-            "project_switcher.rs",
-            "parts.rs",
-            "parts/scenes.rs",
-            // The forms in groups (#402) and the screens on them.
-            "kit/forms.rs",
-            "parts/forms.rs",
-            "personas.rs",
-            "persona_look.rs",
-            "world.rs",
-            "products.rs",
-            "product_sheet.rs",
-            "product_concept.rs",
-            "ad_angles.rs",
-            "channels.rs",
-            "accounts.rs",
-            "network_accounts.rs",
-            "sharing.rs",
-            "library.rs",
-        ] {
-            let source = std::fs::read_to_string(root.join(name)).unwrap();
+        // The check counts the kit and the arrangements in the second
+        // only, since text roles and stock controls are built there. Their
+        // weights and their paddings and gaps are held to the scale here,
+        // counted as a screen's would be.
+        let mut seen = 0;
+        for name in survey(workspace).unwrap().into_keys() {
+            if Kind::of(&name) != Kind::Kit {
+                continue;
+            }
+            let source = std::fs::read_to_string(root.join(&name)).unwrap();
             let counts = count(Kind::Screen, &source);
-            let (text, controls) = if name == "kit.rs" || name.starts_with("kit/") {
-                (0, 0)
-            } else {
-                (counts.text, counts.controls)
-            };
-            assert_eq!(
-                (text, counts.weights, counts.spacing, controls),
-                (0, 0, 0, 0),
-                "{name}"
-            );
+            assert_eq!((counts.weights, counts.spacing), (0, 0), "{name}");
+            seen += 1;
         }
+        assert!(seen >= 10, "the kit and the arrangements were found");
+    }
+
+    #[test]
+    fn no_screen_writes_a_size_of_the_first_count() {
+        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let slipped: Vec<String> = survey(workspace)
+            .unwrap()
+            .into_iter()
+            .filter(|(_, counts)| counts.first() > 0)
+            .map(|(name, counts)| format!("{name}: {}", counts.first()))
+            .collect();
+        assert!(slipped.is_empty(), "{slipped:?}");
     }
 
     #[test]

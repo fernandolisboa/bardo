@@ -12,7 +12,7 @@ use bardo_app::{
     BankSetting, Bardo, Control, CustomBankAdded, CustomBankSetting, TEST_TERM, TestFound, Text,
     TourAnchor, description_problem,
 };
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -23,6 +23,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -321,7 +322,7 @@ impl MediaBanksPanel {
                 h_flex()
                     .gap_1()
                     .items_center()
-                    .child(div().text_sm().child(tr(bardo, label)))
+                    .child(div().text_body().child(tr(bardo, label)))
                     .child(guide::info(
                         bardo,
                         ("bank-key-info", id),
@@ -335,7 +336,7 @@ impl MediaBanksPanel {
                     .flex_wrap()
                     .gap_1()
                     .items_center()
-                    .child(div().flex_1().min_w_40().child(Input::new(input).small()))
+                    .child(div().flex_1().min_w_40().child(kit::input(input)))
                     .child(
                         kit::button(
                             ("bank-key-save", id),
@@ -395,7 +396,7 @@ impl MediaBanksPanel {
                 .child(Spinner::new().small())
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(tokens.text2)
                         .child(tr(bardo, Text::BanksTesting)),
                 )
@@ -438,7 +439,7 @@ impl MediaBanksPanel {
                         None => bardo.text(Text::CustomBankTestUnoffered).into_owned(),
                     };
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(tokens.text2)
                         .child(SharedString::from(bardo.text_with(
                             Text::CustomBankTestLine,
@@ -485,7 +486,7 @@ impl MediaBanksPanel {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::BankAbout(bank))),
             )
@@ -578,7 +579,7 @@ impl MediaBanksPanel {
             .join("; ");
         let note = |text: String| {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(tokens.text2)
                 .child(SharedString::from(text))
         };
@@ -600,7 +601,7 @@ impl MediaBanksPanel {
                     ))
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(tokens.text2)
                             .child(SharedString::from(bardo.text_with(
                                 Text::CustomBankVersion,
@@ -630,7 +631,7 @@ impl MediaBanksPanel {
             )))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::CustomBankClaim)),
             )
@@ -710,7 +711,7 @@ impl MediaBanksPanel {
         });
         let none = matches!(&custom, Ok(banks) if banks.is_empty()).then(|| {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(tokens.text2)
                 .child(tr(bardo, Text::CustomBanksNone))
         });
@@ -735,7 +736,7 @@ impl MediaBanksPanel {
                 )
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(tokens.text2)
                         .child(tr(bardo, Text::CustomBanksHint)),
                 )
@@ -808,7 +809,7 @@ impl Render for MediaBanksPanel {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::BanksHint)),
             )
@@ -838,7 +839,7 @@ impl Render for MediaBanksPanel {
                     )
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(tokens.text2)
                             .child(tr(bardo, Text::BanksSentBody)),
                     )

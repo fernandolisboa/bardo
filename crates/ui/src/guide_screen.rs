@@ -29,7 +29,7 @@ use bardo_app::{
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::Button;
-use gpui_kit::component::input::{Escape, Input, InputEvent, InputState, MoveDown, MoveUp};
+use gpui_kit::component::input::{Escape, InputEvent, InputState, MoveDown, MoveUp};
 use gpui_kit::component::text::{TextView, TextViewStyle};
 use gpui_kit::component::{Disableable as _, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -824,8 +824,7 @@ impl GuideScreen {
                 }
             }))
             .child(
-                Input::new(&self.search)
-                    .small()
+                kit::input(&self.search)
                     .cleanable(true)
                     .prefix(gpui_kit::component::Icon::new(IconName::Search).small()),
             )
@@ -1241,7 +1240,7 @@ impl GuideScreen {
         if hits.is_empty() {
             collection.controls.push(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(look(cx).tokens.text2)
                     .child(SharedString::from(bardo.text_with(
                         Text::GuideSearchEmpty,
@@ -1355,7 +1354,7 @@ impl GuideScreen {
         }
         v_flex()
             .gap_6()
-            .text_sm()
+            .text_body()
             .children(blocks)
             .into_any_element()
     }
@@ -1448,7 +1447,7 @@ impl GuideScreen {
                             .rounded_full()
                             .bg(t.selected)
                             .text_color(t.text)
-                            .text_xs()
+                            .text_caption()
                             .font_semibold()
                             .flex()
                             .items_center()
@@ -1461,7 +1460,7 @@ impl GuideScreen {
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .gap_1p5()
+                            .gap(kit::scaled(6.))
                             .items_start()
                             .child(self.markdown(
                                 format!("help-step-{}-{number}", turn.id),
@@ -1515,7 +1514,7 @@ impl GuideScreen {
                     // Gone after an update: its name, as text.
                     None => div()
                         .px_2()
-                        .text_sm()
+                        .text_body()
                         .text_color(look(cx).tokens.text2)
                         .child(SharedString::from(source.title.clone()))
                         .into_any_element(),
@@ -1528,7 +1527,7 @@ impl GuideScreen {
                     .items_start()
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .font_semibold()
                             .text_color(t.text2)
                             .child(tr(bardo, Text::HelpAnswerSources).to_uppercase()),
@@ -1578,7 +1577,7 @@ impl GuideScreen {
                 .flex_wrap()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .child(SharedString::from(format!(
                             "{cost} · {}",
@@ -1669,7 +1668,7 @@ impl GuideScreen {
                 }),
             )
             .gap_6()
-            .text_sm()
+            .text_body()
             .children(blocks)
             .into_any_element()
     }
@@ -1686,7 +1685,7 @@ impl GuideScreen {
         match page.follow_up {
             FollowUp::Full => {
                 let line = div()
-                    .text_sm()
+                    .text_body()
                     .text_color(look(cx).tokens.text2)
                     .child(tr(bardo, Text::HelpAnswerFull));
                 let button = kit::button(
@@ -1745,7 +1744,7 @@ impl GuideScreen {
                         this.answer_keys.focus(window, cx);
                         cx.stop_propagation();
                     }))
-                    .child(Input::new(&self.follow_up).small().disabled(waiting));
+                    .child(kit::input(&self.follow_up).disabled(waiting));
                 let send = kit::button(
                     "help-follow-up-ask",
                     SharedString::from(label),
@@ -1776,7 +1775,7 @@ impl GuideScreen {
                 .px_2()
                 .py_1()
                 .rounded(t.radius)
-                .text_sm()
+                .text_body()
                 .text_color(t.text2)
                 .cursor_pointer()
                 .hover(|row| row.bg(t.hover).text_color(t.text))
@@ -1811,12 +1810,12 @@ impl GuideScreen {
             .gap_3()
             .child(
                 v_flex()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .child(
                         div()
                             .px_2()
                             .pb_1()
-                            .text_xs()
+                            .text_caption()
                             .font_semibold()
                             .text_color(t.text2)
                             .child(tr(bardo, Text::GuideOnThisPage).to_uppercase()),
@@ -1854,7 +1853,7 @@ impl GuideScreen {
             .items_start()
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::HelpAnswerKept)),
             )
@@ -1928,7 +1927,7 @@ fn question_bubble(question: &str, cx: &App) -> AnyElement {
         .bg(t.sunken)
         .border(t.border_width)
         .border_color(t.border)
-        .text_sm()
+        .text_body()
         .font_semibold()
         .text_color(t.text)
         .child(SharedString::from(question.to_owned()))

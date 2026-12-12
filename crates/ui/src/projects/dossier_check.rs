@@ -13,6 +13,7 @@ use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
 use super::{ProjectsScreen, muted};
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -47,7 +48,11 @@ fn check_running(bardo: &Bardo) -> Div {
         .gap_2()
         .items_center()
         .child(Spinner::new().small())
-        .child(div().text_sm().child(tr(bardo, Text::ScriptDossierRunning)))
+        .child(
+            div()
+                .text_body()
+                .child(tr(bardo, Text::ScriptDossierRunning)),
+        )
 }
 
 /// What a check flags: each sentence, what the flag says about it and
@@ -58,7 +63,7 @@ fn check_findings(bardo: &Bardo, check: &DossierCheckView, outdated_hint: Text, 
     let flags = check.flags.iter().map(|flagged| {
         let says = (!flagged.says.trim().is_empty()).then(|| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(flagged.says.clone()))
         });
@@ -77,19 +82,19 @@ fn check_findings(bardo: &Bardo, check: &DossierCheckView, outdated_hint: Text, 
                 }
                 None => kit::notice(Tone::Warning, tr(bardo, Text::ScriptDossierNoSentence), cx),
             })
-            .child(div().text_xs().font_semibold().child(tr(bardo, flag)))
+            .child(div().text_caption().font_semibold().child(tr(bardo, flag)))
             .children(says)
     });
     v_flex()
         .gap_2()
         .when(check.outdated, |findings| {
-            findings.child(kit::notice(Tone::Warning, tr(bardo, outdated_hint), cx).text_xs())
+            findings.child(kit::notice(Tone::Warning, tr(bardo, outdated_hint), cx).text_caption())
         })
         .when(!check.flags.is_empty(), |findings| {
             findings
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(tr(bardo, Text::ScriptDossierFlagsTitle)),
                 )
@@ -97,7 +102,7 @@ fn check_findings(bardo: &Bardo, check: &DossierCheckView, outdated_hint: Text, 
         })
         .child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(format!(
                     "{} · {}",
@@ -204,7 +209,7 @@ impl ProjectsScreen {
                 let note = if unsaved {
                     Some(
                         kit::notice(Tone::Info, tr(bardo, Text::ScriptDossierSaveFirst), cx)
-                            .text_xs()
+                            .text_caption()
                             .into_any_element(),
                     )
                 } else {
@@ -271,7 +276,7 @@ impl ProjectsScreen {
                         .flex_wrap()
                         .child(
                             div()
-                                .text_sm()
+                                .text_body()
                                 .font_semibold()
                                 .child(tr(bardo, Text::ScriptDossierTitle)),
                         )

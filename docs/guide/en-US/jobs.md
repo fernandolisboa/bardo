@@ -13,12 +13,12 @@ Long work runs as a **job**: research, a script, a narration, images, clips, a r
 <a id="panel"></a>
 ## The Jobs panel
 
-**Jobs** in the navigation opens a panel beside whatever screen you are on (over its right side, in a narrow window), and closes it again; the number beside it counts the jobs running or waiting. The jobs line, at the right of the title bar, says the same in words and opens the panel too; in a window under 960 px wide it is in the **Jobs** icon's tooltip instead. The panel groups the jobs as **Running**, **Queued**, **Failed** and **Finished**, each card with what the job does and where it stands. A job that waits for its time, like a scheduled post, says when it goes. A job of a project whose folder cannot be found waits, and says so, until you locate it ([Folder not found](storage.md#not-found)).
+**Jobs** in the navigation opens a panel beside whatever screen you are on (over its right side, in a narrow window), and closes it again; the number beside it counts the jobs running or waiting. The jobs line, at the right of the title bar, says the same in words and opens the panel too; in a window under 960 px wide it is in the **Jobs** icon's tooltip instead. The panel groups the jobs as **Running**, **Queued**, **Failed** and **Finished**, each row with what the job does and where it stands. A job that waits for its time, like a scheduled post, says when it goes. A job of a project whose folder cannot be found waits, and says so, until you locate it ([Folder not found](storage.md#not-found)).
 
 <a id="filter"></a>
 ## Jobs by project
 
-Jobs run for the whole profile, whatever [project](your-projects.md) is open. The **Project** filter at the top of the panel shows one project's jobs, those for no project (a backup, an update, a persona's voice, an Ask Bardo answer), or all of them; it starts on the open project. Each card says the project, channel and video the job is for, with the names they had when it was queued. The count beside **Jobs** in the navigation stays the whole profile's.
+Jobs run for the whole profile, whatever [project](your-projects.md) is open. The **Project** filter at the top of the panel shows one project's jobs, those for no project (a backup, an update, a persona's voice, an Ask Bardo answer), or all of them; it starts on the open project. Each row says the project, channel and video the job is for, with the names they had when it was queued. The count beside **Jobs** in the navigation stays the whole profile's.
 
 <a id="progress"></a>
 ## Progress
@@ -35,13 +35,13 @@ A text Claude is still writing (a script, a scene plan, a title) is given up whe
 <a id="retry"></a>
 ## Retrying
 
-When a provider fails for a passing reason (a connection that could not be made, a busy server, a rate limit), Bardo tries again by itself, up to four attempts in all, waiting longer each time, and the card says which attempt failed. When the failure is lasting, like a missing key or a refused sign-in, the job stops as **Failed**, with what went wrong and **Details**.
+When a provider fails for a passing reason (a connection that could not be made, a busy server, a rate limit), Bardo tries again by itself, up to four attempts in all, waiting longer each time, and the row says which attempt failed. When the failure is lasting, like a missing key or a refused sign-in, the job stops as **Failed**, with what went wrong and **Details**.
 
 A paid request for text, an image, a voice or music that was sent and got no answer is not tried again by itself: the provider may have done the work and charged for it. The job stops as **Failed** and says so, and [Costs](costs.md#spent) counts an estimate of what it may have cost. See [A paid request got no answer](troubleshooting.md#answer-lost).
 
 A clip request the provider took and that then ended without a clip (failed, cancelled or forgotten there) is not sent again by itself either, since sending it again is a new request. Its scene shows the failure, the job stops as **Failed** once the other scenes are done, and **Retry** is what sends it again ([Clips](clips.md)).
 
-**Retry**, on a failed or cancelled job, queues it again. It goes on from the last point it saved rather than from the start, and an image or clip job does only the scenes it has not delivered: what you did with a delivered image or clip since (rejected it, replaced it) does not bring it back. An image or clip job is not retried while another job works on the same scenes: wait for that one to end, so that no scene is paid for twice. What such a job still has to pay for is checked like a new job: when the images or clips left would pass the video's [cap](projects.md#mode) or reach a provider's budget, or have no price, the card asks **Generate anyway?** first, counting only what is left. Fix what the failure names first: see [Troubleshooting](troubleshooting.md).
+**Retry**, on a failed or cancelled job, queues it again. It goes on from the last point it saved rather than from the start, and an image or clip job does only the scenes it has not delivered: what you did with a delivered image or clip since (rejected it, replaced it) does not bring it back. An image or clip job is not retried while another job works on the same scenes: wait for that one to end, so that no scene is paid for twice. What such a job still has to pay for is checked like a new job: when the images or clips left would pass the video's [cap](projects.md#mode) or reach a provider's budget, or have no price, the row asks **Generate anyway?** first, counting only what is left. Fix what the failure names first: see [Troubleshooting](troubleshooting.md).
 
 A scene plan or image job is not queued again while another scene job of its project is queued, running or still stopping: the two would pay for the same work. And an older scene plan job is not queued again once a newer scene job of the project came after it, since it could replace the plan made since: retry the newer job, or plan again from the [Scenes](scenes.md) stage, which asks first.
 

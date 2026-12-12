@@ -9,7 +9,6 @@
 
 use bardo_app::bardo_domain::{CommercialDisclosure, Network};
 use bardo_app::{AdPublishing, Bardo, BudgetConsent, ExportError, Text, UploadReview};
-use gpui_kit::component::input::Input;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -19,13 +18,14 @@ use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
 use super::{ProjectsScreen, muted};
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
 
 /// A small heading inside a card.
 fn heading(bardo: &Bardo, text: Text) -> Div {
-    div().text_sm().font_semibold().child(tr(bardo, text))
+    div().text_body().font_semibold().child(tr(bardo, text))
 }
 
 impl ProjectsScreen {
@@ -158,7 +158,7 @@ impl ProjectsScreen {
                 if check.outdated {
                     column = column.child(
                         kit::notice(Tone::Warning, tr(bardo, Text::PostsCheckOutdated), cx)
-                            .text_xs(),
+                            .text_caption(),
                     );
                 }
                 if check.unbacked.is_empty() {
@@ -174,7 +174,7 @@ impl ProjectsScreen {
                     column = column.children(check.unbacked.iter().map(|statement| {
                         let says = (!statement.says.trim().is_empty()).then(|| {
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(theme.muted_foreground)
                                 .child(SharedString::from(statement.says.clone()))
                         });
@@ -191,17 +191,20 @@ impl ProjectsScreen {
                             .children(says)
                     }));
                 }
-                column = column.child(div().text_xs().text_color(theme.muted_foreground).child(
-                    SharedString::from(bardo.text_with(
-                        Text::ScriptClaimsCheckedAt,
-                        &[("when", &bardo.time_ago(check.checked_at))],
-                    )),
-                ));
+                column = column.child(
+                    div()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        .child(SharedString::from(bardo.text_with(
+                            Text::ScriptClaimsCheckedAt,
+                            &[("when", &bardo.time_ago(check.checked_at))],
+                        ))),
+                );
             }
         }
         if ad.check_stopped && !ad.checking {
             column = column.child(
-                kit::notice(Tone::Warning, tr(bardo, Text::PostsCheckStopped), cx).text_xs(),
+                kit::notice(Tone::Warning, tr(bardo, Text::PostsCheckStopped), cx).text_caption(),
             );
         }
         if ad.checking {
@@ -210,7 +213,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_sm().child(tr(bardo, Text::PostsCheckRunning))),
+                    .child(div().text_body().child(tr(bardo, Text::PostsCheckRunning))),
             );
         } else if ad.has_posts && !writing {
             // The check reads the texts as saved, so edits come first.
@@ -233,7 +236,7 @@ impl ProjectsScreen {
             column = column.children(if unsaved {
                 Some(
                     kit::notice(Tone::Info, tr(bardo, Text::PostsCheckSaveFirst), cx)
-                        .text_xs()
+                        .text_caption()
                         .into_any_element(),
                 )
             } else {
@@ -330,7 +333,7 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(tr(bardo, Text::CommercialTitle)),
                     )
@@ -357,7 +360,7 @@ impl ProjectsScreen {
                         h_flex()
                             .gap_1()
                             .items_center()
-                            .child(div().text_sm().child(tr(bardo, Text::SponsorsLabel)))
+                            .child(div().text_body().child(tr(bardo, Text::SponsorsLabel)))
                             .child(guide::info(
                                 bardo,
                                 "upload-sponsors-info",
@@ -365,7 +368,7 @@ impl ProjectsScreen {
                                 guide::refs::INSTAGRAM_UPLOAD,
                             )),
                     )
-                    .child(Input::new(&self.ad_sponsors).small())
+                    .child(kit::input(&self.ad_sponsors))
                     .children(
                         self.sponsor_problem
                             .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),

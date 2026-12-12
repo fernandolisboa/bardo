@@ -16,15 +16,16 @@ use bardo_app::{
     Bardo, ChannelMetricsView, ChannelPost, CutRetention, Destination, OwnerAccess, Text,
 };
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
-use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::select::{SelectEvent, SelectState};
+use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
-    Task, Window, div, px,
+    Task, Window, div,
 };
 
 use crate::appearance::look;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::metrics;
 use crate::parts::{Collection, CollectionKind, Figure, Header, Inspector, ScreenParts, Tile};
@@ -410,7 +411,7 @@ impl PerformanceScreen {
         let mut collection = Collection::new(CollectionKind::List, "performance-posts");
         collection.controls = vec![
             div()
-                .text_xs()
+                .text_caption()
                 .font_semibold()
                 .text_color(look(cx).tokens.text2)
                 .child(tr(bardo, Text::PerformancePosts))
@@ -434,7 +435,7 @@ impl PerformanceScreen {
                     kit::well(cx)
                         .flex_1()
                         .min_w_0()
-                        .text_xs()
+                        .text_caption()
                         .truncate()
                         .child(SharedString::from(url.clone())),
                 )
@@ -508,7 +509,7 @@ impl PerformanceScreen {
                 .child(
                     h_flex()
                         .justify_between()
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .child(SharedString::from(bardo.time_ago(first)))
                         .child(SharedString::from(bardo.time_ago(last))),
@@ -522,7 +523,7 @@ impl PerformanceScreen {
             .gap_3()
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .font_semibold()
                     .child(tr(bardo, Text::PerformanceHistoryTitle)),
             )
@@ -533,7 +534,7 @@ impl PerformanceScreen {
 
 fn muted(cx: &App, text: SharedString) -> AnyElement {
     div()
-        .text_sm()
+        .text_body()
         .text_color(look(cx).tokens.text2)
         .child(text)
         .into_any_element()
@@ -557,9 +558,9 @@ impl Render for PerformanceScreen {
         }
         header.trail.push(
             div()
-                .w(px(200.))
+                .w(kit::scaled(200.))
                 .child(kit::channel_pick(
-                    Select::new(&self.channel_select).xsmall(),
+                    kit::select(&self.channel_select),
                     &self.channels,
                     cx,
                 ))

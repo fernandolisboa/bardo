@@ -14,16 +14,16 @@ use bardo_app::{
     BackupView, Bardo, Control, GuidePlace, RestoreBlock, RestoreReview, SetUpAgain, SetupTarget,
     Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString,
-    Subscription, Task, Window, div, px,
+    Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -315,7 +315,7 @@ impl BackupPanel {
             if self.view.set_up_again.is_empty() {
                 card = card.child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::BackupNothingToSetUp)),
                 );
@@ -377,24 +377,27 @@ impl BackupPanel {
                             .gap_2()
                             .items_center()
                             .justify_between()
-                            .child(div().min_w_0().text_sm().child(label))
+                            .child(div().min_w_0().text_body().child(label))
                             .child(
-                                Button::new(("backup-set-up", index))
-                                    .xsmall()
-                                    .outline()
-                                    .label(tr(bardo, Text::BackupSetUpOpen))
-                                    .on_click(move |_, window, cx| match open {
+                                kit::button(
+                                    ("backup-set-up", index),
+                                    tr(bardo, Text::BackupSetUpOpen),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(move |_, window, cx| {
+                                    match open {
                                         SetUpOpen::Setup(target) => {
                                             guide::open_setup(target, window, cx)
                                         }
                                         SetUpOpen::Place(place) => guide::go(place, window, cx),
-                                    }),
+                                    }
+                                }),
                             )
                     });
                 card = card
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(tr(bardo, Text::BackupSetUpAgain)),
                     )
@@ -444,7 +447,7 @@ impl BackupPanel {
     fn render_back_up(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
-        let body = |text: Text| div().text_sm().text_color(t.text2).child(tr(bardo, text));
+        let body = |text: Text| div().text_body().text_color(t.text2).child(tr(bardo, text));
         let running = self
             .view
             .backup
@@ -480,8 +483,8 @@ impl BackupPanel {
             )
             .child(
                 div()
-                    .pl(px(24.))
-                    .text_xs()
+                    .pl(kit::scaled(24.))
+                    .text_caption()
                     .text_color(t.text2)
                     .child(format!(
                         "{} {}",
@@ -534,11 +537,12 @@ impl BackupPanel {
                                 cx,
                             ))
                             .child(
-                                Button::new("backup-show")
-                                    .ghost()
-                                    .xsmall()
-                                    .label(tr(bardo, Text::BackupShow))
-                                    .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
+                                kit::button(
+                                    "backup-show",
+                                    tr(bardo, Text::BackupShow),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
                             )
                             .into_any_element(),
                     )
@@ -578,7 +582,7 @@ impl BackupPanel {
                     .py_1()
                     .border_b_1()
                     .border_color(t.frame)
-                    .child(div().text_sm().child(bardo.text_with(
+                    .child(div().text_body().child(bardo.text_with(
                         Text::BackupAutomaticRow,
                         &[
                             ("when", &bardo.backup_time_text(saved.created_at)),
@@ -586,14 +590,15 @@ impl BackupPanel {
                         ],
                     )))
                     .child(
-                        Button::new(("backup-restore-automatic", index))
-                            .xsmall()
-                            .outline()
-                            .label(tr(bardo, Text::BackupRestore))
-                            .disabled(busy)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.check(path.clone(), cx)
-                            })),
+                        kit::button(
+                            ("backup-restore-automatic", index),
+                            tr(bardo, Text::BackupRestore),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(busy)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| this.check(path.clone(), cx),
+                        )),
                     )
                     .into_any_element()
             })
@@ -621,13 +626,13 @@ impl BackupPanel {
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::BackupAutomaticHint)),
                 )
                 .child(if rows.is_empty() {
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::BackupAutomaticNone))
                         .into_any_element()
@@ -679,18 +684,18 @@ impl BackupPanel {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(t.text2)
                     .child(review.path.display().to_string()),
             )
-            .child(div().text_sm().child(bardo.text_with(
+            .child(div().text_body().child(bardo.text_with(
                 Text::BackupReviewMade,
                 &[
                     ("when", &bardo.backup_time_text(info.created_at)),
                     ("version", info.bardo_version.as_str()),
                 ],
             )))
-            .child(div().text_sm().child(holds))
+            .child(div().text_body().child(holds))
             .child(kit::notice(
                 Tone::Danger,
                 tr(bardo, Text::BackupReviewWarning),
@@ -698,7 +703,7 @@ impl BackupPanel {
             ))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::BackupReviewPosts)),
             )
@@ -785,7 +790,7 @@ impl BackupPanel {
                 .child(kit::section_heading(tr(bardo, Text::BackupRestoreTitle)))
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::BackupRestoreSummary)),
                 )
@@ -842,7 +847,7 @@ fn job_progress(
         .gap_1()
         .child(
             div()
-                .text_sm()
+                .text_body()
                 .text_color(t.text2)
                 .child(bardo.text_with(label, &[("percent", &percent.to_string())])),
         )
@@ -857,11 +862,12 @@ fn job_progress(
                     cx,
                 )))
                 .child(
-                    Button::new(SharedString::from(format!("{id}-cancel")))
-                        .xsmall()
-                        .outline()
-                        .label(tr(bardo, Text::BackupCancel))
-                        .on_click(cancel),
+                    kit::button(
+                        SharedString::from(format!("{id}-cancel")),
+                        tr(bardo, Text::BackupCancel),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cancel),
                 ),
         )
         .into_any_element()
@@ -875,8 +881,8 @@ fn failure(bardo: &Bardo, job: &Job, title: Text, cx: &App) -> AnyElement {
         .child(kit::notice(Tone::Danger, tr(bardo, title), cx))
         .children(job.failure().map(|failure| {
             div()
-                .pl(px(20.))
-                .text_xs()
+                .pl(kit::scaled(20.))
+                .text_caption()
                 .text_color(t.text2)
                 .child(format!(
                     "{} {}",
@@ -898,7 +904,7 @@ impl Render for BackupPanel {
             .error
             .map(|error| kit::notice(Tone::Danger, tr(self.bardo.read(cx), error), cx));
         v_flex()
-            .max_w(px(720.))
+            .max_w(kit::scaled(720.))
             .gap_5()
             .children(after)
             .children(error)

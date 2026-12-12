@@ -10,10 +10,11 @@ use bardo_app::{Bardo, Control, Text, TourAnchor};
 use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString, Task, Window, div, px,
+    ClickEvent, Entity, PathPromptOptions, ScrollHandle, SharedString, Task, Window, div,
 };
 
 use crate::appearance::look;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -89,7 +90,7 @@ impl Render for StoragePanel {
                 .gap_2()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(tr(bardo, Text::BaseFolderLabel)),
                 )
@@ -107,13 +108,13 @@ impl Render for StoragePanel {
                                 .bg(t.sunken)
                                 .border_1()
                                 .border_color(t.border)
-                                .text_sm()
+                                .text_body()
                                 .child(path),
                         )
                         .when(!base.chosen, |row| {
                             row.child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(t.text2)
                                     .child(tr(bardo, Text::BaseFolderIsDefault)),
                             )
@@ -121,7 +122,7 @@ impl Render for StoragePanel {
                 )
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::BaseFolderHint)),
                 )
@@ -178,13 +179,13 @@ impl Render for StoragePanel {
         let moving = kit::anchor_in(
             TourAnchor::Control(Control::StorageMove),
             div()
-                .text_sm()
+                .text_body()
                 .text_color(t.text2)
                 .child(tr(bardo, Text::StorageMoveHint)),
             scroll,
         );
         v_flex()
-            .max_w(px(720.))
+            .max_w(kit::scaled(720.))
             .gap_3()
             .children(
                 self.error

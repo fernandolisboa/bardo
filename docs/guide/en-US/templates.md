@@ -50,6 +50,8 @@ A template has two parts, each up to 8,000 characters:
 - **Instructions**: the standing rules, such as the role, the tone and the format of the answer.
 - **Prompt**: the task itself, with the project's facts placed in it through variables. It cannot be empty.
 
+While you are in one of them, a hint under it says what it is for. What the variables are is in the help button's menu, at the top of the screen.
+
 <a id="variables"></a>
 ## Variables
 

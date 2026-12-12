@@ -18,7 +18,7 @@ A pesquisa roda para um canal por vez. O **país-alvo** e o **idioma do conteúd
 <a id="seeds"></a>
 ## Nichos ou palavras-chave
 
-Digite um nicho ou palavra-chave por linha, até 20 por pesquisa e 100 caracteres cada. Cada linha vira uma busca no YouTube, então escreva do jeito que o público busca ("mistérios da guerra fria", e não "conteúdo de história"). Linhas que só mudam em maiúsculas ou espaços contam uma vez. A lista da última pesquisa fica guardada com o canal para a próxima vez.
+Digite um nicho ou palavra-chave por linha, até 20 por pesquisa e 100 caracteres cada. Cada linha vira uma busca no YouTube, então escreva do jeito que o público busca ("mistérios da guerra fria", e não "conteúdo de história"). Linhas que só mudam em maiúsculas ou espaços contam uma vez. A lista da última pesquisa fica guardada com o canal para a próxima vez. Enquanto você está no campo, uma dica embaixo dele diz o mesmo em resumo, com **Mais no guia**; o que as notas de um resultado significam está no menu do botão de ajuda, no alto da tela.
 
 <a id="run"></a>
 ## Pesquisar, atualizar e cota

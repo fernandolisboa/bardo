@@ -12,6 +12,7 @@ use gpui_kit::{AnyElement, ClickEvent, ElementId, SharedString, Window, div};
 
 use super::ProjectsScreen;
 use crate::kit;
+use crate::kit::TextRoles as _;
 use crate::shell::tr;
 use crate::spend::budget_question;
 
@@ -135,7 +136,7 @@ impl ProjectsScreen {
                     .p_3()
                     .gap_2()
                     .border_color(cx.theme().warning)
-                    .child(div().text_sm().child(SharedString::from(question)))
+                    .child(div().text_body().child(SharedString::from(question)))
                     .child(
                         h_flex().gap_2().flex_wrap().child(confirm).child(
                             kit::button(

@@ -13,6 +13,7 @@ use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
 use super::{ProjectsScreen, muted};
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -54,7 +55,11 @@ fn claims_running(bardo: &Bardo) -> Div {
         .gap_2()
         .items_center()
         .child(Spinner::new().small())
-        .child(div().text_sm().child(tr(bardo, Text::ScriptClaimsRunning)))
+        .child(
+            div()
+                .text_body()
+                .child(tr(bardo, Text::ScriptClaimsRunning)),
+        )
 }
 
 /// What a check found: the sentences no claim backs, each with what it
@@ -62,13 +67,13 @@ fn claims_running(bardo: &Bardo) -> Div {
 /// `outdated_hint` says what to do about a check that is out of date.
 fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, cx: &App) -> Div {
     let theme = cx.theme();
-    let label = |text: Text| div().text_sm().font_semibold().child(tr(bardo, text));
+    let label = |text: Text| div().text_body().font_semibold().child(tr(bardo, text));
     let lines = |claims: &[String]| {
         v_flex().gap_1().children(claims.iter().map(|claim| {
             h_flex()
-                .gap_1p5()
+                .gap(kit::scaled(6.))
                 .items_start()
-                .text_sm()
+                .text_body()
                 .child(div().flex_none().child("•"))
                 .child(div().min_w_0().child(SharedString::from(claim.clone())))
         }))
@@ -77,7 +82,7 @@ fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, 
         // A flag the checker left without words still shows its sentence.
         let says = (!statement.says.trim().is_empty()).then(|| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(statement.says.clone()))
         });
@@ -97,7 +102,7 @@ fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, 
     v_flex()
         .gap_2()
         .when(check.outdated, |findings| {
-            findings.child(kit::notice(Tone::Warning, tr(bardo, outdated_hint), cx).text_xs())
+            findings.child(kit::notice(Tone::Warning, tr(bardo, outdated_hint), cx).text_caption())
         })
         .when(!check.unbacked.is_empty(), |findings| {
             findings
@@ -121,7 +126,7 @@ fn claims_findings(bardo: &Bardo, check: &ClaimsCheckView, outdated_hint: Text, 
         )
         .child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(format!(
                     "{} · {}",
@@ -222,7 +227,7 @@ impl ProjectsScreen {
             let note = if unsaved {
                 Some(
                     kit::notice(Tone::Info, tr(bardo, Text::ScriptClaimsSaveFirst), cx)
-                        .text_xs()
+                        .text_caption()
                         .into_any_element(),
                 )
             } else {
@@ -286,7 +291,7 @@ impl ProjectsScreen {
                         .flex_wrap()
                         .child(
                             div()
-                                .text_sm()
+                                .text_body()
                                 .font_semibold()
                                 .child(tr(bardo, Text::ScriptClaimsTitle)),
                         )

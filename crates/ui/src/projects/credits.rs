@@ -12,7 +12,6 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{Bardo, Control, ExportTarget, PageCheck, PageCheckItem, Text, TourAnchor};
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -21,6 +20,7 @@ use gpui_kit::{AnyElement, ClickEvent, SharedString, Task, div};
 use super::ProjectsScreen;
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -112,7 +112,7 @@ impl ProjectsScreen {
             .items_center()
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .font_semibold()
                     .child(tr(bardo, Text::CreditsTitle)),
             )
@@ -123,11 +123,11 @@ impl ProjectsScreen {
                 guide::refs::UPLOADING_CREDITS,
             ));
         let block = kit::well(cx)
-            .text_xs()
+            .text_caption()
             .child(SharedString::from(target.credits.clone()));
         let conditions = target.conditions.iter().map(|condition| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(look(cx).tokens.text2)
                 .child(SharedString::from(format!(
                     "• {}",
@@ -140,13 +140,13 @@ impl ProjectsScreen {
                 .gap_1()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .font_semibold()
                         .child(tr(bardo, Text::CreditsClaimsTitle)),
                 )
                 .children(target.claims.iter().map(|claim| {
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(look(cx).tokens.text2)
                         .child(SharedString::from(bardo.licence_claim(claim)))
                 }))
@@ -200,7 +200,7 @@ impl ProjectsScreen {
             .when(running, |row| {
                 row.child(Spinner::new().small()).child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(look(cx).tokens.text2)
                         .child(tr(bardo, Text::RecheckRunning)),
                 )
@@ -219,7 +219,7 @@ impl ProjectsScreen {
             .when(nothing, |list| {
                 list.child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(look(cx).tokens.text2)
                         .child(tr(bardo, Text::RecheckNothing)),
                 )
@@ -257,11 +257,12 @@ impl ProjectsScreen {
                     .child(kit::chip(tone, line, cx))
                     .when(tone == Tone::Warning && opens, |row| {
                         row.child(
-                            Button::new(("credits-open-page", ix))
-                                .xsmall()
-                                .ghost()
-                                .label(tr(bardo, Text::RecheckOpenPage))
-                                .on_click(move |_, _, cx| cx.open_url(&page)),
+                            kit::button(
+                                ("credits-open-page", ix),
+                                tr(bardo, Text::RecheckOpenPage),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(move |_, _, cx| cx.open_url(&page)),
                         )
                     })
                     .into_any_element()

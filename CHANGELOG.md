@@ -103,6 +103,14 @@ installer, and its notes there are the section below.
   there is something to save. Most info marks became hints that show under
   a field while you are in it; the marks stay where a choice costs money or
   follows a network's rule. World's list shows each item's picture.
+- **Every screen on the same scales** (#403): Ideas, Templates, Performance,
+  Costs, Jobs, Settings, the Guide, Styles, the dossier and every stage of a
+  video now take their text sizes, spacing and controls from the interface
+  style, as the rest of the app already did. The Jobs panel lists jobs as
+  rows across the panel, with the percent in its own column. On Ideas and
+  Templates the info marks beside a field became hints under it, and the
+  ones beside a title moved to the help button's menu; the marks stay where
+  a click costs money.
 - **Keyboard focus has its own ring** (#397), apart from the selection: a
   chosen row in a list, the scenes table or the gallery shows a ring in the
   theme's focus color while the keyboard drives it. Under high contrast what

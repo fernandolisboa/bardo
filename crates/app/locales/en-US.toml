@@ -43,6 +43,8 @@ analysis_limit_caption = "From 1 to 60. Used when a reference video is added to 
 reuse_threshold = "Reuse notice above"
 reuse_threshold_hint = "Edit, the render review and the upload and export reviews show how much of a cut is someone else's material, with a notice above this share. 40% is Bardo's rule of thumb, not a network's number. The notice never blocks."
 reuse_threshold_not_saved = "Could not save the reuse threshold."
+reuse_threshold_less = "Lower the threshold"
+reuse_threshold_more = "Raise the threshold"
 
 [language]
 en-US = "English (US)"

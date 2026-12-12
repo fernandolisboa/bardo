@@ -20,16 +20,16 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, DraftNote, ExportBlock, ExportError, ExportSummary,
     ExportTarget, ExportView, PublicationError, Text, TourAnchor, UploadState, export_job_networks,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::Input;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, SharedString, Window, div, px};
+use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, SharedString, Window, div};
 
 use super::{ProjectsScreen, PromptShown, clock, muted};
 use crate::appearance::look;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{Collection, CollectionKind, Figure, Inspector, ScreenParts, Tile};
 use crate::shell::tr;
@@ -105,7 +105,7 @@ fn counter(bardo: &Bardo, n: usize, limit: usize) -> (String, bool) {
 }
 
 fn field_label(text: SharedString) -> gpui_kit::Div {
-    div().text_xs().font_semibold().child(text)
+    div().text_caption().font_semibold().child(text)
 }
 
 impl ProjectsScreen {
@@ -561,7 +561,7 @@ impl ProjectsScreen {
         if posted > 0 {
             exported.line = Some(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(look(cx).tokens.text2)
                     .child(SharedString::from(bardo.text_with(
                         Text::PublicationFigure,
@@ -602,7 +602,7 @@ impl ProjectsScreen {
         if writing {
             row = row
                 .child(Spinner::new().small())
-                .child(div().text_sm().child(tr(bardo, Text::MetadataRunning)));
+                .child(div().text_body().child(tr(bardo, Text::MetadataRunning)));
         } else if !view.targets.is_empty() && !self.confirm_metadata {
             let generated = view.generation().is_some();
             let template = view.template.number.to_string();
@@ -638,7 +638,7 @@ impl ProjectsScreen {
                 ));
         }
         if !view.exportable().is_empty() && !exporting {
-            row = row.child(div().text_sm().text_color(look(cx).tokens.text2).child(
+            row = row.child(div().text_body().text_color(look(cx).tokens.text2).child(
                 SharedString::from(bardo.text_with(
                     Text::ExportChosen,
                     &[
@@ -652,14 +652,14 @@ impl ProjectsScreen {
         if let Some(job) = view.export_job.as_ref().filter(|_| exporting) {
             let (done, total) = export_job_networks(job);
             return row
-                .child(div().text_sm().child(SharedString::from(bardo.text_with(
+                .child(div().text_body().child(SharedString::from(bardo.text_with(
                     Text::ExportRunning,
                     &[
                         ("done", &(done + 1).min(total.max(1)).to_string()),
                         ("total", &total.to_string()),
                     ],
                 ))))
-                .child(div().w(px(160.)).child(kit::progress(
+                .child(div().w(kit::scaled(160.)).child(kit::progress(
                     "export-progress",
                     job.progress().permille() as f32 / 10.0,
                     None,
@@ -705,7 +705,7 @@ impl ProjectsScreen {
             if ad_left > 0 {
                 row = row.child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(look(cx).tokens.text2)
                         .child(tr(bardo, Text::AdNotAcknowledged)),
                 );
@@ -833,7 +833,7 @@ impl ProjectsScreen {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(t.text2)
                     .child(SharedString::from(bardo.text_with(
                         Text::MetadataConfirmBody,
@@ -842,7 +842,7 @@ impl ProjectsScreen {
             )
             .children(self.ad_texts_edited().then(|| {
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::PlacementTextsReplaced))
             }))
@@ -975,7 +975,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         collection.controls = vec![
             div()
-                .text_xs()
+                .text_caption()
                 .font_semibold()
                 .text_color(look(cx).tokens.text2)
                 .child(tr(bardo, Text::ExportTargets))
@@ -1000,18 +1000,16 @@ impl ProjectsScreen {
         let t = look(cx).tokens;
         let counter = counter.map(|(text, over)| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(if over { Tone::Danger.ink(cx) } else { t.text2 })
                 .child(SharedString::from(text))
         });
         let copy = copy.filter(|text| !text.is_empty()).map(|text| {
-            Button::new(id)
-                .ghost()
-                .xsmall()
-                .label(tr(bardo, Text::MetadataCopy))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            kit::button(id, tr(bardo, Text::MetadataCopy), kit::Rank::Quiet).on_click(cx.listener(
+                move |this, _: &ClickEvent, _, cx| {
                     this.copy_text(text.clone(), cx);
-                }))
+                },
+            ))
         });
         v_flex()
             .gap_1()
@@ -1076,7 +1074,7 @@ impl ProjectsScreen {
                     Text::MetadataFieldTitle,
                     Some(counter),
                     Some(title.clone()),
-                    Input::new(&self.metadata_title).into_any_element(),
+                    kit::input(&self.metadata_title).into_any_element(),
                     cx,
                 );
                 body.push(field);
@@ -1125,7 +1123,7 @@ impl ProjectsScreen {
                 Text::MetadataFieldTags,
                 tag_counter,
                 tag_copy,
-                Input::new(&self.metadata_tags).into_any_element(),
+                kit::input(&self.metadata_tags).into_any_element(),
                 cx,
             );
             body.push(field);
@@ -1165,7 +1163,11 @@ impl ProjectsScreen {
                                     guide::refs::UPLOADING_METADATA,
                                 )),
                         )
-                        .child(kit::well(cx).text_xs().child(SharedString::from(preview)))
+                        .child(
+                            kit::well(cx)
+                                .text_caption()
+                                .child(SharedString::from(preview)),
+                        )
                         .into_any_element(),
                 );
             }
@@ -1254,7 +1256,7 @@ impl ProjectsScreen {
                         .gap_2()
                         .items_center()
                         .flex_wrap()
-                        .child(div().text_sm().child(SharedString::from(line)))
+                        .child(div().text_body().child(SharedString::from(line)))
                         .when(!target.render_current, |row| {
                             row.child(kit::chip(
                                 Tone::Warning,
@@ -1311,7 +1313,7 @@ impl ProjectsScreen {
             let video = folder.join(&export.video_file);
             last.push(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(look(cx).tokens.text2)
                     .child(SharedString::from(format!(
                         "{} · {}",
@@ -1418,7 +1420,7 @@ impl ProjectsScreen {
             .p_3()
             .gap_2()
             .border_color(look(cx).tokens.accent_edge)
-            .child(div().text_sm().child(SharedString::from(bardo.text_with(
+            .child(div().text_body().child(SharedString::from(bardo.text_with(
                 Text::PublicationReplaceUploadConfirm,
                 &[("network", &bardo.text(Text::NetworkName(network)))],
             ))))
@@ -1466,7 +1468,7 @@ impl ProjectsScreen {
             .child(field_label(tr(bardo, Text::UploadFieldDraftCaption)))
             .child(
                 kit::well(cx)
-                    .text_xs()
+                    .text_caption()
                     .child(SharedString::from(note.caption)),
             )
             .child(
@@ -1538,7 +1540,7 @@ impl ProjectsScreen {
             let field = h_flex()
                 .gap_2()
                 .items_center()
-                .child(div().flex_1().min_w_0().child(Input::new(&self.post_link)))
+                .child(div().flex_1().min_w_0().child(kit::input(&self.post_link)))
                 .child(
                     kit::button(
                         "post-mark",
@@ -1605,7 +1607,7 @@ impl ProjectsScreen {
                         kit::well(cx)
                             .flex_1()
                             .min_w_0()
-                            .text_xs()
+                            .text_caption()
                             .truncate()
                             .child(SharedString::from(url)),
                     )
@@ -1624,7 +1626,7 @@ impl ProjectsScreen {
                     .p_3()
                     .gap_2()
                     .border_color(look(cx).tokens.accent_edge)
-                    .child(div().text_sm().child(SharedString::from(bardo.text_with(
+                    .child(div().text_body().child(SharedString::from(bardo.text_with(
                         Text::PublicationRemoveConfirm,
                         &[("network", &bardo.text(Text::NetworkName(network)))],
                     ))))
@@ -1664,37 +1666,44 @@ impl ProjectsScreen {
                 h_flex()
                     .gap_1()
                     .child(
-                        Button::new("post-change")
-                            .xsmall()
-                            .map(|button| {
-                                if drafted {
-                                    button.leading("post-change", kit::Lead::Decision)
-                                } else {
-                                    button.ghost()
-                                }
-                            })
-                            .label(tr(
+                        kit::button(
+                            "post-change",
+                            tr(
                                 bardo,
                                 if drafted {
                                     Text::PublicationMark
                                 } else {
                                     Text::PublicationChange
                                 },
-                            ))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            ),
+                            kit::Rank::Secondary,
+                        )
+                        .map(|button| {
+                            if drafted {
+                                button.leading("post-change", kit::Lead::Decision)
+                            } else {
+                                button.ghost()
+                            }
+                        })
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.change_post(change.clone(), window, cx);
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new("post-remove")
-                            .xsmall()
-                            .ghost()
-                            .label(tr(bardo, Text::PublicationRemove))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "post-remove",
+                            tr(bardo, Text::PublicationRemove),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.post_confirm_remove = true;
                                 this.post_error = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             );
         }
@@ -1726,13 +1735,16 @@ impl ProjectsScreen {
                         .child(metrics::sync_state(bardo, status, "post-sync", cx))
                         .when(status.can_sync(), |row| {
                             row.child(
-                                Button::new("post-sync-now")
-                                    .xsmall()
-                                    .outline()
-                                    .label(tr(bardo, Text::MetricsSyncNow))
-                                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                kit::button(
+                                    "post-sync-now",
+                                    tr(bardo, Text::MetricsSyncNow),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| {
                                         this.sync_metrics(window, cx);
-                                    })),
+                                    },
+                                )),
                             )
                         })
                         .child(guide::info(

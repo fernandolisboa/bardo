@@ -11,13 +11,13 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{BriefClaimRow, BriefError, BriefView, Control, Stage, Text, TourAnchor};
 use gpui_kit::component::button::ButtonVariants as _;
-use gpui_kit::component::input::Input;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, SharedString, Window, div, px};
+use gpui_kit::{AnyElement, App, ClickEvent, SharedString, Window, div};
 
 use super::{ProjectsScreen, muted};
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -207,13 +207,13 @@ impl ProjectsScreen {
             .child(
                 div()
                     .flex_none()
-                    .w(px(PART_NAME_WIDTH))
-                    .pt_0p5()
-                    .text_xs()
+                    .w(kit::scaled(PART_NAME_WIDTH))
+                    .pt(kit::scaled(2.))
+                    .text_caption()
                     .text_color(cx.theme().muted_foreground)
                     .child(tr(bardo, name)),
             )
-            .child(div().flex_1().min_w_0().text_sm().child(value))
+            .child(div().flex_1().min_w_0().text_body().child(value))
     }
 
     /// The product and the angle the project was approved from.
@@ -222,11 +222,11 @@ impl ProjectsScreen {
         let theme = cx.theme();
         let text = |text: &str| SharedString::from(text.to_owned()).into_any_element();
         let product = v_flex()
-            .gap_0p5()
+            .gap(kit::scaled(2.))
             .child(SharedString::from(view.product.brief.name().to_owned()))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::ProductKindName(view.product.brief.kind()))),
             );
@@ -241,16 +241,16 @@ impl ProjectsScreen {
         let idea = angle.idea();
         let framework = idea.framework();
         let format = v_flex()
-            .gap_0p5()
+            .gap(kit::scaled(2.))
             .child(tr(bardo, Text::AdFrameworkName(framework)))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::AdFrameworkSteps(framework))),
             );
         let said = v_flex()
-            .gap_0p5()
+            .gap(kit::scaled(2.))
             .child(SharedString::from(idea.title().to_owned()))
             .when(!idea.angle().is_empty(), |said| {
                 said.child(
@@ -322,7 +322,7 @@ impl ProjectsScreen {
             });
         let well = kit::well(cx).p_3().gap_2().child(
             div()
-                .text_sm()
+                .text_body()
                 .child(SharedString::from(row.copy.text.clone())),
         );
         match &row.drift {
@@ -349,7 +349,7 @@ impl ProjectsScreen {
                             ))
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .text_color(theme.muted_foreground)
                                     .child(SharedString::from(now.clone())),
                             ),
@@ -417,7 +417,7 @@ impl ProjectsScreen {
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .text_sm()
+                                .text_body()
                                 .text_color(theme.muted_foreground)
                                 .child(SharedString::from(claim.text().to_owned())),
                         )
@@ -446,7 +446,7 @@ impl ProjectsScreen {
         let left_out = (!view.available.is_empty()).then(|| {
             div()
                 .pt_1()
-                .text_sm()
+                .text_body()
                 .font_semibold()
                 .child(SharedString::from(bardo.text_with(
                     Text::BriefClaimsLeftOut,
@@ -484,7 +484,7 @@ impl ProjectsScreen {
         let error = |field: BriefFieldError| -> Option<AnyElement> {
             self.brief_errors.contains(&field).then(|| {
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.danger)
                     .child(tr(bardo, Text::BriefFieldError(field)))
                     .into_any_element()
@@ -517,19 +517,19 @@ impl ProjectsScreen {
             .child(kit::field(
                 tr(bardo, Text::ProductOffer),
                 None,
-                Input::new(&self.brief_offer).into_any_element(),
+                kit::input(&self.brief_offer).into_any_element(),
                 error(BriefFieldError::OfferTooLong),
             ))
             .child(kit::field(
                 tr(bardo, Text::ProductCallToAction),
                 None,
-                Input::new(&self.brief_call_to_action).into_any_element(),
+                kit::input(&self.brief_call_to_action).into_any_element(),
                 error(BriefFieldError::CallToActionTooLong),
             ))
             .child(kit::field(
                 tr(bardo, Text::BriefLink),
                 None,
-                Input::new(&self.brief_link).into_any_element(),
+                kit::input(&self.brief_link).into_any_element(),
                 error(BriefFieldError::LinkTooLong),
             ))
             .child(

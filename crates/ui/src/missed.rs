@@ -11,14 +11,15 @@ use bardo_app::bardo_domain::{JobKind, JobState, PublicationId};
 use bardo_app::{Bardo, Control, MissedPost, MissedPostError, Side, Text, TourAnchor};
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window, div, px,
+    AnyElement, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window, div,
 };
 
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
@@ -237,11 +238,11 @@ impl MissedPosts {
             })
             .child(
                 v_flex()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .child(div().font_semibold().child(SharedString::from(title)))
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(look(cx).tokens.text2)
                             .child(SharedString::from(due)),
                     ),
@@ -252,8 +253,8 @@ impl MissedPosts {
                 let field = |name: Text, input: Input| {
                     v_flex()
                         .gap_1()
-                        .child(div().text_xs().font_semibold().child(tr(bardo, name)))
-                        .child(div().w(px(150.)).child(input))
+                        .child(div().text_caption().font_semibold().child(tr(bardo, name)))
+                        .child(div().w(kit::scaled(150.)).child(input))
                 };
                 let zone =
                     bardo.text_with(Text::ScheduleZone, &[("zone", &bardo.time_zone_text())]);
@@ -262,12 +263,12 @@ impl MissedPosts {
                         h_flex()
                             .gap_2()
                             .flex_wrap()
-                            .child(field(Text::ScheduleDate, Input::new(&self.date).small()))
-                            .child(field(Text::ScheduleTime, Input::new(&self.time).small())),
+                            .child(field(Text::ScheduleDate, kit::input(&self.date)))
+                            .child(field(Text::ScheduleTime, kit::input(&self.time))),
                     )
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(look(cx).tokens.text2)
                             .child(SharedString::from(zone)),
                     )
@@ -405,7 +406,7 @@ impl Render for MissedPosts {
         let tokens = &look(cx).tokens;
         let card = kit::overlay(cx)
             .relative()
-            .w(px(560.))
+            .w(kit::scaled(560.))
             .max_w_full()
             .max_h_full()
             .p_4()
@@ -422,7 +423,7 @@ impl Render for MissedPosts {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::MissedHint)),
             )
@@ -445,7 +446,7 @@ impl Render for MissedPosts {
                     .justify_between()
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(tokens.text2)
                             .child(tr(bardo, Text::MissedLaterHint)),
                     )

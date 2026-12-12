@@ -15,18 +15,18 @@ use bardo_app::{
     Bardo, BudgetConsent, ChaptersError, Control, Text, ThumbnailEdit, ThumbnailError, TourAnchor,
 };
 use gpui_kit::component::Selectable as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::Input;
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, ObjectFit, SharedString, Window, div, img, px};
+use gpui_kit::{AnyElement, App, ClickEvent, ObjectFit, SharedString, Window, div, img};
 
 use super::{ProjectsScreen, muted};
 use crate::guide;
 use crate::icons::Lucide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -337,7 +337,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_sm().child(tr(bardo, running)))
+                    .child(div().text_body().child(tr(bardo, running)))
                     .into_any_element(),
             ),
             JobState::Failed => {
@@ -351,7 +351,7 @@ impl ProjectsScreen {
                                 .gap_1()
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                                 )
                                 .child(kit::details(
@@ -407,8 +407,8 @@ impl ProjectsScreen {
             // Shrinks with a narrow inspector, the whole picture in view.
             div()
                 .w_full()
-                .max_w(px(320.))
-                .h(px(180.))
+                .max_w(kit::scaled(320.))
+                .h(kit::scaled(180.))
                 .rounded_md()
                 .overflow_hidden()
                 .border_1()
@@ -458,17 +458,21 @@ impl ProjectsScreen {
             .map(|row| {
                 h_flex().gap_1().children(row.into_iter().map(|placement| {
                     let picked = thumbnail.design.placement == placement;
-                    let button = Button::new(("thumbnail-placement", placement as usize))
-                        .xsmall()
-                        .label(tr(bardo, Text::TextPlacementName(placement)))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    let button = kit::button(
+                        ("thumbnail-placement", placement as usize),
+                        tr(bardo, Text::TextPlacementName(placement)),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.change_thumbnail(
                                 |edit| edit.placement = placement,
                                 false,
                                 window,
                                 cx,
                             )
-                        }));
+                        },
+                    ));
                     // What is chosen is told as chosen, not as an action.
                     button.ghost().selected(picked)
                 }))
@@ -479,12 +483,14 @@ impl ProjectsScreen {
             .flex_wrap()
             .children(ThumbnailLook::ALL.into_iter().map(|look| {
                 let picked = thumbnail.design.look == look;
-                let button = Button::new(("thumbnail-look", look as usize))
-                    .xsmall()
-                    .label(tr(bardo, Text::ThumbnailLookName(look)))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.change_thumbnail(|edit| edit.look = look, false, window, cx)
-                    }));
+                let button = kit::button(
+                    ("thumbnail-look", look as usize),
+                    tr(bardo, Text::ThumbnailLookName(look)),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.change_thumbnail(|edit| edit.look = look, false, window, cx)
+                }));
                 button.outline().selected(picked)
             }));
 
@@ -507,8 +513,8 @@ impl ProjectsScreen {
                     );
                     div()
                         .id(("thumbnail-background", index))
-                        .w(px(96.))
-                        .h(px(54.))
+                        .w(kit::scaled(96.))
+                        .h(kit::scaled(54.))
                         .rounded_sm()
                         .overflow_hidden()
                         .cursor_pointer()
@@ -596,7 +602,7 @@ impl ProjectsScreen {
             )
             .when(saving, |row| {
                 row.child(Spinner::new().small())
-                    .child(div().text_sm().child(tr(bardo, Text::ThumbnailSaving)))
+                    .child(div().text_body().child(tr(bardo, Text::ThumbnailSaving)))
             });
         let ask = self.thumbnail_ask.as_ref().map(|(call, estimate)| {
             let call = *call;
@@ -631,7 +637,7 @@ impl ProjectsScreen {
         let field = |label: Text, hint: Option<Text>, input: AnyElement| {
             v_flex()
                 .gap_1()
-                .child(div().text_xs().font_semibold().child(tr(bardo, label)))
+                .child(div().text_caption().font_semibold().child(tr(bardo, label)))
                 .child(input)
                 .children(hint.map(|hint| muted(cx, tr(bardo, hint))))
         };
@@ -672,7 +678,7 @@ impl ProjectsScreen {
                     .child(field(
                         Text::ThumbnailText,
                         Some(Text::ThumbnailTextHint),
-                        Input::new(&self.thumbnail_text).into_any_element(),
+                        kit::input(&self.thumbnail_text).into_any_element(),
                     ))
                     .child(field(
                         Text::ThumbnailPlacement,
@@ -820,7 +826,7 @@ impl ProjectsScreen {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .child(Input::new(&self.chapter_title)),
+                            .child(kit::input(&self.chapter_title)),
                     )
                     .child(
                         kit::icon_button(
@@ -853,13 +859,13 @@ impl ProjectsScreen {
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .text_sm()
+                    .text_body()
                     .child(SharedString::from(row.title.clone()))
                     .into_any_element()
             };
             let actions = (!editing).then(|| {
                 h_flex()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .child(
                         kit::icon_button(
                             ("rename-chapter", index),
@@ -933,9 +939,9 @@ impl ProjectsScreen {
                 .items_center()
                 .child(
                     div()
-                        .w(px(52.))
+                        .w(kit::scaled(52.))
                         .flex_none()
-                        .text_sm()
+                        .text_body()
                         .font_family(cx.theme().mono_font_family.clone())
                         .child(time),
                 )

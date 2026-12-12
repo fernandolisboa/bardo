@@ -50,6 +50,8 @@ Um modelo tem duas partes, cada uma com até 8.000 caracteres:
 - **Instruções**: as regras fixas, como o papel, o tom e o formato da resposta.
 - **Prompt**: a tarefa em si, com os dados do projeto colocados por meio de variáveis. Ele não pode ficar vazio.
 
+Enquanto você está num deles, uma dica embaixo diz para que ele serve. O que são as variáveis está no menu do botão de ajuda, no alto da tela.
+
 <a id="variables"></a>
 ## Variáveis
 
