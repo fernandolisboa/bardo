@@ -1921,6 +1921,7 @@ marker = "Ponte de IA"
 no_cut = "Escolha o clipe depois de um corte: a ponte cobre o corte que leva a ele."
 too_long = "Os clipes em volta deste corte são curtos demais para uma ponte desse tamanho."
 no_picture = "Um clipe ao lado deste corte ainda não tem nada para mostrar."
+drawn_by_bardo = "Uma imagem ao lado deste corte foi desenhada pelo Bardo (uma cena composta, uma foto do produto ou um cartão final): ela nunca vai para um modelo de vídeo, então não há ponte aqui."
 no_model = "Nenhum modelo que termina um clipe num quadro escolhido está configurado: adicione uma chave da Kling ou da Higgsfield, ou entre no plano da Higgsfield, em Configurações."
 not_offered = "Esse modelo ou essa duração não cabe mais neste corte."
 note_too_long = "O recado está longo demais: use menos de 500 caracteres."
@@ -2436,6 +2437,7 @@ resume = "Retomar"
 product_unchecked = "Confira o produto em cada cena do produto em uso, em Cenas, ou use ali a imagem real antes de renderizar."
 product_unchecked_scenes = "O produto não foi conferido em: cena {scenes}. Confira em Cenas, ou use ali a imagem real."
 end_card_out_of_date = "O cartão final mostra um design anterior, ou ainda não foi composto. Componha em Cenas antes de renderizar: é grátis."
+scenes_to_compose = "Algumas cenas compostas esperam o seu clipe. Componha em Cenas antes de renderizar: é grátis."
 
 [render.settings]
 title = "Ajustes deste vídeo"
@@ -5138,6 +5140,7 @@ product_in_use = "Produto em uso"
 product_shot = "Foto do produto"
 end_card = "Cartão final"
 found = "Mídia encontrada"
+composed = "Composta"
 
 [scenes.look]
 backdrop_gone = "Esse fundo não existe mais. Escolha outro."

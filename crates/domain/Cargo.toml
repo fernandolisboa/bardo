@@ -9,6 +9,8 @@ publish.workspace = true
 
 [dependencies]
 jiff.workspace = true
+# NFC for the text of a composed scene (#472); already in the app through url.
+icu_normalizer = "2.3"
 saphyr-parser = "0.4.1"
 serde.workspace = true
 serde_json.workspace = true

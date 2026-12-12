@@ -380,8 +380,11 @@ pub fn project_stages(
             .iter()
             .enumerate()
             .filter(|(index, scene)| {
-                // Found footage (#444) has no still, and needs none.
-                (scene.picture().is_some() || scene.is_found())
+                // Found footage (#444) has no still, and needs none; a
+                // composed scene (#472) is a clip, done once it is composed.
+                (scene.picture().is_some()
+                    || scene.is_found()
+                    || (scene.is_composed_scene() && !scenes.to_compose.contains(index)))
                     && !scenes.missing_shots.contains(index)
             })
             .count();
@@ -647,7 +650,19 @@ pub fn scene_states(scenes: &ScenesView, stage: Stage) -> Vec<SceneState> {
             if scene.is_found() {
                 return SceneState::Done;
             }
-            if scene.is_composed() {
+            // A composed scene (#472) is done once its clip is made for
+            // what it holds now, at either stage; until then it waits, as
+            // a composed picture does.
+            if scene.is_composed_scene() {
+                return if !scenes.to_compose.contains(&index) {
+                    SceneState::Done
+                } else if scene.failure().is_some() && stage != Stage::Clips {
+                    SceneState::Failed
+                } else {
+                    SceneState::ToDraw
+                };
+            }
+            if scene.shows_composed_shot() {
                 let composed = scene.picture().is_some() && !scenes.missing_shots.contains(&index);
                 return if composed {
                     SceneState::Done

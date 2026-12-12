@@ -2059,6 +2059,8 @@ pub enum Text {
     EditorBridgeNoCut,
     EditorBridgeTooLong,
     EditorBridgeNoPicture,
+    /// A bridge refused beside a picture Bardo drew (#472).
+    EditorBridgeDrawnByBardo,
     EditorBridgeNoModel,
     EditorBridgeNotOffered,
     EditorBridgeNoteTooLong,
@@ -3919,6 +3921,8 @@ pub enum Text {
     RenderProductUnchecked,
     RenderProductUncheckedScenes,
     RenderEndCardOutOfDate,
+    /// A render refused while composed scenes wait for their clip (#472).
+    RenderScenesToCompose,
     ProductCheckRefused,
     ProductUncheckedClip,
     ProductCheckTitle,
@@ -7736,6 +7740,7 @@ impl Text {
             Text::EditorBridgeNoCut => "editor.bridge.no_cut",
             Text::EditorBridgeTooLong => "editor.bridge.too_long",
             Text::EditorBridgeNoPicture => "editor.bridge.no_picture",
+            Text::EditorBridgeDrawnByBardo => "editor.bridge.drawn_by_bardo",
             Text::EditorBridgeNoModel => "editor.bridge.no_model",
             Text::EditorBridgeNotOffered => "editor.bridge.not_offered",
             Text::EditorBridgeNoteTooLong => "editor.bridge.note_too_long",
@@ -9485,6 +9490,7 @@ impl Text {
                 SceneKind::ProductShot => "scenes.kind.name.product_shot",
                 SceneKind::EndCard => "scenes.kind.name.end_card",
                 SceneKind::Found => "scenes.kind.name.found",
+                SceneKind::Composed => "scenes.kind.name.composed",
             },
             Text::SceneCardToCompose => "scenes.card.to_compose",
             Text::EditorSourceComposed => "editor.inspector.source_composed",
@@ -9523,6 +9529,7 @@ impl Text {
             },
             Text::RenderProductUnchecked => "render.product_unchecked",
             Text::RenderEndCardOutOfDate => "render.end_card_out_of_date",
+            Text::RenderScenesToCompose => "render.scenes_to_compose",
             Text::RenderProductUncheckedScenes => "render.product_unchecked_scenes",
             Text::ProductCheckRefused => "scenes.product.check_refused",
             Text::ProductUncheckedClip => "scenes.product.unchecked_clip",
@@ -11443,6 +11450,7 @@ mod tests {
             Text::EditorBridgeNoCut,
             Text::EditorBridgeTooLong,
             Text::EditorBridgeNoPicture,
+            Text::EditorBridgeDrawnByBardo,
             Text::EditorBridgeNoModel,
             Text::EditorBridgeNotOffered,
             Text::EditorBridgeNoteTooLong,
@@ -12679,6 +12687,7 @@ mod tests {
         texts.extend(BackdropDirection::ALL.map(Text::BackdropDirectionName));
         texts.push(Text::RenderProductUnchecked);
         texts.push(Text::RenderEndCardOutOfDate);
+        texts.push(Text::RenderScenesToCompose);
         texts.push(Text::RenderProductUncheckedScenes);
         texts.push(Text::ProductCheckRefused);
         texts.push(Text::ProductUncheckedClip);

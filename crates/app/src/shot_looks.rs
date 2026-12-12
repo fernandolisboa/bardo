@@ -243,7 +243,7 @@ impl Bardo {
                 }
                 let plan = self.own_plan(project.id)?;
                 let scene = plan.scene(index)?;
-                if !scene.is_composed() {
+                if !scene.shows_composed_shot() {
                     return Err(SceneError::Kind(bardo_domain::SceneKindError::NotComposed));
                 }
                 Some(scene.look())
@@ -286,7 +286,7 @@ impl Bardo {
             .scene_plan(project.id)?
             .is_some_and(|plan| {
                 plan.scenes().iter().any(|scene| {
-                    scene.is_composed() && scene.look().drawn_backdrop() == Some(backdrop)
+                    scene.shows_composed_shot() && scene.look().drawn_backdrop() == Some(backdrop)
                 })
             });
         if shown {

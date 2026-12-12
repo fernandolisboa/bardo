@@ -1,12 +1,12 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AspectRatio, BackdropId, CastMember, CastRecord, ComposedShot, FoundShot, FrameSource,
-    GenerationId, JobFailureKind, JobId, MediaAssetId, NarrationId, Place, PlaceRecord,
-    PortraitsUsed, ProductChecks, ProductImageId, ProfileId, Provider, RepositoryError, Scene,
-    SceneClip, SceneImage, SceneKind, ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository,
-    ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor, ShotLook, StretchLimit,
-    VideoProjectId, WorldItemId,
+    AspectRatio, BackdropId, CastMember, CastRecord, ComposedClip, ComposedShot, FoundShot,
+    FrameSource, GenerationId, JobFailureKind, JobId, MediaAssetId, NarrationId, Place,
+    PlaceRecord, PortraitsUsed, ProductChecks, ProductImageId, ProfileId, Provider,
+    RepositoryError, Scene, SceneClip, SceneImage, SceneKind, ScenePlan, ScenePlanId,
+    ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor,
+    ShotLook, StoredComposition, StretchLimit, VideoProjectId, WorldItemId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -86,6 +86,35 @@ struct SceneRow {
     ends_on_image: bool,
     continues: bool,
     reconstruction: bool,
+    /// Its composition as stored (#472), and the composed clip's file,
+    /// fingerprint, frame shape and length.
+    composition: Option<String>,
+    composed: (Option<String>, Option<String>, Option<String>, Option<i64>),
+}
+
+/// The clip Bardo made for a composed scene, from its four columns; none
+/// unless all are there and read.
+fn composed_clip(
+    (file, fingerprint, aspect, length): (
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<i64>,
+    ),
+) -> Option<ComposedClip> {
+    Some(ComposedClip {
+        file: file?,
+        fingerprint: fingerprint?,
+        aspect: aspect?.parse().ok()?,
+        length: Duration::from_nanos(u64::try_from(length?).ok()?),
+    })
+}
+
+fn composed_length_ns(scene: &Scene) -> Result<Option<i64>, RepositoryError> {
+    scene
+        .composed_clip()
+        .map(|clip| i64::try_from(clip.length.as_nanos()).map_err(boxed))
+        .transpose()
 }
 
 /// What a found scene shows, from its stored asset and the asset's own
@@ -415,7 +444,13 @@ impl SceneRow {
         // A found scene whose asset is gone reads as a drawn one (#444).
         .with_found(found)
         .with_found_marks(self.matches_neighbour, self.reconstruction)
-        .with_follow_on(self.follows_on, self.ends_on_image, self.continues))
+        .with_follow_on(self.follows_on, self.ends_on_image, self.continues)
+        // Kept as stored, whatever it holds: a composition of a newer Bardo
+        // is never rewritten here (#472).
+        .with_composition(
+            self.composition.map(StoredComposition::read),
+            composed_clip(self.composed),
+        ))
     }
 }
 
@@ -431,7 +466,8 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                  s.product_checks, s.card, s.shot_card, s.objects, s.found_asset_id, m.file,
                  m.kind, m.duration_ns, s.found_in_point_ns, s.found_stretch_percent,
                  s.matches_neighbour, s.reconstruction, s.follows_on, s.ends_on_image,
-                 s.continues
+                 s.continues, s.composition, s.composed_file, s.composed_fingerprint,
+                 s.composed_aspect, s.composed_length_ns
              FROM scene s
              JOIN scene_plan p ON p.id = s.plan_id
              LEFT JOIN media_asset m
@@ -478,6 +514,8 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     follows_on: row.get(40)?,
                     ends_on_image: row.get(41)?,
                     continues: row.get(42)?,
+                    composition: row.get(43)?,
+                    composed: (row.get(44)?, row.get(45)?, row.get(46)?, row.get(47)?),
                 },
                 row.get::<_, i64>(14)?,
             ))
@@ -756,10 +794,11 @@ fn insert_scene(
              product_image_id, shot_file, shot_image_id, shot_aspect, look, shot_look,
              shot_tones, product_checks, card, shot_card, objects, found_asset_id,
              found_in_point_ns, found_stretch_percent, matches_neighbour, reconstruction,
-             follows_on, ends_on_image, continues)
+             follows_on, ends_on_image, continues, composition, composed_file,
+             composed_fingerprint, composed_aspect, composed_length_ns)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
              ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
-             ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41)",
+             ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46)",
         params![
             plan,
             position(index)?,
@@ -805,6 +844,11 @@ fn insert_scene(
             scene.follows_on(),
             scene.ends_on_image(),
             scene.continues(),
+            scene.composition().map(StoredComposition::text),
+            scene.composed_clip().map(|clip| clip.file.as_str()),
+            scene.composed_clip().map(|clip| clip.fingerprint.as_str()),
+            scene.composed_clip().map(|clip| clip.aspect.code()),
+            composed_length_ns(scene)?,
         ],
     )
     .map_err(boxed)?;
@@ -969,7 +1013,9 @@ impl ScenePlanRepository for Database {
                      shot_tones = ?22, product_checks = ?23, card = ?24, shot_card = ?25,
                      found_asset_id = ?26, found_in_point_ns = ?27,
                      found_stretch_percent = ?28, matches_neighbour = ?29,
-                     reconstruction = ?30, follows_on = ?31, ends_on_image = ?32
+                     reconstruction = ?30, follows_on = ?31, ends_on_image = ?32,
+                     composition = ?33, composed_file = ?34, composed_fingerprint = ?35,
+                     composed_aspect = ?36, composed_length_ns = ?37
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -1007,6 +1053,11 @@ impl ScenePlanRepository for Database {
                     scene.is_reconstruction(),
                     scene.follows_on(),
                     scene.ends_on_image(),
+                    scene.composition().map(StoredComposition::text),
+                    scene.composed_clip().map(|clip| clip.file.as_str()),
+                    scene.composed_clip().map(|clip| clip.fingerprint.as_str()),
+                    scene.composed_clip().map(|clip| clip.aspect.code()),
+                    composed_length_ns(scene)?,
                 ],
             )
             .map_err(boxed)?;
@@ -2114,5 +2165,98 @@ mod tests {
             3,
             "both plans' and the image's generations stay for audit"
         );
+    }
+
+    #[test]
+    fn composed_scenes_round_trip_and_a_newer_composition_is_kept_as_stored() {
+        let s = setup();
+        let mut plan = plan(&s);
+        s.db.save_scene_plan(&plan).unwrap();
+        let now = time(1_800_000_040);
+        let composition = bardo_domain::Composition::read(
+            r#"{"format":1,"design":"key_number","value":"24.9","unit":"billion km"}"#,
+        )
+        .unwrap();
+        assert!(plan.set_scene_composed(0, Some(composition), now).unwrap());
+        plan.add_composed_clip(
+            0,
+            ComposedClip {
+                file: "composed-0.mp4".into(),
+                fingerprint: "0123456789abcdef".into(),
+                aspect: AspectRatio::Landscape,
+                length: Duration::from_millis(4_250),
+            },
+            now,
+        )
+        .unwrap();
+        s.db.save_scene(&plan, 0).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(stored, plan);
+        assert!(stored.scenes()[0].is_composed_scene());
+
+        // A whole plan saved reads back the same; drawn again, it keeps both.
+        plan.set_scene_drawn(0, now).unwrap();
+        s.db.save_scene_plan(&plan).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(stored, plan);
+        assert!(stored.scenes()[0].composition().is_some());
+        assert!(stored.scenes()[0].composed_clip().is_some());
+
+        // A newer Bardo's composition is read as it is and never rewritten.
+        let newer = r#"{"format":4,"design":"map","regions":["a"]}"#;
+        s.db.conn()
+            .execute(
+                "UPDATE scene SET kind = 'composed', composition = ?1 WHERE position = 0",
+                [newer],
+            )
+            .unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        let scene = &stored.scenes()[0];
+        assert!(scene.is_composed_scene());
+        assert!(scene.composition().unwrap().is_newer());
+        s.db.save_scene_plan(&stored).unwrap();
+        let text: String =
+            s.db.conn()
+                .query_row(
+                    "SELECT composition FROM scene WHERE position = 0",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+        assert_eq!(text, newer);
+
+        // A composed scene with no composition reads as drawn.
+        s.db.conn()
+            .execute("UPDATE scene SET composition = NULL WHERE position = 0", [])
+            .unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert_eq!(stored.scenes()[0].kind(), SceneKind::Drawn);
+    }
+
+    #[test]
+    fn a_videos_pinned_graphics_are_kept_until_dropped() {
+        use bardo_domain::{Graphics, PinnedGraphicsRepository, STARTING_GRAPHICS};
+        let s = setup();
+        let video = s.project.id;
+        assert_eq!(s.db.pinned_graphics(video).unwrap(), None);
+        s.db.pin_graphics(video, &STARTING_GRAPHICS[2].graphics)
+            .unwrap();
+        s.db.pin_graphics(video, &STARTING_GRAPHICS[4].graphics)
+            .unwrap();
+        assert_eq!(
+            s.db.pinned_graphics(video).unwrap(),
+            Some(STARTING_GRAPHICS[4].graphics)
+        );
+        s.db.conn()
+            .execute("UPDATE pinned_graphics SET graphics = 'later'", [])
+            .unwrap();
+        assert_eq!(
+            s.db.pinned_graphics(video).unwrap(),
+            None,
+            "unreadable: none"
+        );
+        s.db.pin_graphics(video, &Graphics::default()).unwrap();
+        s.db.unpin_graphics(video).unwrap();
+        assert_eq!(s.db.pinned_graphics(video).unwrap(), None);
     }
 }

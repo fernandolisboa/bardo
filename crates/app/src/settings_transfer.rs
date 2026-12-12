@@ -625,6 +625,12 @@ struct ChannelEntry {
     /// those channels' cuts were.
     #[serde(default)]
     finish: Option<String>,
+    /// How the channel's composed scenes look (#472), as the channel keeps
+    /// it (JSON). Missing from files made before graphics, or graphics
+    /// this version cannot read: a new channel takes its starting
+    /// graphics and one already here keeps its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    graphics: Option<String>,
     #[serde(default)]
     accounts: Vec<AccountEntry>,
     /// The default learned style (#383), by name: the style of that name
@@ -794,6 +800,10 @@ impl ChannelEntry {
                 .as_deref()
                 .and_then(bardo_domain::Finish::from_code)
                 .unwrap_or_default(),
+            graphics: self
+                .graphics
+                .as_deref()
+                .and_then(bardo_domain::Graphics::from_json),
         })
     }
 
@@ -1252,6 +1262,7 @@ impl Bardo {
                     .research_depth()
                     .map(|depth| depth.code().to_owned()),
                 finish: Some(details.finish().code().to_owned()),
+                graphics: Some(details.graphics().to_json()),
                 accounts,
                 default_style: self.default_style_entry(channel.id),
             });
@@ -2129,6 +2140,45 @@ pub(crate) mod tests {
         )
         .unwrap();
         app
+    }
+
+    #[test]
+    fn a_channels_graphics_travel_in_the_settings_file() {
+        let chosen = bardo_domain::STARTING_GRAPHICS[4].graphics;
+        let dir = tempfile::tempdir().unwrap();
+        let source = Harness::new();
+        let app = source.start();
+        app.create_channel(ChannelDraft {
+            name: "Canal".into(),
+            graphics: Some(chosen),
+            ..ChannelDraft::default()
+        })
+        .unwrap();
+        let path = export(&app, &ticked(&app.settings_to_export()), dir.path());
+        let target = Harness::new();
+        let mut other = target.start();
+        let file = open(&other, &path);
+        let all = ticked(&other.settings_to_import(&file));
+        other.import_settings(&file, &all);
+        let channel = other
+            .all_channels()
+            .unwrap()
+            .into_iter()
+            .find(|channel| channel.details.same_name("Canal"))
+            .unwrap();
+        assert_eq!(channel.details.graphics(), chosen);
+    }
+
+    #[test]
+    fn a_channel_from_a_file_made_before_graphics_takes_its_starting_graphics() {
+        let entry: ChannelEntry =
+            serde_json::from_str(r#"{"name": "Old", "language": "en", "country": "US"}"#).unwrap();
+        assert_eq!(entry.draft(None).unwrap().graphics, None);
+        let unreadable: ChannelEntry = serde_json::from_str(
+            r#"{"name": "New", "language": "en", "country": "US", "graphics": "{\"format\": 9}"}"#,
+        )
+        .unwrap();
+        assert_eq!(unreadable.draft(None).unwrap().graphics, None);
     }
 
     #[test]

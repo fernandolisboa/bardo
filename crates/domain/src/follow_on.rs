@@ -136,10 +136,12 @@ impl ScenePlan {
     }
 
     /// The last frame the cut shows of scene `index` when it shows
-    /// `shown`. `None` for a picture Bardo composed, which never goes to
-    /// a model (ADR-0040), and for a scene too short to show a frame.
+    /// `shown`. `None` for a picture Bardo composed or a composed scene,
+    /// which never go to a model (ADR-0040, ADR-0057), and for a scene too
+    /// short to show a frame.
     fn end_frame(&self, index: usize, shown: &VideoSource) -> Option<FrameSource> {
-        match self.scenes()[index].is_composed() {
+        let scene = &self.scenes()[index];
+        match scene.shows_composed_shot() || scene.is_composed_scene() {
             true => None,
             false => last_frame(shown, self.cut_length(index)),
         }

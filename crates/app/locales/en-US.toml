@@ -1921,6 +1921,7 @@ marker = "AI bridge"
 no_cut = "Pick the clip after a cut: the bridge goes over the cut into it."
 too_long = "The clips around this cut are too short for a bridge that long."
 no_picture = "A clip beside this cut has nothing to show yet."
+drawn_by_bardo = "A picture beside this cut was drawn by Bardo (a composed scene, a product shot or an end card): it never goes to a video model, so no bridge here."
 no_model = "No model that can end a clip on a given frame is set up: add a Kling or Higgsfield key, or sign in to the Higgsfield plan, in Settings."
 not_offered = "That model or length no longer fits this cut."
 note_too_long = "The note is too long: keep it under 500 characters."
@@ -2436,6 +2437,7 @@ resume = "Resume"
 product_unchecked = "Check the product in every scene of the product in use on Scenes, or use the real image there, before rendering."
 product_unchecked_scenes = "The product is not checked in: scene {scenes}. Check it on Scenes, or use the real image there."
 end_card_out_of_date = "The end card shows an older design, or is not composed yet. Compose it on Scenes before rendering: it is free."
+scenes_to_compose = "Some composed scenes wait for their clip. Compose them on Scenes before rendering: it is free."
 
 [render.settings]
 title = "This video's settings"
@@ -5138,6 +5140,7 @@ product_in_use = "Product in use"
 product_shot = "Product shot"
 end_card = "End card"
 found = "Found media"
+composed = "Composed"
 
 [scenes.look]
 backdrop_gone = "That backdrop is gone. Pick another one."

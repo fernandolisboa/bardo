@@ -18,6 +18,7 @@ mod channels;
 mod chapters;
 mod claims_check;
 mod clips;
+mod composed_scenes;
 mod connections;
 mod control_videos;
 mod cost_lines;
@@ -1346,6 +1347,7 @@ impl Bardo {
             media_assets: Arc::clone(&media_assets),
             media_rights: Arc::clone(&media_rights),
             media_pool: Arc::clone(&media_pool),
+            plans: Arc::clone(&scene_plans),
         };
         let proxy_handler = ProxyHandler {
             files: Arc::clone(&files),

@@ -597,9 +597,9 @@ impl VideoProject {
     }
 }
 
-/// Persistence port for themes and the video projects they start. Shared
-/// with job worker threads.
-pub trait ThemeRepository: Send + Sync {
+/// Persistence port for themes and the video projects they start, their
+/// pinned graphics (#472) included. Shared with job worker threads.
+pub trait ThemeRepository: crate::PinnedGraphicsRepository + Send + Sync {
     /// Every theme of the channel, in any status. The theme an approved
     /// ad angle became is not one of them: it holds an ad project's title
     /// and angle, and is reached by its id only.
