@@ -61,10 +61,16 @@ struct Preview {
 }
 
 impl ComposedForm {
-    fn new(index: usize, plan: ScenePlanId, opened: Option<Composition>) -> Self {
+    fn new(
+        index: usize,
+        plan: ScenePlanId,
+        opened: Option<Composition>,
+        decimal_comma: bool,
+    ) -> Self {
         let draft = opened
             .as_ref()
-            .map_or_else(|| ComposedDraft::new(Design::Title), ComposedDraft::of);
+            .map_or_else(|| ComposedDraft::new(Design::Title), ComposedDraft::of)
+            .with_decimal(if decimal_comma { ',' } else { '.' });
         Self {
             index,
             plan,
@@ -79,10 +85,12 @@ impl ComposedForm {
         }
     }
 
-    /// Whether it holds anything *Save* would keep.
+    /// Whether *Save* would keep anything other than what the scene
+    /// keeps: compared as compositions, so a text left from another
+    /// design, or a number typed with the language's mark, is no change.
     pub fn changed(&self) -> bool {
         match &self.opened {
-            Some(opened) => self.draft != ComposedDraft::of(opened),
+            Some(opened) => self.draft.to_composition().ok().as_ref() != Some(opened),
             None => true,
         }
     }
@@ -190,10 +198,11 @@ impl ProjectsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Another stage leaves the form as it is, for when Scenes is back.
+        if stage != Stage::Scenes {
+            return;
+        }
         let shown = self.scenes.as_ref().and_then(|view| {
-            if stage != Stage::Scenes {
-                return None;
-            }
             let plan = view.plan.as_ref()?;
             let states = scene_states(view, stage);
             let index = self.shown_scene_index(&states)?;
@@ -203,10 +212,11 @@ impl ProjectsScreen {
                 plan.id,
                 scene.is_composed_scene(),
                 readable(scene).cloned(),
+                view.composed.decimal_comma,
             ))
         });
-        let Some((index, plan, composed, stored)) = shown else {
-            self.composed_form = None;
+        let Some((index, plan, composed, stored, comma)) = shown else {
+            self.drop_composed_form(cx);
             return;
         };
         let keep = self.composed_form.as_ref().is_some_and(|form| {
@@ -222,10 +232,11 @@ impl ProjectsScreen {
                 }
         });
         if !keep {
+            self.drop_composed_form(cx);
             self.composed_form = composed
                 .then(|| stored.clone())
                 .flatten()
-                .map(|stored| ComposedForm::new(index, plan, Some(stored)));
+                .map(|stored| ComposedForm::new(index, plan, Some(stored), comma));
         }
         if self.composed_form.is_none() {
             return;
@@ -242,9 +253,9 @@ impl ProjectsScreen {
     }
 
     /// Closes a new form on scene `index`: another kind was picked.
-    pub(super) fn close_new_composed_form(&mut self, index: usize) {
+    pub(super) fn close_new_composed_form(&mut self, index: usize, cx: &mut Context<Self>) {
         if self.composed_form_open(index) {
-            self.composed_form = None;
+            self.drop_composed_form(cx);
         }
     }
 
@@ -291,8 +302,28 @@ impl ProjectsScreen {
         else {
             return;
         };
-        self.composed_form = Some(ComposedForm::new(index, plan, None));
+        // A new form already open on it keeps what it holds.
+        if self.composed_form_open(index) {
+            return;
+        }
+        let comma = self
+            .scenes
+            .as_ref()
+            .is_some_and(|view| view.composed.decimal_comma);
+        self.drop_composed_form(cx);
+        self.composed_form = Some(ComposedForm::new(index, plan, None, comma));
         cx.notify();
+    }
+
+    /// Closes the form, freeing its preview from the window's atlas.
+    fn drop_composed_form(&mut self, cx: &mut Context<Self>) {
+        if let Some(image) = self
+            .composed_form
+            .take()
+            .and_then(|form| form.preview.image)
+        {
+            cx.drop_image(image, None);
+        }
     }
 
     /// One input for each text field of the form, holding the draft's text.
@@ -361,11 +392,9 @@ impl ProjectsScreen {
             {
                 Ok(preview) => preview,
                 Err(_) => {
-                    form.preview = Preview {
-                        of: Some(composition),
-                        failed: true,
-                        ..Preview::default()
-                    };
+                    form.preview.of = Some(composition);
+                    form.preview.drawing = false;
+                    form.preview.failed = true;
                     return;
                 }
             };
@@ -424,10 +453,13 @@ impl ProjectsScreen {
         if saved.is_some()
             && let Some(form) = self.composed_form.as_mut()
         {
+            // The form shows what was kept, as the scene reads it.
+            form.draft = ComposedDraft::of(&composition).with_decimal(form.draft.decimal);
             form.opened = Some(composition);
             form.tried = false;
             form.picking = None;
             form.choosing = None;
+            self.reset_composed_inputs();
         }
     }
 
@@ -439,10 +471,13 @@ impl ProjectsScreen {
         };
         match form.opened.clone() {
             Some(opened) => {
-                *form = ComposedForm::new(form.index, form.plan, Some(opened));
+                form.draft = ComposedDraft::of(&opened).with_decimal(form.draft.decimal);
+                form.tried = false;
+                form.picking = None;
+                form.choosing = None;
                 self.reset_composed_inputs();
             }
-            None => self.composed_form = None,
+            None => self.drop_composed_form(cx),
         }
         cx.notify();
     }
@@ -644,9 +679,11 @@ impl ProjectsScreen {
                     .into_iter()
                     .filter(|(_, problem)| *problem != FieldProblem::Required)
                     .collect(),
+                // Items over a design's most show at once: Save would
+                // refuse them.
                 form: all
                     .form
-                    .filter(|problem| *problem == FormProblem::CuesGoBack),
+                    .filter(|problem| !matches!(problem, FormProblem::TooLarge)),
             }
         };
         let words = composed.words.get(index).map(Vec::as_slice).unwrap_or(&[]);
@@ -1001,7 +1038,11 @@ impl ProjectsScreen {
                                 kit::Rank::Quiet,
                             )
                             .selected(picked == Some(at))
-                            .disabled(locked || !range.contains(&at))
+                            .disabled(
+                                locked
+                                    || !range.contains(&at)
+                                    || composed.cue_on(index, at).is_none(),
+                            )
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, _, cx| {
                                     let cue = this

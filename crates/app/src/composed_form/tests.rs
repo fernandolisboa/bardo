@@ -26,7 +26,7 @@ fn every_design_starts_with_the_items_it_needs_and_saves_only_once_filled() {
 #[test]
 fn a_filled_form_saves_what_the_domain_reads_and_reads_back_the_same() {
     let entry = DossierEntryId::new();
-    let mut draft = ComposedDraft::new(Design::Comparison);
+    let mut draft = ComposedDraft::new(Design::Comparison).with_decimal(',');
     draft.title = "How far the probes travelled".into();
     draft.unit = "billion km".into();
     draft.items[0].label = "Probe A".into();
@@ -34,7 +34,7 @@ fn a_filled_form_saves_what_the_domain_reads_and_reads_back_the_same() {
     draft.items[0].entry = Some(entry);
     draft.items[0].cue = cue(2, "first");
     draft.items[1].label = "Probe B".into();
-    draft.items[1].value = "20.8".into();
+    draft.items[1].value = "20,8".into();
     draft.footnote = "As of 2026".into();
     let composition = draft.to_composition().unwrap();
     // The decimal mark typed is kept as the plain decimal.
@@ -44,11 +44,34 @@ fn a_filled_form_saves_what_the_domain_reads_and_reads_back_the_same() {
     );
     assert!(composition.to_json().contains(r#""value":"24.9""#));
     assert_eq!(composition.values()[0].entry, Some(entry));
-    // The form of a saved composition gives it back unchanged.
+    // The form of a saved composition gives it back unchanged, its numbers
+    // shown with the language's mark.
+    let again = ComposedDraft::of(&composition).with_decimal(',');
+    assert_eq!(again.items[0].value, "24,9");
+    assert_eq!(again.to_composition().unwrap(), composition);
+}
+
+#[test]
+fn a_thousands_separator_is_refused_in_either_language() {
+    let mut draft = ComposedDraft::new(Design::KeyNumber);
+    // English: the comma groups thousands.
+    draft.value = "1,500".into();
     assert_eq!(
-        ComposedDraft::of(&composition).to_composition().unwrap(),
-        composition
+        draft.errors().field(DraftField::Value),
+        Some(FieldProblem::NotANumber)
     );
+    draft.value = "1500.5".into();
+    assert_eq!(draft.errors().field(DraftField::Value), None);
+    // Portuguese: the point groups thousands, the comma is the decimal.
+    let mut draft = draft.with_decimal(',');
+    assert_eq!(draft.value, "1500,5");
+    draft.value = "1.500".into();
+    assert_eq!(
+        draft.errors().field(DraftField::Value),
+        Some(FieldProblem::NotANumber)
+    );
+    draft.value = "24,9".into();
+    assert_eq!(draft.errors().field(DraftField::Value), None);
 }
 
 #[test]

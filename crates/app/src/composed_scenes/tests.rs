@@ -216,6 +216,7 @@ fn a_version_keeps_the_composition_with_its_entries_renamed_and_composes_again()
         &HashMap::new(),
         &HashMap::new(),
         &HashMap::from([(entry, copy)]),
+        true,
         SystemTime::now(),
     );
     let scene = &version.scenes()[1];
@@ -503,9 +504,22 @@ fn a_version_asks_for_its_texts_and_the_form_clears_the_mark() {
         &HashMap::new(),
         &HashMap::new(),
         &HashMap::new(),
+        true,
         SystemTime::now(),
     );
     assert!(version.scenes()[1].composed_marks().source_text);
+    // A version in the same language, for another country, keeps its
+    // texts as they are: nothing to translate.
+    let same = crate::localization::copy_plan(
+        &plan(&app, &project),
+        bardo_domain::VideoProjectId::new(),
+        &HashMap::new(),
+        &HashMap::new(),
+        &HashMap::new(),
+        false,
+        SystemTime::now(),
+    );
+    assert!(!same.scenes()[1].composed_marks().any());
     assert!(
         !version.scenes()[0].composed_marks().any(),
         "nothing composed"

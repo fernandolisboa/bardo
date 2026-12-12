@@ -255,7 +255,7 @@ impl ProjectsScreen {
                     .disabled(locked && !drawn)
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
-                            this.close_new_composed_form(index);
+                            this.close_new_composed_form(index, cx);
                             this.scene_action(window, cx, |bardo, id| {
                                 bardo.set_scene_drawn(id, index)
                             });
@@ -273,7 +273,7 @@ impl ProjectsScreen {
                         .disabled(kept.is_none() || (locked && !found))
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| {
-                                this.close_new_composed_form(index);
+                                this.close_new_composed_form(index, cx);
                                 if let Some(asset) = kept {
                                     this.scene_action(window, cx, |bardo, id| {
                                         bardo.set_scene_found(id, index, asset)

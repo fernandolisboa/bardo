@@ -314,6 +314,9 @@ pub struct ComposedScenesView {
     /// The confirmed entries of the video's dossier, those holding a digit
     /// first; empty unless its dossier uses *Real facts*.
     pub entries: Vec<EntryChoice>,
+    /// The decimal mark the video's language writes (`,` for Portuguese),
+    /// as the form takes numbers typed; `.` otherwise.
+    pub decimal_comma: bool,
 }
 
 impl ComposedScenesView {
@@ -328,11 +331,9 @@ impl ComposedScenesView {
 
     /// A cue on word `at` of scene `scene`, as picked on the form.
     pub fn cue_on(&self, scene: usize, at: usize) -> Option<Cue> {
-        let word = self.words.get(scene)?.get(at)?;
-        Some(Cue {
-            at,
-            word: bardo_domain::fold_word(word),
-        })
+        let word = bardo_domain::fold_word(self.words.get(scene)?.get(at)?);
+        // Punctuation alone is no word to enter on.
+        (!word.is_empty()).then_some(Cue { at, word })
     }
 
     /// Whether `cue` still points at its word of scene `scene`: one that
@@ -485,6 +486,7 @@ impl Bardo {
             words,
             flags,
             entries,
+            decimal_comma: bardo_domain::NumberMarks::of(language).decimal == ',',
         })
     }
 

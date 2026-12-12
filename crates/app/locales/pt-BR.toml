@@ -2477,7 +2477,7 @@ loudness = "Loudness da mixagem"
 captions = "Legendas"
 
 [render.gate]
-values_flagged = "{n} valores das cenas compostas não estão apoiados no dossiê como aparecem. Confira em Cenas."
+values_flagged = "Valores das cenas compostas sem apoio no dossiê como aparecem: {n}. Confira em Cenas."
 too_long = "Mais longo do que esta rede aceita ({limit}). Encurte o corte ou aumente o limite de duração nos ajustes deste vídeo."
 no_encoder = "Nenhum codificador {codec} funciona neste computador. Escolha outro codec nos ajustes deste vídeo."
 reframed = "O corte é {cut}; este arquivo é {output}, cada clipe pela sua janela de corte (centralizada, a menos que você a tenha movido)."
@@ -7211,7 +7211,7 @@ source_text_hint = "Esta versão copiou a cena do vídeo de origem: os textos fi
 check_cues = "Confira as deixas"
 check_cues_hint = "Cada elemento agora entra na palavra no mesmo lugar da narração desta versão. Escolha outra palavra onde essa estiver errada; salvar o formulário tira esta marca."
 newer = "Feita por um Bardo mais novo: toca como foi feita, e este Bardo não oferece nada para editar."
-unreadable = "Não pode ser lida: mostra o clipe que tem. Mude a cena para outro tipo, ou preencha um formulário novo."
+unreadable = "Não pode ser lida: mostra o clipe que tem. Mude a cena para outro tipo para mostrar outra coisa."
 preview = "Todos os elementos no lugar"
 preview_drawing = "Desenhando a prévia…"
 preview_failed = "Não foi possível desenhar a prévia."

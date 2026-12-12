@@ -2477,7 +2477,7 @@ loudness = "Mix loudness"
 captions = "Captions"
 
 [render.gate]
-values_flagged = "{n} values of the composed scenes are not backed by the dossier as shown. Check them on Scenes."
+values_flagged = "Values of the composed scenes not backed by the dossier as shown: {n}. Check them on Scenes."
 too_long = "Longer than this network takes ({limit}). Shorten the cut or raise the length limit in this video's settings."
 no_encoder = "No {codec} encoder works on this computer. Pick another codec in this video's settings."
 reframed = "The cut is {cut}; this file is {output}, each clip through its crop window (centered unless you moved it)."
@@ -7211,7 +7211,7 @@ source_text_hint = "This version copied the scene from the source video: its tex
 check_cues = "Check the cues"
 check_cues_hint = "Each element now enters on the word at the same place of this version's narration. Pick another word where that one is wrong; saving the form clears this mark."
 newer = "Made by a newer Bardo: it plays as it was made, and this Bardo offers nothing to edit."
-unreadable = "Cannot be read: it shows the clip it has. Turn the scene to another kind, or fill in a new form."
+unreadable = "Cannot be read: it shows the clip it has. Turn the scene to another kind to show something else."
 preview = "Every element in place"
 preview_drawing = "Drawing the preview…"
 preview_failed = "The preview could not be drawn."

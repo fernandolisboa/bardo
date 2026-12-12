@@ -1920,7 +1920,7 @@ impl ProjectsScreen {
                 .disabled(locked && !selected)
                 .on_click(cx.listener(
                     move |this, event: &ClickEvent, window, cx| {
-                        this.close_new_composed_form(index);
+                        this.close_new_composed_form(index, cx);
                         set(kind, None)(this, event, window, cx)
                     },
                 ))

@@ -145,6 +145,9 @@ pub struct ComposedDraft {
     pub by: String,
     pub role: String,
     pub by_cue: Option<Cue>,
+    /// The decimal mark the video's language writes, as numbers are
+    /// typed: the other mark is a thousands separator, refused.
+    pub decimal: char,
 }
 
 impl ComposedDraft {
@@ -172,8 +175,21 @@ impl ComposedDraft {
             by: String::new(),
             role: String::new(),
             by_cue: None,
+            decimal: '.',
         }
         .with_design(design)
+    }
+
+    /// The form typing numbers with `decimal` (`.` or `,`), the mark the
+    /// video's language writes: its numbers shown with that mark.
+    pub fn with_decimal(mut self, decimal: char) -> Self {
+        let shown = |value: &str| value.replace('.', &decimal.to_string());
+        self.value = shown(&self.value);
+        for item in &mut self.items {
+            item.value = shown(&item.value);
+        }
+        self.decimal = decimal;
+        self
     }
 
     /// The form of a saved composition.
@@ -469,15 +485,18 @@ impl ComposedDraft {
         let Some(at) = slots.iter().position(|other| *other == slot) else {
             return 0..0;
         };
+        // A cue past the scene's words no longer holds: it bounds nothing.
         let floor = slots[..at]
             .iter()
             .filter_map(|other| self.cue(*other))
+            .filter(|cue| cue.at < words)
             .map(|cue| cue.at)
             .max()
             .unwrap_or(0);
         let ceiling = slots[at + 1..]
             .iter()
             .filter_map(|other| self.cue(*other))
+            .filter(|cue| cue.at < words)
             .map(|cue| cue.at + 1)
             .min()
             .unwrap_or(words);
@@ -534,7 +553,7 @@ impl ComposedDraft {
         for (field, max, required) in self.fields() {
             let text = self.text(field);
             let problem = match field {
-                DraftField::Value | DraftField::ItemValue(_) => number(text).err(),
+                DraftField::Value | DraftField::ItemValue(_) => number(text, self.decimal).err(),
                 _ if text.trim().is_empty() => required.then_some(FieldProblem::Required),
                 _ => composition_text(text, max)
                     .err()
@@ -591,7 +610,10 @@ impl ComposedDraft {
                 }
             }
             Design::KeyNumber => {
-                map.insert("value".into(), Value::from(plain(&self.value)));
+                map.insert(
+                    "value".into(),
+                    Value::from(plain(&self.value, self.decimal)),
+                );
                 flag(&mut map, "grouping", self.grouping, true);
                 text(&mut map, "prefix", &self.prefix);
                 text(&mut map, "unit", &self.unit);
@@ -606,7 +628,10 @@ impl ComposedDraft {
                 let items = self.items.iter().map(|item| {
                     let mut bar = Map::new();
                     bar.insert("label".into(), Value::from(item.label.clone()));
-                    bar.insert("value".into(), Value::from(plain(&item.value)));
+                    bar.insert(
+                        "value".into(),
+                        Value::from(plain(&item.value, self.decimal)),
+                    );
                     entry(&mut bar, item.entry);
                     cue(&mut bar, "cue", item.cue.as_ref());
                     Value::Object(bar)
@@ -658,23 +683,25 @@ fn item_limits(design: Design) -> Option<(usize, usize)> {
     }
 }
 
-/// A number as typed, with the decimal mark the video's language writes
-/// (`,` or `.`), as a plain decimal: the one form the composition keeps.
+/// A number as typed, with `decimal` (the mark the video's language
+/// writes), as a plain decimal: the one form the composition keeps. The
+/// other mark is a thousands separator: kept, so the number is refused.
 /// Nothing else changes: no grouping is taken out, no zero added.
-fn plain(typed: &str) -> String {
+fn plain(typed: &str, decimal: char) -> String {
     let typed = typed.trim();
-    match typed.contains('.') {
-        true => typed.to_owned(),
-        false => typed.replacen(',', ".", 1),
+    match decimal {
+        ',' if typed.contains('.') => typed.replace('.', ","),
+        ',' => typed.replacen(',', ".", 1),
+        _ => typed.to_owned(),
     }
 }
 
 /// Whether `typed` is a number a composition keeps.
-fn number(typed: &str) -> Result<Decimal, FieldProblem> {
+fn number(typed: &str, decimal: char) -> Result<Decimal, FieldProblem> {
     if typed.trim().is_empty() {
         return Err(FieldProblem::Required);
     }
-    Decimal::parse(&plain(typed)).map_err(|_| FieldProblem::NotANumber)
+    Decimal::parse(&plain(typed, decimal)).map_err(|_| FieldProblem::NotANumber)
 }
 
 fn text(map: &mut Map<String, Value>, key: &str, value: &str) {

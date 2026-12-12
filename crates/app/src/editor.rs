@@ -1859,17 +1859,24 @@ impl Bardo {
                     .then(|| timeline.transition_into(index + 1))
                     .flatten()
                     .map_or(item.end(), |transition| transition.start.min(item.end()));
+                // A split piece of the same scene after it is no cut out
+                // of the scene.
+                let continues = timeline
+                    .video()
+                    .get(index + 1)
+                    .is_some_and(|next| next.scene().is_some() && next.scene() == item.scene());
                 let composed_scene = item
                     .scene()
                     .zip(scene)
                     .filter(|(_, scene)| scene.is_composed_scene())
                     .map(|(at, scene)| ComposedInCut {
                         scene: at,
-                        moving_at_cut: composed_moving_at(
-                            scene,
-                            narration.as_ref(),
-                            item.start + leaves.saturating_sub(item.at),
-                        ),
+                        moving_at_cut: !continues
+                            && composed_moving_at(
+                                scene,
+                                narration.as_ref(),
+                                item.start + leaves.saturating_sub(item.at),
+                            ),
                     });
                 clips.push(ClipView {
                     composed_scene,
