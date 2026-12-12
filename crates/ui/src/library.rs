@@ -8,13 +8,14 @@
 
 use bardo_app::bardo_domain::{LibraryItem, ProjectId};
 use bardo_app::{Bardo, LibraryUse, MainSave, SaveBlock, Text};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::button::ButtonVariants as _;
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::{IconName, StyledExt as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Window, div};
 
 use crate::appearance::look;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::sharing::ImportPanel;
 use crate::shell::tr;
@@ -115,7 +116,7 @@ pub fn global_tag(bardo: &Bardo, cx: &App) -> AnyElement {
 /// reference: editing it changes it everywhere.
 pub fn global_note(bardo: &Bardo, cx: &App) -> AnyElement {
     div()
-        .text_sm()
+        .text_body()
         .text_color(look(cx).tokens.text2)
         .child(tr(bardo, Text::LibraryGlobalNote))
         .into_any_element()
@@ -144,18 +145,21 @@ pub fn confirm_uses<T: 'static>(
         .gap_2()
         .border_color(warning)
         .child(div().font_semibold().child(title))
-        .children(lines.into_iter().map(|line| div().text_sm().child(line)))
+        .children(lines.into_iter().map(|line| div().text_body().child(line)))
         .child(
             h_flex()
                 .gap_2()
                 .pt_1()
                 .child(
-                    Button::new(ElementId::Name(format!("{id}-confirm").into()))
-                        .warning()
-                        .label(save)
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            on_confirm(this, window, cx)
-                        })),
+                    kit::button(
+                        ElementId::Name(format!("{id}-confirm").into()),
+                        save,
+                        kit::Rank::Secondary,
+                    )
+                    .warning()
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| on_confirm(this, window, cx),
+                    )),
                 )
                 .child(
                     kit::button(
@@ -224,14 +228,14 @@ pub fn render_bring<T: 'static>(
         .p_4()
         .gap_2()
         .child(div().font_semibold().child(title))
-        .child(div().text_sm().text_color(muted).child(hint))
+        .child(div().text_body().text_color(muted).child(hint))
         .child(kit::field(
             name,
             None,
-            Input::new(&form.name).into_any_element(),
+            kit::input(&form.name).into_any_element(),
             error.map(|error| {
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(danger)
                     .child(error)
                     .into_any_element()

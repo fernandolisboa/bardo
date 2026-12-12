@@ -15,8 +15,7 @@ use bardo_app::bardo_domain::{
     PersonaId, PersonaLook, Provider,
 };
 use bardo_app::{Bardo, BudgetConsent, LookError, LookView, SpendEstimate, Text};
-use gpui_kit::component::button::Button;
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, StyledExt as _, h_flex,
@@ -25,10 +24,11 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, Image, ObjectFit, PathPromptOptions, SharedString,
-    Subscription, Task, Window, div, img, px,
+    Subscription, Task, Window, div, img,
 };
 
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -413,8 +413,8 @@ impl LookSection {
     fn picture(shown: &Shown, cx: &App) -> AnyElement {
         div()
             .flex_none()
-            .w(px(PICTURE_WIDTH))
-            .h(px(PICTURE_WIDTH * 1.5))
+            .w(kit::fixed(PICTURE_WIDTH))
+            .h(kit::fixed(PICTURE_WIDTH * 1.5))
             .rounded_md()
             .overflow_hidden()
             .border_1()
@@ -436,7 +436,7 @@ impl LookSection {
             .filter(|d| !d.description.is_empty())?;
         Some(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(cx.theme().muted_foreground)
                 .child(SharedString::from(bardo.text_with(
                     Text::LookFromDescription,
@@ -451,7 +451,7 @@ impl LookSection {
         let theme = cx.theme();
         let Some(shown) = &self.look else {
             return div()
-                .text_sm()
+                .text_body()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, Text::LookEmpty))
                 .into_any_element();
@@ -486,7 +486,7 @@ impl LookSection {
         let remove: AnyElement = if self.removing {
             v_flex()
                 .gap_2()
-                .child(div().text_sm().child(tr(
+                .child(div().text_body().child(tr(
                     bardo,
                     match look.source {
                         LookSource::Drawn => Text::LookRemoveConfirm,
@@ -540,7 +540,7 @@ impl LookSection {
             .child(
                 v_flex()
                     .flex_1()
-                    .min_w(px(200.))
+                    .min_w(kit::scaled(200.))
                     .gap_2()
                     .child(h_flex().child(tag))
                     .children(Self::drawn_from(bardo, look, cx))
@@ -565,17 +565,17 @@ impl LookSection {
                     .child(
                         v_flex()
                             .flex_1()
-                            .min_w(px(200.))
+                            .min_w(kit::scaled(200.))
                             .gap_2()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .font_semibold()
                                     .child(tr(bardo, Text::LookPendingTitle)),
                             )
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(theme.muted_foreground)
                                     .child(tr(bardo, Text::LookPendingHint)),
                             )
@@ -631,7 +631,7 @@ impl LookSection {
                         .child(Spinner::new().small())
                         .child(
                             div()
-                                .text_sm()
+                                .text_body()
                                 .text_color(theme.muted_foreground)
                                 .child(tr(bardo, Text::LookDrawing)),
                         )
@@ -672,7 +672,7 @@ impl LookSection {
         });
         let error = self.description_error.map(|error| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.danger)
                 .child(tr(bardo, error))
         });
@@ -686,7 +686,7 @@ impl LookSection {
             ))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(SharedString::from(bardo.text_with(
                         Text::LookDrawHint,
@@ -754,7 +754,7 @@ impl LookSection {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::LookImportHint)),
             )
@@ -867,7 +867,7 @@ impl LookSection {
                 .items_center()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(tr(bardo, Text::LookAssetTitle)),
                 )
@@ -882,7 +882,7 @@ impl LookSection {
                     .flex_wrap()
                     .items_center()
                     .gap_2()
-                    .child(div().text_sm().child(SharedString::from(bardo.text_with(
+                    .child(div().text_body().child(SharedString::from(bardo.text_with(
                         Text::LookAssetHeld,
                         &[
                             ("kind", &bardo.text(Text::LookAssetKindName(asset.kind))),
@@ -907,19 +907,17 @@ impl LookSection {
                         .gap_1()
                         .child(
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(muted)
                                 .child(tr(bardo, Text::LookAssetKindLabel)),
                         )
                         .children(kinds.iter().map(|&kind| {
-                            Button::new(SharedString::from(format!(
-                                "look-asset-kind-{}",
-                                kind.code()
-                            )))
-                            .xsmall()
-                            .outline()
+                            kit::button(
+                                SharedString::from(format!("look-asset-kind-{}", kind.code())),
+                                tr(bardo, Text::LookAssetKindName(kind)),
+                                kit::Rank::Secondary,
+                            )
                             .selected(kind == picked)
-                            .label(tr(bardo, Text::LookAssetKindName(kind)))
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, _, cx| {
                                     this.asset_kind = Some(kind);
@@ -937,15 +935,15 @@ impl LookSection {
                                 .child(
                                     v_flex()
                                         .flex_1()
-                                        .min_w(px(200.))
+                                        .min_w(kit::scaled(200.))
                                         .gap_1()
                                         .child(
                                             div()
-                                                .text_xs()
+                                                .text_caption()
                                                 .text_color(muted)
                                                 .child(tr(bardo, Text::LookAssetIdLabel)),
                                         )
-                                        .child(Input::new(&self.asset_id).small()),
+                                        .child(kit::input(&self.asset_id).small()),
                                 )
                                 .child(
                                     h_flex().items_end().child(
@@ -1001,7 +999,7 @@ impl LookSection {
                 _ => 0,
             };
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(bardo.text_with(
                     Text::LookImageReason(reason),
@@ -1014,7 +1012,7 @@ impl LookSection {
         });
         Some(
             v_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .child(kit::notice(tone, tr(bardo, text), cx))
                 .children(reason)
                 .into_any_element(),
@@ -1029,7 +1027,7 @@ impl Render for LookSection {
             .gap_1()
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .font_semibold()
                     .child(tr(bardo, Text::LookTitle)),
             )
@@ -1050,7 +1048,7 @@ impl Render for LookSection {
             };
             return card.child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(cx.theme().muted_foreground)
                     .child(tr(self.bardo.read(cx), text)),
             );

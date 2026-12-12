@@ -73,6 +73,20 @@ ES = "Spain"
 MX = "Mexico"
 PT = "Portugal"
 
+[forms]
+voice = "Voice"
+writing = "Writing"
+notes = "Always and never"
+ties = "Ties"
+offer = "Offer"
+rules = "Rules for the ads"
+niche_look = "Niche and look"
+market = "Market and narrator"
+videos = "Videos"
+production = "Production defaults"
+editing = "Editing defaults"
+item_actions = "Item actions"
+
 [channels]
 finish = "Finish"
 finish_hint = "How the pictures of this channel's new cuts are graded, drawn and found alike. Each video can pick another in the editor."
@@ -3522,8 +3536,8 @@ title = "Generation presets"
 body = "Stability, similarity, style exaggeration and speed set how ElevenLabs reads with this voice. Hear it with these settings plays a short sample before you save."
 
 [tour.personas.share]
-title = "Save and share"
-body = "Save, duplicate, or export the persona to a file for another computer; Import from file at the top brings one in. With no project open, Create in the global library saves it there instead. A package holds a reference to the voice, never audio or keys. Sharing, just above, lets other projects import it, exports a copy to one of them or makes it global."
+title = "The persona's menu"
+body = "The ⋯ button beside the title holds what you do with the persona itself: import one from another project or from a file, duplicate it, export it to a file for another computer, and share it so other projects import it, export a copy to one of them or make it global. A package holds a reference to the voice, never audio or keys. Save stays at the foot of the form and lights up while there are changes; with no project open, Create in the global library saves it there instead."
 
 [tour.personas.realistic]
 title = "Realistic voice"
@@ -3561,8 +3575,8 @@ title = "Logo"
 body = "An optional PNG logo for the ad's end card. Like the images, it stays in Bardo's database and goes into backups."
 
 [tour.products.actions]
-title = "Save and tidy up"
-body = "Save the brief, duplicate it for a variant, archive a product you no longer advertise, or delete one no project uses. With no project open, Create in the global library saves it there instead. Sharing, below, lets other projects import it, exports a copy to one of them or makes it global."
+title = "The product's menu"
+body = "The ⋯ button beside the title holds what you do with the product itself: duplicate it for a variant, archive one you no longer advertise, delete one no project uses, bring one in from another project or a file, and share it so other projects import it, export a copy to one of them or make it global. Save stays at the foot of the form and lights up while there are changes; with no project open, Create in the global library saves it there instead."
 
 [tour.products-sheet]
 name = "Products tour, part 2: the sheet"
@@ -3704,7 +3718,7 @@ name = "Channels tour"
 
 [tour.channels.list]
 title = "Your channels"
-body = "The open project's channels: each is one niche for one market. Pick a channel to edit it, or start one with New channel; research, ideas, video projects and network accounts all belong to a channel. Under a channel's form, Move to another project takes it, with its work, to another of your projects."
+body = "The open project's channels: each is one niche for one market. Pick a channel to edit it, or start one with New channel; research, ideas, video projects and network accounts all belong to a channel. In the ⋯ menu beside a channel's title, Move to another project takes it, with its work, to another of your projects."
 
 [tour.channels.niche]
 title = "Niche, themes and look"
@@ -3723,8 +3737,8 @@ title = "Short or long videos, and how they are produced"
 body = "Shorts are vertical and under a minute, and fit every network. Long videos are 16:9 and run 8 to 10 minutes, for YouTube. The format sets how long scripts run, the shape of pictures and cuts, and YouTube's preset. The production mode says which scenes become AI clips and with which model. Each project can pick another format or mode."
 
 [tour.channels.defaults]
-title = "Video model, captions and transitions"
-body = "The model that animates the channel's scene images into clips, picked by provider, model, version and variant, and whether a clip a little shorter than its scene is slowed to fit, and by how much, so you pay for fewer seconds. Then the look of the captions in its new projects and the color their spoken word lights up in, and the transition the editor puts on a cut. Any scene can pick another model, any project other captions, and any cut another transition. Under the form, Default style gives the channel a learned style its videos start with, and Apply to this channel writes the style's suggested settings into these."
+title = "Production and editing defaults"
+body = "Production defaults: the model that animates the channel's scene images into clips, picked by provider, model, version and variant, and whether a clip a little shorter than its scene is slowed to fit, and by how much, so you pay for fewer seconds. Editing defaults, just below: the look of the captions in its new projects and the color their spoken word lights up in, and the transition the editor puts on a cut. Any scene can pick another model, any project other captions, and any cut another transition. Under the form, Default style gives the channel a learned style its videos start with, and Apply to this channel writes the style's suggested settings into these."
 
 [tour.channels.accounts]
 title = "Network accounts"
@@ -5897,8 +5911,8 @@ title = "Appearance and notes"
 body = "The appearance is drawn into every reference picture and copied as it is into the plan. Always and Never hold in every video. A new appearance drops the pictures; the name and the notes keep them."
 
 [tour.world.actions]
-title = "Save and tidy up"
-body = "Save, duplicate under a new name, archive one no new video should pick, or delete one no video in progress uses."
+title = "The item's menu"
+body = "The ⋯ button beside the title holds what you do with the item itself: duplicate it under a new name, archive one no new video should pick, delete one no video in progress uses, bring one in from another project or a file, and share it. Save stays at the foot of the form and lights up while there are changes."
 
 [tour.world.sharing]
 title = "Share with other projects"

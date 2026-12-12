@@ -241,7 +241,12 @@ pub fn more_menu(more: More) -> impl IntoElement {
         button.dropdown_menu(move |menu, _, _| {
             items.iter().fold(menu, |menu, item| {
                 let on_click = Rc::clone(&item.on_click);
-                let mut row = super::menu_item(item.label.clone()).checked(item.checked);
+                let mut row = match item.disabled.clone() {
+                    // A row that cannot run says why on a line of its own.
+                    Some(reason) => super::menu_item_held(item.label.clone(), reason),
+                    None => super::menu_item(item.label.clone()),
+                }
+                .checked(item.checked);
                 if let Some(icon) = item.icon.clone() {
                     row = row.icon(icon);
                 }

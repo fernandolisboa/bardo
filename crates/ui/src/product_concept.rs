@@ -14,9 +14,10 @@ use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, Entity, Image, ObjectFit, Task, Window, div, img, px};
+use gpui_kit::{AnyElement, App, ClickEvent, Entity, Image, ObjectFit, Task, Window, div, img};
 
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -225,8 +226,8 @@ impl ConceptSection {
     fn picture(shown: &Shown, cx: &App) -> AnyElement {
         div()
             .flex_none()
-            .w(px(PICTURE_WIDTH))
-            .h(px(PICTURE_WIDTH * 1.5))
+            .w(kit::fixed(PICTURE_WIDTH))
+            .h(kit::fixed(PICTURE_WIDTH * 1.5))
             .rounded_md()
             .overflow_hidden()
             .border_1()
@@ -242,7 +243,7 @@ impl ConceptSection {
 
     fn muted(text: impl IntoElement, cx: &App) -> AnyElement {
         div()
-            .text_xs()
+            .text_caption()
             .text_color(cx.theme().muted_foreground)
             .child(text)
             .into_any_element()
@@ -266,7 +267,7 @@ impl ConceptSection {
                 .child(
                     v_flex()
                         .flex_1()
-                        .min_w(px(180.))
+                        .min_w(kit::scaled(180.))
                         .gap_2()
                         .child(h_flex().child(kit::chip(
                             Tone::Info,
@@ -296,11 +297,11 @@ impl ConceptSection {
                     .child(
                         v_flex()
                             .flex_1()
-                            .min_w(px(180.))
+                            .min_w(kit::scaled(180.))
                             .gap_2()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .font_semibold()
                                     .child(tr(bardo, Text::ConceptNewTitle)),
                             )

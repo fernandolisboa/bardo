@@ -359,6 +359,15 @@ pub fn video_table(table: crate::parts::VideoTable, cx: &App) -> AnyElement {
     }
 }
 
+/// How many columns the fields of a record's form take beside its list
+/// in the style on screen (#402): what a panel that draws a form of its
+/// own inside a record asks ([`crate::kit::form`]).
+pub fn form_columns(cx: &App) -> usize {
+    match current(cx) {
+        UiStyle::Bancada => bancada::form_columns(cx),
+    }
+}
+
 /// A screen from its parts.
 pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
     let dock = parts.dock.take();

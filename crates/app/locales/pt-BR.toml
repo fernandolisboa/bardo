@@ -73,6 +73,20 @@ ES = "Espanha"
 MX = "México"
 PT = "Portugal"
 
+[forms]
+voice = "Voz"
+writing = "Escrita"
+notes = "Sempre e nunca"
+ties = "Vínculos"
+offer = "Oferta"
+rules = "Regras dos anúncios"
+niche_look = "Nicho e visual"
+market = "Mercado e narrador"
+videos = "Vídeos"
+production = "Padrões de produção"
+editing = "Padrões da edição"
+item_actions = "Ações do item"
+
 [channels]
 finish = "Acabamento"
 finish_hint = "Como as imagens dos cortes novos deste canal são tratadas, sejam desenhadas ou encontradas. Cada vídeo pode escolher outro no editor."
@@ -3522,8 +3536,8 @@ title = "Presets de geração"
 body = "Estabilidade, similaridade, exagero de estilo e velocidade definem como a ElevenLabs lê com esta voz. Ouvir com estes ajustes toca uma amostra curta antes de você salvar."
 
 [tour.personas.share]
-title = "Salve e compartilhe"
-body = "Salve, duplique ou exporte a persona para um arquivo, para usar em outro computador; Importar de arquivo, no topo, traz uma de volta. Sem projeto aberto, Criar na biblioteca global salva lá. O pacote guarda uma referência à voz, nunca áudio ou chaves. Compartilhamento, logo acima, deixa outros projetos importá-la, exporta uma cópia para um deles ou a torna global."
+title = "O menu da persona"
+body = "O botão ⋯ ao lado do título guarda o que você faz com a persona em si: importar uma de outro projeto ou de um arquivo, duplicar, exportar para um arquivo e usar em outro computador, e compartilhar, para outros projetos importá-la, exportar uma cópia para um deles ou torná-la global. O pacote guarda uma referência à voz, nunca áudio ou chaves. Salvar fica no pé do formulário e acende enquanto há alterações; sem projeto aberto, Criar na biblioteca global salva lá."
 
 [tour.personas.realistic]
 title = "Voz realista"
@@ -3561,8 +3575,8 @@ title = "Logo"
 body = "Um logo PNG opcional para o cartão final do anúncio. Como as imagens, ele fica no banco de dados do Bardo e entra nos backups."
 
 [tour.products.actions]
-title = "Salvar e organizar"
-body = "Salve o briefing, duplique para uma variação, arquive um produto que você não anuncia mais, ou exclua um que nenhum projeto usa. Sem projeto aberto, Criar na biblioteca global salva lá. Compartilhamento, abaixo, deixa outros projetos importá-lo, exporta uma cópia para um deles ou o torna global."
+title = "O menu do produto"
+body = "O botão ⋯ ao lado do título guarda o que você faz com o produto em si: duplicar para uma variação, arquivar um que você não anuncia mais, excluir um que nenhum projeto usa, trazer um de outro projeto ou de um arquivo, e compartilhar, para outros projetos importá-lo, exportar uma cópia para um deles ou torná-lo global. Salvar fica no pé do formulário e acende enquanto há alterações; sem projeto aberto, Criar na biblioteca global salva lá."
 
 [tour.products-sheet]
 name = "Tour de Produtos, parte 2: a ficha"
@@ -3704,7 +3718,7 @@ name = "Tour dos canais"
 
 [tour.channels.list]
 title = "Seus canais"
-body = "Os canais do projeto aberto: cada um é um nicho para um mercado. Escolha um canal para editá-lo, ou crie um em Novo canal; pesquisas, ideias, projetos de vídeo e contas de rede pertencem sempre a um canal. Embaixo do formulário de um canal, Mover para outro projeto leva o canal, com o trabalho dele, para outro dos seus projetos."
+body = "Os canais do projeto aberto: cada um é um nicho para um mercado. Escolha um canal para editá-lo, ou crie um em Novo canal; pesquisas, ideias, projetos de vídeo e contas de rede pertencem sempre a um canal. No menu ⋯ ao lado do título de um canal, Mover para outro projeto leva o canal, com o trabalho dele, para outro dos seus projetos."
 
 [tour.channels.niche]
 title = "Nicho, temas e estética"
@@ -3723,8 +3737,8 @@ title = "Shorts ou vídeos longos, e como são produzidos"
 body = "Shorts são verticais, têm menos de um minuto e servem para todas as redes. Vídeos longos são 16:9 e têm de 8 a 10 minutos, para o YouTube. O formato define o tamanho dos roteiros, o formato das imagens e dos cortes, e o preset do YouTube. O modo de produção diz quais cenas viram clipes de IA e com qual modelo. Cada projeto pode escolher outro formato ou modo."
 
 [tour.channels.defaults]
-title = "Modelo de vídeo, legendas e transições"
-body = "O modelo que anima as imagens das cenas do canal em clipes, escolhido por provedor, modelo, versão e variante, e se um clipe um pouco mais curto que a cena fica em câmera lenta para caber, e em quanto, para você pagar menos segundos. Depois, o visual das legendas nos projetos novos e a cor em que acende a palavra falada, e a transição que o editor põe num corte. Qualquer cena pode escolher outro modelo, qualquer projeto outras legendas e qualquer corte outra transição. Abaixo do formulário, Estilo padrão dá ao canal um estilo aprendido com que os vídeos dele começam, e Aplicar a este canal grava aqui os ajustes sugeridos do estilo."
+title = "Padrões de produção e de edição"
+body = "Padrões de produção: o modelo que anima as imagens das cenas do canal em clipes, escolhido por provedor, modelo, versão e variante, e se um clipe um pouco mais curto que a cena fica em câmera lenta para caber, e em quanto, para você pagar menos segundos. Padrões da edição, logo abaixo: o visual das legendas nos projetos novos e a cor em que acende a palavra falada, e a transição que o editor põe num corte. Qualquer cena pode escolher outro modelo, qualquer projeto outras legendas e qualquer corte outra transição. Abaixo do formulário, Estilo padrão dá ao canal um estilo aprendido com que os vídeos dele começam, e Aplicar a este canal grava aqui os ajustes sugeridos do estilo."
 
 [tour.channels.accounts]
 title = "Contas de rede"
@@ -5897,8 +5911,8 @@ title = "Aparência e notas"
 body = "A aparência é desenhada em toda imagem de referência e copiada como está para o plano. Sempre e Nunca valem em todo vídeo. Uma nova aparência descarta as imagens; o nome e as notas as mantêm."
 
 [tour.world.actions]
-title = "Salvar e organizar"
-body = "Salve, duplique com um novo nome, arquive um que nenhum vídeo novo deve escolher, ou exclua um que nenhum vídeo em andamento usa."
+title = "O menu do item"
+body = "O botão ⋯ ao lado do título guarda o que você faz com o item em si: duplicar com um novo nome, arquivar um que nenhum vídeo novo deve escolher, excluir um que nenhum vídeo em andamento usa, trazer um de outro projeto ou de um arquivo, e compartilhar. Salvar fica no pé do formulário e acende enquanto há alterações."
 
 [tour.world.sharing]
 title = "Compartilhe com outros projetos"

@@ -119,6 +119,21 @@ pub fn menu_item(label: impl Into<SharedString>) -> PopupMenuItem {
     PopupMenuItem::element(move |_, _| div().text_body().child(label.clone()))
 }
 
+/// [`menu_item`] for a row that cannot run now: disabled, with `reason`
+/// under its label at the caption's role.
+pub fn menu_item_held(
+    label: impl Into<SharedString>,
+    reason: impl Into<SharedString>,
+) -> PopupMenuItem {
+    let (label, reason) = (label.into(), reason.into());
+    PopupMenuItem::element(move |_, _| {
+        gpui_kit::component::v_flex()
+            .child(div().text_body().child(label.clone()))
+            .child(div().text_caption().child(reason.clone()))
+    })
+    .disabled(true)
+}
+
 /// A progress bar at `percent`. It shows a reached value, so it takes the
 /// accent; a bar that warns (a budget nearly spent) or fails takes its
 /// tone.

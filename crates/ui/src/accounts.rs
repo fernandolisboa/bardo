@@ -10,6 +10,7 @@ use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window, div};
 
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::network_accounts::{NetworkAccountsPanel, OpenNetworkSettings};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
@@ -116,7 +117,7 @@ impl AccountsScreen {
             kit::notice(Tone::Danger, tr(bardo, Text::ChannelsNotLoaded), cx).into_any_element()
         } else {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(bardo, Text::ChannelsEmpty))
                 .into_any_element()

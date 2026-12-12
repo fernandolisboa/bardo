@@ -48,6 +48,10 @@ const LIST_WIDTH: f32 = 300.;
 const COMPACT_LIST_WIDTH: f32 = 240.;
 /// The longest a page's text runs.
 const PAGE_WIDTH: f32 = 920.;
+/// The padding around a record beside its list.
+const RECORD_PAD: f32 = 24.;
+/// The side of an item's picture in a row of a list.
+const ROW_PICTURE: f32 = 36.;
 /// The most of the main column's height that what leads a stage (its
 /// toolbar, its notices) takes over a table of scenes; past it the lead
 /// scrolls by itself, so the rows never lose their room.
@@ -115,6 +119,13 @@ impl Fit {
     /// Whether the aside goes under the content, in its column.
     fn aside_under(self) -> bool {
         !self.class.aside_beside()
+    }
+
+    /// The room a record's form has beside its list, in px at 100%: the
+    /// screen less the list, no wider than a page, less the record's
+    /// padding on each side.
+    fn record(self) -> f32 {
+        (self.screen - self.list()).min(PAGE_WIDTH) - 2. * RECORD_PAD
     }
 
     /// What the main column keeps of the screen's width with an
@@ -539,6 +550,12 @@ fn nav_row(
         })
 }
 
+/// How many columns the fields of a record's form take beside its list
+/// (#402): two when the width allows, one below.
+pub(super) fn form_columns(cx: &App) -> usize {
+    bardo_app::form_columns(Fit::on_screen(cx).record())
+}
+
 pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
     let ScreenParts {
         mut header,
@@ -654,8 +671,9 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
                                         .children(lead)
                                         .children(noticed(notices, true))
                                         .children(
-                                            inspector
-                                                .map(|inspector| inspector_body(inspector, cx)),
+                                            inspector.map(|inspector| {
+                                                inspector_body(inspector, fit, cx)
+                                            }),
                                         )
                                         .children(content)
                                         .children(aside_under),
@@ -1133,7 +1151,9 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
-                .when_some(scroll, |inspector, scroll| inspector.track_scroll(&scroll))
+                .when_some(scroll.clone(), |inspector, scroll| {
+                    inspector.track_scroll(&scroll)
+                })
                 .p_4()
                 .when(over, |inspector| inspector.pt_0())
                 .gap_3()
@@ -1143,6 +1163,12 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
                         .map(|heading| kit::inspector_heading(heading, cx)),
                 )
                 .children(inspector.title)
+                // Beside a collection the column is too narrow for two.
+                .children(
+                    inspector
+                        .form
+                        .map(|form| kit::form(form, 1, scroll.as_ref(), cx)),
+                )
                 .children(inspector.body)
                 // Sections stand farther apart than what one holds.
                 .children(
@@ -1171,8 +1197,9 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
         .into_any_element()
 }
 
-fn inspector_body(inspector: Inspector, cx: &App) -> AnyElement {
+fn inspector_body(inspector: Inspector, fit: Fit, cx: &App) -> AnyElement {
     let scroll = inspector.scroll;
+    let columns = bardo_app::form_columns(fit.record());
     v_flex()
         .gap_4()
         .children(
@@ -1181,6 +1208,11 @@ fn inspector_body(inspector: Inspector, cx: &App) -> AnyElement {
                 .map(|heading| kit::inspector_heading(heading, cx)),
         )
         .children(inspector.title)
+        .children(
+            inspector
+                .form
+                .map(|form| kit::form(form, columns, scroll.as_ref(), cx)),
+        )
         .children(inspector.body)
         .children(
             inspector
@@ -1216,7 +1248,7 @@ fn collection_body(collection: Collection, cx: &App) -> AnyElement {
                 collection
                     .tiles
                     .into_iter()
-                    .map(|tile| row(tile, focus.as_ref(), cx)),
+                    .map(|tile| row(tile, focus.as_ref(), false, cx)),
             )
             .children(collection.cards)
             .into_any_element()
@@ -1238,6 +1270,9 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
     let empty = collection.is_empty();
     let scroll = collection.keys.as_ref().map(|keys| keys.scroll.clone());
     let focus = collection.keys.as_ref().map(|keys| keys.focus.clone());
+    // Where an item has a picture, every row keeps the picture's slot,
+    // so the names line up.
+    let pictured = collection.tiles.iter().any(|tile| tile.picture.is_some());
     let rows = collection.tiles.into_iter().flat_map(|mut tile| {
         let heading = tile.group.take().map(|group| {
             div()
@@ -1252,7 +1287,7 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
         });
         heading
             .into_iter()
-            .chain(std::iter::once(row(tile, focus.as_ref(), cx)))
+            .chain(std::iter::once(row(tile, focus.as_ref(), pictured, cx)))
     });
     v_flex()
         .w(kit::scaled(width))
@@ -1291,22 +1326,33 @@ fn list_column(collection: Collection, width: f32, cx: &App) -> AnyElement {
 
 /// A tile as a row, outside a collection.
 pub(super) fn tile_row(tile: Tile, cx: &App) -> AnyElement {
-    row(tile, None, cx)
+    let pictured = tile.picture.is_some();
+    row(tile, None, pictured, cx)
 }
 
-/// A tile as a row: title and state, then its line.
-fn row(tile: Tile, focus: Option<&FocusHandle>, cx: &App) -> AnyElement {
+/// A tile as a row: title and state, then its line. With `pictured`, the
+/// item's picture leads the row in a square slot (#402); an item without
+/// one keeps the slot, empty.
+fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
-    kit::row(tile.id, chosen, cx)
-        // The chosen row shows the keyboard's focus while the list holds
-        // it: a ring of its own, outside the selection's edge.
-        .children(
-            focus
-                .filter(|_| tile.selected)
-                .map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true)),
-        )
+    let ring = focus
+        .filter(|_| tile.selected)
+        .map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true));
+    let picture = pictured.then(|| {
+        div()
+            .flex_none()
+            .size(kit::fixed(ROW_PICTURE))
+            .rounded(t.radius)
+            .overflow_hidden()
+            .bg(t.sunken)
+            .children(tile.picture)
+    });
+    let lines = v_flex()
+        .flex_1()
+        .min_w_0()
+        .gap(kit::scaled(2.))
         .child(
             h_flex()
                 .gap_2()
@@ -1338,13 +1384,32 @@ fn row(tile: Tile, focus: Option<&FocusHandle>, cx: &App) -> AnyElement {
                         .children(tile.status),
                 ),
         )
-        .children(
-            tile.text
-                .map(|text| div().text_caption().text_color(t.text2).child(text)),
-        )
+        .children(tile.text.map(|text| {
+            div()
+                .text_caption()
+                .text_color(t.text2)
+                // Beside a picture the line is one: a long appearance
+                // would push the rows apart.
+                .when(pictured, |text| {
+                    text.overflow_hidden().whitespace_nowrap().text_ellipsis()
+                })
+                .child(text)
+        }))
         .children(
             tile.time
                 .map(|time| div().text_caption().text_color(t.text2).child(time)),
+        );
+    kit::row(tile.id, chosen, cx)
+        // The chosen row shows the keyboard's focus while the list holds
+        // it: a ring of its own, outside the selection's edge.
+        .children(ring)
+        .child(
+            h_flex()
+                .min_w_0()
+                .gap_2()
+                .items_center()
+                .children(picture)
+                .child(lines),
         )
         .on_click(move |event, window, cx| on_click(event, window, cx))
         .into_any_element()
@@ -1438,6 +1503,27 @@ mod tests {
             },
             COLUMNS,
         )
+    }
+
+    /// Issue #402's acceptance: two columns at 1260 px, one at 640.
+    #[test]
+    fn a_form_beside_its_list_takes_two_columns_at_1260_and_one_at_640() {
+        let wide = fit(1260., false).record();
+        assert_eq!(wide, 1260. - 204. - LIST_WIDTH - 2. * RECORD_PAD);
+        assert_eq!(bardo_app::form_columns(wide), 2);
+        assert_eq!(bardo_app::form_columns(fit(640., false).record()), 1);
+        // The jobs panel takes room: the form falls to one column before
+        // its labels would be cut.
+        for window in [640., 800., 960., 1100., 1260., 1920.] {
+            for jobs in [false, true] {
+                let room = fit(window, jobs).record();
+                let columns = bardo_app::form_columns(room);
+                assert!(
+                    columns == 1 || room / 2. >= bardo_app::FORM_TWO_FROM / 2.,
+                    "{window} {jobs}"
+                );
+            }
+        }
     }
 
     #[test]

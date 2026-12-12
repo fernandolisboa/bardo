@@ -9,6 +9,7 @@
 //! `unlink_item`, `make_item_global`, `save_item_file`, `open_item_file`).
 
 use crate::kit::Leading as _;
+use crate::kit::TextRoles as _;
 use gpui_kit::component::Selectable as _;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -18,7 +19,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{Bardo, ItemSharing, PictureFollowing, SharingError, Text, persona_package_folder};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -29,6 +30,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
+use crate::parts::MoreItem;
 use crate::shell::tr;
 
 /// How often a linked world item whose pictures are on their way is
@@ -74,6 +76,9 @@ pub struct SharingPanel {
     /// The notice outlives the next change of item: the panel's own
     /// action (Make global) moved the item out of the list.
     keep_notice: bool,
+    /// The screen offers the panel's actions in the item's *more* menu
+    /// ([`SharingPanel::menu`], #402): the panel draws no button for them.
+    in_menu: bool,
 }
 
 impl EventEmitter<SharingEvent> for SharingPanel {}
@@ -90,6 +95,85 @@ impl SharingPanel {
             dialog: None,
             follow: None,
             keep_notice: false,
+            in_menu: false,
+        }
+    }
+
+    /// A panel whose actions wait in the item's *more* menu (#402): it
+    /// keeps what it says and the form an action opens.
+    pub fn in_menu(mut self) -> Self {
+        self.in_menu = true;
+        self
+    }
+
+    /// The panel's actions as rows of the item's *more* menu, under the
+    /// labels its buttons have: *Unlink* for a linked copy; *Export to
+    /// another project* and *Make global* for the user's own item; *Save
+    /// to file…*.
+    pub fn menu(panel: &Entity<Self>, cx: &App) -> Vec<MoreItem> {
+        let this = panel.read(cx);
+        let Some(state) = &this.state else {
+            return Vec::new();
+        };
+        let bardo = this.bardo.read(cx);
+        let linked = state.sharing.is_linked();
+        let mut items = Vec::new();
+        if state.sharing.following.is_some() && state.sharing.lost().is_none() {
+            let panel = panel.clone();
+            items.push(MoreItem::new(
+                tr(bardo, Text::SharingUnlink),
+                None,
+                move |_, cx| panel.update(cx, |this, cx| this.unlink(cx)),
+            ));
+        }
+        if state.own && !linked {
+            let export = panel.clone();
+            items.push(MoreItem::new(
+                tr(bardo, Text::SharingExport),
+                None,
+                move |window, cx| export.update(cx, |this, cx| this.start_export(window, cx)),
+            ));
+            let global = panel.clone();
+            items.push(MoreItem::new(
+                tr(bardo, Text::SharingMakeGlobal),
+                IconName::Globe,
+                move |window, cx| global.update(cx, |this, cx| this.start_global(window, cx)),
+            ));
+        }
+        let save = panel.clone();
+        items.push(MoreItem::new(
+            tr(bardo, Text::SharingSaveFile),
+            None,
+            move |_, cx| {
+                save.update(cx, |this, cx| {
+                    // One file dialog at a time.
+                    if this.dialog.is_none() {
+                        this.save_file(cx);
+                    }
+                })
+            },
+        ));
+        items
+    }
+
+    /// Whether a form an action opened waits for an answer: the screen
+    /// shows the panel at the top of the item while it does (#402).
+    pub fn form_open(&self) -> bool {
+        self.form.is_some()
+    }
+
+    /// Whether the panel, with its actions in the menu, still draws
+    /// something: what a copy follows, *Shareable*, an open form, a
+    /// notice.
+    pub fn has_card(&self) -> bool {
+        match &self.state {
+            Some(state) => {
+                state.sharing.following.is_some()
+                    || (state.own && !state.sharing.is_linked())
+                    || self.form.is_some()
+                    || self.notice.is_some()
+            }
+            None => self.notice.is_some(),
         }
     }
 
@@ -409,20 +493,22 @@ impl SharingPanel {
                 )
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(muted)
                         .child(tr(bardo, Text::SharingLinkedHint)),
                 )
-                .child(
-                    h_flex().child(
-                        kit::button(
-                            ElementId::Name(format!("{id}-unlink").into()),
-                            tr(bardo, Text::SharingUnlink),
-                            kit::Rank::Secondary,
-                        )
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.unlink(cx))),
-                    ),
-                )
+                .when(!self.in_menu, |following| {
+                    following.child(
+                        h_flex().child(
+                            kit::button(
+                                ElementId::Name(format!("{id}-unlink").into()),
+                                tr(bardo, Text::SharingUnlink),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.unlink(cx))),
+                        ),
+                    )
+                })
                 .into_any_element(),
         )
     }
@@ -488,13 +574,13 @@ impl SharingPanel {
                 )
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(muted)
                         .child(tr(bardo, Text::SharingExportHint)),
                 )
                 .child(if projects.is_empty() {
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(muted)
                         .child(tr(bardo, Text::SharingNoOtherProject))
                         .into_any_element()
@@ -509,13 +595,16 @@ impl SharingPanel {
                     well.child(kit::field(
                         tr(bardo, Text::SharingNameLabel),
                         None,
-                        Input::new(name).into_any_element(),
+                        kit::input(name).into_any_element(),
                         None,
                     ))
                 })
-                .children(
-                    error.map(|error| div().text_xs().text_color(danger).child(tr(bardo, error))),
-                )
+                .children(error.map(|error| {
+                    div()
+                        .text_caption()
+                        .text_color(danger)
+                        .child(tr(bardo, error))
+                }))
                 .child(
                     h_flex()
                         .gap_2()
@@ -558,12 +647,12 @@ impl SharingPanel {
                         .font_semibold()
                         .child(tr(bardo, Text::SharingMakeGlobalTitle)),
                 )
-                .child(div().text_sm().text_color(muted).child(tr(bardo, hint)))
+                .child(div().text_body().text_color(muted).child(tr(bardo, hint)))
                 .when(self.named(), |well| {
                     well.child(kit::field(
                         tr(bardo, Text::SharingGlobalName),
                         None,
-                        Input::new(name).into_any_element(),
+                        kit::input(name).into_any_element(),
                         None,
                     ))
                 })
@@ -575,13 +664,16 @@ impl SharingPanel {
                     ))
                     .children(users.iter().map(|user| {
                         div()
-                            .text_sm()
+                            .text_body()
                             .child(SharedString::from(format!("• {user}")))
                     }))
                 })
-                .children(
-                    error.map(|error| div().text_xs().text_color(danger).child(tr(bardo, error))),
-                )
+                .children(error.map(|error| {
+                    div()
+                        .text_caption()
+                        .text_color(danger)
+                        .child(tr(bardo, error))
+                }))
                 .child(
                     h_flex()
                         .gap_2()
@@ -660,7 +752,12 @@ impl Render for SharingPanel {
         let id = self.id;
         let linked = state.sharing.is_linked();
         let own = state.own && !linked;
-        let idle = self.form.is_none();
+        // The actions wait in the item's *more* menu on a screen that
+        // asked for it.
+        let idle = self.form.is_none() && !self.in_menu;
+        if self.in_menu && !self.has_card() {
+            return div().into_any_element();
+        }
         let notice = self
             .notice
             .clone()
@@ -686,7 +783,7 @@ impl Render for SharingPanel {
                         )
                         .child(
                             div()
-                                .text_sm()
+                                .text_body()
                                 .text_color(muted)
                                 .child(tr(bardo, Text::SharingShareableHint)),
                         ),
@@ -772,6 +869,9 @@ pub struct ImportPanel {
     pending: Option<(PathBuf, Option<Vec<String>>)>,
     confirmed: bool,
     dialog: Option<Task<()>>,
+    /// The screen offers the panel's actions in the item's *more* menu
+    /// ([`ImportPanel::menu`], #402): the panel draws no button for them.
+    in_menu: bool,
 }
 
 impl EventEmitter<SharingEvent> for ImportPanel {}
@@ -792,7 +892,63 @@ impl ImportPanel {
             pending: None,
             confirmed: false,
             dialog: None,
+            in_menu: false,
         }
+    }
+
+    /// A panel whose actions wait in the item's *more* menu (#402): it
+    /// keeps the list an import opens and what it says.
+    pub fn in_menu(mut self) -> Self {
+        self.in_menu = true;
+        self
+    }
+
+    /// The panel's actions as rows of the item's *more* menu, under the
+    /// labels its buttons have: *Import from another project* (checked
+    /// while its list is open) and *Open item file…*.
+    pub fn menu(panel: &Entity<Self>, cx: &App) -> Vec<MoreItem> {
+        let this = panel.read(cx);
+        if !this.usable() {
+            return Vec::new();
+        }
+        let bardo = this.bardo.read(cx);
+        let mut items = Vec::new();
+        if this.project_scope {
+            let import = panel.clone();
+            items.push(
+                MoreItem::new(
+                    tr(bardo, Text::SharingImport),
+                    IconName::Plus,
+                    move |_, cx| import.update(cx, |this, cx| this.toggle(cx)),
+                )
+                .checked(this.open),
+            );
+        }
+        let open = panel.clone();
+        items.push(MoreItem::new(
+            tr(bardo, Text::SharingOpenFile),
+            None,
+            move |_, cx| {
+                open.update(cx, |this, cx| {
+                    // One file dialog at a time.
+                    if this.dialog.is_none() {
+                        this.choose_file(cx);
+                    }
+                })
+            },
+        ));
+        items
+    }
+
+    /// Whether the panel, with its actions in the menu, draws something:
+    /// the open list, a file that waits for a confirmation, an error or
+    /// what an import did.
+    pub fn has_content(&self) -> bool {
+        self.usable()
+            && (self.open
+                || self.pending.is_some()
+                || self.error.is_some()
+                || self.notice.is_some())
     }
 
     /// Where items go: the screen's owner, and whether it is a project's
@@ -1001,7 +1157,7 @@ impl ImportPanel {
                                 .child(div().font_semibold().child(SharedString::from(title)))
                                 .child(
                                     div()
-                                        .text_sm()
+                                        .text_body()
                                         .text_color(muted)
                                         .child(SharedString::from(project)),
                                 ),
@@ -1016,14 +1172,14 @@ impl ImportPanel {
                     kit::field(
                         tr(bardo, Text::SharingNameLabel),
                         None,
-                        Input::new(&clash.name).into_any_element(),
+                        kit::input(&clash.name).into_any_element(),
                         None,
                     )
                 }))
         });
         let empty = self.rows.is_empty().then(|| {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(muted)
                 .child(tr(bardo, Text::SharingImportEmpty))
         });
@@ -1033,7 +1189,7 @@ impl ImportPanel {
             .child(div().font_semibold().child(tr(bardo, Text::SharingImport)))
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(muted)
                     .child(tr(bardo, Text::SharingImportHint)),
             )
@@ -1124,7 +1280,7 @@ impl Render for ImportPanel {
                     ))
                     .children(users.iter().map(|user| {
                         div()
-                            .text_sm()
+                            .text_body()
                             .child(SharedString::from(format!("• {user}")))
                     }))
                     .child(h_flex().child(open.warning())),
@@ -1132,45 +1288,51 @@ impl Render for ImportPanel {
         });
         let error = self
             .error
-            .map(|error| div().text_sm().text_color(danger).child(tr(bardo, error)));
+            .map(|error| div().text_body().text_color(danger).child(tr(bardo, error)));
         let notice = self
             .notice
             .clone()
             .map(|text| kit::notice(Tone::Success, text, cx));
         v_flex()
             .gap_2()
-            .child(
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .when(self.project_scope, |row| {
-                        row.child(
-                            kit::button_with_icon(
-                                ElementId::Name(format!("{id}-import").into()),
-                                IconName::Plus,
-                                tr(
-                                    bardo,
-                                    if self.open {
-                                        Text::SharingClose
-                                    } else {
-                                        Text::SharingImport
-                                    },
+            .when(!self.in_menu, |panel| {
+                panel.child(
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .when(self.project_scope, |row| {
+                            row.child(
+                                kit::button_with_icon(
+                                    ElementId::Name(format!("{id}-import").into()),
+                                    IconName::Plus,
+                                    tr(
+                                        bardo,
+                                        if self.open {
+                                            Text::SharingClose
+                                        } else {
+                                            Text::SharingImport
+                                        },
+                                    ),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(
+                                    cx.listener(|this, _: &ClickEvent, _, cx| this.toggle(cx)),
                                 ),
+                            )
+                        })
+                        .child(
+                            kit::button(
+                                ElementId::Name(format!("{id}-open-file").into()),
+                                tr(bardo, Text::SharingOpenFile),
                                 kit::Rank::Secondary,
                             )
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle(cx))),
-                        )
-                    })
-                    .child(
-                        kit::button(
-                            ElementId::Name(format!("{id}-open-file").into()),
-                            tr(bardo, Text::SharingOpenFile),
-                            kit::Rank::Secondary,
-                        )
-                        .disabled(self.dialog.is_some())
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.choose_file(cx))),
-                    ),
-            )
+                            .disabled(self.dialog.is_some())
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.choose_file(cx)),
+                            ),
+                        ),
+                )
+            })
             .children(list)
             .children(pending)
             .children(error)

@@ -5,6 +5,7 @@
 //! storage live in `bardo_app`; this file maps the form to a
 //! `ProductDraft` and results back to the screen.
 
+use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -19,22 +20,22 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, Control, Destination, LibraryUse, MainSave, ProductError, SaveBlock, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+    ActiveTheme as _, Disableable as _, IconName, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, Image, ObjectFit, PathPromptOptions,
-    ScrollHandle, SharedString, Subscription, Task, Window, div, img, px,
+    ScrollHandle, SharedString, Subscription, Task, Window, div, img,
 };
 
 use crate::ad_angles::{AnglesSection, OpenProject};
 use crate::kit::{self, Tone};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{
-    Action, Collection, CollectionKind, Header, Inspector, More, MoreItem, ScreenParts, Tile,
+    Action, Collection, CollectionKind, Form, FormField, FormGroup, FormHeading, Header, Inspector,
+    More, MoreItem, ScreenParts, Tile,
 };
 use crate::product_concept::ConceptSection;
 use crate::product_sheet::SheetSection;
@@ -279,9 +280,10 @@ impl ProductsScreen {
         let angles =
             cx.new(|cx| AnglesSection::new(bardo.clone(), form_scroll.clone(), window, cx));
         let mut subscriptions = subscriptions;
-        let sharing = cx.new(|_| SharingPanel::new(bardo.clone(), "product-sharing"));
-        let import =
-            cx.new(|_| ImportPanel::new(bardo.clone(), "product-import", LibraryKind::Product));
+        let sharing = cx.new(|_| SharingPanel::new(bardo.clone(), "product-sharing").in_menu());
+        let import = cx.new(|_| {
+            ImportPanel::new(bardo.clone(), "product-import", LibraryKind::Product).in_menu()
+        });
         subscriptions.push(
             cx.subscribe_in(&sharing, window, |this, _, event, window, cx| {
                 this.shared_changed(*event, window, cx)
@@ -873,57 +875,6 @@ impl ProductsScreen {
         self.products.iter().find(|product| product.id == id)
     }
 
-    /// The uses of a global item waiting for *Save anyway*, and *Bring
-    /// into the project* (its button, or its form once open).
-    fn render_library(&self, cx: &mut Context<Self>) -> (Option<AnyElement>, Option<AnyElement>) {
-        let mut confirm = None;
-        let mut bring = None;
-        let bardo = self.bardo.read(cx);
-        if let Some(uses) = &self.confirm {
-            let title = SharedString::from(
-                bardo.text_with(Text::LibraryUsesTitle, &[("n", &uses.len().to_string())]),
-            );
-            let lines = uses.iter().map(library::use_line).collect();
-            confirm = Some(library::confirm_uses(
-                "product-save",
-                &self.bardo,
-                (title, lines),
-                |this: &mut Self, window, cx| {
-                    this.save_confirmed(true, window, cx);
-                },
-                |this: &mut Self, _, cx| {
-                    this.confirm = None;
-                    cx.notify();
-                },
-                cx,
-            ));
-        }
-        let bardo = self.bardo.read(cx);
-        let global = self.edited_product().filter(|product| product.is_global());
-        if let (Some(_), Some((_, project))) = (global, library::open_project(bardo)) {
-            bring = Some(match &self.bring {
-                Some(form) => library::render_bring(
-                    "product-bring",
-                    &self.bardo,
-                    (form, &project),
-                    |this: &mut Self, window, cx| this.bring_in(window, cx),
-                    |this: &mut Self, _, cx| {
-                        this.bring = None;
-                        cx.notify();
-                    },
-                    cx,
-                ),
-                None => library::bring_button(
-                    "bring-product",
-                    &self.bardo,
-                    |this: &mut Self, window, cx| this.start_bring(window, cx),
-                    cx,
-                ),
-            });
-        }
-        (confirm, bring)
-    }
-
     fn show_error(&mut self, error: &ProductError) {
         self.field_errors = error.field_errors().to_vec();
         self.notice = error.form_message().map(Notice::Error);
@@ -1105,7 +1056,7 @@ impl ProductsScreen {
             kit::notice(Tone::Danger, tr(bardo, Text::ProductsNotLoaded), cx).into_any_element()
         } else {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(
                     bardo,
@@ -1121,104 +1072,6 @@ impl ProductsScreen {
             collection.tiles = tiles;
         }
         collection
-    }
-
-    fn error_for(&self, fields: &[ProductFieldError], cx: &App) -> Option<AnyElement> {
-        let error = self.field_errors.iter().find(|e| fields.contains(e))?;
-        Some(
-            div()
-                .text_xs()
-                .text_color(cx.theme().danger)
-                .child(tr(self.bardo.read(cx), Text::ProductFieldError(*error)))
-                .into_any_element(),
-        )
-    }
-
-    fn render_kind(&self, cx: &mut Context<Self>) -> AnyElement {
-        let bardo = self.bardo.read(cx);
-        let group = kit::segmented(
-            "product-kind",
-            ProductKind::ALL.map(|kind| tr(bardo, Text::ProductKindName(kind))),
-            ProductKind::ALL
-                .into_iter()
-                .position(|kind| kind == self.kind),
-            cx.listener(|this, picked: &usize, _, cx| {
-                if let Some(kind) = ProductKind::ALL.get(*picked) {
-                    this.kind = *kind;
-                    this.touched(cx);
-                }
-            }),
-            cx,
-        );
-        kit::field(
-            tr(bardo, Text::ProductKind),
-            Some(guide::info(
-                bardo,
-                "product-kind-info",
-                tr(bardo, Text::ProductKindHint),
-                guide::refs::PRODUCTS_BRIEF,
-            )),
-            h_flex().flex_wrap().child(group).into_any_element(),
-            None,
-        )
-        .into_any_element()
-    }
-
-    fn render_ownership(&self, cx: &mut Context<Self>) -> AnyElement {
-        let bardo = self.bardo.read(cx);
-        let group = kit::segmented(
-            "product-ownership",
-            ProductOwnership::ALL.map(|owner| tr(bardo, Text::ProductOwnershipName(owner))),
-            ProductOwnership::ALL
-                .into_iter()
-                .position(|owner| owner == self.ownership),
-            cx.listener(|this, picked: &usize, _, cx| {
-                if let Some(owner) = ProductOwnership::ALL.get(*picked) {
-                    this.ownership = *owner;
-                    this.touched(cx);
-                }
-            }),
-            cx,
-        );
-        kit::field(
-            tr(bardo, Text::ProductOwnership),
-            Some(guide::info(
-                bardo,
-                "product-ownership-info",
-                tr(bardo, Text::ProductOwnershipHint),
-                guide::refs::PRODUCTS_OWNER,
-            )),
-            h_flex().flex_wrap().child(group).into_any_element(),
-            None,
-        )
-        .into_any_element()
-    }
-
-    fn render_facts(&self, cx: &mut Context<Self>) -> AnyElement {
-        let bardo = self.bardo.read(cx);
-        let read = split_facts(&self.facts.read(cx).value()).len();
-        let below = self.error_for(FACTS_ERRORS, cx).unwrap_or_else(|| {
-            div()
-                .text_xs()
-                .text_color(cx.theme().muted_foreground)
-                .child(SharedString::from(bardo.text_with(
-                    Text::ProductFactsCount,
-                    &[("n", &read.to_string())],
-                )))
-                .into_any_element()
-        });
-        kit::field(
-            tr(bardo, Text::ProductFacts),
-            Some(guide::info(
-                bardo,
-                "product-facts-info",
-                tr(bardo, Text::ProductFactsHint),
-                guide::refs::PRODUCTS_FACTS,
-            )),
-            kit::text_area(&self.facts).into_any_element(),
-            Some(below),
-        )
-        .into_any_element()
     }
 
     /// The card that asks the user to confirm they may use the picture
@@ -1246,7 +1099,7 @@ impl ProductsScreen {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::ProductRightsHint)),
             )
@@ -1299,7 +1152,7 @@ impl ProductsScreen {
     fn thumbnail(picture: &Arc<Image>, cx: &App) -> AnyElement {
         div()
             .flex_none()
-            .size(px(THUMBNAIL))
+            .size(kit::fixed(THUMBNAIL))
             .rounded_md()
             .overflow_hidden()
             .border_1()
@@ -1326,27 +1179,31 @@ impl ProductsScreen {
         let bardo = self.bardo.read(cx);
         v_flex()
             .gap_1()
-            .child(div().text_xs().child(tr(bardo, ask)))
+            .child(div().text_caption().child(tr(bardo, ask)))
             .child(
                 h_flex()
                     .flex_wrap()
                     .gap_1()
                     .child(
-                        Button::new((SharedString::from(format!("confirm-remove-{}", id.0)), id.1))
-                            .xsmall()
-                            .danger()
-                            .label(tr(bardo, remove))
-                            .on_click(on_remove),
+                        kit::button(
+                            (SharedString::from(format!("confirm-remove-{}", id.0)), id.1),
+                            tr(bardo, remove),
+                            kit::Rank::Danger,
+                        )
+                        .on_click(on_remove),
                     )
                     .child(
-                        Button::new((SharedString::from(format!("cancel-remove-{}", id.0)), id.1))
-                            .xsmall()
-                            .ghost()
-                            .label(tr(bardo, Text::ProductCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            (SharedString::from(format!("cancel-remove-{}", id.0)), id.1),
+                            tr(bardo, Text::ProductCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.confirm_remove = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -1369,10 +1226,7 @@ impl ProductsScreen {
             let label = tr(self.bardo.read(cx), Text::RemoveProductImage);
             h_flex()
                 .child(
-                    Button::new(("remove-product-image", ix))
-                        .xsmall()
-                        .outline()
-                        .label(label)
+                    kit::button(("remove-product-image", ix), label, kit::Rank::Secondary)
                         .disabled(self.sharing.read(cx).is_linked())
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             this.confirm_remove = Some(Removing::Image(id));
@@ -1411,7 +1265,7 @@ impl ProductsScreen {
             &[("when", &bardo.product_time_text(image.confirmed_at))],
         );
         v_flex()
-            .w(px(THUMBNAIL + 24.))
+            .w(kit::fixed(THUMBNAIL + 24.))
             .gap_1()
             .child(Self::thumbnail(&shown.picture, cx))
             .child(h_flex().child(kinds))
@@ -1424,13 +1278,13 @@ impl ProductsScreen {
             })
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(SharedString::from(size)),
             )
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(SharedString::from(confirmed)),
             )
@@ -1462,7 +1316,7 @@ impl ProductsScreen {
                 _ => 0,
             };
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(bardo.text_with(
                     Text::ProductImageReason(reason),
@@ -1475,7 +1329,7 @@ impl ProductsScreen {
         });
         Some(
             v_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .child(kit::notice(tone, tr(bardo, text), cx))
                 .children(reason)
                 .into_any_element(),
@@ -1511,7 +1365,7 @@ impl ProductsScreen {
                     .items_center()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(SharedString::from(count)),
                     )
@@ -1526,7 +1380,7 @@ impl ProductsScreen {
                 if tiles.is_empty() {
                     col.child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::ProductImagesNone)),
                     )
@@ -1600,13 +1454,13 @@ impl ProductsScreen {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(theme.muted_foreground)
                                     .child(SharedString::from(size)),
                             )
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(theme.muted_foreground)
                                     .child(SharedString::from(confirmed)),
                             ),
@@ -1614,7 +1468,7 @@ impl ProductsScreen {
                     .into_any_element()
             }
             None => div()
-                .text_sm()
+                .text_body()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, Text::ProductLogoNone))
                 .into_any_element(),
@@ -1631,7 +1485,7 @@ impl ProductsScreen {
                     .gap_1()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(tr(bardo, Text::ProductLogoTitle)),
                     )
@@ -1689,7 +1543,7 @@ impl ProductsScreen {
     fn render_pictures(&self, cx: &mut Context<Self>) -> AnyElement {
         let body: AnyElement = if self.editing.is_none() {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(self.bardo.read(cx), Text::ProductPicturesSaveFirst))
                 .into_any_element()
@@ -1730,7 +1584,7 @@ impl ProductsScreen {
                     .child(kit::section_heading(tr(bardo, Text::ProductPicturesTitle)))
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(cx.theme().muted_foreground)
                             .child(tr(bardo, Text::ProductPicturesHint)),
                     ),
@@ -1756,7 +1610,7 @@ impl ProductsScreen {
             )))
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::ProductDeleteHint)),
             )
@@ -1817,87 +1671,187 @@ impl ProductsScreen {
         .into_any_element()
     }
 
-    fn render_form(&self, cx: &mut Context<Self>) -> AnyElement {
-        let tabs = self.render_tabs(cx);
-        if self.tab != Tab::Brief {
-            // A run works from the saved brief, so edits waiting in the
-            // other tab are pointed out.
-            let unsaved = (self.editing.is_some() && self.dirty(cx)).then(|| {
-                kit::notice(
-                    Tone::Warning,
-                    tr(
-                        self.bardo.read(cx),
-                        if self.tab == Tab::Sheet {
-                            Text::SheetBriefUnsaved
-                        } else {
-                            Text::AdAnglesBriefUnsaved
-                        },
-                    ),
-                    cx,
+    /// Whether the form holds something the saved brief does not: *Save*
+    /// leads while it does.
+    fn changed(&self, cx: &App) -> bool {
+        match self.filled {
+            Some(_) => self.dirty(cx),
+            None => self.draft(cx) != ProductDraft::default(),
+        }
+    }
+
+    /// Whether the edited product is a global one a project could take.
+    fn can_bring(&self, cx: &App) -> bool {
+        self.edited_product().is_some_and(Product::is_global)
+            && library::open_project(self.bardo.read(cx)).is_some()
+    }
+
+    /// The uses of a global item waiting for *Save anyway*.
+    fn render_confirm(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let uses = self.confirm.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        let title = SharedString::from(
+            bardo.text_with(Text::LibraryUsesTitle, &[("n", &uses.len().to_string())]),
+        );
+        let lines = uses.iter().map(library::use_line).collect();
+        Some(library::confirm_uses(
+            "product-save",
+            &self.bardo,
+            (title, lines),
+            |this: &mut Self, window, cx| {
+                this.save_confirmed(true, window, cx);
+            },
+            |this: &mut Self, _, cx| {
+                this.confirm = None;
+                cx.notify();
+            },
+            cx,
+        ))
+    }
+
+    /// The *Bring into the project* form, once the item's menu opened it.
+    fn render_bring(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let form = self.bring.as_ref()?;
+        let (_, project) = library::open_project(self.bardo.read(cx))?;
+        Some(library::render_bring(
+            "product-bring",
+            &self.bardo,
+            (form, &project),
+            |this: &mut Self, window, cx| this.bring_in(window, cx),
+            |this: &mut Self, _, cx| {
+                this.bring = None;
+                cx.notify();
+            },
+            cx,
+        ))
+    }
+
+    /// The item's own actions, in its *more* menu (#402): the imports,
+    /// *Bring into the project*, *Duplicate*, *Archive* or *Restore*,
+    /// *Delete*, then what the sharing panel offers.
+    fn more(&self, cx: &mut Context<Self>) -> More {
+        let screen = cx.entity().downgrade();
+        let run = |action: fn(&mut Self, &mut Window, &mut Context<Self>)| {
+            let screen = screen.clone();
+            move |window: &mut Window, cx: &mut App| {
+                let _ = screen.update(cx, |this, cx| action(this, window, cx));
+            }
+        };
+        let bardo = self.bardo.read(cx);
+        let mut items = ImportPanel::menu(&self.import, cx);
+        if self.can_bring(cx) && self.bring.is_none() {
+            items.push(MoreItem::new(
+                tr(bardo, Text::LibraryBring),
+                IconName::Plus,
+                run(Self::start_bring),
+            ));
+        }
+        if self.editing.is_some() {
+            let archived = self.edited_product().is_some_and(|p| p.archived);
+            items.push(
+                MoreItem::new(
+                    tr(bardo, Text::DuplicateProduct),
+                    None,
+                    run(Self::duplicate),
+                )
+                .separated(),
+            );
+            items.push(if archived {
+                MoreItem::new(
+                    tr(bardo, Text::RestoreProduct),
+                    None,
+                    run(|this, _, cx| this.set_archived(false, cx)),
+                )
+            } else {
+                MoreItem::new(
+                    tr(bardo, Text::ArchiveProduct),
+                    None,
+                    run(|this, _, cx| this.set_archived(true, cx)),
                 )
             });
-            let column = v_flex()
-                .max_w(px(720.))
-                .gap_4()
-                .child(tabs)
-                .children(unsaved);
-            return div()
-                .child(if self.tab == Tab::Sheet {
-                    column.child(self.sheet.clone())
-                } else {
-                    column.child(self.angles.clone())
-                })
-                .into_any_element();
+            // Asks first: the question shows over *Save*.
+            items.push(MoreItem::new(
+                tr(bardo, Text::DeleteProduct),
+                None,
+                run(|this, _, cx| {
+                    this.confirm_delete = true;
+                    this.notice = None;
+                    cx.notify();
+                }),
+            ));
         }
-        let kind = self.render_kind(cx);
-        let ownership = self.render_ownership(cx);
-        let facts = self.render_facts(cx);
-        let pictures = self.render_pictures(cx);
-        let delete = self.confirm_delete.then(|| self.render_delete(cx));
-        let (confirm_uses, bring) = self.render_library(cx);
-        let linked = self.sharing.read(cx).is_linked();
-        let has_sharing = self.sharing.read(cx).has_content();
-        let global_note = self
-            .edited_product()
-            .filter(|product| self.scope == LibraryScope::Project && product.is_global())
-            .map(|_| library::global_note(self.bardo.read(cx), cx));
-        let errors = [
-            NAME_ERRORS,
-            DESCRIPTION_ERRORS,
-            AUDIENCE_ERRORS,
-            OFFER_ERRORS,
-            LINK_ERRORS,
-            CALL_TO_ACTION_ERRORS,
-            MUST_SAY_ERRORS,
-            NEVER_SAY_ERRORS,
-        ]
-        .map(|fields| self.error_for(fields, cx));
-        let [
-            name_error,
-            description_error,
-            audience_error,
-            offer_error,
-            link_error,
-            call_to_action_error,
-            must_say_error,
-            never_say_error,
-        ] = errors;
-        let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let scroll = Some(&self.form_scroll);
-        let field = |label: Text, control: AnyElement, below: Option<AnyElement>| {
-            kit::field(tr(bardo, label), None, control, below)
-        };
-        let archived = self
-            .editing
-            .and_then(|id| self.products.iter().find(|p| p.id == id))
-            .is_some_and(|p| p.archived);
+        let mut shared = SharingPanel::menu(&self.sharing, cx).into_iter();
+        if let Some(first) = shared.next() {
+            items.push(first.separated());
+            items.extend(shared);
+        }
+        More {
+            id: "product-more".into(),
+            name: tr(bardo, Text::FormItemActions),
+            items,
+        }
+    }
 
+    /// The brief as a form in groups, and the bar that keeps *Save* in
+    /// sight.
+    fn form(&self, window: &Window, cx: &mut Context<Self>) -> (Form, AnyElement) {
+        let delete = self.confirm_delete.then(|| self.render_delete(cx));
+        let confirm = self.render_confirm(cx);
+        let bring = self.render_bring(cx);
+        let more = self.more(cx);
+        let linked = self.sharing.read(cx).is_linked();
+        let changed = self.changed(cx);
+        let on_facts = kit::holds_focus(&self.facts, window, cx);
+        let kind = kit::segmented(
+            "product-kind",
+            ProductKind::ALL.map(|kind| tr(self.bardo.read(cx), Text::ProductKindName(kind))),
+            ProductKind::ALL
+                .into_iter()
+                .position(|kind| kind == self.kind),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(kind) = ProductKind::ALL.get(*picked) {
+                    this.kind = *kind;
+                    this.touched(cx);
+                }
+            }),
+            cx,
+        );
+        let ownership = kit::segmented(
+            "product-ownership",
+            ProductOwnership::ALL
+                .map(|owner| tr(self.bardo.read(cx), Text::ProductOwnershipName(owner))),
+            ProductOwnership::ALL
+                .into_iter()
+                .position(|owner| owner == self.ownership),
+            cx.listener(|this, picked: &usize, _, cx| {
+                if let Some(owner) = ProductOwnership::ALL.get(*picked) {
+                    this.ownership = *owner;
+                    this.touched(cx);
+                }
+            }),
+            cx,
+        );
+        let bardo = self.bardo.read(cx);
+        let error_for = |fields: &[ProductFieldError]| -> Option<SharedString> {
+            let error = self.field_errors.iter().find(|e| fields.contains(e))?;
+            Some(tr(bardo, Text::ProductFieldError(*error)))
+        };
         let (title, action) = match self.editing {
             Some(_) => (Text::EditProductTitle, Text::SaveProduct),
             None => (Text::NewProductTitle, Text::CreateProduct),
         };
-        // Shrinks and wraps beside the buttons; a copy's name can be long.
+        let mut heading = FormHeading::new(tr(bardo, title))
+            .note(tr(bardo, Text::ProductBriefHint))
+            .more(
+                Some(more),
+                Some(TourAnchor::Control(Control::ProductActions)),
+            );
+        if self
+            .edited_product()
+            .is_some_and(|product| self.scope == LibraryScope::Project && product.is_global())
+        {
+            heading = heading.note(tr(bardo, Text::LibraryGlobalNote));
+        }
         let notice = self.notice.as_ref().map(|notice| {
             let (tone, text): (Tone, SharedString) = match notice {
                 Notice::Saved => (Tone::Success, tr(bardo, Text::ProductSaved)),
@@ -1926,7 +1880,7 @@ impl ProductsScreen {
                 ),
                 Notice::Error(text) => (Tone::Danger, tr(bardo, *text)),
             };
-            kit::notice(tone, text, cx)
+            kit::notice(tone, text, cx).into_any_element()
         });
 
         // With no project open, the main button creates in the global
@@ -1941,188 +1895,214 @@ impl ProductsScreen {
             true,
         );
         let block = main.blocked();
-        let actions = h_flex()
-            .flex_wrap()
-            .gap_3()
-            .child(
-                kit::button(
-                    "save-product",
-                    tr(bardo, main.label(action)),
-                    kit::lead_if(
-                        !(self.confirm.is_some() || block.is_some()),
-                        kit::Lead::Decision,
-                    ),
-                )
-                .disabled(self.confirm.is_some() || block.is_some())
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    if main == MainSave::CreateGlobal {
-                        this.create_global(window, cx);
-                    } else {
-                        this.save(window, cx);
-                    }
-                }))
-                .tip_if(
-                    gpui_kit::ElementId::from("save-product"),
-                    block.map(|block| tr(bardo, block.reason())),
+
+        // About the whole item, under the heading. The sharing panel
+        // comes up here while a form one of its actions opened waits.
+        let mut notices: Vec<AnyElement> = Vec::new();
+        notices.extend(library::main_save_notice(bardo, main, cx));
+        if self.import.read(cx).has_content() {
+            notices.push(self.import.clone().into_any_element());
+        }
+        notices.extend(bring);
+        if self.sharing.read(cx).form_open() {
+            notices.push(self.sharing.clone().into_any_element());
+        }
+
+        let read = split_facts(&self.facts.read(cx).value()).len();
+        let facts = v_flex()
+            .gap_1()
+            .child(kit::text_area(&self.facts))
+            .child(kit::field_note(
+                SharedString::from(
+                    bardo.text_with(Text::ProductFactsCount, &[("n", &read.to_string())]),
                 ),
-            )
-            .when(self.editing.is_some(), |row| {
-                row.child(
-                    kit::button(
-                        "duplicate-product",
-                        tr(bardo, Text::DuplicateProduct),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(
-                        cx.listener(|this, _: &ClickEvent, window, cx| this.duplicate(window, cx)),
-                    ),
+                cx,
+            ));
+        let groups = vec![
+            FormGroup::unnamed()
+                .field(
+                    FormField::new(tr(bardo, Text::ProductName), kit::input(&self.name))
+                        .error(error_for(NAME_ERRORS)),
                 )
-                .child(
-                    kit::button(
-                        "archive-product",
-                        tr(
-                            bardo,
-                            if archived {
-                                Text::RestoreProduct
-                            } else {
-                                Text::ArchiveProduct
-                            },
-                        ),
-                        kit::Rank::Secondary,
+                .field(
+                    // A choice holds no focus: its hint stays.
+                    FormField::new(
+                        tr(bardo, Text::ProductKind),
+                        h_flex().flex_wrap().child(kind),
                     )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| this.set_archived(!archived, cx),
+                    .hint(guide::hint(
+                        bardo,
+                        tr(bardo, Text::ProductKindHint),
+                        guide::refs::PRODUCTS_BRIEF,
+                        true,
                     )),
                 )
-                .child(
-                    kit::button(
-                        "delete-product",
-                        tr(bardo, Text::DeleteProduct),
-                        kit::Rank::Quiet,
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ProductDescription),
+                        kit::text_area(&self.description),
                     )
-                    .disabled(self.confirm_delete)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.confirm_delete = true;
-                        this.notice = None;
-                        cx.notify();
-                    })),
+                    .error(error_for(DESCRIPTION_ERRORS)),
                 )
-                .child(guide::info(
-                    bardo,
-                    "product-archive-info",
-                    tr(bardo, Text::ProductActionsHint),
-                    guide::refs::PRODUCTS_ARCHIVE,
-                ))
-            })
-            .children(notice.map(|notice| notice.flex_1().min_w_0()))
-            .children(block.map(|block| {
-                div()
-                    .w_full()
-                    .child(library::save_block_note(bardo, block, cx))
-            }));
-
-        div()
-            .child(
-                v_flex()
-                    .max_w(px(720.))
-                    .gap_4()
-                    .child(tabs)
-                    .child(
-                        v_flex()
-                            .gap_1()
-                            .child(kit::title(tr(bardo, title)))
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .text_color(theme.muted_foreground)
-                                    .child(tr(bardo, Text::ProductBriefHint)),
-                            )
-                            .children(global_note),
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ProductAudience),
+                        kit::text_area(&self.audience),
                     )
-                    .children(library::main_save_notice(bardo, main, cx))
-                    .children(confirm_uses)
-                    .children(library::import_row(&self.import, bring, cx))
-                    .child(
-                        kit::card(cx)
-                            .p_4()
-                            .gap_4()
-                            .child(kit::anchor_in(
-                                TourAnchor::Control(Control::ProductBrief),
-                                v_flex()
-                                    .gap_4()
-                                    .child(field(
-                                        Text::ProductName,
-                                        Input::new(&self.name).into_any_element(),
-                                        name_error,
-                                    ))
-                                    .child(kind)
-                                    .child(field(
-                                        Text::ProductDescription,
-                                        kit::text_area(&self.description).into_any_element(),
-                                        description_error,
-                                    ))
-                                    .child(field(
-                                        Text::ProductAudience,
-                                        kit::text_area(&self.audience).into_any_element(),
-                                        audience_error,
-                                    ))
-                                    .child(field(
-                                        Text::ProductOffer,
-                                        Input::new(&self.offer).into_any_element(),
-                                        offer_error,
-                                    ))
-                                    .child(field(
-                                        Text::ProductLink,
-                                        Input::new(&self.link).into_any_element(),
-                                        link_error,
-                                    ))
-                                    .child(field(
-                                        Text::ProductCallToAction,
-                                        Input::new(&self.call_to_action).into_any_element(),
-                                        call_to_action_error,
-                                    )),
-                                scroll,
-                            ))
-                            .child(kit::anchor_in(
-                                TourAnchor::Control(Control::ProductFacts),
-                                facts,
-                                scroll,
-                            ))
-                            .child(kit::anchor_in(
-                                TourAnchor::Control(Control::ProductOwnership),
-                                v_flex()
-                                    .gap_4()
-                                    .child(ownership)
-                                    .child(field(
-                                        Text::ProductMustSay,
-                                        kit::text_area(&self.must_say).into_any_element(),
-                                        must_say_error,
-                                    ))
-                                    .child(field(
-                                        Text::ProductNeverSay,
-                                        kit::text_area(&self.never_say).into_any_element(),
-                                        never_say_error,
-                                    )),
-                                scroll,
-                            )),
+                    .error(error_for(AUDIENCE_ERRORS)),
+                )
+                .anchor(TourAnchor::Control(Control::ProductBrief)),
+            FormGroup::new(tr(bardo, Text::FormGroupOffer))
+                .field(
+                    FormField::new(tr(bardo, Text::ProductOffer), kit::input(&self.offer))
+                        .error(error_for(OFFER_ERRORS)),
+                )
+                .field(
+                    FormField::new(tr(bardo, Text::ProductLink), kit::input(&self.link))
+                        .error(error_for(LINK_ERRORS)),
+                )
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ProductCallToAction),
+                        kit::input(&self.call_to_action),
                     )
-                    .children(delete)
-                    .child(kit::anchor_in(
-                        TourAnchor::Control(Control::ProductActions),
-                        actions,
-                        scroll,
-                    ))
-                    .when(has_sharing, |form| {
-                        form.child(kit::anchor_in(
-                            TourAnchor::Control(Control::LibrarySharing),
-                            self.sharing.clone(),
-                            scroll,
+                    .error(error_for(CALL_TO_ACTION_ERRORS)),
+                ),
+            FormGroup::new(tr(bardo, Text::ProductFacts))
+                .field(
+                    FormField::unlabeled(facts)
+                        .error(error_for(FACTS_ERRORS))
+                        .hint(guide::hint(
+                            bardo,
+                            tr(bardo, Text::ProductFactsHint),
+                            guide::refs::PRODUCTS_FACTS,
+                            on_facts,
                         ))
-                    })
-                    .child(pictures)
-                    .child(self.concept.clone()),
-            )
-            .into_any_element()
+                        .wide(),
+                )
+                .anchor(TourAnchor::Control(Control::ProductFacts)),
+            FormGroup::new(tr(bardo, Text::FormGroupRules))
+                .field(
+                    // How its ads are disclosed is a network's rule: the
+                    // info mark stays.
+                    FormField::new(
+                        tr(bardo, Text::ProductOwnership),
+                        h_flex().flex_wrap().child(ownership),
+                    )
+                    .info(guide::info(
+                        bardo,
+                        "product-ownership-info",
+                        tr(bardo, Text::ProductOwnershipHint),
+                        guide::refs::PRODUCTS_OWNER,
+                    ))
+                    .wide(),
+                )
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ProductMustSay),
+                        kit::text_area(&self.must_say),
+                    )
+                    .error(error_for(MUST_SAY_ERRORS)),
+                )
+                .field(
+                    FormField::new(
+                        tr(bardo, Text::ProductNeverSay),
+                        kit::text_area(&self.never_say),
+                    )
+                    .error(error_for(NEVER_SAY_ERRORS)),
+                )
+                .anchor(TourAnchor::Control(Control::ProductOwnership)),
+        ];
+
+        let held = self.confirm.is_some() || block.is_some();
+        let save = kit::button(
+            "save-product",
+            tr(bardo, main.label(action)),
+            kit::lead_if(!held && changed, kit::Lead::Decision),
+        )
+        .disabled(held)
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            if main == MainSave::CreateGlobal {
+                this.create_global(window, cx);
+            } else {
+                this.save(window, cx);
+            }
+        }))
+        .tip_if(
+            gpui_kit::ElementId::from("save-product"),
+            block.map(|block| tr(bardo, block.reason())),
+        );
+        let bar = kit::save_bar(
+            confirm.into_iter().chain(delete).collect(),
+            save,
+            notice,
+            block.map(|block| library::save_block_note(bardo, block, cx)),
+        )
+        .into_any_element();
+        (
+            Form {
+                heading: Some(heading),
+                notices,
+                groups,
+            },
+            bar,
+        )
+    }
+
+    /// The inspector: the tabs, then the brief as a form with its
+    /// pictures and its concept, or the tab picked.
+    fn inspector(&self, window: &Window, cx: &mut Context<Self>) -> Inspector {
+        let tabs = self.render_tabs(cx);
+        let scroll = Some(&self.form_scroll);
+        let mut inspector = if self.tab == Tab::Brief {
+            let (form, bar) = self.form(window, cx);
+            // After the groups: the sharing panel while none of its
+            // forms is open (an open one shows at the top), the pictures
+            // and the concept.
+            let mut body: Vec<AnyElement> = Vec::new();
+            let sharing = self.sharing.read(cx);
+            if sharing.has_card() && !sharing.form_open() {
+                body.push(
+                    kit::anchor_in(
+                        TourAnchor::Control(Control::LibrarySharing),
+                        self.sharing.clone(),
+                        scroll,
+                    )
+                    .into_any_element(),
+                );
+            }
+            body.push(self.render_pictures(cx));
+            body.push(self.concept.clone().into_any_element());
+            Inspector::of_form(form, body, Some(bar))
+        } else {
+            // A run works from the saved brief, so edits waiting in the
+            // other tab are pointed out.
+            let unsaved = (self.editing.is_some() && self.dirty(cx)).then(|| {
+                kit::notice(
+                    Tone::Warning,
+                    tr(
+                        self.bardo.read(cx),
+                        if self.tab == Tab::Sheet {
+                            Text::SheetBriefUnsaved
+                        } else {
+                            Text::AdAnglesBriefUnsaved
+                        },
+                    ),
+                    cx,
+                )
+                .into_any_element()
+            });
+            let mut body: Vec<AnyElement> = unsaved.into_iter().collect();
+            body.push(if self.tab == Tab::Sheet {
+                self.sheet.clone().into_any_element()
+            } else {
+                self.angles.clone().into_any_element()
+            });
+            Inspector::new(body)
+        };
+        inspector.title = Some(tabs);
+        inspector.scroll = Some(self.form_scroll.clone());
+        inspector
     }
 }
 
@@ -2170,13 +2150,18 @@ impl Render for ProductsScreen {
                 .update(cx, |angles, cx| angles.show(product, cx));
         }
         let collection = self.collection(cx);
-        let form = self.render_form(cx);
+        let inspector = self.inspector(window, cx);
         let archived = self.archived_count();
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Products, cx);
         header.help.explain(
             tr(bardo, Text::ProductsHint),
             Some(guide::refs::PRODUCTS_LIBRARY),
+        );
+        // What the item's menu does was the info mark beside its buttons.
+        header.help.explain(
+            tr(bardo, Text::ProductActionsHint),
+            Some(guide::refs::PRODUCTS_ARCHIVE),
         );
         // The archived ones show from the *more* menu.
         if archived > 0 {
@@ -2216,7 +2201,7 @@ impl Render for ProductsScreen {
         // The month's budgets past 80%, once for the screen (#462).
         parts.notices.extend(crate::spend::budget_notice(bardo, cx));
         parts.collection = Some(collection);
-        parts.inspector = Some(Inspector::new(vec![form]));
+        parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());
         layout::screen(parts, cx)
     }

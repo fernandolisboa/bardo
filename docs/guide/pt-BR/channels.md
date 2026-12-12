@@ -13,7 +13,7 @@ Um canal é um nicho para um mercado: um assunto, um idioma, um país e um narra
 <a id="list"></a>
 ## Seus canais
 
-A lista mostra cada canal com o nicho e o país. Escolha um para editá-lo ao lado da lista; **Novo canal** limpa o formulário para um canal novo. **Criar canal** (ou **Salvar alterações**) confere o formulário e diz, embaixo de cada campo, o que ainda falta. Um canal pertence a um [projeto](your-projects.md); **Mover para outro projeto…**, embaixo do formulário, passa o canal para outro ([O projeto dele](#project)).
+A lista mostra cada canal com o nicho e o país. Escolha um para editá-lo ao lado da lista; **Novo canal** limpa o formulário para um canal novo. **Criar canal** (ou **Salvar alterações**) confere o formulário e diz, embaixo de cada campo, o que ainda falta. Um canal pertence a um [projeto](your-projects.md); **Mover para outro projeto…**, no menu **⋯** ao lado do título do formulário, passa o canal para outro ([O projeto dele](#project)).
 
 <a id="niche"></a>
 ## Nicho e temas
@@ -112,7 +112,7 @@ Cada vídeo ainda pode escolher outro estilo, outras seções ou nenhum ([Estilo
 <a id="project"></a>
 ## O projeto dele
 
-Um canal em edição mostra, embaixo do formulário, o [projeto](your-projects.md) a que pertence. **Mover para outro projeto…** escolhe o projeto para onde ele vai, e o canal leva junto as ideias, os vídeos, as contas nas redes e a mídia; depois disso ele sai das telas deste projeto. O Bardo diz o que impede a mudança enquanto uma publicação espera o horário, uma tarefa do canal está na fila ou em andamento, um vídeo dele tem uma versão localizada em outro canal do projeto, ou o canal ou um vídeo dele usa um estilo aprendido que é deste projeto: veja [Mover um canal](your-projects.md#move).
+Um canal em edição mostra, embaixo do título do formulário, o [projeto](your-projects.md) a que pertence. **Mover para outro projeto…**, no menu **⋯** ao lado do título, escolhe o projeto para onde ele vai, e o canal leva junto as ideias, os vídeos, as contas nas redes e a mídia; depois disso ele sai das telas deste projeto. O Bardo diz o que impede a mudança enquanto uma publicação espera o horário, uma tarefa do canal está na fila ou em andamento, um vídeo dele tem uma versão localizada em outro canal do projeto, ou o canal ou um vídeo dele usa um estilo aprendido que é deste projeto: veja [Mover um canal](your-projects.md#move).
 
 <a id="accounts"></a>
 ## Depois: as contas de rede

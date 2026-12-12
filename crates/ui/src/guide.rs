@@ -29,7 +29,7 @@ use crate::appearance::look;
 use crate::icons::Lucide;
 use crate::kit::{self, TextRoles as _};
 use crate::missed::MissedPosts;
-use crate::parts::{HelpLine, KeysHint, OnPick};
+use crate::parts::{FieldHint, HelpLine, KeysHint, OnPick};
 use crate::shell::tr;
 use crate::tour::{Motion, Ring, Spotlight};
 
@@ -618,6 +618,13 @@ pub fn labeled_info(
             open_section(section, window, cx);
         },
     )
+}
+
+/// A field's hint that took an info mark's place (#402): `text` under
+/// the field while it is `focused`, ending with "More in the guide",
+/// which opens `section` (one of [`refs`]).
+pub fn hint(bardo: &Bardo, text: SharedString, section: GuideRef, focused: bool) -> FieldHint {
+    FieldHint::while_focused(text, tr(bardo, Text::GuideMoreInGuide), section, focused)
 }
 
 /// What the keys over a collection do, for the screen's help, with the

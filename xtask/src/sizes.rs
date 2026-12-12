@@ -507,6 +507,21 @@ mod tests {
             "project_switcher.rs",
             "parts.rs",
             "parts/scenes.rs",
+            // The forms in groups (#402) and the screens on them.
+            "kit/forms.rs",
+            "parts/forms.rs",
+            "personas.rs",
+            "persona_look.rs",
+            "world.rs",
+            "products.rs",
+            "product_sheet.rs",
+            "product_concept.rs",
+            "ad_angles.rs",
+            "channels.rs",
+            "accounts.rs",
+            "network_accounts.rs",
+            "sharing.rs",
+            "library.rs",
         ] {
             let source = std::fs::read_to_string(root.join(name)).unwrap();
             let counts = count(Kind::Screen, &source);

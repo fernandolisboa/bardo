@@ -13,7 +13,7 @@ A channel is one niche for one market: a subject, a language, a country and a na
 <a id="list"></a>
 ## Your channels
 
-The list shows each channel with its niche and country. Pick one to edit it beside the list; **New channel** empties the form for a new one. **Create channel** (or **Save changes**) checks the form and says, under each field, what it still needs. A channel belongs to one [project](your-projects.md); **Move to another project…**, under its form, gives it to another ([Its project](#project)).
+The list shows each channel with its niche and country. Pick one to edit it beside the list; **New channel** empties the form for a new one. **Create channel** (or **Save changes**) checks the form and says, under each field, what it still needs. A channel belongs to one [project](your-projects.md); **Move to another project…**, in the **⋯** menu beside the form's title, gives it to another ([Its project](#project)).
 
 <a id="niche"></a>
 ## Niche and themes
@@ -112,7 +112,7 @@ Every video can still pick another style, other sections or none ([Style for thi
 <a id="project"></a>
 ## Its project
 
-A channel being edited shows, under the form, the [project](your-projects.md) it belongs to. **Move to another project…** picks the project it goes to, and the channel takes its ideas, videos, network accounts and media along; the channel then leaves this project's screens. Bardo says what stops the move while a post waits for its time, a job for the channel is queued or running, one of its videos has a localized version in another channel of the project, or the channel or one of its videos uses a learned style that belongs to this project: see [Moving a channel](your-projects.md#move).
+A channel being edited shows, under the form's title, the [project](your-projects.md) it belongs to. **Move to another project…**, in the **⋯** menu beside the title, picks the project it goes to, and the channel takes its ideas, videos, network accounts and media along; the channel then leaves this project's screens. Bardo says what stops the move while a post waits for its time, a job for the channel is queued or running, one of its videos has a localized version in another channel of the project, or the channel or one of its videos uses a learned style that belongs to this project: see [Moving a channel](your-projects.md#move).
 
 <a id="accounts"></a>
 ## Next: network accounts

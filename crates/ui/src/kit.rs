@@ -31,6 +31,7 @@
 
 mod bars;
 mod families;
+mod forms;
 pub mod lead;
 mod line;
 mod miniature;
@@ -51,6 +52,7 @@ pub use families::{
     RowLook, Segment, action, action_icon, chip, chip_with, chosen_mark, fact, facts, focus_ring,
     focus_ring_while, segmented,
 };
+pub use forms::{field_note, form, holds_focus, save_bar};
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};
@@ -69,7 +71,9 @@ use gpui_kit::{
 pub use lead::{Asked, Leading, lead_if};
 pub use miniature::{miniature, stage_segments};
 pub use sections::{inspector_heading, inspector_section, notice_line, state};
-pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, progress, text_area, tip};
+pub use stock::{
+    Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, text_area, tip,
+};
 
 use crate::appearance::{look, medium_controls, tokens};
 use crate::tour::Anchored as _;
@@ -598,6 +602,18 @@ pub fn info_more(
                 ),
             )
     })
+}
+
+/// A link inside a line of text ("More in the guide", "Open the
+/// source"): the library's smallest class, its words at the caption's
+/// role.
+pub fn link(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
+    let label = label.into();
+    Button::new(id)
+        .link()
+        .xsmall()
+        .accessibility_label(label.clone())
+        .child(div().text_caption().child(label))
 }
 
 /// A "Details" button whose popover lists provenance: model, tokens,

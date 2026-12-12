@@ -1,0 +1,229 @@
+//! A form as parts (issue #402): the item's heading with its *more*
+//! menu, then named groups of fields. A screen says what each field is
+//! (its label, its control, what is wrong with it, what explains it); an
+//! interface style lays the fields in one column or two, by the room it
+//! has, and shapes the labels and the group names.
+
+use bardo_app::{GuideRef, TourAnchor};
+use gpui_kit::prelude::*;
+use gpui_kit::{AnyElement, SharedString};
+
+use super::More;
+
+/// The record a screen edits, as a form.
+#[derive(Default)]
+pub struct Form {
+    pub heading: Option<FormHeading>,
+    /// About the whole item, under the heading: where a new one goes, a
+    /// copy that follows another, a confirmation that waits.
+    pub notices: Vec<AnyElement>,
+    pub groups: Vec<FormGroup>,
+}
+
+/// The line that names the item ("Edit narrator"), with the item's own
+/// actions behind its *more* menu at the line's end.
+pub struct FormHeading {
+    pub title: SharedString,
+    /// After the title: a tag (*Global*).
+    pub marks: Vec<AnyElement>,
+    /// Quiet lines under the title: where the item is used.
+    pub notes: Vec<SharedString>,
+    /// The item's actions: import, open an item file, duplicate, export,
+    /// make global, unlink, archive, delete.
+    pub more: Option<More>,
+    /// What a tour or a pointer lights the *more* button as.
+    pub more_anchor: Option<TourAnchor>,
+}
+
+impl FormHeading {
+    pub fn new(title: impl Into<SharedString>) -> Self {
+        Self {
+            title: title.into(),
+            marks: Vec::new(),
+            notes: Vec::new(),
+            more: None,
+            more_anchor: None,
+        }
+    }
+
+    pub fn note(mut self, note: impl Into<SharedString>) -> Self {
+        self.notes.push(note.into());
+        self
+    }
+
+    pub fn more(mut self, more: Option<More>, anchor: Option<TourAnchor>) -> Self {
+        self.more = more;
+        self.more_anchor = anchor;
+        self
+    }
+}
+
+/// Fields that belong together, under a name.
+#[derive(Default)]
+pub struct FormGroup {
+    pub name: Option<SharedString>,
+    /// After the name: an info mark that stays (money, what cannot be
+    /// undone, a network's rule).
+    pub beside: Vec<AnyElement>,
+    /// Under the name: what the group is for, with the guide's link when
+    /// it took an info mark's place.
+    pub note: Option<FieldHint>,
+    pub fields: Vec<FormField>,
+    /// What the group holds that is no field, under its fields and as
+    /// wide as the group: a list, a panel of its own.
+    pub body: Vec<AnyElement>,
+    /// What a tour or a pointer lights the whole group as.
+    pub anchor: Option<TourAnchor>,
+}
+
+impl FormGroup {
+    pub fn new(name: impl Into<SharedString>) -> Self {
+        Self {
+            name: Some(name.into()),
+            ..Self::default()
+        }
+    }
+
+    /// A group that needs no name: the fields that say what the item is.
+    pub fn unnamed() -> Self {
+        Self::default()
+    }
+
+    pub fn beside(mut self, element: impl IntoElement) -> Self {
+        self.beside.push(element.into_any_element());
+        self
+    }
+
+    pub fn note(mut self, note: FieldHint) -> Self {
+        self.note = Some(note);
+        self
+    }
+
+    pub fn field(mut self, field: FormField) -> Self {
+        self.fields.push(field);
+        self
+    }
+
+    pub fn fields(mut self, fields: impl IntoIterator<Item = FormField>) -> Self {
+        self.fields.extend(fields);
+        self
+    }
+
+    pub fn body(mut self, element: impl IntoElement) -> Self {
+        self.body.push(element.into_any_element());
+        self
+    }
+
+    pub fn anchor(mut self, anchor: TourAnchor) -> Self {
+        self.anchor = Some(anchor);
+        self
+    }
+}
+
+/// One field: its label, its control, and under it what is wrong with
+/// what was typed, else what explains it.
+pub struct FormField {
+    /// `None` for a control that names itself (a checkbox).
+    pub label: Option<SharedString>,
+    /// After the label: an info mark that stays.
+    pub info: Option<AnyElement>,
+    pub control: AnyElement,
+    /// What is wrong with what was typed; it takes the hint's place.
+    pub error: Option<SharedString>,
+    pub hint: Option<FieldHint>,
+    /// Takes a row of its own in two columns: a text area, a picker of
+    /// several parts.
+    pub wide: bool,
+    /// What a tour or a pointer lights the field as.
+    pub anchor: Option<TourAnchor>,
+}
+
+impl FormField {
+    pub fn new(label: impl Into<SharedString>, control: impl IntoElement) -> Self {
+        Self {
+            label: Some(label.into()),
+            info: None,
+            control: control.into_any_element(),
+            error: None,
+            hint: None,
+            wide: false,
+            anchor: None,
+        }
+    }
+
+    /// A field whose control says what it is.
+    pub fn unlabeled(control: impl IntoElement) -> Self {
+        Self {
+            label: None,
+            info: None,
+            control: control.into_any_element(),
+            error: None,
+            hint: None,
+            wide: false,
+            anchor: None,
+        }
+    }
+
+    pub fn info(mut self, info: impl IntoElement) -> Self {
+        self.info = Some(info.into_any_element());
+        self
+    }
+
+    pub fn error(mut self, error: Option<SharedString>) -> Self {
+        self.error = error;
+        self
+    }
+
+    pub fn hint(mut self, hint: impl Into<Option<FieldHint>>) -> Self {
+        self.hint = hint.into();
+        self
+    }
+
+    pub fn wide(mut self) -> Self {
+        self.wide = true;
+        self
+    }
+
+    pub fn anchor(mut self, anchor: TourAnchor) -> Self {
+        self.anchor = Some(anchor);
+        self
+    }
+}
+
+/// What explains a field, under it. A hint that took an info mark's
+/// place shows while the field holds the focus and ends with *More in
+/// the guide*; a short one about what to type ("One theme per line")
+/// always shows.
+#[derive(Clone)]
+pub struct FieldHint {
+    pub text: SharedString,
+    /// The link's words and the guide section it opens.
+    pub more: Option<(SharedString, GuideRef)>,
+    /// Whether it shows now.
+    pub shown: bool,
+}
+
+impl FieldHint {
+    /// A hint that always shows.
+    pub fn always(text: impl Into<SharedString>) -> Self {
+        Self {
+            text: text.into(),
+            more: None,
+            shown: true,
+        }
+    }
+
+    /// A hint that shows while `focused`, with the guide's link.
+    pub fn while_focused(
+        text: impl Into<SharedString>,
+        more: impl Into<SharedString>,
+        section: GuideRef,
+        focused: bool,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            more: Some((more.into(), section)),
+            shown: focused,
+        }
+    }
+}
