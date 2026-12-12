@@ -1278,7 +1278,7 @@ impl MediaPoolPanel {
                 .into_any_element(),
             Preview::Shown(image) => div()
                 .w_full()
-                .h(kit::scaled(PREVIEW_HEIGHT))
+                .h(kit::fixed(PREVIEW_HEIGHT))
                 .rounded_md()
                 .overflow_hidden()
                 .bg(theme.muted)

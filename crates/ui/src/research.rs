@@ -21,7 +21,7 @@ use gpui_kit::{
 
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts};
+use crate::parts::{Collection, CollectionKind, FormField, Header, Inspector, ScreenParts};
 use crate::shell::tr;
 use crate::{guide, layout};
 
@@ -274,7 +274,7 @@ impl ResearchScreen {
         cx.notify();
     }
 
-    fn render_editor(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_editor(&self, on_seeds: bool, cx: &mut Context<Self>) -> impl IntoElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let market = self.view.as_ref().map(|view| {
@@ -340,26 +340,21 @@ impl ResearchScreen {
             ))
             .child(kit::anchor(
                 TourAnchor::Control(Control::ResearchSeeds),
-                v_flex()
-                    .gap_1()
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .text_body()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::ResearchSeeds)),
-                            )
-                            .child(guide::info(
-                                bardo,
-                                "research-seeds-info",
-                                tr(bardo, Text::ResearchSeedsHint),
-                                guide::refs::RESEARCH_SEEDS,
-                            )),
-                    )
-                    .child(kit::text_area(&self.seeds))
-                    .children(messages),
+                // The seeds' info mark went (#403): its text is the
+                // field's hint, under it while it holds the focus.
+                kit::form_field(
+                    FormField::new(tr(bardo, Text::ResearchSeeds), kit::text_area(&self.seeds))
+                        .hint(guide::hint(
+                            bardo,
+                            tr(bardo, Text::ResearchSeedsHint),
+                            guide::refs::RESEARCH_SEEDS,
+                            on_seeds,
+                        )),
+                    (0, 0),
+                    None,
+                    cx,
+                )
+                .children(messages),
             ))
             // A running job shows its progress instead of the buttons.
             .when(!running, |editor| {
@@ -464,16 +459,8 @@ impl ResearchScreen {
     fn collection(&self, cx: &App) -> Collection {
         let bardo = self.bardo.read(cx);
         let mut collection = Collection::new(CollectionKind::Feed, "research-results");
-        collection.controls = vec![
-            kit::section_heading(tr(bardo, Text::ResearchResultsTitle))
-                .child(guide::info(
-                    bardo,
-                    "research-scores-info",
-                    tr(bardo, Text::ResearchScoresHint),
-                    guide::refs::RESEARCH_SCORES,
-                ))
-                .into_any_element(),
-        ];
+        collection.controls =
+            vec![kit::section_heading(tr(bardo, Text::ResearchResultsTitle)).into_any_element()];
         collection.cards = self
             .view
             .iter()
@@ -504,7 +491,12 @@ impl ResearchScreen {
                             .child(SharedString::from(format!("{}.", ix + 1))),
                     )
                     .child(
+                        // A row's title: it shortens before it runs under
+                        // the scores.
                         div()
+                            .min_w_0()
+                            .truncate()
+                            .text_heading()
                             .font_semibold()
                             .child(SharedString::from(row.niche.label().to_owned())),
                     ),
@@ -635,9 +627,16 @@ fn score_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoElement 
 }
 
 impl Render for ResearchScreen {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let on_seeds = kit::holds_focus(&self.seeds, window, cx);
         let bardo = self.bardo.read(cx);
-        let header = Header::place(bardo, Destination::Research, cx);
+        let mut header = Header::place(bardo, Destination::Research, cx);
+        // The mark beside the results' title went (#403): what the scores
+        // mean is a sentence of the help menu.
+        header.help.explain(
+            tr(bardo, Text::ResearchScoresHint),
+            Some(guide::refs::RESEARCH_SCORES),
+        );
         if self.channels.is_empty() {
             let mut parts = ScreenParts::new(header);
             parts.content = vec![muted(cx, tr(bardo, Text::ResearchNoChannels))];
@@ -646,7 +645,7 @@ impl Render for ResearchScreen {
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(self.collection(cx));
         parts.inspector = Some(Inspector::new(vec![
-            self.render_editor(cx).into_any_element(),
+            self.render_editor(on_seeds, cx).into_any_element(),
         ]));
         layout::screen(parts, cx)
     }

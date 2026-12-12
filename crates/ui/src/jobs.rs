@@ -253,9 +253,13 @@ impl JobsPanel {
                     cx,
                 )))
                 .child(
+                    // A figure, in the column every row's percent ends at.
                     div()
                         .w(kit::scaled(36.))
+                        .flex_none()
+                        .text_right()
                         .text_caption()
+                        .font_family(theme.mono_font_family.clone())
                         .text_color(theme.muted_foreground)
                         .child(SharedString::from(format!("{percent}%"))),
                 );
@@ -411,9 +415,14 @@ impl JobsPanel {
         };
         let action = cancel.or(retry);
 
-        kit::card(cx)
-            .p_3()
+        // A row of the group's table, the panel's whole width: a hairline
+        // separates it from the row above, and no box sits in the panel.
+        let t = &look(cx).tokens;
+        v_flex()
+            .py_3()
             .gap_2()
+            .border_t(t.border_width)
+            .border_color(t.border)
             .child(header)
             .children(origin)
             .children(progress)
@@ -462,8 +471,7 @@ impl JobsPanel {
             .collect();
         Some(
             v_flex()
-                .gap_2()
-                .child(heading)
+                .child(div().pb_2().child(heading))
                 .children(cards)
                 .into_any_element(),
         )
@@ -496,20 +504,21 @@ impl Render for JobsPanel {
             .gap_2()
             .p_3()
             .child(
-                h_flex()
-                    .gap_1()
+                div()
+                    .text_body()
+                    .font_semibold()
+                    .child(tr(bardo, Text::TestJobsTitle)),
+            )
+            // The info mark went (#403): a test job spends nothing.
+            .child(
+                v_flex()
+                    .items_start()
+                    .child(kit::field_note(tr(bardo, Text::TestJobsHint), cx))
                     .child(
-                        div()
-                            .text_body()
-                            .font_semibold()
-                            .child(tr(bardo, Text::TestJobsTitle)),
-                    )
-                    .child(guide::info(
-                        bardo,
-                        "test-jobs-info",
-                        tr(bardo, Text::TestJobsHint),
-                        guide::refs::JOBS_TEST,
-                    )),
+                        kit::link("test-jobs-guide", tr(bardo, Text::GuideMoreInGuide)).on_click(
+                            |_, window, cx| guide::open_section(guide::refs::JOBS_TEST, window, cx),
+                        ),
+                    ),
             )
             .child(
                 h_flex()

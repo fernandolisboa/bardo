@@ -29,7 +29,7 @@ use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::library::{self, LibraryScope};
-use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
+use crate::parts::{Collection, CollectionKind, FormField, Header, Inspector, ScreenParts, Tile};
 use crate::sharing::{ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
 use crate::{guide, layout};
@@ -418,7 +418,9 @@ impl TemplatesScreen {
         collection
     }
 
-    fn render_editor(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_editor(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let on_instructions = kit::holds_focus(&self.instructions, window, cx);
+        let on_prompt = kit::holds_focus(&self.prompt, window, cx);
         let source = self.render_source(cx);
         let confirm = self.render_confirm(cx);
         let linked = self.sharing.read(cx).is_linked();
@@ -514,18 +516,24 @@ impl TemplatesScreen {
                     .child(
                         field(
                             bardo,
+                            0,
                             tr(bardo, Text::TemplateInstructions),
                             tr(bardo, Text::TemplateInstructionsHint),
+                            on_instructions,
                             kit::text_area(&self.instructions).into_any_element(),
+                            cx,
                         )
                         .children(errors(TemplateField::Instructions)),
                     )
                     .child(
                         field(
                             bardo,
+                            1,
                             tr(bardo, Text::TemplatePrompt),
                             tr(bardo, Text::TemplatePromptHint),
+                            on_prompt,
                             kit::text_area(&self.prompt).into_any_element(),
+                            cx,
                         )
                         .children(errors(TemplateField::Prompt)),
                     ),
@@ -608,20 +616,10 @@ impl TemplatesScreen {
                     .border_t_1()
                     .border_color(theme.border)
                     .child(
-                        h_flex()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .text_body()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::TemplateVariablesTitle)),
-                            )
-                            .child(guide::info(
-                                bardo,
-                                "template-variables-info",
-                                tr(bardo, Text::TemplateVariablesHint),
-                                guide::refs::TEMPLATES_VARIABLES,
-                            )),
+                        div()
+                            .text_body()
+                            .font_semibold()
+                            .child(tr(bardo, Text::TemplateVariablesTitle)),
                     )
                     .children(variables),
                 scroll,
@@ -630,26 +628,45 @@ impl TemplatesScreen {
     }
 }
 
+/// A field of the template with its hint, which took the info mark's
+/// place (#403): under the field while it holds the focus.
 fn field(
     bardo: &Bardo,
+    ix: usize,
     label: SharedString,
     hint: SharedString,
+    focused: bool,
     input: AnyElement,
+    cx: &gpui_kit::App,
 ) -> gpui_kit::Div {
-    let id = SharedString::from(format!("template-field-{label}"));
-    let info = guide::info(bardo, id, hint, guide::refs::TEMPLATES_FIELDS);
-    kit::field(label, Some(info), input, None)
+    kit::form_field(
+        FormField::new(label, input).hint(guide::hint(
+            bardo,
+            hint,
+            guide::refs::TEMPLATES_FIELDS,
+            focused,
+        )),
+        (0, ix),
+        None,
+        cx,
+    )
 }
 
 impl Render for TemplatesScreen {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let collection = self.collection(cx);
-        let editor = self.render_editor(cx).into_any_element();
+        let editor = self.render_editor(window, cx).into_any_element();
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Templates, cx);
         header.help.explain(
             tr(bardo, Text::TemplatesHint),
             Some(guide::refs::TEMPLATES_VERSIONS),
+        );
+        // The variables' info mark went (#403): its text is a sentence
+        // of the help menu.
+        header.help.explain(
+            tr(bardo, Text::TemplateVariablesHint),
+            Some(guide::refs::TEMPLATES_VARIABLES),
         );
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);

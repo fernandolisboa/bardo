@@ -957,12 +957,6 @@ impl ThemesScreen {
         let mut collection = Collection::new(CollectionKind::Feed, "themes-ideas");
         collection.controls = vec![
             kit::section_heading(tr(bardo, Text::ThemesListTitle))
-                .child(guide::info(
-                    bardo,
-                    "themes-ranking-info",
-                    tr(bardo, Text::ThemesRankingHint),
-                    guide::refs::THEMES_REASONS,
-                ))
                 .when(discarded > 0, |row| {
                     row.child(
                         div()
@@ -1456,7 +1450,13 @@ fn research_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoEleme
 impl Render for ThemesScreen {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bardo = self.bardo.read(cx);
-        let header = Header::place(bardo, Destination::Themes, cx);
+        let mut header = Header::place(bardo, Destination::Themes, cx);
+        // The mark beside the list's title went (#403): how ideas are
+        // ranked is a sentence of the help menu.
+        header.help.explain(
+            tr(bardo, Text::ThemesRankingHint),
+            Some(guide::refs::THEMES_REASONS),
+        );
         let mut parts = ScreenParts::new(header);
         if self.channels.is_empty() {
             parts.content = vec![muted(cx, tr(bardo, Text::ThemesNoChannels))];
