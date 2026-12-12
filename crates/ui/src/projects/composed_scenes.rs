@@ -1,0 +1,1210 @@
+//! Composed scenes by hand on the Scenes stage (#473): a scene's form,
+//! one design at a time, with each element's cue picked on the scene's
+//! words and each value's entry in the dossier; the settled frame drawn
+//! as the form changes; and what the stage, Clips and the editor say of
+//! such a scene.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use crate::kit::TextRoles as _;
+use bardo_app::bardo_domain::{Composition, Design, Scene, ScenePlanId, StoredComposition};
+use bardo_app::{
+    ComposedDraft, ComposedScenesView, CueSlot, DraftErrors, DraftField, EntrySlot, FieldProblem,
+    FormProblem, PreviewFrame, Stage, Text, scene_states,
+};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::{Disableable as _, Selectable as _, h_flex, v_flex};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, ClickEvent, Context, Entity, ObjectFit, RenderImage, SharedString, Subscription,
+    Window, div, img,
+};
+
+use super::ProjectsScreen;
+use crate::kit::{self, Tone};
+use crate::parts::{FieldHint, FormField, FormGroup, InspectorSection};
+use crate::shell::tr;
+
+/// The longest side of the form's preview, in pixels: small enough to
+/// draw as the form changes, large enough for the inspector.
+const PREVIEW_SIDE: u32 = 480;
+
+/// The form of the composed scene the inspector shows (#473).
+pub(super) struct ComposedForm {
+    /// The scene it belongs to.
+    pub index: usize,
+    plan: ScenePlanId,
+    /// The composition it was opened from (the scene's, as stored); `None`
+    /// for a scene that has none yet, which turns composed on *Save*.
+    opened: Option<Composition>,
+    pub draft: ComposedDraft,
+    inputs: HashMap<DraftField, Entity<InputState>>,
+    subscriptions: HashMap<DraftField, Subscription>,
+    /// The element whose word is being picked.
+    pub picking: Option<CueSlot>,
+    /// The value whose dossier entry is being picked.
+    pub choosing: Option<EntrySlot>,
+    /// *Save* was pressed with something wrong: every error shows.
+    pub tried: bool,
+    preview: Preview,
+}
+
+/// The settled frame the form shows.
+#[derive(Default)]
+struct Preview {
+    /// What it shows, or is being drawn for.
+    of: Option<Composition>,
+    image: Option<Arc<RenderImage>>,
+    drawing: bool,
+    failed: bool,
+}
+
+impl ComposedForm {
+    fn new(
+        index: usize,
+        plan: ScenePlanId,
+        opened: Option<Composition>,
+        decimal_comma: bool,
+    ) -> Self {
+        let draft = opened
+            .as_ref()
+            .map_or_else(|| ComposedDraft::new(Design::Title), ComposedDraft::of)
+            .with_decimal(if decimal_comma { ',' } else { '.' });
+        Self {
+            index,
+            plan,
+            opened,
+            draft,
+            inputs: HashMap::new(),
+            subscriptions: HashMap::new(),
+            picking: None,
+            choosing: None,
+            tried: false,
+            preview: Preview::default(),
+        }
+    }
+
+    /// Whether *Save* would keep anything other than what the scene
+    /// keeps: compared as compositions, so a text left from another
+    /// design, or a number typed with the language's mark, is no change.
+    pub fn changed(&self) -> bool {
+        match &self.opened {
+            Some(opened) => self.draft.to_composition().ok().as_ref() != Some(opened),
+            None => true,
+        }
+    }
+
+    /// Whether it is a new one, for a scene not composed yet.
+    pub fn is_new(&self) -> bool {
+        self.opened.is_none()
+    }
+}
+
+/// A composition as the scene keeps it, when this Bardo can read it.
+fn readable(scene: &Scene) -> Option<&Composition> {
+    scene.composition().and_then(StoredComposition::composition)
+}
+
+/// `frame` as the window draws it: the window's images hold BGRA.
+fn render_image(frame: PreviewFrame) -> Option<Arc<RenderImage>> {
+    let mut bgra = frame.rgba;
+    for pixel in bgra.as_chunks_mut::<4>().0 {
+        pixel.swap(0, 2);
+    }
+    let buffer = image::RgbaImage::from_raw(frame.width, frame.height, bgra)?;
+    Some(Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])))
+}
+
+/// The label of a text field of the form.
+fn field_text(design: Design, field: DraftField) -> Text {
+    match field {
+        DraftField::Title => Text::ComposedFieldTitle,
+        DraftField::Subtitle => Text::ComposedFieldSubtitle,
+        DraftField::Footnote => Text::ComposedFieldFootnote,
+        DraftField::Value | DraftField::ItemValue(_) => Text::ComposedFieldValue,
+        DraftField::Prefix => Text::ComposedFieldPrefix,
+        DraftField::Unit => Text::ComposedFieldUnit,
+        DraftField::Caption => Text::ComposedFieldCaption,
+        DraftField::Quotation => Text::ComposedFieldQuotation,
+        DraftField::By => Text::ComposedFieldBy,
+        DraftField::Role => Text::ComposedFieldRole,
+        DraftField::ItemLabel(_) => Text::ComposedFieldLabel,
+        DraftField::ItemWhen(_) => Text::ComposedFieldWhen,
+        DraftField::ItemText(_) if design == Design::Timeline => Text::ComposedFieldEvent,
+        DraftField::ItemText(_) => Text::ComposedFieldLine,
+    }
+}
+
+/// The short line under a field that says what to type, where one helps.
+fn field_hint(design: Design, field: DraftField) -> Option<Text> {
+    match field {
+        DraftField::Footnote => Some(Text::ComposedFieldFootnoteHint),
+        DraftField::Value => Some(Text::ComposedFieldValueHint),
+        // One unit for every bar.
+        DraftField::Unit if design == Design::Comparison => Some(Text::ComposedFieldUnitHint),
+        _ => None,
+    }
+}
+
+/// The item a field belongs to, if any.
+fn field_item(field: DraftField) -> Option<usize> {
+    match field {
+        DraftField::ItemLabel(index)
+        | DraftField::ItemValue(index)
+        | DraftField::ItemText(index)
+        | DraftField::ItemWhen(index) => Some(index),
+        _ => None,
+    }
+}
+
+/// What a field's problem says.
+fn problem_text(bardo: &bardo_app::Bardo, problem: FieldProblem) -> SharedString {
+    SharedString::from(match problem {
+        FieldProblem::Required => bardo.text(Text::ComposedProblemRequired).into_owned(),
+        FieldProblem::TooLong(n) => {
+            bardo.text_with(Text::ComposedProblemTooLong, &[("n", &n.to_string())])
+        }
+        FieldProblem::NotDrawable(c) => {
+            bardo.text_with(Text::ComposedProblemNotDrawable, &[("c", &c.to_string())])
+        }
+        FieldProblem::NotOneLine => bardo.text(Text::ComposedProblemNotOneLine).into_owned(),
+        FieldProblem::NotANumber => bardo.text(Text::ComposedProblemNotANumber).into_owned(),
+    })
+}
+
+/// What the whole form's problem says.
+fn form_problem_text(bardo: &bardo_app::Bardo, problem: &FormProblem) -> SharedString {
+    SharedString::from(match problem {
+        FormProblem::Items { min, max } => bardo.text_with(
+            Text::ComposedProblemItems,
+            &[("min", &min.to_string()), ("max", &max.to_string())],
+        ),
+        FormProblem::CuesGoBack => bardo.text(Text::ComposedProblemCues).into_owned(),
+        FormProblem::TooLarge => bardo.text(Text::ComposedProblemTooLarge).into_owned(),
+    })
+}
+
+impl ProjectsScreen {
+    /// Keeps the form on the composed scene the inspector shows: opened
+    /// from the scene's composition, opened again when that changed under
+    /// an unchanged form (a save, a version's marks), dropped when another
+    /// scene is shown. Its inputs follow its fields, and its preview is
+    /// drawn again, off the window's thread, when what it would show
+    /// changed.
+    pub(super) fn prepare_composed_form(
+        &mut self,
+        stage: Stage,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // Another stage leaves the form as it is, for when Scenes is back.
+        if stage != Stage::Scenes {
+            return;
+        }
+        let shown = self.scenes.as_ref().and_then(|view| {
+            let plan = view.plan.as_ref()?;
+            let states = scene_states(view, stage);
+            let index = self.shown_scene_index(&states)?;
+            let scene = plan.scenes().get(index)?;
+            Some((
+                index,
+                plan.id,
+                scene.is_composed_scene(),
+                readable(scene).cloned(),
+                view.composed.decimal_comma,
+            ))
+        });
+        let Some((index, plan, composed, stored, comma)) = shown else {
+            self.drop_composed_form(cx);
+            return;
+        };
+        let keep = self.composed_form.as_ref().is_some_and(|form| {
+            form.index == index
+                && form.plan == plan
+                // A new form stays while the scene is not composed; a
+                // form of a composed scene, while it shows its
+                // composition or holds changes of its own.
+                && if composed {
+                    form.opened == stored || (form.changed() && !form.is_new())
+                } else {
+                    form.is_new()
+                }
+        });
+        if !keep {
+            self.drop_composed_form(cx);
+            self.composed_form = composed
+                .then(|| stored.clone())
+                .flatten()
+                .map(|stored| ComposedForm::new(index, plan, Some(stored), comma));
+        }
+        if self.composed_form.is_none() {
+            return;
+        }
+        self.sync_composed_inputs(window, cx);
+        self.draw_composed_preview(cx);
+    }
+
+    /// Whether a new form is open on scene `index`, not composed yet.
+    pub(super) fn composed_form_open(&self, index: usize) -> bool {
+        self.composed_form
+            .as_ref()
+            .is_some_and(|form| form.index == index && form.is_new())
+    }
+
+    /// Closes a new form on scene `index`: another kind was picked.
+    pub(super) fn close_new_composed_form(&mut self, index: usize, cx: &mut Context<Self>) {
+        if self.composed_form_open(index) {
+            self.drop_composed_form(cx);
+        }
+    }
+
+    /// *Composed* among what a scene shows, or among an ad scene's kinds:
+    /// it turns the scene composed again when it keeps a composition, and
+    /// otherwise opens a new form, which turns it composed once saved.
+    pub(super) fn composed_choice(
+        &self,
+        index: usize,
+        scene: &Scene,
+        locked: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::component::button::Button {
+        let bardo = self.bardo.read(cx);
+        let selected = scene.kind() == bardo_app::bardo_domain::SceneKind::Composed
+            || self.composed_form_open(index);
+        let keeps = scene.composition().is_some();
+        kit::button(
+            ("scene-shows-composed", index),
+            tr(
+                bardo,
+                Text::SceneKindName(bardo_app::bardo_domain::SceneKind::Composed),
+            ),
+            kit::Rank::Secondary,
+        )
+        .selected(selected)
+        .disabled(locked && !selected)
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            if keeps {
+                this.scene_action(window, cx, |bardo, id| bardo.turn_composed(id, index));
+            } else {
+                this.open_new_composed_form(index, cx);
+            }
+        }))
+    }
+
+    /// Opens a new form on scene `index`, which turns composed once saved.
+    pub(super) fn open_new_composed_form(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(plan) = self
+            .scenes
+            .as_ref()
+            .and_then(|view| view.plan.as_ref())
+            .map(|plan| plan.id)
+        else {
+            return;
+        };
+        // A new form already open on it keeps what it holds.
+        if self.composed_form_open(index) {
+            return;
+        }
+        let comma = self
+            .scenes
+            .as_ref()
+            .is_some_and(|view| view.composed.decimal_comma);
+        self.drop_composed_form(cx);
+        self.composed_form = Some(ComposedForm::new(index, plan, None, comma));
+        cx.notify();
+    }
+
+    /// Closes the form, freeing its preview from the window's atlas.
+    fn drop_composed_form(&mut self, cx: &mut Context<Self>) {
+        if let Some(image) = self
+            .composed_form
+            .take()
+            .and_then(|form| form.preview.image)
+        {
+            cx.drop_image(image, None);
+        }
+    }
+
+    /// One input for each text field of the form, holding the draft's text.
+    fn sync_composed_inputs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(form) = self.composed_form.as_mut() else {
+            return;
+        };
+        let fields: Vec<DraftField> = form.draft.fields().into_iter().map(|f| f.0).collect();
+        form.inputs.retain(|field, _| fields.contains(field));
+        form.subscriptions.retain(|field, _| fields.contains(field));
+        for field in fields {
+            if form.inputs.contains_key(&field) {
+                continue;
+            }
+            let text = form.draft.text(field).to_owned();
+            let input = cx.new(|cx| InputState::new(window, cx).default_value(text));
+            let subscription = cx.subscribe_in(
+                &input,
+                window,
+                move |this, input, event: &InputEvent, _, cx| {
+                    if !matches!(event, InputEvent::Change) {
+                        return;
+                    }
+                    let text = input.read(cx).value().to_string();
+                    if let Some(form) = this.composed_form.as_mut() {
+                        form.draft.set_text(field, text);
+                    }
+                    cx.notify();
+                },
+            );
+            form.inputs.insert(field, input);
+            form.subscriptions.insert(field, subscription);
+        }
+    }
+
+    /// Sets every input back to the draft's text: after the draft was
+    /// replaced (*Cancel*) or its items moved (*Remove*).
+    fn reset_composed_inputs(&mut self) {
+        if let Some(form) = self.composed_form.as_mut() {
+            form.inputs.clear();
+            form.subscriptions.clear();
+        }
+    }
+
+    /// Draws the preview of what the form holds, when it reads as a
+    /// composition the preview does not show yet.
+    fn draw_composed_preview(&mut self, cx: &mut Context<Self>) {
+        let Some(project) = self.project else {
+            return;
+        };
+        let Some(form) = self.composed_form.as_mut() else {
+            return;
+        };
+        let Ok(composition) = form.draft.to_composition() else {
+            return;
+        };
+        if form.preview.of.as_ref() == Some(&composition) {
+            return;
+        }
+        let index = form.index;
+        let preview =
+            match self
+                .bardo
+                .read(cx)
+                .composed_preview(project, index, composition.clone())
+            {
+                Ok(preview) => preview,
+                Err(_) => {
+                    form.preview.of = Some(composition);
+                    form.preview.drawing = false;
+                    form.preview.failed = true;
+                    return;
+                }
+            };
+        form.preview.of = Some(composition.clone());
+        form.preview.drawing = true;
+        form.preview.failed = false;
+        cx.spawn(async move |this, cx| {
+            let frame = cx
+                .background_executor()
+                .spawn(async move { preview.draw(PREVIEW_SIDE) })
+                .await;
+            this.update(cx, |this, cx| {
+                let Some(form) = this.composed_form.as_mut() else {
+                    return;
+                };
+                // A newer drawing was asked for meanwhile.
+                if form.index != index || form.preview.of.as_ref() != Some(&composition) {
+                    return;
+                }
+                form.preview.drawing = false;
+                match frame.ok().and_then(render_image) {
+                    Some(image) => {
+                        // The last frame leaves the window's atlas.
+                        if let Some(old) = form.preview.image.replace(image) {
+                            cx.drop_image(old, None);
+                        }
+                        form.preview.failed = false;
+                    }
+                    None => form.preview.failed = true,
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// *Save*: keeps what the form holds as the scene's composition, which
+    /// turns it composed; a form that reads as no composition shows why.
+    fn save_composed_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(form) = self.composed_form.as_mut() else {
+            return;
+        };
+        let index = form.index;
+        let composition = match form.draft.to_composition() {
+            Ok(composition) => composition,
+            Err(_) => {
+                form.tried = true;
+                cx.notify();
+                return;
+            }
+        };
+        let saved = self.scene_action(window, cx, |bardo, id| {
+            bardo.save_composition(id, index, composition.clone())
+        });
+        if saved.is_some()
+            && let Some(form) = self.composed_form.as_mut()
+        {
+            // The form shows what was kept, as the scene reads it.
+            form.draft = ComposedDraft::of(&composition).with_decimal(form.draft.decimal);
+            form.opened = Some(composition);
+            form.tried = false;
+            form.picking = None;
+            form.choosing = None;
+            self.reset_composed_inputs();
+        }
+    }
+
+    /// *Cancel*: a new form closes; one of a composed scene goes back to
+    /// what the scene keeps.
+    fn cancel_composed_form(&mut self, cx: &mut Context<Self>) {
+        let Some(form) = self.composed_form.as_mut() else {
+            return;
+        };
+        match form.opened.clone() {
+            Some(opened) => {
+                form.draft = ComposedDraft::of(&opened).with_decimal(form.draft.decimal);
+                form.tried = false;
+                form.picking = None;
+                form.choosing = None;
+                self.reset_composed_inputs();
+            }
+            None => self.drop_composed_form(cx),
+        }
+        cx.notify();
+    }
+
+    fn edit_composed_form(&mut self, cx: &mut Context<Self>, edit: impl FnOnce(&mut ComposedForm)) {
+        if let Some(form) = self.composed_form.as_mut() {
+            edit(form);
+        }
+        cx.notify();
+    }
+
+    /// The Scenes stage of the inspector for a composed scene, or one whose
+    /// new form is open: what leads (the preview, its state and *Play*)
+    /// and what follows the narration (what it shows, the version's marks
+    /// and the form).
+    pub(super) fn composed_form_sections(
+        &self,
+        index: usize,
+        scene: &Scene,
+        shows: Option<AnyElement>,
+        busy: bool,
+        cx: &mut Context<Self>,
+    ) -> (Vec<InspectorSection>, Vec<InspectorSection>) {
+        let Some(view) = self.scenes.as_ref() else {
+            return (Vec::new(), Vec::new());
+        };
+        let bardo = self.bardo.read(cx);
+        let form = self
+            .composed_form
+            .as_ref()
+            .filter(|form| form.index == index);
+        let composed = scene.is_composed_scene();
+        let failure = scene.failure().filter(|_| composed).map(|kind| {
+            InspectorSection::of([kit::notice(
+                Tone::Danger,
+                format!(
+                    "{} {}",
+                    bardo.text(Text::SceneFailed),
+                    bardo.text(Text::JobFailureKindName(kind))
+                ),
+                cx,
+            )
+            .into_any_element()])
+        });
+        // The settled frame: the form's while it holds a composition, else
+        // why there is none yet.
+        let frame = self.frame(false, cx);
+        // The last frame drawn while the form reads as a composition (the
+        // next one is on its way); none while it does not.
+        let shown = form
+            .filter(|form| form.draft.to_composition().is_ok())
+            .and_then(|form| form.preview.image.clone());
+        let preview_note = match form {
+            Some(form) if form.preview.drawing && shown.is_none() => {
+                Some(Text::ComposedPreviewDrawing)
+            }
+            Some(form) if form.preview.failed => Some(Text::ComposedPreviewFailed),
+            Some(form) if form.draft.to_composition().is_err() && shown.is_none() => {
+                Some(Text::ComposedPreviewWaits)
+            }
+            _ => None,
+        };
+        let picture = super::scenes::framed_picture(
+            shown.map(|image| {
+                img(image)
+                    .size_full()
+                    .object_fit(ObjectFit::Contain)
+                    .into_any_element()
+            }),
+            preview_note.map_or_else(SharedString::default, |note| tr(bardo, note)),
+            frame,
+            cx,
+        );
+        let mut media = InspectorSection::new(tr(bardo, Text::ComposedPreview)).body(picture);
+        if composed {
+            let waits = view.to_compose.contains(&index);
+            let clip = bardo
+                .composed_clip_path(view.project.id, scene)
+                .filter(|_| !waits);
+            let state = if waits {
+                Text::ComposedToCompose
+            } else {
+                Text::ComposedNeverAnimated
+            };
+            media = media.body(super::muted(cx, tr(bardo, state)));
+            if let Some(path) = clip {
+                media = media.action(
+                    kit::button(
+                        ("composed-play", index),
+                        tr(bardo, Text::ComposedPlay),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(move |_, _, cx| cx.open_with_system(&path)),
+                );
+            }
+        }
+        let lead = failure.into_iter().chain(Some(media)).collect();
+        // What the scene shows, then what a version left to check, then
+        // the form itself.
+        let mut notes: Vec<AnyElement> = Vec::new();
+        // An on-screen value in an ad can be a claim, which the claims
+        // check does not read.
+        let shows_value = form
+            .and_then(|form| form.draft.to_composition().ok())
+            .or_else(|| readable(scene).cloned())
+            .is_some_and(|composition| !composition.values().is_empty());
+        if view.project.is_ad() && shows_value {
+            notes.push(
+                kit::notice(Tone::Info, tr(bardo, Text::ComposedClaimsNote), cx)
+                    .text_caption()
+                    .into_any_element(),
+            );
+        }
+        let marks = scene.composed_marks();
+        for (shown, title, hint) in [
+            (
+                marks.source_text,
+                Text::ComposedSourceText,
+                Text::ComposedSourceTextHint,
+            ),
+            (
+                marks.cues_moved,
+                Text::ComposedCheckCues,
+                Text::ComposedCheckCuesHint,
+            ),
+        ] {
+            if shown && composed {
+                notes.push(
+                    v_flex()
+                        .gap_1()
+                        .child(kit::chip(Tone::Warning, tr(bardo, title), cx))
+                        .child(kit::field_note(tr(bardo, hint), cx))
+                        .into_any_element(),
+                );
+            }
+        }
+        match scene.composition() {
+            Some(StoredComposition::Newer { .. }) => notes.push(
+                kit::notice(Tone::Info, tr(bardo, Text::ComposedNewer), cx)
+                    .text_caption()
+                    .into_any_element(),
+            ),
+            Some(StoredComposition::Unreadable { .. }) => notes.push(
+                kit::notice(Tone::Warning, tr(bardo, Text::ComposedUnreadable), cx)
+                    .text_caption()
+                    .into_any_element(),
+            ),
+            _ => {}
+        }
+        let locked = busy || view.is_animating();
+        // A version's marks clear on *Save*, even of an unchanged form.
+        let marked = composed && marks.any();
+        let body =
+            form.map(|form| self.render_composed_form(form, &view.composed, marked, locked, cx));
+        let heading = if form.is_some_and(ComposedForm::is_new) {
+            Text::ComposedNew
+        } else {
+            Text::ComposedTitle
+        };
+        let mut rest: Vec<InspectorSection> = shows
+            .into_iter()
+            .map(|shows| InspectorSection::of([shows]).ruled())
+            .collect();
+        if !notes.is_empty() {
+            rest.push(InspectorSection::of(notes).ruled());
+        }
+        if let Some(body) = body {
+            rest.push(
+                InspectorSection::new(tr(bardo, heading))
+                    .body(kit::field_note(tr(bardo, Text::ComposedHint), cx))
+                    .body(body)
+                    .ruled(),
+            );
+        }
+        (lead, rest)
+    }
+
+    /// The form: its design, its fields in groups (each item its own),
+    /// each element's cue and each value's entry, then *Save*.
+    fn render_composed_form(
+        &self,
+        form: &ComposedForm,
+        composed: &ComposedScenesView,
+        marked: bool,
+        locked: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let index = form.index;
+        let draft = &form.draft;
+        let errors = if form.tried {
+            draft.errors()
+        } else {
+            // Before *Save*, an empty field is not yet wrong.
+            let all = draft.errors();
+            DraftErrors {
+                fields: all
+                    .fields
+                    .into_iter()
+                    .filter(|(_, problem)| *problem != FieldProblem::Required)
+                    .collect(),
+                // Items over a design's most show at once: Save would
+                // refuse them.
+                form: all
+                    .form
+                    .filter(|problem| !matches!(problem, FormProblem::TooLarge)),
+            }
+        };
+        let words = composed.words.get(index).map(Vec::as_slice).unwrap_or(&[]);
+        let flags = composed.flags.get(index).map(Vec::as_slice).unwrap_or(&[]);
+        let saved = form.opened.as_ref().filter(|_| !form.changed());
+        let value_items = saved.map(Composition::value_items).unwrap_or_default();
+        // The flags of the composition as saved, on the item they are of.
+        let flagged = |item: Option<usize>| -> Vec<AnyElement> {
+            flags
+                .iter()
+                .filter(|flag| value_items.get(flag.value).copied().flatten() == item)
+                .map(|flag| {
+                    kit::field_error(tr(bardo, Text::ComposedFlagName(flag.flag)), cx)
+                        .into_any_element()
+                })
+                .collect()
+        };
+
+        // The design.
+        let designs = h_flex()
+            .flex_wrap()
+            .gap_1()
+            .children(Design::ALL.into_iter().map(|design| {
+                kit::button(
+                    ("composed-design", index * 10 + design as usize),
+                    tr(bardo, Text::ComposedDesignName(design)),
+                    kit::Rank::Secondary,
+                )
+                .selected(design == draft.design)
+                .disabled(locked)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.edit_composed_form(cx, |form| {
+                        form.draft = form.draft.clone().with_design(design);
+                        form.picking = None;
+                        form.choosing = None;
+                    });
+                }))
+            }));
+        let mut groups = vec![FormGroup::new(tr(bardo, Text::ComposedDesignLabel)).body(designs)];
+
+        // The fields, the main ones first, then each item's, then the
+        // footnote.
+        let field = |field: DraftField| -> Option<FormField> {
+            let input = form.inputs.get(&field)?;
+            let control = kit::input(input).disabled(locked);
+            Some(
+                FormField::new(tr(bardo, field_text(draft.design, field)), control)
+                    .error(
+                        errors
+                            .field(field)
+                            .map(|problem| problem_text(bardo, problem)),
+                    )
+                    .hint(
+                        field_hint(draft.design, field)
+                            .map(|hint| FieldHint::always(tr(bardo, hint))),
+                    ),
+            )
+        };
+        let fields = draft.fields();
+        let main: Vec<FormField> = fields
+            .iter()
+            .filter(|(at, _, _)| field_item(*at).is_none() && *at != DraftField::Footnote)
+            .filter_map(|(at, _, _)| field(*at))
+            .collect();
+        let mut main_group =
+            FormGroup::new(tr(bardo, Text::ComposedDesignName(draft.design))).fields(main);
+        // A key number's and a list's switches.
+        let switch = |id: &'static str, text: Text, on: bool, set: fn(&mut ComposedDraft, bool)| {
+            kit::checkbox((id, index), tr(bardo, text), on)
+                .disabled(locked)
+                .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                    let checked = *checked;
+                    this.edit_composed_form(cx, |form| set(&mut form.draft, checked));
+                }))
+                .into_any_element()
+        };
+        let switches: Vec<AnyElement> = match draft.design {
+            Design::KeyNumber => vec![
+                switch(
+                    "composed-count",
+                    Text::ComposedCount,
+                    draft.count,
+                    |d, on| d.count = on,
+                ),
+                switch(
+                    "composed-grouping",
+                    Text::ComposedGrouping,
+                    draft.grouping,
+                    |d, on| d.grouping = on,
+                ),
+            ],
+            Design::Comparison => vec![switch(
+                "composed-grouping",
+                Text::ComposedGrouping,
+                draft.grouping,
+                |d, on| d.grouping = on,
+            )],
+            Design::RankedList => vec![
+                switch(
+                    "composed-numbered",
+                    Text::ComposedNumbered,
+                    draft.numbered,
+                    |d, on| d.numbered = on,
+                ),
+                switch(
+                    "composed-descending",
+                    Text::ComposedDescending,
+                    draft.descending,
+                    |d, on| d.descending = on,
+                ),
+            ],
+            Design::Title | Design::Timeline | Design::Quote => Vec::new(),
+        };
+        if !switches.is_empty() {
+            main_group = main_group.body(v_flex().gap_1().children(switches));
+        }
+        let main_slots = [
+            CueSlot::Title,
+            CueSlot::Subtitle,
+            CueSlot::Main,
+            CueSlot::By,
+        ];
+        for slot in draft
+            .cue_slots()
+            .into_iter()
+            .filter(|slot| main_slots.contains(slot))
+        {
+            main_group = main_group.body(self.cue_row(form, slot, words, composed, locked, cx));
+        }
+        if draft.entry_slots().contains(&EntrySlot::Main) {
+            main_group =
+                main_group.body(self.entry_row(form, EntrySlot::Main, composed, locked, cx));
+        }
+        main_group = main_group.body(v_flex().children(flagged(None)));
+        groups.push(main_group);
+
+        let items = draft.shown_items().len();
+        for item in 0..items {
+            let item_fields: Vec<FormField> = fields
+                .iter()
+                .filter(|(at, _, _)| field_item(*at) == Some(item))
+                .filter_map(|(at, _, _)| field(*at))
+                .collect();
+            let name = bardo.text_with(
+                Text::ComposedItemName(draft.design),
+                &[("n", &(item + 1).to_string())],
+            );
+            let mut group = FormGroup::new(name).fields(item_fields);
+            if draft.can_remove_item() {
+                group = group.beside(
+                    kit::button(
+                        ("composed-remove", index * 100 + item),
+                        tr(bardo, Text::ComposedRemoveItem),
+                        kit::Rank::Quiet,
+                    )
+                    .disabled(locked)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            this.edit_composed_form(cx, |form| {
+                                form.draft.remove_item(item);
+                                form.picking = None;
+                                form.choosing = None;
+                            });
+                            this.reset_composed_inputs();
+                        },
+                    )),
+                );
+            }
+            if draft.cue_slots().contains(&CueSlot::Item(item)) {
+                group = group.body(self.cue_row(
+                    form,
+                    CueSlot::Item(item),
+                    words,
+                    composed,
+                    locked,
+                    cx,
+                ));
+            }
+            if draft.entry_slots().contains(&EntrySlot::Item(item)) {
+                group =
+                    group.body(self.entry_row(form, EntrySlot::Item(item), composed, locked, cx));
+            }
+            group = group.body(v_flex().children(flagged(Some(item))));
+            groups.push(group);
+        }
+        if draft.can_add_item() {
+            groups.push(
+                FormGroup::unnamed().body(
+                    h_flex().child(
+                        kit::button(
+                            ("composed-add", index),
+                            tr(bardo, Text::ComposedAddItem),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(locked)
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
+                                this.edit_composed_form(cx, |form| form.draft.add_item());
+                            },
+                        )),
+                    ),
+                ),
+            );
+        }
+        groups.push(FormGroup::unnamed().fields(field(DraftField::Footnote)));
+
+        // *Save* leads while the form holds changes; *Cancel* beside it.
+        let changed = form.changed();
+        let can_save = changed || marked;
+        let save = h_flex()
+            .gap_2()
+            .child(
+                kit::button(
+                    ("composed-save", index),
+                    tr(bardo, Text::ComposedSave),
+                    kit::lead_if(can_save, kit::Lead::Decision),
+                )
+                .disabled(locked || !can_save)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.save_composed_form(window, cx);
+                })),
+            )
+            .when(changed, |row| {
+                row.child(
+                    kit::button(
+                        ("composed-cancel", index),
+                        tr(bardo, Text::ComposedCancel),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.cancel_composed_form(cx);
+                    })),
+                )
+            });
+        let blocked = errors.form.as_ref().map(|problem| {
+            kit::field_error(form_problem_text(bardo, problem), cx).into_any_element()
+        });
+        let columns = 1;
+        v_flex()
+            .min_w_0()
+            .gap_3()
+            .children(
+                groups
+                    .into_iter()
+                    .enumerate()
+                    .map(|(n, group)| kit::form_group(group, n, columns, None, cx)),
+            )
+            .child(kit::save_bar(Vec::new(), save, None, blocked))
+            .into_any_element()
+    }
+
+    /// When an element enters: its word, or with the scene, with picking
+    /// a word; while picking, the scene's words, those its cue may be on
+    /// offered.
+    fn cue_row(
+        &self,
+        form: &ComposedForm,
+        slot: CueSlot,
+        words: &[String],
+        composed: &ComposedScenesView,
+        locked: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let index = form.index;
+        let id = cue_id(slot);
+        let cue = form.draft.cue(slot);
+        let holds = cue.is_none_or(|cue| composed.holds(index, cue));
+        let word = cue
+            .filter(|_| holds)
+            .and_then(|cue| words.get(cue.at))
+            .map_or_else(
+                || tr(bardo, Text::ComposedWithTheScene),
+                |word| SharedString::from(format!("“{word}”")),
+            );
+        let picking = form.picking == Some(slot);
+        let mut row = v_flex()
+            .gap_1()
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .items_center()
+                    .child(kit::field_note(
+                        entering(bardo, form.draft.design, slot),
+                        cx,
+                    ))
+                    .child(div().text_body().child(word)),
+            )
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .items_center()
+                    .when(!words.is_empty(), |line| {
+                        line.child(
+                            kit::button(
+                                ("composed-pick-word", index * 100 + id),
+                                tr(bardo, Text::ComposedPickWord),
+                                kit::Rank::Quiet,
+                            )
+                            .selected(picking)
+                            .disabled(locked)
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
+                                    this.edit_composed_form(cx, |form| {
+                                        form.picking = (!picking).then_some(slot);
+                                        form.choosing = None;
+                                    });
+                                },
+                            )),
+                        )
+                    })
+                    .when(cue.is_some(), |line| {
+                        line.child(
+                            kit::button(
+                                ("composed-clear-cue", index * 100 + id),
+                                tr(bardo, Text::ComposedClearCue),
+                                kit::Rank::Quiet,
+                            )
+                            .disabled(locked)
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
+                                    this.edit_composed_form(cx, |form| {
+                                        form.draft.set_cue(slot, None);
+                                        form.picking = None;
+                                    });
+                                },
+                            )),
+                        )
+                    }),
+            );
+        if !holds {
+            row = row.child(kit::field_error(tr(bardo, Text::ComposedPickAgain), cx));
+        }
+        if words.is_empty() && cue.is_none() {
+            row = row.child(kit::field_note(tr(bardo, Text::ComposedNoWords), cx));
+        }
+        if picking {
+            let range = form.draft.cue_range(slot, words.len());
+            let picked = cue.filter(|_| holds).map(|cue| cue.at);
+            row = row
+                .child(kit::field_note(tr(bardo, Text::ComposedPickPrompt), cx))
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_1()
+                        .children(words.iter().enumerate().map(|(at, word)| {
+                            kit::button(
+                                ("composed-word", (index * 100 + id) * 1000 + at),
+                                SharedString::from(word.clone()),
+                                kit::Rank::Quiet,
+                            )
+                            .selected(picked == Some(at))
+                            .disabled(
+                                locked
+                                    || !range.contains(&at)
+                                    || composed.cue_on(index, at).is_none(),
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
+                                    let cue = this
+                                        .scenes
+                                        .as_ref()
+                                        .and_then(|view| view.composed.cue_on(index, at));
+                                    this.edit_composed_form(cx, |form| {
+                                        form.draft.set_cue(slot, cue);
+                                        form.picking = None;
+                                    });
+                                },
+                            ))
+                        })),
+                );
+        }
+        row.into_any_element()
+    }
+
+    /// Which dossier entry a value comes from, with picking one; offered
+    /// while the dossier has confirmed entries, or the value names one.
+    fn entry_row(
+        &self,
+        form: &ComposedForm,
+        slot: EntrySlot,
+        composed: &ComposedScenesView,
+        locked: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let index = form.index;
+        let entry = form.draft.entry(slot);
+        if composed.entries.is_empty() && entry.is_none() {
+            return div().into_any_element();
+        }
+        let id = match slot {
+            EntrySlot::Main => 99,
+            EntrySlot::Item(item) => item,
+        };
+        let choice = entry.and_then(|entry| composed.entry(entry));
+        let named = match (entry, choice) {
+            (None, _) => tr(bardo, Text::ComposedNoSource),
+            (Some(_), Some(choice)) => SharedString::from(entry_name(choice)),
+            (Some(_), None) => tr(bardo, Text::ComposedNoSource),
+        };
+        let choosing = form.choosing == Some(slot);
+        let mut row = v_flex().gap_1().child(
+            h_flex()
+                .flex_wrap()
+                .gap_1()
+                .items_center()
+                .child(kit::field_note(tr(bardo, Text::ComposedSource), cx))
+                .child(div().min_w_0().text_body().child(named))
+                .when(!composed.entries.is_empty(), |line| {
+                    line.child(
+                        kit::button(
+                            ("composed-pick-entry", index * 100 + id),
+                            tr(bardo, Text::ComposedPickSource),
+                            kit::Rank::Quiet,
+                        )
+                        .selected(choosing)
+                        .disabled(locked)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
+                                this.edit_composed_form(cx, |form| {
+                                    form.choosing = (!choosing).then_some(slot);
+                                    form.picking = None;
+                                });
+                            },
+                        )),
+                    )
+                }),
+        );
+        if entry.is_some() && choice.is_none() {
+            row = row.child(kit::field_error(tr(bardo, Text::ComposedSourceGone), cx));
+        }
+        if choosing {
+            let none = kit::button(
+                ("composed-entry-none", index * 100 + id),
+                tr(bardo, Text::ComposedNoSource),
+                kit::Rank::Quiet,
+            )
+            .selected(entry.is_none())
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.edit_composed_form(cx, |form| {
+                    form.draft.set_entry(slot, None);
+                    form.choosing = None;
+                });
+            }));
+            let choices = composed.entries.iter().enumerate().map(|(n, choice)| {
+                let chosen = choice.id;
+                kit::button(
+                    ("composed-entry", (index * 100 + id) * 1000 + n),
+                    SharedString::from(entry_name(choice)),
+                    kit::Rank::Quiet,
+                )
+                .selected(entry == Some(chosen))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.edit_composed_form(cx, |form| {
+                        form.draft.set_entry(slot, Some(chosen));
+                        form.choosing = None;
+                    });
+                }))
+            });
+            row = row.child(v_flex().items_start().gap_1().child(none).children(choices));
+        }
+        row.into_any_element()
+    }
+}
+
+/// *Enters on*, after the element's name where its group holds more than
+/// one element: "Title · Enters on".
+fn entering(bardo: &bardo_app::Bardo, design: Design, slot: CueSlot) -> SharedString {
+    let enters = bardo.text(Text::ComposedEntersOn);
+    let name = match slot {
+        CueSlot::Title => Some(Text::ComposedFieldTitle),
+        CueSlot::Subtitle => Some(Text::ComposedFieldSubtitle),
+        CueSlot::Main if design == Design::Quote => Some(Text::ComposedFieldQuotation),
+        CueSlot::Main => Some(Text::ComposedFieldValue),
+        CueSlot::By => Some(Text::ComposedFieldBy),
+        CueSlot::Item(_) => None,
+    };
+    SharedString::from(match name {
+        Some(name) => format!("{} · {enters}", bardo.text(name)),
+        None => enters.into_owned(),
+    })
+}
+
+/// A distinct number for each cue slot, for its controls' ids.
+fn cue_id(slot: CueSlot) -> usize {
+    match slot {
+        CueSlot::Title => 90,
+        CueSlot::Subtitle => 91,
+        CueSlot::Main => 92,
+        CueSlot::By => 93,
+        CueSlot::Item(item) => item,
+    }
+}
+
+/// An entry as a picker names it: when, then what it says, cut short.
+fn entry_name(choice: &bardo_app::EntryChoice) -> String {
+    const SHOWN: usize = 80;
+    let text: String = choice.text.chars().take(SHOWN).collect();
+    let text = if choice.text.chars().count() > SHOWN {
+        format!("{text}…")
+    } else {
+        text
+    };
+    match &choice.when {
+        Some(when) => format!("{when} · {text}"),
+        None => text,
+    }
+}
+
+/// What a scene of a video that is no ad, or of an ad, shows when it is
+/// composed: a quiet line under the table's scene.
+pub(super) fn composed_detail(bardo: &bardo_app::Bardo, scene: &Scene) -> Option<SharedString> {
+    let composition = readable(scene).filter(|_| scene.is_composed_scene())?;
+    Some(SharedString::from(format!(
+        "{} · {}",
+        bardo.text(Text::SceneKindName(
+            bardo_app::bardo_domain::SceneKind::Composed
+        )),
+        bardo.text(Text::ComposedDesignName(composition.design()))
+    )))
+}

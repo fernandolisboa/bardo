@@ -353,6 +353,7 @@ pub(crate) fn copy_plan(
     backdrops: &HashMap<BackdropId, BackdropId>,
     assets: &HashMap<MediaAssetId, MediaAssetId>,
     entries: &HashMap<bardo_domain::DossierEntryId, bardo_domain::DossierEntryId>,
+    other_language: bool,
     now: SystemTime,
 ) -> ScenePlan {
     let copied_look = |look: ShotLook| ShotLook {
@@ -500,6 +501,13 @@ pub(crate) fn copy_plan(
                     .map(|composition| composition.clone().with_entries(entries)),
                 None,
             )
+            // Its texts stay as written, in the source's language, until
+            // its form is saved (#473); its cues move, and are marked, when
+            // its scenes are placed on the version's narration.
+            .with_composed_marks(bardo_domain::ComposedMarks {
+                source_text: other_language,
+                cues_moved: false,
+            })
         })
         .collect();
     ScenePlan::restore(ScenePlanRecord {
@@ -941,7 +949,16 @@ impl LocalizationHandler {
                         .collect()
                 })
                 .unwrap_or_default();
-            let new_plan = copy_plan(&plan, version, &backdrop_ids, &ids, &entry_ids, now);
+            let other_language = target.details.language() != source_channel.details.language();
+            let new_plan = copy_plan(
+                &plan,
+                version,
+                &backdrop_ids,
+                &ids,
+                &entry_ids,
+                other_language,
+                now,
+            );
             // What may be done with the copied media comes along (#439).
             let rights = self
                 .rights

@@ -62,6 +62,7 @@ mod ad_review;
 mod brief;
 mod capture;
 mod claims;
+mod composed_scenes;
 mod credits;
 mod dossier_check;
 mod end_card;
@@ -223,6 +224,8 @@ pub struct ProjectsScreen {
     /// The in point scrubber of the found footage the inspector shows
     /// (#444).
     found_slider: Option<found_scenes::InPointSlider>,
+    /// The form of the composed scene the inspector shows (#473).
+    composed_form: Option<composed_scenes::ComposedForm>,
     scene_editor: Entity<TextareaState>,
     scene_field_error: Option<SceneFieldError>,
     /// The picked scene's chat, while open (#368).
@@ -728,6 +731,7 @@ impl ProjectsScreen {
             scenes_error: None,
             editing_scene: None,
             found_slider: None,
+            composed_form: None,
             scene_editor,
             scene_field_error: None,
             scene_chat: scene_chat::SceneChat::new(),
@@ -1258,6 +1262,14 @@ impl ProjectsScreen {
         }
         self.leave_list(cx);
         self.pick_stage(stage, cx);
+    }
+
+    /// Shows scene `index` on the Scenes stage: the editor's *Open in
+    /// Scenes* on a composed scene (#473).
+    pub fn show_scene(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_stage(Stage::Scenes, window, cx);
+        self.selected_scene = Some(index);
+        cx.notify();
     }
 
     fn open_project_is_ad(&self) -> bool {
@@ -4099,6 +4111,7 @@ impl Render for ProjectsScreen {
             }
             Stage::Scenes | Stage::Clips => {
                 self.prepare_found_slider(current, window, cx);
+                self.prepare_composed_form(current, window, cx);
                 self.scene_parts(current, &mut parts, cx)
             }
             Stage::Render => self.render_parts(&mut parts, cx),

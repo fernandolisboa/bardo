@@ -110,6 +110,24 @@ installer, and its notes there are the section below.
 - A settings file carries the interface style and the scenes view. A file
   from an earlier version imports as before and changes neither.
 
+### Scenes
+
+- **Composed scenes by hand** (#473): a scene can show a title, a key
+  number, a comparison of bars, a ranked list, a timeline or a quotation
+  that Bardo draws itself, in the channel's graphics, for free and without
+  sending anything to a model. Pick **Composed** beside **Drawn** and
+  **Found media** (in an ad, among the scene's kinds), fill in the design's
+  form and **Save**; each element enters on the word of the narration you
+  click, and a value can name its dossier entry. The preview shows the
+  scene with every element in place as you type, **Play** opens its clip,
+  and **Compose now** makes the clips that wait. Turning a scene composed
+  and back keeps its drawing and its composition. Bardo's own check of the
+  numbers, dates and quotations against the dossier flags them on the form,
+  on the stage and as a warning in the render review. A version in another
+  language marks its composed scenes **Text in the source language** and
+  **Check the cues** until their forms are saved again. The editor says
+  when a cut leaves a composed scene while an element still moves.
+
 ### Guide
 
 - **Ask Bardo** (#422): the Guide's field also takes a question in your own
