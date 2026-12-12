@@ -29,9 +29,14 @@ Numa janela com menos de 960 px de largura a barra lateral vira uma coluna de í
 <a id="videos"></a>
 ## Vídeos em andamento
 
-**Continuar de onde parou** põe em destaque um vídeo do projeto que ainda não foi publicado: o que você abriu por último, ou o mais novo enquanto você não abriu nenhum. Ele traz o título do vídeo, o canal e o formato em texto simples (um anúncio leva uma marca), a etapa do próximo passo e como essa etapa está, como [Vídeos](projects.md) mostra ("Clipes: 7 de 14 clipes").
+**Retomar** põe em destaque um vídeo do projeto que ainda não foi publicado: o que você abriu por último, ou o mais novo enquanto você não abriu nenhum. Ele traz a miniatura do vídeo, o título, o canal e o formato em texto simples (um anúncio leva uma marca), uma linha com as etapas, a do próximo passo na cor mais forte, e como essa etapa está, como [Vídeos](projects.md) mostra ("Clipes: 7 de 14 clipes").
 
-**Também em andamento** lista os outros vídeos do projeto que ainda não foram publicados, do mais novo ao mais antigo, cada um com o canal, o formato e o próximo passo em uma linha.
+**Também em andamento** lista os outros vídeos do projeto que ainda não foram publicados, do mais novo ao mais antigo, uma linha para cada: a miniatura, o título, o canal e o formato, as etapas e o próximo passo.
+
+<a id="miniatures"></a>
+## Miniaturas
+
+A **miniatura** de um vídeo é uma cópia pequena da imagem da primeira cena que tem uma; uma imagem que ainda espera a sua revisão não conta. Ela nunca é cortada para caber: a imagem de um vídeo vertical fica inteira no meio do espaço. Um vídeo ainda sem imagem mostra um espaço vazio no formato dele, com a cor do projeto num canto. O Bardo faz as cópias pequenas em segundo plano e as guarda separadas do seu trabalho: elas não entram num [backup](backup.md) nem no pacote de um projeto, e o Bardo as refaz quando faltam.
 
 Um vídeo já publicado numa rede fica de fora. Um vídeo cuja publicação espera para sair continua na lista, e diz que espera.
 
@@ -54,9 +59,9 @@ A tela fica então sem botão na cor de destaque: nada ali espera por você.
 <a id="ideas"></a>
 ## Ideias esperando você
 
-**Ideias esperando você** conta os temas do projeto ainda sem ranking, os ranqueados esperando aprovação ou descarte e os temas aprovados cujo vídeo não existe mais. **Abrir Ideias** vai para [Temas](themes-ranking.md).
+A linha **Ideias esperando você** conta os temas do projeto ainda sem ranking, os ranqueados esperando aprovação ou descarte e os temas aprovados cujo vídeo não existe mais. **Abrir Ideias** vai para [Temas](themes-ranking.md).
 
 <a id="project"></a>
 ## O projeto
 
-Ao lado dos vídeos, a Visão geral lista os canais do projeto com idioma e país, quanto o trabalho do projeto gastou neste mês (o mesmo valor que [Custos](costs.md#projects) mostra para o projeto) e os narradores padrão dos canais. Quando a pasta do projeto não é encontrada, a Visão geral avisa acima de tudo, com **Localizar…** ([Pasta não encontrada](storage.md#not-found)).
+Ao lado dos vídeos (abaixo deles numa janela mais estreita), a Visão geral mostra quanto o trabalho do projeto gastou neste mês (o mesmo valor que [Custos](costs.md#projects) mostra para o projeto), depois os canais do projeto com idioma e país e os narradores padrão dos canais. Quando a pasta do projeto não é encontrada, a Visão geral avisa acima de tudo, com **Localizar…** ([Pasta não encontrada](storage.md#not-found)).

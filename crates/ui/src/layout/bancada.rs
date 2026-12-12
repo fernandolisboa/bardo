@@ -7,6 +7,8 @@
 //! video's scenes are the gallery or the table of [`crate::parts::scenes`],
 //! with the inspector beside either.
 
+mod videos;
+
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::ScenesForm;
@@ -28,6 +30,8 @@ use crate::parts::{
     Sections, Stages, Tile, scenes,
 };
 use crate::tour::Anchored as _;
+
+pub(super) use videos::{featured_video, video_table};
 
 use super::Room;
 

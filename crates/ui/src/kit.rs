@@ -33,6 +33,7 @@ mod bars;
 mod families;
 pub mod lead;
 mod line;
+mod miniature;
 mod stock;
 
 use std::rc::Rc;
@@ -63,6 +64,7 @@ use gpui_kit::{
     SharedString, Stateful, Window, div, rems,
 };
 pub use lead::{Asked, Leading, lead_if};
+pub use miniature::{miniature, stage_segments};
 pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, progress, text_area, tip};
 
 use crate::appearance::{look, medium_controls, tokens};

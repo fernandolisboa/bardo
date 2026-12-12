@@ -490,9 +490,13 @@ mod tests {
             "kit/stock.rs",
             "kit/bars.rs",
             "kit/line.rs",
+            "kit/miniature.rs",
             "layout.rs",
             "layout/bancada.rs",
+            "layout/bancada/videos.rs",
+            "miniatures.rs",
             "overview.rs",
+            "projects/list.rs",
             "shell.rs",
             "title_bar.rs",
             "project_switcher.rs",
@@ -520,10 +524,15 @@ mod tests {
         let root = workspace.join(ROOT);
         // The second count, for what Bancada's shell draws (#398): the
         // title bar, the navigation and the columns around a screen, and
-        // for the bars over a screen (#399).
+        // for the bars over a screen (#399); and for the Overview and
+        // the lists of videos with their miniatures (#400).
         for name in [
             "layout.rs",
             "layout/bancada.rs",
+            "layout/bancada/videos.rs",
+            "kit/miniature.rs",
+            "overview.rs",
+            "projects/list.rs",
             "shell.rs",
             "title_bar.rs",
             "project_switcher.rs",

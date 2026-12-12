@@ -2628,6 +2628,14 @@ impl ScenePlan {
         &self.scenes
     }
 
+    /// The picture that stands for the video wherever it is listed (its
+    /// miniature, docs/spec/interface-styles.md *Miniatures*): that of
+    /// the first scene that has one ([`Scene::picture`]), by its file in
+    /// the project folder. A picture waiting for review never counts.
+    pub fn miniature(&self) -> Option<&str> {
+        self.scenes.iter().find_map(Scene::picture)
+    }
+
     pub fn scene(&self, index: usize) -> Result<&Scene, NoSuchScene> {
         self.scenes.get(index).ok_or(NoSuchScene(index))
     }
@@ -5428,6 +5436,75 @@ mod tests {
             [(SceneKind::Drawn, None), (SceneKind::Drawn, None)]
         );
         assert_eq!(plan.missing_images(), [0, 1]);
+    }
+
+    #[test]
+    fn a_plan_with_no_picture_has_no_miniature() {
+        let n = narration(STORY, 0);
+        let plan = plan(&n, vec![draft(0, "one"), draft(1, "two")]);
+        assert_eq!(plan.miniature(), None);
+    }
+
+    #[test]
+    fn the_first_scene_with_a_picture_stands_for_the_video() {
+        let n = narration(STORY, 0);
+        let mut plan = plan(
+            &n,
+            vec![draft(0, "one"), draft(1, "two"), draft(2, "three")],
+        );
+        let now = SystemTime::UNIX_EPOCH;
+        // The first scene has none yet: the second's stands for the video.
+        plan.scene_mut(1, now)
+            .unwrap()
+            .add_image(image(&n, "second.png"));
+        plan.scene_mut(2, now)
+            .unwrap()
+            .add_image(image(&n, "third.png"));
+        assert_eq!(plan.miniature(), Some("second.png"));
+        plan.scene_mut(0, now)
+            .unwrap()
+            .add_image(image(&n, "first.png"));
+        assert_eq!(plan.miniature(), Some("first.png"));
+    }
+
+    #[test]
+    fn a_picture_waiting_for_review_never_stands_for_the_video() {
+        let n = narration(STORY, 0);
+        let mut plan = plan(&n, vec![draft(0, "one"), draft(1, "two")]);
+        let now = SystemTime::UNIX_EPOCH;
+        let scene = plan.scene_mut(0, now).unwrap();
+        scene.add_image(image(&n, "kept.png"));
+        // Drawn again: the new one waits, the kept one still shows.
+        scene.add_image(image(&n, "new.png"));
+        assert_eq!(
+            scene.pending().map(|image| image.file.as_str()),
+            Some("new.png")
+        );
+        assert_eq!(plan.miniature(), Some("kept.png"));
+        plan.scene_mut(0, now).unwrap().accept_image().unwrap();
+        assert_eq!(plan.miniature(), Some("new.png"));
+    }
+
+    #[test]
+    fn a_composed_shot_stands_for_the_video() {
+        let n = narration(STORY, 0);
+        let photo = pictures(&[crate::ProductImageKind::Photo]);
+        let image_id = photo.first().unwrap();
+        let mut plan = ad_plan(
+            &n,
+            &photo,
+            vec![kinded(0, "product_shot", None), kinded(1, "drawn", None)],
+        );
+        let now = SystemTime::UNIX_EPOCH;
+        plan.scene_mut(1, now)
+            .unwrap()
+            .add_image(image(&n, "drawn.png"));
+        // The shot is not composed yet: the drawn scene's picture stands.
+        assert_eq!(plan.miniature(), Some("drawn.png"));
+        plan.scene_mut(0, now)
+            .unwrap()
+            .add_shot(shot(image_id, "shot.png"));
+        assert_eq!(plan.miniature(), Some("shot.png"));
     }
 
     #[test]

@@ -49,7 +49,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::dossier::{DossierChanged, DossierPanel};
 use crate::icons::Lucide;
-use crate::kit::{self, Tone};
+use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{Action, Fact, Header, More, MoreItem, OnClick, ScreenParts, Stages};
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::shell::tr;
@@ -67,6 +67,7 @@ mod dossier_check;
 mod end_card;
 mod export;
 pub(crate) mod found_scenes;
+mod list;
 mod loose;
 mod music;
 mod narration_ask;
@@ -163,6 +164,8 @@ pub struct ProjectsScreen {
     loose: bool,
     /// *New loose video*, while open.
     loose_form: Option<loose::LooseForm>,
+    /// The list of videos (#400), shown in place of the open video.
+    list: list::VideoList,
     /// *Move to a project*, while open.
     move_form: Option<loose::MoveForm>,
     projects: Vec<VideoProject>,
@@ -695,6 +698,7 @@ impl ProjectsScreen {
             channel: None,
             loose: false,
             loose_form: None,
+            list: list::VideoList::new(),
             move_form: None,
             projects: Vec::new(),
             concepts: Default::default(),
@@ -864,6 +868,7 @@ impl ProjectsScreen {
             self.move_form = None;
             self.project = None;
             self.show_archived = false;
+            self.list_another_project();
         }
         if loose {
             self.channel = None;
@@ -882,6 +887,7 @@ impl ProjectsScreen {
                     self.select_project(first, window, cx);
                 }
             }
+            self.load_list(cx);
             cx.notify();
             return;
         }
@@ -920,6 +926,7 @@ impl ProjectsScreen {
                 self.view = None;
             }
         }
+        self.load_list(cx);
         cx.notify();
     }
 
@@ -933,6 +940,7 @@ impl ProjectsScreen {
     ) {
         // The Overview features the video the user opened last (#397).
         self.bardo.read(cx).video_opened(project);
+        self.leave_list(cx);
         if self.project == Some(project) {
             return;
         }
@@ -1199,6 +1207,10 @@ impl ProjectsScreen {
     /// a narration, scenes, a clip, a cut to review): its tour is offered
     /// only then.
     pub fn stage_content(&self) -> Option<(Stage, bool)> {
+        if self.list.shown {
+            // The list shows no stage.
+            return None;
+        }
         let stage = self.shown_stage(&self.stages()?);
         let plan = self.scenes.as_ref().and_then(|scenes| scenes.plan.as_ref());
         let made = match stage {
@@ -1244,6 +1256,7 @@ impl ProjectsScreen {
         if stage == Stage::Brief && !self.open_project_is_ad() {
             self.show_an_ad_project(window, cx);
         }
+        self.leave_list(cx);
         self.pick_stage(stage, cx);
     }
 
@@ -2088,6 +2101,7 @@ impl ProjectsScreen {
         self.load_projects(cx);
         let first = self.projects.first().map(|project| project.id);
         self.select_project(first, window, cx);
+        self.load_list(cx);
     }
 
     /// Opens the archive or delete dialog of the open video.
@@ -2156,13 +2170,9 @@ impl ProjectsScreen {
         .checked(self.show_archived)
     }
 
-    /// The header: Projects › channel, the project and its switcher, and
-    /// the video's settings as its facts (#366, #399).
-    fn header(&self, cx: &mut Context<Self>) -> Header {
-        let screen = cx.entity().downgrade();
-        let facts = self.summary_facts(cx);
-        let archived_item = self.archived_item(cx);
-        let new_loose = self.loose.then(|| {
+    /// *New loose video*, with no project open (#341).
+    fn new_loose_action(&self, cx: &mut Context<Self>) -> Option<Action> {
+        self.loose.then(|| {
             Action::on(
                 "loose-new",
                 tr(self.bardo.read(cx), Text::LooseNew),
@@ -2173,15 +2183,35 @@ impl ProjectsScreen {
             )
             .icon(IconName::Plus)
             .anchor(TourAnchor::Control(Control::LooseNew))
-        });
+        })
+    }
+
+    /// The header: Projects › channel, the project and its switcher, and
+    /// the video's settings as its facts (#366, #399).
+    fn header(&self, cx: &mut Context<Self>) -> Header {
+        let screen = cx.entity().downgrade();
+        let facts = self.summary_facts(cx);
+        let archived_item = self.archived_item(cx);
+        let new_loose = self.new_loose_action(cx);
         let open_settings: OnClick =
             Rc::new(cx.listener(|this, _: &ClickEvent, window, cx| this.open_settings(window, cx)));
-        // The channel's picker gives the title room in a narrow window.
-        let channel_width = if layout::window_class(cx) == bardo_app::WindowClass::Narrow {
-            128.
-        } else {
-            200.
+        // The channel's picker gives the title room as the window narrows.
+        let channel_width = match layout::window_class(cx) {
+            bardo_app::WindowClass::Narrow => 128.,
+            bardo_app::WindowClass::Medium => 160.,
+            bardo_app::WindowClass::Wide => 200.,
         };
+        let videos_link = self.list_link(
+            tr(
+                self.bardo.read(cx),
+                if self.loose {
+                    Text::LooseTitle
+                } else {
+                    Text::DestinationName(Destination::Videos)
+                },
+            ),
+            cx,
+        );
         let bardo = self.bardo.read(cx);
         let more_name = tr(bardo, Text::VideoMoreActions);
         let Some(project) = self.view.as_ref().map(|view| &view.project) else {
@@ -2293,10 +2323,10 @@ impl ProjectsScreen {
         );
         header.trail = if self.loose {
             // A loose video has no channel to pick (#341).
-            vec![tr(bardo, Text::LooseTitle).into_any_element()]
+            vec![videos_link]
         } else {
             vec![
-                tr(bardo, Text::DestinationName(Destination::Videos)).into_any_element(),
+                videos_link,
                 div()
                     .w(kit::scaled(channel_width))
                     .child(kit::channel_pick(
@@ -2535,49 +2565,52 @@ impl ProjectsScreen {
         let default_cap = bardo.money(production.default_cap);
         // Its text wraps where the screen is narrow (the Jobs panel open,
         // or a small window), and the answers follow it.
-        let offer =
-            production.cap_choice.is_offer_due().then(|| {
-                kit::card(cx)
-                    .w_full()
-                    .px_3()
-                    .py_1p5()
-                    .child(
-                        h_flex()
-                            .w_full()
-                            .flex_wrap()
-                            .gap_x_3()
-                            .gap_y_1()
-                            .items_center()
-                            .child(div().flex_1().min_w(px(240.)).text_xs().child(
-                                SharedString::from(
+        let offer = production.cap_choice.is_offer_due().then(|| {
+            kit::card(cx)
+                .w_full()
+                .px_3()
+                .py_1p5()
+                .child(
+                    h_flex()
+                        .w_full()
+                        .flex_wrap()
+                        .gap_x_3()
+                        .gap_y_1()
+                        .items_center()
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(kit::scaled(240.))
+                                .text_caption()
+                                .child(SharedString::from(
                                     bardo.text_with(Text::SpendCapOffer, &[("cap", &default_cap)]),
+                                )),
+                        )
+                        .child(
+                            h_flex()
+                                .flex_none()
+                                .gap_2()
+                                .child(
+                                    Button::new("accept-default-spend-cap")
+                                        .outline()
+                                        .xsmall()
+                                        .label(SharedString::from(bardo.text_with(
+                                            Text::SpendCapOfferAccept,
+                                            &[("cap", &default_cap)],
+                                        )))
+                                        .on_click(accept),
+                                )
+                                .child(
+                                    Button::new("decline-default-spend-cap")
+                                        .ghost()
+                                        .xsmall()
+                                        .label(tr(bardo, Text::SpendCapOfferDecline))
+                                        .on_click(decline),
                                 ),
-                            ))
-                            .child(
-                                h_flex()
-                                    .flex_none()
-                                    .gap_2()
-                                    .child(
-                                        Button::new("accept-default-spend-cap")
-                                            .outline()
-                                            .xsmall()
-                                            .label(SharedString::from(bardo.text_with(
-                                                Text::SpendCapOfferAccept,
-                                                &[("cap", &default_cap)],
-                                            )))
-                                            .on_click(accept),
-                                    )
-                                    .child(
-                                        Button::new("decline-default-spend-cap")
-                                            .ghost()
-                                            .xsmall()
-                                            .label(tr(bardo, Text::SpendCapOfferDecline))
-                                            .on_click(decline),
-                                    ),
-                            ),
-                    )
-                    .into_any_element()
-            });
+                        ),
+                )
+                .into_any_element()
+        });
         let over = production.over_cap().then(|| {
             kit::notice(
                 Tone::Warning,
@@ -2587,7 +2620,7 @@ impl ProjectsScreen {
                 )),
                 cx,
             )
-            .text_xs()
+            .text_caption()
             .into_any_element()
         });
         // What answering the offer said shows here; the popup shows its
@@ -2597,7 +2630,7 @@ impl ProjectsScreen {
             .filter(|_| !bardo.video_settings_open(self.project))
             .map(|(tone, text)| {
                 kit::notice(tone, tr(bardo, text), cx)
-                    .text_xs()
+                    .text_caption()
                     .into_any_element()
             });
         offer.into_iter().chain(over).chain(note).collect()
@@ -2618,7 +2651,7 @@ impl ProjectsScreen {
         // A change that failed says so here, not only behind the popup.
         let error = self
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_xs());
+            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption());
         let setting = |label: Text,
                        info: (&'static str, Text, bardo_app::GuideRef),
                        width: f32,
@@ -2632,7 +2665,7 @@ impl ProjectsScreen {
                     h_flex()
                         .gap_1()
                         .items_center()
-                        .text_xs()
+                        .text_caption()
                         .text_color(muted)
                         .child(tr(bardo, label))
                         .child(guide::info(bardo, id, tr(bardo, hint), at)),
@@ -2812,17 +2845,17 @@ impl ProjectsScreen {
                 )),
                 cx,
             )
-            .text_xs()
+            .text_caption()
         });
         let note = self
             .spend_cap_note
-            .map(|(tone, text)| kit::notice(tone, tr(bardo, text), cx).text_xs());
+            .map(|(tone, text)| kit::notice(tone, tr(bardo, text), cx).text_caption());
         let field = |label: Text, control: AnyElement| {
             v_flex()
                 .gap_1()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, label)),
                 )
@@ -2864,7 +2897,7 @@ impl ProjectsScreen {
                                     .menu_width(px(560.))
                                     .into_any_element(),
                             )
-                            .w(px(260.))
+                            .w(kit::scaled(260.))
                             .max_w_full(),
                         )
                         .child(field(
@@ -2874,7 +2907,7 @@ impl ProjectsScreen {
                                 .items_center()
                                 .child(
                                     div()
-                                        .w(px(90.))
+                                        .w(kit::scaled(90.))
                                         .child(Input::new(&self.spend_cap_input).small()),
                                 )
                                 .child(
@@ -2891,7 +2924,7 @@ impl ProjectsScreen {
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(estimate),
                 )
@@ -3023,7 +3056,7 @@ impl ProjectsScreen {
                     ))
                     .children(self.field_error.map(|error| {
                         kit::notice(Tone::Danger, tr(bardo, Text::ScriptFieldError(error)), cx)
-                            .text_xs()
+                            .text_caption()
                     }))
                     .child(tagged(
                         TourAnchor::Control(Control::ScriptActions),
@@ -3150,7 +3183,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_sm().child(tr(
+                    .child(div().text_body().child(tr(
                         bardo,
                         match job.kind() {
                             JobKind::ClaimsCheck => Text::ScriptClaimsRunning,
@@ -3194,7 +3227,7 @@ impl ProjectsScreen {
                                 .gap_1()
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                                 )
                                 .child(kit::details(
@@ -3240,7 +3273,7 @@ impl ProjectsScreen {
             .child(
                 kit::well(cx)
                     .id("pending-script")
-                    .max_h(px(260.))
+                    .max_h(kit::scaled(260.))
                     .overflow_y_scroll()
                     .child(SharedString::from(text.to_owned())),
             )
@@ -3304,10 +3337,10 @@ impl ProjectsScreen {
         let prompt_block = |label: Text, text: &str| {
             v_flex()
                 .gap_1()
-                .child(div().text_xs().font_semibold().child(tr(bardo, label)))
+                .child(div().text_caption().font_semibold().child(tr(bardo, label)))
                 .child(
                     kit::well(cx)
-                        .text_xs()
+                        .text_caption()
                         .child(SharedString::from(text.to_owned())),
                 )
         };
@@ -3528,7 +3561,7 @@ impl ProjectsScreen {
                         .items_center()
                         .child(
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(cx.theme().muted_foreground)
                                 .child(tr(bardo, Text::StyleUseDeliveryTitle)),
                         )
@@ -3541,7 +3574,7 @@ impl ProjectsScreen {
                 )
                 .child(
                     kit::well(cx)
-                        .text_xs()
+                        .text_caption()
                         .child(SharedString::from(notes.clone())),
                 )
         });
@@ -3588,7 +3621,7 @@ impl ProjectsScreen {
                                             (Tone::Info, tr(bardo, Text::NarrationClaimsNotChecked))
                                         }
                                     };
-                                    kit::notice(tone, text, cx).text_xs()
+                                    kit::notice(tone, text, cx).text_caption()
                                 }))
                                 // A video's script may state what its
                                 // dossier does not back as told (#438):
@@ -3611,7 +3644,7 @@ impl ProjectsScreen {
                                             tr(bardo, Text::NarrationDossierNotChecked),
                                         ),
                                     };
-                                    kit::notice(tone, text, cx).text_xs()
+                                    kit::notice(tone, text, cx).text_caption()
                                 }))
                                 .children(view.estimate.as_ref().and_then(|estimate| {
                                     estimate_note(bardo, estimate, Text::EstimateCost, cx)
@@ -3638,7 +3671,7 @@ impl ProjectsScreen {
                                     ))
                                 })
                                 .when(can_import, |row| {
-                                    row.child(div().w(px(8.))).child(tagged(
+                                    row.child(div().w(kit::scaled(8.))).child(tagged(
                                         TourAnchor::Control(Control::NarrationImport),
                                         h_flex()
                                             .gap_1()
@@ -3654,7 +3687,7 @@ impl ProjectsScreen {
                                     ))
                                 })
                                 .when_some(capture_button, |row, button| {
-                                    row.child(div().w(px(8.))).child(tagged(
+                                    row.child(div().w(kit::scaled(8.))).child(tagged(
                                         TourAnchor::Control(Control::NarrationCapture),
                                         button,
                                     ))
@@ -3664,7 +3697,7 @@ impl ProjectsScreen {
                         .when(view.capture.is_some(), |panel| {
                             panel.child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(cx.theme().muted_foreground)
                                     .child(tr(bardo, Text::CaptureReplacesNote)),
                             )
@@ -3676,7 +3709,7 @@ impl ProjectsScreen {
                             .gap_2()
                             .items_center()
                             .child(Spinner::new().small())
-                            .child(div().text_sm().child(tr(bardo, Text::RecordingReading))),
+                            .child(div().text_body().child(tr(bardo, Text::RecordingReading))),
                     )
                 })
                 .children(chosen)
@@ -3697,7 +3730,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_sm().child(tr(
+                    .child(div().text_body().child(tr(
                         bardo,
                         match job.kind() {
                             JobKind::NarrationImport => Text::NarrationAligning,
@@ -3705,9 +3738,15 @@ impl ProjectsScreen {
                             _ => Text::NarrationRunning,
                         },
                     )))
-                    .child(div().text_xs().text_color(theme.muted_foreground).child(
-                        SharedString::from(format!("{}%", job.progress().permille() / 10)),
-                    ))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(theme.muted_foreground)
+                            .child(SharedString::from(format!(
+                                "{}%",
+                                job.progress().permille() / 10
+                            ))),
+                    )
                     .into_any_element(),
             ),
             JobState::Failed => {
@@ -3725,7 +3764,7 @@ impl ProjectsScreen {
                                 .gap_1()
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                                 )
                                 .child(kit::details(
@@ -3775,7 +3814,7 @@ impl ProjectsScreen {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .font_semibold()
                     .child(SharedString::from(format!(
                         "{} / {}",
@@ -3796,7 +3835,7 @@ impl ProjectsScreen {
         for (index, timing) in narration.words.as_slice().iter().enumerate() {
             // A line break in the script starts a new line here too.
             if index > 0 && text[previous_end..timing.text.start].contains('\n') {
-                words.push(div().w_full().h(px(6.)).into_any_element());
+                words.push(div().w_full().h(kit::scaled(6.)).into_any_element());
             }
             previous_end = timing.text.end;
             let spoken = current == Some(index);
@@ -3824,7 +3863,7 @@ impl ProjectsScreen {
             .child(
                 kit::well(cx)
                     .id("narration-words")
-                    .max_h(px(260.))
+                    .max_h(kit::scaled(260.))
                     .overflow_y_scroll()
                     .flex()
                     .flex_wrap()
@@ -3921,7 +3960,7 @@ impl ProjectsScreen {
         kit::card(cx)
             .gap_2()
             .p_3()
-            .child(div().text_sm().child(SharedString::from(bardo.text_with(
+            .child(div().text_body().child(SharedString::from(bardo.text_with(
                 Text::RecordingChosen,
                 &[
                     ("file", &recording.file_name),
@@ -3931,7 +3970,7 @@ impl ProjectsScreen {
             .when(replaces, |card| {
                 card.child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, Text::RecordingReplaces)),
                 )
@@ -3976,7 +4015,7 @@ impl ProjectsScreen {
 /// and spend".
 fn group_caption(bardo: &Bardo, text: Text, cx: &App) -> AnyElement {
     div()
-        .text_xs()
+        .text_caption()
         .font_semibold()
         .text_color(cx.theme().muted_foreground)
         .child(tr(bardo, text).to_uppercase())
@@ -3985,7 +4024,7 @@ fn group_caption(bardo: &Bardo, text: Text, cx: &App) -> AnyElement {
 
 fn muted(cx: &App, text: SharedString) -> AnyElement {
     div()
-        .text_sm()
+        .text_body()
         .text_color(cx.theme().muted_foreground)
         .child(text)
         .into_any_element()
@@ -4001,6 +4040,9 @@ impl Render for ProjectsScreen {
                 .content
                 .push(muted(cx, tr(bardo, Text::ProjectsNoChannels)));
             return layout::screen(parts, cx);
+        }
+        if self.list.shown {
+            return self.list_screen(cx);
         }
         let mut parts = ScreenParts::new(self.header(cx));
         // The cap and the budgets speak over every stage (#366, #462),

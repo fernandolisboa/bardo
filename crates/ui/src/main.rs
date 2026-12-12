@@ -25,6 +25,7 @@ mod library;
 mod media_banks;
 mod media_pool;
 mod metrics;
+mod miniatures;
 mod missed;
 mod model_picker;
 mod network_accounts;

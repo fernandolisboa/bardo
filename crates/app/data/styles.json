@@ -11,6 +11,7 @@
     "corners": { "control": 5, "panel": 8 },
     "columns": { "navigation": 204, "rail": 48, "inspector": 372, "inspector_narrow": 320, "aside": 288 },
     "bars": { "header": 48, "tabs": 36, "strip": 44, "toolbar": 44 },
+    "miniatures": { "featured": 144, "inset": 5 },
     "outline": 1,
     "levels": "tone-and-hairlines",
     "overlay_shadow": {

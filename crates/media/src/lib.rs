@@ -11,6 +11,7 @@ pub mod composed;
 pub mod control;
 mod engine;
 pub mod ffmpeg;
+mod miniature;
 pub mod mp3;
 mod pcm;
 mod playback;
@@ -18,6 +19,7 @@ mod product_shot;
 
 pub use audio::{AudioFormat, AudioInfo, ProbeError};
 pub use engine::{BundledFfmpeg, MediaEngine};
+pub use miniature::{MINIATURE_BOX, MiniatureError, miniature};
 pub use pcm::{Chunk, PcmStream};
 pub use playback::{
     AudioOutput, DeviceAudio, PcmClock, PcmSource, Playback, PlaybackError, StreamPlayback,

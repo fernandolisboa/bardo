@@ -451,6 +451,8 @@ pub enum Control {
     OpenProject,
     /// Videos, with *No project* open: *New loose video*.
     LooseNew,
+    /// Videos: the way from the open video to the list of videos.
+    VideoList,
     /// Themes: *Write my own idea*.
     OwnIdea,
     /// Overview: the videos in progress.
@@ -856,7 +858,7 @@ pub const PROJECTS: Tour = {
     const HEADER: WhenMissing = WhenMissing::LightPart(TourAnchor::Header);
     Tour {
         id: TourId::Projects,
-        version: 9,
+        version: 10,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
             on(AT, "switcher", control(Control::ProjectSwitcher))

@@ -266,13 +266,48 @@ pub struct VideoInProgress {
     pub channel_name: String,
     pub format: VideoFormat,
     pub is_ad: bool,
+    /// Every stage of it, in order: the line of segments under its title.
+    pub stages: Vec<StageStatus>,
     /// Where the stage of its next step stands ("Clips, 7 of 14").
     pub status: Option<StageStatus>,
     pub next: NextStep,
+    /// The picture that stands for it, in its folder, for its miniature
+    /// (#400); `None` before its plan has one.
+    pub picture: Option<std::path::PathBuf>,
     pub created_at: SystemTime,
     /// When the user touched it last: when it was opened last, or created
     /// for a video never opened (#397).
     pub touched_at: SystemTime,
+}
+
+/// A video as the video list shows it (#400): any video of the open
+/// project, or a loose one, in progress or posted.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VideoListed {
+    pub id: VideoProjectId,
+    pub title: String,
+    /// Its channel; `None` for a loose video.
+    pub channel: Option<ChannelId>,
+    pub channel_name: Option<String>,
+    pub format: VideoFormat,
+    pub is_ad: bool,
+    /// An ad made to try a product's concept (#283).
+    pub is_concept: bool,
+    /// The picture that stands for it, for its miniature.
+    pub picture: Option<std::path::PathBuf>,
+    pub created_at: SystemTime,
+}
+
+/// Where a listed video stands ([`Bardo::video_progress`]): read per
+/// video, after the list shows, because a video's stages are costly to
+/// read.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VideoProgress {
+    /// Every stage of it, in order.
+    pub stages: Vec<StageStatus>,
+    /// Where the stage of its next step stands.
+    pub status: Option<StageStatus>,
+    pub next: NextStep,
 }
 
 /// The ideas of the open project that wait for the user.
@@ -481,6 +516,8 @@ impl Bardo {
                         .map_or(channel.details.format(), |details| details.format()),
                 ),
                 is_ad: video.is_ad(),
+                picture: self.video_picture(video.id),
+                stages,
                 status,
                 next,
                 created_at: video.created_at,
@@ -523,6 +560,75 @@ impl Bardo {
             channels,
             spent,
             narrators,
+        })
+    }
+
+    /// The video list (#400): every video of the open project over all
+    /// its channels, or the loose videos with no project open, newest
+    /// first; the archived ones alone when `archived`. Each carries the
+    /// path of its picture and nothing read from a picture's file. No
+    /// stage is read here (those are the costly part, see
+    /// [`Bardo::video_progress`]), so a long list shows at once.
+    pub fn video_list(&self, archived: bool) -> Result<Vec<VideoListed>, AppError> {
+        let put_away = self.archived_videos();
+        let mut listed = Vec::new();
+        let mut add = |video: bardo_domain::VideoProject, channel: Option<&Channel>| {
+            if put_away.contains(&video.id) != archived {
+                return Ok::<_, AppError>(());
+            }
+            // A video moved in from the loose ones keeps its own settings
+            // (#341), and a loose one has no channel to take them from.
+            let details = crate::loose::details_of(&*self.themes, &*self.channels, &video)?;
+            let format = video.format(
+                details
+                    .map(|details| details.format())
+                    .or(channel.map(|channel| channel.details.format()))
+                    .unwrap_or_default(),
+            );
+            listed.push(VideoListed {
+                id: video.id,
+                title: video.title.clone(),
+                channel: channel.map(|channel| channel.id),
+                channel_name: channel.map(|channel| channel.details.name().to_owned()),
+                format,
+                is_ad: video.is_ad(),
+                is_concept: self.is_concept_project(&video),
+                picture: self.video_picture(video.id),
+                created_at: video.created_at,
+            });
+            Ok(())
+        };
+        if self.loose_open() {
+            for video in self.loose_videos()? {
+                add(video, None)?;
+            }
+        } else {
+            for channel in self.channels()? {
+                for video in self.themes.projects(channel.id)? {
+                    add(video, Some(&channel))?;
+                }
+            }
+        }
+        listed.sort_by_key(|video| std::cmp::Reverse(video.created_at));
+        Ok(listed)
+    }
+
+    /// Where `video` stands, for its row of the video list: its stages,
+    /// the one its next step is at and that step; `None` when its stages
+    /// cannot be read. Costly (it reads every stage's view): a list asks
+    /// for one video at a time, after it shows.
+    pub fn video_progress(&self, video: VideoProjectId) -> Option<VideoProgress> {
+        let (stages, estimates) = self.stages_of(video)?;
+        let posts = Posts::of(&self.publications.publications(video).ok()?);
+        let next = next_step(&stages, posts, &estimates);
+        let status = next
+            .stage()
+            .and_then(|stage| stages.iter().find(|status| status.stage == stage))
+            .copied();
+        Some(VideoProgress {
+            stages,
+            status,
+            next,
         })
     }
 
@@ -1233,6 +1339,114 @@ mod tests {
         }
 
         #[test]
+        fn the_video_list_shows_every_video_of_the_project_newest_first() {
+            let (app, _) = app();
+            let space = app
+                .create_channel(ChannelDraft {
+                    name: "Space Archives".into(),
+                    ..ChannelDraft::default()
+                })
+                .unwrap();
+            let sea = app
+                .create_channel(ChannelDraft {
+                    name: "Sea Voices".into(),
+                    ..ChannelDraft::default()
+                })
+                .unwrap();
+            let apollo = start(&app, space.id, "Apollo", 1_700_000_000);
+            let kraken = start(&app, sea.id, "Kraken", 1_700_000_100);
+            let gemini = start(&app, space.id, "Gemini", 1_700_000_200);
+
+            let list = app.video_list(false).unwrap();
+            assert_eq!(
+                list.iter().map(|video| video.id).collect::<Vec<_>>(),
+                [gemini, kraken, apollo]
+            );
+            let shown = &list[1];
+            assert_eq!(shown.channel, Some(sea.id));
+            assert_eq!(shown.channel_name.as_deref(), Some("Sea Voices"));
+            assert_eq!(shown.picture, None, "nothing drawn yet");
+            let progress = app.video_progress(kraken).unwrap();
+            assert!(!progress.stages.is_empty());
+            assert_eq!(
+                progress.status.map(|status| status.stage),
+                Some(Stage::Script)
+            );
+            assert!(matches!(progress.next, NextStep::Do(_)));
+            assert_eq!(app.video_progress(VideoProjectId::new()), None);
+            assert!(app.video_list(true).unwrap().is_empty());
+
+            // An archived video is listed with the archived ones alone.
+            app.archive_video(kraken).unwrap();
+            assert_eq!(
+                app.video_list(false)
+                    .unwrap()
+                    .iter()
+                    .map(|video| video.id)
+                    .collect::<Vec<_>>(),
+                [gemini, apollo]
+            );
+            assert_eq!(
+                app.video_list(true)
+                    .unwrap()
+                    .iter()
+                    .map(|video| video.id)
+                    .collect::<Vec<_>>(),
+                [kraken]
+            );
+        }
+
+        /// A list of 200 videos is read at once and without a picture's
+        /// file being touched: each row carries its picture's path, the
+        /// cache is asked nothing until a background worker asks it, and
+        /// no stage is read before the list shows (#400).
+        #[test]
+        fn two_hundred_videos_are_listed_without_reading_a_picture() {
+            struct Untouched;
+            impl bardo_domain::Miniatures for Untouched {
+                fn miniature(
+                    &self,
+                    _: bardo_domain::MiniatureShelf,
+                    _: &std::path::Path,
+                    _: bardo_domain::MiniatureMaker<'_>,
+                ) -> Option<std::path::PathBuf> {
+                    panic!("listing videos asked the cache for a miniature");
+                }
+                fn forget(&self, _: bardo_domain::MiniatureShelf) {}
+                fn sweep(&self) {}
+            }
+            let db = Arc::new(Database::open_in_memory().unwrap());
+            let repositories = Repositories {
+                miniatures: Arc::new(Untouched),
+                ..Repositories::shared(
+                    Arc::clone(&db),
+                    Arc::new(bardo_storage::MemorySecretStore::default()),
+                )
+            };
+            let app = Bardo::start(repositories, testing::providers(), Some("en-US")).unwrap();
+            let space = app
+                .create_channel(ChannelDraft {
+                    name: "Space Archives".into(),
+                    ..ChannelDraft::default()
+                })
+                .unwrap();
+            for n in 0..200 {
+                start(&app, space.id, &format!("Video {n}"), 1_700_000_000 + n);
+            }
+            let began = std::time::Instant::now();
+            let list = app.video_list(false).unwrap();
+            let took = began.elapsed();
+            assert_eq!(list.len(), 200);
+            assert_eq!(list[0].title, "Video 199");
+            // Generous for a debug build on a busy runner: reading every
+            // video's stages here took over 20 s.
+            assert!(
+                took < std::time::Duration::from_secs(3),
+                "listing 200 videos took {took:?}"
+            );
+        }
+
+        #[test]
         fn a_featured_video_with_nothing_to_do_leaves_the_screen_without_a_primary_action() {
             let view = OverviewView {
                 videos: vec![VideoInProgress {
@@ -1242,8 +1456,10 @@ mod tests {
                     channel_name: "Space Archives".into(),
                     format: VideoFormat::Short,
                     is_ad: false,
+                    stages: Vec::new(),
                     status: None,
                     next: NextStep::Working(Stage::Scenes),
+                    picture: None,
                     created_at: SystemTime::UNIX_EPOCH,
                     touched_at: SystemTime::UNIX_EPOCH,
                 }],

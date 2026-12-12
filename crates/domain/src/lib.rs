@@ -92,6 +92,7 @@ mod media_bank;
 mod media_review;
 mod media_rights;
 mod metadata;
+mod miniature;
 mod mix;
 mod model_name;
 mod motion;
@@ -389,6 +390,7 @@ pub use metadata::{
     fitting_chapters, normalize_tags, package_folder, problems, problems_with, text_length,
     video_file_name,
 };
+pub use miniature::{MINIATURE_CACHE_DAYS, MiniatureMaker, MiniatureShelf, Miniatures};
 pub use mix::{
     AudioLane, DEFAULT_DUCK, DUCK_ATTACK, DUCK_HOLD, DUCK_RANGE, DUCK_RELEASE, Decibels, Dip,
     DuckEnvelope, Ducking, GAIN_RANGE, LaneMix, Mix,

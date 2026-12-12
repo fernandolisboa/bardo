@@ -142,6 +142,9 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Screen(Destination::Themes),
         Control::ThemesInLine,
     ),
+    // The Videos tour holds its seven steps; the way back to the list of
+    // videos is named by pointers on its own (#400).
+    (GuidePlace::Screen(Destination::Videos), Control::VideoList),
 ];
 
 /// The pointer-only controls, each once: their names and what they do
@@ -367,7 +370,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 220] = [
+    pub const ALL: [Control; 221] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -544,6 +547,7 @@ impl Control {
         Control::JobsFilter,
         Control::OpenProject,
         Control::LooseNew,
+        Control::VideoList,
         Control::OwnIdea,
         Control::OverviewVideos,
         Control::OverviewNextStep,
@@ -771,6 +775,7 @@ impl Control {
             Control::JobsFilter => "jobs-filter",
             Control::OpenProject => "open-project",
             Control::LooseNew => "loose-new",
+            Control::VideoList => "video-list",
             Control::OwnIdea => "own-idea",
             Control::OverviewVideos => "overview-videos",
             Control::OverviewNextStep => "overview-next-step",

@@ -33,6 +33,7 @@ mod media;
 mod media_pool;
 mod media_rights;
 mod migrations;
+mod miniatures;
 mod narration;
 mod network_account;
 mod package;
@@ -90,6 +91,7 @@ pub use installers::{
     updates_dir,
 };
 pub use migrations::{BrokenReferences, MigrationError, SCHEMA_VERSION};
+pub use miniatures::{LocalMiniatures, MINIATURE_KEPT, MemoryMiniatures, miniatures_dir};
 pub use package::{LocalPackages, PACKAGE_MANIFEST};
 pub use pool_thumbnails::{
     LocalPoolThumbnails, MemoryPoolThumbnails, THUMBNAIL_KEPT, bank_cache_dir, pool_thumbnails_dir,

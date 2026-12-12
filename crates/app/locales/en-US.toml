@@ -3328,7 +3328,7 @@ name = "Videos tour"
 
 [tour.projects.switcher]
 title = "Your video"
-body = "The video you are working on, with the menu that switches to another video of the channel. The channel picker beside Videos lists another channel's videos. On the right, the ⋯ menu lists the archived videos with Show archived, shows the video's folder, archives it or deletes it."
+body = "The video you are working on, with the menu that switches to another video of the channel. Videos, before its name, brings back the list of every video of the project, each with its miniature. The channel picker beside Videos lists another channel's videos. On the right, the ⋯ menu lists the archived videos with Show archived, shows the video's folder, archives it or deletes it."
 
 [tour.projects.narrator]
 title = "Who narrates it"
@@ -4109,6 +4109,7 @@ script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
 scene_found = "What it shows"
 themes_in_line = "Suggest in the line of a style"
+video_list = "All videos"
 scenes_view = "Table or gallery"
 appearance_scenes_view = "Scenes view"
 
@@ -4119,6 +4120,7 @@ analysis_limit = "The most minutes of one reference video Bardo analyses when it
 script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
 themes_in_line = "Proposes new ideas in the territory of a learned style's Themes section, never retelling a reference video's subject. Shown when a style of the project, or a global one, has a Themes section."
+video_list = "From an open video, brings back the list of the project's videos: each with a small picture of its first scene, its stages and its next step. Videos in the navigation does the same while the screen is on it."
 scene_found = "On a picked scene of a video that is no ad: drawn, or found media from the dossier's approved media and declared imports, shown as it is and never drawn or animated. For found footage, where it plays from."
 scenes_view = "Shows the scenes as a table, one row per scene with its image, clip, model and cost in columns, or as a gallery of cards with the picture in front. The choice holds for every video and is also in Settings › Appearance. Shown once the video has scenes."
 appearance_scenes_view = "How the Scenes and Clips stages show a video's scenes: as a table, one row per scene with its image, clip, model and cost in columns, or as a gallery of cards with the picture in front. Both stages have the same choice, above the scenes."
@@ -5465,7 +5467,7 @@ unknown = "Removed project"
 hint = "The open project at a glance: each video in progress and the step that moves it on, the ideas waiting for you and the project's channels."
 not_loaded = "The overview could not be loaded."
 no_project = "No project yet. Create a channel on Channels and accounts, or a project in the switcher by the logo."
-pick_up = "Pick up where you left off"
+pick_up = "Resume"
 no_videos = "No video in progress. Approve an idea on Ideas › Themes to start one."
 continue = "Continue"
 open = "Open"
@@ -7142,3 +7144,11 @@ keep_hint = "This clip is only deinterlaced and given square pixels: the cut's g
 suggestion = "This video's scene plan has found scenes. The {finish} finish grades drawn and found clips alike, so they read as one video. You decide; the editor can change it at any time."
 use = "Use {finish}"
 not_applied = "The finish could not be saved. Try again."
+
+[video_list]
+video = "Video"
+stage = "Stage"
+next = "Next step"
+hint = "Every video of the open project, newest first, each with its picture, the stage it is at and the step that moves it on. Pick one to open it."
+posted = "Posted"
+all = "All videos"

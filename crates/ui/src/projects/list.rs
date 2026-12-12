@@ -1,0 +1,331 @@
+//! The video list (#400): every video of the open project (or the loose
+//! videos) as a table with a miniature per row, where the Videos screen
+//! starts and where the way back from a video leads. The rows show at
+//! once; each video's stages are read after, one video at a time, and
+//! its miniature is made in the background.
+
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::time::Duration;
+
+use bardo_app::bardo_domain::VideoProjectId;
+use bardo_app::{
+    Control, Destination, NextStep, Stage, Text, TourAnchor, VideoListed, VideoProgress,
+};
+use gpui_kit::component::IconName;
+use gpui_kit::prelude::*;
+use gpui_kit::{AnyElement, ClickEvent, ScrollHandle, SharedString, Task, Window, div};
+
+use super::ProjectsScreen;
+use crate::appearance::look;
+use crate::kit::{self, TextRoles as _, Tipped as _, Tone};
+use crate::layout;
+use crate::miniatures::MiniatureLoader;
+use crate::parts::{
+    Action, Fact, Header, More, OnClick, ScreenParts, StageLine, VideoTable, VideoTile,
+};
+use crate::shell::tr;
+
+/// The pause between two videos whose stages are read: reading one is
+/// costly, so the window answers in between.
+const BETWEEN_VIDEOS: Duration = Duration::from_millis(4);
+
+/// The Videos screen as a list of videos.
+pub(super) struct VideoList {
+    /// Whether the list is on screen, in place of the open video.
+    pub(super) shown: bool,
+    videos: Vec<VideoListed>,
+    /// Where each video stands, as read so far; `None` for one whose
+    /// stages could not be read.
+    progress: HashMap<VideoProjectId, Option<VideoProgress>>,
+    failed: bool,
+    /// What it shows may have changed: read again when it is next drawn,
+    /// so a list that is not on screen reads nothing.
+    stale: bool,
+    miniatures: MiniatureLoader,
+    /// The videos' stages being read, one at a time.
+    reading: Option<Task<()>>,
+    scroll: ScrollHandle,
+}
+
+impl VideoList {
+    /// The list a new screen starts on.
+    pub(super) fn new() -> Self {
+        Self {
+            shown: true,
+            videos: Vec::new(),
+            progress: HashMap::new(),
+            failed: false,
+            stale: true,
+            miniatures: MiniatureLoader::default(),
+            reading: None,
+            scroll: ScrollHandle::new(),
+        }
+    }
+}
+
+impl ProjectsScreen {
+    /// Whether the list of videos is on screen, in place of a video.
+    pub fn lists_videos(&self) -> bool {
+        self.list.shown
+    }
+
+    /// Shows the list of videos: where the navigation's entry picked
+    /// again and the way back from a video lead.
+    pub fn show_list(&mut self, cx: &mut Context<Self>) {
+        self.bardo
+            .update(cx, |bardo, _| bardo.close_video_settings());
+        self.list.shown = true;
+        self.load_list(cx);
+        cx.notify();
+    }
+
+    /// Leaves the list for the video open under it.
+    pub fn leave_list(&mut self, cx: &mut Context<Self>) {
+        if self.list.shown {
+            self.list.shown = false;
+            self.list.reading = None;
+            cx.notify();
+        }
+    }
+
+    /// Another project opened: its videos, from the list.
+    pub(super) fn list_another_project(&mut self) {
+        self.list = VideoList::new();
+    }
+
+    /// What the list shows may have changed elsewhere: it is read again
+    /// the next time it is drawn.
+    pub(super) fn load_list(&mut self, cx: &mut Context<Self>) {
+        self.list.stale = true;
+        if self.list.shown {
+            cx.notify();
+        }
+    }
+
+    /// Reads the list: the rows at once, then each video's stages.
+    fn read_list(&mut self, cx: &mut Context<Self>) {
+        self.list.stale = false;
+        let listed = self.bardo.read(cx).video_list(self.show_archived);
+        self.list.failed = listed.is_err();
+        self.list.videos = listed.unwrap_or_default();
+        let listed: Vec<VideoProjectId> = self.list.videos.iter().map(|video| video.id).collect();
+        self.list.progress.retain(|id, _| listed.contains(id));
+        let pictures: Vec<_> = self
+            .list
+            .videos
+            .iter()
+            .filter_map(|video| video.picture.clone())
+            .collect();
+        let bardo = self.bardo.clone();
+        self.list.miniatures.want(
+            pictures,
+            &bardo,
+            |this: &mut Self| &mut this.list.miniatures,
+            cx,
+        );
+        // Each video's stages, from the top: what was read before keeps
+        // showing until it is read again.
+        self.list.reading = Some(cx.spawn(async move |this, cx| {
+            for video in listed {
+                let read = this.update(cx, |this, cx| {
+                    let progress = this.bardo.read(cx).video_progress(video);
+                    this.list.progress.insert(video, progress);
+                    cx.notify();
+                });
+                if read.is_err() {
+                    return;
+                }
+                cx.background_executor().timer(BETWEEN_VIDEOS).await;
+            }
+        }));
+    }
+
+    /// Opens `video` from the list, at `stage` (`None`: where it was
+    /// left; Edit opens the editor).
+    fn open_listed(
+        &mut self,
+        video: VideoProjectId,
+        stage: Option<Stage>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.leave_list(cx);
+        self.show_project(video, window, cx);
+        if self.project != Some(video) {
+            // It is gone since the list was read.
+            self.show_list(cx);
+            return;
+        }
+        if let Some(stage) = stage {
+            self.show_stage(stage, window, cx);
+        }
+    }
+
+    fn opens(video: VideoProjectId, stage: Option<Stage>, cx: &mut Context<Self>) -> OnClick {
+        Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            this.open_listed(video, stage, window, cx);
+        }))
+    }
+
+    /// A listed video as a row of the table.
+    fn listed_tile(&self, ix: usize, video: &VideoListed, cx: &mut Context<Self>) -> VideoTile {
+        let progress = self.list.progress.get(&video.id).and_then(Option::as_ref);
+        let stage = progress.and_then(|progress| progress.next.stage());
+        let step = Self::opens(video.id, stage, cx);
+        let open = Self::opens(video.id, None, cx);
+        let bardo = self.bardo.read(cx);
+        let mut facts = Vec::new();
+        if let Some(channel) = &video.channel_name {
+            facts.push(Fact::new(channel.clone()));
+        }
+        facts.push(Fact::new(tr(bardo, Text::VideoFormatName(video.format))));
+        let chip = |tone, text| kit::chip(tone, tr(bardo, text), cx).into_any_element();
+        let mut chips = Vec::new();
+        if video.is_ad {
+            chips.push(chip(Tone::Info, Text::ProjectAd));
+        }
+        if video.is_concept {
+            chips.push(chip(Tone::Info, Text::ConceptBadge));
+        }
+        if self.show_archived {
+            chips.push(chip(Tone::Neutral, Text::ArchivedTag));
+        }
+        let to_do = progress.is_some_and(|progress| matches!(progress.next, NextStep::Do(_)));
+        let action = Action::new(
+            ("video-list-open", ix),
+            tr(
+                bardo,
+                if to_do {
+                    Text::OverviewContinue
+                } else {
+                    Text::OverviewOpen
+                },
+            ),
+            kit::Rank::Quiet,
+            step,
+        )
+        .estimate(
+            progress
+                .and_then(|progress| bardo.next_step_estimate(&progress.next))
+                .map(SharedString::from),
+        );
+        VideoTile {
+            id: ("video-list-row", ix).into(),
+            miniature: self
+                .list
+                .miniatures
+                .miniature(video.picture.as_deref(), video.format),
+            title: SharedString::from(video.title.clone()),
+            facts,
+            chips,
+            stages: progress
+                .map(|progress| StageLine::new(bardo, &progress.stages, progress.next.stage())),
+            state: progress.and_then(|progress| progress.status).map(|status| {
+                SharedString::from(format!(
+                    "{}: {}",
+                    bardo.text(Text::StageName(status.stage)),
+                    bardo.stage_note(status.note)
+                ))
+            }),
+            waiting: progress.map(|progress| match &progress.next {
+                NextStep::Finished => tr(bardo, Text::VideoListPosted),
+                next => SharedString::from(bardo.next_step_label(next)),
+            }),
+            next: Some(action),
+            on_click: open,
+        }
+    }
+
+    /// The header over the list: the screen's title, what the list is in
+    /// its help, *Show archived* behind the *more* menu and, with no
+    /// project open, *New loose video*.
+    fn list_header(&self, cx: &mut Context<Self>) -> Header {
+        let archived_item = self.archived_item(cx);
+        let new_loose = self.new_loose_action(cx);
+        let bardo = self.bardo.read(cx);
+        let mut header = Header::place(bardo, Destination::Videos, cx);
+        if self.loose {
+            header.title = tr(bardo, Text::LooseTitle).into_any_element();
+            header.help.explain(tr(bardo, Text::LooseHint), None);
+        }
+        header.help.explain(tr(bardo, Text::VideoListHint), None);
+        header.more = Some(More {
+            id: "video-more".into(),
+            name: tr(bardo, Text::VideoMoreActions),
+            items: vec![archived_item],
+        });
+        header.actions.extend(new_loose);
+        header
+    }
+
+    /// The Videos screen as the list of videos.
+    pub(super) fn list_screen(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        if self.list.stale {
+            self.read_list(cx);
+        }
+        let mut parts = ScreenParts::new(self.list_header(cx));
+        parts.scroll = Some(self.list.scroll.clone());
+        if let Some(card) = self.loose_card(cx) {
+            parts.notices.push(card);
+        }
+        let videos = self.list.videos.clone();
+        let tiles: Vec<VideoTile> = videos
+            .iter()
+            .enumerate()
+            .map(|(ix, video)| self.listed_tile(ix, video, cx))
+            .collect();
+        let bardo = self.bardo.read(cx);
+        if self.list.failed {
+            parts.notices.push(
+                kit::notice(Tone::Danger, tr(bardo, Text::ProjectsNotLoaded), cx)
+                    .into_any_element(),
+            );
+        } else if tiles.is_empty() {
+            let empty = if self.show_archived {
+                Text::VideosArchivedEmpty
+            } else if self.loose {
+                Text::LooseEmpty
+            } else {
+                Text::ProjectsEmpty
+            };
+            parts.content.push(
+                div()
+                    .text_body()
+                    .text_color(look(cx).tokens.text2)
+                    .child(tr(bardo, empty))
+                    .into_any_element(),
+            );
+        } else {
+            let table = VideoTable {
+                id: "video-list".into(),
+                headings: [
+                    tr(bardo, Text::VideoTableVideo),
+                    tr(bardo, Text::VideoTableStage),
+                    tr(bardo, Text::VideoTableNext),
+                ],
+                tiles,
+            };
+            parts.content.push(layout::video_table(table, cx));
+        }
+        layout::screen(parts, cx)
+    }
+
+    /// The way back to the list, in a video's header: the screen's name
+    /// before the video's.
+    pub(super) fn list_link(&self, label: SharedString, cx: &mut Context<Self>) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        kit::anchor(
+            TourAnchor::Control(Control::VideoList),
+            kit::button_with_icon(
+                "videos-back",
+                IconName::ChevronLeft,
+                label,
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.show_list(cx)))
+            .tip(tr(bardo, Text::VideoListAll)),
+        )
+        .into_any_element()
+    }
+}

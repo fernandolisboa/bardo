@@ -1380,3 +1380,36 @@ fn a_video_s_own_cut_settings_travel_with_it() {
     let video = bardo_domain::VideoProjectId::from(uuid::Uuid::parse_str(&video).unwrap());
     assert_eq!(db.own_cut(video).unwrap(), own);
 }
+
+#[test]
+fn a_package_does_not_hold_the_projects_miniatures() {
+    use bardo_domain::{MiniatureShelf, Miniatures as _};
+
+    let source = source();
+    let (video, _, _) = source.media();
+    fs::write(video.join("scene-1.png"), b"image").unwrap();
+    // The cache of miniatures, where the app keeps it (#400): beside the
+    // data, never in a project's folder.
+    let cache = crate::LocalMiniatures::new(crate::miniatures_dir(&source.folder("local")));
+    let made = cache
+        .miniature(
+            MiniatureShelf::Project(source.seeded.project),
+            &video.join("scene-1.png"),
+            &|_| Some(b"small".to_vec()),
+        )
+        .unwrap();
+    let small = made.file_name().unwrap().to_string_lossy().into_owned();
+
+    let (package, _) = source.export();
+    let names = entries(&package);
+    assert!(names.contains(&format!(
+        "{VIDEOS_ENTRY}/{}/scene-1.png",
+        source.seeded.video
+    )));
+    assert!(
+        names
+            .iter()
+            .all(|name| !name.contains("miniatures") && !name.ends_with(&small)),
+        "{names:?}"
+    );
+}

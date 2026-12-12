@@ -205,6 +205,8 @@ pub struct Deletion {
     /// Writes a project's records into its folder before it goes to the
     /// bin (#342).
     packages: Arc<dyn bardo_domain::ProjectPackages>,
+    /// A deleted project's miniatures go with it (#400).
+    miniatures: Arc<dyn bardo_domain::Miniatures>,
 }
 
 impl Deletion {
@@ -256,6 +258,9 @@ impl Deletion {
             }
             Removable::Project(project) => {
                 self.removals.delete_project(project, &self.deleted)?;
+                // Its miniatures are a cache of its pictures: gone with it.
+                self.miniatures
+                    .forget(bardo_domain::MiniatureShelf::Project(project));
             }
         }
         tracing::info!(
@@ -698,6 +703,7 @@ impl Bardo {
             trash: Arc::clone(&self.folder_book.trash),
             removals: Arc::clone(&self.folder_book.removals),
             packages: Arc::clone(&self.folder_book.packages),
+            miniatures: Arc::clone(&self.miniatures),
         })
     }
 
@@ -1331,6 +1337,46 @@ mod tests {
             app.project_keys(kept.id)[0].key.state,
             crate::KeyState::Saved { .. }
         ));
+    }
+
+    #[test]
+    fn deleting_a_project_removes_its_miniatures_and_no_others() {
+        use bardo_domain::{MiniatureShelf, Miniatures as _};
+
+        let db = Arc::new(Database::open_in_memory().unwrap());
+        let cache = Arc::new(bardo_storage::MemoryMiniatures::default());
+        let repositories = Repositories {
+            miniatures: Arc::clone(&cache) as _,
+            ..Repositories::shared(Arc::clone(&db), Arc::new(MemorySecretStore::default()))
+        };
+        let mut app = Bardo::start(repositories, testing::providers(), Some("en-US")).unwrap();
+        let doomed = project(&app, "Doomed");
+        let kept = project(&app, "Kept");
+        let small = |_: &std::path::Path| Some(b"small".to_vec());
+        for shelf in [
+            MiniatureShelf::Project(doomed.id),
+            MiniatureShelf::Project(kept.id),
+            MiniatureShelf::Loose,
+        ] {
+            cache.miniature(shelf, std::path::Path::new("video/scene-1.png"), &small);
+        }
+        assert_eq!(cache.len(), 3);
+
+        app.deletion(Removable::Project(doomed.id), "Doomed", false)
+            .unwrap()
+            .run()
+            .unwrap();
+        app.after_deletion();
+
+        assert_eq!(cache.len(), 2);
+        let never = |_: &std::path::Path| -> Option<Vec<u8>> { panic!("still on its shelf") };
+        for shelf in [MiniatureShelf::Project(kept.id), MiniatureShelf::Loose] {
+            assert!(
+                cache
+                    .miniature(shelf, std::path::Path::new("video/scene-1.png"), &never)
+                    .is_some()
+            );
+        }
     }
 
     #[test]

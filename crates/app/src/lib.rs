@@ -54,6 +54,7 @@ mod loose;
 mod media_import;
 mod media_pool;
 mod media_review;
+mod miniatures;
 mod music_prompts;
 mod music_tracks;
 mod narration_import;
@@ -156,9 +157,9 @@ pub use ad_publishing::{AdPublishing, PostsCheckView};
 pub use ad_scenes::{KindChanged, SceneKinds, ShotImage};
 pub use agent::{AgentError, AgentStatus, AgentWork};
 pub use appearance::{
-    Bars, Columns, EditorPalette, Levels, Palette, REM, Resolved, Rgb, Rgba, SMALLEST_TEXT,
-    ShadowLayer, Sizes, SurfaceManner, TextRole, TrackColors, TypeScale, UiFont, WindowClass,
-    palette, resolve,
+    Bars, Columns, EditorPalette, Levels, MiniatureSlots, Palette, REM, Resolved, Rgb, Rgba,
+    SMALLEST_TEXT, ShadowLayer, Sizes, SurfaceManner, TextRole, TrackColors, TypeScale, UiFont,
+    WindowClass, palette, resolve,
 };
 pub use backup::{
     AutomaticBackups, BackupCheck, BackupJob, BackupStartError, BackupView, MediaSizeCheck,
@@ -251,6 +252,7 @@ pub use media_pool::{
     PoolItem, Standing, TEST_TERM, TestFound, TestResult, ThumbnailFetch,
 };
 pub use media_review::{LOOK_LINE_MAX, MediaReviewError, MediaReviewPlan};
+pub use miniatures::{MiniatureBook, MiniatureSlot, MiniatureWorker};
 pub use music_prompts::{MusicPromptError, MusicPromptView};
 pub use music_tracks::{GeneratedTrack, MusicTrackError, MusicTrackPlayer, MusicTracksView};
 pub use narration_import::{MAX_RECORDING_BYTES, Recording};
@@ -262,7 +264,7 @@ pub use network_accounts::NetworkAccountError;
 pub use originality::ReuseNotice;
 pub use overview::{
     IdeasWaiting, NavCounts, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
-    StepRank, VideoInProgress, next_step,
+    StepRank, VideoInProgress, VideoListed, VideoProgress, next_step,
 };
 pub use packages::{
     FolderOpened, OpenFolderError, PackageChoice, PackageOffer, PackageProblem, package_text,
@@ -445,6 +447,9 @@ pub struct Repositories {
     /// The candidates' thumbnails, kept on this computer for a week.
     /// Shared with the job queue.
     pub pool_thumbnails: Arc<dyn bardo_domain::PoolThumbnails>,
+    /// The miniatures of videos and scenes (#400), a cache on this
+    /// computer. Shared with background threads.
+    pub miniatures: Arc<dyn bardo_domain::Miniatures>,
     /// The media banks' keys. Never the database (ADR-0001). Shared with
     /// the job queue.
     pub bank_keys: Arc<dyn bardo_domain::BankKeys>,
@@ -588,6 +593,9 @@ impl Repositories {
             pool_thumbnails: Arc::new(bardo_storage::LocalPoolThumbnails::new(
                 bardo_storage::pool_thumbnails_dir(&local),
             )),
+            miniatures: Arc::new(bardo_storage::LocalMiniatures::new(
+                bardo_storage::miniatures_dir(&local),
+            )),
             bank_keys: Arc::from(bank_keys),
             ..Self::shared_with_files(db, Arc::from(secrets), files)
         }
@@ -631,6 +639,7 @@ impl Repositories {
             media_pool: Arc::clone(&db) as _,
             custom_banks: Arc::clone(&db) as _,
             pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+            miniatures: Arc::new(bardo_storage::MemoryMiniatures::default()),
             bank_keys: Arc::new(MemorySecretStore::default()),
             bridges: Arc::clone(&db) as _,
             music_prompts: Arc::clone(&db) as _,
@@ -892,6 +901,8 @@ pub struct Bardo {
     /// Each dossier's media pool and the banks' switches (#440).
     media_pool: Arc<dyn bardo_domain::MediaPoolRepository>,
     pool_thumbnails: Arc<dyn bardo_domain::PoolThumbnails>,
+    /// The cache of miniatures (#400).
+    miniatures: Arc<dyn bardo_domain::Miniatures>,
     bank_keys: Arc<dyn bardo_domain::BankKeys>,
     /// The media banks, built-in and custom (#443).
     banks: crate::custom_banks::BankBook,
@@ -1038,6 +1049,7 @@ impl Bardo {
             media_pool,
             custom_banks,
             pool_thumbnails,
+            miniatures,
             bank_keys,
             bridges,
             music_prompts,
@@ -1676,6 +1688,7 @@ impl Bardo {
             media_rights,
             media_pool,
             pool_thumbnails,
+            miniatures,
             bank_keys,
             banks: bank_book,
             bridges,
@@ -4452,6 +4465,7 @@ mod tests {
             media_pool: Arc::clone(&db) as _,
             custom_banks: Arc::clone(&db) as _,
             pool_thumbnails: Arc::new(bardo_storage::MemoryPoolThumbnails::default()),
+            miniatures: Arc::new(bardo_storage::MemoryMiniatures::default()),
             bank_keys: Arc::new(MemorySecretStore::default()),
             bridges: Arc::clone(&db) as _,
             music_prompts: Arc::clone(&db) as _,
