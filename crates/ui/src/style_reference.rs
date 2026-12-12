@@ -17,8 +17,8 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BoardView, BudgetConsent, Control, LearnBlock, LearnForm, LearningError, LearningTarget,
-    LearningView, ReferenceVideoState, ReferenceVideoView, SpendEstimate, Text, TourAnchor,
-    excerpt_start,
+    LearningView, ReferenceVideoState, ReferenceVideoView, SpendEstimate, StyleShown, Text,
+    TourAnchor, excerpt_start,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
@@ -31,6 +31,7 @@ use gpui_kit::{
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::parts::{FieldHint, FormField, FormGroup};
 use crate::shell::tr;
 use crate::spend::{budget_question, ceiling_note};
 
@@ -635,6 +636,29 @@ impl ReferenceSection {
         cx.notify();
     }
 
+    /// `shown` with what the open reference video shows: the screen's
+    /// help explains its measures or estimates and its board while they
+    /// are in sight (#554).
+    pub fn explained(&self, shown: StyleShown) -> StyleShown {
+        let open = self
+            .view
+            .iter()
+            .flat_map(|view| &view.videos)
+            .find(|shown| self.open == Some(shown.video.id));
+        match open {
+            Some(open) => {
+                let analysed = open.video.analysed.as_ref();
+                shown.with_video(
+                    open.video.measures.is_some(),
+                    analysed.is_some_and(|analysed| analysed.analysis.estimated().is_some()),
+                    analysed.is_some(),
+                    &open.board,
+                )
+            }
+            None => shown,
+        }
+    }
+
     fn muted(text: impl Into<SharedString>, cx: &App) -> AnyElement {
         div()
             .text_body()
@@ -726,21 +750,12 @@ impl ReferenceSection {
                 v_flex()
                     .gap_1()
                     .child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(
-                                div()
-                                    .text_body()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::ReferenceVideoMeasuresTitle)),
-                            )
-                            .child(guide::info(
-                                bardo,
-                                "reference-measures-info",
-                                tr(bardo, Text::ReferenceVideoMeasuresHint),
-                                guide::refs::STYLES_REFERENCE_ANALYSIS,
-                            )),
+                        h_flex().gap_1().items_center().child(
+                            div()
+                                .text_body()
+                                .font_semibold()
+                                .child(tr(bardo, Text::ReferenceVideoMeasuresTitle)),
+                        ),
                     )
                     .children(lines)
                     .into_any_element(),
@@ -788,21 +803,12 @@ impl ReferenceSection {
                 v_flex()
                     .gap_1()
                     .child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(
-                                div()
-                                    .text_body()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::ReferenceVideoEstimatesTitle)),
-                            )
-                            .child(guide::info(
-                                bardo,
-                                "reference-estimates-info",
-                                tr(bardo, Text::ReferenceVideoEstimatesHint),
-                                guide::refs::STYLES_REFERENCE_ANALYSIS,
-                            )),
+                        h_flex().gap_1().items_center().child(
+                            div()
+                                .text_body()
+                                .font_semibold()
+                                .child(tr(bardo, Text::ReferenceVideoEstimatesTitle)),
+                        ),
                     )
                     .children(lines)
                     .into_any_element(),
@@ -904,30 +910,13 @@ impl ReferenceSection {
             .text_body()
             .font_semibold()
             .child(tr(bardo, Text::ReferenceVideoMomentsTitle));
-        body = body.child(
-            v_flex()
-                .gap(kit::scaled(2.))
-                .child(if matches!(shown.board, BoardView::Moments(_)) {
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(moments_title)
-                        .child(guide::info(
-                            bardo,
-                            "reference-board-moments-hint",
-                            tr(bardo, Text::ReferenceVideoBoardMomentsHint),
-                            guide::refs::STYLES_BOARDS,
-                        ))
-                        .into_any_element()
-                } else {
-                    moments_title.into_any_element()
-                })
-                .children(if moments.is_empty() {
-                    vec![Self::muted(tr(bardo, Text::ReferenceVideoMomentsNone), cx)]
-                } else {
-                    moments
-                }),
-        );
+        body = body.child(v_flex().gap(kit::scaled(2.)).child(moments_title).children(
+            if moments.is_empty() {
+                vec![Self::muted(tr(bardo, Text::ReferenceVideoMomentsNone), cx)]
+            } else {
+                moments
+            },
+        ));
         if !analysis.names().is_empty() {
             body = body.child(
                 v_flex()
@@ -1024,21 +1013,12 @@ impl ReferenceSection {
             v_flex()
                 .gap_1()
                 .child(
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(
-                            div()
-                                .text_body()
-                                .font_semibold()
-                                .child(tr(bardo, Text::ReferenceVideoBoardTitle)),
-                        )
-                        .child(guide::info(
-                            bardo,
-                            "reference-board-hint",
-                            tr(bardo, Text::ReferenceVideoBoardHint),
-                            guide::refs::STYLES_BOARDS,
-                        )),
+                    h_flex().gap_1().items_center().child(
+                        div()
+                            .text_body()
+                            .font_semibold()
+                            .child(tr(bardo, Text::ReferenceVideoBoardTitle)),
+                    ),
                 )
                 .children(content)
                 .into_any_element(),
@@ -1050,10 +1030,12 @@ impl ReferenceSection {
         ix: usize,
         shown: &ReferenceVideoView,
         busy: bool,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let id = shown.video.id;
         let open = self.open == Some(id);
+        let on_label = kit::holds_focus(&self.label, window, cx);
         let details = open.then(|| self.render_analysis(shown, cx));
         let bardo = self.bardo.read(cx);
         let video = &shown.video;
@@ -1114,16 +1096,20 @@ impl ReferenceSection {
         let edit = open.then(|| {
             v_flex()
                 .gap_2()
-                .child(kit::field(
-                    tr(bardo, Text::ReferenceVideoLabel),
-                    Some(guide::info(
+                .child(kit::form_field(
+                    FormField::new(
+                        tr(bardo, Text::ReferenceVideoLabel),
+                        kit::input(&self.label),
+                    )
+                    .hint(guide::hint(
                         bardo,
-                        ("reference-label-info", ix),
                         tr(bardo, Text::ReferenceVideoLabelHint),
                         guide::refs::STYLES_REFERENCE,
+                        on_label,
                     )),
-                    kit::input(&self.label).into_any_element(),
-                    None,
+                    (ix, 0),
+                    Some(&self.scroll),
+                    cx,
                 ))
                 .child(
                     h_flex()
@@ -1279,17 +1265,28 @@ impl ReferenceSection {
                     h_flex()
                         .flex_wrap()
                         .gap_3()
-                        .child(div().flex_1().min_w(gpui_kit::px(180.)).child(kit::field(
-                            tr(bardo, Text::ReferenceVideoLabel),
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(kit::scaled(180.))
+                                .child(kit::form_field(
+                                    FormField::new(
+                                        tr(bardo, Text::ReferenceVideoLabel),
+                                        kit::input(&entry.label),
+                                    ),
+                                    (ix, 0),
+                                    None,
+                                    cx,
+                                )),
+                        )
+                        .child(div().w(kit::scaled(140.)).child(kit::form_field(
+                            FormField::new(
+                                tr(bardo, Text::ReferenceVideoStart),
+                                kit::input(&entry.start),
+                            ),
+                            (ix, 1),
                             None,
-                            kit::input(&entry.label).into_any_element(),
-                            None,
-                        )))
-                        .child(div().w(gpui_kit::px(140.)).child(kit::field(
-                            tr(bardo, Text::ReferenceVideoStart),
-                            None,
-                            kit::input(&entry.start).into_any_element(),
-                            None,
+                            cx,
                         ))),
                 )
                 .child(Self::small(
@@ -1303,38 +1300,36 @@ impl ReferenceSection {
             .child(excerpt)
             .when(usable, |well| {
                 well.child(
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(
-                            kit::checkbox(
-                                ("reference-board", ix),
-                                tr(bardo, Text::ReferenceVideoMakeBoard),
-                                entry.board,
-                            )
-                            .on_click(cx.listener(
-                                move |this, checked: &bool, _, cx| {
-                                    if let Some(entry) =
-                                        this.add.as_mut().and_then(|form| form.entries.get_mut(ix))
-                                    {
-                                        entry.board = *checked;
-                                    }
-                                    cx.notify();
-                                },
-                            )),
+                    h_flex().child(
+                        kit::checkbox(
+                            ("reference-board", ix),
+                            tr(bardo, Text::ReferenceVideoMakeBoard),
+                            entry.board,
                         )
-                        .child(guide::info(
-                            bardo,
-                            ("reference-board-info", ix),
-                            tr(bardo, Text::ReferenceVideoMakeBoardHint),
-                            guide::refs::STYLES_BOARDS,
+                        .on_click(cx.listener(
+                            move |this, checked: &bool, _, cx| {
+                                if let Some(entry) =
+                                    this.add.as_mut().and_then(|form| form.entries.get_mut(ix))
+                                {
+                                    entry.board = *checked;
+                                }
+                                cx.notify();
+                            },
                         )),
+                    ),
                 )
             })
             .into_any_element()
     }
 
-    fn render_add(&self, form: &AddForm, limit: u32, cx: &mut Context<Self>) -> AnyElement {
+    fn render_add(
+        &self,
+        form: &AddForm,
+        limit: u32,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let on_link = kit::holds_focus(&self.link, window, cx);
         let entries: Vec<AnyElement> = form
             .entries
             .iter()
@@ -1350,6 +1345,8 @@ impl ReferenceSection {
             }
             Err(error) => kit::notice(Tone::Danger, tr(bardo, *error), cx).into_any_element(),
         });
+        // *Make a board* shows on an entry that can be used.
+        let boards = form.entries.iter().any(|entry| entry.length.is_ok());
         let files = form
             .entries
             .iter()
@@ -1425,35 +1422,40 @@ impl ReferenceSection {
                         )
                     }),
             )
-            .child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .items_end()
-                    .child(div().flex_1().min_w(gpui_kit::px(220.)).child(kit::field(
-                        tr(bardo, Text::ReferenceVideoLink),
-                        Some(guide::info(
-                            bardo,
-                            "reference-link-info",
-                            tr(bardo, Text::ReferenceVideoLinkHint),
-                            guide::refs::STYLES_REFERENCE_LINKS,
-                        )),
-                        kit::input(&self.link).into_any_element(),
-                        None,
-                    )))
-                    .child(
-                        kit::button(
-                            "reference-add-link",
-                            tr(bardo, Text::ReferenceVideoAddLink),
-                            kit::Rank::Secondary,
+            .child(kit::form_field(
+                FormField::new(
+                    tr(bardo, Text::ReferenceVideoLink),
+                    h_flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .items_center()
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(kit::scaled(220.))
+                                .child(kit::input(&self.link)),
                         )
-                        .on_click(
-                            cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.add_link(window, cx)
-                            }),
+                        .child(
+                            kit::button(
+                                "reference-add-link",
+                                tr(bardo, Text::ReferenceVideoAddLink),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.add_link(window, cx),
+                            )),
                         ),
-                    ),
-            )
+                )
+                .hint(guide::hint(
+                    bardo,
+                    tr(bardo, Text::ReferenceVideoLinkHint),
+                    guide::refs::STYLES_REFERENCE_LINKS,
+                    on_link,
+                )),
+                (usize::MAX, 0),
+                None,
+                cx,
+            ))
             .children(
                 form.link_error
                     .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()),
@@ -1461,6 +1463,23 @@ impl ReferenceSection {
             .children(entries)
             .when(!form.entries.is_empty(), |card| {
                 card.child(Self::small(tr(bardo, Text::ReferenceVideoLabelHint), cx))
+            })
+            // What the mark beside each *Make a board* said, once.
+            .when(boards, |card| {
+                card.child(
+                    v_flex()
+                        .items_start()
+                        .child(Self::small(
+                            tr(bardo, Text::ReferenceVideoMakeBoardHint),
+                            cx,
+                        ))
+                        .child(
+                            kit::link("reference-board-more", tr(bardo, Text::GuideMoreInGuide))
+                                .on_click(|_, window, cx| {
+                                    guide::open_section(guide::refs::STYLES_BOARDS, window, cx)
+                                }),
+                        ),
+                )
             })
             .children(estimate)
             .when(files || !links, |card| {
@@ -1538,22 +1557,25 @@ impl ReferenceSection {
 }
 
 impl Render for ReferenceSection {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let window = &*window;
         let scroll = self.scroll.clone();
         let view = self.view.clone();
         let busy = view.as_ref().is_some_and(|view| view.busy);
         let videos: Vec<AnyElement> = view
             .iter()
             .flat_map(|view| view.videos.iter().enumerate())
-            .map(|(ix, shown)| self.render_video(ix, shown, busy, cx))
+            .map(|(ix, shown)| self.render_video(ix, shown, busy, window, cx))
             .collect();
         let limit = match &view {
             Some(view) => view.limit.minutes(),
             None => self.bardo.read(cx).analysis_limit().minutes(),
         };
         let add_form = match (&self.add, &view) {
-            (Some(form), Some(_)) => Some(self.render_add(form, limit, cx)),
-            (Some(form), None) if self.new_for.is_some() => Some(self.render_add(form, limit, cx)),
+            (Some(form), Some(_)) => Some(self.render_add(form, limit, window, cx)),
+            (Some(form), None) if self.new_for.is_some() => {
+                Some(self.render_add(form, limit, window, cx))
+            }
             _ => None,
         };
         let ask = self.ask.as_ref().map(|(run, estimate)| {
@@ -1579,24 +1601,12 @@ impl Render for ReferenceSection {
             Notice::Done(text) => kit::notice(Tone::Success, tr(bardo, *text), cx),
             Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, *text), cx),
         });
-        // The tab (or, for a new style, the card of its way in) names
-        // what this is: only a saved style's list keeps a line of its own.
-        let mut card = if view.is_some() {
-            kit::card(cx).p_4().gap_3().child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(Self::muted(tr(bardo, Text::ReferenceVideosLead), cx))
-                    .child(guide::info(
-                        bardo,
-                        "reference-videos-info",
-                        tr(bardo, Text::ReferenceVideosHint),
-                        guide::refs::STYLES_REFERENCE,
-                    )),
-            )
-        } else {
-            v_flex().gap_3()
-        };
+        // The tab (or, for a new style, the group of its way in) names
+        // what this is: a saved style's list is a group of the style's
+        // form, with what it holds as its note.
+        let saved = view.is_some();
+        let lead = tr(bardo, Text::ReferenceVideosLead);
+        let mut card = v_flex().min_w_0().gap_3();
         card = match &view {
             None if self.load_failed => card.child(kit::notice(
                 Tone::Danger,
@@ -1698,9 +1708,23 @@ impl Render for ReferenceSection {
                 .children(ask)
             }
         };
+        let card = card.children(notice);
+        let drawn = if saved {
+            kit::form_group(
+                FormGroup::unnamed()
+                    .note(FieldHint::always(lead))
+                    .body(card),
+                0,
+                1,
+                Some(&scroll),
+                cx,
+            )
+        } else {
+            card.into_any_element()
+        };
         kit::anchor_in(
             TourAnchor::Control(Control::StyleReferenceVideos),
-            card.children(notice),
+            drawn,
             Some(&scroll),
         )
     }

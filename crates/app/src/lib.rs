@@ -346,7 +346,10 @@ pub use style_learning::{
     LearningError, LearningTarget, LearningView, ReferencePlan, ReferenceVideoState,
     ReferenceVideoView, excerpt_start,
 };
-pub use style_screen::{LearnBlock, LearnForm, NewStyleStep, SaveBar, StyleTab, waiting_fields};
+pub use style_screen::{
+    LearnBlock, LearnForm, NewStyleStep, SaveBar, StyleHelp, StyleItemAction, StyleShown, StyleTab,
+    StylesView, learned_part_holds, waiting_fields,
+};
 pub use style_settings::{
     SuggestionRow, Suggestions, motion_pattern_name, setting_label, suggested_value,
 };

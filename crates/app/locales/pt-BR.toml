@@ -4126,6 +4126,7 @@ needs_video = "Nenhum vídeo está aberto. Abra um em Vídeos primeiro."
 [pointer]
 new_product = "Novo produto"
 style_render_line = "Linha de renderização"
+style_menu = "Ações do estilo"
 analysis_limit = "Limite de análise"
 script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
@@ -4139,6 +4140,7 @@ appearance_scenes_view = "Visualização das cenas"
 [pointer_body]
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
 style_render_line = "O que um estilo aprendido define para a renderização dos vídeos que o usam. Fica vazio até o estilo ser aprendido com os vídeos de referência."
+style_menu = "O botão ⋯ ao lado do nome de um estilo aprendido: Excluir, que antes mostra onde o estilo é usado; Trazer para o projeto, em um estilo global; Exportar para outro projeto, Tornar global, Desvincular e Salvar em arquivo; e, para trazer um estilo, Importar de outro projeto e Abrir arquivo de item."
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
 script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
@@ -6108,6 +6110,7 @@ uses = "Onde é usado"
 uses_none = "Nada o usa: nenhum canal, nenhum vídeo e nenhuma cópia vinculada em outro projeto."
 use_linked = "{project}: uma cópia vinculada segue este estilo"
 names_hint = "A cada salvamento o Bardo confere a linha de renderização e cada seção em busca de nomes de estúdios, franquias, marcas e artistas. O texto que tiver um nome fica marcado, e nada é salvo até o nome sair."
+action_asked = "Responda antes à pergunta dela, embaixo do nome do estilo."
 use_channel = "{project} › {channel}: estilo padrão"
 use_video = "{project} › {channel} › {video}: estilo próprio"
 use_loose_video = "{video} (fora de projeto): estilo próprio"
@@ -6131,7 +6134,6 @@ by_hand_start = "Escrever à mão"
 back = "Voltar às duas formas"
 typed_kept = "O que você escreveu à mão fica guardado e é salvo com o estilo."
 videos_wait = "Vídeos escolhidos em Aprender com vídeos: {count}. Criar estilo cria o estilo sem eles; volte às duas formas para aprender com eles."
-bring = "Ou traga um pronto"
 
 [styles.error]
 not_found = "Este estilo não existe mais."
@@ -6341,15 +6343,15 @@ body = "Estilos visuais são o catálogo de visuais em que o Bardo desenha, aqui
 
 [tour.styles.list]
 title = "Seus estilos"
-body = "Os estilos do projeto aberto, as cópias vinculadas dele e os globais, que todo projeto pode usar. Escolha um para abri-lo nas três abas dele. Novo estilo aprendido oferece duas formas de começar: aprender com vídeos ou escrever à mão."
+body = "Os estilos do projeto aberto, as cópias vinculadas dele e os globais, que todo projeto pode usar. Escolha um para abri-lo nas três abas dele. Novo estilo aprendido oferece duas formas de começar: aprender com vídeos ou escrever à mão; o menu ⋯ ao lado do nome de um estilo traz um de outro projeto ou de um arquivo."
 
 [tour.styles.sections]
 title = "A aba Texto: nome, linha de renderização e seções"
-body = "Seis seções de texto sobre técnica: Visual, Ritmo, Roteiro, Música, Narração e Temas. Qualquer uma pode ficar vazia. A linha de renderização é um parágrafo em inglês que um modelo de desenho lê, separada das notas de enquadramento da seção Visual. O nome é seu e nunca entra em um prompt. O texto que o Bardo escreveu espera abaixo do campo como texto pendente, para editar, aceitar ou descartar; uma linha no topo conta os textos que esperam e leva a cada um. Até você aceitar, ele não entra em nenhum prompt."
+body = "Seis seções de texto sobre técnica: Visual, Ritmo, Roteiro, Música, Narração e Temas. Qualquer uma pode ficar vazia. A linha de renderização, acima delas, é um parágrafo em inglês que um modelo de desenho lê, separada das notas de enquadramento da seção Visual. O nome, no topo, é seu e nunca entra em um prompt. O texto que o Bardo escreveu espera abaixo do campo como texto pendente, para editar, aceitar ou descartar; uma linha no topo conta os textos que esperam e leva a cada um. Até você aceitar, ele não entra em nenhum prompt."
 
 [tour.styles.actions]
 title = "Salvar sempre ao alcance, e os nomes ficam de fora"
-body = "Salvar fica no rodapé da aba Texto, por mais que você role, e acende quando algo mudou. Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, marcas e artistas, e os nomes que os vídeos de referência citaram; o texto que tiver um fica marcado e não é salvo. Excluir, ao lado do nome do estilo, mostra antes onde ele é usado."
+body = "Salvar fica no rodapé da aba Texto, por mais que você role, e acende quando algo mudou. Ao salvar, o Bardo procura em cada campo nomes de estúdios, franquias, marcas e artistas, e os nomes que os vídeos de referência citaram; o texto que tiver um fica marcado e não é salvo. Excluir, no menu ⋯ ao lado do nome do estilo, mostra antes onde ele é usado."
 
 [tour.styles.reference]
 title = "Vídeos de referência"
@@ -6357,7 +6359,7 @@ body = "A aba Vídeos de referência. Um estilo aprendido pode ser aprendido com
 
 [tour.styles.sharing]
 title = "Uso e compartilhamento"
-body = "A aba Uso e compartilhamento lista onde o estilo é usado. Marque um estilo como Compartilhável e outros projetos podem importá-lo, como cópia vinculada que segue cada mudança ou como cópia independente. Exportar copia para outro projeto, Tornar global move para a biblioteca global e Salvar em arquivo gera um arquivo para outro computador."
+body = "A aba Uso e compartilhamento lista onde o estilo é usado. Marque ali um estilo como Compartilhável e outros projetos podem importá-lo, como cópia vinculada que segue cada mudança ou como cópia independente. O menu ⋯ ao lado do nome do estilo guarda o resto: Exportar para outro projeto copia o estilo para lá, Tornar global move para a biblioteca global e Salvar em arquivo gera um arquivo para outro computador."
 
 [tour.styles.use]
 title = "Pôr um estilo em uso"

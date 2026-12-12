@@ -5,7 +5,7 @@
 
 use bardo_domain::{PendingText, StyleField};
 
-use crate::{Bardo, Control, MainSave, PendingReview, SaveBlock, Text};
+use crate::{Bardo, BoardView, Control, MainSave, PendingReview, SaveBlock, Text};
 
 /// The tabs a learned style shows under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,6 +31,183 @@ impl StyleTab {
             Control::StyleReferenceVideos => Some(StyleTab::Reference),
             Control::LibrarySharing => Some(StyleTab::Sharing),
             _ => None,
+        }
+    }
+}
+
+/// Whether a control a tour or a pointer lights is one of the learned
+/// styles': the screen then shows that part, whichever was on.
+pub fn learned_part_holds(control: Control) -> bool {
+    StyleTab::holding(control).is_some() || control == Control::StyleMenu
+}
+
+/// What the Styles place has on screen, as far as its help cares.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StylesView {
+    /// The catalog of visual styles.
+    Catalog,
+    /// *New learned style*, on its two ways or on its fields.
+    New(NewStyleStep),
+    /// A learned style, under one of its tabs.
+    Style(StyleTab),
+}
+
+/// What a learned style shows now that a sentence of the help explains:
+/// each was an info mark beside a title that is not always there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct StyleShown {
+    /// Text Bardo wrote waits on a field.
+    pub waiting: bool,
+    /// The style has names kept out.
+    pub names: bool,
+    /// The style has suggested settings.
+    pub suggested: bool,
+    /// An open reference video shows what Bardo measured of its file.
+    pub measures: bool,
+    /// An open reference video shows the model's estimates of a link.
+    pub estimates: bool,
+    /// An open reference video shows its frame board.
+    pub board: bool,
+    /// An open reference video shows its moments board.
+    pub moments_board: bool,
+}
+
+impl StyleShown {
+    /// With what an open reference video shows: its file's measures, or
+    /// a link's estimates in their place; its frame board, or the reason
+    /// it has none; a link's moments board, shown with the moments of
+    /// its analysis.
+    pub fn with_video(
+        mut self,
+        measured: bool,
+        estimated: bool,
+        analysed: bool,
+        board: &BoardView,
+    ) -> Self {
+        self.measures = measured;
+        self.estimates = !measured && estimated;
+        self.board = !matches!(board, BoardView::NotAsked | BoardView::Moments(_));
+        self.moments_board = analysed && matches!(board, BoardView::Moments(_));
+        self
+    }
+}
+
+/// A sentence of the Styles place's help menu (#554): what the info mark
+/// beside a title said, while that title is on screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StyleHelp {
+    /// The two kinds of style: always the first.
+    Parts,
+    /// What Bardo adds to every image of a catalog style.
+    CatalogWords,
+    /// What a learned style is and how it is put to use.
+    Form,
+    /// The check for names on every save.
+    NamesCheck,
+    /// Text Bardo wrote, waiting below its field.
+    Pending,
+    /// The names kept out of the style.
+    NamesKept,
+    /// The settings the writing suggested.
+    Suggested,
+    /// What Bardo keeps of a reference video.
+    ReferenceVideos,
+    /// A reference file's measures.
+    Measures,
+    /// A reference link's estimates.
+    Estimates,
+    /// A reference file's frame board.
+    Board,
+    /// A reference link's moments board.
+    MomentsBoard,
+}
+
+impl StyleHelp {
+    /// The sentence: the text the info mark held.
+    pub fn text(self) -> Text {
+        match self {
+            StyleHelp::Parts => Text::StylesHint,
+            StyleHelp::CatalogWords => Text::StylesCatalogWordsHint,
+            StyleHelp::Form => Text::LearnedStyleFormHint,
+            StyleHelp::NamesCheck => Text::LearnedStyleNamesHint,
+            StyleHelp::Pending => Text::StylePendingNote,
+            StyleHelp::NamesKept => Text::StyleNamesHint,
+            StyleHelp::Suggested => Text::StyleSuggestedHint,
+            StyleHelp::ReferenceVideos => Text::ReferenceVideosHint,
+            StyleHelp::Measures => Text::ReferenceVideoMeasuresHint,
+            StyleHelp::Estimates => Text::ReferenceVideoEstimatesHint,
+            StyleHelp::Board => Text::ReferenceVideoBoardHint,
+            StyleHelp::MomentsBoard => Text::ReferenceVideoBoardMomentsHint,
+        }
+    }
+
+    /// The help menu's sentences for what is on screen, in the order the
+    /// screen shows what they explain.
+    pub fn of(view: StylesView, shown: StyleShown) -> Vec<StyleHelp> {
+        let mut help = vec![StyleHelp::Parts];
+        let when = |on: bool, sentence: StyleHelp| on.then_some(sentence);
+        match view {
+            StylesView::Catalog => help.push(StyleHelp::CatalogWords),
+            StylesView::New(NewStyleStep::Ways) => {}
+            StylesView::New(NewStyleStep::Fields) => {
+                help.extend([StyleHelp::Form, StyleHelp::NamesCheck]);
+            }
+            StylesView::Style(StyleTab::Text) => {
+                help.extend([StyleHelp::Form, StyleHelp::NamesCheck]);
+                help.extend(when(shown.waiting, StyleHelp::Pending));
+                help.extend(when(shown.names, StyleHelp::NamesKept));
+                help.extend(when(shown.suggested, StyleHelp::Suggested));
+            }
+            StylesView::Style(StyleTab::Reference) => {
+                help.extend([StyleHelp::Form, StyleHelp::ReferenceVideos]);
+                help.extend(when(shown.measures, StyleHelp::Measures));
+                help.extend(when(shown.estimates, StyleHelp::Estimates));
+                help.extend(when(shown.board, StyleHelp::Board));
+                help.extend(when(shown.moments_board, StyleHelp::MomentsBoard));
+            }
+            StylesView::Style(StyleTab::Sharing) => help.push(StyleHelp::Form),
+        }
+        help
+    }
+}
+
+/// An action of a learned style's own, behind the *more* button beside
+/// its name (#554), after what brings a style in and before its sharing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StyleItemAction {
+    /// *Bring into the project*: a copy of a global style.
+    Bring,
+    /// *Delete*, which first shows where the style is used.
+    Delete,
+}
+
+impl StyleItemAction {
+    /// The actions of the edited style and why each is held, if it is.
+    /// `global_here`: a global style on the open project's list;
+    /// `bringing` and `deleting`: that action's form or question is open
+    /// already, under the style's name.
+    pub fn of(
+        editing: bool,
+        global_here: bool,
+        bringing: bool,
+        deleting: bool,
+    ) -> Vec<(StyleItemAction, Option<Text>)> {
+        if !editing {
+            return Vec::new();
+        }
+        let held = |open: bool| open.then_some(Text::StyleActionAsked);
+        let mut actions = Vec::new();
+        if global_here {
+            actions.push((StyleItemAction::Bring, held(bringing)));
+        }
+        actions.push((StyleItemAction::Delete, held(deleting)));
+        actions
+    }
+
+    pub fn label(self) -> Text {
+        match self {
+            StyleItemAction::Bring => Text::LibraryBring,
+            StyleItemAction::Delete => Text::LearnedStyleDelete,
         }
     }
 }
@@ -255,6 +432,305 @@ mod tests {
         );
         // The switch over the screen shows whatever tab is on.
         assert_eq!(StyleTab::holding(Control::StylesParts), None);
+        // So does the style's menu, beside its name over the tabs.
+        assert_eq!(StyleTab::holding(Control::StyleMenu), None);
+    }
+
+    #[test]
+    fn a_lit_control_of_a_learned_style_shows_the_learned_styles() {
+        for control in [
+            Control::StyleSections,
+            Control::StyleRenderLine,
+            Control::StyleActions,
+            Control::StyleReferenceVideos,
+            Control::LibrarySharing,
+            Control::StyleMenu,
+        ] {
+            assert!(learned_part_holds(control), "{control:?}");
+        }
+        assert!(!learned_part_holds(Control::StylesParts));
+        assert!(!learned_part_holds(Control::WorldActions));
+    }
+
+    #[test]
+    fn the_help_always_opens_on_the_two_kinds_of_style() {
+        let everything = StyleShown {
+            waiting: true,
+            names: true,
+            suggested: true,
+            measures: true,
+            estimates: true,
+            board: true,
+            moments_board: true,
+        };
+        let views = [
+            StylesView::Catalog,
+            StylesView::New(NewStyleStep::Ways),
+            StylesView::New(NewStyleStep::Fields),
+            StylesView::Style(StyleTab::Text),
+            StylesView::Style(StyleTab::Reference),
+            StylesView::Style(StyleTab::Sharing),
+        ];
+        for view in views {
+            for shown in [StyleShown::default(), everything] {
+                let help = StyleHelp::of(view, shown);
+                assert_eq!(help[0], StyleHelp::Parts, "{view:?}");
+                // No sentence twice.
+                for (ix, sentence) in help.iter().enumerate() {
+                    assert!(!help[..ix].contains(sentence), "{view:?}: {sentence:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_view_never_explains_a_part_it_does_not_draw() {
+        // Whatever the style holds, only its Text and Reference videos
+        // tabs draw those parts.
+        let everything = StyleShown {
+            waiting: true,
+            names: true,
+            suggested: true,
+            measures: true,
+            estimates: true,
+            board: true,
+            moments_board: true,
+        };
+        for view in [
+            StylesView::Catalog,
+            StylesView::New(NewStyleStep::Ways),
+            StylesView::New(NewStyleStep::Fields),
+            StylesView::Style(StyleTab::Sharing),
+        ] {
+            assert_eq!(
+                StyleHelp::of(view, everything),
+                StyleHelp::of(view, StyleShown::default()),
+                "{view:?}"
+            );
+        }
+        let text = StyleHelp::of(StylesView::Style(StyleTab::Text), everything);
+        let reference = StyleHelp::of(StylesView::Style(StyleTab::Reference), everything);
+        for sentence in [
+            StyleHelp::ReferenceVideos,
+            StyleHelp::Measures,
+            StyleHelp::Estimates,
+            StyleHelp::Board,
+            StyleHelp::MomentsBoard,
+        ] {
+            assert!(!text.contains(&sentence), "{sentence:?}");
+        }
+        for sentence in [
+            StyleHelp::NamesCheck,
+            StyleHelp::Pending,
+            StyleHelp::NamesKept,
+            StyleHelp::Suggested,
+        ] {
+            assert!(!reference.contains(&sentence), "{sentence:?}");
+        }
+    }
+
+    #[test]
+    fn the_catalog_explains_the_words_bardo_adds() {
+        assert_eq!(
+            StyleHelp::of(StylesView::Catalog, StyleShown::default()),
+            [StyleHelp::Parts, StyleHelp::CatalogWords]
+        );
+    }
+
+    #[test]
+    fn a_styles_text_explains_what_it_shows_and_no_more() {
+        let view = StylesView::Style(StyleTab::Text);
+        assert_eq!(
+            StyleHelp::of(view, StyleShown::default()),
+            [StyleHelp::Parts, StyleHelp::Form, StyleHelp::NamesCheck]
+        );
+        let shown = StyleShown {
+            waiting: true,
+            names: true,
+            suggested: true,
+            // What an open reference video shows is on another tab.
+            measures: true,
+            board: true,
+            ..StyleShown::default()
+        };
+        assert_eq!(
+            StyleHelp::of(view, shown),
+            [
+                StyleHelp::Parts,
+                StyleHelp::Form,
+                StyleHelp::NamesCheck,
+                StyleHelp::Pending,
+                StyleHelp::NamesKept,
+                StyleHelp::Suggested,
+            ]
+        );
+    }
+
+    #[test]
+    fn the_reference_videos_explain_what_an_open_video_shows() {
+        let view = StylesView::Style(StyleTab::Reference);
+        assert_eq!(
+            StyleHelp::of(view, StyleShown::default()),
+            [
+                StyleHelp::Parts,
+                StyleHelp::Form,
+                StyleHelp::ReferenceVideos
+            ]
+        );
+        let file = StyleShown {
+            measures: true,
+            board: true,
+            waiting: true,
+            ..StyleShown::default()
+        };
+        assert_eq!(
+            StyleHelp::of(view, file),
+            [
+                StyleHelp::Parts,
+                StyleHelp::Form,
+                StyleHelp::ReferenceVideos,
+                StyleHelp::Measures,
+                StyleHelp::Board,
+            ]
+        );
+        let link = StyleShown {
+            estimates: true,
+            moments_board: true,
+            ..StyleShown::default()
+        };
+        assert_eq!(
+            StyleHelp::of(view, link),
+            [
+                StyleHelp::Parts,
+                StyleHelp::Form,
+                StyleHelp::ReferenceVideos,
+                StyleHelp::Estimates,
+                StyleHelp::MomentsBoard,
+            ]
+        );
+    }
+
+    #[test]
+    fn an_open_reference_video_explains_what_it_shows() {
+        let none = StyleShown::default();
+        // A file: measures, and its board once asked for, made or not.
+        let file = none.with_video(true, true, true, &BoardView::NoStills);
+        assert!(file.measures && !file.estimates && file.board && !file.moments_board);
+        for board in [
+            BoardView::Waiting,
+            BoardView::LeftBehind,
+            BoardView::Frames(Vec::new()),
+        ] {
+            assert!(none.with_video(true, false, false, &board).board);
+        }
+        assert!(
+            !none
+                .with_video(true, false, true, &BoardView::NotAsked)
+                .board
+        );
+        // A link: estimates in the measures' place, and its moments
+        // board among the moments of its analysis.
+        let link = none.with_video(false, true, true, &BoardView::Moments(Vec::new()));
+        assert!(!link.measures && link.estimates && !link.board && link.moments_board);
+        // Not analysed yet: no moments to show a board with.
+        let waiting = none.with_video(false, false, false, &BoardView::Moments(Vec::new()));
+        assert_eq!(waiting, none);
+        // What the Text tab shows stays as it was.
+        let kept = StyleShown {
+            waiting: true,
+            names: true,
+            suggested: true,
+            ..none
+        };
+        let seen = kept.with_video(true, false, true, &BoardView::NotAsked);
+        assert!(seen.waiting && seen.names && seen.suggested);
+    }
+
+    #[test]
+    fn a_new_style_explains_the_fields_once_they_show() {
+        assert_eq!(
+            StyleHelp::of(StylesView::New(NewStyleStep::Ways), StyleShown::default()),
+            [StyleHelp::Parts]
+        );
+        assert_eq!(
+            StyleHelp::of(StylesView::New(NewStyleStep::Fields), StyleShown::default()),
+            [StyleHelp::Parts, StyleHelp::Form, StyleHelp::NamesCheck]
+        );
+        assert_eq!(
+            StyleHelp::of(StylesView::Style(StyleTab::Sharing), StyleShown::default()),
+            [StyleHelp::Parts, StyleHelp::Form]
+        );
+    }
+
+    #[test]
+    fn every_sentence_of_the_help_has_its_own_text() {
+        let all = [
+            StyleHelp::Parts,
+            StyleHelp::CatalogWords,
+            StyleHelp::Form,
+            StyleHelp::NamesCheck,
+            StyleHelp::Pending,
+            StyleHelp::NamesKept,
+            StyleHelp::Suggested,
+            StyleHelp::ReferenceVideos,
+            StyleHelp::Measures,
+            StyleHelp::Estimates,
+            StyleHelp::Board,
+            StyleHelp::MomentsBoard,
+        ];
+        let app = app();
+        for (ix, sentence) in all.iter().enumerate() {
+            let text = app.text(sentence.text()).into_owned();
+            assert!(!text.is_empty(), "{sentence:?}");
+            for other in &all[..ix] {
+                assert_ne!(app.text(other.text()), text, "{sentence:?} and {other:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_new_style_has_no_actions_of_its_own() {
+        assert_eq!(StyleItemAction::of(false, false, false, false), []);
+        assert_eq!(StyleItemAction::of(false, true, false, false), []);
+    }
+
+    #[test]
+    fn a_style_can_be_deleted_and_a_global_one_brought_in() {
+        assert_eq!(
+            StyleItemAction::of(true, false, false, false),
+            [(StyleItemAction::Delete, None)]
+        );
+        assert_eq!(
+            StyleItemAction::of(true, true, false, false),
+            [
+                (StyleItemAction::Bring, None),
+                (StyleItemAction::Delete, None)
+            ]
+        );
+    }
+
+    #[test]
+    fn an_action_whose_question_is_open_is_held_and_says_why() {
+        assert_eq!(
+            StyleItemAction::of(true, true, false, true),
+            [
+                (StyleItemAction::Bring, None),
+                (StyleItemAction::Delete, Some(Text::StyleActionAsked))
+            ]
+        );
+        assert_eq!(
+            StyleItemAction::of(true, true, true, false),
+            [
+                (StyleItemAction::Bring, Some(Text::StyleActionAsked)),
+                (StyleItemAction::Delete, None)
+            ]
+        );
+        let app = app();
+        assert!(!app.text(Text::StyleActionAsked).is_empty());
+        assert_eq!(
+            app.text(StyleItemAction::Delete.label()),
+            app.text(Text::LearnedStyleDelete)
+        );
     }
 
     #[test]

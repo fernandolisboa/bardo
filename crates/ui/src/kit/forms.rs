@@ -184,8 +184,9 @@ pub fn form_group(
     }
 }
 
-/// A field: its label with the info mark that stays, its control, and
-/// under it its error, else its hint while that shows.
+/// A field: its label with the info mark that stays, its control, under
+/// it its error, else its hint while that shows, and then what belongs
+/// to the field.
 pub fn form_field(
     field: FormField,
     id: (usize, usize),
@@ -200,6 +201,7 @@ pub fn form_field(
         failed,
         error,
         hint,
+        after,
         wide: _,
         anchor,
     } = field;
@@ -234,7 +236,9 @@ pub fn form_field(
         .children(label)
         .children(failed.map(|why| super::notice(super::Tone::Danger, why, cx)))
         .child(control)
-        .children(below);
+        .children(below)
+        // Set a little apart from the field's own line.
+        .children((!after.is_empty()).then(|| v_flex().min_w_0().gap_2().pt_1().children(after)));
     match anchor {
         Some(anchor) => drawn.tour_anchor(anchor, Side::Below, scroll),
         None => drawn,

@@ -108,6 +108,10 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Library(LibraryTab::Styles),
         Control::StyleRenderLine,
     ),
+    // The Styles tour holds its seven steps; a style's own actions,
+    // behind the button beside its name, are named by pointers (#554).
+    (GuidePlace::Screen(Destination::Styles), Control::StyleMenu),
+    (GuidePlace::Library(LibraryTab::Styles), Control::StyleMenu),
     (
         GuidePlace::Settings(SettingsTab::Keys),
         Control::AnalysisLimit,
@@ -373,7 +377,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 223] = [
+    pub const ALL: [Control; 224] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -488,6 +492,7 @@ impl Control {
         Control::StyleSections,
         Control::StyleRenderLine,
         Control::StyleActions,
+        Control::StyleMenu,
         Control::StyleReferenceVideos,
         Control::LibrarySharing,
         Control::TemplateKinds,
@@ -718,6 +723,7 @@ impl Control {
             Control::StyleSections => "style-sections",
             Control::StyleRenderLine => "style-render-line",
             Control::StyleActions => "style-actions",
+            Control::StyleMenu => "style-menu",
             Control::StyleReferenceVideos => "style-reference-videos",
             Control::LibrarySharing => "library-sharing",
             Control::TemplateKinds => "template-kinds",
