@@ -31,8 +31,8 @@ use crate::layout;
 use crate::parts::{FieldHint, FormField, FormGroup};
 use crate::shell::tr;
 
-/// The group the ids of the password fields stand in, so the link of a
-/// hint under one would have an id no field of the page's form has.
+/// The group the password fields stand in for their ids, apart from the
+/// groups of the page's form.
 const TRANSFER_FIELDS: usize = 2000;
 
 /// A list of settings and which of them are ticked.

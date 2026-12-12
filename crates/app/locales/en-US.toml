@@ -4065,7 +4065,7 @@ body = "A key saved here pays for this project's work in place of the app's. It 
 
 [tour.project-keys.card]
 title = "One field per provider"
-body = "Save, test, replace or remove the project's key. Without one, the mark beside the provider's name says the project uses the app's key."
+body = "Save, test, replace or remove the project's key. Without one, the state beside the provider's name says the project uses the app's key."
 
 [tour.project-keys.budget]
 title = "Its budget"

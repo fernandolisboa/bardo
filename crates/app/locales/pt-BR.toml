@@ -4065,7 +4065,7 @@ body = "Uma chave salva aqui paga o trabalho deste projeto no lugar da chave do 
 
 [tour.project-keys.card]
 title = "Um campo por provedor"
-body = "Salve, teste, substitua ou remova a chave do projeto. Sem ela, a marca ao lado do nome do provedor diz que o projeto usa a chave do app."
+body = "Salve, teste, substitua ou remova a chave do projeto. Sem ela, o estado ao lado do nome do provedor diz que o projeto usa a chave do app."
 
 [tour.project-keys.budget]
 title = "O orçamento dele"

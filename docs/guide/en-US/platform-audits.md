@@ -8,7 +8,7 @@ group: publishing
 
 Each network can audit or review the app you registered for Bardo. Because that app is yours and serves only your own accounts, most of it does not apply: Bardo uploads, schedules and reads your numbers without any audit. This page says, network by network, when a review is needed, what it asks, what Bardo already gives you for it and what changes once it is approved. Nothing here needs doing to use Bardo; it is for when you decide to.
 
-In [Settings › Networks](bardo:go/settings/networks), each app card's **Audits and reviews** opens its network's part of this page as a step-by-step screen.
+In [Settings › Networks](bardo:go/settings/networks), each app's **Audits and reviews** opens its network's part of this page as a step-by-step screen.
 
 <a id="summary"></a>
 ## Do you need one?

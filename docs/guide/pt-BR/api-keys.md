@@ -69,7 +69,7 @@ Um projeto pode usar uma chave própria para um provedor no lugar da salva aqui,
 <a id="masked"></a>
 ## O que o Bardo mostra de uma chave
 
-Depois de salva, uma chave nunca mais aparece: a marca ao lado do nome do provedor diz **Chave salva, terminada em** e os quatro últimos caracteres, para você saber qual chave é. Sempre que um texto sai do app (o log, mensagens de erro, a tela), uma chave salva aparece mascarada, até dentro da mensagem do próprio provedor. Para trocar uma chave, cole a nova e use **Trocar chave**.
+Depois de salva, uma chave nunca mais aparece: o estado ao lado do nome do provedor diz **Chave salva, terminada em** e os quatro últimos caracteres, para você saber qual chave é. Sempre que um texto sai do app (o log, mensagens de erro, a tela), uma chave salva aparece mascarada, até dentro da mensagem do próprio provedor. Para trocar uma chave, cole a nova e use **Trocar chave**.
 
 <a id="testing"></a>
 ## Testar uma chave

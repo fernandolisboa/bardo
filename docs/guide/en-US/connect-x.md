@@ -52,7 +52,7 @@ X can change its prices; the Developer Console always shows the current ones. Wh
 1. Open [Settings › Networks](bardo:go/settings/networks).
 2. Paste the client ID and secret into **X · X Developer Console app** and select **Save**.
 
-Both are kept in Windows Credential Manager under your Windows account, per Bardo profile. They never reach Bardo's database, logs or error messages, and the secret never shows on screen again; the card shows its last four characters.
+Both are kept in Windows Credential Manager under your Windows account, per Bardo profile. They never reach Bardo's database, logs or error messages, and the secret never shows on screen again; the state beside the app's name shows its last four characters.
 
 <a id="connect"></a>
 ## 4. Connect the account

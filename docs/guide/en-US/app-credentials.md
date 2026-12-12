@@ -54,7 +54,7 @@ If a network stops accepting the saved ID or secret, connecting or checking an a
 <a id="kept"></a>
 ## Where they are kept
 
-The ID and secret go to Windows Credential Manager under your Windows account, per Bardo profile, like your [API keys](api-keys.md). They never reach Bardo's database, logs or error messages, and the secret never shows again: the mark beside the app's name says **Saved, secret ending in** its last four characters.
+The ID and secret go to Windows Credential Manager under your Windows account, per Bardo profile, like your [API keys](api-keys.md). They never reach Bardo's database, logs or error messages, and the secret never shows again: the state beside the app's name says **Saved, secret ending in** its last four characters.
 
 <a id="connect"></a>
 ## Then connect

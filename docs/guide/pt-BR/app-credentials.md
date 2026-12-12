@@ -54,7 +54,7 @@ Se uma rede deixar de aceitar o ID ou a chave salvos, conectar ou verificar uma 
 <a id="kept"></a>
 ## Onde elas ficam
 
-O ID e a chave secreta vão para o Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo, como as suas [chaves de API](api-keys.md). Eles nunca chegam ao banco de dados, aos logs nem às mensagens de erro do Bardo, e a chave secreta não aparece de novo: a marca ao lado do nome do app diz **Salvas, chave secreta terminada em** e os quatro últimos caracteres dela.
+O ID e a chave secreta vão para o Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo, como as suas [chaves de API](api-keys.md). Eles nunca chegam ao banco de dados, aos logs nem às mensagens de erro do Bardo, e a chave secreta não aparece de novo: o estado ao lado do nome do app diz **Salvas, chave secreta terminada em** e os quatro últimos caracteres dela.
 
 <a id="connect"></a>
 ## Depois, conecte

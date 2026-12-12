@@ -1763,14 +1763,14 @@ pub const APPEARANCE: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "theme"),
-            TourStep::at("language", control(Control::AppearanceLanguage))
-                .on(AT)
-                .missing(TAB)
-                .learn(PAGE, "language"),
             TourStep::at("chat-placement", control(Control::AppearanceChatPlacement))
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "chat-placement"),
+            TourStep::at("language", control(Control::AppearanceLanguage))
+                .on(AT)
+                .missing(TAB)
+                .learn(PAGE, "language"),
             TourStep::at("tours", control(Control::AppearanceTours))
                 .on(AT)
                 .missing(TAB)

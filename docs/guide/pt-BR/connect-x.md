@@ -52,7 +52,7 @@ O X pode mudar os preços; o Developer Console sempre mostra os atuais. Quando o
 1. Abra [Configurações › Redes](bardo:go/settings/networks).
 2. Cole o client ID e o secret em **X · app do X Developer Console** e clique em **Salvar**.
 
-Os dois ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo. Nunca vão para o banco de dados, os logs ou as mensagens de erro do Bardo, e o secret não aparece de novo na tela; o cartão mostra os últimos quatro caracteres.
+Os dois ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo. Nunca vão para o banco de dados, os logs ou as mensagens de erro do Bardo, e o secret não aparece de novo na tela; o estado ao lado do nome do app mostra os últimos quatro caracteres.
 
 <a id="connect"></a>
 ## 4. Conectar a conta

@@ -36,7 +36,7 @@ Os nomes dos menus podem aparecer em inglês, conforme o idioma da sua conta: *M
 1. Abra [Configurações › Redes](bardo:go/settings/networks).
 2. Cole o ID e a chave secreta do app em **Instagram · app da Meta** e escolha **Salvar**.
 
-Os dois ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo. Eles nunca chegam ao banco de dados, aos logs nem às mensagens de erro do Bardo, e a chave secreta não aparece mais na tela; o cartão mostra os quatro últimos caracteres dela.
+Os dois ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo. Eles nunca chegam ao banco de dados, aos logs nem às mensagens de erro do Bardo, e a chave secreta não aparece mais na tela; o estado ao lado do nome do app mostra os quatro últimos caracteres dela.
 
 <a id="token"></a>
 ## 3. Gere um token

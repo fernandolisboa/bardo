@@ -145,6 +145,10 @@ pub struct FormField {
     /// After the label: an info mark that stays.
     pub info: Option<AnyElement>,
     pub control: AnyElement,
+    /// Why the last change to a setting saved at once was not saved: a
+    /// notice over the control. The hint stays, since nothing typed is
+    /// wrong.
+    pub failed: Option<SharedString>,
     /// What is wrong with what was typed; it takes the hint's place.
     pub error: Option<SharedString>,
     pub hint: Option<FieldHint>,
@@ -161,6 +165,7 @@ impl FormField {
             label: Some(label.into()),
             info: None,
             control: control.into_any_element(),
+            failed: None,
             error: None,
             hint: None,
             wide: false,
@@ -174,6 +179,7 @@ impl FormField {
             label: None,
             info: None,
             control: control.into_any_element(),
+            failed: None,
             error: None,
             hint: None,
             wide: false,
@@ -183,6 +189,11 @@ impl FormField {
 
     pub fn info(mut self, info: impl IntoElement) -> Self {
         self.info = Some(info.into_any_element());
+        self
+    }
+
+    pub fn failed(mut self, why: Option<SharedString>) -> Self {
+        self.failed = why;
         self
     }
 

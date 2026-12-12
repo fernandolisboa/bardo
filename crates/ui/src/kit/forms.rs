@@ -109,8 +109,10 @@ pub fn form_group(
     } = group;
     let named = name.is_some() || !beside.is_empty();
     let name_line = named.then(|| {
+        // A long state beside the name goes under it.
         h_flex()
             .min_w_0()
+            .flex_wrap()
             .gap_1()
             .items_center()
             .children(name.map(|name| {
@@ -151,7 +153,7 @@ pub fn form_group(
     let note = note
         .filter(|note| note.shown)
         .map(|note| field_hint(note, (index, usize::MAX), cx));
-    let head = (name_line.is_some() || note.is_some()).then(|| {
+    let head = (name_line.is_some() || note.is_some() || head_anchor.is_some()).then(|| {
         let head = v_flex()
             .relative()
             .min_w_0()
@@ -195,6 +197,7 @@ pub fn form_field(
         label,
         info,
         control,
+        failed,
         error,
         hint,
         wide: _,
@@ -202,8 +205,10 @@ pub fn form_field(
     } = field;
     let labeled = label.is_some() || info.is_some();
     let label = labeled.then(|| {
+        // A long state beside the label goes under it.
         h_flex()
             .min_w_0()
+            .flex_wrap()
             .gap_1()
             .items_center()
             .children(label.map(|label| {
@@ -227,6 +232,7 @@ pub fn form_field(
         .min_w_0()
         .gap_1()
         .children(label)
+        .children(failed.map(|why| super::notice(super::Tone::Danger, why, cx)))
         .child(control)
         .children(below);
     match anchor {

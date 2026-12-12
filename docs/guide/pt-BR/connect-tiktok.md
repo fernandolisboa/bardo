@@ -61,7 +61,7 @@ As diretrizes de Compartilhamento de Conteúdo e de Revisão de Apps do TikTok r
 1. Abra [Configurações › Redes](bardo:go/settings/networks).
 2. Cole o client key e o client secret em **TikTok · app do TikTok for Developers** e escolha **Salvar**.
 
-Os dois ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo. Eles nunca chegam ao banco de dados, aos logs nem às mensagens de erro do Bardo, e o secret não aparece mais na tela; o cartão mostra os quatro últimos caracteres dele.
+Os dois ficam no Gerenciador de Credenciais do Windows, na sua conta do Windows, por perfil do Bardo. Eles nunca chegam ao banco de dados, aos logs nem às mensagens de erro do Bardo, e o secret não aparece mais na tela; o estado ao lado do nome do app mostra os quatro últimos caracteres dele.
 
 <a id="connect"></a>
 ## 5. Conecte a conta

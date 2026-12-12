@@ -34,7 +34,7 @@ The app stays in **Development** mode with **Standard Access**: that serves ever
 1. Open [Settings › Networks](bardo:go/settings/networks).
 2. Paste the app ID and secret into **Instagram · Meta app** and select **Save**.
 
-Both are kept in Windows Credential Manager under your Windows account, per Bardo profile. They never reach Bardo's database, logs or error messages, and the secret never shows on screen again; the card shows its last four characters.
+Both are kept in Windows Credential Manager under your Windows account, per Bardo profile. They never reach Bardo's database, logs or error messages, and the secret never shows on screen again; the state beside the app's name shows its last four characters.
 
 <a id="token"></a>
 ## 3. Generate a token

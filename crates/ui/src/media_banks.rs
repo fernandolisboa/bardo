@@ -528,7 +528,7 @@ impl MediaBanksPanel {
             );
         FormField::new(bank.name(), control)
             .info(state)
-            .error(self.errors.get(&bank).map(|error| tr(bardo, *error)))
+            .failed(self.errors.get(&bank).map(|error| tr(bardo, *error)))
             .hint(FieldHint::always(tr(bardo, Text::BankAbout(bank))))
     }
 
@@ -671,7 +671,7 @@ impl MediaBanksPanel {
             );
         FormField::new(description.name.clone(), control)
             .info(state)
-            .error(self.errors.get(&bank).map(|error| tr(bardo, *error)))
+            .failed(self.errors.get(&bank).map(|error| tr(bardo, *error)))
             .hint(FieldHint::always(tr(bardo, Text::CustomBankClaim)))
     }
 

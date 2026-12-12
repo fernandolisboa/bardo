@@ -1,14 +1,14 @@
 //! Settings screen. The API keys tab picks the decision engine and has one
-//! card per provider to save, replace, test and remove its key; the
+//! field per provider to save, replace, test and remove its key; the
 //! Networks tab keeps the OAuth app credentials Bardo signs in to networks
 //! with; the Publishing tab turns the
 //! background agent on and off; the Appearance tab picks the interface style,
 //! the theme and the interface language; the Metrics tab picks when a
 //! start syncs public post numbers; the Backup tab backs up and restores
 //! (`crate::backup`); the About tab shows the version and exports
-//! diagnostics. Each key and app card opens a setup
+//! diagnostics. Each key and each app opens a setup
 //! screen in its tab (issue #129): the guide's steps for getting it, with
-//! links to the provider's pages, then the card itself. Rules, storage and
+//! links to the provider's pages, then the fields themselves. Rules, storage and
 //! the test call live in `bardo_app`; this file maps clicks to use cases and
 //! results to text.
 
@@ -156,7 +156,7 @@ struct KeyRow {
     testing: Option<Task<()>>,
 }
 
-/// What the screen holds for one plan's card (ADR-0028).
+/// What the screen holds for one plan's field (ADR-0028).
 #[derive(Default)]
 struct PlanRow {
     /// The sign-in or credit check under way; dropping it stops waiting.
@@ -208,7 +208,7 @@ fn display_info(window: &Window, cx: &App) -> DisplayInfo {
     }
 }
 
-/// The BytePlus card's five fields, saved together as its one key
+/// The BytePlus field's five fields, saved together as its one key
 /// (ADR-0025), and the errors each shows until edited.
 struct BytePlusFields {
     inputs: Vec<(BytePlusField, Entity<InputState>)>,
@@ -238,7 +238,7 @@ struct CredentialsRow {
 pub struct SettingsScreen {
     bardo: Entity<Bardo>,
     tab: SettingsTab,
-    /// The setup screen open over its tab's cards.
+    /// The setup screen open over its tab's form.
     setup: Option<SetupTarget>,
     /// The setup screen's block was copied.
     copied: bool,
@@ -544,7 +544,7 @@ impl SettingsScreen {
         self.tab
     }
 
-    /// The tab's cards, with no setup screen over them.
+    /// The tab's form, with no setup screen over them.
     pub fn show_tab(&mut self, tab: SettingsTab, cx: &mut Context<Self>) {
         self.tab = tab;
         self.setup = None;
@@ -581,7 +581,7 @@ impl SettingsScreen {
         cx.notify();
     }
 
-    /// Back from a setup screen to its tab's cards.
+    /// Back from a setup screen to its tab's form.
     fn close_setup(&mut self, cx: &mut Context<Self>) {
         self.setup = None;
         self.copied = false;
@@ -887,7 +887,7 @@ impl SettingsScreen {
         cx.notify();
     }
 
-    /// Saves the BytePlus card's fields as its one key; the secrets are
+    /// Saves the BytePlus field's fields as its one key; the secrets are
     /// cleared once saved, the bucket and region stay.
     fn save_byteplus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed: Vec<String> = self
@@ -1140,9 +1140,6 @@ impl SettingsScreen {
         cx.notify();
     }
 
-    /// A network's app card. The tour lights the first card's parts
-    /// (`first`); on the setup screen (`in_setup`) the card has no Step by
-    /// step, since its steps are right above it.
     /// A network's app as a group of the form: its name with whether its
     /// credentials are saved, what the app is for, the ID and the secret
     /// side by side, then what can be done with them. The tour lights the
@@ -1307,15 +1304,9 @@ impl SettingsScreen {
             .map(|(index, status)| self.credentials_group(status, index == 0, false, cx))
             .collect();
         let bardo = self.bardo.read(cx);
-        // What the mark beside the title said, under it, with the guide's
-        // link.
+        // What the mark beside the title said is a sentence of the help
+        // menu; the tour lights the title.
         let kept = FormGroup::new(tr(bardo, Text::AppCredentialsTitle))
-            .note(guide::hint(
-                bardo,
-                tr(bardo, Text::AppCredentialsHint),
-                guide::refs::CREDENTIALS_KEPT,
-                true,
-            ))
             .head_anchor(TourAnchor::Control(Control::CredentialsWhy));
         self.tab_form(std::iter::once(kept).chain(apps).collect(), cx)
     }
@@ -1480,13 +1471,14 @@ impl SettingsScreen {
 
         let mut field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
             .info(state)
-            .error(row.error.map(|error| tr(bardo, error)))
+            .failed(row.error.map(|error| tr(bardo, error)))
             .hint(FieldHint::always(tr(
                 bardo,
                 Text::ProviderPurpose(provider),
             )));
-        // Five fields of its own: the whole row.
-        if provider == Provider::BytePlus {
+        // Five fields of its own, or a state that says more than a column
+        // holds: the whole row.
+        if provider == Provider::BytePlus || status.state == KeyState::Unreadable {
             field = field.wide();
         }
         if first {
@@ -1677,6 +1669,12 @@ impl SettingsScreen {
                 bardo,
                 Text::ProviderPurpose(provider),
             )));
+        // A state that says more than a column holds: the whole row.
+        let field = if status.state == PlanState::Unreadable {
+            field.wide()
+        } else {
+            field
+        };
         if first {
             field.anchor(TourAnchor::Control(Control::PlanCard))
         } else {
@@ -1741,7 +1739,7 @@ impl SettingsScreen {
                     tr(bardo, Text::DecisionEngineLabel),
                     kit::select(&self.decision_engine),
                 )
-                .error(self.engine_error.map(|error| tr(bardo, error)))
+                .failed(self.engine_error.map(|error| tr(bardo, error)))
                 .hint(engine_hint)
                 .anchor(TourAnchor::Control(Control::DecisionEngine)),
             )
@@ -1759,31 +1757,18 @@ impl SettingsScreen {
                                 .child(tr(bardo, Text::SettingsAnalysisLimitMinutes)),
                         ),
                 )
-                .error(self.limit_error.map(|error| tr(bardo, error)))
+                .failed(self.limit_error.map(|error| tr(bardo, error)))
                 .hint(limit_hint)
                 .anchor(TourAnchor::Control(Control::AnalysisLimit)),
             );
+        // Where the keys are kept, which the mark beside this title said,
+        // is a sentence of the help menu; so is what a plan is.
         let kept = FormGroup::new(tr(bardo, Text::ProviderKeysTitle))
-            .note(guide::hint(
-                bardo,
-                tr(bardo, Text::ProviderKeysHint),
-                guide::refs::KEYS_KEPT,
-                true,
-            ))
             .fields(keys)
             .head_anchor(TourAnchor::Control(Control::KeysKept));
         let mut groups = vec![choices, kept];
         if !plans.is_empty() {
-            groups.push(
-                FormGroup::new(tr(bardo, Text::PlansTitle))
-                    .note(guide::hint(
-                        bardo,
-                        tr(bardo, Text::PlansHint),
-                        guide::refs::HIGGSFIELD_PLAN,
-                        true,
-                    ))
-                    .fields(plans),
-            );
+            groups.push(FormGroup::new(tr(bardo, Text::PlansTitle)).fields(plans));
         }
         self.tab_form(groups, cx)
     }
@@ -1820,7 +1805,7 @@ impl SettingsScreen {
         }
     }
 
-    /// A card's Step by step, which opens its setup screen.
+    /// A key's or an app's Step by step, which opens its setup screen.
     fn setup_button(
         &self,
         id: impl Into<ElementId>,
@@ -1837,7 +1822,7 @@ impl SettingsScreen {
     }
 
     /// The setup screen: back to the tab, the guide's steps for getting
-    /// the key or registering the app, and the card to paste into.
+    /// the key or registering the app, and the fields to paste into.
     fn render_setup(&self, target: SetupTarget, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let tokens = look(cx).tokens;
@@ -1934,7 +1919,7 @@ impl SettingsScreen {
                 // padding keeps their line ends from being cut off.
                 .child(div().w_full().pr(kit::scaled(40.)).child(body))
         });
-        let card = match target {
+        let fields = match target {
             SetupTarget::Key(provider) => self
                 .bardo
                 .read(cx)
@@ -1990,7 +1975,7 @@ impl SettingsScreen {
             .when(target.has_card(), |screen| {
                 screen.child(kit::section_heading(tr(bardo, Text::SetupPasteHere)))
             })
-            .children(card)
+            .children(fields)
             .into_any_element()
     }
 
@@ -2134,10 +2119,6 @@ impl SettingsScreen {
         };
 
         let style_group = FormGroup::new(tr(bardo, Text::AppearanceStyle))
-            .note(said(
-                Text::AppearanceStyleHint,
-                guide::refs::SETTINGS_INTERFACE_STYLE,
-            ))
             .body(
                 h_flex()
                     .flex_wrap()
@@ -2198,6 +2179,8 @@ impl SettingsScreen {
             Text::AppearanceScenesViewHint,
             guide::refs::SETTINGS_SCENES_VIEW,
         ))
+        // Three choices in a row: the whole row, in every language.
+        .wide()
         .anchor(TourAnchor::Control(Control::AppearanceScenesView));
         // Where the scene chat opens (#371): the choice, and what it does.
         let placement = bardo.chat_placement();
@@ -2225,6 +2208,7 @@ impl SettingsScreen {
             Text::AppearanceChatPlacementHint,
             guide::refs::SETTINGS_CHAT_PLACEMENT,
         ))
+        .wide()
         .anchor(TourAnchor::Control(Control::AppearanceChatPlacement));
         let working_group = FormGroup::new(tr(bardo, Text::FormGroupScenesChat))
             .field(scenes_field)
@@ -2271,7 +2255,14 @@ impl SettingsScreen {
                     .into_any_element(),
             ),
         )
-        .hint(said(Text::HelpModelHint, guide::refs::SETTINGS_HELP_MODEL))
+        // What each question costs: the mark stays.
+        .info(guide::info(
+            bardo,
+            "help-model-info",
+            tr(bardo, Text::HelpModelHint),
+            guide::refs::SETTINGS_HELP_MODEL,
+        ))
+        .wide()
         .anchor(TourAnchor::Control(Control::AppearanceHelpModel));
         let help_group = FormGroup::new(tr(bardo, Text::FormGroupLanguageHelp))
             .field(language_field)
@@ -2329,7 +2320,7 @@ impl SettingsScreen {
                     })),
                 ),
         )
-        .error(self.agent_error.map(|error| tr(bardo, error)))
+        .failed(self.agent_error.map(|error| tr(bardo, error)))
         .hint(guide::hint(
             bardo,
             tr(bardo, Text::AgentHint),
@@ -2435,7 +2426,6 @@ impl SettingsScreen {
         let columns = layout::page_form_columns(cx);
         let scroll = Some(&self.scroll);
         let about = bardo.about();
-        let says = |text: String| FieldHint::always(text);
         let version = FormGroup::unnamed()
             .body(
                 v_flex()
@@ -2467,7 +2457,7 @@ impl SettingsScreen {
         let source = about.ffmpeg_source.clone();
         let license = about.ffmpeg_license.clone();
         let ffmpeg = FormGroup::new(tr(bardo, Text::AboutFfmpegTitle))
-            .note(says(bardo.text_with(
+            .note(FieldHint::always(bardo.text_with(
                 Text::AboutFfmpeg,
                 &[("version", about.ffmpeg_version.as_str())],
             )))
@@ -2498,7 +2488,9 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::AboutFfmpeg));
         let notices_path = about.notices.clone();
         let notices = FormGroup::new(tr(bardo, Text::AboutNoticesTitle))
-            .note(says(bardo.text(Text::AboutNotices).into_owned()))
+            .note(FieldHint::always(
+                bardo.text(Text::AboutNotices).into_owned(),
+            ))
             .body(match notices_path {
                 Some(path) => h_flex()
                     .child(
@@ -2515,7 +2507,9 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::AboutNotices));
         let exporting = self.diagnostics.is_some();
         let mut diagnostics = FormGroup::new(tr(bardo, Text::AboutDiagnosticsTitle))
-            .note(says(bardo.text(Text::AboutDiagnostics).into_owned()))
+            .note(FieldHint::always(
+                bardo.text(Text::AboutDiagnostics).into_owned(),
+            ))
             .body(
                 h_flex()
                     .flex_wrap()
@@ -2652,11 +2646,18 @@ impl SettingsScreen {
             }));
         let research = FormGroup::unnamed().field(
             FormField::new(tr(bardo, Text::SettingsResearchDepth), depths)
-                .error(self.depth_error.map(|error| tr(bardo, error)))
-                .hint(said(
-                    Text::SettingsResearchDepthHint,
+                .failed(self.depth_error.map(|error| tr(bardo, error)))
+                // More passes cost more: the mark stays, as on a channel.
+                .info(guide::info(
+                    bardo,
+                    "settings-research-depth-info",
+                    tr(bardo, Text::SettingsResearchDepthHint),
                     guide::refs::DOSSIER_RESEARCH_DEPTH,
                 ))
+                .hint(FieldHint::always(tr(
+                    bardo,
+                    Text::SettingsResearchDepthHint,
+                )))
                 .wide()
                 .anchor(TourAnchor::Control(Control::SettingsResearchDepth)),
         );
@@ -2769,7 +2770,7 @@ impl SettingsScreen {
             ))
             .field(
                 FormField::unlabeled(stepper)
-                    .error(self.reuse_threshold_error.map(|error| tr(bardo, error))),
+                    .failed(self.reuse_threshold_error.map(|error| tr(bardo, error))),
             )
     }
 
@@ -2798,16 +2799,18 @@ impl SettingsScreen {
             }),
             cx,
         );
+        // What a review costs follows the model: the mark stays.
         FormGroup::new(tr(bardo, Text::ReviewModelTitle))
-            .note(guide::hint(
+            .beside(guide::info(
                 bardo,
+                "settings-review-model-info",
                 tr(bardo, Text::ReviewModelHint),
                 guide::refs::DOSSIER_SETTINGS_REVIEW_MODEL,
-                true,
             ))
+            .note(FieldHint::always(tr(bardo, Text::ReviewModelHint)))
             .field(
                 FormField::unlabeled(h_flex().flex_wrap().child(segments))
-                    .error(self.review_model_error.map(|error| tr(bardo, error)))
+                    .failed(self.review_model_error.map(|error| tr(bardo, error)))
                     .hint(FieldHint::always(tr(
                         bardo,
                         Text::ReviewModelDescription(chosen),
@@ -2890,7 +2893,7 @@ impl SettingsScreen {
             ))
             .field(
                 FormField::unlabeled(share_alike)
-                    .error(self.share_alike_error.map(|error| tr(bardo, error)))
+                    .failed(self.share_alike_error.map(|error| tr(bardo, error)))
                     .hint(guide::hint(
                         bardo,
                         tr(bardo, Text::SettingsShareAlikeHint),
@@ -2932,7 +2935,7 @@ impl SettingsScreen {
                 tr(bardo, Text::MetricsSettingLabel),
                 kit::select(&self.metrics_sync),
             )
-            .error(self.metrics_error.map(|error| tr(bardo, error)))
+            .failed(self.metrics_error.map(|error| tr(bardo, error)))
             .hint(hint)
             .anchor(TourAnchor::Control(Control::MetricsSync)),
         );
@@ -3211,6 +3214,27 @@ impl Render for SettingsScreen {
             .collect();
         let this = cx.entity().downgrade();
         let mut header = Header::place(bardo, Destination::Settings, cx);
+        // What the mark beside a tab's first title said (#551): a
+        // sentence of the help menu while that tab is on screen.
+        let mut explain = |text: Text, section: GuideRef| {
+            header.help.explain(tr(bardo, text), Some(section));
+        };
+        match self.tab {
+            SettingsTab::Keys => {
+                explain(Text::ProviderKeysHint, guide::refs::KEYS_KEPT);
+                if !bardo.plans().is_empty() {
+                    explain(Text::PlansHint, guide::refs::HIGGSFIELD_PLAN);
+                }
+            }
+            SettingsTab::Networks => {
+                explain(Text::AppCredentialsHint, guide::refs::CREDENTIALS_KEPT);
+            }
+            SettingsTab::Appearance => explain(
+                Text::AppearanceStyleHint,
+                guide::refs::SETTINGS_INTERFACE_STYLE,
+            ),
+            _ => {}
+        }
         header.tabs = Some(PlaceTabs {
             items: labels,
             selected: SettingsTab::ALL

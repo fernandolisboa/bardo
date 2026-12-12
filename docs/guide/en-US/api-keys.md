@@ -28,7 +28,7 @@ You do not need every key on day one. A screen that needs a missing key says so.
 <a id="higgsfield-plan"></a>
 ## The Higgsfield plan
 
-Higgsfield sells two separate things: its API, with a dollar balance and a key (the **Higgsfield** field), and the plans on higgsfield.ai, with monthly credits. Bardo can spend the plan's credits on clips through Higgsfield's official MCP server, which Higgsfield's terms open to apps like Bardo. Its card is under **Plans you sign in to**, below the keys.
+Higgsfield sells two separate things: its API, with a dollar balance and a key (the **Higgsfield** field), and the plans on higgsfield.ai, with monthly credits. Bardo can spend the plan's credits on clips through Higgsfield's official MCP server, which Higgsfield's terms open to apps like Bardo. Its field is under **Plans you sign in to**, below the keys.
 
 1. On the **Higgsfield plan** field, click **Sign in**. Bardo opens Higgsfield's page in your browser.
 2. Sign in with your higgsfield.ai account and allow Bardo. The page says Bardo is connected; close the tab.
@@ -69,7 +69,7 @@ A project can use its own key for a provider instead of the one saved here, with
 <a id="masked"></a>
 ## What Bardo shows of a key
 
-Once saved, a key never shows again: the mark beside its provider's name says **Key saved, ending in** its last four characters, so you can tell which key it is. Wherever text leaves the app (the log, error messages, the screen) a saved key is masked, even inside a provider's own message. To change a key, paste the new one and **Replace key**.
+Once saved, a key never shows again: the state beside its provider's name says **Key saved, ending in** its last four characters, so you can tell which key it is. Wherever text leaves the app (the log, error messages, the screen) a saved key is masked, even inside a provider's own message. To change a key, paste the new one and **Replace key**.
 
 <a id="testing"></a>
 ## Testing a key

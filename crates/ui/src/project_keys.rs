@@ -665,13 +665,13 @@ impl ProjectKeysPanel {
             .children(budget);
         let mut field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
             .info(state)
-            .error(row.error.map(|error| tr(bardo, error)))
+            .failed(row.error.map(|error| tr(bardo, error)))
             .hint(FieldHint::always(tr(
                 bardo,
                 Text::ProviderPurpose(provider),
             )));
         // Five fields of its own: the whole row.
-        if provider == Provider::BytePlus {
+        if provider == Provider::BytePlus || status.key.state == KeyState::Unreadable {
             field = field.wide();
         }
         if first {
@@ -710,8 +710,8 @@ impl Render for ProjectKeysPanel {
             .collect();
         let bardo = self.bardo.read(cx);
         let title = bardo.text_with(Text::ProjectKeysTitle, &[("name", project.name())]);
-        // What the mark beside the title said, under it, with the guide's
-        // link.
+        // What the keys are for stays under the title, as it was, now
+        // with the guide's link the mark beside the title had.
         let group = FormGroup::new(title)
             .note(guide::hint(
                 bardo,
