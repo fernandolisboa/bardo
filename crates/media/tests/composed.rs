@@ -7,8 +7,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use bardo_domain::{
-    Composition, ContentLanguage, FrameShape, Rgb, STARTING_GRAPHICS, SceneWords, VideoCodec,
-    entrances,
+    Composition, ContentLanguage, FrameShape, Rgb, STARTING_GRAPHICS, SceneWords, entrances,
 };
 use bardo_media::composed::{ComposeError, ComposedScene, Layout, Shaper, draw_clip, frame_count};
 use bardo_media::ffmpeg::{Ffmpeg, FrameSink, Monitor, VideoEncoder};
@@ -27,8 +26,8 @@ fn scratch(name: &str) -> PathBuf {
 fn encoder(ffmpeg: &Ffmpeg) -> VideoEncoder {
     ffmpeg
         .detect_encoders()
-        .software(VideoCodec::H264)
-        .expect("a software H.264 encoder")
+        .for_drawn_clips()
+        .expect("an encoder for drawn clips")
 }
 
 #[test]

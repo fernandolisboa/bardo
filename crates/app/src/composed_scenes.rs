@@ -10,7 +10,7 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     AspectRatio, ComposedClip, Composition, ContentLanguage, FrameShape, Graphics, JobFailure,
     JobFailureKind, JobId, Narration, RepositoryError, Scene, ScenePlan, ScenePlanId, SceneWords,
-    VideoCodec, VideoProject, VideoProjectId, entrances,
+    VideoProject, VideoProjectId, entrances,
 };
 use bardo_media::MediaEngine;
 use bardo_media::composed::{
@@ -161,7 +161,7 @@ pub(crate) fn draw_composed(
     if shaper.missing_glyph() {
         return Err(ComposeError::Render(RenderError::MissingGlyph));
     }
-    let encoder = media.encoders()?.software(VideoCodec::H264)?;
+    let encoder = media.encoders()?.for_drawn_clips()?;
     let sink = media.composed_writer(destination, layout.size(), encoder)?;
     draw_clip(&layout, order.length, MAX_THREADS, sink, monitor)
 }
