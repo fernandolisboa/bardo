@@ -21,8 +21,6 @@ use bardo_app::{
     PerformedView, PicturesConsent, SetChoice, SetPicture, SetScene, SpendEstimate, Stage,
     TakeAnalysisView, Text, TourAnchor, take_source,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::Input;
 use gpui_kit::component::radio::Radio;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
@@ -32,13 +30,14 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, ImageSource, ObjectFit, PathPromptOptions, RenderImage,
-    SharedString, Task, Window, div, img, px,
+    SharedString, Task, Window, div, img,
 };
 
 use super::narration_ask::{NarrationAsk, NarrationWay};
 use super::{ProjectsScreen, clock};
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, cap_line, estimate_note, over_line, unknown_lines};
@@ -185,8 +184,8 @@ fn render_player(bardo: &Bardo, watching: &Watching, muted: gpui_kit::Hsla) -> A
     let height = 180.0_f32;
     let width = height * size.width as f32 / size.height.max(1) as f32;
     let picture = div()
-        .w(px(width))
-        .h(px(height))
+        .w(kit::scaled(width))
+        .h(kit::scaled(height))
         .max_w_full()
         .bg(gpui_kit::black())
         .rounded_md()
@@ -202,7 +201,12 @@ fn render_player(bardo: &Bardo, watching: &Watching, muted: gpui_kit::Hsla) -> A
         .gap_1()
         .child(picture)
         .when_some(watching.player.error(), |column, error| {
-            column.child(div().text_xs().text_color(muted).child(tr(bardo, *error)))
+            column.child(
+                div()
+                    .text_caption()
+                    .text_color(muted)
+                    .child(tr(bardo, *error)),
+            )
         })
         .into_any_element()
 }
@@ -851,7 +855,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_sm().child(tr(bardo, Text::RecordingReading)))
+                    .child(div().text_body().child(tr(bardo, Text::RecordingReading)))
                     .into_any_element(),
             );
         }
@@ -909,7 +913,7 @@ impl ProjectsScreen {
         kit::card(cx)
             .gap_2()
             .p_3()
-            .child(div().text_sm().child(SharedString::from(bardo.text_with(
+            .child(div().text_body().child(SharedString::from(bardo.text_with(
                 Text::CaptureChosen,
                 &[
                     ("file", &chosen.file_name),
@@ -923,7 +927,7 @@ impl ProjectsScreen {
                     .gap_1()
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .font_semibold()
                             .child(tr(bardo, Text::CaptureVoice)),
                     )
@@ -937,7 +941,7 @@ impl ProjectsScreen {
                     )
                     .children(persona_problem.map(|problem| {
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, problem))
                     }))
@@ -960,7 +964,7 @@ impl ProjectsScreen {
             )
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::CaptureSteps)),
             )
@@ -971,7 +975,7 @@ impl ProjectsScreen {
                 |card| {
                     card.child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::RecordingReplaces)),
                     )
@@ -1059,7 +1063,11 @@ impl ProjectsScreen {
                 .p_3()
                 .gap_2()
                 .border_color(look(cx).tokens.accent_edge)
-                .child(div().text_sm().child(tr(bardo, Text::CaptureRemoveConfirm)))
+                .child(
+                    div()
+                        .text_body()
+                        .child(tr(bardo, Text::CaptureRemoveConfirm)),
+                )
                 .child(
                     h_flex()
                         .gap_2()
@@ -1095,17 +1103,17 @@ impl ProjectsScreen {
                 .gap_1()
                 .items_center()
                 .child(
-                    Button::new("remove-capture")
-                        .danger()
-                        .outline()
-                        .small()
-                        .label(tr(bardo, Text::CaptureRemove))
-                        .disabled(self.narration_running())
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.capture.confirm_remove = true;
-                            this.capture.error = None;
-                            cx.notify();
-                        })),
+                    kit::button(
+                        "remove-capture",
+                        tr(bardo, Text::CaptureRemove),
+                        kit::Rank::Danger,
+                    )
+                    .disabled(self.narration_running())
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.capture.confirm_remove = true;
+                        this.capture.error = None;
+                        cx.notify();
+                    })),
                 )
                 .child(guide::info(
                     bardo,
@@ -1131,7 +1139,7 @@ impl ProjectsScreen {
         };
         let muted = |text: String| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(text))
         };
@@ -1142,7 +1150,7 @@ impl ProjectsScreen {
                 bardo,
                 Text::StageName(bardo_app::Stage::Capture),
             )))
-            .child(div().text_sm().child(SharedString::from(bardo.text_with(
+            .child(div().text_body().child(SharedString::from(bardo.text_with(
                 Text::CaptureSummary,
                 &[
                     ("file", &capture.file_name),
@@ -1151,7 +1159,7 @@ impl ProjectsScreen {
                     ("length", &clock(video.duration)),
                 ],
             ))))
-            .child(div().text_sm().child(SharedString::from(format!(
+            .child(div().text_body().child(SharedString::from(format!(
                 "{}: {voice}",
                 bardo.text(Text::CaptureVoice)
             ))))
@@ -1280,26 +1288,29 @@ impl ProjectsScreen {
                         .gap_2()
                         .flex_wrap()
                         .items_center()
-                        .child(div().text_sm().font_semibold().child(SharedString::from(
+                        .child(div().text_body().font_semibold().child(SharedString::from(
                             bardo.text_with(Text::CaptureTake, &[("n", &(index + 1).to_string())]),
                         )))
-                        .child(div().text_xs().text_color(theme.muted_foreground).child(
-                            SharedString::from(bardo.text_with(
-                                Text::CaptureTakeSpan,
-                                &[
-                                    ("start", &clock(take.start)),
-                                    ("end", &clock(take.end)),
-                                    ("length", &bardo.seconds(take.length())),
-                                ],
-                            )),
-                        ))
+                        .child(
+                            div()
+                                .text_caption()
+                                .text_color(theme.muted_foreground)
+                                .child(SharedString::from(bardo.text_with(
+                                    Text::CaptureTakeSpan,
+                                    &[
+                                        ("start", &clock(take.start)),
+                                        ("end", &clock(take.end)),
+                                        ("length", &bardo.seconds(take.length())),
+                                    ],
+                                ))),
+                        )
                         .child(kit::chip(tone, tr(bardo, pill), cx)),
                 )
-                .child(div().text_sm().child(SharedString::from(said)))
+                .child(div().text_body().child(SharedString::from(said)))
                 .when(take.flag().is_some(), |row| {
                     row.child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, state)),
                     )
@@ -1358,24 +1369,30 @@ impl ProjectsScreen {
                     .gap_2()
                     .justify_center()
                     .child(
-                        Button::new(("capture-cut-earlier", index))
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, Text::CaptureCutEarlier))
-                            .disabled(!can(BoundaryMove::Earlier))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            ("capture-cut-earlier", index),
+                            tr(bardo, Text::CaptureCutEarlier),
+                            kit::Rank::Quiet,
+                        )
+                        .disabled(!can(BoundaryMove::Earlier))
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.move_cut(index, BoundaryMove::Earlier, window, cx)
-                            })),
+                            },
+                        )),
                     )
                     .child(
-                        Button::new(("capture-cut-later", index))
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, Text::CaptureCutLater))
-                            .disabled(!can(BoundaryMove::Later))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            ("capture-cut-later", index),
+                            tr(bardo, Text::CaptureCutLater),
+                            kit::Rank::Quiet,
+                        )
+                        .disabled(!can(BoundaryMove::Later))
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.move_cut(index, BoundaryMove::Later, window, cx)
-                            })),
+                            },
+                        )),
                     );
                 list = list.child(cut);
             }
@@ -1424,7 +1441,7 @@ impl ProjectsScreen {
             .items_center()
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(muted)
                     .child(tr(bardo, Text::CaptureModeLabel)),
             )
@@ -1521,16 +1538,19 @@ impl ProjectsScreen {
                 .items_center()
                 .flex_wrap()
                 .when(running, |line| line.child(Spinner::new().xsmall()))
-                .child(div().text_xs().child(SharedString::from(text)))
+                .child(div().text_caption().child(SharedString::from(text)))
                 .when_some(button, |line, label| {
                     line.child(
-                        Button::new(("take-analyze", index * 2 + part as usize))
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, label))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            ("take-analyze", index * 2 + part as usize),
+                            tr(bardo, label),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.analyze_take(index, window, cx)
-                            })),
+                            },
+                        )),
                     )
                 })
                 .when(index == 0 && part == AnalysisPart::Face, |line| {
@@ -1546,7 +1566,7 @@ impl ProjectsScreen {
         if view.redone && !matches!(view.face, AnalysisStatus::Done { .. }) {
             lines = lines.child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(muted)
                     .child(tr(bardo, Text::AnalysisRedone)),
             );
@@ -1569,14 +1589,14 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
-        let small = |text: SharedString| div().text_xs().child(text);
+        let small = |text: SharedString| div().text_caption().child(text);
         let mut section = v_flex().gap_1().pt_1().child(
             h_flex()
                 .gap_1()
                 .items_center()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .font_semibold()
                         .child(tr(bardo, Text::ControlTitle)),
                 )
@@ -1647,10 +1667,7 @@ impl ProjectsScreen {
                 .child(small(SharedString::from(text)))
                 .when_some(button, |line, label| {
                     line.child(
-                        Button::new(("control-build", index))
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, label))
+                        kit::button(("control-build", index), tr(bardo, label), kit::Rank::Quiet)
                             .disabled(self.take_busy(index))
                             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                                 this.build_control(index, window, cx)
@@ -1659,13 +1676,14 @@ impl ProjectsScreen {
                 })
                 .when_some(job.filter(|_| running), |line, job| {
                     line.child(
-                        Button::new(("control-stop", index))
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, Text::ControlStopBuild))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.stop_control(job, cx)
-                            })),
+                        kit::button(
+                            ("control-stop", index),
+                            tr(bardo, Text::ControlStopBuild),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| this.stop_control(job, cx),
+                        )),
                     )
                 }),
         );
@@ -1721,20 +1739,23 @@ impl ProjectsScreen {
                 .items_center()
                 .flex_wrap()
                 .child(
-                    Button::new(("control-play", index))
-                        .outline()
-                        .xsmall()
-                        .label(tr(
+                    kit::button(
+                        ("control-play", index),
+                        tr(
                             bardo,
                             if playing {
                                 Text::ControlStopPlaying
                             } else {
                                 Text::ControlPlay
                             },
-                        ))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        ),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.toggle_control(index, window, cx)
-                        })),
+                        },
+                    )),
                 )
                 .map(|row| {
                     if approved {
@@ -1785,7 +1806,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
-        let small = |text: SharedString| div().text_xs().child(text);
+        let small = |text: SharedString| div().text_caption().child(text);
         let busy = view.is_busy();
         let blocked = view.block.is_some();
         // The provider the take model runs on, as the texts name it.
@@ -1804,7 +1825,7 @@ impl ProjectsScreen {
                 .items_center()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .font_semibold()
                         .child(tr(bardo, Text::PerformedTitle)),
                 )
@@ -1880,7 +1901,7 @@ impl ProjectsScreen {
                 .items_center()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .font_semibold()
                         .child(tr(bardo, Text::TakePromptLabel)),
                 )
@@ -1913,14 +1934,17 @@ impl ProjectsScreen {
                             )),
                         )
                         .child(
-                            Button::new(("cancel-take-prompt", index))
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::CancelTakePrompt))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                ("cancel-take-prompt", index),
+                                tr(bardo, Text::CancelTakePrompt),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.capture.editing_prompt = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                 );
         } else if let Some(prompt) = &view.prompt {
@@ -1936,22 +1960,27 @@ impl ProjectsScreen {
                             row.child(kit::chip(Tone::Info, tr(bardo, Text::TakePromptEdited), cx))
                         })
                         .child(
-                            Button::new(("edit-take-prompt", index))
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::EditTakePrompt))
-                                .disabled(busy)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                ("edit-take-prompt", index),
+                                tr(bardo, Text::EditTakePrompt),
+                                kit::Rank::Quiet,
+                            )
+                            .disabled(busy)
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.edit_take_prompt(index, text.clone(), window, cx)
-                                })),
+                                },
+                            )),
                         )
                         .child(
-                            Button::new(("rewrite-take-prompt", index))
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::WriteTakePromptAgain))
-                                .disabled(busy || blocked)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                ("rewrite-take-prompt", index),
+                                tr(bardo, Text::WriteTakePromptAgain),
+                                kit::Rank::Quiet,
+                            )
+                            .disabled(busy || blocked)
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.performed_step(
                                         index,
                                         PerformedStep::Prompt,
@@ -1959,7 +1988,8 @@ impl ProjectsScreen {
                                         window,
                                         cx,
                                     )
-                                })),
+                                },
+                            )),
                         ),
                 );
         } else if writing.is_none() {
@@ -2011,13 +2041,14 @@ impl ProjectsScreen {
 
         // Its draft and final.
         let check_again = || {
-            Button::new(("check-take", index))
-                .outline()
-                .xsmall()
-                .label(tr(bardo, Text::CheckTakeAgain))
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.check_take_again(index, window, cx)
-                }))
+            kit::button(
+                ("check-take", index),
+                tr(bardo, Text::CheckTakeAgain),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.check_take_again(index, window, cx)
+            }))
         };
         let job = view.job.as_ref();
         match job {
@@ -2037,13 +2068,14 @@ impl ProjectsScreen {
                         .child(Spinner::new().xsmall())
                         .child(small(with_provider(text)))
                         .child(
-                            Button::new(("stop-take", index))
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::StopTakeWaiting))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.stop_control(id, cx)
-                                })),
+                            kit::button(
+                                ("stop-take", index),
+                                tr(bardo, Text::StopTakeWaiting),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.stop_control(id, cx),
+                            )),
                         ),
                 );
             }
@@ -2107,20 +2139,18 @@ impl ProjectsScreen {
         };
         let play = |step: TakeStep, label: Text| {
             let playing = watching(step).is_some_and(|watching| watching.player.is_playing());
-            Button::new(SharedString::from(format!(
-                "play-take-{}-{index}",
-                step.code()
-            )))
-            .outline()
-            .xsmall()
-            .label(tr(
-                bardo,
-                if playing {
-                    Text::ControlStopPlaying
-                } else {
-                    label
-                },
-            ))
+            kit::button(
+                SharedString::from(format!("play-take-{}-{index}", step.code())),
+                tr(
+                    bardo,
+                    if playing {
+                        Text::ControlStopPlaying
+                    } else {
+                        label
+                    },
+                ),
+                kit::Rank::Secondary,
+            )
         };
         let length = view.length;
         let made_lines = |made: &TakeResult, ready: Option<Text>| {
@@ -2151,9 +2181,7 @@ impl ProjectsScreen {
             && view.prompt.is_some()
             && self.capture.editing_prompt != Some(index);
         let make = |id: &'static str, label: Text, step: TakeStep, primary: bool| {
-            let button = Button::new((id, index))
-                .xsmall()
-                .label(tr(bardo, label))
+            let button = kit::button((id, index), tr(bardo, label), kit::Rank::Secondary)
                 .disabled(!can_make);
             // One per take: none leads the screen. The step that comes
             // next for the take is the chosen one.
@@ -2216,16 +2244,19 @@ impl ProjectsScreen {
                     );
                     row = if approved {
                         row.child(
-                            Button::new(("back-to-drafts", index))
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::BackToTakeDrafts))
-                                .disabled(busy)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                ("back-to-drafts", index),
+                                tr(bardo, Text::BackToTakeDrafts),
+                                kit::Rank::Quiet,
+                            )
+                            .disabled(busy)
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.performed_action(window, cx, |bardo, id| {
                                         bardo.back_to_take_drafts(id, index)
                                     });
-                                })),
+                                },
+                            )),
                         )
                         // Past its deadline, or finished, only a new draft
                         // goes on.
@@ -2449,23 +2480,23 @@ impl ProjectsScreen {
                     kit::notice(Tone::Danger, tr(bardo, Text::TakeCapReachedTitle), cx)
                         .font_semibold(),
                 )
-                .child(div().text_sm().child(spend_line(bardo, spend)))
+                .child(div().text_body().child(spend_line(bardo, spend)))
                 // A budget it also reaches is asked about in the same card.
                 .children(
                     estimate
                         .providers
                         .iter()
                         .filter(|provider| provider.level == Some(BudgetLevel::Reached))
-                        .map(|provider| div().text_sm().child(over_line(bardo, provider))),
+                        .map(|provider| div().text_body().child(over_line(bardo, provider))),
                 )
                 // And so are the video's cap and a model without a price.
                 .children(cap_line(bardo, estimate))
                 .children(
                     unknown_lines(bardo, estimate)
                         .into_iter()
-                        .map(|line| div().text_sm().child(line)),
+                        .map(|line| div().text_body().child(line)),
                 )
-                .child(div().text_sm().child(tr(bardo, Text::TakeCapQuestion)))
+                .child(div().text_body().child(tr(bardo, Text::TakeCapQuestion)))
                 .child(
                     h_flex()
                         .gap_2()
@@ -2503,7 +2534,7 @@ impl ProjectsScreen {
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let muted = cx.theme().muted_foreground;
-        let small = |text: SharedString| div().text_xs().child(text);
+        let small = |text: SharedString| div().text_caption().child(text);
         let mut pills = h_flex().gap_1().flex_wrap().items_center();
         for result in &preflight.results {
             let tone = match result.outcome {
@@ -2525,7 +2556,7 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .font_semibold()
                             .child(tr(bardo, Text::PreflightTitle)),
                     )
@@ -2575,16 +2606,19 @@ impl ProjectsScreen {
                 ))
                 .child(
                     h_flex().child(
-                        Button::new(("send-take-anyway", index))
-                            .outline()
-                            .xsmall()
-                            .label(tr(bardo, Text::SendTakeAnyway))
-                            .disabled(view.is_busy())
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            ("send-take-anyway", index),
+                            tr(bardo, Text::SendTakeAnyway),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(view.is_busy())
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.performed_action(window, cx, |bardo, id| {
                                     bardo.send_take_anyway(id, index)
                                 });
-                            })),
+                            },
+                        )),
                     ),
                 );
         } else if preflight.holds() {
@@ -2625,11 +2659,11 @@ impl ProjectsScreen {
                         guide::refs::CAPTURE_SPEND,
                     )),
             )
-            .child(div().text_sm().child(spend_line(bardo, spend)));
+            .child(div().text_body().child(spend_line(bardo, spend)));
         if spend.partial {
             card = card.child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(muted)
                     .child(tr(bardo, Text::TakeSpendPartial)),
             );
@@ -2649,14 +2683,14 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(muted)
                             .child(tr(bardo, Text::TakeCapLabel)),
                     )
                     .child(
                         div()
-                            .w(px(120.))
-                            .child(Input::new(&self.take_cap_input).small()),
+                            .w(kit::scaled(120.))
+                            .child(kit::input(&self.take_cap_input)),
                     )
                     .child(
                         kit::button(
@@ -2669,15 +2703,18 @@ impl ProjectsScreen {
                         )),
                     )
                     .child(
-                        Button::new("cancel-take-cap")
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, Text::BudgetCancel))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        kit::button(
+                            "cancel-take-cap",
+                            tr(bardo, Text::BudgetCancel),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.capture.editing_cap = false;
                                 this.capture.cap_note = None;
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             );
         } else {
@@ -2687,23 +2724,29 @@ impl ProjectsScreen {
                     .flex_wrap()
                     .items_center()
                     .child(
-                        Button::new("edit-take-cap")
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, Text::EditTakeCap))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            "edit-take-cap",
+                            tr(bardo, Text::EditTakeCap),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.edit_take_cap(cap, window, cx)
-                            })),
+                            },
+                        )),
                     )
                     .when(performed.own_cap, |row| {
                         row.child(
-                            Button::new("reset-take-cap")
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::ResetTakeCap))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                "reset-take-cap",
+                                tr(bardo, Text::ResetTakeCap),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
                                     this.save_take_cap(Some(String::new()), window, cx)
-                                })),
+                                },
+                            )),
                         )
                     }),
             );
@@ -2719,7 +2762,7 @@ impl ProjectsScreen {
     fn render_take_test(&self, performed: &PerformedView, cx: &Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let muted = cx.theme().muted_foreground;
-        let small = |text: SharedString| div().text_xs().child(text);
+        let small = |text: SharedString| div().text_caption().child(text);
         let mut card = kit::card(cx).p_3().gap_1().child(
             h_flex()
                 .gap_1()
@@ -2761,13 +2804,14 @@ impl ProjectsScreen {
                         .child(Spinner::new().xsmall())
                         .child(small(SharedString::from(text)))
                         .child(
-                            Button::new("stop-take-test")
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::StopTakeWaiting))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.stop_control(id, cx)
-                                })),
+                            kit::button(
+                                "stop-take-test",
+                                tr(bardo, Text::StopTakeWaiting),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.stop_control(id, cx),
+                            )),
                         ),
                 );
             }
@@ -2795,15 +2839,18 @@ impl ProjectsScreen {
                     ))
                     .child(
                         h_flex().child(
-                            Button::new("check-take-test")
-                                .outline()
-                                .xsmall()
-                                .label(tr(bardo, Text::CheckTakeAgain))
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                "check-take-test",
+                                tr(bardo, Text::CheckTakeAgain),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
                                     this.performed_action(window, cx, |bardo, id| {
                                         bardo.check_test_again(id)
                                     });
-                                })),
+                                },
+                            )),
                         ),
                     );
             }
@@ -2845,9 +2892,7 @@ impl ProjectsScreen {
             && self.capture.editing_prompt.is_none();
         let make = |label: SharedString, primary: bool| {
             let index = take.unwrap_or_default();
-            let button = Button::new("make-take-test")
-                .xsmall()
-                .label(label)
+            let button = kit::button("make-take-test", label, kit::Rank::Secondary)
                 .disabled(!can_make)
                 .leading(
                     "make-take-test",
@@ -2895,20 +2940,23 @@ impl ProjectsScreen {
                         .flex_wrap()
                         .items_center()
                         .child(
-                            Button::new("play-take-test")
-                                .outline()
-                                .xsmall()
-                                .label(tr(
+                            kit::button(
+                                "play-take-test",
+                                tr(
                                     bardo,
                                     if playing {
                                         Text::ControlStopPlaying
                                     } else {
                                         Text::PlayTestTake
                                     },
-                                ))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                ),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.toggle_take_result(position, TakeStep::Test, window, cx)
-                                })),
+                                },
+                            )),
                         )
                         .when(!approved, |row| {
                             row.child(
@@ -2928,12 +2976,14 @@ impl ProjectsScreen {
                             )
                         })
                         .child(
-                            Button::new("discard-take-test")
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::DiscardTestTake))
-                                .disabled(busy)
-                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                "discard-take-test",
+                                tr(bardo, Text::DiscardTestTake),
+                                kit::Rank::Quiet,
+                            )
+                            .disabled(busy)
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
                                     let discarded =
                                         this.performed_action(window, cx, |bardo, id| {
                                             bardo.discard_take_test(id)
@@ -2945,7 +2995,8 @@ impl ProjectsScreen {
                                     if discarded && watching_test {
                                         this.close_control(usize::MAX, window, cx);
                                     }
-                                })),
+                                },
+                            )),
                         )
                         .children(again),
                 );
@@ -3051,7 +3102,7 @@ impl ProjectsScreen {
                 .items_center()
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(muted)
                         .child(tr(bardo, Text::SetLabel)),
                 )
@@ -3074,7 +3125,7 @@ impl ProjectsScreen {
             if scenes.is_empty() {
                 set = set.child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(muted)
                         .child(tr(bardo, Text::SetNoScenes)),
                 );
@@ -3083,16 +3134,19 @@ impl ProjectsScreen {
                 for scene in scenes {
                     let file = scene.file.clone();
                     row = row.child(
-                        Button::new(("set-scene", scene.number))
-                            .ghost()
-                            .xsmall()
-                            .label(SharedString::from(bardo.text_with(
+                        kit::button(
+                            ("set-scene", scene.number),
+                            SharedString::from(bardo.text_with(
                                 Text::SetSceneNumber,
                                 &[("n", &scene.number.to_string())],
-                            )))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            )),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.set_take_set(index, SetChoice::Scene(file.clone()), window, cx)
-                            })),
+                            },
+                        )),
                     );
                 }
                 set = set.child(row);

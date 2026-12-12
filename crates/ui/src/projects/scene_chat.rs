@@ -477,7 +477,7 @@ impl ProjectsScreen {
         let handle = div()
             .id("scene-chat-dock-edge")
             .w_full()
-            .h(px(6.))
+            .h(kit::scaled(6.))
             .flex_none()
             .cursor_row_resize()
             .border_t(tokens.border_width)
@@ -491,7 +491,7 @@ impl ProjectsScreen {
         v_flex()
             .id("scene-chat-dock")
             .w_full()
-            .h(px(self.scene_chat.dock_height))
+            .h(kit::scaled(self.scene_chat.dock_height))
             // A window made shorter since never loses the screen to it.
             .max_h(relative(DOCK_MAX_SHARE))
             .flex_none()
@@ -519,7 +519,7 @@ impl ProjectsScreen {
                         .py_3()
                         .child(
                             v_flex()
-                                .w(px(DOCK_THUMB_WIDTH))
+                                .w(kit::scaled(DOCK_THUMB_WIDTH))
                                 .flex_none()
                                 .gap_1()
                                 .children(picture),
@@ -612,7 +612,7 @@ impl ProjectsScreen {
         let bar = h_flex()
             .id("scene-chat-float-bar")
             .w_full()
-            .h(px(14.))
+            .h(kit::scaled(14.))
             .flex_none()
             .justify_center()
             .items_center()
@@ -623,7 +623,13 @@ impl ProjectsScreen {
                 let text = tr(bardo, Text::SceneChatMove);
                 crate::kit::tip(text.clone())
             })
-            .child(div().w(px(36.)).h(px(4.)).rounded_full().bg(tokens.border))
+            .child(
+                div()
+                    .w(kit::scaled(36.))
+                    .h(kit::scaled(4.))
+                    .rounded_full()
+                    .bg(tokens.border),
+            )
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, event: &MouseDownEvent, _, _| {
@@ -637,8 +643,8 @@ impl ProjectsScreen {
         let float = kit::overlay(cx)
             .id("scene-chat-float")
             .relative()
-            .w(px(FLOAT_WIDTH))
-            .max_h(px(FLOAT_MAX_HEIGHT))
+            .w(kit::scaled(FLOAT_WIDTH))
+            .max_h(kit::scaled(FLOAT_MAX_HEIGHT))
             .occlude()
             .border_color(tokens.frame)
             .on_drag_move(
@@ -656,7 +662,7 @@ impl ProjectsScreen {
                     v_flex()
                         .id("scene-chat-float-scroll")
                         .w_full()
-                        .max_h(px(FLOAT_MAX_HEIGHT - 14.))
+                        .max_h(kit::scaled(FLOAT_MAX_HEIGHT - 14.))
                         .overflow_y_scroll()
                         .px_3()
                         .pb_3()

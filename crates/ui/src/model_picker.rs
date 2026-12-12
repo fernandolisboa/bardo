@@ -15,6 +15,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ElementId, SharedString, Window, div};
 
 use crate::kit;
+use crate::kit::TextRoles as _;
 use crate::shell::tr;
 
 /// What picking a model does: `None` follows the default.
@@ -276,11 +277,11 @@ impl ModelPicker {
                 .into_any_element()
         };
         v_flex()
-            .gap_0p5()
+            .gap(kit::scaled(2.))
             .min_w_0()
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(cx.theme().muted_foreground)
                     .child(tr(bardo, Text::ModelLevelName(level))),
             )

@@ -10,18 +10,16 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, JobActionError, JobGroups, ProjectFilter, Side, SpendEstimate,
     TestJob, Text, TourAnchor,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::select::SelectEvent;
-use gpui_kit::component::{
-    ActiveTheme as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window, div, px,
+    AnyElement, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, FilterChoice, FilterSelect, Tone};
 use crate::shell::tr;
 use crate::spend::budget_question;
@@ -209,7 +207,7 @@ impl JobsPanel {
             .justify_between()
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .font_semibold()
                     .child(tr(bardo, Text::JobKindName(job.kind()))),
             )
@@ -236,7 +234,7 @@ impl JobsPanel {
         .collect();
         let origin = (!names.is_empty()).then(|| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .truncate()
                 .child(SharedString::from(names.join(" · ")))
@@ -256,8 +254,8 @@ impl JobsPanel {
                 )))
                 .child(
                     div()
-                        .w(px(36.))
-                        .text_xs()
+                        .w(kit::scaled(36.))
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(SharedString::from(format!("{percent}%"))),
                 );
@@ -272,7 +270,7 @@ impl JobsPanel {
         let status: Option<AnyElement> = match (state, job.failure()) {
             (JobState::Queued, Some(failure)) => Some(
                 v_flex()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .child(
                         kit::notice(
                             Tone::Warning,
@@ -285,11 +283,11 @@ impl JobsPanel {
                             ),
                             cx,
                         )
-                        .text_xs(),
+                        .text_caption(),
                     )
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                     )
@@ -304,7 +302,7 @@ impl JobsPanel {
                             tr(bardo, Text::JobFailureKindName(failure.kind)),
                             cx,
                         )
-                        .text_xs(),
+                        .text_caption(),
                     )
                     .child(kit::details(
                         SharedString::from(format!("job-details-{id}")),
@@ -322,7 +320,7 @@ impl JobsPanel {
             // A job held back until its project's folder is found (#335).
             (JobState::Queued, None) if bardo.waits_for_folder(job) => Some(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::JobWaitsForFolder))
                     .into_any_element(),
@@ -330,7 +328,7 @@ impl JobsPanel {
             // A job held back while its project or video is archived (#336).
             (JobState::Queued, None) if bardo.waits_archived(job) => Some(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(tr(bardo, Text::JobWaitsArchived))
                     .into_any_element(),
@@ -338,7 +336,7 @@ impl JobsPanel {
             // A job that waits for its time (a scheduled post) says when.
             (JobState::Queued, None) => job.run_at().map(|at| {
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(SharedString::from(bardo.text_with(
                         Text::JobWaitsUntil,
@@ -350,11 +348,12 @@ impl JobsPanel {
         };
 
         let cancel = job.can_cancel().then(|| {
-            let button = Button::new(SharedString::from(format!("job-cancel-{id}")))
-                .xsmall()
-                .outline()
-                .label(tr(bardo, Text::CancelJob))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.cancel(id, cx)));
+            let button = kit::button(
+                SharedString::from(format!("job-cancel-{id}")),
+                tr(bardo, Text::CancelJob),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.cancel(id, cx)));
             self.tag_first(
                 &mut tagged.cancel,
                 TourAnchor::Control(Control::JobCancel),
@@ -362,13 +361,14 @@ impl JobsPanel {
             )
         });
         let retry = (cancel.is_none() && job.can_retry()).then(|| {
-            Button::new(SharedString::from(format!("job-retry-{id}")))
-                .xsmall()
-                .outline()
-                .label(tr(bardo, Text::RetryJob))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.retry(id, BudgetConsent::Ask, cx)
-                }))
+            kit::button(
+                SharedString::from(format!("job-retry-{id}")),
+                tr(bardo, Text::RetryJob),
+                kit::Rank::Secondary,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.retry(id, BudgetConsent::Ask, cx)
+            }))
         });
 
         // The retry's question takes the button's place until answered,
@@ -448,7 +448,7 @@ impl JobsPanel {
             return None;
         }
         let heading = div()
-            .text_xs()
+            .text_caption()
             .font_semibold()
             .text_color(cx.theme().muted_foreground)
             .child(SharedString::from(format!(
@@ -500,7 +500,7 @@ impl Render for JobsPanel {
                     .gap_1()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(tr(bardo, Text::TestJobsTitle)),
                     )
@@ -546,7 +546,7 @@ impl Render for JobsPanel {
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
         let empty = empty.then(|| {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, Text::JobsEmpty))
         });
@@ -554,7 +554,7 @@ impl Render for JobsPanel {
         // The panel sits at the window's right edge: its card goes left.
         v_flex()
             .relative()
-            .w(px(crate::layout::JOBS_WIDTH))
+            .w(kit::scaled(crate::layout::JOBS_WIDTH))
             .h_full()
             .bg(look(cx).tokens.surface)
             .border_l_1()

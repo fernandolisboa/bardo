@@ -11,19 +11,17 @@ use bardo_app::bardo_domain::{
     BYTEPLUS_DEFAULT_REGION, BytePlusField, BytePlusFieldError, ProjectId, Provider,
 };
 use bardo_app::{Bardo, Control, KeyState, ProjectKeyStatus, Text, TourAnchor};
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{
-    Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
-    div, px,
+    div,
 };
 
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -355,21 +353,21 @@ impl ProjectKeysPanel {
                 .find(|error| error.field() == field)
                 .map(|error| {
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(tokens.danger)
                         .child(tr(bardo, Text::BytePlusFieldError(*error)))
                 });
             v_flex()
                 .flex_1()
-                .min_w(px(220.))
+                .min_w(kit::scaled(220.))
                 .gap_1()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(tr(bardo, Text::BytePlusFieldLabel(field))),
                 )
-                .child(Input::new(input))
+                .child(kit::input(input))
                 .children(error)
         };
         v_flex()
@@ -383,7 +381,7 @@ impl ProjectKeysPanel {
             )
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::BytePlusCardNote)),
             )
@@ -403,93 +401,99 @@ impl ProjectKeysPanel {
         let tokens = look(cx).tokens;
         let editing = self.editing_budget == Some(provider);
         let id = provider as usize;
-        let body: AnyElement = if editing {
-            v_flex()
-                .gap_1()
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .flex_wrap()
-                        .child(
-                            div()
-                                .w(px(220.))
-                                .child(Input::new(&self.budget_input).small()),
-                        )
-                        .child(
-                            kit::button(
-                                ("project-save-budget", id),
-                                tr(bardo, Text::SaveBudget),
-                                kit::Lead::Decision,
+        let body: AnyElement =
+            if editing {
+                v_flex()
+                    .gap_1()
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .flex_wrap()
+                            .child(
+                                div()
+                                    .w(kit::scaled(220.))
+                                    .child(kit::input(&self.budget_input)),
                             )
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
+                            .child(
+                                kit::button(
+                                    ("project-save-budget", id),
+                                    tr(bardo, Text::SaveBudget),
+                                    kit::Lead::Decision,
+                                )
+                                .on_click(
+                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
+                                ),
+                            )
+                            .child(
+                                kit::button(
+                                    ("project-cancel-budget", id),
+                                    tr(bardo, Text::CancelBudget),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
+                                        this.editing_budget = None;
+                                        this.budget_error = None;
+                                        cx.notify();
+                                    },
+                                )),
                             ),
+                    )
+                    .children(self.budget_error.map(|error| {
+                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
+                    }))
+                    .into_any_element()
+            } else {
+                let typed = budget.map(|budget| budget.to_string());
+                let amount: SharedString = match budget {
+                    Some(budget) => bardo
+                        .text_with(
+                            Text::ProjectBudgetAmount,
+                            &[("budget", &bardo.money(budget))],
                         )
-                        .child(
+                        .into(),
+                    None => tr(bardo, Text::ProjectBudgetNone),
+                };
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .items_center()
+                    .child(div().text_body().text_color(tokens.text2).child(amount))
+                    .child(
+                        kit::button(
+                            ("project-edit-budget", id),
+                            tr(
+                                bardo,
+                                if budget.is_some() {
+                                    Text::ChangeBudget
+                                } else {
+                                    Text::SetBudget
+                                },
+                            ),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.edit_budget(provider, typed.clone(), window, cx)
+                            },
+                        )),
+                    )
+                    .when(budget.is_some(), |line| {
+                        line.child(
                             kit::button(
-                                ("project-cancel-budget", id),
-                                tr(bardo, Text::CancelBudget),
+                                ("project-remove-budget", id),
+                                tr(bardo, Text::RemoveBudget),
                                 kit::Rank::Quiet,
                             )
                             .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.editing_budget = None;
-                                    this.budget_error = None;
-                                    cx.notify();
+                                move |this, _: &ClickEvent, _, cx| {
+                                    this.remove_budget(project, provider, cx)
                                 },
                             )),
-                        ),
-                )
-                .children(
-                    self.budget_error
-                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_xs()),
-                )
-                .into_any_element()
-        } else {
-            let typed = budget.map(|budget| budget.to_string());
-            let amount: SharedString = match budget {
-                Some(budget) => bardo
-                    .text_with(
-                        Text::ProjectBudgetAmount,
-                        &[("budget", &bardo.money(budget))],
-                    )
-                    .into(),
-                None => tr(bardo, Text::ProjectBudgetNone),
+                        )
+                    })
+                    .into_any_element()
             };
-            h_flex()
-                .gap_2()
-                .flex_wrap()
-                .items_center()
-                .child(div().text_sm().text_color(tokens.text2).child(amount))
-                .child(
-                    Button::new(("project-edit-budget", id))
-                        .ghost()
-                        .xsmall()
-                        .label(tr(
-                            bardo,
-                            if budget.is_some() {
-                                Text::ChangeBudget
-                            } else {
-                                Text::SetBudget
-                            },
-                        ))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            this.edit_budget(provider, typed.clone(), window, cx)
-                        })),
-                )
-                .when(budget.is_some(), |line| {
-                    line.child(
-                        Button::new(("project-remove-budget", id))
-                            .ghost()
-                            .xsmall()
-                            .label(tr(bardo, Text::RemoveBudget))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.remove_budget(project, provider, cx)
-                            })),
-                    )
-                })
-                .into_any_element()
-        };
         let line = v_flex()
             .gap_1()
             .pt_2()
@@ -501,7 +505,7 @@ impl ProjectKeysPanel {
                     .items_center()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(tr(bardo, Text::ProjectBudgetLabel)),
                     )
@@ -569,7 +573,7 @@ impl ProjectKeysPanel {
                 ))
                 .children(check.detail.map(|detail| {
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(tokens.text2)
                         .child(SharedString::from(
                             bardo.text_with(Text::KeyCheckDetail, &[("detail", &detail)]),
@@ -618,7 +622,7 @@ impl ProjectKeysPanel {
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .gap_0p5()
+                            .gap(kit::scaled(2.))
                             .child(
                                 div()
                                     .font_semibold()
@@ -626,7 +630,7 @@ impl ProjectKeysPanel {
                             )
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(tokens.text2)
                                     .child(tr(bardo, Text::ProviderPurpose(provider))),
                             ),
@@ -640,7 +644,12 @@ impl ProjectKeysPanel {
                     .gap_2()
                     .flex_wrap()
                     .when(provider != Provider::BytePlus, |actions| {
-                        actions.child(div().flex_1().min_w(px(200.)).child(Input::new(&row.input)))
+                        actions.child(
+                            div()
+                                .flex_1()
+                                .min_w(kit::scaled(200.))
+                                .child(kit::input(&row.input)),
+                        )
                     })
                     .child(save)
                     .when(saved, |actions| {
@@ -742,7 +751,7 @@ impl Render for ProjectKeysPanel {
                     )))
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(look(cx).tokens.text2)
                             .child(tr(bardo, Text::ProjectKeysHint)),
                     ),

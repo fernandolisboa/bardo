@@ -8,15 +8,13 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{CardDraft, Control, Text, TourAnchor, card_field_errors};
 use gpui_kit::component::button::Button;
-use gpui_kit::component::input::Input;
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Selectable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Window, div};
 
 use super::{ProjectsScreen, muted};
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -144,7 +142,7 @@ impl ProjectsScreen {
         let error = |field: CardFieldError| -> Option<AnyElement> {
             self.card_errors.contains(&field).then(|| {
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.danger)
                     .child(tr(bardo, Text::CardFieldError(field)))
                     .into_any_element()
@@ -164,17 +162,18 @@ impl ProjectsScreen {
                 .into_iter()
                 .map(|look| {
                     let shown = look == design.look;
-                    Button::new(("card-look", look as usize))
-                        .xsmall()
-                        .outline()
-                        .label(tr(bardo, Text::ThumbnailLookName(look)))
-                        .selected(shown)
-                        .disabled(locked && !shown)
-                        .when(!shown, |button| {
-                            button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.save_card_choice(|draft| draft.look = look, window, cx);
-                            }))
-                        })
+                    kit::button(
+                        ("card-look", look as usize),
+                        tr(bardo, Text::ThumbnailLookName(look)),
+                        kit::Rank::Secondary,
+                    )
+                    .selected(shown)
+                    .disabled(locked && !shown)
+                    .when(!shown, |button| {
+                        button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.save_card_choice(|draft| draft.look = look, window, cx);
+                        }))
+                    })
                 })
                 .collect(),
         );
@@ -192,23 +191,18 @@ impl ProjectsScreen {
                     .into_iter()
                     .map(|place| {
                         let shown = place == design.text_place;
-                        Button::new(("card-text-place", place as usize))
-                            .xsmall()
-                            .outline()
-                            .label(tr(bardo, Text::CardTextPlaceName(place)))
-                            .selected(shown)
-                            .disabled(locked && !shown)
-                            .when(!shown, |button| {
-                                button.on_click(cx.listener(
-                                    move |this, _: &ClickEvent, window, cx| {
-                                        this.save_card_choice(
-                                            |draft| draft.text_place = place,
-                                            window,
-                                            cx,
-                                        );
-                                    },
-                                ))
-                            })
+                        kit::button(
+                            ("card-text-place", place as usize),
+                            tr(bardo, Text::CardTextPlaceName(place)),
+                            kit::Rank::Secondary,
+                        )
+                        .selected(shown)
+                        .disabled(locked && !shown)
+                        .when(!shown, |button| {
+                            button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.save_card_choice(|draft| draft.text_place = place, window, cx);
+                            }))
+                        })
                     })
                     .collect(),
             )
@@ -220,23 +214,18 @@ impl ProjectsScreen {
                     .into_iter()
                     .map(|place| {
                         let shown = place == design.logo_place;
-                        Button::new(("card-logo-place", place as usize))
-                            .xsmall()
-                            .outline()
-                            .label(tr(bardo, Text::CardLogoPlaceName(place)))
-                            .selected(shown)
-                            .disabled(locked && !shown)
-                            .when(!shown, |button| {
-                                button.on_click(cx.listener(
-                                    move |this, _: &ClickEvent, window, cx| {
-                                        this.save_card_choice(
-                                            |draft| draft.logo_place = place,
-                                            window,
-                                            cx,
-                                        );
-                                    },
-                                ))
-                            })
+                        kit::button(
+                            ("card-logo-place", place as usize),
+                            tr(bardo, Text::CardLogoPlaceName(place)),
+                            kit::Rank::Secondary,
+                        )
+                        .selected(shown)
+                        .disabled(locked && !shown)
+                        .when(!shown, |button| {
+                            button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.save_card_choice(|draft| draft.logo_place = place, window, cx);
+                            }))
+                        })
                     })
                     .collect(),
             )
@@ -253,15 +242,18 @@ impl ProjectsScreen {
                     .gap_1()
                     .items_start()
                     .child(
-                        Button::new(("card-offer", index))
-                            .xsmall()
-                            .outline()
-                            .label(tr(bardo, Text::EndCardShowOffer))
-                            .selected(on)
-                            .disabled(locked)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        kit::button(
+                            ("card-offer", index),
+                            tr(bardo, Text::EndCardShowOffer),
+                            kit::Rank::Secondary,
+                        )
+                        .selected(on)
+                        .disabled(locked)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 this.save_card_choice(|draft| draft.offer = !on, window, cx);
-                            })),
+                            },
+                        )),
                     )
                     .child(muted(
                         cx,
@@ -275,7 +267,7 @@ impl ProjectsScreen {
         };
         let out_of_date = view.out_of_date.then(|| {
             kit::notice(Tone::Warning, tr(bardo, Text::EndCardOutOfDate), cx)
-                .text_xs()
+                .text_caption()
                 .into_any_element()
         });
         let notice = self
@@ -295,7 +287,7 @@ impl ProjectsScreen {
             .child(kit::field(
                 tr(bardo, Text::EndCardHeadline),
                 None,
-                Input::new(&self.card_headline).into_any_element(),
+                kit::input(&self.card_headline).into_any_element(),
                 headline_error,
             ))
             .child(kit::field(
@@ -306,7 +298,7 @@ impl ProjectsScreen {
                     tr(bardo, Text::EndCardSecondLineHint),
                     guide::refs::SCENES_END_CARD,
                 )),
-                Input::new(&self.card_second_line).into_any_element(),
+                kit::input(&self.card_second_line).into_any_element(),
                 error(CardFieldError::SecondLineTooLong),
             ))
             .child(

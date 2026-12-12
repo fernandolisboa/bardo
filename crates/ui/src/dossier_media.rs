@@ -17,7 +17,7 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, Control, CreditItem, DeclaredItem, DossierMedia, OwnFootage, Text, TourAnchor,
 };
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
@@ -29,6 +29,7 @@ use gpui_kit::{
 };
 
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::media_pool::MediaPoolPanel;
 use crate::shell::tr;
@@ -230,7 +231,7 @@ impl DossierMediaPanel {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(cx.theme().muted_foreground)
                     .child(count.to_string()),
             )
@@ -408,10 +409,10 @@ impl DossierMediaPanel {
         v_flex()
             .gap_1()
             .py_2()
-            .child(div().text_sm().min_w_0().child(item.asset.name.clone()))
+            .child(div().text_body().min_w_0().child(item.asset.name.clone()))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(item.line.clone()),
             )
@@ -447,7 +448,7 @@ impl DossierMediaPanel {
         let theme = cx.theme();
         let hint = |text: SharedString| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(text)
                 .into_any_element()
@@ -478,7 +479,7 @@ impl DossierMediaPanel {
             kit::field(
                 tr(bardo, label),
                 None,
-                Input::new(&self.detail).small().into_any_element(),
+                kit::input(&self.detail).into_any_element(),
                 None,
             )
         });
@@ -510,13 +511,13 @@ impl DossierMediaPanel {
             .child(kit::field(
                 tr(bardo, Text::DeclaredCredit),
                 None,
-                Input::new(&self.credit).small().into_any_element(),
+                kit::input(&self.credit).into_any_element(),
                 None,
             ))
             .child(kit::field(
                 tr(bardo, Text::DeclaredNotice),
                 None,
-                Input::new(&self.notice).small().into_any_element(),
+                kit::input(&self.notice).into_any_element(),
                 None,
             ))
             .child(
@@ -588,7 +589,7 @@ impl DossierMediaPanel {
         }
         let small = |text: String| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(text)
         };
@@ -606,7 +607,7 @@ impl DossierMediaPanel {
                 .gap_2()
                 .items_center()
                 .child(
-                    div().text_sm().child(
+                    div().text_body().child(
                         bardo.text_with(Text::DeclaredRemoveAsk, &[("name", &item.asset.name)]),
                     ),
                 )
@@ -680,10 +681,10 @@ impl DossierMediaPanel {
                     .flex_wrap()
                     .gap_x_2()
                     .items_center()
-                    .child(div().text_sm().min_w_0().child(item.asset.name.clone()))
+                    .child(div().text_body().min_w_0().child(item.asset.name.clone()))
                     .child(small(bardo.text(kind).into_owned())),
             )
-            .child(div().text_sm().child(basis))
+            .child(div().text_body().child(basis))
             .when(!declaration.credit_line.is_empty(), |row| {
                 row.child(small(bardo.text_with(
                     Text::DeclaredCreditShown,
@@ -716,10 +717,15 @@ impl DossierMediaPanel {
                     .flex_wrap()
                     .gap_x_2()
                     .items_center()
-                    .child(div().text_sm().min_w_0().child(footage.asset.name.clone()))
                     .child(
                         div()
-                            .text_xs()
+                            .text_body()
+                            .min_w_0()
+                            .child(footage.asset.name.clone()),
+                    )
+                    .child(
+                        div()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::DeclaredBasisName(BasisKind::MyOwn))),
                     ),
@@ -792,7 +798,7 @@ impl Render for DossierMediaPanel {
         let theme = cx.theme();
         let muted = |text: Text| {
             div()
-                .text_sm()
+                .text_body()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, text))
         };

@@ -14,11 +14,8 @@ use bardo_app::{
     AvailableUpdate, Bardo, CHECK_EVERY, Control, GuidePlace, Installation, SettingsTab, Text,
     TourAnchor, UpdateFound, UpdateView,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::text::{TextView, TextViewStyle};
-use gpui_kit::component::{
-    Disableable as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{Disableable as _, Icon, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, Entity, FocusHandle, KeyDownEvent, ScrollHandle,
@@ -28,6 +25,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::guide;
 use crate::icons::Lucide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -98,28 +96,28 @@ pub fn banner(
         .flex_wrap()
         .items_center()
         .gap_x_3()
-        .gap_y_1p5()
+        .gap_y(kit::scaled(6.))
         .px_4()
-        .py_1p5()
+        .py(kit::scaled(6.))
         .bg(t.selected)
         .border_b(t.border_width)
         .border_color(t.accent_edge)
         .child(
             h_flex()
                 .flex_1()
-                .min_w(px(200.))
+                .min_w(kit::scaled(200.))
                 .gap_2()
                 .items_center()
                 .child(
                     Icon::new(IconName::Info)
-                        .size(px(16.))
+                        .size(kit::scaled(16.))
                         .text_color(t.accent_text)
                         .flex_none(),
                 )
                 .child(
                     div()
                         .min_w_0()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .text_color(t.text)
                         .child(read.text_with(
@@ -313,7 +311,7 @@ impl UpdateCard {
         let release = &update.release;
         let version = release.version.to_string();
         let published = release.published_at.map(|at| {
-            div().text_sm().text_color(t.text2).child(bardo.text_with(
+            div().text_body().text_color(t.text2).child(bardo.text_with(
                 Text::UpdatePublished,
                 &[
                     ("when", &bardo.backup_time_text(at)),
@@ -328,7 +326,7 @@ impl UpdateCard {
                 .when(popup, |notes| notes.flex_shrink_1().min_h_0())
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(tr(bardo, Text::UpdateWhatsNew)),
                 )
@@ -340,7 +338,7 @@ impl UpdateCard {
                             "update-notes"
                         })
                         .when(popup, |notes| notes.flex_shrink_1().min_h_0())
-                        .max_h(px(if popup { 480. } else { 240. }))
+                        .max_h(kit::scaled(if popup { 480. } else { 240. }))
                         .overflow_y_scroll()
                         .p_3()
                         .bg(t.sunken)
@@ -472,7 +470,7 @@ impl UpdateCard {
                     .flex_wrap()
                     .items_start()
                     .gap_3()
-                    .child(div().flex_1().min_w(px(200.)).children(action))
+                    .child(div().flex_1().min_w(kit::scaled(200.)).children(action))
                     .children(page),
             )
             .children(review)
@@ -491,7 +489,7 @@ impl UpdateCard {
         let waiting = job.state() == JobState::Queued && job.retry_at().is_some();
         v_flex()
             .gap_1()
-            .child(div().text_sm().text_color(t.text2).child(if waiting {
+            .child(div().text_body().text_color(t.text2).child(if waiting {
                 bardo.text(Text::UpdateWaitingToRetry).into_owned()
             } else {
                 bardo.text_with(
@@ -510,11 +508,12 @@ impl UpdateCard {
                         cx,
                     )))
                     .child(
-                        Button::new("update-download-cancel")
-                            .xsmall()
-                            .outline()
-                            .label(tr(bardo, Text::UpdateCancel))
-                            .on_click(cancel),
+                        kit::button(
+                            "update-download-cancel",
+                            tr(bardo, Text::UpdateCancel),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(cancel),
                     ),
             )
             .into_any_element()
@@ -534,10 +533,10 @@ impl UpdateCard {
                 Text::UpdateReviewTitle,
                 &[("version", &update.release.version.to_string())],
             )))
-            .child(div().text_sm().child(tr(bardo, Text::UpdateReviewBody)))
+            .child(div().text_body().child(tr(bardo, Text::UpdateReviewBody)))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::UpdateReviewAgent)),
             )
@@ -690,8 +689,8 @@ fn failure(bardo: &Bardo, job: &Job, cx: &App) -> AnyElement {
                 .filter(|_| job.state() == JobState::Failed)
                 .map(|failure| {
                     div()
-                        .pl(px(20.))
-                        .text_xs()
+                        .pl(kit::scaled(20.))
+                        .text_caption()
                         .text_color(t.text2)
                         .child(format!(
                             "{} {}",
@@ -712,7 +711,7 @@ impl Render for UpdatePanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
-        let body = |text: Text| div().text_sm().text_color(t.text2).child(tr(bardo, text));
+        let body = |text: Text| div().text_body().text_color(t.text2).child(tr(bardo, text));
         let mut section = v_flex()
             .gap_2()
             .child(kit::section_heading(tr(bardo, Text::UpdatesTitle)));
@@ -760,7 +759,7 @@ impl Render for UpdatePanel {
                         .child(
                             div()
                                 .min_w_0()
-                                .text_sm()
+                                .text_body()
                                 .text_color(t.text2)
                                 .child(SharedString::from(self.last_check_line(bardo))),
                         ),
@@ -768,7 +767,7 @@ impl Render for UpdatePanel {
                 .when(self.view.installation == Installation::Source, |section| {
                     section.child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(t.text2)
                             .child(tr(bardo, Text::UpdatesSource)),
                     )
@@ -875,7 +874,7 @@ impl Render for UpdateNotes {
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close(cx))),
             );
         let card = kit::overlay(cx)
-            .w(px(640.))
+            .w(kit::scaled(640.))
             .max_w_full()
             .max_h_full()
             .p_4()

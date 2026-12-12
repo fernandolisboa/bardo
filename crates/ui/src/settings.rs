@@ -27,14 +27,13 @@ use bardo_app::{
     GuideLink, GuidePlace, GuideRef, KeyState, PlanError, PlanState, PlanStatus, ProviderKeyStatus,
     SettingsTab, SetupTarget, Text, TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::button::Button;
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
-use gpui_kit::component::select::{Select, SelectEvent, SelectState};
+use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::text::{TextView, TextViewStyle};
 use gpui_kit::component::{
-    Disableable as _, Icon, IconName, IndexPath, Selectable as _, Sizable as _, StyledExt as _,
-    h_flex, v_flex,
+    Disableable as _, Icon, IconName, IndexPath, Selectable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -44,6 +43,7 @@ use gpui_kit::{
 
 use crate::appearance::{self, look};
 use crate::icons::Lucide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{Header, PlaceTabs, ScreenParts};
 use crate::shell::tr;
@@ -1159,14 +1159,15 @@ impl SettingsScreen {
             )
         });
         let audits = (!in_setup).then(|| {
-            Button::new(("credentials-audits", network as usize))
-                .ghost()
-                .xsmall()
-                .icon(Lucide::ShieldCheck)
-                .label(tr(self.bardo.read(cx), Text::SetupAudits))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.open_setup(SetupTarget::Audit(network), cx)
-                }))
+            kit::button_with_icon(
+                ("credentials-audits", network as usize),
+                Lucide::ShieldCheck,
+                tr(self.bardo.read(cx), Text::SetupAudits),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.open_setup(SetupTarget::Audit(network), cx)
+            }))
         });
         let bardo = self.bardo.read(cx);
         let tokens = look(cx).tokens;
@@ -1205,7 +1206,7 @@ impl SettingsScreen {
             let error = row.field_errors.iter().find(|e| fields.contains(e))?;
             Some(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.danger)
                     .child(tr(bardo, Text::AppCredentialsFieldError(network, *error))),
             )
@@ -1213,10 +1214,10 @@ impl SettingsScreen {
         let field = |label: Text, input: &Entity<InputState>, fields| {
             v_flex()
                 .flex_1()
-                .min_w(px(240.))
+                .min_w(kit::scaled(240.))
                 .gap_1()
-                .child(div().text_sm().font_semibold().child(tr(bardo, label)))
-                .child(Input::new(input))
+                .child(div().text_body().font_semibold().child(tr(bardo, label)))
+                .child(kit::input(input))
                 .children(field_error(fields))
         };
         let save = kit::button(
@@ -1256,8 +1257,8 @@ impl SettingsScreen {
                         .child(
                             v_flex()
                                 .flex_1()
-                                .min_w(px(240.))
-                                .gap_0p5()
+                                .min_w(kit::scaled(240.))
+                                .gap(kit::scaled(2.))
                                 .child(
                                     div()
                                         .font_semibold()
@@ -1265,7 +1266,7 @@ impl SettingsScreen {
                                 )
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .text_color(tokens.text2)
                                         .child(tr(bardo, Text::AppCredentialsPurpose(network))),
                                 )
@@ -1285,7 +1286,7 @@ impl SettingsScreen {
                                     column.child(
                                         h_flex()
                                             .flex_wrap()
-                                            .ml(px(-6.))
+                                            .ml(kit::scaled(-6.))
                                             .gap_1()
                                             .children(lit(
                                                 TourAnchor::Control(Control::CredentialsSetup),
@@ -1423,7 +1424,7 @@ impl SettingsScreen {
                 ))
                 .children(check.detail.map(|detail| {
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(tokens.text2)
                         .child(SharedString::from(
                             bardo.text_with(Text::KeyCheckDetail, &[("detail", &detail)]),
@@ -1480,7 +1481,7 @@ impl SettingsScreen {
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .gap_0p5()
+                            .gap(kit::scaled(2.))
                             .child(
                                 div()
                                     .font_semibold()
@@ -1488,13 +1489,13 @@ impl SettingsScreen {
                             )
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(tokens.text2)
                                     .child(tr(bardo, Text::ProviderPurpose(provider))),
                             )
                             .children(steps.map(|steps| {
                                 // Its own width, at the start of the line.
-                                h_flex().ml(px(-6.)).child(if first {
+                                h_flex().ml(kit::scaled(-6.)).child(if first {
                                     kit::anchor_in(
                                         TourAnchor::Control(Control::KeySetup),
                                         steps,
@@ -1515,7 +1516,12 @@ impl SettingsScreen {
                     .gap_2()
                     .flex_wrap()
                     .when(provider != Provider::BytePlus, |actions| {
-                        actions.child(div().flex_1().min_w(px(200.)).child(Input::new(&row.input)))
+                        actions.child(
+                            div()
+                                .flex_1()
+                                .min_w(kit::scaled(200.))
+                                .child(kit::input(&row.input)),
+                        )
                     })
                     .child(save)
                     // Hidden, not disabled, until there is a key to act on.
@@ -1578,21 +1584,21 @@ impl SettingsScreen {
                 .find(|error| error.field() == field)
                 .map(|error| {
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(tokens.danger)
                         .child(tr(bardo, Text::BytePlusFieldError(*error)))
                 });
             v_flex()
                 .flex_1()
-                .min_w(px(220.))
+                .min_w(kit::scaled(220.))
                 .gap_1()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(tr(bardo, Text::BytePlusFieldLabel(field))),
                 )
-                .child(Input::new(self.byteplus.input(field)))
+                .child(kit::input(self.byteplus.input(field)))
                 .children(error)
         };
         v_flex()
@@ -1606,7 +1612,7 @@ impl SettingsScreen {
             )
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::BytePlusCardNote)),
             )
@@ -1751,39 +1757,39 @@ impl SettingsScreen {
         let notice = row
             .and_then(|row| row.notice.clone())
             .map(|(tone, text)| kit::notice(tone, text, cx));
-        let card = kit::card(cx)
-            .p_4()
-            .gap_2()
-            .child(
-                h_flex()
-                    .justify_between()
-                    .items_start()
-                    .gap_3()
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .gap_0p5()
-                            .child(
-                                div()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::ProviderName(provider))),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(tokens.text2)
-                                    .child(tr(bardo, Text::ProviderPurpose(provider))),
-                            )
-                            .children(
-                                account
-                                    .map(|account| div().text_sm().font_semibold().child(account)),
-                            ),
-                    )
-                    .child(div().flex_none().child(state)),
-            )
-            .child(actions)
-            .children(notice);
+        let card =
+            kit::card(cx)
+                .p_4()
+                .gap_2()
+                .child(
+                    h_flex()
+                        .justify_between()
+                        .items_start()
+                        .gap_3()
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap(kit::scaled(2.))
+                                .child(
+                                    div()
+                                        .font_semibold()
+                                        .child(tr(bardo, Text::ProviderName(provider))),
+                                )
+                                .child(
+                                    div()
+                                        .text_caption()
+                                        .text_color(tokens.text2)
+                                        .child(tr(bardo, Text::ProviderPurpose(provider))),
+                                )
+                                .children(account.map(|account| {
+                                    div().text_body().font_semibold().child(account)
+                                })),
+                        )
+                        .child(div().flex_none().child(state)),
+                )
+                .child(actions)
+                .children(notice);
         if first {
             kit::anchor_in(
                 TourAnchor::Control(Control::PlanCard),
@@ -1855,12 +1861,12 @@ impl SettingsScreen {
                         guide::refs::DECISION_ENGINE,
                     )),
                     div()
-                        .w(px(280.))
-                        .child(Select::new(&self.decision_engine).small())
+                        .w(kit::scaled(280.))
+                        .child(kit::select(&self.decision_engine))
                         .into_any_element(),
                     Some(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(look(cx).tokens.text2)
                             .child(tr(bardo, Text::DecisionEngineCaption))
                             .into_any_element(),
@@ -1885,17 +1891,17 @@ impl SettingsScreen {
                     h_flex()
                         .gap_2()
                         .items_center()
-                        .child(div().w_20().child(Input::new(&self.analysis_limit).small()))
+                        .child(div().w_20().child(kit::input(&self.analysis_limit)))
                         .child(
                             div()
-                                .text_sm()
+                                .text_body()
                                 .text_color(look(cx).tokens.text2)
                                 .child(tr(bardo, Text::SettingsAnalysisLimitMinutes)),
                         )
                         .into_any_element(),
                     Some(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(look(cx).tokens.text2)
                             .child(tr(bardo, Text::SettingsAnalysisLimitCaption))
                             .into_any_element(),
@@ -1944,12 +1950,13 @@ impl SettingsScreen {
         target: SetupTarget,
         cx: &mut Context<Self>,
     ) -> Button {
-        Button::new(id)
-            .ghost()
-            .xsmall()
-            .icon(Lucide::BookOpen)
-            .label(tr(self.bardo.read(cx), Text::SetupStepByStep))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.open_setup(target, cx)))
+        kit::button_with_icon(
+            id,
+            Lucide::BookOpen,
+            tr(self.bardo.read(cx), Text::SetupStepByStep),
+            kit::Rank::Quiet,
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.open_setup(target, cx)))
     }
 
     /// The setup screen: back to the tab, the guide's steps for getting
@@ -2042,13 +2049,13 @@ impl SettingsScreen {
             });
             v_flex()
                 .w_full()
-                .gap_1p5()
+                .gap(kit::scaled(6.))
                 .when(headed, |column| {
                     column.child(div().font_semibold().child(section.title))
                 })
                 // List items are indented but wrap at the full width; the
                 // padding keeps their line ends from being cut off.
-                .child(div().w_full().pr_10().child(body))
+                .child(div().w_full().pr(kit::scaled(40.)).child(body))
         });
         let card = match target {
             SetupTarget::Key(provider) => self
@@ -2071,7 +2078,7 @@ impl SettingsScreen {
         let bardo = self.bardo.read(cx);
         v_flex()
             .w_full()
-            .max_w(px(820.))
+            .max_w(kit::scaled(820.))
             .gap_4()
             .child(
                 h_flex()
@@ -2084,12 +2091,12 @@ impl SettingsScreen {
             )
             .child(
                 div()
-                    .text_lg()
+                    .text_heading()
                     .font_semibold()
                     .text_color(tokens.text)
                     .child(SharedString::from(title)),
             )
-            .child(v_flex().w_full().gap_4().text_sm().children(sections))
+            .child(v_flex().w_full().gap_4().text_body().children(sections))
             .children(copy)
             .when(target.has_card(), |screen| {
                 screen.child(kit::section_heading(tr(bardo, Text::SetupPasteHere)))
@@ -2138,9 +2145,14 @@ impl SettingsScreen {
                 .child(
                     v_flex()
                         .flex_1()
-                        .min_w(px(240.))
+                        .min_w(kit::scaled(240.))
                         .child(div().font_semibold().child(tr(bardo, title)))
-                        .child(div().text_xs().text_color(t.text2).child(tr(bardo, hint))),
+                        .child(
+                            div()
+                                .text_caption()
+                                .text_color(t.text2)
+                                .child(tr(bardo, hint)),
+                        ),
                 )
         };
 
@@ -2166,25 +2178,25 @@ impl SettingsScreen {
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(tokens.text2)
                         .child(tr(bardo, Text::AppearanceLight)),
                 )
                 .child(
                     div()
-                        .w(px(200.))
-                        .child(Select::new(&self.light_theme).small()),
+                        .w(kit::scaled(200.))
+                        .child(kit::select(&self.light_theme)),
                 )
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(tokens.text2)
                         .child(tr(bardo, Text::AppearanceDark)),
                 )
                 .child(
                     div()
-                        .w(px(200.))
-                        .child(Select::new(&self.dark_theme).small()),
+                        .w(kit::scaled(200.))
+                        .child(kit::select(&self.dark_theme)),
                 ),
         );
 
@@ -2303,7 +2315,7 @@ impl SettingsScreen {
                 h_flex()
                     .flex_wrap()
                     .gap_1()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::ScenesViewDescription(scenes_view)))
                     // The style's own view says which one that is now.
@@ -2343,7 +2355,7 @@ impl SettingsScreen {
                     ))
                     .into_any_element(),
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::ChatPlacementDescription(placement)))
                     .into_any_element(),
@@ -2408,7 +2420,7 @@ impl SettingsScreen {
                     ))
                     .into_any_element(),
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::HelpModelDescription(help_model)))
                     .into_any_element(),
@@ -2455,13 +2467,13 @@ impl SettingsScreen {
                 .gap_1()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(tr(bardo, Text::AgentQuestion)),
                 )
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::AgentExplanation)),
                 )
@@ -2520,9 +2532,14 @@ impl SettingsScreen {
                 }),
             scroll,
         );
-        let note = |text: Text| div().text_xs().text_color(t.text2).child(tr(bardo, text));
+        let note = |text: Text| {
+            div()
+                .text_caption()
+                .text_color(t.text2)
+                .child(tr(bardo, text))
+        };
         v_flex()
-            .max_w(px(720.))
+            .max_w(kit::scaled(720.))
             .gap_3()
             .children(
                 self.agent_error
@@ -2596,7 +2613,7 @@ impl SettingsScreen {
         let t = look.tokens;
         let scroll = Some(&self.scroll);
         let about = bardo.about();
-        let body = |text: String| div().text_sm().text_color(t.text2).child(text);
+        let body = |text: String| div().text_body().text_color(t.text2).child(text);
         let version = kit::anchor_in(
             TourAnchor::Control(Control::AboutVersion),
             v_flex()
@@ -2608,7 +2625,7 @@ impl SettingsScreen {
                 ))
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(bardo.text_with(Text::AboutVersion, &[("version", about.version)])),
                 )
@@ -2675,7 +2692,7 @@ impl SettingsScreen {
                         )
                         .into_any_element(),
                     None => div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::AboutNoNotices))
                         .into_any_element(),
@@ -2745,11 +2762,12 @@ impl SettingsScreen {
                                     cx,
                                 ))
                                 .child(
-                                    Button::new("about-show-diagnostics")
-                                        .ghost()
-                                        .xsmall()
-                                        .label(tr(bardo, Text::AboutShowDiagnostics))
-                                        .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
+                                    kit::button(
+                                        "about-show-diagnostics",
+                                        tr(bardo, Text::AboutShowDiagnostics),
+                                        kit::Rank::Quiet,
+                                    )
+                                    .on_click(move |_, _, cx| cx.reveal_path(&reveal)),
                                 )
                                 .into_any_element()
                         }
@@ -2766,7 +2784,7 @@ impl SettingsScreen {
             scroll,
         );
         v_flex()
-            .max_w(px(720.))
+            .max_w(kit::scaled(720.))
             .gap_5()
             .child(version)
             .child(self.updates.clone())
@@ -2830,7 +2848,7 @@ impl SettingsScreen {
                     depths.into_any_element(),
                     Some(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(look(cx).tokens.text2)
                             .child(tr(bardo, Text::SettingsResearchDepthHint))
                             .into_any_element(),
@@ -2858,16 +2876,21 @@ impl SettingsScreen {
                                 guide::refs::DOSSIER_SETTINGS_CHANNELS,
                             )),
                     )
-                    .child(div().text_xs().text_color(look(cx).tokens.text2).child(tr(
-                        bardo,
-                        if overrides.is_empty() {
-                            Text::SettingsDossierChannelsNone
-                        } else {
-                            Text::SettingsDossierChannelsHint
-                        },
-                    )))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(look(cx).tokens.text2)
+                            .child(tr(
+                                bardo,
+                                if overrides.is_empty() {
+                                    Text::SettingsDossierChannelsNone
+                                } else {
+                                    Text::SettingsDossierChannelsHint
+                                },
+                            )),
+                    )
                     .children(overrides.into_iter().map(|(name, depth)| {
-                        div().text_sm().child(bardo.text_with(
+                        div().text_body().child(bardo.text_with(
                             Text::SettingsDossierChannelLine,
                             &[
                                 ("channel", &name),
@@ -2900,7 +2923,7 @@ impl SettingsScreen {
                     )))
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(look(cx).tokens.text2)
                             .child(tr(bardo, Text::SettingsDossierSentBody)),
                     )
@@ -2970,7 +2993,7 @@ impl SettingsScreen {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::SettingsReuseThresholdHint)),
             )
@@ -2983,14 +3006,18 @@ impl SettingsScreen {
                     .gap_2()
                     .items_center()
                     .child(
-                        Button::new("reuse-threshold-less")
-                            .small()
-                            .outline()
-                            .icon(IconName::Minus)
-                            .disabled(threshold.percent() <= ReuseThreshold::MIN)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        kit::icon_button(
+                            "reuse-threshold-less",
+                            IconName::Minus,
+                            tr(bardo, Text::SettingsReuseThresholdLess),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(threshold.percent() <= ReuseThreshold::MIN)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 this.set_reuse_threshold(percent - step, cx)
-                            })),
+                            },
+                        )),
                     )
                     .child(
                         div()
@@ -2998,14 +3025,18 @@ impl SettingsScreen {
                             .child(SharedString::from(format!("{percent}%"))),
                     )
                     .child(
-                        Button::new("reuse-threshold-more")
-                            .small()
-                            .outline()
-                            .icon(IconName::Plus)
-                            .disabled(threshold.percent() >= ReuseThreshold::MAX)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        kit::icon_button(
+                            "reuse-threshold-more",
+                            IconName::Plus,
+                            tr(bardo, Text::SettingsReuseThresholdMore),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(threshold.percent() >= ReuseThreshold::MAX)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 this.set_reuse_threshold(percent + step, cx)
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()
@@ -3034,7 +3065,7 @@ impl SettingsScreen {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::ReviewModelHint)),
             )
@@ -3067,7 +3098,7 @@ impl SettingsScreen {
             )
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::ReviewModelDescription(chosen))),
             )
@@ -3107,7 +3138,7 @@ impl SettingsScreen {
                 Text::LicenceShareAlikeOff
             };
             v_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .py_1()
                 .border_b_1()
                 .border_color(tokens.border)
@@ -3115,22 +3146,22 @@ impl SettingsScreen {
                     h_flex()
                         .flex_wrap()
                         .gap_x_2()
-                        .child(div().text_sm().child(tr(bardo, Text::LicenceName(code))))
+                        .child(div().text_body().child(tr(bardo, Text::LicenceName(code))))
                         .child(
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(tokens.text2)
                                 .child(tr(bardo, offered)),
                         ),
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(tokens.text2)
                         .child(tr(bardo, credit)),
                 )
                 .children(code.conditions().into_iter().map(|condition| {
-                    div().text_xs().text_color(tokens.text2).child(format!(
+                    div().text_caption().text_color(tokens.text2).child(format!(
                         "• {}",
                         bardo.text(Text::LicenceConditionText(condition))
                     ))
@@ -3153,7 +3184,7 @@ impl SettingsScreen {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::SettingsLicencesHint)),
             )
@@ -3192,14 +3223,14 @@ impl SettingsScreen {
             )
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::SettingsShareAlikeHint)),
             )
             .child(v_flex().children(families.into_iter().map(line)))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::SettingsLicencesRefused)),
             )
@@ -3225,12 +3256,12 @@ impl SettingsScreen {
                         guide::refs::METRICS_ON_START,
                     )),
                     div()
-                        .w(px(280.))
-                        .child(Select::new(&self.metrics_sync).small())
+                        .w(kit::scaled(280.))
+                        .child(kit::select(&self.metrics_sync))
                         .into_any_element(),
                     Some(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(look(cx).tokens.text2)
                             .child(tr(bardo, Text::MetricsSyncHint))
                             .into_any_element(),
@@ -3250,17 +3281,17 @@ impl SettingsScreen {
         let sketch = match style {
             UiStyle::Bancada => h_flex()
                 .size_full()
-                .gap_1p5()
+                .gap(kit::scaled(6.))
                 .child(
                     v_flex()
-                        .w(px(34.))
+                        .w(kit::scaled(34.))
                         .h_full()
                         .gap_1()
                         .p_1()
                         .bg(t.surface)
-                        .child(block(t.accent).w_full().h(px(5.)))
-                        .child(block(t.border_strong).w_full().h(px(5.)))
-                        .child(block(t.border_strong).w_full().h(px(5.))),
+                        .child(block(t.accent).w_full().h(kit::scaled(5.)))
+                        .child(block(t.border_strong).w_full().h(kit::scaled(5.)))
+                        .child(block(t.border_strong).w_full().h(kit::scaled(5.))),
                 )
                 .child(
                     v_flex()
@@ -3268,20 +3299,24 @@ impl SettingsScreen {
                         .h_full()
                         .gap_1()
                         .py_1()
-                        .child(block(t.border_strong).w(px(60.)).h(px(6.)))
+                        .child(
+                            block(t.border_strong)
+                                .w(kit::scaled(60.))
+                                .h(kit::scaled(6.)),
+                        )
                         .child(div().grid().grid_cols(3).gap_1().children((0..6).map(|ix| {
                             block(if ix == 2 { t.accent } else { t.sunken })
-                                .h(px(18.))
+                                .h(kit::scaled(18.))
                                 .border(t.border_width)
                                 .border_color(t.border)
                         }))),
                 )
-                .child(block(t.surface).w(px(40.)).h_full())
+                .child(block(t.surface).w(kit::scaled(40.)).h_full())
                 .into_any_element(),
         };
         v_flex()
             .id(("interface-style-card", style as usize))
-            .w(px(260.))
+            .w(kit::scaled(260.))
             .overflow_hidden()
             .rounded(t.radius_lg)
             .border(t.border_width)
@@ -3291,12 +3326,12 @@ impl SettingsScreen {
             .cursor_pointer()
             .hover(|card| card.border_color(t.accent_edge))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.set_style(style, cx)))
-            .child(div().h(px(84.)).p_2().bg(t.app).child(sketch))
+            .child(div().h(kit::scaled(84.)).p_2().bg(t.app).child(sketch))
             .child(
                 v_flex()
-                    .px_2p5()
+                    .px(kit::scaled(10.))
                     .py_2()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .border_t_1()
                     .border_color(t.border)
                     .child(
@@ -3306,14 +3341,14 @@ impl SettingsScreen {
                             .child(radio(chosen, cx))
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .font_semibold()
                                     .child(tr(bardo, Text::UiStyleName(style))),
                             ),
                     )
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(t.text2)
                             .child(tr(bardo, Text::UiStyleDescription(style))),
                     ),
@@ -3332,13 +3367,19 @@ impl SettingsScreen {
         // own for a terminal or high contrast theme, the style's otherwise.
         let now = look(cx);
         let radius = px(bardo_app::resolve(now.style, theme, now.accent, now.density).radius);
-        let bar = |width: f32, color: Hsla| div().h(px(5.)).w(px(width)).rounded(radius).bg(color);
+        let bar = |width: f32, color: Hsla| {
+            div()
+                .h(kit::scaled(5.))
+                .w(kit::scaled(width))
+                .rounded(radius)
+                .bg(color)
+        };
         let preview = h_flex()
-            .h(px(70.))
+            .h(kit::scaled(70.))
             .bg(c(p.app))
             .child(
                 v_flex()
-                    .w(px(40.))
+                    .w(kit::scaled(40.))
                     .h_full()
                     .gap_1()
                     .p_2()
@@ -3359,12 +3400,12 @@ impl SettingsScreen {
                     .child(bar(60., c(p.text3)))
                     .child(
                         h_flex()
-                            .gap_1p5()
+                            .gap(kit::scaled(6.))
                             .mt_1()
                             .child(
                                 div()
-                                    .h(px(12.))
-                                    .w(px(36.))
+                                    .h(kit::scaled(12.))
+                                    .w(kit::scaled(36.))
                                     .rounded(radius)
                                     .bg(c(p.accent))
                                     .border_1()
@@ -3372,8 +3413,8 @@ impl SettingsScreen {
                             )
                             .child(
                                 div()
-                                    .h(px(12.))
-                                    .w(px(28.))
+                                    .h(kit::scaled(12.))
+                                    .w(kit::scaled(28.))
                                     .rounded(radius)
                                     .bg(c(p.success_bg))
                                     .border_1()
@@ -3389,7 +3430,7 @@ impl SettingsScreen {
         let contrast = bardo.text_with(Text::AppearanceContrast, &[("level", level)]);
         v_flex()
             .id(("theme-card", theme as usize))
-            .w(px(186.))
+            .w(kit::scaled(186.))
             .overflow_hidden()
             .rounded(t.radius_lg)
             .border(t.border_width)
@@ -3404,13 +3445,13 @@ impl SettingsScreen {
             .child(preview)
             .child(
                 v_flex()
-                    .px_2p5()
+                    .px(kit::scaled(10.))
                     .py_2()
                     .border_t_1()
                     .border_color(t.border)
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .whitespace_nowrap()
                             .overflow_hidden()
@@ -3423,17 +3464,17 @@ impl SettingsScreen {
                             .justify_between()
                             .child(
                                 div()
-                                    .text_xs()
+                                    .text_caption()
                                     .text_color(t.text2)
                                     .child(tr(bardo, Text::UiThemeKind(theme))),
                             )
                             .child(
                                 h_flex()
                                     .id(("theme-contrast", theme as usize))
-                                    .gap_0p5()
-                                    .text_xs()
+                                    .gap(kit::scaled(2.))
+                                    .text_caption()
                                     .text_color(t.success)
-                                    .child(Icon::new(IconName::Check).size(px(12.)))
+                                    .child(Icon::new(IconName::Check).size(kit::scaled(12.)))
                                     .child(level)
                                     .tooltip(crate::kit::tip(contrast.clone())),
                             ),
@@ -3463,13 +3504,13 @@ fn radio(on: bool, cx: &App) -> impl IntoElement {
     let t = look(cx).tokens;
     div()
         .flex_none()
-        .size(px(16.))
+        .size(kit::scaled(16.))
         .rounded_full()
         .bg(t.raised)
         .border_color(if on { t.accent } else { t.border_strong })
         .map(|dot| {
             if on {
-                dot.border(px(5.))
+                dot.border(kit::fixed(5.))
             } else {
                 dot.border_1()
             }

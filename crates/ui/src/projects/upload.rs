@@ -46,17 +46,18 @@ use gpui_kit::component::input::{Input, InputEvent};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, ObjectFit, SharedString, Window, div, img, px};
+use gpui_kit::{AnyElement, ClickEvent, ObjectFit, SharedString, Window, div, img};
 
 use super::{ProjectsScreen, clock, muted};
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
 
 fn label(text: SharedString) -> gpui_kit::Div {
-    div().text_xs().font_semibold().child(text)
+    div().text_caption().font_semibold().child(text)
 }
 
 /// The connected channel and the account's handle, once when they are the
@@ -686,7 +687,7 @@ impl ProjectsScreen {
                     .child(Spinner::new().small())
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .child(SharedString::from(with_network(Text::ScheduleWorking))),
                     ),
             );
@@ -710,23 +711,17 @@ impl ProjectsScreen {
             v_flex()
                 .gap_1()
                 .child(label(tr(bardo, name)))
-                .child(div().w(px(150.)).child(input))
+                .child(div().w(kit::scaled(150.)).child(input))
         };
         let zone = bardo.text_with(Text::ScheduleZone, &[("zone", &bardo.time_zone_text())]);
         v_flex()
-            .gap_1p5()
+            .gap(kit::scaled(6.))
             .child(
                 h_flex()
                     .gap_2()
                     .flex_wrap()
-                    .child(field(
-                        Text::ScheduleDate,
-                        Input::new(&self.schedule_date).small(),
-                    ))
-                    .child(field(
-                        Text::ScheduleTime,
-                        Input::new(&self.schedule_time).small(),
-                    )),
+                    .child(field(Text::ScheduleDate, kit::input(&self.schedule_date)))
+                    .child(field(Text::ScheduleTime, kit::input(&self.schedule_time))),
             )
             .child(muted(cx, SharedString::from(zone)))
             .children(
@@ -889,7 +884,7 @@ impl ProjectsScreen {
         };
         let text = |value: String| {
             div()
-                .text_sm()
+                .text_body()
                 .child(SharedString::from(value))
                 .into_any_element()
         };
@@ -942,7 +937,7 @@ impl ProjectsScreen {
                         Text::MetadataFieldDescription
                     },
                     kit::well(cx)
-                        .text_xs()
+                        .text_caption()
                         .child(SharedString::from(description.clone()))
                         .into_any_element(),
                 ));
@@ -1156,8 +1151,8 @@ impl ProjectsScreen {
                             .items_center()
                             .child(
                                 img(path.clone())
-                                    .w(px(128.))
-                                    .h(px(72.))
+                                    .w(kit::scaled(128.))
+                                    .h(kit::scaled(72.))
                                     .object_fit(ObjectFit::Cover)
                                     .rounded_sm(),
                             )
@@ -1363,8 +1358,8 @@ impl ProjectsScreen {
             )
             .child(
                 div()
-                    .w(px(110.))
-                    .child(Input::new(&self.upload_cover).small()),
+                    .w(kit::scaled(110.))
+                    .child(kit::input(&self.upload_cover)),
             )
             .children(
                 self.cover_problem

@@ -23,8 +23,7 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, DossierError, DossierRun, DossierView, EntryAction,
     SpendEstimate, Stage, Text, TourAnchor, start_refusal,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
@@ -39,6 +38,7 @@ use gpui_kit::{
 
 use crate::dossier_media::DossierMediaPanel;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, ceiling_note};
@@ -858,7 +858,7 @@ impl DossierPanel {
             .gap_2()
             .children(Mark::ALL.map(|mark| {
                 v_flex()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .child(
                         kit::checkbox(
                             (id, mark as usize),
@@ -874,7 +874,7 @@ impl DossierPanel {
                     .child(
                         div()
                             .pl_6()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::DossierMarkHint(mark))),
                     )
@@ -902,56 +902,56 @@ impl DossierPanel {
             cx,
         );
         let bardo = self.bardo.read(cx);
-        let card = kit::card(cx)
-            .p_4()
-            .gap_3()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::DossierStartTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "dossier-start-info",
-                        tr(bardo, Text::DossierStartHint),
-                        guide::refs::DOSSIER_START,
-                    )),
-            )
-            .child(muted(cx, tr(bardo, Text::DossierStartHint)))
-            .child(boxes)
-            .child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .child(
-                        kit::button(
-                            "dossier-start",
-                            tr(bardo, Text::DossierStart),
-                            kit::lead_if(!self.start_marks.is_empty(), kit::Lead::NextStep),
-                        )
-                        .disabled(self.start_marks.is_empty())
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| this.start(false, window, cx),
+        let card =
+            kit::card(cx)
+                .p_4()
+                .gap_3()
+                .child(
+                    h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(kit::section_heading(tr(bardo, Text::DossierStartTitle)))
+                        .child(guide::info(
+                            bardo,
+                            "dossier-start-info",
+                            tr(bardo, Text::DossierStartHint),
+                            guide::refs::DOSSIER_START,
                         )),
-                    )
-                    .when(researched(self.start_marks), |row| {
-                        row.child(
+                )
+                .child(muted(cx, tr(bardo, Text::DossierStartHint)))
+                .child(boxes)
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .child(
                             kit::button(
-                                "dossier-start-research",
-                                tr(bardo, Text::DossierStartAndResearch),
-                                kit::Rank::Secondary,
+                                "dossier-start",
+                                tr(bardo, Text::DossierStart),
+                                kit::lead_if(!self.start_marks.is_empty(), kit::Lead::NextStep),
                             )
+                            .disabled(self.start_marks.is_empty())
                             .on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| this.start(true, window, cx),
+                                |this, _: &ClickEvent, window, cx| this.start(false, window, cx),
                             )),
                         )
-                    }),
-            )
-            // A disabled start says what is missing.
-            .children(
-                start_refusal(self.start_marks)
-                    .map(|missing| kit::notice(Tone::Neutral, tr(bardo, missing), cx).text_xs()),
-            );
+                        .when(researched(self.start_marks), |row| {
+                            row.child(
+                                kit::button(
+                                    "dossier-start-research",
+                                    tr(bardo, Text::DossierStartAndResearch),
+                                    kit::Rank::Secondary,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, window, cx| this.start(true, window, cx),
+                                )),
+                            )
+                        }),
+                )
+                // A disabled start says what is missing.
+                .children(start_refusal(self.start_marks).map(|missing| {
+                    kit::notice(Tone::Neutral, tr(bardo, missing), cx).text_caption()
+                }));
         kit::anchor(TourAnchor::Control(Control::DossierStart), card).into_any_element()
     }
 
@@ -983,25 +983,25 @@ impl DossierPanel {
             h_flex()
                 .flex_wrap()
                 .gap_x_2()
-                .gap_y_0p5()
+                .gap_y(kit::scaled(2.))
                 .items_baseline()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(SharedString::from(title.to_owned())),
                 )
                 .child(match angle {
                     Some(angle) => div()
-                        .text_sm()
+                        .text_body()
                         .child(SharedString::from(format!("· {angle}"))),
-                    None => div().text_sm().text_color(theme.muted_foreground).child(
+                    None => div().text_body().text_color(theme.muted_foreground).child(
                         SharedString::from(format!("· {}", tr(bardo, Text::DossierTopicNoAngle))),
                     ),
                 })
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, note)),
                 );
@@ -1096,7 +1096,7 @@ impl DossierPanel {
         let theme = cx.theme();
         let hint = |text: SharedString| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(text)
         };
@@ -1200,8 +1200,7 @@ impl DossierPanel {
             .child(kit::field(
                 tr(bardo, Text::DossierInstruction),
                 None,
-                Input::new(&self.instruction)
-                    .small()
+                kit::input(&self.instruction)
                     .disabled(held)
                     .into_any_element(),
                 Some(hint(tr(bardo, Text::DossierInstructionHint)).into_any_element()),
@@ -1229,7 +1228,7 @@ impl DossierPanel {
         let theme = cx.theme();
         let hint = |text: SharedString| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(text)
         };
@@ -1306,10 +1305,7 @@ impl DossierPanel {
             .child(kit::field(
                 tr(bardo, Text::DossierBibleWish),
                 None,
-                Input::new(&self.wish)
-                    .small()
-                    .disabled(held)
-                    .into_any_element(),
+                kit::input(&self.wish).disabled(held).into_any_element(),
                 Some(hint(tr(bardo, Text::DossierBibleWishHint)).into_any_element()),
             ))
             .children(ask)
@@ -1336,7 +1332,7 @@ impl DossierPanel {
                 .child(Spinner::new().small())
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(theme.muted_foreground)
                         .child(text),
                 )
@@ -1434,10 +1430,10 @@ impl DossierPanel {
         let rows = questions.iter().enumerate().map(|(ix, question)| {
             let editing = self.editing_question == Some(ix);
             let text: AnyElement = if editing {
-                Input::new(&self.question_edit).small().into_any_element()
+                kit::input(&self.question_edit).into_any_element()
             } else {
                 div()
-                    .text_sm()
+                    .text_body()
                     .when(question.done, |line| {
                         line.text_color(theme.muted_foreground)
                     })
@@ -1445,11 +1441,7 @@ impl DossierPanel {
                     .into_any_element()
             };
             let act = |id: &'static str, label: Text| {
-                Button::new((id, ix))
-                    .xsmall()
-                    .ghost()
-                    .label(tr(bardo, label))
-                    .disabled(busy)
+                kit::button((id, ix), tr(bardo, label), kit::Rank::Quiet).disabled(busy)
             };
             let actions =
                 if editing {
@@ -1515,7 +1507,7 @@ impl DossierPanel {
                         .items_start()
                         .child(
                             div()
-                                .text_sm()
+                                .text_body()
                                 .text_color(theme.muted_foreground)
                                 .child(format!("{}.", ix + 1)),
                         )
@@ -1535,11 +1527,10 @@ impl DossierPanel {
             .gap_2()
             .items_center()
             .child(
-                div().flex_1().min_w_0().child(
-                    Input::new(&self.new_question)
-                        .small()
-                        .disabled(busy || full),
-                ),
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(kit::input(&self.new_question).disabled(busy || full)),
             )
             .child(
                 kit::button(
@@ -1622,14 +1613,14 @@ impl DossierPanel {
                 None => bardo.text(Text::DossierRunUnpriced).into_owned(),
             });
             v_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .py_1()
                 .border_b_1()
                 .border_color(theme.border)
-                .child(div().text_sm().child(parts.join(" · ")))
+                .child(div().text_body().child(parts.join(" · ")))
                 .children(run.instruction.as_ref().map(|text| {
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(bardo.text_with(
                             if run.bible {
@@ -1670,7 +1661,7 @@ impl DossierPanel {
         let error = |field: EntryFieldError| -> Option<AnyElement> {
             self.field_errors.contains(&field).then(|| {
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.danger)
                     .child(tr(bardo, Text::DossierFieldError(field)))
                     .into_any_element()
@@ -1678,7 +1669,7 @@ impl DossierPanel {
         };
         let hint = |text: Text| -> AnyElement {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, text))
                 .into_any_element()
@@ -1750,7 +1741,7 @@ impl DossierPanel {
                         tr(bardo, Text::DossierRealPerson),
                         guide::refs::DOSSIER_REAL_PEOPLE,
                     )),
-                    Input::new(&self.name).small().into_any_element(),
+                    kit::input(&self.name).into_any_element(),
                     Some(name_error.unwrap_or_else(|| hint(Text::DossierFieldNameHint))),
                 ))
             })
@@ -1758,7 +1749,7 @@ impl DossierPanel {
                 well.child(kit::field(
                     tr(bardo, Text::DossierFieldWhen),
                     None,
-                    Input::new(&self.when).small().into_any_element(),
+                    kit::input(&self.when).into_any_element(),
                     below(EntryFieldError::WhenTooLong, Text::DossierFieldWhenHint),
                 ))
             })
@@ -1771,7 +1762,7 @@ impl DossierPanel {
             .child(kit::field(
                 tr(bardo, Text::DossierFieldAddress),
                 None,
-                Input::new(&self.address).small().into_any_element(),
+                kit::input(&self.address).into_any_element(),
                 below(
                     EntryFieldError::AddressInvalid,
                     Text::DossierFieldAddressHint,
@@ -1845,7 +1836,7 @@ impl DossierPanel {
         let offered = view.entry_actions(entry);
         let faint = |text: SharedString| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(text)
         };
@@ -1925,12 +1916,12 @@ impl DossierPanel {
             .children(entry.sources.iter().enumerate().map(|(n, source)| {
                 if source.opens() {
                     let url = source.address.clone();
-                    Button::new(SharedString::from(format!("dossier-source-{ix}-{n}")))
-                        .xsmall()
-                        .link()
-                        .label(SharedString::from(url.clone()))
-                        .on_click(move |_, _, cx| cx.open_url(&url))
-                        .into_any_element()
+                    kit::link(
+                        SharedString::from(format!("dossier-source-{ix}-{n}")),
+                        SharedString::from(url.clone()),
+                    )
+                    .on_click(move |_, _, cx| cx.open_url(&url))
+                    .into_any_element()
                 } else {
                     let label = if source.title.trim().is_empty() {
                         source.address.clone()
@@ -1939,7 +1930,7 @@ impl DossierPanel {
                     };
                     div()
                         .min_w_0()
-                        .text_xs()
+                        .text_caption()
                         .truncate()
                         .child(SharedString::from(label))
                         .into_any_element()
@@ -1952,7 +1943,7 @@ impl DossierPanel {
                 .flex_wrap()
                 .gap_2()
                 .items_center()
-                .child(div().text_sm().child(tr(bardo, Text::DossierDeleteAsk)))
+                .child(div().text_body().child(tr(bardo, Text::DossierDeleteAsk)))
                 .child(
                     kit::button(
                         ("dossier-delete-yes", ix),
@@ -2055,7 +2046,7 @@ impl DossierPanel {
                     .child(head)
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .when(entry.state == EntryState::Rejected, |text| {
                                 text.text_color(theme.muted_foreground).line_through()
                             })
@@ -2084,31 +2075,32 @@ impl DossierPanel {
                         .map(|mark| (Some(*mark), tr(bardo, Text::DossierMarkName(*mark)))),
                 )
                 .collect();
-        let marks = Button::new("dossier-filter-mark")
-            .small()
-            .outline()
-            .dropdown_caret(true)
-            .selected(mark.is_some())
-            .label(mark.map_or(all_marks, |mark| tr(bardo, Text::DossierMarkName(mark))))
-            .dropdown_menu({
-                let panel = panel.clone();
-                move |mut menu, _, _| {
-                    for (choice, label) in &mark_choices {
-                        let (panel, choice) = (panel.clone(), *choice);
-                        menu = menu.item(
-                            kit::menu_item(label.clone())
-                                .checked(choice == mark)
-                                .on_click(move |_, _, cx| {
-                                    panel.update(cx, |this, cx| {
-                                        this.filter.mark = choice;
-                                        cx.notify();
-                                    });
-                                }),
-                        );
-                    }
-                    menu
+        let marks = kit::button(
+            "dossier-filter-mark",
+            mark.map_or(all_marks, |mark| tr(bardo, Text::DossierMarkName(mark))),
+            kit::Rank::Secondary,
+        )
+        .dropdown_caret(true)
+        .selected(mark.is_some())
+        .dropdown_menu({
+            let panel = panel.clone();
+            move |mut menu, _, _| {
+                for (choice, label) in &mark_choices {
+                    let (panel, choice) = (panel.clone(), *choice);
+                    menu = menu.item(
+                        kit::menu_item(label.clone())
+                            .checked(choice == mark)
+                            .on_click(move |_, _, cx| {
+                                panel.update(cx, |this, cx| {
+                                    this.filter.mark = choice;
+                                    cx.notify();
+                                });
+                            }),
+                    );
                 }
-            });
+                menu
+            }
+        });
         let kind = self.filter.kind;
         let all_kinds = tr(bardo, Text::DossierFilterAllKinds);
         let kind_choices: Vec<(Option<EntryKind>, SharedString)> =
@@ -2119,39 +2111,41 @@ impl DossierPanel {
                         .map(|kind| (Some(kind), tr(bardo, Text::DossierKindName(kind)))),
                 )
                 .collect();
-        let kinds = Button::new("dossier-filter-kind")
-            .small()
-            .outline()
-            .dropdown_caret(true)
-            .selected(kind.is_some())
-            .label(kind.map_or(all_kinds, |kind| tr(bardo, Text::DossierKindName(kind))))
-            .dropdown_menu(move |mut menu, _, _| {
-                for (choice, label) in &kind_choices {
-                    let (panel, choice) = (panel.clone(), *choice);
-                    menu = menu.item(
-                        kit::menu_item(label.clone())
-                            .checked(choice == kind)
-                            .on_click(move |_, _, cx| {
-                                panel.update(cx, |this, cx| {
-                                    this.filter.kind = choice;
-                                    cx.notify();
-                                });
-                            }),
-                    );
-                }
-                menu
-            });
+        let kinds = kit::button(
+            "dossier-filter-kind",
+            kind.map_or(all_kinds, |kind| tr(bardo, Text::DossierKindName(kind))),
+            kit::Rank::Secondary,
+        )
+        .dropdown_caret(true)
+        .selected(kind.is_some())
+        .dropdown_menu(move |mut menu, _, _| {
+            for (choice, label) in &kind_choices {
+                let (panel, choice) = (panel.clone(), *choice);
+                menu = menu.item(
+                    kit::menu_item(label.clone())
+                        .checked(choice == kind)
+                        .on_click(move |_, _, cx| {
+                            panel.update(cx, |this, cx| {
+                                this.filter.kind = choice;
+                                cx.notify();
+                            });
+                        }),
+                );
+            }
+            menu
+        });
         let waiting_only = self.filter.waiting_only;
-        let waiting = Button::new("dossier-filter-waiting")
-            .small()
-            .outline()
-            .selected(waiting_only)
-            .when(waiting_only, |button| button.icon(IconName::Check))
-            .label(tr(bardo, Text::DossierFilterWaiting))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.filter.waiting_only = !this.filter.waiting_only;
-                cx.notify();
-            }));
+        let waiting = kit::button(
+            "dossier-filter-waiting",
+            tr(bardo, Text::DossierFilterWaiting),
+            kit::Rank::Secondary,
+        )
+        .selected(waiting_only)
+        .when(waiting_only, |button| button.icon(IconName::Check))
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.filter.waiting_only = !this.filter.waiting_only;
+            cx.notify();
+        }));
         h_flex()
             .flex_wrap()
             .gap_2()
@@ -2208,7 +2202,7 @@ impl DossierPanel {
                     .child(
                         div()
                             .pb_1()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(SharedString::from(bardo.text_with(
                                 Text::DossierGroup(mark),
@@ -2235,7 +2229,7 @@ impl DossierPanel {
             if self.asking_confirm_all {
                 v_flex()
                     .gap_2()
-                    .child(div().text_sm().child(SharedString::from(
+                    .child(div().text_body().child(SharedString::from(
                         bardo.text_with(Text::DossierConfirmAllAsk, &[("n", &waiting.to_string())]),
                     )))
                     .child(
@@ -2346,7 +2340,7 @@ impl DossierPanel {
 
 fn muted(cx: &App, text: SharedString) -> gpui_kit::Div {
     div()
-        .text_sm()
+        .text_body()
         .text_color(cx.theme().muted_foreground)
         .child(text)
 }

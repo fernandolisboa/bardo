@@ -16,9 +16,8 @@ use bardo_app::{
     Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, OfferKind, PointerTarget, PointerView,
     SHORTCUTS, ScreenTour, SetupTarget, Side, Spot, Text, TourAnchor, TourPlace, TourStepView,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::popover::Popover;
-use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, Entity, EventEmitter, FocusHandle, Global,
@@ -575,11 +574,7 @@ fn tour_button(
 ) -> impl IntoElement {
     let started = tour.tour;
     let tip_id = gpui_kit::ElementId::from(id);
-    let button = Button::new(id)
-        .ghost()
-        .xsmall()
-        .icon(Lucide::BookOpen)
-        .label(tr(bardo, label))
+    let button = kit::button_with_icon(id, Lucide::BookOpen, tr(bardo, label), kit::Rank::Quiet)
         .on_click(move |_, window, cx| start_tour(started, window, cx));
     h_flex()
         .gap_1()
@@ -1056,7 +1051,7 @@ impl Guide {
             // The keyboard's button wears the focus ring; the others keep
             // the same room so nothing moves when Tab does.
             let framed = div()
-                .p(px(1.))
+                .p(kit::scaled(1.))
                 .rounded(t.radius + px(3.))
                 .border_2()
                 .border_color(if ix == focused {
@@ -1102,7 +1097,7 @@ impl Guide {
             .id("guide-card")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
-            .w(px(width))
+            .w(kit::scaled(width))
             .p_4()
             .gap_2()
     }
@@ -1119,13 +1114,16 @@ impl Guide {
         );
         let header = h_flex()
             .justify_between()
-            .text_xs()
+            .text_caption()
             .text_color(t.text2)
             .child(SharedString::from(count))
             .child(tr(bardo, Text::TourEscHint));
-        let title = div().text_lg().font_semibold().child(tr(bardo, step.title));
+        let title = div()
+            .text_heading()
+            .font_semibold()
+            .child(tr(bardo, step.title));
         let body = div()
-            .text_sm()
+            .text_body()
             .text_color(t.text2)
             .child(tr(bardo, step.body));
         let buttons = self.button_row(Layer::Tour(step), cx);
@@ -1145,7 +1143,7 @@ impl Guide {
         let header = h_flex()
             .justify_between()
             .gap_2()
-            .text_xs()
+            .text_caption()
             .text_color(t.text2)
             // Where it is; the title bar and the navigation need no name.
             .child(match (pointer.place, pointer.title) {
@@ -1154,22 +1152,25 @@ impl Guide {
             })
             .child(tr(bardo, Text::TourEscHint));
         // A step that names only a place is titled with the place.
-        let title = div().text_lg().font_semibold().child(match pointer.title {
-            Some(title) => tr(bardo, title),
-            None => SharedString::from(bardo.place_name(pointer.place)),
-        });
+        let title = div()
+            .text_heading()
+            .font_semibold()
+            .child(match pointer.title {
+                Some(title) => tr(bardo, title),
+                None => SharedString::from(bardo.place_name(pointer.place)),
+            });
         let body = match (pointer.blocked, bardo.pointer_step()) {
             (Some(_), _) => {
                 kit::notice(kit::Tone::Warning, tr(bardo, pointer.body), cx).into_any_element()
             }
             // An answer's step says what to do there, in its own words.
             (None, Some(step)) => div()
-                .text_sm()
+                .text_body()
                 .text_color(t.text2)
                 .child(SharedString::from(step.replace("**", "")))
                 .into_any_element(),
             (None, None) => div()
-                .text_sm()
+                .text_body()
                 .text_color(t.text2)
                 .child(tr(bardo, pointer.body))
                 .into_any_element(),
@@ -1188,7 +1189,7 @@ impl Guide {
         let bardo = self.bardo.read(cx);
         let title = kit::title(tr(bardo, Text::TourOfferTitle));
         let body = div()
-            .text_sm()
+            .text_body()
             .text_color(t.text2)
             .child(tr(bardo, Text::TourOfferBody));
         let buttons = self.button_row(Layer::Offer, cx);
@@ -1213,26 +1214,32 @@ impl Guide {
             let rows = group.shortcuts.iter().map(|shortcut| {
                 let keys = shortcut.keys.iter().map(|key| {
                     div()
-                        .px_1p5()
+                        .px(kit::scaled(6.))
                         .rounded(t.radius)
                         .border(t.border_width)
                         .border_b_2()
                         .border_color(t.border_strong)
                         .bg(t.sunken)
-                        .text_xs()
+                        .text_caption()
                         .font_family(mono.clone())
                         .child(SharedString::new_static(key))
                 });
                 h_flex()
                     .gap_3()
-                    .py_0p5()
+                    .py(kit::scaled(2.))
                     .items_center()
-                    .child(h_flex().w(px(170.)).flex_none().gap_1().children(keys))
+                    .child(
+                        h_flex()
+                            .w(kit::scaled(170.))
+                            .flex_none()
+                            .gap_1()
+                            .children(keys),
+                    )
                     .child(
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_sm()
+                            .text_body()
                             .child(tr(bardo, shortcut.action)),
                     )
             });
@@ -1240,7 +1247,7 @@ impl Guide {
                 .gap_1()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .text_color(t.text2)
                         .child(tr(bardo, group.name)),
@@ -1254,7 +1261,7 @@ impl Guide {
             .child(
                 v_flex()
                     .id("guide-shortcuts")
-                    .max_h(px(480.))
+                    .max_h(kit::scaled(480.))
                     .overflow_y_scroll()
                     .gap_3()
                     .children(groups),
@@ -1311,7 +1318,7 @@ impl Guide {
                 };
                 let key = key.map(|key| {
                     div()
-                        .px_1p5()
+                        .px(kit::scaled(6.))
                         .rounded(t.radius)
                         .border(t.border_width)
                         .border_b_2()
@@ -1389,7 +1396,7 @@ impl Guide {
             .on_key_down(cx.listener(Self::on_key))
             .w(kit::scaled(MENU_WIDTH))
             .p_1()
-            .gap_0p5()
+            .gap(kit::scaled(2.))
             .when(!said.is_empty(), |menu| {
                 menu.children(said)
                     .child(div().my_1().h(t.border_width).flex_none().bg(t.border))

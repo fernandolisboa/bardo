@@ -22,10 +22,11 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div, px,
+    AnyElement, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
 };
 
 use crate::appearance::look;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::library::{self, LibraryScope};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
@@ -310,9 +311,14 @@ impl TemplatesScreen {
             kit::anchor(
                 TourAnchor::Control(Control::TemplateSource),
                 v_flex()
-                    .gap_1p5()
+                    .gap(kit::scaled(6.))
                     .child(h_flex().child(pill))
-                    .child(div().text_xs().text_color(muted).child(tr(bardo, hint)))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(muted)
+                            .child(tr(bardo, hint)),
+                    )
                     .children(make_own),
             )
             .into_any_element(),
@@ -403,7 +409,7 @@ impl TemplatesScreen {
             div()
                 .w_full()
                 .pt_1()
-                .text_sm()
+                .text_body()
                 .font_semibold()
                 .child(tr(bardo, Text::TemplateVersionsTitle))
                 .into_any_element(),
@@ -447,7 +453,7 @@ impl TemplatesScreen {
                         tr(bardo, Text::TemplateProblem(error.problem)),
                         cx,
                     )
-                    .text_xs()
+                    .text_caption()
                     .into_any_element()
                 })
                 .collect()
@@ -462,16 +468,16 @@ impl TemplatesScreen {
                     .items_baseline()
                     .child(
                         div()
-                            .w(px(150.))
+                            .w(kit::scaled(150.))
                             .flex_none()
-                            .text_xs()
+                            .text_caption()
                             .font_semibold()
                             .text_color(look(cx).tokens.accent_text)
                             .child(SharedString::from(variable.placeholder())),
                     )
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::TemplateVariableHint(*variable))),
                     )
@@ -494,7 +500,7 @@ impl TemplatesScreen {
             .children(source)
             .children(base_number.map(|n| {
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .child(SharedString::from(bardo.text_with(
                         Text::TemplateEditing,
@@ -598,7 +604,7 @@ impl TemplatesScreen {
                 v_flex()
                     .pt_3()
                     .mt_1()
-                    .gap_1p5()
+                    .gap(kit::scaled(6.))
                     .border_t_1()
                     .border_color(theme.border)
                     .child(
@@ -606,7 +612,7 @@ impl TemplatesScreen {
                             .gap_1()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .font_semibold()
                                     .child(tr(bardo, Text::TemplateVariablesTitle)),
                             )

@@ -27,17 +27,16 @@ use bardo_app::{
     Text, Tour, TourAnchor, setting_label, suggested_value, waiting_fields,
 };
 use gpui_kit::component::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::button::ButtonVariants as _;
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Bounds, ClickEvent, Div, Entity, EventEmitter, Pixels, ScrollHandle,
     SharedString, Subscription, Window, canvas, div, point, px,
 };
 
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{Action, Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
@@ -899,7 +898,7 @@ impl StylesScreen {
 
     fn muted(text: impl IntoElement, cx: &App) -> AnyElement {
         div()
-            .text_sm()
+            .text_body()
             .text_color(cx.theme().muted_foreground)
             .child(text)
             .into_any_element()
@@ -937,7 +936,7 @@ impl StylesScreen {
         div()
             .child(
                 v_flex()
-                    .max_w(px(720.))
+                    .max_w(kit::scaled(720.))
                     .gap_4()
                     .child(
                         v_flex()
@@ -970,7 +969,7 @@ impl StylesScreen {
                             .child(
                                 kit::well(cx)
                                     .p_3()
-                                    .text_sm()
+                                    .text_body()
                                     .child(SharedString::from(style.prompt())),
                             )
                             .when(style.is_photographic(), |card| {
@@ -1054,7 +1053,7 @@ impl StylesScreen {
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let line = div()
-            .text_xs()
+            .text_caption()
             .text_color(cx.theme().danger)
             .child(SharedString::from(bardo.style_problem_text(problem)));
         let allow = match (field, problem) {
@@ -1064,13 +1063,11 @@ impl StylesScreen {
                 let label = bardo.text_with(Text::StyleNameAllow, &[("name", name)]);
                 let name = name.clone();
                 Some(
-                    Button::new(SharedString::from(format!(
-                        "style-allow-{place}-{}",
-                        section.code()
-                    )))
-                    .xsmall()
-                    .outline()
-                    .label(label)
+                    kit::button(
+                        SharedString::from(format!("style-allow-{place}-{}", section.code())),
+                        label,
+                        kit::Rank::Secondary,
+                    )
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, _, cx| {
                             this.set_name_allowed(section, &name, true, cx)
@@ -1120,7 +1117,7 @@ impl StylesScreen {
                         .items_center()
                         .child(
                             div()
-                                .text_sm()
+                                .text_body()
                                 .font_semibold()
                                 .child(tr(bardo, Text::PendingTextTitle)),
                         )
@@ -1130,12 +1127,18 @@ impl StylesScreen {
                             tr(bardo, Text::StylePendingNote),
                             guide::refs::STYLES_PENDING,
                         ))
-                        .child(div().text_xs().text_color(theme.muted_foreground).child(
-                            SharedString::from(bardo.text_with(
-                                Text::PendingTextWrittenAt,
-                                &[("date", &bardo.analysis_time_text(review.pending.written_at))],
-                            )),
-                        )),
+                        .child(
+                            div()
+                                .text_caption()
+                                .text_color(theme.muted_foreground)
+                                .child(SharedString::from(bardo.text_with(
+                                    Text::PendingTextWrittenAt,
+                                    &[(
+                                        "date",
+                                        &bardo.analysis_time_text(review.pending.written_at),
+                                    )],
+                                ))),
+                        ),
                 )
                 .children(Self::pending_change(bardo, &review.change, cx))
                 .child(kit::text_area(&self.pending_areas[ix]))
@@ -1143,7 +1146,7 @@ impl StylesScreen {
                 .when(unsaved, |well| {
                     well.child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::PendingTextUnsaved)),
                     )
@@ -1187,7 +1190,7 @@ impl StylesScreen {
         let theme = cx.theme();
         let line = |text: SharedString| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(text)
                 .into_any_element()
@@ -1203,12 +1206,12 @@ impl StylesScreen {
                     (!sentences.is_empty()).then(|| {
                         v_flex()
                             .gap_1()
-                            .child(div().text_xs().font_semibold().child(tr(bardo, label)))
+                            .child(div().text_caption().font_semibold().child(tr(bardo, label)))
                             .children(sentences.iter().map(|sentence| {
                                 h_flex()
                                     .gap_1()
                                     .items_start()
-                                    .text_xs()
+                                    .text_caption()
                                     .child(div().text_color(theme.muted_foreground).child("•"))
                                     .child(div().flex_1().min_w_0().child(sentence.clone()))
                             }))
@@ -1219,7 +1222,7 @@ impl StylesScreen {
                         .gap_1()
                         .child(
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(theme.muted_foreground)
                                 .child(tr(bardo, Text::PendingChangeTitle)),
                         )
@@ -1249,19 +1252,20 @@ impl StylesScreen {
                         .flex_wrap()
                         .gap_2()
                         .items_center()
-                        .child(div().text_sm().child(SharedString::from(bardo.text_with(
+                        .child(div().text_body().child(SharedString::from(bardo.text_with(
                             Text::StyleNameAllowedIn,
                             &[("name", &name), ("section", &section_name)],
                         ))))
                         .child(
-                            Button::new(SharedString::from(format!(
-                                "style-refuse-{}-{}",
-                                section.code(),
-                                allowed.len()
-                            )))
-                            .xsmall()
-                            .ghost()
-                            .label(tr(bardo, Text::StyleNameRefuse))
+                            kit::button(
+                                SharedString::from(format!(
+                                    "style-refuse-{}-{}",
+                                    section.code(),
+                                    allowed.len()
+                                )),
+                                tr(bardo, Text::StyleNameRefuse),
+                                kit::Rank::Quiet,
+                            )
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, _, cx| {
                                     this.set_name_allowed(section, &name, false, cx)
@@ -1290,7 +1294,7 @@ impl StylesScreen {
                 )
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .child(SharedString::from(names.names().join(", "))),
                 )
                 .children(allowed)
@@ -1314,11 +1318,11 @@ impl StylesScreen {
                 let value = suggested_value(suggested, setting)?;
                 Some(
                     v_flex()
-                        .gap_0p5()
+                        .gap(kit::scaled(2.))
                         .child(
                             h_flex()
                                 .gap_2()
-                                .text_sm()
+                                .text_body()
                                 .child(
                                     div()
                                         .text_color(muted)
@@ -1328,7 +1332,7 @@ impl StylesScreen {
                         )
                         .children(suggested.reason(setting).map(|reason| {
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .italic()
                                 .text_color(muted)
                                 .child(SharedString::from(reason.to_owned()))
@@ -1400,10 +1404,10 @@ impl StylesScreen {
         };
         Some(
             v_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(tr(bardo, Text::LearnedStyleUses)),
                 )
@@ -1430,7 +1434,7 @@ impl StylesScreen {
                     .font_semibold()
                     .child(tr(bardo, Text::LearnedLookChangeTitle)),
             )
-            .child(div().text_sm().child(SharedString::from(bardo.text_with(
+            .child(div().text_body().child(SharedString::from(bardo.text_with(
                 Text::LearnedLookChangeBody,
                 &[
                     ("videos", &used.videos.to_string()),
@@ -1442,17 +1446,20 @@ impl StylesScreen {
                     .gap_2()
                     .pt_1()
                     .child(
-                        Button::new("confirm-render-line")
-                            .warning()
-                            .label(tr(bardo, Text::LearnedLookChangeConfirm))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                match change {
-                                    LineChange::Save => this.save_seen(true, window, cx),
-                                    LineChange::Accept(field) => {
-                                        this.accept_pending_seen(field, true, window, cx)
-                                    }
+                        kit::button(
+                            "confirm-render-line",
+                            tr(bardo, Text::LearnedLookChangeConfirm),
+                            kit::Rank::Secondary,
+                        )
+                        .warning()
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| match change {
+                                LineChange::Save => this.save_seen(true, window, cx),
+                                LineChange::Accept(field) => {
+                                    this.accept_pending_seen(field, true, window, cx)
                                 }
-                            })),
+                            },
+                        )),
                     )
                     .child(
                         kit::button(
@@ -1491,13 +1498,13 @@ impl StylesScreen {
             .when(global_here, |card| {
                 card.child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .child(tr(bardo, Text::LearnedStyleDeleteGlobal)),
                 )
             })
             // What is drawn in its learned look stays (#387).
             .when(!self.look_use.is_empty(), |card| {
-                card.child(div().text_sm().child(SharedString::from(bardo.text_with(
+                card.child(div().text_body().child(SharedString::from(bardo.text_with(
                     Text::LearnedLookDeleteCount,
                     &[
                         ("videos", &self.look_use.videos.to_string()),
@@ -1520,9 +1527,9 @@ impl StylesScreen {
                 (!lines.is_empty()).then(|| {
                     v_flex()
                         .gap_1()
-                        .child(div().text_sm().child(tr(bardo, heading)))
+                        .child(div().text_body().child(tr(bardo, heading)))
                         .children(lines.into_iter().map(|used| {
-                            div().text_sm().child(SharedString::from(format!(
+                            div().text_body().child(SharedString::from(format!(
                                 "• {}",
                                 Self::use_line(bardo, used)
                             )))
@@ -1692,7 +1699,7 @@ impl StylesScreen {
                 tr(bardo, Text::LearnedStyleNameHint),
                 guide::refs::STYLES_SECTIONS,
             )),
-            Input::new(&self.name).into_any_element(),
+            kit::input(&self.name).into_any_element(),
             error,
         )
         .into_any_element()
@@ -1732,7 +1739,7 @@ impl StylesScreen {
                             error.or_else(|| {
                                 Some(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .text_color(cx.theme().muted_foreground)
                                         .child(tr(bardo, Text::StyleSectionHint(section)))
                                         .into_any_element(),
@@ -1867,23 +1874,23 @@ impl StylesScreen {
     /// a way to each.
     fn render_waiting(&self, waiting: &[StyleField], cx: &mut Context<Self>) -> Option<AnyElement> {
         let line = self.bardo.read(cx).style_waiting_line(waiting.len())?;
-        let chips: Vec<AnyElement> =
-            waiting
-                .iter()
-                .enumerate()
-                .map(|(ix, field)| {
-                    let field = *field;
-                    let name = self.bardo.read(cx).style_field_name(field);
-                    Button::new(("pending-go", ix))
-                        .xsmall()
-                        .outline()
-                        .label(SharedString::from(name))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.go_to_pending(field, cx)
-                        }))
-                        .into_any_element()
-                })
-                .collect();
+        let chips: Vec<AnyElement> = waiting
+            .iter()
+            .enumerate()
+            .map(|(ix, field)| {
+                let field = *field;
+                let name = self.bardo.read(cx).style_field_name(field);
+                kit::button(
+                    ("pending-go", ix),
+                    SharedString::from(name),
+                    kit::Rank::Secondary,
+                )
+                .on_click(
+                    cx.listener(move |this, _: &ClickEvent, _, cx| this.go_to_pending(field, cx)),
+                )
+                .into_any_element()
+            })
+            .collect();
         let bardo = self.bardo.read(cx);
         Some(
             h_flex()
@@ -1892,7 +1899,7 @@ impl StylesScreen {
                 .items_center()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .text_color(cx.theme().info)
                         .child(SharedString::from(line)),
@@ -1925,7 +1932,7 @@ impl StylesScreen {
             v_flex()
                 .flex_grow(1.)
                 .flex_shrink(1.)
-                .flex_basis(px(SIDE_BASIS))
+                .flex_basis(kit::scaled(SIDE_BASIS))
                 .min_w_0()
                 .gap_4()
                 .children(names)
@@ -1944,9 +1951,9 @@ impl StylesScreen {
                         div()
                             .flex_grow(1.)
                             .flex_shrink(1.)
-                            .flex_basis(px(FIELDS_BASIS))
+                            .flex_basis(kit::scaled(FIELDS_BASIS))
                             .min_w_0()
-                            .when(alone, |fields| fields.max_w(px(FIELDS_ALONE)))
+                            .when(alone, |fields| fields.max_w(kit::scaled(FIELDS_ALONE)))
                             .child(fields),
                     )
                     .children(side),
@@ -1961,7 +1968,7 @@ impl StylesScreen {
         let bring = self.render_bring(cx);
         let has_sharing = self.sharing.read(cx).has_content();
         v_flex()
-            .max_w(px(FIELDS_ALONE))
+            .max_w(kit::scaled(FIELDS_ALONE))
             .gap_4()
             .children(uses.map(|uses| kit::card(cx).p_4().child(uses)))
             .children(bring)
@@ -2097,7 +2104,7 @@ impl StylesScreen {
                 let learn = kit::card(cx)
                     .flex_grow(1.)
                     .flex_shrink(1.)
-                    .flex_basis(px(LEARN_BASIS))
+                    .flex_basis(kit::scaled(LEARN_BASIS))
                     .min_w_0()
                     .p_4()
                     .gap_3()
@@ -2111,7 +2118,7 @@ impl StylesScreen {
                     .when(kept, |card| {
                         card.child(
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(cx.theme().muted_foreground)
                                 .child(tr(bardo, Text::NewStyleTypedKept)),
                         )
@@ -2120,7 +2127,7 @@ impl StylesScreen {
                 let by_hand = kit::card(cx)
                     .flex_grow(1.)
                     .flex_shrink(1.)
-                    .flex_basis(px(SIDE_BASIS))
+                    .flex_basis(kit::scaled(SIDE_BASIS))
                     .min_w_0()
                     .p_4()
                     .gap_3()
@@ -2163,7 +2170,7 @@ impl StylesScreen {
                             .gap_2()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .font_semibold()
                                     .child(tr(bardo, Text::NewStyleBringTitle)),
                             )
@@ -2190,7 +2197,7 @@ impl StylesScreen {
                     )
                 });
                 let body = v_flex()
-                    .max_w(px(FIELDS_ALONE))
+                    .max_w(kit::scaled(FIELDS_ALONE))
                     .gap_4()
                     .child(title(bardo, cx))
                     .when(can_learn, |body| {

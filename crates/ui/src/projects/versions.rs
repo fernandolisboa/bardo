@@ -6,7 +6,6 @@ use bardo_app::bardo_domain::{ChannelId, JobState, VideoProjectId};
 use bardo_app::{
     BudgetConsent, Control, LocalizationError, Text, TourAnchor, VersionBlock, VersionsView,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -14,6 +13,7 @@ use gpui_kit::{AnyElement, ClickEvent, SharedString, Window, div};
 
 use super::{ProjectsScreen, muted};
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, estimate_note};
@@ -72,13 +72,14 @@ impl ProjectsScreen {
             None => bardo.text(Text::VersionSourceGone).into_owned(),
         };
         let open = source.project.map(|project| {
-            Button::new("open-version-source")
-                .ghost()
-                .xsmall()
-                .label(tr(bardo, Text::OpenVersionSource))
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.show_project(project, window, cx)
-                }))
+            kit::button(
+                "open-version-source",
+                tr(bardo, Text::OpenVersionSource),
+                kit::Rank::Quiet,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.show_project(project, window, cx)
+            }))
         });
         Some(
             v_flex()
@@ -120,7 +121,7 @@ impl ProjectsScreen {
                     .gap_2()
                     .items_center()
                     .child(Spinner::new().small())
-                    .child(div().text_sm().child(SharedString::from(
+                    .child(div().text_body().child(SharedString::from(
                         bardo.text_with(Text::VersionMaking, &[("channel", &channel)]),
                     )))
                     .into_any_element(),
@@ -140,7 +141,7 @@ impl ProjectsScreen {
                                 .gap_1()
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                                 )
                                 .child(kit::details(
@@ -246,7 +247,7 @@ impl ProjectsScreen {
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .gap_0p5()
+                            .gap(kit::scaled(2.))
                             .child(
                                 div()
                                     .font_semibold()
@@ -269,7 +270,7 @@ impl ProjectsScreen {
                 .gap_1()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(tr(bardo, Text::VersionsMade)),
                 )
@@ -296,19 +297,22 @@ impl ProjectsScreen {
                                 .min_w_0()
                                 .child(
                                     div()
-                                        .text_sm()
+                                        .text_body()
                                         .child(SharedString::from(made.project.title.clone())),
                                 )
                                 .child(muted(cx, SharedString::from(line))),
                         )
                         .child(
-                            Button::new(SharedString::from(format!("open-version-{project}")))
-                                .outline()
-                                .xsmall()
-                                .label(tr(bardo, Text::OpenVersion))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            kit::button(
+                                SharedString::from(format!("open-version-{project}")),
+                                tr(bardo, Text::OpenVersion),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.show_project(project, window, cx)
-                                })),
+                                },
+                            )),
                         )
                 }))
         });

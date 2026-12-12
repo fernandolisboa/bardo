@@ -3900,6 +3900,10 @@ pub enum Text {
     SettingsReuseThreshold,
     SettingsReuseThresholdHint,
     SettingsReuseThresholdNotSaved,
+    /// The name of the button that lowers the reuse threshold.
+    SettingsReuseThresholdLess,
+    /// The name of the button that raises the reuse threshold.
+    SettingsReuseThresholdMore,
     /// The Dossier stage, Real facts with a photographic look (#444).
     DossierDrawnLookSuggestion,
     /// A finish's name and what it does (#445).
@@ -9620,6 +9624,8 @@ impl Text {
             Text::SettingsReuseThreshold => "settings.reuse_threshold",
             Text::SettingsReuseThresholdHint => "settings.reuse_threshold_hint",
             Text::SettingsReuseThresholdNotSaved => "settings.reuse_threshold_not_saved",
+            Text::SettingsReuseThresholdLess => "settings.reuse_threshold_less",
+            Text::SettingsReuseThresholdMore => "settings.reuse_threshold_more",
             Text::DossierDrawnLookSuggestion => "dossier.drawn_look",
             Text::FinishName(value) => return format!("finish.name.{}", value.code()).into(),
             Text::FinishHint(value) => return format!("finish.hint.{}", value.code()).into(),
@@ -12917,6 +12923,8 @@ mod tests {
         texts.push(Text::SettingsReuseThreshold);
         texts.push(Text::SettingsReuseThresholdHint);
         texts.push(Text::SettingsReuseThresholdNotSaved);
+        texts.push(Text::SettingsReuseThresholdLess);
+        texts.push(Text::SettingsReuseThresholdMore);
         texts.push(Text::DossierDrawnLookSuggestion);
         texts.extend(bardo_domain::Finish::ALL.map(Text::FinishName));
         texts.extend(bardo_domain::Finish::ALL.map(Text::FinishHint));

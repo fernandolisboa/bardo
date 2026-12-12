@@ -11,16 +11,16 @@ use bardo_app::{
     Bardo, Control, GOOGLE_PERMISSIONS_URL, GOOGLE_PRIVACY_URL, GuidePlace, SettingsTab, Text,
     TourAnchor, YOUTUBE_TERMS_URL, privacy_policy_url,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{Icon, IconName, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{Icon, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, Entity, ScrollHandle, Subscription, Task, WeakEntity,
-    Window, div, px,
+    Window, div,
 };
 
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -73,9 +73,9 @@ pub fn banner(bardo: &Entity<Bardo>, cx: &App) -> AnyElement {
         .flex_wrap()
         .items_center()
         .gap_x_3()
-        .gap_y_1p5()
+        .gap_y(kit::scaled(6.))
         .px_4()
-        .py_1p5()
+        .py(kit::scaled(6.))
         // Something new to read or decide is the info tone; the accent is
         // the primary action and what is chosen (#397).
         .bg(t.info_bg)
@@ -84,19 +84,19 @@ pub fn banner(bardo: &Entity<Bardo>, cx: &App) -> AnyElement {
         .child(
             h_flex()
                 .flex_1()
-                .min_w(px(200.))
+                .min_w(kit::scaled(200.))
                 .gap_2()
                 .items_center()
                 .child(
                     Icon::new(IconName::Info)
-                        .size(px(16.))
+                        .size(kit::scaled(16.))
                         .text_color(t.info)
                         .flex_none(),
                 )
                 .child(
                     div()
                         .min_w_0()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .text_color(t.text)
                         .child(tr(read, Text::PrivacyBanner)),
@@ -121,11 +121,11 @@ pub fn links(bardo: &Bardo, id: &'static str, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
     let policy = privacy_policy_url(bardo.ui_language());
     let link = |n: usize, text: Text, url: String| {
-        Button::new(ElementId::Name(format!("{id}-link-{n}").into()))
-            .link()
-            .xsmall()
-            .label(tr(bardo, text))
-            .on_click(move |_, _, cx| cx.open_url(&url))
+        kit::link(
+            ElementId::Name(format!("{id}-link-{n}").into()),
+            tr(bardo, text),
+        )
+        .on_click(move |_, _, cx| cx.open_url(&url))
     };
     h_flex()
         .flex_wrap()
@@ -134,7 +134,7 @@ pub fn links(bardo: &Bardo, id: &'static str, cx: &App) -> AnyElement {
         .gap_y_1()
         .child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(t.text2)
                 .child(tr(bardo, Text::PrivacyUsesYouTube)),
         )
@@ -163,18 +163,19 @@ pub fn consent(bardo: &Entity<Bardo>, id: &'static str, cx: &App) -> AnyElement 
         .bg(t.info_bg)
         .child(
             h_flex()
-                .gap_1p5()
+                .gap(kit::scaled(6.))
                 .items_start()
                 .child(
-                    div()
-                        .flex_none()
-                        .pt(px(2.))
-                        .child(Icon::new(IconName::Info).size(px(14.)).text_color(t.info)),
+                    div().flex_none().pt(kit::scaled(2.)).child(
+                        Icon::new(IconName::Info)
+                            .size(kit::scaled(14.))
+                            .text_color(t.info),
+                    ),
                 )
                 .child(
                     div()
                         .min_w_0()
-                        .text_sm()
+                        .text_body()
                         .text_color(t.text)
                         .child(tr(read, Text::PrivacyConsent)),
                 ),
@@ -325,11 +326,7 @@ impl Render for PrivacyPanel {
         };
         let policy = privacy_policy_url(bardo.ui_language());
         let link = |id: &'static str, text: Text, url: &'static str| {
-            Button::new(id)
-                .link()
-                .xsmall()
-                .label(tr(bardo, text))
-                .on_click(move |_, _, cx| cx.open_url(url))
+            kit::link(id, tr(bardo, text)).on_click(move |_, _, cx| cx.open_url(url))
         };
         let accepting = self.bardo.clone();
         kit::anchor_in(
@@ -339,7 +336,7 @@ impl Render for PrivacyPanel {
                 .child(kit::section_heading(tr(bardo, Text::PrivacyTitle)))
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::PrivacySummary)),
                 )
@@ -383,7 +380,7 @@ impl Render for PrivacyPanel {
                         .gap_y_1()
                         .child(
                             div()
-                                .text_xs()
+                                .text_caption()
                                 .text_color(t.text2)
                                 .child(tr(bardo, Text::PrivacyUsesYouTube)),
                         )

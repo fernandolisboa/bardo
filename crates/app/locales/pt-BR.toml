@@ -43,6 +43,8 @@ analysis_limit_caption = "De 1 a 60. Vale quando um vídeo de referência é adi
 reuse_threshold = "Aviso de reúso acima de"
 reuse_threshold_hint = "A Edição, a revisão do render e as revisões do envio e da exportação mostram quanto do corte é material de terceiros, com um aviso acima deste percentual. 40% é a regra prática do Bardo, não um número das redes. O aviso nunca bloqueia."
 reuse_threshold_not_saved = "Não foi possível salvar o limite de reúso."
+reuse_threshold_less = "Diminuir o limite"
+reuse_threshold_more = "Aumentar o limite"
 
 [language]
 en-US = "English (US)"

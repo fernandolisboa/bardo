@@ -11,6 +11,7 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
+use crate::kit;
 use bardo_app::EditorPalette;
 use bardo_app::bardo_domain::{ThemeFamily, ThemeMode, UiTheme};
 use gpui_kit::prelude::*;
@@ -233,13 +234,13 @@ impl RenderOnce for Lockup {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(mark * GAP))
+            .gap(kit::fixed(mark * GAP))
             .child(Mark::new(self.mark, self.ink))
             .child(
                 svg()
                     .flex_none()
-                    .w(px(height * WORDMARK_ASPECT))
-                    .h(px(height))
+                    .w(kit::fixed(height * WORDMARK_ASPECT))
+                    .h(kit::fixed(height))
                     .path("brand/wordmark.svg")
                     .text_color(self.text),
             )

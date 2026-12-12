@@ -31,11 +31,10 @@ use bardo_app::{
     Stage, StageState, StageStatus, Text, ThumbnailView, TourAnchor, UploadChoices, UploadReview,
     opening_stage, project_stages,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState, TextareaState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
-use gpui_kit::component::select::{Select, SelectEvent, SelectState};
+use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
@@ -2244,7 +2243,7 @@ impl ProjectsScreen {
                 div()
                     .w(kit::scaled(channel_width))
                     .child(kit::channel_pick(
-                        Select::new(&self.channel_select).xsmall(),
+                        kit::select(&self.channel_select),
                         &self.channels,
                         cx,
                     ))
@@ -2342,7 +2341,7 @@ impl ProjectsScreen {
                 div()
                     .w(kit::scaled(channel_width))
                     .child(kit::channel_pick(
-                        Select::new(&self.channel_select).xsmall(),
+                        kit::select(&self.channel_select),
                         &self.channels,
                         cx,
                     ))
@@ -2581,7 +2580,7 @@ impl ProjectsScreen {
             kit::card(cx)
                 .w_full()
                 .px_3()
-                .py_1p5()
+                .py(kit::scaled(6.))
                 .child(
                     h_flex()
                         .w_full()
@@ -2603,21 +2602,23 @@ impl ProjectsScreen {
                                 .flex_none()
                                 .gap_2()
                                 .child(
-                                    Button::new("accept-default-spend-cap")
-                                        .outline()
-                                        .xsmall()
-                                        .label(SharedString::from(bardo.text_with(
+                                    kit::button(
+                                        "accept-default-spend-cap",
+                                        SharedString::from(bardo.text_with(
                                             Text::SpendCapOfferAccept,
                                             &[("cap", &default_cap)],
-                                        )))
-                                        .on_click(accept),
+                                        )),
+                                        kit::Rank::Secondary,
+                                    )
+                                    .on_click(accept),
                                 )
                                 .child(
-                                    Button::new("decline-default-spend-cap")
-                                        .ghost()
-                                        .xsmall()
-                                        .label(tr(bardo, Text::SpendCapOfferDecline))
-                                        .on_click(decline),
+                                    kit::button(
+                                        "decline-default-spend-cap",
+                                        tr(bardo, Text::SpendCapOfferDecline),
+                                        kit::Rank::Quiet,
+                                    )
+                                    .on_click(decline),
                                 ),
                         ),
                 )
@@ -2671,7 +2672,7 @@ impl ProjectsScreen {
             let (id, hint, at) = info;
             v_flex()
                 .gap_1()
-                .w(px(width))
+                .w(kit::scaled(width))
                 .max_w_full()
                 .child(
                     h_flex()
@@ -2701,8 +2702,7 @@ impl ProjectsScreen {
                             guide::refs::PROJECTS_NARRATOR,
                         ),
                         260.,
-                        Select::new(&self.narrator_select)
-                            .small()
+                        kit::select(&self.narrator_select)
                             .search_placeholder(tr(bardo, Text::PersonasTitle))
                             .into_any_element(),
                     ))
@@ -2714,7 +2714,7 @@ impl ProjectsScreen {
                             guide::refs::PROJECTS_FORMAT,
                         ),
                         260.,
-                        Select::new(&self.format_select).small().into_any_element(),
+                        kit::select(&self.format_select).into_any_element(),
                     ))
                     .child(setting(
                         Text::ProjectLength,
@@ -2724,7 +2724,7 @@ impl ProjectsScreen {
                             guide::refs::PROJECTS_LENGTH,
                         ),
                         260.,
-                        Select::new(&self.length_select).small().into_any_element(),
+                        kit::select(&self.length_select).into_any_element(),
                     ))
                     .child(setting(
                         Text::ProjectStyle,
@@ -2734,8 +2734,7 @@ impl ProjectsScreen {
                             guide::refs::PROJECTS_STYLE,
                         ),
                         260.,
-                        Select::new(&self.style_select)
-                            .small()
+                        kit::select(&self.style_select)
                             .search_placeholder(tr(bardo, Text::ChannelStyle))
                             .into_any_element(),
                     )),
@@ -2760,7 +2759,7 @@ impl ProjectsScreen {
                 .on_click(close),
             );
         let card = kit::overlay(cx)
-            .w(px(640.))
+            .w(kit::scaled(640.))
             .max_w_full()
             .max_h_full()
             .p_4()
@@ -2904,8 +2903,7 @@ impl ProjectsScreen {
                         .child(
                             field(
                                 Text::ProjectMode,
-                                Select::new(&self.mode_select)
-                                    .small()
+                                kit::select(&self.mode_select)
                                     .menu_width(px(560.))
                                     .into_any_element(),
                             )
@@ -2920,7 +2918,7 @@ impl ProjectsScreen {
                                 .child(
                                     div()
                                         .w(kit::scaled(90.))
-                                        .child(Input::new(&self.spend_cap_input).small()),
+                                        .child(kit::input(&self.spend_cap_input)),
                                 )
                                 .child(
                                     kit::button(
@@ -3407,25 +3405,28 @@ impl ProjectsScreen {
                     .text_color(tokens.text2)
                     .child(kit::details(details_id, tr(bardo, Text::Details), facts))
                     .child(
-                        Button::new(prompt_id)
-                            .ghost()
-                            .xsmall()
-                            .label(tr(
+                        kit::button(
+                            prompt_id,
+                            tr(
                                 bardo,
                                 if shown {
                                     Text::HidePrompt
                                 } else {
                                     Text::ShowPrompt
                                 },
-                            ))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            ),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 this.prompt_shown = if this.prompt_shown == Some(which) {
                                     None
                                 } else {
                                     Some(which)
                                 };
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     ),
             )
             .when(shown, |panel| {
@@ -3854,7 +3855,7 @@ impl ProjectsScreen {
             words.push(
                 div()
                     .id(("narration-word", index))
-                    .px_0p5()
+                    .px(kit::scaled(2.))
                     .rounded_sm()
                     .cursor_pointer()
                     .when(spoken, |word| {
@@ -3880,7 +3881,7 @@ impl ProjectsScreen {
                     .flex()
                     .flex_wrap()
                     .gap_x_1()
-                    .gap_y_0p5()
+                    .gap_y(kit::scaled(2.))
                     .p_2()
                     .children(words),
             )

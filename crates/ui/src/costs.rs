@@ -11,22 +11,20 @@ use bardo_app::{
     Bardo, Control, CostsView, Destination, ProjectFilter, ProviderSpend, RateRow, SpendRow, Text,
     TourAnchor,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::SelectEvent;
-use gpui_kit::component::{
-    ActiveTheme as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
-    div, px, relative,
+    div, relative,
 };
 
 use crate::appearance::look;
 use crate::guide;
 use crate::icons::Lucide;
+use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use crate::kit::{self, FilterChoice, FilterSelect, Tone};
 use crate::layout;
@@ -400,12 +398,12 @@ impl CostsScreen {
             )
             .child(
                 div()
-                    .min_w(px(150.))
+                    .min_w(kit::scaled(150.))
                     .text_center()
                     .font_semibold()
                     .child(SharedString::from(bardo.month_name(month))),
             )
-            .child(div().w(px(28.)).when(month < current, |slot| {
+            .child(div().w(kit::scaled(28.)).when(month < current, |slot| {
                 slot.child(
                     kit::icon_button(
                         "next-month",
@@ -430,20 +428,18 @@ impl CostsScreen {
         let summary = view.summary();
         let unpriced = view.unpriced.first().cloned();
         let add_price = unpriced.clone().map(|(provider, model)| {
-            Button::new("add-price")
-                .link()
-                .xsmall()
-                .label(tr(self.bardo.read(cx), Text::AddPrice))
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            kit::link("add-price", tr(self.bardo.read(cx), Text::AddPrice)).on_click(cx.listener(
+                move |this, _: &ClickEvent, window, cx| {
                     this.add_price(provider, &model, window, cx)
-                }))
+                },
+            ))
         });
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let mono = cx.theme().mono_font_family.clone();
         let small = |text: SharedString| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(t.text2)
                 .child(text)
                 .into_any_element()
@@ -467,7 +463,7 @@ impl CostsScreen {
             h_flex()
                 .gap_1()
                 .items_baseline()
-                .text_sm()
+                .text_body()
                 .child(
                     div()
                         .font_semibold()
@@ -559,7 +555,7 @@ impl CostsScreen {
                 h_flex()
                     .gap_1()
                     .items_center()
-                    .text_xs()
+                    .text_caption()
                     .child(
                         div()
                             .font_family(mono.clone())
@@ -628,7 +624,7 @@ impl CostsScreen {
         // last columns (issue #153).
         let table = kit::card(cx).id("costs-budgets").overflow_x_scroll().child(
             v_flex()
-                .min_w(px(BUDGETS_TABLE_MIN_WIDTH))
+                .min_w(kit::scaled(BUDGETS_TABLE_MIN_WIDTH))
                 .child(
                     columns(
                         div().child(heading(Text::CostsColumnProvider)),
@@ -644,7 +640,7 @@ impl CostsScreen {
                         )),
                     )
                     .py_2()
-                    .text_xs()
+                    .text_caption()
                     .font_semibold()
                     .text_color(t.text2),
                 )
@@ -671,71 +667,71 @@ impl CostsScreen {
             _ => None,
         };
 
-        let usage: AnyElement = if editing {
-            v_flex()
-                .gap_1()
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .child(div().flex_1().child(Input::new(&self.budget_input).small()))
-                        .child(
-                            kit::button(
-                                ("save-budget", provider as usize),
-                                tr(bardo, Text::SaveBudget),
-                                kit::Lead::Decision,
-                            )
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
-                            ),
-                        )
-                        .child(
-                            kit::button(
-                                ("cancel-budget", provider as usize),
-                                tr(bardo, Text::CancelBudget),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.editing_budget = None;
-                                    this.budget_error = None;
-                                    cx.notify();
-                                },
-                            )),
-                        ),
-                )
-                .children(
-                    self.budget_error
-                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_xs()),
-                )
-                .into_any_element()
-        } else {
-            match spend.percent {
-                Some(percent) => h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(div().flex_1().child(kit::progress(
-                        ("budget-progress", provider as usize),
-                        percent.min(100) as f32,
-                        level_tone,
-                        cx,
-                    )))
+        let usage: AnyElement =
+            if editing {
+                v_flex()
+                    .gap_1()
                     .child(
-                        div()
-                            .w(px(40.))
-                            .text_right()
-                            .text_xs()
-                            .text_color(t.text2)
-                            .font_family(mono.clone())
-                            .child(SharedString::from(format!("{percent}%"))),
+                        h_flex()
+                            .gap_2()
+                            .child(div().flex_1().child(kit::input(&self.budget_input)))
+                            .child(
+                                kit::button(
+                                    ("save-budget", provider as usize),
+                                    tr(bardo, Text::SaveBudget),
+                                    kit::Lead::Decision,
+                                )
+                                .on_click(
+                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
+                                ),
+                            )
+                            .child(
+                                kit::button(
+                                    ("cancel-budget", provider as usize),
+                                    tr(bardo, Text::CancelBudget),
+                                    kit::Rank::Quiet,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
+                                        this.editing_budget = None;
+                                        this.budget_error = None;
+                                        cx.notify();
+                                    },
+                                )),
+                            ),
                     )
-                    .into_any_element(),
-                None => div()
-                    .text_sm()
-                    .text_color(t.text2)
-                    .child(tr(bardo, Text::BudgetNone))
-                    .into_any_element(),
-            }
-        };
+                    .children(self.budget_error.map(|error| {
+                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
+                    }))
+                    .into_any_element()
+            } else {
+                match spend.percent {
+                    Some(percent) => h_flex()
+                        .gap_2()
+                        .items_center()
+                        .child(div().flex_1().child(kit::progress(
+                            ("budget-progress", provider as usize),
+                            percent.min(100) as f32,
+                            level_tone,
+                            cx,
+                        )))
+                        .child(
+                            div()
+                                .w(kit::scaled(40.))
+                                .text_right()
+                                .text_caption()
+                                .text_color(t.text2)
+                                .font_family(mono.clone())
+                                .child(SharedString::from(format!("{percent}%"))),
+                        )
+                        .into_any_element(),
+                    None => div()
+                        .text_body()
+                        .text_color(t.text2)
+                        .child(tr(bardo, Text::BudgetNone))
+                        .into_any_element(),
+                }
+            };
 
         let state = match spend.level {
             Some(BudgetLevel::Reached) => {
@@ -774,20 +770,21 @@ impl CostsScreen {
                     )),
                 ),
             None => h_flex().child(
-                Button::new(("set-budget", provider as usize))
-                    .outline()
-                    .xsmall()
-                    .label(tr(bardo, Text::SetBudget))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.edit_budget(&row, window, cx)
-                    })),
+                kit::button(
+                    ("set-budget", provider as usize),
+                    tr(bardo, Text::SetBudget),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.edit_budget(&row, window, cx)
+                })),
             ),
         });
 
         // What projects' own keys paid is in the spend, not in the budget.
         let by_projects = (spend.project_keys.micros() > 0).then(|| {
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(t.text2)
                 .child(SharedString::from(bardo.text_with(
                     Text::CostsPaidByProjects,
@@ -817,8 +814,8 @@ impl CostsScreen {
             h_flex().children(state),
             h_flex().children(actions),
         )
-        .py_2p5()
-        .text_sm()
+        .py(kit::scaled(10.))
+        .text_body()
         .border_t(t.border_width)
         .border_color(t.border)
         .into_any_element()
@@ -854,7 +851,7 @@ impl CostsScreen {
                 )
                 .into_any_element(),
                 None => div()
-                    .text_sm()
+                    .text_body()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::BudgetNone))
                     .into_any_element(),
@@ -879,7 +876,7 @@ impl CostsScreen {
                     .child(div().font_semibold().truncate().child(name))
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(t.text2)
                             .child(tr(bardo, Text::ProviderName(key.provider))),
                     ),
@@ -897,8 +894,8 @@ impl CostsScreen {
                 h_flex().children(state),
                 h_flex(),
             )
-            .py_2p5()
-            .text_sm()
+            .py(kit::scaled(10.))
+            .text_body()
             .border_t(t.border_width)
             .border_color(t.border)
         });
@@ -907,14 +904,14 @@ impl CostsScreen {
             .overflow_x_scroll()
             .child(
                 v_flex()
-                    .min_w(px(BUDGETS_TABLE_MIN_WIDTH))
+                    .min_w(kit::scaled(BUDGETS_TABLE_MIN_WIDTH))
                     .child(
                         h_flex()
                             .px_4()
                             .py_2()
                             .gap_2()
                             .items_center()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(tr(bardo, Text::CostsProjectKeysTitle))
                             .child(guide::info(
@@ -1034,7 +1031,7 @@ impl CostsScreen {
                             } else {
                                 IconName::ChevronRight
                             })
-                            .size(px(12.)),
+                            .size(kit::scaled(12.)),
                         )
                         .child(div().flex_1().min_w_0().child(line))
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
@@ -1062,7 +1059,7 @@ impl CostsScreen {
                 .items_center()
                 .child(match row.color {
                     Some(color) => kit::project_swatch(color, 8.),
-                    None => div().size(px(8.)).flex_none(),
+                    None => div().size(kit::scaled(8.)).flex_none(),
                 })
                 .child(div().flex_1().min_w_0().child(spend_line(
                     cx,
@@ -1144,7 +1141,7 @@ impl CostsScreen {
                 ))
                 .child(
                     div()
-                        .h(px(4.))
+                        .h(kit::scaled(4.))
                         .w_full()
                         .rounded(t.radius)
                         .bg(t.sunken)
@@ -1225,7 +1222,7 @@ impl CostsScreen {
             .child(
                 h_flex()
                     .gap_1()
-                    .text_sm()
+                    .text_body()
                     .text_color(cx.theme().muted_foreground)
                     .child(guide::info(
                         bardo,
@@ -1268,8 +1265,8 @@ impl CostsScreen {
                         .gap_2()
                         .child(
                             div()
-                                .w(px(120.))
-                                .child(Input::new(&self.rate_input).small()),
+                                .w(kit::scaled(120.))
+                                .child(kit::input(&self.rate_input)),
                         )
                         .child(
                             kit::button(
@@ -1282,20 +1279,24 @@ impl CostsScreen {
                             ),
                         )
                         .child(
-                            Button::new(("cancel-rate", ix))
-                                .ghost()
-                                .xsmall()
-                                .label(tr(bardo, Text::CancelRate))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                ("cancel-rate", ix),
+                                tr(bardo, Text::CancelRate),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.editing_rate = None;
                                     this.rate_error = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .children(
-                    self.rate_error
-                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_xs()),
+                    self.rate_error.map(|error| {
+                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
+                    }),
                 )
                 .into_any_element()
         } else {
@@ -1306,25 +1307,28 @@ impl CostsScreen {
                 .items_center()
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .font_semibold()
                         .child(SharedString::from(bardo.price(rate.price))),
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, Text::MeterUnit(rate.meter))),
                 )
                 .child(div().flex_1())
                 .child(
-                    Button::new(("edit-rate", ix))
-                        .ghost()
-                        .xsmall()
-                        .label(tr(bardo, Text::EditRate))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    kit::button(
+                        ("edit-rate", ix),
+                        tr(bardo, Text::EditRate),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.edit_rate(&edit_row, window, cx)
-                        })),
+                        },
+                    )),
                 )
                 .when(row.changed, |actions| {
                     let label = match row.default {
@@ -1334,13 +1338,11 @@ impl CostsScreen {
                         None => tr(bardo, Text::RemoveRate),
                     };
                     actions.child(
-                        Button::new(("reset-rate", ix))
-                            .ghost()
-                            .xsmall()
-                            .label(label)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        kit::button(("reset-rate", ix), label, kit::Rank::Quiet).on_click(
+                            cx.listener(move |this, _: &ClickEvent, _, cx| {
                                 this.reset_rate(reset_key.clone(), cx)
-                            })),
+                            }),
+                        ),
                     )
                 })
                 .into_any_element()
@@ -1354,27 +1356,30 @@ impl CostsScreen {
             .when(ix > 0, |row| row.border_t_1().border_color(theme.border))
             .child(
                 v_flex()
-                    .w(px(260.))
+                    .w(kit::scaled(260.))
                     .flex_none()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .child(
                         h_flex()
                             .gap_2()
                             .items_center()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .font_semibold()
                                     .child(tr(bardo, Text::ProviderName(rate.provider))),
                             )
                             .children(tag),
                     )
-                    .child(div().text_xs().text_color(theme.muted_foreground).child(
-                        SharedString::from(format!(
-                            "{model} · {}",
-                            bardo.text(Text::MeterName(rate.meter))
-                        )),
-                    )),
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(theme.muted_foreground)
+                            .child(SharedString::from(format!(
+                                "{model} · {}",
+                                bardo.text(Text::MeterName(rate.meter))
+                            ))),
+                    ),
             )
             .child(div().flex_1().min_w_0().child(price))
             .into_any_element()
@@ -1427,7 +1432,7 @@ impl CostsScreen {
             .child(labeled(
                 cx,
                 tr(bardo, Text::RateModel),
-                Input::new(&self.new_model).small().into_any_element(),
+                kit::input(&self.new_model).into_any_element(),
             ))
             .child(labeled(
                 cx,
@@ -1442,13 +1447,13 @@ impl CostsScreen {
                     bardo.text(Text::MeterUnit(self.new_meter))
                 )),
                 div()
-                    .w(px(160.))
-                    .child(Input::new(&self.new_price).small())
+                    .w(kit::scaled(160.))
+                    .child(kit::input(&self.new_price))
                     .into_any_element(),
             ))
             .children(
                 self.add_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_xs()),
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()),
             )
             .child(h_flex().child(
                 kit::button("add-rate", tr(bardo, Text::AddRate), kit::Rank::Secondary).on_click(
@@ -1477,11 +1482,11 @@ fn columns(
         .px_4()
         .gap_3()
         .items_center()
-        .child(div().w(px(110.)).flex_none().child(provider))
-        .child(div().flex_1().min_w(px(100.)).child(usage))
+        .child(div().w(kit::scaled(110.)).flex_none().child(provider))
+        .child(div().flex_1().min_w(kit::scaled(100.)).child(usage))
         .child(
             div()
-                .w(px(72.))
+                .w(kit::scaled(72.))
                 .flex_none()
                 .flex()
                 .justify_end()
@@ -1489,16 +1494,16 @@ fn columns(
         )
         .child(
             div()
-                .w(px(72.))
+                .w(kit::scaled(72.))
                 .flex_none()
                 .flex()
                 .justify_end()
                 .child(budget),
         )
-        .child(div().w(px(STATE_WIDTH)).flex_none().child(state))
+        .child(div().w(kit::scaled(STATE_WIDTH)).flex_none().child(state))
         .child(
             div()
-                .w(px(84.))
+                .w(kit::scaled(84.))
                 .flex_none()
                 .flex()
                 .justify_end()
@@ -1512,7 +1517,7 @@ fn section_title(_cx: &App, text: SharedString) -> AnyElement {
 
 fn hint(cx: &App, text: SharedString) -> AnyElement {
     div()
-        .text_sm()
+        .text_body()
         .text_color(cx.theme().muted_foreground)
         .child(text)
         .into_any_element()
@@ -1523,7 +1528,7 @@ fn labeled(cx: &App, label: SharedString, field: AnyElement) -> AnyElement {
         .gap_1()
         .child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(cx.theme().muted_foreground)
                 .child(label),
         )
@@ -1543,17 +1548,17 @@ fn spend_line(
             v_flex()
                 .flex_1()
                 .min_w_0()
-                .child(div().text_sm().text_ellipsis().child(name))
+                .child(div().text_body().text_ellipsis().child(name))
                 .children(detail.map(|detail| {
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(cx.theme().muted_foreground)
                         .child(detail)
                 })),
         )
         .child(
             div()
-                .text_sm()
+                .text_body()
                 .font_semibold()
                 .child(SharedString::from(amount)),
         )

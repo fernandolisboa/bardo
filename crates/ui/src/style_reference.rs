@@ -20,18 +20,16 @@ use bardo_app::{
     LearningView, ReferenceVideoState, ReferenceVideoView, SpendEstimate, Text, TourAnchor,
     excerpt_start,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, ObjectFit, PathPromptOptions, ScrollHandle,
-    SharedString, Subscription, Task, Window, div, img, px, rems,
+    SharedString, Subscription, Task, Window, div, img, rems,
 };
 
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, ceiling_note};
@@ -639,7 +637,7 @@ impl ReferenceSection {
 
     fn muted(text: impl Into<SharedString>, cx: &App) -> AnyElement {
         div()
-            .text_sm()
+            .text_body()
             .text_color(cx.theme().muted_foreground)
             .child(text.into())
             .into_any_element()
@@ -647,7 +645,7 @@ impl ReferenceSection {
 
     fn small(text: impl Into<SharedString>, cx: &App) -> AnyElement {
         div()
-            .text_xs()
+            .text_caption()
             .text_color(cx.theme().muted_foreground)
             .child(text.into())
             .into_any_element()
@@ -733,7 +731,7 @@ impl ReferenceSection {
                             .items_center()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .font_semibold()
                                     .child(tr(bardo, Text::ReferenceVideoMeasuresTitle)),
                             )
@@ -795,7 +793,7 @@ impl ReferenceSection {
                             .items_center()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .font_semibold()
                                     .child(tr(bardo, Text::ReferenceVideoEstimatesTitle)),
                             )
@@ -818,13 +816,13 @@ impl ReferenceSection {
         let analysis = &analysed.analysis;
         let said = |title: SharedString, text: &str| {
             v_flex()
-                .gap_0p5()
-                .child(div().text_sm().font_semibold().child(title))
+                .gap(kit::scaled(2.))
+                .child(div().text_body().font_semibold().child(title))
                 .child(if text.is_empty() {
                     Self::muted(tr(bardo, Text::ReferenceVideoNothingObserved), cx)
                 } else {
                     div()
-                        .text_sm()
+                        .text_body()
                         .child(SharedString::from(text.to_owned()))
                         .into_any_element()
                 })
@@ -833,7 +831,7 @@ impl ReferenceSection {
             .gap_3()
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .font_semibold()
                     .child(tr(bardo, Text::ReferenceVideoAnalysisTitle)),
             )
@@ -865,48 +863,50 @@ impl ReferenceSection {
             BoardView::Moments(links) => links,
             _ => &[],
         };
-        let moments: Vec<AnyElement> =
-            analysis
-                .moments()
-                .iter()
-                .enumerate()
-                .map(|(ix, moment)| {
-                    let line = div().flex_1().min_w_0().text_sm().child(SharedString::from(
-                        bardo.text_with(
-                            Text::ReferenceVideoMoment,
-                            &[
-                                ("at", &Self::clock(bardo, moment.at)),
-                                ("shows", &moment.shows),
-                            ],
-                        ),
-                    ));
-                    match links.iter().find(|link| link.at == moment.at) {
-                        Some(link) => {
-                            let address = link.address.clone();
-                            h_flex()
-                                .gap_2()
-                                .items_center()
-                                .child(line)
-                                .child(
-                                    Button::new(("reference-board-watch", ix))
-                                        .xsmall()
-                                        .ghost()
-                                        .label(tr(bardo, Text::ReferenceVideoBoardWatch))
-                                        .on_click(move |_, _, cx| cx.open_url(&address)),
+        let moments: Vec<AnyElement> = analysis
+            .moments()
+            .iter()
+            .enumerate()
+            .map(|(ix, moment)| {
+                let line = div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_body()
+                    .child(SharedString::from(bardo.text_with(
+                        Text::ReferenceVideoMoment,
+                        &[
+                            ("at", &Self::clock(bardo, moment.at)),
+                            ("shows", &moment.shows),
+                        ],
+                    )));
+                match links.iter().find(|link| link.at == moment.at) {
+                    Some(link) => {
+                        let address = link.address.clone();
+                        h_flex()
+                            .gap_2()
+                            .items_center()
+                            .child(line)
+                            .child(
+                                kit::button(
+                                    ("reference-board-watch", ix),
+                                    tr(bardo, Text::ReferenceVideoBoardWatch),
+                                    kit::Rank::Quiet,
                                 )
-                                .into_any_element()
-                        }
-                        None => line.into_any_element(),
+                                .on_click(move |_, _, cx| cx.open_url(&address)),
+                            )
+                            .into_any_element()
                     }
-                })
-                .collect();
+                    None => line.into_any_element(),
+                }
+            })
+            .collect();
         let moments_title = div()
-            .text_sm()
+            .text_body()
             .font_semibold()
             .child(tr(bardo, Text::ReferenceVideoMomentsTitle));
         body = body.child(
             v_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .child(if matches!(shown.board, BoardView::Moments(_)) {
                     h_flex()
                         .gap_1()
@@ -931,16 +931,16 @@ impl ReferenceSection {
         if !analysis.names().is_empty() {
             body = body.child(
                 v_flex()
-                    .gap_0p5()
+                    .gap(kit::scaled(2.))
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(tr(bardo, Text::ReferenceVideoNames)),
                     )
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .child(SharedString::from(analysis.names().join(", "))),
                     )
                     .child(Self::small(tr(bardo, Text::ReferenceVideoNamesHint), cx)),
@@ -978,7 +978,7 @@ impl ReferenceSection {
                     .gap_2()
                     .children(stills.iter().map(|still| {
                         v_flex()
-                            .gap_0p5()
+                            .gap(kit::scaled(2.))
                             .w(rems(10.))
                             .child(
                                 div()
@@ -1000,7 +1000,7 @@ impl ReferenceSection {
                                                 div()
                                                     .size_full()
                                                     .p_1()
-                                                    .text_xs()
+                                                    .text_caption()
                                                     .text_color(color)
                                                     .child(missing.clone())
                                                     .into_any_element()
@@ -1029,7 +1029,7 @@ impl ReferenceSection {
                         .items_center()
                         .child(
                             div()
-                                .text_sm()
+                                .text_body()
                                 .font_semibold()
                                 .child(tr(bardo, Text::ReferenceVideoBoardTitle)),
                         )
@@ -1104,7 +1104,7 @@ impl ReferenceSection {
                                 tr(bardo, Text::JobFailureKindName(kind)),
                                 cx,
                             )
-                            .text_xs(),
+                            .text_caption(),
                         )
                         .children(reason.map(|reason| Self::small(reason, cx))),
                 )
@@ -1122,7 +1122,7 @@ impl ReferenceSection {
                         tr(bardo, Text::ReferenceVideoLabelHint),
                         guide::refs::STYLES_REFERENCE,
                     )),
-                    Input::new(&self.label).into_any_element(),
+                    kit::input(&self.label).into_any_element(),
                     None,
                 ))
                 .child(
@@ -1169,27 +1169,28 @@ impl ReferenceSection {
                         // it, as it does in a narrow window.
                         v_flex()
                             .flex_1()
-                            .min_w(px(180.))
-                            .gap_0p5()
-                            .child(div().text_sm().font_semibold().child(name))
+                            .min_w(kit::scaled(180.))
+                            .gap(kit::scaled(2.))
+                            .child(div().text_body().font_semibold().child(name))
                             .child(Self::small(excerpt, cx)),
                     )
                     .child(Self::state_chip(bardo, shown.state, cx))
                     .child(
-                        Button::new(("reference-toggle", ix))
-                            .xsmall()
-                            .ghost()
-                            .label(tr(
+                        kit::button(
+                            ("reference-toggle", ix),
+                            tr(
                                 bardo,
                                 if open {
                                     Text::ReferenceVideoHide
                                 } else {
                                     Text::ReferenceVideoShow
                                 },
-                            ))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.toggle(id, window, cx)
-                            })),
+                            ),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| this.toggle(id, window, cx),
+                        )),
                     ),
             )
             .children(failure)
@@ -1219,7 +1220,7 @@ impl ReferenceSection {
         let excerpt = match (&entry.length, &entry.excerpt) {
             (Err(error), _) | (Ok(_), Err(error)) => {
                 kit::notice(Tone::Danger, tr(bardo, *error), cx)
-                    .text_xs()
+                    .text_caption()
                     .into_any_element()
             }
             (Ok(_), Ok(excerpt)) if link => Self::small(
@@ -1258,18 +1259,19 @@ impl ReferenceSection {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(file),
                     )
                     .child(
-                        Button::new(("reference-leave-out", ix))
-                            .xsmall()
-                            .ghost()
-                            .label(tr(bardo, Text::ReferenceVideoLeaveOut))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.leave_out(ix, cx)
-                            })),
+                        kit::button(
+                            ("reference-leave-out", ix),
+                            tr(bardo, Text::ReferenceVideoLeaveOut),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(
+                            cx.listener(move |this, _: &ClickEvent, _, cx| this.leave_out(ix, cx)),
+                        ),
                     ),
             )
             .when(usable, |well| {
@@ -1280,13 +1282,13 @@ impl ReferenceSection {
                         .child(div().flex_1().min_w(gpui_kit::px(180.)).child(kit::field(
                             tr(bardo, Text::ReferenceVideoLabel),
                             None,
-                            Input::new(&entry.label).into_any_element(),
+                            kit::input(&entry.label).into_any_element(),
                             None,
                         )))
                         .child(div().w(gpui_kit::px(140.)).child(kit::field(
                             tr(bardo, Text::ReferenceVideoStart),
                             None,
-                            Input::new(&entry.start).into_any_element(),
+                            kit::input(&entry.start).into_any_element(),
                             None,
                         ))),
                 )
@@ -1417,7 +1419,7 @@ impl ReferenceSection {
                         row.child(
                             div()
                                 .min_w_0()
-                                .text_sm()
+                                .text_body()
                                 .text_color(theme.muted_foreground)
                                 .child(tr(bardo, Text::ReferenceVideoNoFile)),
                         )
@@ -1436,7 +1438,7 @@ impl ReferenceSection {
                             tr(bardo, Text::ReferenceVideoLinkHint),
                             guide::refs::STYLES_REFERENCE_LINKS,
                         )),
-                        Input::new(&self.link).into_any_element(),
+                        kit::input(&self.link).into_any_element(),
                         None,
                     )))
                     .child(
@@ -1454,7 +1456,7 @@ impl ReferenceSection {
             )
             .children(
                 form.link_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_xs()),
+                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()),
             )
             .children(entries)
             .when(!form.entries.is_empty(), |card| {
@@ -1527,7 +1529,7 @@ impl ReferenceSection {
                     .children(block.map(|block| {
                         div()
                             .flex_1()
-                            .min_w(px(160.))
+                            .min_w(kit::scaled(160.))
                             .child(Self::small(tr(bardo, block.reason()), cx))
                     })),
             )

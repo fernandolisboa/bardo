@@ -22,8 +22,7 @@ use bardo_app::{
     MediaReviewPlan, PoolItem, SettingsTab, SpendEstimate, Standing, Text, TourAnchor,
 };
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
@@ -32,10 +31,11 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Div, Entity, Image, ImageFormat, ObjectFit, SharedString, Task,
-    Window, div, img, px,
+    Window, div, img,
 };
 
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
@@ -523,7 +523,7 @@ impl MediaPoolPanel {
     /// A line of small muted text.
     fn small(text: impl Into<SharedString>, cx: &App) -> Div {
         div()
-            .text_xs()
+            .text_caption()
             .text_color(cx.theme().muted_foreground)
             .child(text.into())
     }
@@ -539,7 +539,7 @@ impl MediaPoolPanel {
             .items_center()
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .font_semibold()
                     .child(tr(bardo, Text::PoolTermsTitle)),
             )
@@ -572,7 +572,7 @@ impl MediaPoolPanel {
                 .max_w_full()
                 .overflow_hidden()
                 .items_center()
-                .pl_1p5()
+                .pl(kit::scaled(6.))
                 .rounded_md()
                 .border_1()
                 .border_color(theme.border)
@@ -604,18 +604,19 @@ impl MediaPoolPanel {
             })
             .children(chips)
             .child(
-                Button::new("pool-term-add")
-                    .xsmall()
-                    .outline()
-                    .icon(IconName::Plus)
-                    .label(tr(bardo, Text::PoolTermAdd))
-                    .selected(self.adding)
-                    .disabled(busy || terms.len() >= MAX_MEDIA_TERMS)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.adding = !this.adding;
-                        this.editing = None;
-                        cx.notify();
-                    })),
+                kit::button_with_icon(
+                    "pool-term-add",
+                    IconName::Plus,
+                    tr(bardo, Text::PoolTermAdd),
+                    kit::Rank::Secondary,
+                )
+                .selected(self.adding)
+                .disabled(busy || terms.len() >= MAX_MEDIA_TERMS)
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.adding = !this.adding;
+                    this.editing = None;
+                    cx.notify();
+                })),
             )
             .into_any_element()
     }
@@ -638,8 +639,8 @@ impl MediaPoolPanel {
         let field = |input: &Entity<InputState>| {
             div()
                 .flex_1()
-                .min_w(px(FIELD_MIN))
-                .child(Input::new(input).small().disabled(busy))
+                .min_w(kit::scaled(FIELD_MIN))
+                .child(kit::input(input).disabled(busy))
         };
         Some(
             h_flex()
@@ -721,7 +722,7 @@ impl MediaPoolPanel {
             tr(bardo, Text::PoolHint),
             guide::refs::DOSSIER_MEDIA_POOL,
         );
-        let group = h_flex().flex_wrap().gap_1p5().items_center();
+        let group = h_flex().flex_wrap().gap(kit::scaled(6.)).items_center();
         if banks.is_empty() {
             return group
                 .child(kit::notice(
@@ -797,7 +798,7 @@ impl MediaPoolPanel {
             .map(|line| bardo.cost_line_text(&line.bare()));
         h_flex()
             .flex_wrap()
-            .gap_1p5()
+            .gap(kit::scaled(6.))
             .items_center()
             .child(button)
             .children(cost.map(|cost| Self::small(cost, cx)))
@@ -884,7 +885,7 @@ impl MediaPoolPanel {
                 ),
                 cx,
             )
-            .text_xs()
+            .text_caption()
             .into_any_element()
         }));
         let plan = self.review_plan.as_ref();
@@ -939,7 +940,7 @@ impl MediaPoolPanel {
             .child(
                 div()
                     .flex_none()
-                    .text_xs()
+                    .text_caption()
                     .font_semibold()
                     .text_color(fit_tone.ink(cx))
                     .child(bardo.text_with(Text::ReviewFit, &[("fit", &review.fit.to_string())])),
@@ -953,7 +954,7 @@ impl MediaPoolPanel {
         let look: AnyElement = if self.editing_look == Some(id) {
             v_flex()
                 .gap_1()
-                .child(Input::new(&self.look_input).small())
+                .child(kit::input(&self.look_input))
                 .child(
                     h_flex()
                         .gap_1()
@@ -968,20 +969,23 @@ impl MediaPoolPanel {
                             ),
                         )
                         .child(
-                            Button::new(("pool-look-cancel", ix))
-                                .xsmall()
-                                .ghost()
-                                .label(tr(bardo, Text::DossierCancel))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                ("pool-look-cancel", ix),
+                                tr(bardo, Text::DossierCancel),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.editing_look = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .into_any_element()
         } else {
             v_flex()
-                .gap_0p5()
+                .gap(kit::scaled(2.))
                 .when(!review.look.is_empty(), |column| {
                     column.child(Self::small(
                         bardo.text_with(Text::ReviewLook, &[("look", &review.look)]),
@@ -997,7 +1001,7 @@ impl MediaPoolPanel {
                             bardo.text_with(Text::ReviewLookPerson, &[("person", person)])
                         }
                     };
-                    kit::notice(Tone::Warning, text, cx).text_xs()
+                    kit::notice(Tone::Warning, text, cx).text_caption()
                 }))
                 .into_any_element()
         };
@@ -1009,7 +1013,7 @@ impl MediaPoolPanel {
                     column.child(Self::small(review.reason.clone(), cx))
                 })
                 .when(!review.summary.is_empty(), |column| {
-                    column.child(div().text_xs().child(review.summary.clone()))
+                    column.child(div().text_caption().child(review.summary.clone()))
                 })
                 .when(!item.illustrates.is_empty(), |column| {
                     column.child(Self::small(
@@ -1052,12 +1056,12 @@ impl MediaPoolPanel {
                 } else {
                     Tone::Warning
                 };
-                reason = Some(kit::notice(tone, tr(bardo, why), cx).text_xs());
+                reason = Some(kit::notice(tone, tr(bardo, why), cx).text_caption());
                 None
             }
             Standing::File(Download::Running) => Some(
                 h_flex()
-                    .gap_1p5()
+                    .gap(kit::scaled(6.))
                     .items_center()
                     .child(Spinner::new().small())
                     .child(Self::small(tr(bardo, Text::PoolDownloadingNow), cx))
@@ -1071,14 +1075,15 @@ impl MediaPoolPanel {
                 };
                 Some(
                     kit::notice(tone, tr(bardo, text), cx)
-                        .text_xs()
+                        .text_caption()
                         .into_any_element(),
                 )
             }
         };
         // A rejected candidate says so above *Approve*, which brings it back.
-        let rejected = (candidate.state == CandidateState::Rejected)
-            .then(|| kit::notice(Tone::Neutral, tr(bardo, Text::PoolRejectedState), cx).text_xs());
+        let rejected = (candidate.state == CandidateState::Rejected).then(|| {
+            kit::notice(Tone::Neutral, tr(bardo, Text::PoolRejectedState), cx).text_caption()
+        });
         let panel = cx.entity();
         let page = candidate.page.clone();
         // A page only opens over https: a package may carry any text.
@@ -1218,8 +1223,8 @@ impl MediaPoolPanel {
             .child(picture)
             .child(
                 v_flex()
-                    .gap_0p5()
-                    .child(div().text_sm().font_semibold().min_w_0().child(
+                    .gap(kit::scaled(2.))
+                    .child(div().text_body().font_semibold().min_w_0().child(
                         if candidate.title.is_empty() {
                             bardo.text(Text::PoolUntitled).into_owned()
                         } else {
@@ -1266,14 +1271,14 @@ impl MediaPoolPanel {
                 .child(Spinner::new().small())
                 .child(
                     div()
-                        .text_sm()
+                        .text_body()
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, Text::PoolPreviewLoading)),
                 )
                 .into_any_element(),
             Preview::Shown(image) => div()
                 .w_full()
-                .h(px(PREVIEW_HEIGHT))
+                .h(kit::scaled(PREVIEW_HEIGHT))
                 .rounded_md()
                 .overflow_hidden()
                 .bg(theme.muted)
@@ -1318,21 +1323,24 @@ impl MediaPoolPanel {
                             },
                         )))
                         .child(
-                            Button::new("pool-preview-close")
-                                .xsmall()
-                                .ghost()
-                                .label(tr(bardo, Text::PoolPreviewClose))
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            kit::button(
+                                "pool-preview-close",
+                                tr(bardo, Text::PoolPreviewClose),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     this.preview = None;
                                     cx.notify();
-                                })),
+                                },
+                            )),
                         ),
                 )
                 .child(body)
                 .when(item.candidate.kind == FoundKind::Footage, |well| {
                     well.child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(tr(bardo, Text::PoolPreviewStill)),
                     )
@@ -1346,9 +1354,9 @@ impl MediaPoolPanel {
     fn card_slot() -> Div {
         div()
             .flex_1()
-            .flex_basis(px(CARD_MIN))
-            .min_w(px(CARD_MIN))
-            .max_w(px(CARD_MAX))
+            .flex_basis(kit::scaled(CARD_MIN))
+            .min_w(kit::scaled(CARD_MIN))
+            .max_w(kit::scaled(CARD_MAX))
     }
 
     /// A grid of candidate cards: a row's cards are as tall as its
@@ -1403,18 +1411,17 @@ impl MediaPoolPanel {
                 } else {
                     Text::PoolCreditPixabay
                 };
-                Button::new(("pool-bank-credit", usize::from(bank == BankCode::Pixabay)))
-                    .xsmall()
-                    .link()
-                    .label(tr(bardo, text))
-                    .on_click(move |_, _, cx| cx.open_url(home))
-                    .into_any_element()
+                kit::link(
+                    ("pool-bank-credit", usize::from(bank == BankCode::Pixabay)),
+                    tr(bardo, text),
+                )
+                .on_click(move |_, _, cx| cx.open_url(home))
+                .into_any_element()
             })
             .collect();
         let rejected_count = pool.rejected.len();
         let watermarked_count = pool.watermarked.len();
-        let toggle =
-            |id: &'static str, label: String| Button::new(id).xsmall().ghost().label(label);
+        let toggle = |id: &'static str, label: String| kit::button(id, label, kit::Rank::Quiet);
         v_flex()
             .gap_3()
             .when(pool.shown.is_empty(), |column| {

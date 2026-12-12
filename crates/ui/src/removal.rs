@@ -8,8 +8,8 @@
 
 use bardo_app::bardo_domain::{Disposal, RemovalBlock};
 use bardo_app::{Bardo, DeletePreview, Removable, RemovalError, Text};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::{Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Task, Window,
@@ -17,6 +17,7 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -287,7 +288,7 @@ impl RemovalPanel {
                 .children(self.blocks.iter().map(|block| {
                     div()
                         .pl_5()
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .child(SharedString::from(format!(
                             "• {}",
@@ -327,7 +328,7 @@ impl Render for RemovalPanel {
                 .child(
                     div()
                         .pl_6()
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::ArchiveCompressHint)),
                 )
@@ -352,7 +353,7 @@ impl Render for RemovalPanel {
             kit::field(
                 SharedString::from(bardo.text_with(Text::DeleteTypeName, &[("name", &self.name)])),
                 None,
-                Input::new(&self.typed).small().into_any_element(),
+                kit::input(&self.typed).into_any_element(),
                 None,
             )
         });
@@ -379,7 +380,7 @@ impl Render for RemovalPanel {
             .child(kit::section_heading(SharedString::from(self.title(bardo))))
             .child(
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.text2)
                     .child(SharedString::from(self.hint(bardo))),
             )

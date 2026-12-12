@@ -9,6 +9,7 @@ use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ElementId, Entity, SharedString, Window, div};
 
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -56,10 +57,10 @@ pub(crate) fn ceiling_note(
 pub(crate) fn cost_note(bardo: &Bardo, line: &CostLine, cx: &App) -> AnyElement {
     let theme = cx.theme();
     v_flex()
-        .gap_0p5()
+        .gap(kit::scaled(2.))
         .child(
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(theme.muted_foreground)
                 .child(SharedString::from(bardo.cost_line_text(line))),
         )
@@ -77,7 +78,7 @@ pub(crate) fn crossing_notes(bardo: &Bardo, line: &CostLine, cx: &App) -> Vec<An
                 SharedString::from(bardo.crossing_text(crossing)),
                 cx,
             )
-            .text_xs()
+            .text_caption()
             .into_any_element()
         })
         .collect()
@@ -96,7 +97,7 @@ pub(crate) fn budget_notice(bardo: &Bardo, cx: &App) -> Option<AnyElement> {
     };
     Some(
         kit::notice(tone, SharedString::from(line), cx)
-            .text_xs()
+            .text_caption()
             .into_any_element(),
     )
 }
@@ -120,7 +121,7 @@ pub(crate) fn over_line(bardo: &Bardo, provider: &ProviderEstimate) -> SharedStr
 pub(crate) fn cap_line(bardo: &Bardo, estimate: &SpendEstimate) -> Option<AnyElement> {
     estimate.cap.map(|cap| {
         div()
-            .text_sm()
+            .text_body()
             .child(SharedString::from(bardo.text_with(
                 Text::CapReachedLine,
                 &[
@@ -170,11 +171,11 @@ pub(crate) fn budget_question(
         .providers
         .iter()
         .filter(|provider| provider.level == Some(BudgetLevel::Reached))
-        .map(|provider| div().text_sm().child(over_line(bardo, provider)));
+        .map(|provider| div().text_body().child(over_line(bardo, provider)));
     let cap = cap_line(bardo, estimate);
     let unknown = unknown_lines(bardo, estimate)
         .into_iter()
-        .map(|line| div().text_sm().child(line));
+        .map(|line| div().text_body().child(line));
     let title = match (estimate.over_budget().next(), estimate.cap) {
         (Some(_), _) => Text::BudgetReachedTitle,
         (None, Some(_)) => Text::CapReachedTitle,
@@ -189,7 +190,7 @@ pub(crate) fn budget_question(
         .children(lines)
         .children(cap)
         .children(unknown)
-        .child(div().text_sm().child(tr(bardo, Text::BudgetQuestion)))
+        .child(div().text_body().child(tr(bardo, Text::BudgetQuestion)))
         .child(
             h_flex()
                 .gap_2()

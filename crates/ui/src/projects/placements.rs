@@ -18,17 +18,17 @@ use bardo_app::{
     Bardo, PlacementClip, PlacementError, PlacementReview, PlacementShape, Stage, Text,
     placement_job_shapes,
 };
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputState, TextareaState};
-use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::input::{InputState, TextareaState};
+use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ObjectFit, SharedString, Window, div, img, px, relative,
+    AnyElement, App, ClickEvent, Entity, ObjectFit, SharedString, Window, div, img, relative,
 };
 
 use super::{ProjectsScreen, muted};
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -119,12 +119,12 @@ fn running(job: Option<&bardo_app::bardo_domain::Job>) -> bool {
 
 /// A field's label.
 fn label(text: SharedString) -> gpui_kit::Div {
-    div().text_xs().font_semibold().child(text)
+    div().text_caption().font_semibold().child(text)
 }
 
 /// A small heading inside the card.
 fn heading(bardo: &Bardo, text: Text) -> gpui_kit::Div {
-    div().text_sm().font_semibold().child(tr(bardo, text))
+    div().text_body().font_semibold().child(tr(bardo, text))
 }
 
 impl ProjectsScreen {
@@ -318,7 +318,7 @@ impl ProjectsScreen {
         let counter = |n: usize, max: usize| {
             let over = n > max;
             div()
-                .text_xs()
+                .text_caption()
                 .text_color(if over {
                     look(cx).tokens.danger
                 } else {
@@ -341,7 +341,7 @@ impl ProjectsScreen {
                 v_flex()
                     .gap_1()
                     .child(label(tr(bardo, Text::PlacementHeadline)))
-                    .child(Input::new(&self.placements.headline).small())
+                    .child(kit::input(&self.placements.headline))
                     .child(counter(typed.headline().chars().count(), AD_HEADLINE_MAX)),
             );
         column = column.children(typed.problems().into_iter().map(|problem| {
@@ -350,7 +350,7 @@ impl ProjectsScreen {
                 SharedString::from(bardo.ad_text_problem_text(problem)),
                 cx,
             )
-            .text_xs()
+            .text_caption()
         }));
         if self.placements.dirty(cx) {
             column = column.child(
@@ -484,10 +484,7 @@ impl ProjectsScreen {
             .map(|(i, (arrow, text, x, y))| {
                 let position = CropPosition::new(x, y);
                 let key = clip.key.clone();
-                Button::new((id.clone(), i))
-                    .xsmall()
-                    .outline()
-                    .label(arrow)
+                kit::button((id.clone(), i), arrow, kit::Rank::Secondary)
                     // An axis with no room moves nothing on screen.
                     .disabled(busy || crop_window(clip.source, shape, position) == rect)
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -500,17 +497,18 @@ impl ProjectsScreen {
             });
         let center = {
             let key = clip.key.clone();
-            Button::new((id.clone(), usize::MAX))
-                .xsmall()
-                .ghost()
-                .label(tr(bardo, Text::PlacementCenter))
-                .disabled(busy || !clip.moved)
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.move_window(shape, key.clone(), CropPosition::CENTER, window, cx);
-                }))
+            kit::button(
+                (id.clone(), usize::MAX),
+                tr(bardo, Text::PlacementCenter),
+                kit::Rank::Quiet,
+            )
+            .disabled(busy || !clip.moved)
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.move_window(shape, key.clone(), CropPosition::CENTER, window, cx);
+            }))
         };
         v_flex()
-            .w(px(168.))
+            .w(kit::scaled(168.))
             .gap_1()
             .child(
                 h_flex()
@@ -518,7 +516,7 @@ impl ProjectsScreen {
                     .items_center()
                     .child(
                         div()
-                            .text_xs()
+                            .text_caption()
                             .font_semibold()
                             .child(SharedString::from(name)),
                     )
@@ -605,16 +603,18 @@ impl ProjectsScreen {
         let mut column = v_flex().gap_2();
         if !review.unchecked_products.is_empty() {
             column = column.child(
-                kit::notice(Tone::Warning, tr(bardo, Text::RenderProductUnchecked), cx).text_xs(),
+                kit::notice(Tone::Warning, tr(bardo, Text::RenderProductUnchecked), cx)
+                    .text_caption(),
             );
         }
         if review.pictures_wait {
             column = column.child(
-                kit::notice(Tone::Warning, tr(bardo, Text::PlacementPicturesWait), cx).text_xs(),
+                kit::notice(Tone::Warning, tr(bardo, Text::PlacementPicturesWait), cx)
+                    .text_caption(),
             );
         }
         if let Some(error) = self.placements.error {
-            column = column.child(kit::notice(Tone::Danger, tr(bardo, error), cx).text_xs());
+            column = column.child(kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption());
         }
         if let Some(job) = review.job.as_ref().filter(|job| job.state().is_active()) {
             let (done, total) = placement_job_shapes(job);
@@ -623,14 +623,14 @@ impl ProjectsScreen {
                     h_flex()
                         .gap_2()
                         .items_center()
-                        .child(div().text_sm().child(SharedString::from(bardo.text_with(
+                        .child(div().text_body().child(SharedString::from(bardo.text_with(
                             Text::PlacementRunning,
                             &[
                                 ("done", &(done + 1).min(total.max(1)).to_string()),
                                 ("total", &total.to_string()),
                             ],
                         ))))
-                        .child(div().w(px(160.)).child(kit::progress(
+                        .child(div().w(kit::scaled(160.)).child(kit::progress(
                             "placement-progress",
                             job.progress().permille() as f32 / 10.0,
                             None,
@@ -656,8 +656,9 @@ impl ProjectsScreen {
             .as_ref()
             .is_some_and(|job| matches!(job.state(), JobState::Failed | JobState::Cancelled))
         {
-            column = column
-                .child(kit::notice(Tone::Warning, tr(bardo, Text::PlacementFailed), cx).text_xs());
+            column = column.child(
+                kit::notice(Tone::Warning, tr(bardo, Text::PlacementFailed), cx).text_caption(),
+            );
         }
         let chosen = self.placements.chosen_shapes().len();
         let left = self.ad_left(&review.publishing);

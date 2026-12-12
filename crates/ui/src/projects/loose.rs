@@ -9,14 +9,15 @@
 
 use bardo_app::bardo_domain::{ChannelId, SettingDifference, VideoProjectId};
 use bardo_app::{LooseVideoDraft, Text};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
-use gpui_kit::component::select::{Select, SelectEvent, SelectState};
-use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::select::{SelectEvent, SelectState};
+use gpui_kit::component::{Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, Entity, SharedString, Subscription, Window, div};
 
 use super::{Choice, ChoiceSelect, ProjectsScreen};
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 
@@ -254,19 +255,19 @@ impl ProjectsScreen {
                     .child(kit::field(
                         tr(bardo, Text::LooseIdeaTitle),
                         None,
-                        Input::new(&form.title).small().into_any_element(),
+                        kit::input(&form.title).into_any_element(),
                         None,
                     ))
                     .child(kit::field(
                         tr(bardo, Text::LooseIdeaAngle),
                         None,
-                        Input::new(&form.angle).small().into_any_element(),
+                        kit::input(&form.angle).into_any_element(),
                         None,
                     ))
                     .child(kit::field(
                         tr(bardo, Text::LooseCopyFrom),
                         None,
-                        Select::new(&form.copy_from).small().into_any_element(),
+                        kit::select(&form.copy_from).into_any_element(),
                         None,
                     ))
                     .children(error)
@@ -338,8 +339,7 @@ impl ProjectsScreen {
             kit::field(
                 tr(bardo, Text::LooseMoveChannel),
                 None,
-                Select::new(&form.channel)
-                    .small()
+                kit::select(&form.channel)
                     .placeholder(tr(bardo, Text::LooseMoveChannel))
                     .into_any_element(),
                 None,
@@ -393,7 +393,7 @@ impl ProjectsScreen {
 
 fn muted_line(cx: &gpui_kit::App, text: SharedString) -> gpui_kit::Div {
     div()
-        .text_xs()
+        .text_caption()
         .text_color(crate::appearance::look(cx).tokens.text2)
         .child(text)
 }

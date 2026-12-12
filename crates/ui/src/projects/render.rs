@@ -20,17 +20,17 @@ use bardo_app::{
     Bardo, Control, RenderError, RenderReview, RenderTarget, Stage, Text, TourAnchor,
     render_job_files,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Window, div, px};
+use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Window, div};
 
 use super::{ProjectsScreen, clock, muted};
 use crate::appearance::look;
 use crate::guide;
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{Collection, CollectionKind, Figure, Inspector, ScreenParts, Tile};
 use crate::shell::tr;
@@ -85,14 +85,14 @@ fn gate_line(bardo: &Bardo, gate: &Gate, cx: &App) -> AnyElement {
         .child(
             div()
                 .min_w_0()
-                .text_sm()
+                .text_body()
                 .child(SharedString::from(bardo.gate_text(gate))),
         )
         .into_any_element()
 }
 
 fn field_label(text: SharedString) -> gpui_kit::Div {
-    div().text_xs().font_semibold().child(text)
+    div().text_caption().font_semibold().child(text)
 }
 
 fn is_running(job: Option<&Job>) -> bool {
@@ -347,7 +347,7 @@ impl ProjectsScreen {
                 guide::refs::RENDER_TARGETS,
             ));
         if review.is_checked() && !running {
-            row = row.child(div().text_sm().text_color(look(cx).tokens.text2).child(
+            row = row.child(div().text_body().text_color(look(cx).tokens.text2).child(
                 SharedString::from(bardo.text_with(
                     Text::RenderChosen,
                     &[
@@ -360,20 +360,20 @@ impl ProjectsScreen {
         if self.render_checking.is_some() {
             row = row
                 .child(Spinner::new().small())
-                .child(div().text_sm().child(tr(bardo, Text::RenderChecking)));
+                .child(div().text_body().child(tr(bardo, Text::RenderChecking)));
         }
         row = row.child(div().flex_1());
         if let Some(job) = job.filter(|_| running) {
             let (done, total) = render_job_files(job);
             row = row
-                .child(div().text_sm().child(SharedString::from(bardo.text_with(
+                .child(div().text_body().child(SharedString::from(bardo.text_with(
                     Text::RenderRunning,
                     &[
                         ("done", &(done + 1).min(total.max(1)).to_string()),
                         ("total", &total.to_string()),
                     ],
                 ))))
-                .child(div().w(px(160.)).child(kit::progress(
+                .child(div().w(kit::scaled(160.)).child(kit::progress(
                     "render-progress",
                     job.progress().permille() as f32 / 10.0,
                     None,
@@ -552,7 +552,7 @@ impl ProjectsScreen {
             )
             .child(
                 div()
-                    .text_sm()
+                    .text_body()
                     .text_color(t.text2)
                     .child(tr(bardo, Text::RenderConfirmBody)),
             )
@@ -668,7 +668,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         collection.controls = vec![
             div()
-                .text_xs()
+                .text_caption()
                 .font_semibold()
                 .text_color(look(cx).tokens.text2)
                 .child(tr(bardo, Text::RenderTargets))
@@ -717,7 +717,7 @@ impl ProjectsScreen {
         };
         let text = |value: String| {
             div()
-                .text_sm()
+                .text_body()
                 .child(SharedString::from(value))
                 .into_any_element()
         };
@@ -833,7 +833,7 @@ impl ProjectsScreen {
                     .flex_wrap()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(t.text2)
                             .child(SharedString::from(bardo.render_file_line(render))),
                     )
@@ -923,9 +923,7 @@ fn choice_row<T: Copy + PartialEq + 'static>(
                 .enumerate()
                 .map(|(index, (value, title))| {
                     let pick = pick.clone();
-                    let button = Button::new((id, index))
-                        .xsmall()
-                        .label(title)
+                    let button = kit::button((id, index), title, kit::Rank::Secondary)
                         .disabled(!enabled)
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             pick(this, value);
@@ -1159,7 +1157,7 @@ impl ProjectsScreen {
         let error_for = |error: NetworkAccountFieldError| {
             self.render_settings_errors.contains(&error).then(|| {
                 div()
-                    .text_xs()
+                    .text_caption()
                     .text_color(t.danger)
                     .child(tr(bardo, Text::NetworkAccountFieldError(error)))
             })
@@ -1167,16 +1165,18 @@ impl ProjectsScreen {
         let field = |label: Text, control: AnyElement| {
             v_flex()
                 .gap_1()
-                .child(div().text_xs().text_color(t.text2).child(tr(bardo, label)))
+                .child(
+                    div()
+                        .text_caption()
+                        .text_color(t.text2)
+                        .child(tr(bardo, label)),
+                )
                 .child(control)
         };
         let input_field = |label: Text, input: &Entity<InputState>, error| {
             field(
                 label,
-                Input::new(input)
-                    .small()
-                    .disabled(!editable)
-                    .into_any_element(),
+                kit::input(input).disabled(!editable).into_any_element(),
             )
             .children(error_for(error))
         };
@@ -1237,7 +1237,7 @@ impl ProjectsScreen {
                 )
                 .child(
                     div()
-                        .text_xs()
+                        .text_caption()
                         .text_color(t.text2)
                         .child(tr(bardo, Text::RenderPresetMaxDurationHint)),
                 ),

@@ -10,16 +10,16 @@ use bardo_app::bardo_domain::{Channel, ChannelId, JobState, NicheScores, NicheSe
 use bardo_app::{
     Bardo, Control, Destination, NicheResearchView, NicheResult, NicheRow, Text, TourAnchor,
 };
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
-use gpui_kit::component::select::{Select, SelectEvent, SelectState};
+use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Task, Window, div,
 };
 
+use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts};
 use crate::shell::tr;
@@ -322,18 +322,18 @@ impl ResearchScreen {
                     .gap_1()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .font_semibold()
                             .child(tr(bardo, Text::ResearchChannel)),
                     )
                     .child(kit::channel_pick(
-                        Select::new(&self.channel_select),
+                        kit::select(&self.channel_select),
                         &self.channels,
                         cx,
                     ))
                     .children(market.map(|market| {
                         div()
-                            .text_xs()
+                            .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(SharedString::from(market))
                     })),
@@ -347,7 +347,7 @@ impl ResearchScreen {
                             .gap_1()
                             .child(
                                 div()
-                                    .text_sm()
+                                    .text_body()
                                     .font_semibold()
                                     .child(tr(bardo, Text::ResearchSeeds)),
                             )
@@ -379,10 +379,8 @@ impl ResearchScreen {
                             ),
                         )
                         .child(
-                            Button::new("refresh-research")
-                                .outline()
+                            kit::button("refresh-research", refresh_label, kit::Rank::Secondary)
                                 .max_w_full()
-                                .label(refresh_label)
                                 .on_click(
                                     cx.listener(|this, _: &ClickEvent, _, cx| this.run(true, cx)),
                                 ),
@@ -411,7 +409,7 @@ impl ResearchScreen {
                 Some(
                     v_flex()
                         .gap_1()
-                        .child(div().text_sm().child(tr(bardo, Text::ResearchRunning)))
+                        .child(div().text_body().child(tr(bardo, Text::ResearchRunning)))
                         .child(
                             h_flex()
                                 .gap_2()
@@ -423,7 +421,7 @@ impl ResearchScreen {
                                 )))
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .text_color(theme.muted_foreground)
                                         .child(SharedString::from(format!("{percent}%"))),
                                 ),
@@ -446,7 +444,7 @@ impl ResearchScreen {
                                 .gap_1()
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .child(tr(bardo, Text::JobFailureKindName(failure.kind))),
                                 )
                                 .child(kit::details(
@@ -501,7 +499,7 @@ impl ResearchScreen {
                     .min_w_0()
                     .child(
                         div()
-                            .text_sm()
+                            .text_body()
                             .text_color(theme.muted_foreground)
                             .child(SharedString::from(format!("{}.", ix + 1))),
                     )
@@ -580,16 +578,16 @@ impl ResearchScreen {
                         .gap_y_2()
                         .children(figures.map(|(label, value)| {
                             v_flex()
-                                .gap_0p5()
+                                .gap(kit::scaled(2.))
                                 .child(
                                     div()
-                                        .text_xs()
+                                        .text_caption()
                                         .text_color(theme.muted_foreground)
                                         .child(tr(bardo, label)),
                                 )
                                 .child(
                                     div()
-                                        .text_sm()
+                                        .text_body()
                                         .font_semibold()
                                         .child(SharedString::from(value)),
                                 )
@@ -600,7 +598,7 @@ impl ResearchScreen {
                 h_flex()
                     .flex_wrap()
                     .gap_x_3()
-                    .text_xs()
+                    .text_caption()
                     .text_color(theme.muted_foreground)
                     .children(footer.into_iter().map(|text| div().child(text)))
                     .when(!result.fresh, |line| {
@@ -613,7 +611,7 @@ impl ResearchScreen {
 
 fn muted(cx: &App, text: SharedString) -> AnyElement {
     div()
-        .text_sm()
+        .text_body()
         .text_color(cx.theme().muted_foreground)
         .child(text)
         .into_any_element()
