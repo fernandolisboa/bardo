@@ -19,7 +19,7 @@ Everything in Bardo belongs to one of four pillars, in this order:
 - **Editing**: the editor, where you cut the picture, mix the audio, place the captions and frame the video for each network, then render it.
 - **Publishing**: your [channels](bardo:go/channels) and their [accounts](bardo:go/accounts) on each network, the text of each post, uploads, schedules and exports.
 
-The navigation groups the screens by pillar. Jobs, Costs, Guide and Settings are always at hand, at the foot of the sidebar or on the right of the top bar.
+The navigation groups the screens by pillar. Jobs, Costs, Guide and Settings are always at hand, at the foot of the sidebar.
 
 <a id="flow"></a>
 ## From a niche to a published video
@@ -45,7 +45,7 @@ The navigation groups the screens by pillar. Jobs, Costs, Guide and Settings are
 <a id="around"></a>
 ## Finding your way around
 
-- **Title bar**: Bardo's mark (four editor tracks crossed by a playhead) and name, and the window's buttons. It takes the colors of your theme, and of the editor while the editor is open. Drag it to move the window, or double-click it to maximize.
+- **Title bar**: Bardo's mark (four editor tracks crossed by a playhead) and name, the [project switcher](your-projects.md), the jobs line (what is running, in a few words; a click opens the Jobs panel) and the window's buttons. It takes the colors of your theme, and of the editor while the editor is open. Drag it to move the window, or double-click it to maximize.
 - **Interface styles**: where every screen places its parts and the shape they take. Bancada, a studio tool with a sidebar and the details beside what you pick, is the first; more will join it. Choose in [Settings › Appearance](bardo:go/settings/appearance); every screen does the same things in each.
 - **Jobs**: long work, like a narration, images or a render, runs as a job. Keep working meanwhile, and follow, cancel or resume each job from Jobs.
 - **Guide**: the [welcome tour](bardo:tour/welcome), this user guide (F1 from any screen, the editor included) and the [keyboard shortcuts](shortcuts.md). The guide's search field takes a few words or a whole question, such as *why can't I create a product?*, and lists the sections that answer it best, without going online. A section needs only some of the words, a plural finds its singular, and the page for the screen you came from is lifted. A *show me* link in a page opens the place it names and lights the control, with a card that says what it does: the first click anywhere, or Esc, closes the card, and clicking the lit control does what it does. A place that needs an open project or video while none is open is not opened: the card says why and offers to show where to open one. When the guide's sections are not enough, [Ask Bardo](ask-bardo.md) (Ctrl+F1) answers the question in a few steps from the guide and from how the app stands, for a price it shows before you ask.

@@ -12,7 +12,7 @@ installer, and its notes there are the section below.
   has **Interface style** where the layout was, with **Bancada** as the
   first style. The Workspace and Studio layouts are gone: a profile on either
   opens in Bancada with its theme. The jobs line Studio's status bar showed
-  is under **Jobs** in the sidebar.
+  is in the title bar (#398).
 - **Bancada in Geist, with surfaces that read apart** (#396): the base themes
   are colors only and take their font and corners from the interface style,
   so Bancada draws in **Geist** (figures in Geist Mono), both shipped with
@@ -41,6 +41,21 @@ installer, and its notes there are the section below.
   its label; a choice between a few options is a segmented control with the
   chosen one raised. A warning keeps the warning tone and *new* / *to review*
   the info tone, so neither shares the selection's color.
+- **A compact sidebar that counts** (#398): Bancada's sidebar is narrower,
+  with rows at the density's height. **Ideas** counts the ideas waiting for
+  you and **Videos** the videos in progress, the same the Overview lists;
+  **Costs** shows the month's amount, with a mark before it when a budget
+  is nearly spent or reached and the budgets in its tooltip. No name wraps
+  or is cut: a theme with a wide font widens the sidebar instead.
+- **The jobs line is in the title bar** (#398), at the right before the
+  window buttons: what is running, in a few words, and a click opens the
+  Jobs panel. In a window under 960 px wide it is in the tooltip of the
+  **Jobs** icon.
+- **Narrower windows give way in steps** (#398): under 1200 px the summary
+  beside a screen goes under it and the details beside a list narrow; under
+  960 px the sidebar is a rail of icons and the details lie over the right
+  side of the list, shown when you pick an item and put away with **Close
+  the details** or Esc (**Show the details** brings them back).
 - **Keyboard focus has its own ring** (#397), apart from the selection: a
   chosen row in a list, the scenes table or the gallery shows a ring in the
   theme's focus color while the keyboard drives it. Under high contrast what

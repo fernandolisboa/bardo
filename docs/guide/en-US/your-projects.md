@@ -13,7 +13,7 @@ When you updated to this version, Bardo made a project for each channel, named a
 <a id="switcher"></a>
 ## The project switcher
 
-The title bar shows the open project beside the Bardo logo: its color, its name and how many channels it has. Click it to open the switcher:
+The title bar shows the open project beside the Bardo logo: its color, its name and how many channels it has (in a window under 960 px wide, the count is in the button's tooltip). Click it to open the switcher:
 
 - **Search** narrows the list as you type; Enter opens the first project that matches.
 - **Favorites** are the projects you starred, in the order you set. The arrow moves a favorite up.

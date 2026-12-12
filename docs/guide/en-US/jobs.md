@@ -13,7 +13,7 @@ Long work runs as a **job**: research, a script, a narration, images, clips, a r
 <a id="panel"></a>
 ## The Jobs panel
 
-**Jobs** in the navigation opens a panel beside whatever screen you are on (over its right side, in a narrow window), and closes it again; the line beside it says how many jobs are running or waiting. The panel groups the jobs as **Running**, **Queued**, **Failed** and **Finished**, each card with what the job does and where it stands. A job that waits for its time, like a scheduled post, says when it goes. A job of a project whose folder cannot be found waits, and says so, until you locate it ([Folder not found](storage.md#not-found)).
+**Jobs** in the navigation opens a panel beside whatever screen you are on (over its right side, in a narrow window), and closes it again; the number beside it counts the jobs running or waiting. The jobs line, at the right of the title bar, says the same in words and opens the panel too; in a window under 960 px wide it is in the **Jobs** icon's tooltip instead. The panel groups the jobs as **Running**, **Queued**, **Failed** and **Finished**, each card with what the job does and where it stands. A job that waits for its time, like a scheduled post, says when it goes. A job of a project whose folder cannot be found waits, and says so, until you locate it ([Folder not found](storage.md#not-found)).
 
 <a id="filter"></a>
 ## Jobs by project

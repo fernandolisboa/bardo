@@ -18,7 +18,13 @@ A navegação (a barra lateral) tem duas seções:
 - **Projeto**: Visão geral, Ideias ([Pesquisa](niche-research.md) e [Temas](themes-ranking.md) em duas abas), [Vídeos](projects.md), [Narradores](personas.md), [Produtos](products.md), [Modelos](templates.md), Canais e contas ([Canais](channels.md) e [Contas](network-accounts.md) em duas abas) e [Desempenho](performance-metrics.md).
 - **Biblioteca global**: [os personagens, lugares, objetos, estilos, narradores, produtos e modelos que todo projeto pode usar](global-library.md).
 
-Tarefas, Custos, o Guia e as Configurações continuam fixos no pé da barra lateral, ou no fim das abas do topo.
+Tarefas, Custos, o Guia e as Configurações continuam fixos no pé da barra lateral.
+
+Um número à direita de uma entrada conta o que espera ali: em **Ideias**, as ideias esperando você; em **Vídeos**, os vídeos em andamento. São os mesmos que esta tela lista, e uma entrada sem nada para contar não mostra número. **Tarefas** conta as tarefas na fila ou em execução, e **Custos** mostra o total deste mês; quando um orçamento está quase no fim ou foi atingido, uma marca aparece antes do valor. Aponte para um número para saber o que ele conta, e para o valor para saber quanto dos orçamentos do mês já foi usado.
+
+A **linha de tarefas**, à direita da barra de título, diz em poucas palavras o que está em andamento ("2 tarefas em andamento"); clique nela para abrir ou fechar o painel [Tarefas](jobs.md).
+
+Numa janela com menos de 960 px de largura a barra lateral vira uma coluna de ícones. Aponte para um ícone para ver o nome, com a contagem, a linha de tarefas ou o total do mês e os orçamentos; a barra de título deixa a linha de tarefas de fora.
 
 <a id="videos"></a>
 ## Vídeos em andamento

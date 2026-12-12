@@ -97,6 +97,9 @@ function Invoke-Look {
     Test-Check 'look' 'every screen is drawn in its theme: the most common colour is one of its grounds' {
         @($seen.off_theme).Count -eq 0
     } { & $list $seen.off_theme }
+    Test-Check 'look' 'the navigation keeps its interface style''s width in every base theme, in both languages' {
+        @($seen.wide_navigation).Count -eq 0
+    } { & $list $seen.wide_navigation }
     Test-Check 'look' "each place looks unlike the others in its interface style, theme, language and size ($($seen.groups) groups)" {
         @($seen.alike).Count -eq 0
     } { & $list $seen.alike }

@@ -2158,6 +2158,10 @@ terminal_dark = "Terminal · escuro"
 
 [nav]
 budgets_used = "{percent}% dos orçamentos do mês"
+ideas_count = "Ideias esperando você: {n}"
+videos_count = "Vídeos em andamento: {n}"
+close_details = "Fechar os detalhes"
+show_details = "Mostrar os detalhes"
 
 [stage.note]
 dossier_researching = "Pesquisando ou escrevendo"
@@ -3224,11 +3228,11 @@ body = "O Bardo usa as suas próprias contas de IA, então comece adicionando su
 
 [tour.welcome.jobs]
 title = "Tarefas"
-body = "Trabalho longo, como narração, imagens ou um render, roda como tarefa. Continue usando o Bardo enquanto isso, e acompanhe, cancele ou retome cada tarefa aqui."
+body = "Trabalho longo, como narração, imagens ou um render, roda como tarefa. Continue usando o Bardo enquanto isso, e acompanhe, cancele ou retome cada tarefa aqui. A linha à direita da barra de título diz o que está rodando."
 
 [tour.welcome.costs]
 title = "Custos e orçamentos"
-body = "Quanto você gastou neste mês e quanto dos seus orçamentos já foi usado. Defina um orçamento mensal para cada provedor na tela Custos."
+body = "Quanto você gastou neste mês, com uma marca quando um orçamento está quase no fim. Aponte para ele para ver quanto dos seus orçamentos já foi usado, e defina um orçamento mensal para cada provedor na tela Custos."
 
 [tour.welcome.guide]
 title = "Guia e tours"

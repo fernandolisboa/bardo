@@ -2158,6 +2158,10 @@ terminal_dark = "Terminal · dark"
 
 [nav]
 budgets_used = "{percent}% of this month's budgets"
+ideas_count = "Ideas waiting for you: {n}"
+videos_count = "Videos in progress: {n}"
+close_details = "Close the details"
+show_details = "Show the details"
 
 [stage.note]
 dossier_researching = "Researching or writing"
@@ -3224,11 +3228,11 @@ body = "Bardo works with your own AI accounts, so add your API keys in Settings 
 
 [tour.welcome.jobs]
 title = "Jobs"
-body = "Long work, like narration, images or a render, runs as a job. Keep using Bardo meanwhile, and follow, cancel or resume each job here."
+body = "Long work, like narration, images or a render, runs as a job. Keep using Bardo meanwhile, and follow, cancel or resume each job here. The line at the right of the title bar says what is running."
 
 [tour.welcome.costs]
 title = "Costs and budgets"
-body = "What you spent this month, and how much of your budgets is used. Set a monthly budget for each provider on the Costs screen."
+body = "What you spent this month, with a mark when a budget is nearly spent. Point at it for how much of your budgets is used, and set a monthly budget for each provider on the Costs screen."
 
 [tour.welcome.guide]
 title = "Guide and tours"

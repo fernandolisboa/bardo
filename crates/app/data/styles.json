@@ -9,6 +9,7 @@
       "spacious": { "control": 32, "control_pad": 12, "row": 34, "row_miniature": 72, "panel": 20 }
     },
     "corners": { "control": 5, "panel": 8 },
+    "columns": { "navigation": 204, "rail": 48, "inspector": 372, "inspector_narrow": 320, "aside": 288 },
     "outline": 1,
     "levels": "tone-and-hairlines",
     "overlay_shadow": {

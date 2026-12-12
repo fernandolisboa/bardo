@@ -2387,6 +2387,15 @@ pub enum Text {
     ConsentPageFailed,
     Details,
     NavBudgetsUsed,
+    /// The count beside the navigation's Ideas entry, in its tooltip.
+    NavIdeasCount,
+    /// The count beside the navigation's Videos entry, in its tooltip.
+    NavVideosCount,
+    /// The button that puts away the inspector over the collection, in a
+    /// narrow window.
+    InspectorClose,
+    /// The button that shows it again.
+    InspectorOpen,
     /// Settings › Appearance: the interface style. On screen always
     /// "Interface style", never "Style" alone (a visual style is a video's).
     AppearanceStyle,
@@ -7990,6 +7999,10 @@ impl Text {
             Text::ProviderKeysInfo => "provider_keys.info",
             Text::Details => "app.details",
             Text::NavBudgetsUsed => "nav.budgets_used",
+            Text::NavIdeasCount => "nav.ideas_count",
+            Text::NavVideosCount => "nav.videos_count",
+            Text::InspectorClose => "nav.close_details",
+            Text::InspectorOpen => "nav.show_details",
             Text::AppearanceStyle => "appearance.style.title",
             Text::AppearanceStyleHint => "appearance.style.hint",
             Text::UiStyleName(style) => match style {
@@ -12082,7 +12095,13 @@ mod tests {
             ]
             .map(Text::PlanFailure),
         );
-        texts.push(Text::NavBudgetsUsed);
+        texts.extend([
+            Text::NavBudgetsUsed,
+            Text::NavIdeasCount,
+            Text::NavVideosCount,
+            Text::InspectorClose,
+            Text::InspectorOpen,
+        ]);
         texts.extend([
             Text::AppearanceStyle,
             Text::AppearanceStyleHint,

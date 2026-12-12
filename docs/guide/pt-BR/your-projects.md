@@ -13,7 +13,7 @@ Ao atualizar para esta versão, o Bardo criou um projeto para cada canal, com o 
 <a id="switcher"></a>
 ## O seletor de projetos
 
-A barra de título mostra o projeto aberto ao lado do logo do Bardo: a cor, o nome e quantos canais ele tem. Clique nele para abrir o seletor:
+A barra de título mostra o projeto aberto ao lado do logo do Bardo: a cor, o nome e quantos canais ele tem (numa janela com menos de 960 px de largura, a contagem fica na dica do botão). Clique nele para abrir o seletor:
 
 - **Buscar** filtra a lista enquanto você digita; Enter abre o primeiro projeto encontrado.
 - **Favoritos** são os projetos que você marcou com estrela, na ordem que você escolher. A seta sobe um favorito.

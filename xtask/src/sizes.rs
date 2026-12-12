@@ -511,4 +511,22 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn the_shell_writes_no_size_in_literal_px() {
+        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let root = workspace.join(ROOT);
+        // The second count, for what Bancada's shell draws (#398): the
+        // title bar, the navigation and the columns around a screen.
+        for name in [
+            "layout.rs",
+            "layout/bancada.rs",
+            "shell.rs",
+            "title_bar.rs",
+            "project_switcher.rs",
+        ] {
+            let source = std::fs::read_to_string(root.join(name)).unwrap();
+            assert_eq!(count(Kind::Screen, &source).px, 0, "{name}");
+        }
+    }
 }

@@ -12,7 +12,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{Accent, Density, ThemeMode, UiStyle, UiTheme, UiThemePreference};
-use bardo_app::{EditorPalette, Palette, Resolved, Rgb, TextRole, UiFont};
+use bardo_app::{Columns, EditorPalette, Palette, Resolved, Rgb, TextRole, UiFont};
 use gpui_kit::component::{Theme, ThemeConfig, ThemeConfigColors};
 use gpui_kit::{
     App, BoxShadow, Global, Hsla, Pixels, Rems, SharedString, Window, WindowAppearance, hsla, px,
@@ -87,6 +87,9 @@ pub struct Tokens {
     pub radius_lg: Pixels,
     /// Outline width of cards, wells and chips.
     pub border_width: Pixels,
+    /// The window's rem (16 px at 100% interface size): what a size in
+    /// rem units is drawn at, for the few places that take px.
+    pub rem: Pixels,
     /// The size of each text role.
     pub caption: Rems,
     pub body: Rems,
@@ -107,6 +110,10 @@ pub struct Tokens {
     pub row_miniature: Rems,
     /// A panel's padding and the gap between what it holds.
     pub panel: Rems,
+    /// The widths of the columns around a screen (the navigation, the
+    /// inspector, the aside), in px at 100% interface size: an
+    /// arrangement fits them to the window before it applies them.
+    pub columns: Columns,
 }
 
 impl Tokens {
@@ -146,6 +153,7 @@ impl Tokens {
             radius: px(look.radius),
             radius_lg: px(look.radius_panel),
             border_width: px(look.outline),
+            rem: Pixels::from(look.rem),
             caption: role(TextRole::Caption),
             body: role(TextRole::Body),
             heading: role(TextRole::Heading),
@@ -156,6 +164,7 @@ impl Tokens {
             row: size(look.sizes.row),
             row_miniature: size(look.sizes.row_miniature),
             panel: size(look.sizes.panel),
+            columns: look.columns,
         }
     }
 

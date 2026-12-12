@@ -4,7 +4,7 @@ use bardo_app::bardo_domain::{
     BudgetLevel, HelpConversationId, LibraryItem, ProjectId, TourId, VideoProjectId,
 };
 use bardo_app::{
-    Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, HelpPointer, PointerMove,
+    Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, HelpPointer, NavCounts, PointerMove,
     PointerTarget, ScreenTour, SettingsTab, SetupTarget, SpendSummary, Stage, Text, TourMove,
     TourPlace,
 };
@@ -12,8 +12,8 @@ use bardo_app::{LibraryTab, NavEntry};
 use gpui_kit::component::{IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, FocusHandle, ScrollHandle, SharedString, Subscription,
-    Task, Window, div,
+    AnyElement, App, ClickEvent, Entity, FocusHandle, KeyDownEvent, ScrollHandle, SharedString,
+    Subscription, Task, Window, div,
 };
 
 use crate::accounts::AccountsScreen;
@@ -113,6 +113,9 @@ pub struct Shell {
     /// read at.
     spend: Option<SpendSummary>,
     spend_revision: u64,
+    /// What the navigation counts beside Ideas and Videos, read again
+    /// whenever the screens that change them say they changed.
+    counts: NavCounts,
     /// The editor, open over the whole window in place of the screens.
     editor: Option<(Entity<EditorScreen>, Subscription)>,
     /// The Guide screen shows over the open editor (F1, a tour card's
@@ -252,6 +255,11 @@ impl Shell {
                 this.refresh_spend(cx);
                 cx.notify();
             }),
+            // Themes are suggested, approved and discarded on Themes, and
+            // videos start, are archived and deleted on Videos: the
+            // navigation counts them.
+            cx.observe(&themes, |this, _, cx| this.refresh_counts(cx)),
+            cx.observe(&projects, |this, _, cx| this.refresh_counts(cx)),
             // The title follows the interface language, and the update
             // bar what the last check found.
             cx.observe_in(&bardo, window, |_, bardo, window, cx| {
@@ -392,6 +400,7 @@ impl Shell {
             nav_scroll: ScrollHandle::new(),
             spend: None,
             spend_revision: 0,
+            counts: NavCounts::default(),
             editor: None,
             guide_over_editor: false,
             focus: cx.focus_handle(),
@@ -458,6 +467,23 @@ impl Shell {
             .map(|view| view.summary());
         // What every screen with paid actions says once (#462).
         crate::spend::refresh_budgets(&self.bardo.clone(), cx);
+        // A job that ended, a place picked, another project: what the
+        // navigation counts may have moved with them.
+        self.refresh_counts(cx);
+    }
+
+    /// Reads again what the navigation counts beside Ideas and Videos,
+    /// and draws again when a count moved. A count that cannot be read
+    /// stays as it was.
+    fn refresh_counts(&mut self, cx: &mut Context<Self>) {
+        match self.bardo.read(cx).nav_counts() {
+            Ok(counts) if counts != self.counts => {
+                self.counts = counts;
+                cx.notify();
+            }
+            Ok(_) => {}
+            Err(error) => tracing::warn!("the navigation's counts were not read: {error}"),
+        }
     }
 
     /// Goes to `place`; Jobs opens or closes its panel beside the screen,
@@ -1228,28 +1254,33 @@ impl Shell {
         let mut navigation = Navigation::new(bardo, self.screen, last, move |place, window, cx| {
             let _ = shell.update(cx, |shell, cx| shell.pick(place, window, cx));
         });
+        // The counts stand beside the entries the Overview's lists open.
+        let counts = [
+            (NavEntry::Ideas, self.counts.ideas, Text::NavIdeasCount),
+            (NavEntry::Videos, self.counts.videos, Text::NavVideosCount),
+        ];
+        for (entry, count, line) in counts {
+            let home = entry.places()[0];
+            let line = SharedString::from(bardo.text_with(line, &[("n", &count.to_string())]));
+            if let Some(item) = navigation
+                .groups
+                .iter_mut()
+                .flat_map(|group| group.places.iter_mut())
+                .find(|item| item.home == home)
+            {
+                item.counted(count, line);
+            }
+        }
         navigation.jobs_open = self.jobs_open;
         navigation.guide_open = self.guide.read(cx).is_menu_open();
         navigation.scroll = self.nav_scroll.clone();
         navigation.jobs = self.jobs.read(cx).active();
-        navigation.jobs_line = match navigation.jobs {
-            0 => tr(bardo, Text::StatusNoJobs),
-            1 => tr(bardo, Text::StatusOneJob),
-            n => SharedString::from(bardo.text_with(Text::StatusJobs, &[("n", &n.to_string())])),
-        };
+        navigation.jobs_line = jobs_line(bardo, navigation.jobs);
         if let Some(spend) = &self.spend {
             navigation.spent = Some(SharedString::from(bardo.money(spend.total)));
-            navigation.spent_line = Some(SharedString::from(bardo.text_with(
-                Text::StatusMonthSpend,
-                &[
-                    ("amount", &bardo.money(spend.total)),
-                    ("month", &bardo.month_name(bardo.current_month())),
-                ],
-            )));
             navigation.budgets = spend.budget_percent.map(|percent| BudgetMeter {
-                percent,
-                // A bar under its budgets shows a reached value, in the
-                // accent; one that warns takes the warning's tone.
+                // Budgets that warn or are reached put a mark beside
+                // the amount; how far they stand is in the tooltip.
                 tone: match spend.level() {
                     BudgetLevel::Reached => Some(Tone::Danger),
                     BudgetLevel::Warning => Some(Tone::Warning),
@@ -1270,15 +1301,46 @@ impl Render for Shell {
         crate::tour::begin_frame(window, cx);
         // Who may be the primary action is settled a frame at a time (#397).
         kit::lead::begin_frame(window, cx);
-        // The screens draw after the shell, fitted to the window.
-        layout::set_room(
-            layout::Room {
-                window: window.viewport_size().width.into(),
-                height: window.viewport_size().height.into(),
-                jobs_open: self.jobs_open,
+        // The navigation, with the width its longest entry needs; the
+        // editor covers it.
+        let navigation = self.editor.is_none().then(|| self.navigation(cx));
+        let room = layout::Room {
+            window: window.viewport_size().width.into(),
+            height: window.viewport_size().height.into(),
+            jobs_open: self.jobs_open,
+            nav: match &navigation {
+                Some(navigation) => layout::navigation_width(navigation, window, cx),
+                None => layout::Room::default().nav,
             },
-            cx,
-        );
+        };
+        // The screens draw after the shell, fitted to the window.
+        layout::set_room(room, cx);
+        // An inspector that lies over the collection (a narrow window)
+        // stays open while a tour or a pointer may light something in it.
+        let (close, open, guided) = {
+            let bardo = self.bardo.read(cx);
+            (
+                tr(bardo, Text::InspectorClose),
+                tr(bardo, Text::InspectorOpen),
+                bardo.tour_step(false).is_some() || bardo.pointer().is_some(),
+            )
+        };
+        layout::set_inspector_over(close, open, guided, cx);
+        // The jobs line, while the window has the room for it; in a
+        // narrower one the navigation's Jobs entry says the same.
+        let jobs_line = room.class().navigation_whole().then(|| {
+            let bardo = self.bardo.read(cx);
+            let jobs = self.jobs.read(cx).active();
+            title_bar::JobsLine {
+                line: jobs_line(bardo, jobs),
+                name: tr(bardo, Text::DestinationName(Destination::Jobs)),
+                working: jobs > 0,
+                open: self.jobs_open,
+                on_click: std::rc::Rc::new(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.pick(Destination::Jobs, window, cx);
+                })),
+            }
+        });
         // Keys go to the root alone while nothing on screen has the keyboard
         // (nothing focused yet, or the focused button was on a screen that
         // is gone), which would miss the shell's F1. Everything Bardo draws,
@@ -1302,7 +1364,13 @@ impl Render for Shell {
                 title_bar::Colors::editor(cx),
                 self.render_editor(editor, window),
             ),
-            None => (title_bar::Colors::interface(cx), self.render_screens(cx)),
+            None => {
+                let navigation = navigation.unwrap_or_else(|| self.navigation(cx));
+                (
+                    title_bar::Colors::interface(cx),
+                    self.render_screens(navigation, cx),
+                )
+            }
         };
         // Over the editor, the Guide shows the editor's tours alone.
         let guide = self.guide.clone();
@@ -1318,6 +1386,21 @@ impl Render for Shell {
             .on_action(cx.listener(Self::on_open_guide))
             .on_action(cx.listener(Self::on_tour_this_screen))
             .on_action(cx.listener(Self::on_ask_bardo))
+            // Esc puts away the inspector that lies over the collection in
+            // a narrow window, when nothing on screen holds the keyboard:
+            // with the focus inside the screen, the screen's own body
+            // takes the key first.
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key.as_str() == "escape"
+                    && !event.keystroke.modifiers.modified()
+                    && this.editor.is_none()
+                    && this.focus.is_focused(window)
+                    && layout::inspector_lies_over(cx)
+                    && layout::close_inspector(cx)
+                {
+                    cx.stop_propagation();
+                }
+            }))
             .child(
                 TitleBar::new(colors)
                     .dev(dev)
@@ -1327,7 +1410,8 @@ impl Render for Shell {
                         self.editor
                             .is_none()
                             .then(|| self.switcher.clone().into_any_element()),
-                    ),
+                    )
+                    .jobs(jobs_line),
             )
             .child(div().relative().flex_1().min_h_0().w_full().child(content))
             .child(guide)
@@ -1342,6 +1426,7 @@ impl Shell {
             window: window.viewport_size().width.into(),
             height: window.viewport_size().height.into(),
             jobs_open: self.jobs_open,
+            ..layout::Room::default()
         };
         let jobs = self.jobs_open.then(|| self.jobs.clone().into_any_element());
         let (area, beside) =
@@ -1388,8 +1473,7 @@ impl Shell {
     }
 
     /// The current screen in its arrangement, under the missed posts when any.
-    fn render_screens(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let navigation = self.navigation(cx);
+    fn render_screens(&mut self, navigation: Navigation, cx: &mut Context<Self>) -> AnyElement {
         // A screen's header reads whether the global library shows it.
         if cx.try_global::<ShownPlace>() != Some(&ShownPlace(self.screen)) {
             cx.set_global(ShownPlace(self.screen));
@@ -1468,6 +1552,15 @@ impl Shell {
             .when(notes, |screens| screens.child(self.update_notes.clone()))
             .when(missed, |screens| screens.child(self.missed.clone()))
             .into_any_element()
+    }
+}
+
+/// The jobs as a line: "No jobs in progress", "2 jobs in progress".
+fn jobs_line(bardo: &Bardo, jobs: usize) -> SharedString {
+    match jobs {
+        0 => tr(bardo, Text::StatusNoJobs),
+        1 => tr(bardo, Text::StatusOneJob),
+        n => SharedString::from(bardo.text_with(Text::StatusJobs, &[("n", &n.to_string())])),
     }
 }
 

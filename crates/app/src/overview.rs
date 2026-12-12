@@ -288,8 +288,33 @@ pub struct IdeasWaiting {
 
 impl IdeasWaiting {
     pub fn is_empty(&self) -> bool {
-        self.unranked == 0 && self.ranked == 0 && self.approved_without_video == 0
+        self.total() == 0
     }
+
+    /// Every idea that waits, whatever it waits for: the count on the
+    /// navigation's Ideas entry.
+    pub fn total(&self) -> usize {
+        self.unranked + self.ranked + self.approved_without_video
+    }
+}
+
+/// The counts the navigation shows beside its entries (#398): what the
+/// Overview lists of the open project, as two numbers.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct NavCounts {
+    /// The ideas that wait for the user, on Ideas.
+    pub ideas: usize,
+    /// The videos in progress, on Videos.
+    pub videos: usize,
+}
+
+/// A video of the open project that may still be in progress: one that is
+/// not archived and not simply posted, with where its posts stand.
+struct Unposted {
+    /// Its channel, as an index of the project's channels.
+    channel: usize,
+    video: bardo_domain::VideoProject,
+    posts: Posts,
 }
 
 /// Everything Overview shows of the open project.
@@ -357,19 +382,18 @@ impl Bardo {
         }
     }
 
-    /// The open project's overview: empty without a project.
-    pub fn overview(&self) -> Result<OverviewView, AppError> {
-        let channels = self.channels()?;
-        let mut videos = Vec::new();
+    /// The ideas that wait and the videos not posted yet, over `channels`:
+    /// what the Overview lists and the navigation counts, read once for
+    /// both so the two never disagree.
+    fn waiting_work(
+        &self,
+        channels: &[Channel],
+    ) -> Result<(IdeasWaiting, Vec<Unposted>), AppError> {
         let mut ideas = IdeasWaiting::default();
+        let mut unposted = Vec::new();
         // An archived video is put away: it is not in progress (#336).
         let archived = self.archived_videos();
-        let opened: std::collections::HashMap<_, _> = self
-            .themes
-            .opened_projects(self.profile.id)?
-            .into_iter()
-            .collect();
-        for channel in &channels {
+        for (index, channel) in channels.iter().enumerate() {
             let projects = self.themes.projects(channel.id)?;
             let started: HashSet<_> = projects.iter().filter_map(|video| video.theme).collect();
             for theme in self.themes.themes(channel.id)? {
@@ -392,37 +416,78 @@ impl Bardo {
                 if posts.posted && !posts.sending && posts.waiting.is_none() {
                     continue;
                 }
-                let Some((stages, estimates)) = self.stages_of(video.id) else {
-                    continue;
-                };
-                let next = next_step(&stages, posts, &estimates);
-                if !next.in_progress() {
-                    continue;
-                }
-                let status = next
-                    .stage()
-                    .and_then(|stage| stages.iter().find(|status| status.stage == stage))
-                    .copied();
-                videos.push(VideoInProgress {
-                    id: video.id,
-                    title: video.title.clone(),
-                    channel: channel.id,
-                    channel_name: channel.details.name().to_owned(),
-                    // A video moved in from the loose ones keeps its own
-                    // settings (#341).
-                    format: video.format(
-                        crate::loose::details_of(&*self.themes, &*self.channels, &video)?
-                            .map_or(channel.details.format(), |details| details.format()),
-                    ),
-                    is_ad: video.is_ad(),
-                    status,
-                    next,
-                    created_at: video.created_at,
-                    touched_at: opened
-                        .get(&video.id)
-                        .map_or(video.created_at, |at| (*at).max(video.created_at)),
+                unposted.push(Unposted {
+                    channel: index,
+                    video,
+                    posts,
                 });
             }
+        }
+        Ok((ideas, unposted))
+    }
+
+    /// The counts beside the navigation's entries: the ideas waiting and
+    /// the videos in progress of the open project, as the Overview lists
+    /// them; zeros without a project. It reads no stage (a video not
+    /// posted is in progress whatever its stages say), so it is cheap
+    /// enough to ask again whenever the lists may have changed. The one
+    /// way the two can differ: a video whose stages cannot be read is
+    /// counted here and left out of the Overview's list.
+    pub fn nav_counts(&self) -> Result<NavCounts, AppError> {
+        let (ideas, unposted) = self.waiting_work(&self.channels()?)?;
+        Ok(NavCounts {
+            ideas: ideas.total(),
+            videos: unposted.len(),
+        })
+    }
+
+    /// The open project's overview: empty without a project.
+    pub fn overview(&self) -> Result<OverviewView, AppError> {
+        let channels = self.channels()?;
+        let mut videos = Vec::new();
+        let opened: std::collections::HashMap<_, _> = self
+            .themes
+            .opened_projects(self.profile.id)?
+            .into_iter()
+            .collect();
+        let (ideas, unposted) = self.waiting_work(&channels)?;
+        for Unposted {
+            channel,
+            video,
+            posts,
+        } in unposted
+        {
+            let channel = &channels[channel];
+            let Some((stages, estimates)) = self.stages_of(video.id) else {
+                continue;
+            };
+            let next = next_step(&stages, posts, &estimates);
+            if !next.in_progress() {
+                continue;
+            }
+            let status = next
+                .stage()
+                .and_then(|stage| stages.iter().find(|status| status.stage == stage))
+                .copied();
+            videos.push(VideoInProgress {
+                id: video.id,
+                title: video.title.clone(),
+                channel: channel.id,
+                channel_name: channel.details.name().to_owned(),
+                // A video moved in from the loose ones keeps its own
+                // settings (#341).
+                format: video.format(
+                    crate::loose::details_of(&*self.themes, &*self.channels, &video)?
+                        .map_or(channel.details.format(), |details| details.format()),
+                ),
+                is_ad: video.is_ad(),
+                status,
+                next,
+                created_at: video.created_at,
+                touched_at: opened
+                    .get(&video.id)
+                    .map_or(video.created_at, |at| (*at).max(video.created_at)),
+            });
         }
         videos.sort_by_key(|video| std::cmp::Reverse(video.created_at));
         let spent = match self.open_project_id()? {
@@ -1060,6 +1125,54 @@ mod tests {
             let other = app.overview().unwrap();
             assert!(other.videos.is_empty() && other.ideas.is_empty());
             assert_eq!(other.spent, Money::default());
+        }
+
+        #[test]
+        fn the_navigation_counts_what_the_overview_lists() {
+            let (app, _db) = app();
+            assert_eq!(app.nav_counts().unwrap(), NavCounts::default());
+
+            let space = app
+                .create_channel(ChannelDraft {
+                    name: "Space Archives".into(),
+                    ..ChannelDraft::default()
+                })
+                .unwrap();
+            // Two videos in progress, two themes waiting and one approved
+            // whose video never started.
+            start(&app, space.id, "Apollo", 10);
+            let archived = start(&app, space.id, "Gemini", 20);
+            start(&app, space.id, "Skylab", 30);
+            theme(&app, space.id, "Voyager");
+            theme(&app, space.id, "Pioneer");
+            let mut orphan = theme(&app, space.id, "Mariner");
+            orphan.approve(SystemTime::now()).unwrap();
+            app.themes
+                .save_themes(std::slice::from_ref(&orphan))
+                .unwrap();
+            app.archive_video(archived).unwrap();
+
+            let view = app.overview().unwrap();
+            let counts = app.nav_counts().unwrap();
+            assert_eq!(counts.videos, view.videos.len());
+            assert_eq!(counts.ideas, view.ideas.total());
+            assert_eq!(
+                counts,
+                NavCounts {
+                    ideas: 3,
+                    videos: 2
+                }
+            );
+            assert_eq!(view.ideas.total(), 3);
+            assert!(!view.ideas.is_empty());
+
+            // Another project counts its own, which is nothing yet.
+            app.create_project(bardo_domain::ProjectDraft {
+                name: "Cooking".into(),
+                ..Default::default()
+            })
+            .unwrap();
+            assert_eq!(app.nav_counts().unwrap(), NavCounts::default());
         }
 
         /// A video in progress, started at `secs`.

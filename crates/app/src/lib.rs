@@ -155,8 +155,8 @@ pub use ad_publishing::{AdPublishing, PostsCheckView};
 pub use ad_scenes::{KindChanged, SceneKinds, ShotImage};
 pub use agent::{AgentError, AgentStatus, AgentWork};
 pub use appearance::{
-    EditorPalette, Levels, Palette, REM, Resolved, Rgb, Rgba, SMALLEST_TEXT, ShadowLayer, Sizes,
-    SurfaceManner, TextRole, TrackColors, TypeScale, UiFont, palette, resolve,
+    Columns, EditorPalette, Levels, Palette, REM, Resolved, Rgb, Rgba, SMALLEST_TEXT, ShadowLayer,
+    Sizes, SurfaceManner, TextRole, TrackColors, TypeScale, UiFont, WindowClass, palette, resolve,
 };
 pub use backup::{
     AutomaticBackups, BackupCheck, BackupJob, BackupStartError, BackupView, MediaSizeCheck,
@@ -257,8 +257,8 @@ pub use navigation::{Destination, LibraryTab, NavEntry, NavSection, SettingsTab}
 pub use network_accounts::NetworkAccountError;
 pub use originality::ReuseNotice;
 pub use overview::{
-    IdeasWaiting, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind, StepRank,
-    VideoInProgress, next_step,
+    IdeasWaiting, NavCounts, NextAction, NextStep, OverviewView, Posts, StepEstimates, StepKind,
+    StepRank, VideoInProgress, next_step,
 };
 pub use packages::{
     FolderOpened, OpenFolderError, PackageChoice, PackageOffer, PackageProblem, package_text,

@@ -29,6 +29,8 @@ icon_assets!(
         MonitorPlay,
         Package,
         Palette,
+        PanelRightClose,
+        PanelRightOpen,
         Pencil,
         TrendingUp,
         Users,

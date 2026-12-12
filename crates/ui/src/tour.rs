@@ -75,7 +75,7 @@ fn record(anchor: TourAnchor, tagged: Tagged, window: &Window, cx: &mut App) {
 }
 
 /// Where `anchor` is in this frame, or the last one before it prepaints.
-fn find(anchor: TourAnchor, window: &Window, cx: &mut App) -> Option<Tagged> {
+pub(crate) fn find(anchor: TourAnchor, window: &Window, cx: &mut App) -> Option<Tagged> {
     let frames = frames(window, cx);
     frames
         .current

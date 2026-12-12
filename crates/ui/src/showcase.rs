@@ -92,9 +92,12 @@ async fn walk(
         let screenshot = folder.join(format!("{name}.png"));
         let _ = std::fs::remove_file(&screenshot);
         let (primary, also_asked) = crate::kit::lead::on_screen();
+        let navigation = cx
+            .update(|_, cx| crate::layout::navigation_on_screen(cx))
+            .map_err(|error| error.to_string())?;
         write(
             &folder.join(format!("{name}.json")),
-            &shot.ready(&title, primary, also_asked),
+            &shot.ready(&title, primary, also_asked, navigation),
         )
         .map_err(|error| format!("{name}: {error}"))?;
         let deadline = Instant::now() + SCREENSHOT_AT_MOST;

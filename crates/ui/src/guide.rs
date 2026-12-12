@@ -1439,7 +1439,7 @@ impl Guide {
                     .dim(scrim)
                     .ring(Self::ring(cx))
                     .block()
-                    .spare_top(crate::title_bar::HEIGHT)
+                    .spare_top(crate::title_bar::height())
                     .on_skip(move |_, cx| {
                         let _ = this.update(cx, |_, cx| cx.emit(GuideEvent::StepOver(number)));
                     })
@@ -1461,7 +1461,7 @@ impl Guide {
                 .side(pointer.side)
                 .dim(scrim)
                 .ring(Self::ring(cx))
-                .spare_top(crate::title_bar::HEIGHT)
+                .spare_top(crate::title_bar::height())
                 .on_any_press(move |_, cx| {
                     bardo.update(cx, |bardo, cx| {
                         bardo.close_pointer();
@@ -1475,7 +1475,7 @@ impl Guide {
                 Spotlight::new(center, self.shortcuts_card(cx), Rc::default())
                     .dim(scrim)
                     .block()
-                    .spare_top(crate::title_bar::HEIGHT)
+                    .spare_top(crate::title_bar::height())
                     .on_outside(move |_, cx| {
                         let _ = this.update(cx, |this, cx| {
                             this.shortcuts = false;
@@ -1495,7 +1495,7 @@ impl Guide {
                 });
                 Spotlight::new(resolve, self.menu_card(row, cx), Rc::default())
                     .block()
-                    .spare_top(crate::title_bar::HEIGHT)
+                    .spare_top(crate::title_bar::height())
                     .on_outside(move |_, cx| {
                         let _ = this.update(cx, |this, cx| {
                             this.menu = None;
@@ -1507,7 +1507,7 @@ impl Guide {
             Layer::Offer => {
                 let center: crate::tour::Resolve = Rc::new(|_, _| Spot::Center);
                 Spotlight::new(center, self.offer_card(cx), Rc::default())
-                    .spare_top(crate::title_bar::HEIGHT)
+                    .spare_top(crate::title_bar::height())
                     .into_any_element()
             }
         }

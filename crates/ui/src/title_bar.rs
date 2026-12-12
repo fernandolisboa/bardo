@@ -1,7 +1,9 @@
 //! The window's title bar (issue #104), drawn by Bardo in the interface
 //! theme in place of the native caption: Bardo's mark and name, the
-//! project switcher (issue #333), a drag area, and the minimize /
-//! maximize / close buttons.
+//! project switcher (issue #333), a drag area, the jobs line (issue #398)
+//! and the minimize / maximize / close buttons. The drag area between the
+//! switcher and the jobs line is also the room kept for *Search or go
+//! to…* and the Appearance button, which later slices draw there.
 //!
 //! On Windows every part declares what it is ([`WindowControlArea`]) and
 //! the system does the rest, as it does for its own caption: dragging,
@@ -15,19 +17,28 @@ use gpui_kit::component::{Icon, IconName, InteractiveElementExt as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Decorations, Hsla, MouseButton, Pixels, SharedString, Window,
-    WindowControlArea, div, px,
+    WindowControlArea, div,
 };
 
 use crate::appearance::{EditorColor, editor_color, look};
 use crate::brand::{Ink, Lockup};
 use crate::kit::{self, TextRoles as _};
 
-/// Height of the bar.
-pub(crate) const HEIGHT: Pixels = px(32.);
+/// Height of the bar, in px at 100% interface size.
+const HEIGHT: f32 = 32.;
 /// Side of the mark: the small mark's size, as the window icon's 20 px.
-const MARK: Pixels = px(20.);
+const MARK: f32 = 20.;
 /// Width of each window button, as Windows draws its own.
-const BUTTON_WIDTH: Pixels = px(46.);
+const BUTTON_WIDTH: f32 = 46.;
+/// The narrowest the drag area between the switcher and the jobs line
+/// gets, at every window width: the window can always be moved, and
+/// Windows keeps its caption menu and snapping there.
+const DRAG_MIN_WIDTH: f32 = 120.;
+
+/// The bar's height on screen: what a layer over the window leaves clear.
+pub(crate) fn height() -> Pixels {
+    kit::scaled_px(HEIGHT)
+}
 
 /// What the bar is painted with.
 #[derive(Debug, Clone, Copy)]
@@ -36,6 +47,8 @@ pub struct Colors {
     pub border: Hsla,
     pub border_width: Pixels,
     pub text: Hsla,
+    /// The quieter ink: the jobs line while nothing runs.
+    pub text2: Hsla,
     pub mark: Ink,
     pub hover: Hsla,
     pub close: Hsla,
@@ -51,6 +64,7 @@ impl Colors {
             border: t.border,
             border_width: t.border_width,
             text: t.text,
+            text2: t.text2,
             mark: Ink::interface(look(cx).theme, t.accent_text),
             hover: t.hover,
             close: t.danger,
@@ -63,8 +77,9 @@ impl Colors {
         Self {
             background: editor_color(EditorColor::Panel),
             border: editor_color(EditorColor::Hairline),
-            border_width: px(1.),
+            border_width: kit::fixed(1.),
             text: editor_color(EditorColor::Text),
+            text2: editor_color(EditorColor::Text2),
             // Where the editor tints the mark it wears the theme's own palette,
             // whose accent for text reads on its ground.
             mark: Ink::editor(look(cx).theme, look(cx).tokens.accent_text),
@@ -84,6 +99,23 @@ pub struct TitleBar {
     /// The project switcher, after the mark; outside the drag area, so it
     /// takes clicks.
     switcher: Option<AnyElement>,
+    /// The jobs line, before the window's buttons.
+    jobs: Option<JobsLine>,
+}
+
+/// The jobs line (CONTEXT.md, "Jobs line"): what is running, in a few
+/// words, at the right of the bar. A click opens or closes the jobs
+/// panel, as the navigation's Jobs entry does.
+pub struct JobsLine {
+    /// "2 jobs in progress".
+    pub line: SharedString,
+    /// What it opens, for its tooltip: "Jobs".
+    pub name: SharedString,
+    /// Whether any job is queued or running.
+    pub working: bool,
+    /// Whether the jobs panel is open.
+    pub open: bool,
+    pub on_click: crate::parts::OnClick,
 }
 
 impl TitleBar {
@@ -92,6 +124,7 @@ impl TitleBar {
             colors,
             dev: None,
             switcher: None,
+            jobs: None,
         }
     }
 
@@ -102,6 +135,13 @@ impl TitleBar {
 
     pub fn switcher(mut self, switcher: Option<AnyElement>) -> Self {
         self.switcher = switcher;
+        self
+    }
+
+    /// The jobs line; `None` in a window too narrow for it, where the
+    /// navigation's Jobs entry says the same.
+    pub fn jobs(mut self, jobs: Option<JobsLine>) -> Self {
+        self.jobs = jobs;
         self
     }
 }
@@ -118,7 +158,7 @@ impl RenderOnce for TitleBar {
             .when(cfg!(target_os = "macos"), |brand| brand.pl(kit::fixed(80.)))
             .items_center()
             .gap_2()
-            .child(Lockup::new(MARK, colors.mark, colors.text))
+            .child(Lockup::new(kit::scaled_px(MARK), colors.mark, colors.text))
             .children(self.dev.map(|label| {
                 div()
                     .px(kit::scaled(6.))
@@ -132,22 +172,30 @@ impl RenderOnce for TitleBar {
         let drag = drag_area("title-bar-drag", window, cx)
             .flex_none()
             .child(brand);
+        // The switcher gives way before the drag area does: its name
+        // ends in "…" in a window too narrow for it.
         let switcher = self.switcher.map(|switcher| {
             h_flex()
-                .flex_none()
+                .flex_shrink(1.)
+                .min_w_0()
+                .overflow_hidden()
                 .h_full()
                 .items_center()
                 .gap_2()
                 .pl_2()
-                .child(div().text_color(colors.border).child("/"))
+                .child(div().flex_none().text_color(colors.border).child("/"))
                 .child(switcher)
         });
-        let rest = drag_area("title-bar-drag-rest", window, cx).flex_1();
+        let rest = drag_area("title-bar-drag-rest", window, cx)
+            .flex_1()
+            .flex_shrink_0()
+            .min_w(kit::scaled(DRAG_MIN_WIDTH));
+        let jobs = self.jobs.map(|jobs| jobs_line(jobs, colors));
         h_flex()
             .id("title-bar")
             .flex_none()
             .w_full()
-            .h(HEIGHT)
+            .h(kit::scaled(HEIGHT))
             .bg(colors.background)
             .border_b(colors.border_width)
             .border_color(colors.border)
@@ -155,10 +203,46 @@ impl RenderOnce for TitleBar {
             .child(drag)
             .children(switcher)
             .child(rest)
+            .children(jobs)
             .when(draws_buttons(window), |bar| {
                 bar.child(buttons(colors, window))
             })
     }
+}
+
+/// The jobs line: an icon and the line, in the quieter ink while nothing
+/// runs. Outside the drag area, so it takes clicks.
+fn jobs_line(jobs: JobsLine, colors: Colors) -> AnyElement {
+    let JobsLine {
+        line,
+        name,
+        working,
+        open,
+        on_click,
+    } = jobs;
+    let icon = if working {
+        Icon::new(IconName::LoaderCircle)
+    } else {
+        Icon::new(crate::icons::destination(bardo_app::Destination::Jobs))
+    };
+    h_flex()
+        .id("title-bar-jobs")
+        .flex_none()
+        .h_full()
+        .px_3()
+        .gap(kit::scaled(6.))
+        .items_center()
+        .cursor_pointer()
+        .text_caption()
+        .whitespace_nowrap()
+        .text_color(if working { colors.text } else { colors.text2 })
+        .when(open, |jobs| jobs.bg(colors.hover).text_color(colors.text))
+        .hover(move |jobs| jobs.bg(colors.hover).text_color(colors.text))
+        .child(icon.size(kit::scaled(14.)).flex_none())
+        .child(line)
+        .tooltip(kit::tip(name))
+        .on_click(move |event, window, cx| on_click(event, window, cx))
+        .into_any_element()
 }
 
 /// A part of the bar that moves the window, as the system's caption does.
@@ -271,7 +355,7 @@ fn button(which: Button, colors: Colors) -> AnyElement {
         .id(which.id())
         .flex()
         .flex_none()
-        .w(BUTTON_WIDTH)
+        .w(kit::scaled(BUTTON_WIDTH))
         .h_full()
         .items_center()
         .justify_center()

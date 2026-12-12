@@ -10,12 +10,18 @@
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{ScenesForm, ThemeFamily};
-use bardo_app::{Destination, NavSection, Side, Stage, StageState, TourAnchor};
+use bardo_app::{
+    Columns, Destination, NavSection, Side, Stage, StageState, TourAnchor, WindowClass,
+};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ElementId, FocusHandle, Hsla, SharedString, div, relative};
+use gpui_kit::{
+    AnyElement, App, ElementId, FocusHandle, Font, FontFeatures, FontStyle, FontWeight, Hsla,
+    KeyDownEvent, MouseButton, MouseDownEvent, Pixels, Rems, SharedString, TextRun, Window, div,
+    relative,
+};
 
 use crate::appearance::look;
 use crate::icons;
@@ -28,22 +34,16 @@ use crate::tour::Anchored as _;
 
 use super::Room;
 
-const SIDEBAR_WIDTH: f32 = 216.;
-/// The sidebar as a rail of icons, in a narrow window.
-const RAIL_WIDTH: f32 = 56.;
-/// The narrowest window with the whole sidebar: below it, the sidebar is
-/// a rail of icons, each place's name in its tooltip.
-const RAIL_BELOW: f32 = 960.;
+/// What a row of the navigation is made of, in px at 100% interface size:
+/// the padding around the rows, a row's own on each side, its icon, and
+/// the gap between its parts. All steps of the spacing scale.
+const NAV_PAD: f32 = 8.;
+const NAV_ROW_PAD: f32 = 8.;
+const NAV_ICON: f32 = 16.;
+const NAV_GAP: f32 = 8.;
 /// A list of records beside the one open.
 const LIST_WIDTH: f32 = 300.;
-const INSPECTOR_WIDTH: f32 = 340.;
-const ASIDE_WIDTH: f32 = 300.;
-/// The narrowest screen with the side columns at full width (the screen
-/// beside the whole sidebar in a 960-pixel window): below it the list and
-/// the inspector narrow, and the aside goes under the content.
-const COMPACT_BELOW: f32 = 744.;
 const COMPACT_LIST_WIDTH: f32 = 240.;
-const COMPACT_INSPECTOR_WIDTH: f32 = 300.;
 /// The longest a page's text runs.
 const PAGE_WIDTH: f32 = 920.;
 /// The narrowest a screen's title column gets, with the way here above
@@ -63,34 +63,49 @@ const MAIN_PADDING: f32 = 16.;
 /// scrolls by itself, so the rows never lose their room.
 const TABLE_LEAD_AT_MOST: f32 = 0.5;
 
-/// How the arrangement fits the room it has (issue #153).
+/// How the arrangement fits the room it has (issue #153, and the window
+/// classes of docs/spec/interface-styles.md, "Narrower windows").
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Fit {
     /// The sidebar as a rail of icons.
     rail: bool,
+    /// The navigation's width, whole or as a rail.
+    nav: f32,
     /// The jobs panel over the screen rather than beside it.
     jobs_over: bool,
-    /// The side columns narrowed, the aside under the content.
-    compact: bool,
+    /// The class the columns beside the screen are fitted to: the
+    /// window's, less the jobs panel while it stands beside the screen.
+    class: WindowClass,
+    /// The style's widths for those columns.
+    columns: Columns,
     /// The screen's width.
     screen: f32,
 }
 
 impl Fit {
-    fn of(room: Room) -> Self {
-        let rail = room.window < RAIL_BELOW;
-        let nav = if rail { RAIL_WIDTH } else { SIDEBAR_WIDTH };
-        let screen = room.screen(nav);
+    fn of(room: Room, columns: Columns) -> Self {
+        let rail = !room.class().navigation_whole();
+        let nav = if rail {
+            columns.rail
+        } else {
+            room.nav.max(columns.navigation)
+        };
         Self {
             rail,
+            nav,
             jobs_over: room.jobs_over(nav),
-            compact: screen < COMPACT_BELOW,
-            screen,
+            class: room.columns_class(nav),
+            columns,
+            screen: room.screen(nav),
         }
     }
 
+    fn on_screen(cx: &App) -> Self {
+        Self::of(super::room(cx), look(cx).tokens.columns)
+    }
+
     fn list(self) -> f32 {
-        if self.compact {
+        if self.class == WindowClass::Narrow {
             COMPACT_LIST_WIDTH
         } else {
             LIST_WIDTH
@@ -98,17 +113,34 @@ impl Fit {
     }
 
     fn inspector(self) -> f32 {
-        if self.compact {
-            COMPACT_INSPECTOR_WIDTH
+        self.columns.inspector_in(self.class)
+    }
+
+    /// Whether the inspector lies over the collection's right side
+    /// instead of standing beside it.
+    fn inspector_over(self) -> bool {
+        self.class.inspector_over()
+    }
+
+    /// Whether the aside goes under the content, in its column.
+    fn aside_under(self) -> bool {
+        !self.class.aside_beside()
+    }
+
+    /// What the main column keeps of the screen's width with an
+    /// inspector on it: all of it under an inspector that lies over.
+    fn main(self, inspector: bool) -> f32 {
+        if inspector && !self.inspector_over() {
+            self.screen - self.inspector()
         } else {
-            INSPECTOR_WIDTH
+            self.screen
         }
     }
 
     /// Cards per row of a grid in the main column, beside the inspector
     /// when there is one: as many as keep each card readable.
     fn grid_columns(self, inspector: bool) -> u16 {
-        let main = self.screen - 2. * MAIN_PADDING - if inspector { self.inspector() } else { 0. };
+        let main = self.main(inspector) - 2. * MAIN_PADDING;
         let fit = ((main + GRID_GAP) / (CARD_MIN_WIDTH + GRID_GAP)).floor();
         (fit.max(1.) as u16).min(GRID_COLUMNS)
     }
@@ -121,35 +153,132 @@ pub(super) fn shell(
     cx: &App,
 ) -> AnyElement {
     let t = &look(cx).tokens;
-    let fit = Fit::of(super::room(cx));
+    let fit = Fit::on_screen(cx);
     let (area, beside) = super::screen_area(screen, jobs, fit.jobs_over);
     h_flex()
         .size_full()
         .items_start()
         .bg(t.app)
         .text_color(t.text)
-        .child(sidebar(navigation, fit.rail, cx))
+        .child(sidebar(navigation, fit, cx))
         .child(area)
         .children(beside)
         .into_any_element()
 }
 
+/// What stands at the right of an entry's row: a count (the ideas
+/// waiting, the videos in progress, the jobs at work) or the month's
+/// spending.
+fn trailing(item: &NavItem, nav: &Navigation) -> Option<SharedString> {
+    match item.place {
+        Destination::Jobs => (nav.jobs > 0).then(|| nav.jobs.to_string().into()),
+        Destination::Costs => nav.spent.clone(),
+        _ => item.count.clone(),
+    }
+}
+
+/// The width the whole sidebar takes, in px at 100% interface size: the
+/// style's, or what its longest row needs when that is more. Every row is
+/// measured as it is drawn at its widest: its label in the strong weight
+/// (the current place's), what stands at its right in the figures
+/// family, and Costs with the mark of a budget that warns.
+pub(super) fn navigation_width(nav: &Navigation, window: &Window, cx: &App) -> f32 {
+    let t = look(cx).tokens;
+    let theme = cx.theme();
+    let width = |text: &SharedString, family: &SharedString, weight, size: Rems| -> f32 {
+        if text.is_empty() {
+            return 0.;
+        }
+        let run = TextRun {
+            len: text.len(),
+            font: Font {
+                family: family.clone(),
+                features: FontFeatures::default(),
+                fallbacks: None,
+                weight,
+                style: FontStyle::Normal,
+            },
+            color: t.text,
+            background_color: None,
+            underline: None,
+            strikethrough: None,
+        };
+        // At 100% interface size, as the width it gives is.
+        let size = Pixels::from(size.0 * bardo_app::REM);
+        let line = window
+            .text_system()
+            .shape_line(text.clone(), size, &[run], None);
+        f32::from(line.width).ceil()
+    };
+    let rows = nav
+        .groups
+        .iter()
+        .flat_map(|group| group.places.iter())
+        .chain(nav.pinned.iter());
+    let widest = rows
+        .map(|item| {
+            let label = width(
+                &item.label,
+                &theme.font_family,
+                FontWeight::SEMIBOLD,
+                t.body,
+            );
+            let trailing = trailing(item, nav).map_or(0., |text| {
+                NAV_GAP
+                    + width(
+                        &text,
+                        &theme.mono_font_family,
+                        FontWeight::NORMAL,
+                        t.caption,
+                    )
+            });
+            // Room for the mark of a budget that warns, whether or not
+            // one does now: the sidebar never changes width with it.
+            let mark = if item.place == Destination::Costs {
+                NAV_GAP / 2. + BUDGET_MARK
+            } else {
+                0.
+            };
+            label + trailing + mark
+        })
+        .fold(0., f32::max);
+    let need = 2. * NAV_PAD + 2. * NAV_ROW_PAD + NAV_ICON + NAV_GAP + widest;
+    need.ceil().max(t.columns.navigation)
+}
+
+/// The width the sidebar takes on screen, whole or as a rail.
+#[cfg(feature = "showcase")]
+pub(super) fn navigation_on_screen(cx: &App) -> f32 {
+    Fit::on_screen(cx).nav
+}
+
+/// The side of the mark a budget that warns puts before the month's
+/// spending.
+const BUDGET_MARK: f32 = 12.;
+
 /// The places by section (the project's, then the global library), with
-/// the pinned ones at the foot; as a rail of icons when `rail`, each name
-/// in its icon's tooltip and the sections apart by a rule.
-fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
+/// the pinned ones at the foot: a panel with a hairline at its right. As
+/// a rail of icons in a narrow window, each name in its icon's tooltip
+/// and the sections apart by a rule.
+fn sidebar(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
     let look = look(cx);
     let t = look.tokens;
+    let rail = fit.rail;
+    let figures = cx.theme().mono_font_family.clone();
     let pick = nav.on_pick.clone();
-    // On the rail, `trailing` goes in the tooltip and `badge` over the icon.
+    // What stands at a row's right, in the figures family: a count or the
+    // month's spending, with `mark` before it. On the rail it goes in the
+    // tooltip, with the row's name.
     let row = |item: &NavItem,
                selected: bool,
-               trailing: Option<AnyElement>,
                tip: Option<SharedString>,
+               mark: Option<AnyElement>,
                badge: Option<AnyElement>| {
         let place = item.place;
         let pick = Rc::clone(&pick);
-        let icon = Icon::new(icons::destination(item.home)).size(kit::scaled(16.));
+        let icon = Icon::new(icons::destination(item.home))
+            .size(kit::scaled(NAV_ICON))
+            .flex_none();
         let row = nav_row(("nav", item.home as usize), selected, cx);
         let row = if rail {
             let tip = tip.unwrap_or_else(|| item.label.clone());
@@ -163,38 +292,68 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                         .right(kit::scaled(2.))
                         .child(badge)
                 }))
-                .tooltip(crate::kit::tip(tip.clone()))
+                .tooltip(crate::kit::tip(tip))
         } else {
+            let trailing = trailing(item, &nav).map(|text| {
+                h_flex()
+                    .flex_none()
+                    .gap_1()
+                    .items_center()
+                    .children(mark)
+                    .child(
+                        div()
+                            .text_caption()
+                            .font_weight(FontWeight::NORMAL)
+                            .font_family(figures.clone())
+                            .when(!selected, |count| count.text_color(t.text2))
+                            .child(text),
+                    )
+            });
+            // The sidebar is as wide as its longest row needs
+            // (`navigation_width`), so a name never wraps; should a font
+            // the measure did not foresee run wider, it ends in "…"
+            // rather than push the count out of the row.
             row.child(icon)
-                // A long name ("Channels and accounts" in a terminal
-                // font) wraps to a second line rather than losing its end.
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
-                        .line_height(relative(1.2))
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
                         .child(item.label.clone()),
                 )
                 .children(trailing)
+                .when_some(tip, |row, tip| row.tooltip(crate::kit::tip(tip)))
         };
         row.on_click(move |_, window, cx| pick(place, window, cx))
+    };
+    // "Ideas · Ideas waiting for you: 5", on the rail; the count's
+    // meaning alone, beside the name.
+    let count_tip = |item: &NavItem| {
+        item.count_line.clone().map(|line| {
+            if rail {
+                SharedString::from(format!("{} · {line}", item.label))
+            } else {
+                line
+            }
+        })
     };
 
     let groups = nav.groups.iter().enumerate().map(|(ix, group)| {
         v_flex()
-            .gap(kit::scaled(2.))
             .map(|column| {
                 // The global library sits under a rule: its one entry
                 // names it.
                 if !rail && group.section != NavSection::Library {
                     column.child(
-                        div()
+                        h_flex()
+                            .h(t.row)
                             .px_2()
-                            .pt_3()
-                            .pb_1()
                             .text_caption()
                             .font_semibold()
                             .text_color(t.text2)
+                            .whitespace_nowrap()
                             .child(group.label.to_uppercase()),
                     )
                 } else if ix == 0 {
@@ -208,7 +367,7 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                 }
             })
             .children(group.places.iter().map(|item| {
-                row(item, item.holds(nav.current), None, None, None).tour_anchor(
+                row(item, item.holds(nav.current), count_tip(item), None, None).tour_anchor(
                     TourAnchor::NavPlace(item.home),
                     Side::Right,
                     Some(&nav.scroll),
@@ -223,100 +382,65 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
 
     let pinned = nav.pinned.iter().map(|item| match item.place {
         Destination::Jobs => {
-            let count = (nav.jobs > 0).then(|| {
+            // On the rail the count sits over the icon, and the jobs as a
+            // line ("2 jobs in progress") in the tooltip: the title bar
+            // has no room for the line in a window that narrow.
+            let badge = (rail && nav.jobs > 0).then(|| {
                 div()
-                    .px(kit::scaled(6.))
-                    .min_w(kit::scaled(20.))
+                    .px(kit::scaled(4.))
+                    .min_w(kit::scaled(16.))
                     .text_center()
                     .rounded(t.radius)
                     .bg(t.sunken)
                     .border(t.border_width)
                     .border_color(t.border)
                     .text_caption()
+                    .font_family(figures.clone())
                     .child(nav.jobs.to_string())
                     .into_any_element()
             });
-            let (count, badge) = if rail { (None, count) } else { (count, None) };
-            // The jobs as a line ("2 jobs running") under the entry while
-            // any is queued or running, and in the rail's tooltip: what the
-            // retired Studio layout kept in its status bar.
-            let tip = (nav.jobs > 0).then(|| nav.jobs_line.clone());
-            let line = (!rail && nav.jobs > 0).then(|| {
-                div()
-                    .px_2()
-                    .pb_1()
-                    .text_caption()
-                    .text_color(t.text2)
-                    .child(nav.jobs_line.clone())
-            });
-            v_flex()
-                .child(row(item, nav.jobs_open, count, tip, badge))
-                .children(line)
+            let tip =
+                rail.then(|| SharedString::from(format!("{} · {}", item.label, nav.jobs_line)));
+            row(item, nav.jobs_open, tip, None, badge)
                 .tour_anchor(TourAnchor::NavPlace(item.place), Side::Right, None)
                 .into_any_element()
         }
         Destination::Costs => {
-            // On the rail: "Costs · $48.85 · 106% of this month's budgets".
-            let tip = [
-                Some(item.label.clone()),
-                nav.spent.clone(),
-                nav.budgets.as_ref().map(|budgets| budgets.line.clone()),
-            ]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" · ");
-            let spent = nav.spent.clone().map(|spent| {
-                div()
-                    .flex_none()
-                    .text_caption()
-                    .font_family(cx.theme().mono_font_family.clone())
-                    .child(spent)
-                    .into_any_element()
-            });
-            let meter = nav.budgets.as_ref().map(|budgets| {
-                let ink = match budgets.tone {
-                    Some(kit::Tone::Warning) => t.warning_fill,
-                    Some(tone) => tone.ink(cx),
-                    None => t.accent,
-                };
-                v_flex()
-                    .px_2()
-                    .pb_1()
-                    .gap_1()
-                    .child(
-                        div()
-                            .h(kit::scaled(4.))
-                            .w_full()
-                            .rounded(t.radius)
-                            .bg(t.sunken)
-                            .child(
-                                div()
-                                    .h_full()
-                                    .rounded(t.radius)
-                                    .bg(ink)
-                                    .w(relative(budgets.percent.min(100) as f32 / 100.)),
-                            ),
-                    )
-                    .when(!rail, |meter| {
-                        meter.child(
-                            div()
-                                .text_caption()
-                                .text_color(t.text2)
-                                .child(budgets.line.clone()),
-                        )
-                    })
-            });
-            v_flex()
-                .gap_1()
-                .child(row(
-                    item,
-                    nav.current == Destination::Costs,
-                    spent,
-                    Some(tip.into()),
-                    None,
-                ))
-                .children(meter)
+            // "Costs · $48.85 · 106% of this month's budgets": the name
+            // and the amount with it on the rail, the budgets alone
+            // beside the row that shows the other two.
+            let tip = if rail {
+                Some(
+                    [
+                        Some(item.label.clone()),
+                        nav.spent.clone(),
+                        nav.budgets.as_ref().map(|budgets| budgets.line.clone()),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+                    .into(),
+                )
+            } else {
+                nav.budgets.as_ref().map(|budgets| budgets.line.clone())
+            };
+            // A budget that warns or is reached says so beside the
+            // amount, with a mark and not by color alone; how far the
+            // budgets stand is in the tooltip, on the Overview and on
+            // Costs.
+            let mark = nav
+                .budgets
+                .as_ref()
+                .and_then(|budgets| budgets.tone)
+                .map(|tone| {
+                    Icon::new(tone.icon())
+                        .size(kit::scaled(BUDGET_MARK))
+                        .text_color(tone.ink(cx))
+                        .flex_none()
+                        .into_any_element()
+                });
+            row(item, nav.current == Destination::Costs, tip, mark, None)
                 .tour_anchor(TourAnchor::NavPlace(item.place), Side::Right, None)
                 .into_any_element()
         }
@@ -334,7 +458,7 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
     });
 
     v_flex()
-        .w(kit::scaled(if rail { RAIL_WIDTH } else { SIDEBAR_WIDTH }))
+        .w(kit::scaled(fit.nav))
         .h_full()
         .flex_none()
         .bg(t.surface)
@@ -348,12 +472,12 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
                 .overflow_y_scroll()
                 .track_scroll(&nav.scroll)
                 .px_2()
+                .pb_2()
                 .children(groups),
         )
         .child(
             v_flex()
                 .p_2()
-                .gap(kit::scaled(2.))
                 .border_t(t.border_width)
                 .border_color(t.border)
                 .children(pinned),
@@ -361,7 +485,8 @@ fn sidebar(nav: Navigation, rail: bool, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// A row of the sidebar; the current place is tinted.
+/// A row of the sidebar, as high as the density's row; the current place
+/// has the selection's tint, its ink and the strong weight.
 fn nav_row(
     id: impl Into<ElementId>,
     selected: bool,
@@ -370,8 +495,8 @@ fn nav_row(
     let t = look(cx).tokens;
     h_flex()
         .id(id)
-        .min_h(kit::scaled(32.))
-        .py_1()
+        .h(t.row)
+        .flex_none()
         .px_2()
         .gap_2()
         .rounded(t.radius)
@@ -405,7 +530,7 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
         overlay: _,
     } = parts;
     let t = &look(cx).tokens;
-    let fit = Fit::of(super::room(cx));
+    let fit = Fit::on_screen(cx);
     let staged = stages.is_some();
     // The figures as cards, the toolbar, then the sections as tabs over
     // the one shown.
@@ -428,7 +553,7 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
     }
 
     // In a narrow screen the aside goes under the content, in its column.
-    let (aside, aside_under) = if fit.compact && !aside.is_empty() {
+    let (aside, aside_under) = if fit.aside_under() && !aside.is_empty() {
         (Vec::new(), Some(aside_under(aside, cx)))
     } else {
         (aside, None)
@@ -492,7 +617,7 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
                     row.child(
                         v_flex()
                             .id("screen-aside")
-                            .w(kit::scaled(ASIDE_WIDTH))
+                            .w(kit::scaled(fit.columns.aside))
                             .h_full()
                             .flex_none()
                             .overflow_y_scroll()
@@ -540,7 +665,7 @@ pub(super) fn screen(parts: ScreenParts, cx: &App) -> AnyElement {
                     .when(!aside.is_empty(), |row| {
                         row.child(
                             v_flex()
-                                .w(kit::scaled(ASIDE_WIDTH))
+                                .w(kit::scaled(fit.columns.aside))
                                 .flex_none()
                                 .gap_3()
                                 .children(aside),
@@ -778,7 +903,7 @@ fn main_with_inspector(
     let main = match collection {
         Some(collection) if table => {
             let led = !lead.is_empty() || !notices.is_empty();
-            let width = fit.screen - inspector.as_ref().map_or(0., |_| fit.inspector());
+            let width = fit.main(inspector.is_some());
             v_flex()
                 .id("screen-main")
                 .flex_1()
@@ -818,53 +943,160 @@ fn main_with_inspector(
                 .children(content)
         }
     };
-    h_flex()
+    // In a narrow window the inspector lies over the collection's right
+    // side: it shows while an item is picked, and its own button or Esc
+    // puts it away until the next pick.
+    let over = fit.inspector_over() && inspector.is_some();
+    if !over {
+        return h_flex()
+            .flex_1()
+            .min_h_0()
+            .items_start()
+            .child(main)
+            .children(inspector.map(|inspector| inspector_column(inspector, fit, false, cx)))
+            .into_any_element();
+    }
+    let closed = super::inspector_closed(cx);
+    // A pick shows it again: a click on the collection, or the keys that
+    // move the selection.
+    let main = main.when(closed, |main| {
+        main.on_mouse_down(MouseButton::Left, |event: &MouseDownEvent, window, cx| {
+            let picked = crate::tour::find(TourAnchor::Collection, window, cx)
+                .is_some_and(|collection| collection.visible.contains(&event.position));
+            if picked {
+                super::open_inspector(cx);
+            }
+        })
+        .on_key_down(|event: &KeyDownEvent, _, cx| {
+            if matches!(
+                event.keystroke.key.as_str(),
+                "up" | "down" | "left" | "right" | "home" | "end" | "pageup" | "pagedown"
+            ) {
+                super::open_inspector(cx);
+            }
+        })
+    });
+    div()
+        .id("screen-body")
+        .relative()
+        .flex()
         .flex_1()
         .min_h_0()
-        .items_start()
+        .w_full()
+        .when(!closed, |body| {
+            body.on_key_down(|event: &KeyDownEvent, _, cx| {
+                if event.keystroke.key.as_str() == "escape"
+                    && !event.keystroke.modifiers.modified()
+                    && super::close_inspector(cx)
+                {
+                    cx.stop_propagation();
+                }
+            })
+        })
         .child(main)
-        .children(inspector.map(|inspector| {
-            let footer = inspector.footer;
-            let scroll = inspector.scroll;
+        // Put away, it leaves a button at the corner it came from: a
+        // screen whose inspector is a form, with nothing to pick yet,
+        // still has a way back to it.
+        .when(closed, |body| {
+            body.child(
+                div()
+                    .absolute()
+                    .top_2()
+                    .right_2()
+                    .rounded(t.radius)
+                    .bg(t.surface)
+                    .border(t.border_width)
+                    .border_color(t.border)
+                    .occlude()
+                    .child(
+                        kit::icon_button(
+                            "inspector-open",
+                            Icon::new(icons::Lucide::PanelRightOpen),
+                            super::inspector_labels(cx).1,
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(|_, _, cx| super::open_inspector(cx)),
+                    ),
+            )
+        })
+        .children(
+            inspector
+                .filter(|_| !closed)
+                .map(|inspector| inspector_column(inspector, fit, true, cx)),
+        )
+        .into_any_element()
+}
+
+/// The inspector in its column: a panel with a hairline at its left,
+/// beside the collection, or over its right side (`over`) with the
+/// button that puts it away.
+fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> AnyElement {
+    let t = &look(cx).tokens;
+    let footer = inspector.footer;
+    let scroll = inspector.scroll;
+    let close = over.then(|| {
+        h_flex().flex_none().justify_end().px_2().pt_2().child(
+            kit::icon_button(
+                "inspector-close",
+                Icon::new(icons::Lucide::PanelRightClose),
+                super::inspector_labels(cx).0,
+                kit::Rank::Quiet,
+            )
+            .on_click(|_, _, cx| {
+                super::close_inspector(cx);
+            }),
+        )
+    });
+    v_flex()
+        .w(kit::scaled(fit.inspector()))
+        .h_full()
+        .flex_none()
+        .bg(t.surface)
+        .border_l(t.border_width)
+        .border_color(t.border)
+        .when(over, |column| {
+            // Over the collection it is an overlay's shadow that sets it
+            // apart; it takes the clicks that land on it.
+            column
+                .absolute()
+                .top_0()
+                .right_0()
+                .occlude()
+                .shadow(kit::overlay_shadow())
+        })
+        .children(close)
+        .child(
             v_flex()
-                .w(kit::scaled(fit.inspector()))
-                .h_full()
+                .id("inspector")
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .when_some(scroll, |inspector, scroll| inspector.track_scroll(&scroll))
+                .p_4()
+                .when(over, |inspector| inspector.pt_0())
+                .gap_3()
+                .children(inspector.title)
+                .children(inspector.body),
+        )
+        .children(footer.map(|footer| {
+            div()
                 .flex_none()
-                .bg(t.surface)
-                .border_l(t.border_width)
+                .px_4()
+                .py_2()
+                .border_t(t.border_width)
                 .border_color(t.border)
-                .child(
-                    v_flex()
-                        .id("inspector")
-                        .flex_1()
-                        .min_h_0()
-                        .overflow_y_scroll()
-                        .when_some(scroll, |inspector, scroll| inspector.track_scroll(&scroll))
-                        .p_4()
-                        .gap_3()
-                        .children(inspector.title)
-                        .children(inspector.body),
-                )
-                .children(footer.map(|footer| {
-                    div()
-                        .flex_none()
-                        .px_4()
-                        .py_2()
-                        .border_t(t.border_width)
-                        .border_color(t.border)
-                        .child(footer)
-                }))
-                .children(inspector.pinned.map(|pinned| {
-                    div()
-                        .flex_none()
-                        .px_4()
-                        .py_2()
-                        .border_t(t.border_width)
-                        .border_color(t.border)
-                        .child(pinned)
-                }))
-                .tour_anchor(TourAnchor::Inspector, Side::Left, None)
+                .child(footer)
         }))
+        .children(inspector.pinned.map(|pinned| {
+            div()
+                .flex_none()
+                .px_4()
+                .py_2()
+                .border_t(t.border_width)
+                .border_color(t.border)
+                .child(pinned)
+        }))
+        .tour_anchor(TourAnchor::Inspector, Side::Left, None)
         .into_any_element()
 }
 
@@ -1093,46 +1325,105 @@ fn section_tabs(sections: Sections) -> (AnyElement, Option<AnyElement>) {
 mod tests {
     use super::*;
 
+    /// Bancada's widths (the spec's table).
+    const COLUMNS: Columns = Columns {
+        navigation: 204.,
+        rail: 48.,
+        inspector: 372.,
+        inspector_narrow: 320.,
+        aside: 288.,
+    };
+
     fn fit(window: f32, jobs_open: bool) -> Fit {
-        Fit::of(Room {
-            window,
-            height: 780.,
-            jobs_open,
-        })
+        Fit::of(
+            Room {
+                window,
+                jobs_open,
+                ..Room::default()
+            },
+            COLUMNS,
+        )
     }
 
     #[test]
-    fn nothing_changes_from_the_old_minimum_up() {
-        for window in [960., 1260., 1920.] {
+    fn a_wide_window_has_every_column_at_its_full_width() {
+        for window in [1200., 1260., 1920.] {
             let fit = fit(window, false);
-            assert!(!fit.rail && !fit.compact, "{window}");
+            assert!(
+                !fit.rail && !fit.aside_under() && !fit.inspector_over(),
+                "{window}"
+            );
+            assert_eq!(fit.nav, 204.);
             assert_eq!(fit.list(), LIST_WIDTH);
-            assert_eq!(fit.inspector(), INSPECTOR_WIDTH);
+            assert_eq!(fit.inspector(), 372.);
+            assert_eq!(fit.columns.aside, 288.);
+            assert_eq!(fit.main(true), window - 204. - 372.);
         }
         assert_eq!(fit(1260., false).grid_columns(true), GRID_COLUMNS);
     }
 
     #[test]
-    fn a_laptop_snap_half_gets_the_rail_and_narrow_columns() {
-        for window in [640., 683., 768., 853.] {
+    fn under_1200_the_aside_goes_under_and_the_inspector_narrows() {
+        for window in [960., 1000., 1199.] {
             let fit = fit(window, false);
-            assert!(fit.rail, "{window}");
-            assert_eq!(fit.screen, window - RAIL_WIDTH);
+            assert!(
+                !fit.rail && fit.aside_under() && !fit.inspector_over(),
+                "{window}"
+            );
+            assert_eq!(fit.inspector(), 320.);
+            assert_eq!(fit.list(), LIST_WIDTH);
+            assert_eq!(fit.main(true), window - 204. - 320.);
+        }
+    }
+
+    #[test]
+    fn under_960_the_rail_shows_and_the_inspector_lies_over_the_collection() {
+        for window in [640., 683., 768., 853., 959.] {
+            let fit = fit(window, false);
+            assert!(
+                fit.rail && fit.aside_under() && fit.inspector_over(),
+                "{window}"
+            );
+            assert_eq!(fit.screen, window - 48.);
+            assert_eq!(fit.inspector(), 320.);
+            // The collection keeps the screen's whole width under it.
+            assert_eq!(fit.main(true), fit.screen);
         }
         let half = fit(640., false);
-        assert!(half.compact);
         assert_eq!(half.list(), COMPACT_LIST_WIDTH);
-        assert_eq!(half.inspector(), COMPACT_INSPECTOR_WIDTH);
         // The record beside the list keeps a readable width.
         assert!(half.screen - half.list() >= 320.);
     }
 
     #[test]
+    fn a_navigation_that_needs_more_than_the_style_gives_takes_it() {
+        let wider = Fit::of(
+            Room {
+                nav: 236.,
+                ..Room::default()
+            },
+            COLUMNS,
+        );
+        assert_eq!(wider.nav, 236.);
+        assert_eq!(wider.screen, 1260. - 236.);
+        // A rail is a rail, whatever the names need.
+        let rail = Fit::of(
+            Room {
+                window: 640.,
+                nav: 236.,
+                ..Room::default()
+            },
+            COLUMNS,
+        );
+        assert_eq!(rail.nav, 48.);
+    }
+
+    #[test]
     fn the_grid_drops_columns_rather_than_squeeze_its_cards() {
-        for (window, columns) in [(1260., 3), (960., 2), (640., 1)] {
+        for (window, columns) in [(1260., 3), (960., 2), (640., 3)] {
             let fit = fit(window, false);
             assert_eq!(fit.grid_columns(true), columns, "{window}");
-            let main = fit.screen - 2. * MAIN_PADDING - fit.inspector();
+            let main = fit.main(true) - 2. * MAIN_PADDING;
             let card = (main - GRID_GAP * f32::from(columns - 1)) / f32::from(columns);
             assert!(card >= CARD_MIN_WIDTH, "{window}: {card}");
         }
@@ -1141,8 +1432,11 @@ mod tests {
     #[test]
     fn the_jobs_panel_lies_over_the_screen_in_a_narrow_window() {
         assert!(!fit(1260., true).jobs_over);
+        // Beside the screen it takes the room of a class or two.
+        assert!(fit(1260., true).inspector_over());
         let narrow = fit(960., true);
         assert!(narrow.jobs_over);
-        assert_eq!(narrow.screen, 960. - SIDEBAR_WIDTH);
+        assert_eq!(narrow.screen, 960. - 204.);
+        assert!(!narrow.inspector_over());
     }
 }
