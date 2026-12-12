@@ -234,6 +234,12 @@ pub enum Control {
     /// Scenes: what a scene of a video that is no ad shows, drawn or found
     /// media (#444).
     SceneFound,
+    /// Scenes: a composed scene's design, its form, cues and entries, and
+    /// the choice that turns a scene composed (#473).
+    SceneComposed,
+    /// Scenes: *Compose now*, the composed scenes and pictures that wait
+    /// for their clip, made for free (#473).
+    ComposeNow,
     /// Scenes and Clips: the picked scene's chat, to adjust its image or
     /// its clip in words (#368, #369).
     SceneChat,
@@ -1067,7 +1073,7 @@ pub const SCENES: Tour = {
     const TOOLBAR: WhenMissing = WhenMissing::LightPart(TourAnchor::Toolbar);
     Tour {
         id: TourId::Scenes,
-        version: 13,
+        version: 14,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             // Before the plan: the characters it gets as fixed cast.
@@ -1085,9 +1091,10 @@ pub const SCENES: Tour = {
             at_stage(AT, "redraw", control(Control::SceneRedraw))
                 .missing(WhenMissing::LightPart(TourAnchor::Inspector))
                 .learn(PAGE, "redraw"),
-            at_stage(AT, "replan", control(Control::ScenesPlan))
-                .missing(TOOLBAR)
-                .learn(PAGE, "fit"),
+            // A scene Bardo draws itself from what you type (#473).
+            at_stage(AT, "composed", control(Control::SceneComposed))
+                .missing(WhenMissing::LightPart(TourAnchor::Inspector))
+                .learn(PAGE, "composed"),
             // Only on a version whose scenes wait for its narration.
             at_stage(AT, "place", control(Control::ScenesPlace))
                 .missing(WhenMissing::Skip)

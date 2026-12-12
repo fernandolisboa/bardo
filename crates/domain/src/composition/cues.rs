@@ -113,6 +113,36 @@ impl SceneWords {
     pub fn words(&self) -> &[SceneWord] {
         &self.0
     }
+
+    /// The words of `narration` whose start lies in `start..end` as they
+    /// are said, unfolded: what a form shows to pick a cue on. Word *k*
+    /// here is word *k* of [`SceneWords::of`].
+    pub fn said(
+        narration: &str,
+        timings: &WordTimings,
+        start: Duration,
+        end: Duration,
+    ) -> Vec<String> {
+        timings
+            .as_slice()
+            .iter()
+            .filter(|timing| timing.start >= start && timing.start < end)
+            .filter_map(|timing| narration.get(timing.text.clone()).map(str::to_owned))
+            .collect()
+    }
+}
+
+/// When the last of `entrances` has settled, from the scene's start: zero
+/// when every element is in place from the first frame.
+pub fn settled_at(entrances: &[Entrance]) -> Duration {
+    entrances
+        .iter()
+        .map(|entrance| match entrance {
+            Entrance::At { time, motion } => *time + motion.length(),
+            Entrance::Settled => Duration::ZERO,
+        })
+        .max()
+        .unwrap_or(Duration::ZERO)
 }
 
 /// How an element moves in: it slides or fades in, or it counts up or

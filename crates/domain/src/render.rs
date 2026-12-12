@@ -93,6 +93,10 @@ pub enum Gate {
     /// Reaching the target with one gain would push the peaks over the
     /// ceiling, so normalization compresses them instead.
     PeaksLimited,
+    /// The value check (#473) flags this many values of the video's
+    /// composed scenes: unbacked, a myth shown as fact or not in their
+    /// entry. It locks nothing.
+    ValuesFlagged(usize),
 }
 
 /// How much a gate holds a render back.

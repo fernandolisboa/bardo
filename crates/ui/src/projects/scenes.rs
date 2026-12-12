@@ -33,7 +33,7 @@ use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, ObjectFit, SharedString, Window, div, img, rgb,
 };
 
-use super::{ProjectsScreen, PromptShown, clock, muted, scene_chat};
+use super::{ProjectsScreen, PromptShown, clock, composed_scenes, muted, scene_chat};
 use crate::appearance::look;
 use crate::guide;
 use crate::icons::Lucide;
@@ -546,6 +546,24 @@ impl ProjectsScreen {
                 .figure(),
             );
         }
+        // Composed scenes (#473): those waiting for their clip, and the
+        // values Bardo's own check flags.
+        if stage == Stage::Scenes {
+            let waiting = view.to_compose.len();
+            if waiting > 0 {
+                tools.facts.push(Fact::labeled(
+                    tr(bardo, Text::ComposedFactToCompose),
+                    SharedString::from(waiting.to_string()),
+                ));
+            }
+            let flagged = view.composed.flagged();
+            if flagged > 0 {
+                tools.facts.push(Fact::labeled(
+                    tr(bardo, Text::ComposedFactFlagged),
+                    SharedString::from(flagged.to_string()),
+                ));
+            }
+        }
         tools.actions = actions;
         tools.info = Some(info);
         let mut under: Vec<AnyElement> = estimate
@@ -658,7 +676,14 @@ impl ProjectsScreen {
         // Only composed pictures are missing: making them is free, so
         // the action asks for no key and shows no cost. Shown beside
         // drawing too, so composing never waits on a key.
-        let shots = view.missing_shots.len();
+        // Composed scenes that wait for their clip are made by the same
+        // job (#473).
+        let shots = view.missing_shots.len()
+            + view
+                .to_compose
+                .iter()
+                .filter(|index| !view.missing_shots.contains(index))
+                .count();
         let compose_action = (shots > 0 && !busy).then(|| {
             Action::on(
                 "compose-scene-shots",
@@ -669,6 +694,7 @@ impl ProjectsScreen {
                 }),
             )
             .icon(IconName::Frame)
+            .anchor(TourAnchor::Control(Control::ComposeNow))
         });
         // Paid: off, and saying why, while the scenes are out of date.
         let draw_action = draws.then(|| {
@@ -1271,8 +1297,8 @@ impl ProjectsScreen {
                 // A scene with nothing left to do may still show an older
                 // face, or be found media shown as it is (#444): said as
                 // its state.
-                tile.state = Some(
-                    scene_state(bardo, state, scene.shows_composed_shot()).unwrap_or_else(|| {
+                tile.state = Some(scene_state(bardo, state, composes(scene)).unwrap_or_else(
+                    || {
                         if view.old_portraits.contains(&index) {
                             State::toned(Tone::Warning, tr(bardo, Text::SceneCardOldPortrait))
                         } else if scene.is_found() {
@@ -1282,8 +1308,8 @@ impl ProjectsScreen {
                         } else {
                             State::quiet(tr(bardo, Text::SceneStateDone))
                         }
-                    }),
-                );
+                    },
+                ));
                 tile.marks = mark(Lucide::Image, scene.picture().is_some() || scene.is_found())
                     .into_iter()
                     .chain(mark(
@@ -1295,8 +1321,12 @@ impl ProjectsScreen {
                 tile.failed = state == SceneState::Failed;
                 // A composed scene draws nothing: the prompt it kept from
                 // before is not what it shows.
-                tile.detail = (!scene.is_undrawn())
-                    .then(|| SharedString::from(scene.prompt().as_str().to_owned()));
+                tile.detail = match composed_scenes::composed_detail(bardo, scene) {
+                    // A composed scene (#473): its design.
+                    Some(detail) => Some(detail),
+                    None => (!scene.is_undrawn())
+                        .then(|| SharedString::from(scene.prompt().as_str().to_owned())),
+                };
                 tile.facts = vec![
                     Column {
                         label: tr(bardo, Text::SceneColumnImage),
@@ -1307,9 +1337,7 @@ impl ProjectsScreen {
                                 cx,
                             )
                             .into_any_element(),
-                            image_state => {
-                                state_word(bardo, image_state, scene.shows_composed_shot(), cx)
-                            }
+                            image_state => state_word(bardo, image_state, composes(scene), cx),
                         },
                         numeric: false,
                     },
@@ -1388,7 +1416,7 @@ impl ProjectsScreen {
     }
 
     /// The frame a scene's picture is shown in, in the video's shape.
-    fn frame(&self, paired: bool, cx: &App) -> Frame {
+    pub(super) fn frame(&self, paired: bool, cx: &App) -> Frame {
         Frame {
             upright: self
                 .scenes
@@ -1437,7 +1465,7 @@ impl ProjectsScreen {
                 open.is_some(),
                 cx,
             )
-        } else if scene.shows_composed_shot() || scene.is_found() {
+        } else if scene.is_undrawn() || self.composed_form_open(index) {
             // Nothing of it is drawn: there is no image to adjust.
             None
         } else {
@@ -1557,7 +1585,7 @@ impl ProjectsScreen {
             return None;
         }
         let bardo = self.bardo.read(cx);
-        let state = scene_state(bardo, state, scene.shows_composed_shot())
+        let state = scene_state(bardo, state, composes(scene))
             .unwrap_or_else(|| State::quiet(tr(bardo, Text::SceneStateDone)));
         Some(
             InspectorSection::new(tr(bardo, label))
@@ -1605,6 +1633,8 @@ impl ProjectsScreen {
         // asking for an image it does not wait for. Nor is found media.
         let no_clip = if scene.is_found() {
             Text::SceneClipFound
+        } else if scene.is_composed_scene() {
+            Text::ComposedNeverAnimated
         } else if scene.shows_composed_shot() {
             Text::SceneClipComposed
         } else {
@@ -1644,6 +1674,11 @@ impl ProjectsScreen {
         }
         // What it shows (#444): found media take the drawing's place.
         let found = self.render_scene_found(index, scene, busy, cx);
+        // A composed scene (#473), or one whose new form is open, shows
+        // its form instead.
+        if scene.is_composed_scene() || self.composed_form_open(index) {
+            return self.composed_form_sections(index, scene, found.or(kind), busy, cx);
+        }
         if scene.is_found() {
             let bardo = self.bardo.read(cx);
             let preview = self.found_preview(scene);
@@ -1868,21 +1903,40 @@ impl ProjectsScreen {
                 });
             }
         };
-        let choices = h_flex().flex_wrap().gap_1().children(
-            SceneKind::ALL
-                .into_iter()
-                .filter(|kind| kinds.offers(*kind, index, scenes) || *kind == current)
-                .map(|kind| {
-                    kit::button(
-                        ("scene-kind", index * 10 + kind as usize),
-                        tr(bardo, Text::SceneKindName(kind)),
-                        kit::Rank::Secondary,
-                    )
-                    .selected(kind == current)
-                    .disabled(locked && kind != current)
-                    .on_click(cx.listener(set(kind, None)))
-                }),
-        );
+        // A new composed form stands for the kind it will be.
+        let composing = self.composed_form_open(index);
+        let buttons: Vec<_> = SceneKind::ALL
+            .into_iter()
+            .filter(|kind| *kind != SceneKind::Composed)
+            .filter(|kind| kinds.offers(*kind, index, scenes) || *kind == current)
+            .map(|kind| {
+                let selected = kind == current && !composing;
+                kit::button(
+                    ("scene-kind", index * 10 + kind as usize),
+                    tr(bardo, Text::SceneKindName(kind)),
+                    kit::Rank::Secondary,
+                )
+                .selected(selected)
+                .disabled(locked && !selected)
+                .on_click(cx.listener(
+                    move |this, event: &ClickEvent, window, cx| {
+                        this.close_new_composed_form(index, cx);
+                        set(kind, None)(this, event, window, cx)
+                    },
+                ))
+            })
+            .collect();
+        // Composed is offered in every ad, by hand (#473).
+        let composed = self.composed_choice(index, scene, locked, cx);
+        let bardo = self.bardo.read(cx);
+        let choices = h_flex()
+            .flex_wrap()
+            .gap_1()
+            .children(buttons)
+            .child(kit::anchor(
+                TourAnchor::Control(Control::SceneComposed),
+                composed,
+            ));
         let label = h_flex()
             .gap_1()
             .items_center()
@@ -3726,7 +3780,7 @@ impl ProjectsScreen {
 /// How the inspector frames a scene's picture: in the video's shape,
 /// alone or as one of the two of a review.
 #[derive(Clone, Copy)]
-struct Frame {
+pub(super) struct Frame {
     upright: bool,
     /// One of two side by side: it takes its column's width.
     paired: bool,
@@ -3800,6 +3854,18 @@ fn picture_frame(
     frame: Frame,
     cx: &App,
 ) -> AnyElement {
+    let picture = path.map(|path| framed(path, fit, frame.upright).into_any_element());
+    framed_picture(picture, tr(bardo, Text::SceneNoImage), frame, cx)
+}
+
+/// `picture` in the inspector's frame, or the frame saying `none` while
+/// there is no picture: see [`picture_frame`].
+pub(super) fn framed_picture(
+    picture: Option<AnyElement>,
+    none: SharedString,
+    frame: Frame,
+    cx: &App,
+) -> AnyElement {
     let t = look(cx).tokens;
     // Never shrunk: in an inspector taller than its panel, the picture
     // would give all its height to the text under it.
@@ -3816,8 +3882,8 @@ fn picture_frame(
                 framed.w_full()
             }
         });
-    let framed_box = match path {
-        Some(path) => framed_box.child(framed(path, fit, frame.upright)),
+    let framed_box = match picture {
+        Some(picture) => framed_box.child(picture),
         None => framed_box
             .flex()
             .items_center()
@@ -3825,10 +3891,16 @@ fn picture_frame(
             .p_2()
             .text_caption()
             .text_color(t.text2)
-            .child(tr(bardo, Text::SceneNoImage)),
+            .child(none),
     };
     // An upright picture alone starts at the section's start.
     h_flex().child(framed_box).into_any_element()
+}
+
+/// Whether a scene's picture or clip is composed by Bardo, not drawn: a
+/// product shot, an end card or a composed scene (#473).
+fn composes(scene: &Scene) -> bool {
+    scene.shows_composed_shot() || scene.is_composed_scene()
 }
 
 /// A scene's state at a stage in a word, "Ready" when nothing is left.

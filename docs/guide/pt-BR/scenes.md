@@ -65,6 +65,34 @@ Quando o [dossiê](dossier.md#media-pool) de um vídeo tem imagens ou filmagens 
 
 Uma cena encontrada não tem [chat](#chat) nem clipe na etapa [Clipes](clips.md). Uma [ponte de IA](editor.md#bridge) ao lado dela só é oferecida a partir de mídia encontrada cuja licença permite alterações e que a revisão de mídia leu sem aviso de pessoa identificável ou menor, nunca de uma importação declarada que não seja sua; a ponte então recebe crédito como obra adaptada dessa mídia.
 
+<a id="composed"></a>
+## Cenas compostas
+
+Uma **cena composta** é uma cena que o próprio Bardo desenha, no seu computador, a partir do que você digita no formulário dela: um título, um número em destaque, uma comparação em barras, uma lista em ordem, uma linha do tempo ou uma citação, no grafismo do canal. Compor não custa nada, não exige chave e os textos nunca vão para um modelo. Essa cena nunca é desenhada pelo modelo de imagem, nunca é [animada](clips.md#animate) ("Feita pelo Bardo, nunca animada"), não tem [chat](#chat), e a [estimativa](projects.md#mode) a conta como gratuita.
+
+**O que mostra** oferece **Composta** ao lado de **Desenhada** e **Mídia encontrada** ([mostrar](bardo:show/videos/scenes#scene-composed)); num anúncio, **Composta** fica entre os [tipos](#ad) da cena, e a cena avisa "A checagem de alegações não lê esta cena": um número na tela de um anúncio pode ser uma alegação, então confira você mesmo. Tornar uma cena composta e voltar atrás é grátis e não perde nada: o desenho que ela tinha e a composição que ela tinha voltam os dois.
+
+O formulário começa pelo **Design**. Cada design pede os próprios campos, e trocar de design mantém o que você digitou nos campos que eles têm em comum:
+
+| Design | O que você digita |
+| --- | --- |
+| **Título** | Um título e, se quiser, um subtítulo |
+| **Número em destaque** | O número em algarismos (o Bardo nunca o arredonda, e o agrupa como o idioma do vídeo escreve números), o que vem antes dele, a unidade, uma linha embaixo e se ele conta a partir do 0 |
+| **Comparação** | De duas a seis barras, cada uma com um rótulo e um número, numa só unidade |
+| **Lista em ordem** | De uma a sete linhas, numeradas ou não, contando até o 1 se quiser |
+| **Linha do tempo** | De dois a oito acontecimentos, cada um com uma data e o que aconteceu |
+| **Citação** | A citação, quem disse e quem era |
+
+Uma nota de rodapé (uma data, uma fonte, uma estimativa) cabe em todos os designs. Um campo que não pode ser guardado diz o motivo embaixo dele (longo demais, um caractere que o grafismo não desenha, mais de uma linha, um número com separador de milhar), e **Salvar** não guarda nada enquanto algum campo não estiver certo: o formulário nunca salva o que a cena não conseguiria compor.
+
+**Entra em** faz um elemento entrar numa palavra da narração: **Escolher palavra** e clique na palavra, na narração da cena. As deixas nunca voltam, então as palavras antes da deixa de um elemento anterior não são oferecidas. **Com a cena** tira a deixa; os elementos sem deixa entram com a cena, um pouco depois um do outro. Quando a narração muda e a palavra se move, o elemento acompanha; uma deixa cuja palavra sumiu mostra **Escolha a palavra de novo**. Quando um elemento ainda estaria se movendo no fim da cena, ele entra antes, e numa cena curta demais para isso ele já aparece no lugar desde o primeiro quadro: um número na tela nunca é cortado no meio da contagem.
+
+**Fonte no dossiê** indica de qual entrada vem um valor; as entradas que têm um número aparecem primeiro. A conferência que o próprio Bardo faz de cada número, data e citação contra as entradas confirmadas do [dossiê](dossier.md) é grátis, lê o que a cena guarda depois de salva e não trava nada: um valor que nenhuma entrada confirmada sustenta, um cuja entrada é um mito mostrado como fato, ou um que a entrada não diz, é sinalizado no formulário, como **Valores sinalizados** na etapa e como [aviso](render.md#gates) na revisão do render.
+
+A prévia mostra o último quadro da cena, com todos os elementos no lugar, conforme o formulário muda; **Reproduzir** abre o clipe da cena depois que o Bardo o fez. O Bardo faz esse clipe sozinho, de graça, sempre que a cena muda; a etapa conta as cenas **A compor**, e **Compor agora** faz as que esperam ou foram interrompidas ([mostrar](bardo:show/videos/scenes#compose-now)).
+
+Uma [versão](#place) em outro idioma copia as cenas compostas com os textos como foram escritos, marcadas **Texto no idioma de origem** até você escrevê-los no idioma da versão e salvar o formulário; a narração da versão leva cada deixa para a palavra no mesmo lugar, marcada **Confira as deixas** até o formulário ser salvo. Uma composição feita por um Bardo mais novo toca como foi feita e não oferece nada para editar.
+
 <a id="ad"></a>
 ## As cenas de um anúncio
 
@@ -75,6 +103,7 @@ As cenas de um [anúncio](brief.md) são planejadas a partir do modelo **Plano d
 | **Desenhada** | Uma imagem feita a partir do prompt da cena, como as cenas de qualquer vídeo | O modelo de imagem |
 | **Produto em uso** | O produto sendo usado, a partir do prompt da cena e da foto do produto, [conferido por você](#product-check) | O modelo de imagem |
 | **Foto do produto** | Uma das imagens do próprio produto, como ela é | O Bardo, de graça |
+| **Composta** | Um título, um número, barras, uma lista, uma linha do tempo ou uma citação que você digita ([Cenas compostas](#composed)) | O Bardo, de graça |
 | **Cartão final** | A [última imagem](#end-card) do anúncio, da chamada para ação até depois da última palavra | O Bardo, de graça, a partir de uma imagem do produto, do logo e das suas linhas; um cartão de texto quando o produto não tem imagem |
 
 Os tipos que um plano pode usar dependem das [imagens](products.md#pictures) do produto: uma foto do produto exige uma imagem, e o produto em uso exige uma **Foto**, porque uma **Tela** só é mostrada como ela é. Um produto sem imagem recebe cenas desenhadas e um [cartão final](#end-card) de texto. O Claude é avisado de quais tipos pode usar e, por número, de quais imagens o produto tem; um tipo que o produto não permite volta como cena desenhada, e uma foto do produto que cita uma imagem que o produto não tem mostra a primeira. Quando o produto tem imagem, o plano é pedido de modo que o produto esteja na tela quando a narração citar o nome dele, com pelo menos uma foto do produto.

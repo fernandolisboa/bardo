@@ -52,7 +52,7 @@ pub use families::{
     RowLook, Segment, action, action_icon, chip, chip_with, chosen_mark, fact, facts, focus_ring,
     focus_ring_while, segmented,
 };
-pub use forms::{field_note, form, holds_focus, save_bar};
+pub use forms::{field_error, field_note, form, form_group, holds_focus, save_bar};
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::button::{Button, ButtonRounded, ButtonVariants as _};

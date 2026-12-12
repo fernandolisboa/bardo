@@ -204,6 +204,34 @@ pub struct ClipView {
     pub text: String,
     /// What it performs, when it is a performed clip of the narration.
     pub performance: Option<ClipPerformance>,
+    /// Set when it plays a composed scene's clip (#473): drawn by Bardo,
+    /// never animated.
+    pub composed_scene: Option<ComposedInCut>,
+}
+
+/// A composed scene's clip in the cut (#473).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ComposedInCut {
+    /// The scene it shows, from 0: *Open in Scenes* picks it there.
+    pub scene: usize,
+    /// A trim or an outgoing transition ends it before every element has
+    /// settled: *An element is still moving at the cut*.
+    pub moving_at_cut: bool,
+}
+
+/// Whether composed `scene` still has an element moving when its clip
+/// stops showing at `shown` from its start (#473).
+pub(crate) fn composed_moving_at(
+    scene: &Scene,
+    narration: Option<&Narration>,
+    shown: Duration,
+) -> bool {
+    let Some(composition) = scene.composition().and_then(|stored| stored.composition()) else {
+        return false;
+    };
+    let words = crate::composed_scenes::scene_words(narration, scene);
+    let timing = bardo_domain::entrances(&composition.elements(), &words, scene.duration());
+    shown < bardo_domain::settled_at(&timing)
 }
 
 /// A scene's clip played slower than it was made: `recorded` of clip
@@ -1825,7 +1853,33 @@ impl Bardo {
                     _ => ClipMedia::Missing,
                 };
                 let is_clip = matches!(item.source, VideoSource::Clip { .. });
+                // Where the picture starts to leave it: its end, or the
+                // start of the transition out of it.
+                let leaves = (index + 1 < timeline.video().len())
+                    .then(|| timeline.transition_into(index + 1))
+                    .flatten()
+                    .map_or(item.end(), |transition| transition.start.min(item.end()));
+                // A split piece of the same scene after it is no cut out
+                // of the scene.
+                let continues = timeline
+                    .video()
+                    .get(index + 1)
+                    .is_some_and(|next| next.scene().is_some() && next.scene() == item.scene());
+                let composed_scene = item
+                    .scene()
+                    .zip(scene)
+                    .filter(|(_, scene)| scene.is_composed_scene())
+                    .map(|(at, scene)| ComposedInCut {
+                        scene: at,
+                        moving_at_cut: !continues
+                            && composed_moving_at(
+                                scene,
+                                narration.as_ref(),
+                                item.start + leaves.saturating_sub(item.at),
+                            ),
+                    });
                 clips.push(ClipView {
+                    composed_scene,
                     shows,
                     file: item.source.file().map(str::to_owned),
                     is_clip,

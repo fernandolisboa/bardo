@@ -18,6 +18,7 @@ mod channels;
 mod chapters;
 mod claims_check;
 mod clips;
+mod composed_form;
 mod composed_scenes;
 mod connections;
 mod control_videos;
@@ -177,6 +178,11 @@ pub use channels::ChannelError;
 pub use chapters::{ChapterRow, ChaptersError, ChaptersView};
 pub use claims_check::{ClaimsCheckView, NarrationClaims, ScriptClaims, UnbackedStatement};
 pub use clips::{ClipsView, FollowOnView, SceneClipView};
+pub use composed_form::{
+    ComposedDraft, CueSlot, DraftErrors, DraftField, DraftItem, EntrySlot, FieldProblem,
+    FormProblem,
+};
+pub use composed_scenes::{ComposedPreview, ComposedScenesView, EntryChoice, PreviewFrame};
 pub use connections::{
     AccountChoice, AppCredentialsStatus, CONSENT_TIMEOUT, ConnectAttempt, ConnectResult,
     ConnectionCheck, ConnectionError, ConnectionRenewal, ConnectionState, Disconnected,
@@ -210,9 +216,9 @@ pub use dossiers::{
     DossierError, DossierStanding, DossierView, EntryAction, EntryActions, start_refusal,
 };
 pub use editor::{
-    BinScene, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView, CutBasis, EditAction,
-    Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE, PREVIEW_PORTRAIT,
-    SlowedClip, WordMark, media_framing, preview_size,
+    BinScene, ClipMedia, ClipPerformance, ClipProblem, ClipShows, ClipView, ComposedInCut,
+    CutBasis, EditAction, Editor, EditorError, EditorView, NarrationTrack, PREVIEW_LANDSCAPE,
+    PREVIEW_PORTRAIT, SlowedClip, WordMark, media_framing, preview_size,
 };
 pub use end_cards::{CardDraft, EndCardView, card_field_errors};
 pub use export::{

@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    AspectRatio, BackdropId, CastMember, CastRecord, ComposedClip, ComposedShot, FoundShot,
-    FrameSource, GenerationId, JobFailureKind, JobId, MediaAssetId, NarrationId, Place,
+    AspectRatio, BackdropId, CastMember, CastRecord, ComposedClip, ComposedMarks, ComposedShot,
+    FoundShot, FrameSource, GenerationId, JobFailureKind, JobId, MediaAssetId, NarrationId, Place,
     PlaceRecord, PortraitsUsed, ProductChecks, ProductImageId, ProfileId, Provider,
     RepositoryError, Scene, SceneClip, SceneImage, SceneKind, ScenePlan, ScenePlanId,
     ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, ShotBackdropDrawing, ShotColor,
@@ -90,6 +90,8 @@ struct SceneRow {
     /// fingerprint, frame shape and length.
     composition: Option<String>,
     composed: (Option<String>, Option<String>, Option<String>, Option<i64>),
+    /// What a version's copy of its composition asks to look at (#473).
+    composed_marks: i64,
 }
 
 /// The clip Bardo made for a composed scene, from its four columns; none
@@ -450,7 +452,8 @@ impl SceneRow {
         .with_composition(
             self.composition.map(StoredComposition::read),
             composed_clip(self.composed),
-        ))
+        )
+        .with_composed_marks(ComposedMarks::from_bits(self.composed_marks)))
     }
 }
 
@@ -467,7 +470,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                  m.kind, m.duration_ns, s.found_in_point_ns, s.found_stretch_percent,
                  s.matches_neighbour, s.reconstruction, s.follows_on, s.ends_on_image,
                  s.continues, s.composition, s.composed_file, s.composed_fingerprint,
-                 s.composed_aspect, s.composed_length_ns
+                 s.composed_aspect, s.composed_length_ns, s.composed_marks
              FROM scene s
              JOIN scene_plan p ON p.id = s.plan_id
              LEFT JOIN media_asset m
@@ -516,6 +519,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     continues: row.get(42)?,
                     composition: row.get(43)?,
                     composed: (row.get(44)?, row.get(45)?, row.get(46)?, row.get(47)?),
+                    composed_marks: row.get(48)?,
                 },
                 row.get::<_, i64>(14)?,
             ))
@@ -795,10 +799,10 @@ fn insert_scene(
              shot_tones, product_checks, card, shot_card, objects, found_asset_id,
              found_in_point_ns, found_stretch_percent, matches_neighbour, reconstruction,
              follows_on, ends_on_image, continues, composition, composed_file,
-             composed_fingerprint, composed_aspect, composed_length_ns)
+             composed_fingerprint, composed_aspect, composed_length_ns, composed_marks)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
              ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
-             ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46)",
+             ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46, ?47)",
         params![
             plan,
             position(index)?,
@@ -849,6 +853,7 @@ fn insert_scene(
             scene.composed_clip().map(|clip| clip.fingerprint.as_str()),
             scene.composed_clip().map(|clip| clip.aspect.code()),
             composed_length_ns(scene)?,
+            scene.composed_marks().bits(),
         ],
     )
     .map_err(boxed)?;
@@ -1015,7 +1020,7 @@ impl ScenePlanRepository for Database {
                      found_stretch_percent = ?28, matches_neighbour = ?29,
                      reconstruction = ?30, follows_on = ?31, ends_on_image = ?32,
                      composition = ?33, composed_file = ?34, composed_fingerprint = ?35,
-                     composed_aspect = ?36, composed_length_ns = ?37
+                     composed_aspect = ?36, composed_length_ns = ?37, composed_marks = ?38
                  WHERE plan_id = ?1 AND position = ?2",
                 params![
                     id,
@@ -1058,6 +1063,7 @@ impl ScenePlanRepository for Database {
                     scene.composed_clip().map(|clip| clip.fingerprint.as_str()),
                     scene.composed_clip().map(|clip| clip.aspect.code()),
                     composed_length_ns(scene)?,
+                    scene.composed_marks().bits(),
                 ],
             )
             .map_err(boxed)?;
@@ -2201,6 +2207,20 @@ mod tests {
         assert_eq!(stored, plan);
         assert!(stored.scenes()[0].composition().is_some());
         assert!(stored.scenes()[0].composed_clip().is_some());
+
+        // A version's marks (#473) read back and are written as they are.
+        s.db.conn()
+            .execute("UPDATE scene SET composed_marks = 3 WHERE position = 0", [])
+            .unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        let both = ComposedMarks {
+            source_text: true,
+            cues_moved: true,
+        };
+        assert_eq!(stored.scenes()[0].composed_marks(), both);
+        s.db.save_scene(&stored, 0).unwrap();
+        s.db.save_scene_plan(&stored).unwrap();
+        assert_eq!(s.db.scene_plan(s.project.id).unwrap().unwrap(), stored);
 
         // A newer Bardo's composition is read as it is and never rewritten.
         let newer = r#"{"format":4,"design":"map","regions":["a"]}"#;

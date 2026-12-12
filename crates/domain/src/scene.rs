@@ -1014,6 +1014,40 @@ pub struct Scene {
     /// The clip Bardo made for it while composed, kept while the scene is
     /// another kind.
     composed_clip: Option<ComposedClip>,
+    /// What a version's copy of its composition asks the user to look at
+    /// (#473): until its form is saved.
+    composed_marks: ComposedMarks,
+}
+
+/// What a version's composed scene asks the user to look at, until its
+/// form is saved (docs/spec/composed-scenes.md § *What travels*).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
+pub struct ComposedMarks {
+    /// Copied from the source video: its texts are in the source's
+    /// language (*Text in the source language*).
+    pub source_text: bool,
+    /// Its cues moved to the words at the same place of the version's
+    /// narration (*Check the cues*).
+    pub cues_moved: bool,
+}
+
+impl ComposedMarks {
+    /// Whether it asks for anything.
+    pub fn any(self) -> bool {
+        self.source_text || self.cues_moved
+    }
+
+    /// As stored: a bit for each mark.
+    pub fn bits(self) -> i64 {
+        i64::from(self.source_text) | (i64::from(self.cues_moved) << 1)
+    }
+
+    pub fn from_bits(bits: i64) -> Self {
+        Self {
+            source_text: bits & 1 != 0,
+            cues_moved: bits & 2 != 0,
+        }
+    }
 }
 
 /// What a scene of the product in use (#279) holds about its product:
@@ -1104,6 +1138,7 @@ impl Scene {
             continues: false,
             composition: None,
             composed_clip: None,
+            composed_marks: ComposedMarks::default(),
         }
     }
 
@@ -1194,6 +1229,7 @@ impl Scene {
             continues: false,
             composition: None,
             composed_clip: None,
+            composed_marks: ComposedMarks::default(),
         }
     }
 
@@ -1248,6 +1284,22 @@ impl Scene {
         self.composition = composition;
         self.composed_clip = clip;
         self
+    }
+
+    /// The scene with what a version's copy of its composition asks the
+    /// user to look at (#473), as an adapter rebuilds it.
+    pub fn with_composed_marks(mut self, marks: ComposedMarks) -> Self {
+        self.composed_marks = marks;
+        self
+    }
+
+    /// What its composition asks the user to look at until its form is
+    /// saved: nothing for a scene that has no composition.
+    pub fn composed_marks(&self) -> ComposedMarks {
+        match self.composition {
+            Some(_) => self.composed_marks,
+            None => ComposedMarks::default(),
+        }
     }
 
     /// What a composed scene shows; kept while the scene is another kind.
@@ -2933,7 +2985,8 @@ impl ScenePlan {
     /// composition it kept while it was another kind. Its drawing, clips,
     /// found media and product shot stay, unused, so turning it back costs
     /// nothing. Returns whether it changed: its clip is then made again,
-    /// for free, if its fingerprint moved.
+    /// for free, if its fingerprint moved. A composition given is one its
+    /// form saved: the marks of a version's copy are cleared.
     pub fn set_scene_composed(
         &mut self,
         index: usize,
@@ -2946,6 +2999,7 @@ impl ScenePlan {
             .ok_or(ComposeError::NoSuchScene(index))?;
         // A kept composition may be one this Bardo cannot read: it is
         // shown as kept, with the clip it has, and offers nothing to edit.
+        let saved = composition.is_some();
         let stored = match composition {
             Some(composition) => StoredComposition::of(composition),
             None => scene
@@ -2953,11 +3007,21 @@ impl ScenePlan {
                 .clone()
                 .ok_or(ComposeError::NoComposition)?,
         };
-        if scene.kind == SceneKind::Composed && scene.composition.as_ref() == Some(&stored) {
+        // Saved from its form: what a version's copy asked to look at was
+        // looked at (#473).
+        let marks = match saved {
+            true => ComposedMarks::default(),
+            false => scene.composed_marks,
+        };
+        if scene.kind == SceneKind::Composed
+            && scene.composition.as_ref() == Some(&stored)
+            && scene.composed_marks == marks
+        {
             return Ok(false);
         }
         scene.kind = SceneKind::Composed;
         scene.composition = Some(stored);
+        scene.composed_marks = marks;
         // A failure was about the picture it showed before.
         scene.failure = None;
         self.updated_at = now;
@@ -6421,6 +6485,47 @@ mod tests {
             aspect: AspectRatio::Vertical,
             length: Duration::from_secs(4),
         }
+    }
+
+    #[test]
+    fn a_versions_marks_last_until_the_form_saves_the_composition() {
+        let n = narration(STORY, 0);
+        let mut plan = found_plan(&n, Vec::new(), vec![showing(0, None, false)]);
+        let now = SystemTime::UNIX_EPOCH;
+        plan.set_scene_composed(0, Some(key_number("3")), now)
+            .unwrap();
+        let marks = ComposedMarks {
+            source_text: true,
+            cues_moved: true,
+        };
+        assert_eq!(ComposedMarks::from_bits(marks.bits()), marks);
+        assert_eq!(ComposedMarks::from_bits(0), ComposedMarks::default());
+        let scene = plan.scenes()[0].clone().with_composed_marks(marks);
+        let mut plan = ScenePlan::restore(ScenePlanRecord {
+            id: plan.id,
+            project: plan.project,
+            owner: plan.owner,
+            narration: plan.narration,
+            generation: plan.generation.clone(),
+            scenes: vec![scene],
+            updated_at: now,
+        });
+        // Turned drawn and composed again: still asking.
+        plan.set_scene_drawn(0, now).unwrap();
+        assert!(plan.set_scene_composed(0, None, now).unwrap());
+        assert_eq!(plan.scenes()[0].composed_marks(), marks);
+        // Saved from its form, even unchanged: looked at.
+        assert!(
+            plan.set_scene_composed(0, Some(key_number("3")), now)
+                .unwrap()
+        );
+        assert!(!plan.scenes()[0].composed_marks().any());
+        // A scene with no composition asks for nothing.
+        let bare = plan.scenes()[0]
+            .clone()
+            .with_composition(None, None)
+            .with_composed_marks(marks);
+        assert!(!bare.composed_marks().any());
     }
 
     #[test]

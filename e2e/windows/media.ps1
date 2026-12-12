@@ -154,8 +154,9 @@ function Invoke-Media {
         @($state.targets).Count -eq 5 -and @($state.targets | Where-Object { $_.current }).Count -eq 0
     } { $state.targets | ConvertTo-Json -Compress }
 
-    # S8.36: a scene image deleted from the project folder.
-    Remove-Item (Join-Path $folder 'scene-5.png')
+    # S8.36: a scene image deleted from the project folder (scene 4: the
+    # last scene is composed and draws no picture).
+    Remove-Item (Join-Path $folder 'scene-4.png')
     $missing = Keep 'cut-missing' (Installed cut-state)
     Test-Check 'S8.36' "a scene image deleted from the project folder marks its clip Media missing" {
         $state.media_missing -eq 0 -and $missing.media_missing -eq 1

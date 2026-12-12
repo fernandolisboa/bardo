@@ -34,6 +34,7 @@ use bardo_domain::{CardFieldError, CardLogoPlace, CardTextPlace};
 use bardo_domain::{ClaimError, ClaimKind, RestrictedCategory, SheetClaimError, SheetFieldError};
 use bardo_domain::{ClipFit, StyleChoice, StyleSection, VisualStyle};
 use bardo_domain::{CommercialDisclosure, SponsorError};
+use bardo_domain::{Design, ValueFlag};
 use bardo_domain::{PictureOrigin, WorldItemFieldError};
 use bardo_domain::{
     ProductFieldError, ProductImageError, ProductImageKind, ProductKind, ProductOwnership,
@@ -3949,6 +3950,80 @@ pub enum Text {
     SceneKindName(SceneKind),
     /// A scene card whose composed picture is still to be made (#278).
     SceneCardToCompose,
+    SceneNoComposition,
+    ComposedTitle,
+    ComposedNew,
+    ComposedHint,
+    ComposedDesignLabel,
+    ComposedSave,
+    ComposedCancel,
+    ComposedEdit,
+    ComposedFieldTitle,
+    ComposedFieldSubtitle,
+    ComposedFieldFootnote,
+    ComposedFieldFootnoteHint,
+    ComposedFieldValue,
+    ComposedFieldValueHint,
+    ComposedFieldPrefix,
+    ComposedFieldUnit,
+    ComposedFieldUnitHint,
+    ComposedFieldCaption,
+    ComposedFieldQuotation,
+    ComposedFieldBy,
+    ComposedFieldRole,
+    ComposedFieldLabel,
+    ComposedFieldLine,
+    ComposedFieldWhen,
+    ComposedFieldEvent,
+    ComposedCount,
+    ComposedGrouping,
+    ComposedNumbered,
+    ComposedDescending,
+    ComposedAddItem,
+    ComposedRemoveItem,
+    ComposedEntersOn,
+    ComposedWithTheScene,
+    ComposedPickWord,
+    ComposedClearCue,
+    ComposedPickAgain,
+    ComposedPickPrompt,
+    ComposedNoWords,
+    ComposedSource,
+    ComposedNoSource,
+    ComposedPickSource,
+    ComposedCheckSource,
+    ComposedSourceGone,
+    ComposedClaimsNote,
+    ComposedSourceText,
+    ComposedSourceTextHint,
+    ComposedCheckCues,
+    ComposedCheckCuesHint,
+    ComposedNewer,
+    ComposedUnreadable,
+    ComposedPreview,
+    ComposedPreviewDrawing,
+    ComposedPreviewFailed,
+    ComposedPreviewWaits,
+    ComposedPlay,
+    ComposedToCompose,
+    ComposedNeverAnimated,
+    ComposedFactToCompose,
+    ComposedFactFlagged,
+    ComposedFlaggedHint,
+    ComposedProblemRequired,
+    ComposedProblemTooLong,
+    ComposedProblemNotDrawable,
+    ComposedProblemNotOneLine,
+    ComposedProblemNotANumber,
+    ComposedProblemItems,
+    ComposedProblemCues,
+    ComposedProblemTooLarge,
+    EditorComposedScene,
+    EditorStillMoving,
+    ComposedDesignName(Design),
+    ComposedItemName(Design),
+    ComposedFlagName(ValueFlag),
+    GateValuesFlagged,
     /// Where a composed picture comes from (#278).
     EditorSourceComposed,
     /// A composed scene whose product image was removed (#278).
@@ -9590,6 +9665,96 @@ impl Text {
                 SceneKind::Composed => "scenes.kind.name.composed",
             },
             Text::SceneCardToCompose => "scenes.card.to_compose",
+            Text::SceneNoComposition => "scenes.composed.no_composition",
+            Text::ComposedTitle => "scenes.composed.title",
+            Text::ComposedNew => "scenes.composed.new",
+            Text::ComposedHint => "scenes.composed.hint",
+            Text::ComposedDesignLabel => "scenes.composed.design_label",
+            Text::ComposedSave => "scenes.composed.save",
+            Text::ComposedCancel => "scenes.composed.cancel",
+            Text::ComposedEdit => "scenes.composed.edit",
+            Text::ComposedFieldTitle => "scenes.composed.field.title",
+            Text::ComposedFieldSubtitle => "scenes.composed.field.subtitle",
+            Text::ComposedFieldFootnote => "scenes.composed.field.footnote",
+            Text::ComposedFieldFootnoteHint => "scenes.composed.field.footnote_hint",
+            Text::ComposedFieldValue => "scenes.composed.field.value",
+            Text::ComposedFieldValueHint => "scenes.composed.field.value_hint",
+            Text::ComposedFieldPrefix => "scenes.composed.field.prefix",
+            Text::ComposedFieldUnit => "scenes.composed.field.unit",
+            Text::ComposedFieldUnitHint => "scenes.composed.field.unit_hint",
+            Text::ComposedFieldCaption => "scenes.composed.field.caption",
+            Text::ComposedFieldQuotation => "scenes.composed.field.quotation",
+            Text::ComposedFieldBy => "scenes.composed.field.by",
+            Text::ComposedFieldRole => "scenes.composed.field.role",
+            Text::ComposedFieldLabel => "scenes.composed.field.label",
+            Text::ComposedFieldLine => "scenes.composed.field.line",
+            Text::ComposedFieldWhen => "scenes.composed.field.when",
+            Text::ComposedFieldEvent => "scenes.composed.field.event",
+            Text::ComposedCount => "scenes.composed.count",
+            Text::ComposedGrouping => "scenes.composed.grouping",
+            Text::ComposedNumbered => "scenes.composed.numbered",
+            Text::ComposedDescending => "scenes.composed.descending",
+            Text::ComposedAddItem => "scenes.composed.add_item",
+            Text::ComposedRemoveItem => "scenes.composed.remove_item",
+            Text::ComposedEntersOn => "scenes.composed.enters_on",
+            Text::ComposedWithTheScene => "scenes.composed.with_scene",
+            Text::ComposedPickWord => "scenes.composed.pick_word",
+            Text::ComposedClearCue => "scenes.composed.clear_cue",
+            Text::ComposedPickAgain => "scenes.composed.pick_again",
+            Text::ComposedPickPrompt => "scenes.composed.pick_prompt",
+            Text::ComposedNoWords => "scenes.composed.no_words",
+            Text::ComposedSource => "scenes.composed.source",
+            Text::ComposedNoSource => "scenes.composed.no_source",
+            Text::ComposedPickSource => "scenes.composed.pick_source",
+            Text::ComposedCheckSource => "scenes.composed.check_source",
+            Text::ComposedSourceGone => "scenes.composed.source_gone",
+            Text::ComposedClaimsNote => "scenes.composed.claims_note",
+            Text::ComposedSourceText => "scenes.composed.source_text",
+            Text::ComposedSourceTextHint => "scenes.composed.source_text_hint",
+            Text::ComposedCheckCues => "scenes.composed.check_cues",
+            Text::ComposedCheckCuesHint => "scenes.composed.check_cues_hint",
+            Text::ComposedNewer => "scenes.composed.newer",
+            Text::ComposedUnreadable => "scenes.composed.unreadable",
+            Text::ComposedPreview => "scenes.composed.preview",
+            Text::ComposedPreviewDrawing => "scenes.composed.preview_drawing",
+            Text::ComposedPreviewFailed => "scenes.composed.preview_failed",
+            Text::ComposedPreviewWaits => "scenes.composed.preview_waits",
+            Text::ComposedPlay => "scenes.composed.play",
+            Text::ComposedToCompose => "scenes.composed.to_compose",
+            Text::ComposedNeverAnimated => "scenes.composed.never_animated",
+            Text::ComposedFactToCompose => "scenes.composed.fact_to_compose",
+            Text::ComposedFactFlagged => "scenes.composed.fact_flagged",
+            Text::ComposedFlaggedHint => "scenes.composed.flagged_hint",
+            Text::ComposedProblemRequired => "scenes.composed.problem.required",
+            Text::ComposedProblemTooLong => "scenes.composed.problem.too_long",
+            Text::ComposedProblemNotDrawable => "scenes.composed.problem.not_drawable",
+            Text::ComposedProblemNotOneLine => "scenes.composed.problem.not_one_line",
+            Text::ComposedProblemNotANumber => "scenes.composed.problem.not_a_number",
+            Text::ComposedProblemItems => "scenes.composed.problem.items",
+            Text::ComposedProblemCues => "scenes.composed.problem.cues",
+            Text::ComposedProblemTooLarge => "scenes.composed.problem.too_large",
+            Text::EditorComposedScene => "scenes.composed.editor_source",
+            Text::EditorStillMoving => "scenes.composed.editor_still_moving",
+            Text::ComposedDesignName(design) => match design {
+                Design::Title => "scenes.composed.design.title",
+                Design::KeyNumber => "scenes.composed.design.key_number",
+                Design::Comparison => "scenes.composed.design.comparison",
+                Design::RankedList => "scenes.composed.design.ranked_list",
+                Design::Timeline => "scenes.composed.design.timeline",
+                Design::Quote => "scenes.composed.design.quote",
+            },
+            Text::ComposedItemName(design) => match design {
+                Design::Comparison => "scenes.composed.item.comparison",
+                Design::RankedList => "scenes.composed.item.ranked_list",
+                Design::Timeline => "scenes.composed.item.timeline",
+                Design::Title | Design::KeyNumber | Design::Quote => "scenes.composed.item.other",
+            },
+            Text::ComposedFlagName(flag) => match flag {
+                ValueFlag::Unbacked => "scenes.composed.flag.unbacked",
+                ValueFlag::MythShownAsFact => "scenes.composed.flag.myth",
+                ValueFlag::NotInEntry => "scenes.composed.flag.not_in_entry",
+            },
+            Text::GateValuesFlagged => "render.gate.values_flagged",
             Text::EditorSourceComposed => "editor.inspector.source_composed",
             Text::SceneImageRemoved => "scenes.kind.image_removed",
             Text::ShotBackdropGone => "scenes.look.backdrop_gone",
@@ -12792,6 +12957,87 @@ mod tests {
         texts.push(Text::EditorMotionComposed);
         texts.extend(SceneKind::ALL.map(Text::SceneKindName));
         texts.push(Text::SceneCardToCompose);
+        texts.push(Text::SceneNoComposition);
+        texts.push(Text::ComposedTitle);
+        texts.push(Text::ComposedNew);
+        texts.push(Text::ComposedHint);
+        texts.push(Text::ComposedDesignLabel);
+        texts.push(Text::ComposedSave);
+        texts.push(Text::ComposedCancel);
+        texts.push(Text::ComposedEdit);
+        texts.push(Text::ComposedFieldTitle);
+        texts.push(Text::ComposedFieldSubtitle);
+        texts.push(Text::ComposedFieldFootnote);
+        texts.push(Text::ComposedFieldFootnoteHint);
+        texts.push(Text::ComposedFieldValue);
+        texts.push(Text::ComposedFieldValueHint);
+        texts.push(Text::ComposedFieldPrefix);
+        texts.push(Text::ComposedFieldUnit);
+        texts.push(Text::ComposedFieldUnitHint);
+        texts.push(Text::ComposedFieldCaption);
+        texts.push(Text::ComposedFieldQuotation);
+        texts.push(Text::ComposedFieldBy);
+        texts.push(Text::ComposedFieldRole);
+        texts.push(Text::ComposedFieldLabel);
+        texts.push(Text::ComposedFieldLine);
+        texts.push(Text::ComposedFieldWhen);
+        texts.push(Text::ComposedFieldEvent);
+        texts.push(Text::ComposedCount);
+        texts.push(Text::ComposedGrouping);
+        texts.push(Text::ComposedNumbered);
+        texts.push(Text::ComposedDescending);
+        texts.push(Text::ComposedAddItem);
+        texts.push(Text::ComposedRemoveItem);
+        texts.push(Text::ComposedEntersOn);
+        texts.push(Text::ComposedWithTheScene);
+        texts.push(Text::ComposedPickWord);
+        texts.push(Text::ComposedClearCue);
+        texts.push(Text::ComposedPickAgain);
+        texts.push(Text::ComposedPickPrompt);
+        texts.push(Text::ComposedNoWords);
+        texts.push(Text::ComposedSource);
+        texts.push(Text::ComposedNoSource);
+        texts.push(Text::ComposedPickSource);
+        texts.push(Text::ComposedCheckSource);
+        texts.push(Text::ComposedSourceGone);
+        texts.push(Text::ComposedClaimsNote);
+        texts.push(Text::ComposedSourceText);
+        texts.push(Text::ComposedSourceTextHint);
+        texts.push(Text::ComposedCheckCues);
+        texts.push(Text::ComposedCheckCuesHint);
+        texts.push(Text::ComposedNewer);
+        texts.push(Text::ComposedUnreadable);
+        texts.push(Text::ComposedPreview);
+        texts.push(Text::ComposedPreviewDrawing);
+        texts.push(Text::ComposedPreviewFailed);
+        texts.push(Text::ComposedPreviewWaits);
+        texts.push(Text::ComposedPlay);
+        texts.push(Text::ComposedToCompose);
+        texts.push(Text::ComposedNeverAnimated);
+        texts.push(Text::ComposedFactToCompose);
+        texts.push(Text::ComposedFactFlagged);
+        texts.push(Text::ComposedFlaggedHint);
+        texts.push(Text::ComposedProblemRequired);
+        texts.push(Text::ComposedProblemTooLong);
+        texts.push(Text::ComposedProblemNotDrawable);
+        texts.push(Text::ComposedProblemNotOneLine);
+        texts.push(Text::ComposedProblemNotANumber);
+        texts.push(Text::ComposedProblemItems);
+        texts.push(Text::ComposedProblemCues);
+        texts.push(Text::ComposedProblemTooLarge);
+        texts.push(Text::EditorComposedScene);
+        texts.push(Text::EditorStillMoving);
+        texts.extend(Design::ALL.map(Text::ComposedDesignName));
+        texts.extend(Design::ALL.map(Text::ComposedItemName));
+        texts.extend(
+            [
+                ValueFlag::Unbacked,
+                ValueFlag::MythShownAsFact,
+                ValueFlag::NotInEntry,
+            ]
+            .map(Text::ComposedFlagName),
+        );
+        texts.push(Text::GateValuesFlagged);
         texts.push(Text::EditorSourceComposed);
         texts.push(Text::SceneImageRemoved);
         texts.push(Text::ShotBackdropGone);

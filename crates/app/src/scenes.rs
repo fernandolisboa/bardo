@@ -149,6 +149,10 @@ pub enum SceneError {
     /// scenes may show (#444).
     #[error("the media is not in the video's found media")]
     NotInPool,
+    /// A composed scene (#473) has no composition kept to show: its form
+    /// saves one first.
+    #[error("the scene keeps no composition")]
+    NoComposition,
     /// A follow-on clip (#446) has nothing to start from: the first
     /// scene, a scene that is not drawn, or a scene before with no picture.
     #[error("the scene before has no picture to start from")]
@@ -220,6 +224,7 @@ impl SceneError {
             SceneError::Kind(SceneKindError::NoSuchScene(_)) => Text::SceneNotFound,
             SceneError::Kind(_) => Text::SceneKindNotAllowed,
             SceneError::NotInPool => Text::FoundNotInPool,
+            SceneError::NoComposition => Text::SceneNoComposition,
             SceneError::NoFollowOnStart => Text::FollowOnNoStart,
             SceneError::FoundFrame(why) => Text::FollowOnRefused(*why),
             SceneError::ProductCheck(_) => Text::ProductCheckRefused,
@@ -320,6 +325,9 @@ pub struct ScenesView {
     /// The video's dossier uses *Real facts*: a drawn scene may be marked
     /// as a reconstruction (#444).
     pub real_facts: bool,
+    /// What its composed scenes' forms read (#473): each scene's words,
+    /// the value check's flags and the entries a value may name.
+    pub composed: crate::ComposedScenesView,
 }
 
 /// Claude's call that plans the scenes of a narration of `size`. What the
@@ -2702,6 +2710,7 @@ impl Bardo {
                 .is_some_and(|(plan, narration)| plan.reads(narration.text.as_str()));
         let found = self.found_media_of(&project)?;
         let real_facts = !project.is_ad() && self.real_facts(project.id)?;
+        let composed = self.composed_scenes_view(&project, plan.as_ref())?;
         Ok(ScenesView {
             clips,
             version,
@@ -2741,6 +2750,7 @@ impl Bardo {
             to_compose,
             found,
             real_facts,
+            composed,
         })
     }
 

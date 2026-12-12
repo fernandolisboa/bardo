@@ -176,6 +176,7 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
         }
     }
     world(&db, profile, &space, &probe, &ffmpeg, now)?;
+    composed_scene(bardo, &probe)?;
     declared_imports(bardo, &probe, &ffmpeg)?;
     media_pool(&db, &probe, &ffmpeg, now)?;
     custom_bank(&db, profile, now)?;
@@ -1615,6 +1616,43 @@ fn render_ready(
         .collect();
     db.save_video_metadata(&metadata)?;
     Ok(project)
+}
+
+/// The last scene of the render-ready video is composed (#473): a title
+/// entering on "antennas", its clip made before the render.
+fn composed_scene(bardo: &Bardo, project: &VideoProject) -> anyhow::Result<()> {
+    let composition = Composition::read(
+        r#"{"format": 1, "design": "title", "title": "The signal returns",
+            "title_cue": {"at": 6, "word": "antennas"}, "subtitle": "Decades later"}"#,
+    )
+    .map_err(|error| anyhow!("the composed scene: {error:?}"))?;
+    let scenes = |bardo: &Bardo| {
+        bardo
+            .scenes(project.id)
+            .map_err(|error| anyhow!("the scenes: {error}"))
+    };
+    let last = scenes(bardo)?
+        .plan
+        .map(|plan| plan.scenes().len())
+        .unwrap_or_default()
+        .checked_sub(1)
+        .ok_or_else(|| anyhow!("the video has no scenes"))?;
+    bardo
+        .save_composition(project.id, last, composition)
+        .map_err(|error| anyhow!("the composed scene: {error}"))?;
+    // Saving starts composing it, free and on the computer: the render
+    // waits for it.
+    let start = std::time::Instant::now();
+    loop {
+        let view = scenes(bardo)?;
+        if !view.to_compose.contains(&last) && !view.is_busy() {
+            return Ok(());
+        }
+        if start.elapsed() > Duration::from_secs(120) {
+            bail!("the composed scene was not composed in two minutes");
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
 }
 
 /// This month's spend: two budgets, one near and one reached, and a call

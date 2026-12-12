@@ -2299,6 +2299,7 @@ pub(crate) mod ad_tests {
             &HashMap::from([(drawn, copy)]),
             &HashMap::new(),
             &HashMap::new(),
+            true,
             std::time::SystemTime::now(),
         );
         let copied = version.scene(1).unwrap();
@@ -2316,6 +2317,7 @@ pub(crate) mod ad_tests {
             &HashMap::new(),
             &HashMap::new(),
             &HashMap::new(),
+            true,
             std::time::SystemTime::now(),
         );
         assert_eq!(bare.scene(1).unwrap().look().backdrop, ShotBackdrop::Auto);

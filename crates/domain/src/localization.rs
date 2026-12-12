@@ -540,16 +540,25 @@ pub fn place_scenes(
             // A composed scene's cues move to the words at the same place
             // of the version's scene (#472): word k of the n it said
             // becomes word round(k·m/n) of the m it says now.
+            // It reads *Check the cues* until its form is saved (#473).
             let moved = scene.composition().and_then(|stored| {
                 let composition = stored.composition()?.clone();
+                let cued = composition.elements().iter().any(|(cue, _)| cue.is_some());
                 let words = crate::SceneWords::of(text, &narration.words, scene.start, scene.end);
-                Some(crate::StoredComposition::of(
-                    composition.with_cues_moved(said, &words),
+                Some((
+                    crate::StoredComposition::of(composition.with_cues_moved(said, &words)),
+                    cued,
                 ))
             });
-            if let Some(moved) = moved {
+            if let Some((moved, cued)) = moved {
                 let clip = scene.composed_clip().cloned();
-                scene = scene.with_composition(Some(moved), clip);
+                let marks = crate::ComposedMarks {
+                    cues_moved: scene.composed_marks().cues_moved || cued,
+                    ..scene.composed_marks()
+                };
+                scene = scene
+                    .with_composition(Some(moved), clip)
+                    .with_composed_marks(marks);
             }
             scene
         })
@@ -1037,6 +1046,15 @@ mod tests {
             r#"{"format":1,"design":"title","title":"Far","title_cue":{"at":2,"word":"sete"}}"#
         );
         assert!(placed.scenes()[2].is_composed_scene());
+        // It asks for its cues to be checked until its form is saved
+        // (#473); a composition with no cue has nothing to check.
+        assert!(placed.scenes()[2].composed_marks().cues_moved);
+        assert!(!placed.scenes()[2].composed_marks().source_text);
+        let mut placed = placed;
+        placed
+            .set_scene_composed(2, Some(moved), SystemTime::UNIX_EPOCH)
+            .unwrap();
+        assert!(!placed.scenes()[2].composed_marks().any());
     }
 
     #[test]
