@@ -1057,7 +1057,7 @@ impl ThemesScreen {
                             div()
                                 .flex_1()
                                 .min_w(kit::scaled(IDEA_TITLE_MIN_WIDTH))
-                                .text_body()
+                                .text_heading()
                                 .font_semibold()
                                 .child(SharedString::from(idea.idea().title().to_owned())),
                         )
