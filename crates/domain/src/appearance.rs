@@ -304,17 +304,22 @@ pub enum UiStyle {
     /// The picture in front: a floating navigation, cards on a ground
     /// tinted with the accent, which is the open project's color.
     Palco,
+    /// The video as a document read from top to bottom: a column of text
+    /// for navigation, rules and white space in place of panels, and a
+    /// scene that opens in place.
+    Caderno,
 }
 
 impl UiStyle {
     /// Every style, in the order they are offered.
-    pub const ALL: &'static [UiStyle] = &[UiStyle::Bancada, UiStyle::Palco];
+    pub const ALL: &'static [UiStyle] = &[UiStyle::Bancada, UiStyle::Palco, UiStyle::Caderno];
 
     /// Stable code, used in storage and the settings file.
     pub fn code(self) -> &'static str {
         match self {
             UiStyle::Bancada => "bancada",
             UiStyle::Palco => "palco",
+            UiStyle::Caderno => "caderno",
         }
     }
 
@@ -333,6 +338,8 @@ impl UiStyle {
             UiStyle::Bancada => ScenesForm::Table,
             // Palco puts the picture in front (#405).
             UiStyle::Palco => ScenesForm::Gallery,
+            // Caderno reads the video from top to bottom (#406).
+            UiStyle::Caderno => ScenesForm::Reading,
         }
     }
 }
@@ -586,11 +593,15 @@ pub enum ScenesForm {
     Table,
     /// One card per scene, the picture in front.
     Gallery,
+    /// One row per scene, read from top to bottom; the picked scene
+    /// opens in place, in the list, and no inspector shows.
+    Reading,
 }
 
 impl ScenesForm {
     /// Every form, in the order they are offered.
-    pub const ALL: &'static [ScenesForm] = &[ScenesForm::Table, ScenesForm::Gallery];
+    pub const ALL: &'static [ScenesForm] =
+        &[ScenesForm::Table, ScenesForm::Gallery, ScenesForm::Reading];
 
     /// The narrowest window, in px at 100% interface size, that shows the
     /// gallery: under it a row holds too few pictures to compare, and the
@@ -598,13 +609,27 @@ impl ScenesForm {
     /// windows").
     pub const GALLERY_FROM: f32 = 720.;
 
+    /// The narrowest window, in px at 100% interface size, that shows the
+    /// reading view: under it an open scene has no room for what the
+    /// inspector holds, and the table takes its place with the inspector
+    /// over it.
+    pub const READING_FROM: f32 = 720.;
+
     /// The form shown in a window `width` wide (px at 100% interface
-    /// size): the asked one, or the table where the gallery gives way.
+    /// size): the asked one, or the table where the gallery or the
+    /// reading view gives way.
     pub fn in_window(self, width: f32) -> ScenesForm {
         match self {
             ScenesForm::Gallery if width < Self::GALLERY_FROM => ScenesForm::Table,
+            ScenesForm::Reading if width < Self::READING_FROM => ScenesForm::Table,
             form => form,
         }
+    }
+
+    /// Whether the picked scene opens in the list itself, so the form
+    /// has no inspector beside it.
+    pub fn opens_in_place(self) -> bool {
+        self == ScenesForm::Reading
     }
 
     /// The profile's choice that asks for this form.
@@ -612,6 +637,7 @@ impl ScenesForm {
         match self {
             ScenesForm::Table => ScenesView::Table,
             ScenesForm::Gallery => ScenesView::Gallery,
+            ScenesForm::Reading => ScenesView::Reading,
         }
     }
 }
@@ -626,12 +652,17 @@ pub enum ScenesView {
     Style,
     Table,
     Gallery,
+    Reading,
 }
 
 impl ScenesView {
     /// Every choice, in the order they are offered.
-    pub const ALL: &'static [ScenesView] =
-        &[ScenesView::Style, ScenesView::Table, ScenesView::Gallery];
+    pub const ALL: &'static [ScenesView] = &[
+        ScenesView::Style,
+        ScenesView::Table,
+        ScenesView::Gallery,
+        ScenesView::Reading,
+    ];
 
     /// Stable code, used in storage and the settings file.
     pub fn code(self) -> &'static str {
@@ -639,6 +670,7 @@ impl ScenesView {
             ScenesView::Style => "style",
             ScenesView::Table => "table",
             ScenesView::Gallery => "gallery",
+            ScenesView::Reading => "reading",
         }
     }
 
@@ -654,6 +686,7 @@ impl ScenesView {
             ScenesView::Style => style.scenes(),
             ScenesView::Table => ScenesForm::Table,
             ScenesView::Gallery => ScenesForm::Gallery,
+            ScenesView::Reading => ScenesForm::Reading,
         }
     }
 }
@@ -1015,7 +1048,7 @@ mod tests {
     #[test]
     fn scenes_are_shown_the_styles_way_unless_chosen_otherwise() {
         assert_eq!(ScenesView::default(), ScenesView::Style);
-        for code in ["", "Table", "reading", "storyboard", "table "] {
+        for code in ["", "Table", "script", "storyboard", "table "] {
             assert_eq!(
                 ScenesView::from_code_or_default(code),
                 ScenesView::Style,
@@ -1057,6 +1090,38 @@ mod tests {
         for width in [0., 640., 1000., 1920.] {
             assert_eq!(ScenesForm::Table.in_window(width), ScenesForm::Table);
         }
+    }
+
+    /// Issue #406: Caderno reads the video from top to bottom.
+    #[test]
+    fn caderno_shows_the_scenes_as_reading_and_is_offered_third() {
+        assert_eq!(UiStyle::Caderno.scenes(), ScenesForm::Reading);
+        assert_eq!(UiStyle::ALL.get(2), Some(&UiStyle::Caderno));
+        assert_eq!(UiStyle::from_code_or_default("caderno"), UiStyle::Caderno);
+        assert_eq!(UiStyle::Caderno.code(), "caderno");
+    }
+
+    #[test]
+    fn the_reading_view_gives_way_to_the_table_in_the_narrowest_window() {
+        assert_eq!(ScenesForm::Reading.in_window(640.), ScenesForm::Table);
+        assert_eq!(ScenesForm::Reading.in_window(719.), ScenesForm::Table);
+        assert_eq!(ScenesForm::Reading.in_window(720.), ScenesForm::Reading);
+        assert_eq!(ScenesForm::Reading.in_window(1260.), ScenesForm::Reading);
+    }
+
+    #[test]
+    fn only_the_reading_view_opens_the_picked_scene_in_place() {
+        for form in ScenesForm::ALL {
+            assert_eq!(form.opens_in_place(), *form == ScenesForm::Reading);
+        }
+        assert_eq!(
+            ScenesView::from_code_or_default("reading"),
+            ScenesView::Reading
+        );
+        assert_eq!(
+            ScenesView::Reading.form(UiStyle::Bancada),
+            ScenesForm::Reading
+        );
     }
 
     #[test]

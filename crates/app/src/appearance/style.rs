@@ -122,6 +122,15 @@ pub struct Columns {
     pub inspector_narrow: f32,
     /// The aside, while it stands beside the content.
     pub aside: f32,
+    /// The longest a page's text runs: the width of the content's
+    /// column. A table takes the room there is.
+    #[serde(default = "page_width")]
+    pub page: f32,
+}
+
+/// The content's column where a style names none.
+fn page_width() -> f32 {
+    Columns::PAGE
 }
 
 /// The heights a style gives the bars over a screen (CONTEXT.md, "Screen
@@ -212,6 +221,9 @@ impl MiniatureSlots {
 }
 
 impl Columns {
+    /// The longest a page's text runs unless a style says otherwise.
+    pub const PAGE: f32 = 920.;
+
     /// The inspector's width in a window of `class`.
     pub fn inspector_in(&self, class: WindowClass) -> f32 {
         match class {
@@ -312,6 +324,9 @@ pub enum SurfaceManner {
     /// Cards one tone above a ground tinted with the accent, with a
     /// shadow in light themes; no hairline around a card or under a bar.
     TintedCards,
+    /// No panels and no cards: the ground everywhere, a rule between two
+    /// things, white space around them, and one wash under what is open.
+    RulesAndWash,
 }
 
 /// One layer of a shadow: black at `alpha`, straight down by `y`.
@@ -441,6 +456,20 @@ pub struct Resolved {
     /// Whether buttons have fully round ends: the style's shape, under a
     /// theme that brings no corners of its own.
     pub round_buttons: bool,
+    /// Whether the style draws no panels and no cards: a column stands on
+    /// the ground with a rule at its side, and a card is what it holds
+    /// under a rule. In every theme: a terminal or a high contrast theme
+    /// has nothing to frame there but the navigation and what is open.
+    pub flat: bool,
+    /// The tone under what is open in a style with no panels (a scene
+    /// read in place): the theme's panel tone, the one every text is
+    /// already legible on. `None` in the other manners, where a card
+    /// holds what is open, and under a high contrast theme, where an
+    /// outline stands in for the wash.
+    pub wash: Option<Rgb>,
+    /// Whether what is open and the navigation take an outline in a
+    /// style with no panels: under a terminal or a high contrast theme.
+    pub open_outline: bool,
     /// The shadow under a card, outermost layer first. Empty but in a
     /// style that floats its cards, under a light base theme.
     pub card_shadow: Vec<ShadowLayer>,
@@ -525,6 +554,7 @@ pub fn resolve_in(
     let radius = colors.radius.map(f32::from);
     let base = family == ThemeFamily::Base;
     let floats = base && values.levels == SurfaceManner::TintedCards;
+    let flat = values.levels == SurfaceManner::RulesAndWash;
     let ground = if floats {
         let tint = match theme.mode() {
             ThemeMode::Light => values.ground_tint.light,
@@ -576,6 +606,9 @@ pub fn resolve_in(
         outline: colors.border_width.map_or(values.outline, f32::from),
         manner: values.levels,
         hairlines: !floats,
+        flat,
+        wash: (flat && family != ThemeFamily::HighContrast).then_some(colors.surface),
+        open_outline: flat && family != ThemeFamily::Base,
         round_buttons: values.corners.buttons == ButtonShape::Round && radius.is_none(),
         card_shadow,
         overlay_shadow,
@@ -720,6 +753,7 @@ mod tests {
                 inspector: 372.,
                 inspector_narrow: 320.,
                 aside: 288.,
+                page: 920.,
             }
         );
         assert_eq!(
@@ -966,6 +1000,192 @@ mod tests {
             let tinted =
                 look.manner == SurfaceManner::TintedCards && theme.family() == ThemeFamily::Base;
             assert_eq!(look.levels.ground != p.app, tinted, "{style} {theme}");
+        }
+    }
+
+    /// Issue #406, the spec's table for Caderno.
+    #[test]
+    fn caderno_is_the_spec_table() {
+        let at = |density| resolve(UiStyle::Caderno, UiTheme::Paper, Accent::Automatic, density);
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.control),
+            [32., 36., 40.]
+        );
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.row),
+            [28., 32., 36.]
+        );
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.row_miniature),
+            [56., 64., 72.]
+        );
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.panel),
+            [16., 20., 24.]
+        );
+        let look = at(Density::Comfortable);
+        assert_eq!(
+            TextRole::ALL.map(|role| look.text.size(role)),
+            [13., 15., 18., 28., 34.]
+        );
+        assert_eq!((look.radius, look.radius_panel), (8., 12.));
+        assert_eq!(look.family, UiFont::Embedded("Instrument Sans".into()));
+        // Its figures stand in columns: the same face with the figures
+        // of one width.
+        assert_eq!(
+            look.figures,
+            UiFont::Embedded("Instrument Sans Tabular".into())
+        );
+        assert_eq!(look.titles, None);
+        assert_eq!(
+            look.columns,
+            Columns {
+                navigation: 236.,
+                rail: 48.,
+                inspector: 372.,
+                inspector_narrow: 320.,
+                aside: 240.,
+                page: 680.,
+            }
+        );
+        assert_eq!(
+            (look.bars.header, look.bars.strip, look.bars.toolbar),
+            // The header is 52, not the table's 56: with it the scenes
+            // start within 180 px of the window's top at 1000 × 700.
+            (52., 44., 40.)
+        );
+        // The featured video's miniature: 208 × 117; a row's: 96 × 54.
+        let slots = look.miniatures;
+        assert_eq!(
+            (MiniatureSlots::width(slots.featured), slots.featured),
+            (208., 117.)
+        );
+        let row = slots.in_row(look.sizes.row_miniature);
+        assert_eq!((MiniatureSlots::width(row), row), (96., 54.));
+        assert_eq!(look.manner, SurfaceManner::RulesAndWash);
+        assert!(look.flat && look.hairlines && !look.round_buttons);
+        assert!(look.card_shadow.is_empty());
+        // The accent is the theme's, and the ground too.
+        assert_eq!(look.accent, None);
+        assert_eq!(look.levels.ground, palette(UiTheme::Paper).app);
+    }
+
+    /// Only a style with no panels is flat; the others hold what is open
+    /// in a card.
+    #[test]
+    fn only_the_manner_of_rules_is_flat_and_has_a_wash() {
+        for (style, theme, density) in every_look() {
+            let look = resolve(style, theme, Accent::Automatic, density);
+            let rules = look.manner == SurfaceManner::RulesAndWash;
+            assert_eq!(look.flat, rules, "{style} {theme}");
+            if !rules {
+                assert_eq!(look.wash, None, "{style} {theme}");
+                assert!(!look.open_outline, "{style} {theme}");
+            }
+        }
+        assert!(
+            resolve(
+                UiStyle::Caderno,
+                UiTheme::Paper,
+                Accent::Automatic,
+                Density::Comfortable
+            )
+            .flat
+        );
+    }
+
+    /// The wash under what is open is the theme's panel tone: told from
+    /// the ground, and every text keeps its contrast on it, for every
+    /// base theme and accent.
+    #[test]
+    fn caderno_s_wash_keeps_every_text_legible() {
+        for theme in of_family(ThemeFamily::Base) {
+            for look in every_accent(UiStyle::Caderno, theme) {
+                let name = format!("{theme} {:?}", look.accent);
+                let wash = look.wash.unwrap_or_else(|| panic!("{name}: no wash"));
+                assert!(!look.open_outline, "{name}");
+                assert_ne!(wash, look.levels.ground, "{name}");
+                assert!(
+                    wash.luminance() > look.levels.ground.luminance(),
+                    "{name}: the wash is not over the ground"
+                );
+                // What an open scene holds stands on the wash, and a
+                // card or a chosen segment inside it a tone above.
+                assert!(look.levels.raised.luminance() > wash.luminance(), "{name}");
+                assert_ne!(wash, look.colors.hover, "{name}");
+                assert_ne!(wash, look.colors.sunken, "{name}");
+                let p = &look.colors;
+                for (ink_name, ink) in [
+                    ("text", p.text),
+                    ("text2", p.text2),
+                    ("text3", p.text3),
+                    ("accent text", p.accent_text),
+                    ("success", p.success),
+                    ("warning", p.warning),
+                    ("danger", p.danger),
+                    ("info", p.info),
+                ] {
+                    for (surface_name, surface) in
+                        [("the wash", wash), ("the ground", look.levels.ground)]
+                    {
+                        let ratio = ink.contrast(surface);
+                        assert!(
+                            ratio >= 4.5,
+                            "{name}: {ink_name} on {surface_name} is {ratio:.2}:1"
+                        );
+                    }
+                }
+                for (what, ink) in [
+                    ("control outline", p.border_strong),
+                    ("focus ring", p.focus),
+                ] {
+                    let ratio = ink.contrast(wash);
+                    assert!(ratio >= 3., "{name}: {what} on the wash is {ratio:.2}:1");
+                }
+            }
+        }
+    }
+
+    /// Under a terminal theme the navigation and what is open take an
+    /// outline, over the wash; under a high contrast theme the outline
+    /// stands in place of the wash.
+    #[test]
+    fn caderno_outlines_what_is_open_under_terminal_and_high_contrast_themes() {
+        for theme in UiTheme::ALL {
+            let look = resolve(
+                UiStyle::Caderno,
+                theme,
+                Accent::Automatic,
+                Density::Comfortable,
+            );
+            match theme.family() {
+                ThemeFamily::Base => {
+                    assert!(!look.open_outline && look.wash.is_some(), "{theme}");
+                }
+                ThemeFamily::Terminal => {
+                    assert!(look.open_outline, "{theme}");
+                    assert_eq!(look.wash, Some(palette(theme).surface), "{theme}");
+                    for (ink_name, ink) in
+                        [("text", look.colors.text), ("text2", look.colors.text2)]
+                    {
+                        let ratio = ink.contrast(palette(theme).surface);
+                        assert!(
+                            ratio >= 4.5,
+                            "{theme}: {ink_name} on the wash is {ratio:.2}:1"
+                        );
+                    }
+                    // Its own family and its square corners, as in every style.
+                    assert_eq!(look.radius, 0., "{theme}");
+                    assert_eq!(look.text.size(TextRole::Title), 20., "{theme}");
+                    assert_eq!(look.text.size(TextRole::Display), 24., "{theme}");
+                    assert_eq!(look.text.size(TextRole::Heading), 16., "{theme}");
+                }
+                ThemeFamily::HighContrast => {
+                    assert!(look.open_outline, "{theme}");
+                    assert_eq!(look.wash, None, "{theme}");
+                    assert_eq!(look.outline, 2., "{theme}");
+                }
+            }
         }
     }
 

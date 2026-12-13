@@ -2481,6 +2481,12 @@ pub enum Text {
     ScenesNextClips,
     /// Why the gallery's segment is off in a narrow window.
     ScenesViewGalleryNarrow,
+    /// Why the reading view's segment is off in a narrow window.
+    ScenesViewReadingNarrow,
+    /// The button that opens the navigation over the screen, where an
+    /// interface style collapses it to a menu, and the one that closes it.
+    NavigationOpen,
+    NavigationClose,
     SceneOpenInScenes,
     SceneOpenInClips,
     /// "Who appears: {names}", the stage's line while the choice is folded.
@@ -8252,10 +8258,12 @@ impl Text {
             Text::UiStyleName(style) => match style {
                 UiStyle::Bancada => "ui_style.bancada",
                 UiStyle::Palco => "ui_style.palco",
+                UiStyle::Caderno => "ui_style.caderno",
             },
             Text::UiStyleDescription(style) => match style {
                 UiStyle::Bancada => "ui_style.description.bancada",
                 UiStyle::Palco => "ui_style.description.palco",
+                UiStyle::Caderno => "ui_style.description.caderno",
             },
             Text::UiStyleNotSaved => "ui_style.not_saved",
             Text::AppearanceScenesView => "appearance.scenes_view.title",
@@ -8264,15 +8272,18 @@ impl Text {
                 ScenesView::Style => "scenes_view.style",
                 ScenesView::Table => "scenes_view.table",
                 ScenesView::Gallery => "scenes_view.gallery",
+                ScenesView::Reading => "scenes_view.reading",
             },
             Text::ScenesViewDescription(view) => match view {
                 ScenesView::Style => "scenes_view.description.style",
                 ScenesView::Table => "scenes_view.description.table",
                 ScenesView::Gallery => "scenes_view.description.gallery",
+                ScenesView::Reading => "scenes_view.description.reading",
             },
             Text::ScenesViewOfStyle(form) => match form {
                 ScenesForm::Table => "scenes_view.of_style.table",
                 ScenesForm::Gallery => "scenes_view.of_style.gallery",
+                ScenesForm::Reading => "scenes_view.of_style.reading",
             },
             Text::ScenesViewNotSaved => "scenes_view.not_saved",
             Text::ScenesViewSwitch => "scenes_view.switch",
@@ -8304,6 +8315,9 @@ impl Text {
             Text::SceneHeading => "scenes.heading",
             Text::ScenesNextClips => "scenes.next_clips",
             Text::ScenesViewGalleryNarrow => "scenes_view.gallery_narrow",
+            Text::ScenesViewReadingNarrow => "scenes_view.reading_narrow",
+            Text::NavigationOpen => "nav.open_navigation",
+            Text::NavigationClose => "nav.close_navigation",
             Text::SceneOpenInScenes => "scenes.open_in_scenes",
             Text::SceneOpenInClips => "scenes.open_in_clips",
             Text::WhoAppearsLine => "who_appears.line",
@@ -12511,6 +12525,9 @@ mod tests {
             Text::SceneHeading,
             Text::ScenesNextClips,
             Text::ScenesViewGalleryNarrow,
+            Text::ScenesViewReadingNarrow,
+            Text::NavigationOpen,
+            Text::NavigationClose,
             Text::SceneOpenInScenes,
             Text::SceneOpenInClips,
             Text::WhoAppearsLine,

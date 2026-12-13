@@ -58,5 +58,32 @@
         { "y": 2, "blur": 4, "spread": 0, "alpha": 0.4 }
       ]
     }
+  },
+  "caderno": {
+    "family": "Instrument Sans",
+    "figures": "Instrument Sans Tabular",
+    "type": { "caption": 13, "body": 15, "heading": 18, "title": 28, "display": 34 },
+    "density": {
+      "compact": { "control": 32, "control_pad": 12, "row": 28, "row_miniature": 56, "panel": 16 },
+      "comfortable": { "control": 36, "control_pad": 14, "row": 32, "row_miniature": 64, "panel": 20 },
+      "spacious": { "control": 40, "control_pad": 16, "row": 36, "row_miniature": 72, "panel": 24 }
+    },
+    "corners": { "control": 8, "panel": 12 },
+    "columns": { "navigation": 236, "rail": 48, "inspector": 372, "inspector_narrow": 320, "aside": 240, "page": 680 },
+    "bars": { "header": 52, "tabs": 40, "strip": 44, "toolbar": 40, "title_narrow": 96 },
+    "miniatures": { "featured": 117, "inset": 5, "gallery_upright": 222, "gallery_wide": 124 },
+    "outline": 1,
+    "automatic_accent": "theme",
+    "levels": "rules-and-wash",
+    "overlay_shadow": {
+      "light": [
+        { "y": 10, "blur": 20, "spread": -6, "alpha": 0.16 },
+        { "y": 2, "blur": 3, "spread": 0, "alpha": 0.06 }
+      ],
+      "dark": [
+        { "y": 14, "blur": 24, "spread": -8, "alpha": 0.6 },
+        { "y": 2, "blur": 4, "spread": 0, "alpha": 0.4 }
+      ]
+    }
   }
 }

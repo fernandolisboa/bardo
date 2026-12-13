@@ -8,6 +8,23 @@ installer, and its notes there are the section below.
 
 ### Appearance
 
+- **Caderno, a third interface style, and the reading view of scenes**
+  (#406): Settings › Appearance and the Appearance button offer
+  **Caderno** beside Bancada and Palco. It reads like a document: no
+  panels and no cards, thin rules and white space, text in Instrument
+  Sans. The navigation is a column of names with no icons, and folds into
+  a menu button in a narrow window; a page's text keeps to a column 680 px
+  wide, while tables such as Costs take the room there is; the Overview
+  and Videos show each video as text beside its picture. The Scenes and
+  Clips stages gain a third view, **Reading**, in every interface style
+  and Caderno's own: one row per scene with its time, its narration over
+  its prompt and a small picture, and the scene you pick opens where it
+  is, holding everything the details hold beside the table and the
+  gallery (the pictures and their buttons, the prompt, the place, the
+  clip, Adjust with AI, the generation details). In the narrowest window
+  reading gives way to the table. Under a terminal theme the navigation
+  and the open scene are outlined; under a high contrast theme an outline
+  stands in place of the open scene's lighter ground.
 - **Palco, a second interface style** (#405): Settings › Appearance and
   the Appearance button offer **Palco** beside Bancada. It puts the
   picture in front, in the open project's color: the navigation, a list

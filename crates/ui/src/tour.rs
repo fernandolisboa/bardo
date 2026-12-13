@@ -709,6 +709,10 @@ mod tests {
                 include_str!("layout/palco.rs"),
                 include_str!("layout/common.rs")
             ),
+            UiStyle::Caderno => concat!(
+                include_str!("layout/caderno.rs"),
+                include_str!("layout/common.rs")
+            ),
         }
     }
 
@@ -912,7 +916,20 @@ mod tests {
             .and_then(|rest| rest.split("\npub fn ").next())
             .expect("the table of scenes");
         assert!(table.contains("TourAnchor::Collection"));
+        // The reading view tags itself too, and the scene open in it as
+        // the inspector, whose place it takes.
+        let reading = forms
+            .split("pub fn reading(")
+            .nth(1)
+            .and_then(|rest| rest.split("\n/// A scene's miniature").next())
+            .expect("the reading view of scenes");
+        assert!(reading.contains("TourAnchor::Collection"));
+        assert!(reading.contains("TourAnchor::Inspector"));
         for style in UiStyle::ALL {
+            assert!(
+                style_source(*style).contains("scenes::reading("),
+                "{style:?}"
+            );
             let source = style_source(*style);
             assert!(source.contains("scenes::gallery("), "{style:?}");
             assert!(source.contains("scenes::table("), "{style:?}");

@@ -2242,6 +2242,8 @@ ideas_count = "Ideas waiting for you: {n}"
 videos_count = "Videos in progress: {n}"
 close_details = "Close the details"
 show_details = "Show the details"
+open_navigation = "Open the navigation"
+close_navigation = "Close the navigation"
 
 [stage.note]
 dossier_researching = "Researching or writing"
@@ -2432,28 +2434,34 @@ floating = "A box next to the picked scene. Drag it anywhere."
 [ui_style]
 bancada = "Bancada"
 palco = "Palco"
+caderno = "Caderno"
 not_saved = "Couldn't save the interface style. Try again."
 
 [ui_style.description]
 bancada = "A studio tool for long sessions: a sidebar with the project's places, and the details beside what you pick."
 palco = "The picture in front, in the project's color: a floating navigation, cards, and a video's scenes as a gallery."
+caderno = "The video as a document read from top to bottom: a column of text for navigation, rules and white space in place of panels, and a scene that opens where it is."
 
 [scenes_view]
 style = "The interface style's"
 table = "Table"
 gallery = "Gallery"
+reading = "Reading"
 switch = "Scenes view"
 gallery_narrow = "Gallery: the window is too narrow for it, so the scenes show as the table"
+reading_narrow = "Reading: the window is too narrow for it, so the scenes show as the table"
 not_saved = "Couldn't save how scenes are shown. Try again."
 
 [scenes_view.description]
 style = "The view the chosen interface style brings with it."
 table = "One row per scene, with its image, clip, model and cost in columns."
 gallery = "One picture per scene, in the video's shape, with its number, time and narration under it."
+reading = "One row per scene, with its time, its narration over its prompt and a small picture. The scene you pick opens where it is, with its details; no panel shows beside the scenes."
 
 [scenes_view.of_style]
 table = "Now: the table."
 gallery = "Now: the gallery."
+reading = "Now: reading."
 
 [status]
 jobs = "{n} jobs in progress"
@@ -4195,7 +4203,7 @@ scene_found = "What it shows"
 compose_now = "Compose now"
 themes_in_line = "Suggest in the line of a style"
 video_list = "All videos"
-scenes_view = "Table or gallery"
+scenes_view = "Table, gallery or reading"
 appearance_scenes_view = "Scenes view"
 appearance_sidebar = "Sidebar"
 appearance_start_screen = "Start screen"
@@ -4214,8 +4222,8 @@ themes_in_line = "Proposes new ideas in the territory of a learned style's Theme
 video_list = "From an open video, brings back the list of the project's videos: each with a small picture of its first scene, its stages and its next step. Videos in the navigation does the same while the screen is on it."
 scene_found = "On a picked scene of a video that is no ad: drawn, found media from the dossier's approved media and declared imports (shown as it is, never drawn or animated), or composed by Bardo from a form. For found footage, where it plays from."
 compose_now = "Shown while composed scenes or product shots wait for their clip or picture: makes them all, for free, with no key. Bardo also composes a scene by itself when it changes."
-scenes_view = "Shows the scenes as a table, one row per scene with its image, clip, model and cost in columns, or as a gallery of cards with the picture in front. The choice holds for every video and is also in Settings › Appearance. Shown once the video has scenes."
-appearance_scenes_view = "How the Scenes and Clips stages show a video's scenes: as a table, one row per scene with its image, clip, model and cost in columns, or as a gallery of cards with the picture in front. Both stages have the same choice, above the scenes."
+scenes_view = "Shows the scenes as a table, one row per scene with its image, clip, model and cost in columns, as a gallery of cards with the picture in front, or for reading, one row per scene with the picked scene open where it is. The choice holds for every video and is also in Settings › Appearance. Shown once the video has scenes."
+appearance_scenes_view = "How the Scenes and Clips stages show a video's scenes: as a table, one row per scene with its image, clip, model and cost in columns, as a gallery of cards with the picture in front, or for reading, one row per scene with the picked scene open where it is. Both stages have the same choice, above the scenes."
 appearance_sidebar = "Whether the sidebar shows its places by name or as icons only: by the room the window has, always whole, or always collapsed."
 appearance_start_screen = "Where Bardo opens: on the Overview, or on the video you had open last."
 appearance_chat_placement = "Where Adjust with AI opens the scene chat: beside the scene, in a dock at the bottom, or in a floating box next to the scene. The chat's header has the same choice."

@@ -43,6 +43,7 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{Channel, ProjectColor};
 use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
+pub use bars::stage_mark;
 #[cfg(feature = "showcase")]
 pub use bars::title_on_screen;
 pub use bars::{
@@ -516,12 +517,14 @@ pub fn notice(tone: Tone, text: impl Into<SharedString>, cx: &App) -> Div {
         .child(div().min_w_0().child(text.into()))
 }
 
-/// A card: a surface a step off the app ground, framed. A style that
-/// floats its cards draws no frame: the card is a tone higher and, in a
-/// light theme, casts the style's shadow. The outline keeps its width
-/// either way, clear, so a card that takes a tone's edge still shows it.
+/// A card: a panel's tone with an outline, or the raised tone with the
+/// style's shadow where cards float. In a style with no panels and no
+/// cards it is what it holds under a rule, on the ground.
 pub fn card(cx: &App) -> Div {
     let t = &look(cx).tokens;
+    if t.flat {
+        return v_flex().border_t(t.border_width).border_color(t.border);
+    }
     let card = v_flex()
         .bg(t.card)
         .border(t.border_width)
@@ -532,6 +535,23 @@ pub fn card(cx: &App) -> Div {
         card.border_color(gpui_kit::transparent_black())
             .shadow(crate::appearance::card_shadow())
     }
+}
+
+/// What is open in place, in the list it was picked from (a scene of the
+/// reading view): in a style with no panels, the wash with the panel's
+/// corners, and an outline under a terminal theme, or in place of the
+/// wash under a high contrast one; in the other styles, a [`card`].
+pub fn opened(cx: &App) -> Div {
+    let t = &look(cx).tokens;
+    if !t.flat {
+        return card(cx);
+    }
+    v_flex()
+        .rounded(t.radius_lg)
+        .when_some(t.wash, |open, wash| open.bg(wash))
+        .when(t.open_outline, |open| {
+            open.border(t.border_width).border_color(t.frame)
+        })
 }
 
 /// A surface an arrangement floats over the ground (the navigation, a
@@ -555,6 +575,10 @@ pub fn floating(cx: &App) -> Div {
 /// of its own: what a density moves is here and on [`list_row`].
 pub fn panel(cx: &App) -> Div {
     let t = &look(cx).tokens;
+    if t.flat {
+        // Under its rule, in line with the text around it.
+        return card(cx).py(t.panel).gap(t.panel);
+    }
     card(cx).p(t.panel).gap(t.panel)
 }
 

@@ -3142,7 +3142,7 @@ pub(crate) mod tests {
     #[test]
     fn a_style_or_a_scenes_view_this_copy_lacks_keeps_its_own() {
         let json = serde_json::json!({
-            "preferences": {"style": "caderno", "scenes_view": "reading"},
+            "preferences": {"style": "mural", "scenes_view": "script"},
         });
         let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
         let h = Harness::new();
@@ -3154,6 +3154,24 @@ pub(crate) mod tests {
         assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
         assert_eq!(app.ui_style(), UiStyle::default());
         assert_eq!(app.scenes_view(), ScenesView::Table);
+    }
+
+    /// Issue #406: a file that names Caderno and the reading view
+    /// brings both.
+    #[test]
+    fn a_file_s_caderno_and_reading_view_are_taken() {
+        let json = serde_json::json!({
+            "preferences": {"style": "caderno", "scenes_view": "reading"},
+        });
+        let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
+        let h = Harness::new();
+        let mut app = h.start();
+        let file = open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap();
+        let choices = app.settings_to_import(&file);
+        let outcome = app.import_settings(&file, &items(&choices));
+        assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
+        assert_eq!(app.ui_style(), UiStyle::Caderno);
+        assert_eq!(app.scenes_view(), ScenesView::Reading);
     }
 
     /// Issue #405: a file that names Palco brings it.

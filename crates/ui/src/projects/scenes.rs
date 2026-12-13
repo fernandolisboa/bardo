@@ -471,16 +471,22 @@ impl ProjectsScreen {
             // same choice as Settings › Appearance. In a window too
             // narrow for the gallery the table shows, and the gallery's
             // segment says so.
-            let gives_way = crate::layout::gallery_gives_way(cx);
             let shown = crate::layout::scenes_form(cx);
             let switch = kit::segmented(
                 "scenes-view",
                 // Each view as its icon, named in its tooltip: the
                 // toolbar keeps to one line beside the inspector (#399).
                 ScenesForm::ALL.iter().map(|form| {
-                    let off = gives_way && *form == ScenesForm::Gallery;
+                    let off = crate::layout::form_gives_way(*form, cx);
                     let name = if off {
-                        bardo.text(Text::ScenesViewGalleryNarrow).into_owned()
+                        bardo
+                            .text(match form {
+                                ScenesForm::Reading => Text::ScenesViewReadingNarrow,
+                                ScenesForm::Table | ScenesForm::Gallery => {
+                                    Text::ScenesViewGalleryNarrow
+                                }
+                            })
+                            .into_owned()
                     } else {
                         format!(
                             "{}: {}",
@@ -492,6 +498,7 @@ impl ProjectsScreen {
                         .icon(match form {
                             ScenesForm::Table => Lucide::Table,
                             ScenesForm::Gallery => Lucide::LayoutGrid,
+                            ScenesForm::Reading => Lucide::TextAlignStart,
                         })
                         .disabled(off)
                 }),
@@ -1216,7 +1223,7 @@ impl ProjectsScreen {
         // The slots take the video's shape.
         let upright = self.frame(false, cx).upright;
         let corner = match crate::layout::scenes_form(cx) {
-            ScenesForm::Table => t.radius,
+            ScenesForm::Table | ScenesForm::Reading => t.radius,
             ScenesForm::Gallery => t.radius_lg,
         };
         collection.upright = upright;

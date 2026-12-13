@@ -1617,6 +1617,24 @@ impl Render for Shell {
             )
         };
         layout::set_inspector_over(close, open, guided, cx);
+        // A navigation collapsed to a menu button opens its column while
+        // a tour or a pointer lights one of its places.
+        let (open, close, lit) = {
+            let bardo = self.bardo.read(cx);
+            let lit = bardo
+                .tour_step(false)
+                .and_then(|step| step.anchor)
+                .or_else(|| bardo.pointer().and_then(|pointer| pointer.anchor));
+            (
+                tr(bardo, Text::NavigationOpen),
+                tr(bardo, Text::NavigationClose),
+                matches!(
+                    lit,
+                    Some(bardo_app::TourAnchor::NavGroup(_) | bardo_app::TourAnchor::NavPlace(_))
+                ),
+            )
+        };
+        layout::set_navigation_menu(open, close, lit, cx);
         let bars = self.bars(cx);
         layout::set_bars(bars, cx);
         // The jobs line, while the window has the room for it; in a
@@ -1713,8 +1731,8 @@ impl Render for Shell {
                     && !event.keystroke.modifiers.modified()
                     && this.editor.is_none()
                     && this.focus.is_focused(window)
-                    && layout::inspector_lies_over(cx)
-                    && layout::close_inspector(cx)
+                    && (layout::close_navigation_menu(cx)
+                        || (layout::inspector_lies_over(cx) && layout::close_inspector(cx)))
                 {
                     cx.stop_propagation();
                 }

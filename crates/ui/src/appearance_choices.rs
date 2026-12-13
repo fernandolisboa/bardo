@@ -183,6 +183,8 @@ pub(crate) enum CardFor {
 fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
     let block = |color: Hsla| div().rounded(t.radius).bg(color);
+    // A panel's tone, also while the style on screen draws no panels.
+    let panel = t.wash.unwrap_or(if t.flat { t.card } else { t.surface });
     match style {
         UiStyle::Bancada => h_flex()
             .size_full()
@@ -193,7 +195,7 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
                     .h_full()
                     .gap_1()
                     .p_1()
-                    .bg(t.surface)
+                    .bg(panel)
                     .child(block(t.accent).w_full().h(kit::scaled(5.)))
                     .child(block(t.border_strong).w_full().h(kit::scaled(5.)))
                     .child(block(t.border_strong).w_full().h(kit::scaled(5.))),
@@ -218,7 +220,7 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
                             .border_color(t.border)
                     }))),
             )
-            .child(block(t.surface).w(kit::scaled(40.)).h_full())
+            .child(block(panel).w(kit::scaled(40.)).h_full())
             .into_any_element(),
         // A floating navigation, a strip of round stages, pictures in
         // front and the inspector as a card.
@@ -229,7 +231,7 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
                 .gap(kit::scaled(6.))
                 .p_1()
                 .child(
-                    card(t.surface)
+                    card(panel)
                         .flex()
                         .flex_col()
                         .w(kit::scaled(30.))
@@ -265,7 +267,78 @@ fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
                                 })),
                         ),
                 )
-                .child(card(t.surface).w(kit::scaled(34.)).h_full())
+                .child(card(panel).w(kit::scaled(34.)).h_full())
+                .into_any_element()
+        }
+        // A column of text for navigation, then rows between rules, one
+        // of them open on the wash.
+        UiStyle::Caderno => {
+            let line = |color: Hsla, width: f32| {
+                div()
+                    .rounded_full()
+                    .bg(color)
+                    .w(kit::scaled(width))
+                    .max_w_full()
+                    .h(kit::scaled(3.))
+            };
+            let row = || {
+                h_flex()
+                    .h(kit::scaled(10.))
+                    .items_center()
+                    .border_b(t.border_width)
+                    .border_color(t.border_strong)
+                    .child(line(t.border_strong, 54.))
+            };
+            h_flex()
+                .size_full()
+                .gap(kit::scaled(10.))
+                .p_1()
+                .child(
+                    v_flex()
+                        .w(kit::scaled(30.))
+                        .h_full()
+                        .gap(kit::scaled(5.))
+                        .py_1()
+                        .child(line(t.accent, 24.))
+                        .child(line(t.border_strong, 18.))
+                        .child(line(t.border_strong, 22.))
+                        .child(line(t.border_strong, 14.)),
+                )
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .py_1()
+                        .child(
+                            block(t.text2)
+                                .w(kit::scaled(44.))
+                                .max_w_full()
+                                .h(kit::scaled(6.))
+                                .mb_1(),
+                        )
+                        .child(row())
+                        .child(
+                            div()
+                                .my_1()
+                                .rounded(t.radius)
+                                .bg(panel)
+                                .border(t.border_width)
+                                .border_color(if t.wash.is_some() {
+                                    gpui_kit::transparent_black()
+                                } else {
+                                    t.frame
+                                })
+                                .p_1()
+                                .flex()
+                                .flex_col()
+                                .gap_1()
+                                .child(line(t.accent, 30.))
+                                .child(line(t.border_strong, 70.)),
+                        )
+                        .child(row())
+                        .child(row()),
+                )
                 .into_any_element()
         }
     }

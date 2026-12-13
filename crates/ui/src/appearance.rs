@@ -35,7 +35,11 @@ use gpui_kit::{
 ///   and titles, which is Barlow Condensed under a family name of its
 ///   own (`fonts/README.md`): the text system of Windows files a
 ///   family's widths under one name, and finds no "Barlow Condensed".
-const EMBEDDED_FONTS: [&[u8]; 12] = [
+/// - Instrument Sans: Caderno's text. Instrument Sans Tabular: its
+///   figures, which is the same face with the figures of one width in
+///   place of the proportional ones, under a family name of its own
+///   (`fonts/README.md`): a family is all a screen names for a figure.
+const EMBEDDED_FONTS: [&[u8]; 16] = [
     include_bytes!("../fonts/JetBrainsMono-Regular.ttf"),
     include_bytes!("../fonts/JetBrainsMono-Medium.ttf"),
     include_bytes!("../fonts/JetBrainsMono-SemiBold.ttf"),
@@ -48,6 +52,10 @@ const EMBEDDED_FONTS: [&[u8]; 12] = [
     include_bytes!("../fonts/Barlow-SemiBold.ttf"),
     include_bytes!("../fonts/BarlowTitling-Regular.ttf"),
     include_bytes!("../fonts/BarlowTitling-SemiBold.ttf"),
+    include_bytes!("../fonts/InstrumentSans-Regular.ttf"),
+    include_bytes!("../fonts/InstrumentSans-SemiBold.ttf"),
+    include_bytes!("../fonts/InstrumentSansTabular-Regular.ttf"),
+    include_bytes!("../fonts/InstrumentSansTabular-SemiBold.ttf"),
 ];
 
 fn color(value: Rgb) -> Hsla {
@@ -76,6 +84,17 @@ pub struct Tokens {
     /// Whether buttons, segments and a stage of the strip have fully
     /// round ends.
     pub round: bool,
+    /// Whether the style draws no panels and no cards: `surface` is the
+    /// ground, a column has a rule at its side, and a card is what it
+    /// holds under a rule ([`crate::kit::card`]).
+    pub flat: bool,
+    /// The tone under what is open in place in a flat style; `None`
+    /// where an outline stands in for it, and in the other styles, where
+    /// a card holds what is open ([`crate::kit::opened`]).
+    pub wash: Option<Hsla>,
+    /// Whether what is open and the navigation take an outline in a flat
+    /// style: under a terminal or a high contrast theme.
+    pub open_outline: bool,
     /// Wells and fields, inside any level.
     pub sunken: Hsla,
     pub hover: Hsla,
@@ -148,7 +167,12 @@ impl Tokens {
         let role = |role: TextRole| rems(look.text_rems(role));
         Self {
             app: color(look.levels.ground),
-            surface: color(look.levels.panel),
+            // A style with no panels stands its columns on the ground.
+            surface: color(if look.flat {
+                look.levels.ground
+            } else {
+                look.levels.panel
+            }),
             raised: color(look.levels.raised),
             overlay: color(look.levels.overlay),
             card: color(if look.hairlines {
@@ -158,6 +182,9 @@ impl Tokens {
             }),
             lines: look.hairlines,
             round: look.round_buttons,
+            flat: look.flat,
+            wash: look.wash.map(color),
+            open_outline: look.open_outline,
             sunken: color(p.sunken),
             hover: color(p.hover),
             selected: color(p.selected),

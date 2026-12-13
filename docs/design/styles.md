@@ -124,3 +124,16 @@ Drawn here in a light base theme. No panels and no cards: the ground everywhere,
 - **Toolbar**, 40 high: the filter and the view switch as text choices, the estimate, *Planejar de novo*.
 - **Reading view** (the default), a column 680 wide: the notice as a line with its action; then the scenes as rows between rules, 64 high: the number and the time span in a column 74 wide, the narration over the prompt, the state, and the miniature at the right, in the video's shape and 54 high.
 - **The open scene** sits in the list where its row was, on a wash with corners 12, and holds what the inspector holds: the heading and time, the state, the two pictures side by side (upright, 200 high) with their labels, the two buttons, *Prompt da imagem*, *Lugar* and *Clipe*, *Ajustar com IA*, and *Detalhes da geração* folded. Picking another row closes it and opens that one. No inspector shows in this view.
+
+### As built (#406)
+
+Where the build differs from the drawing above, and why (the spec's *The three styles* has the whole list):
+
+- The navigation names no project (the title bar's switcher does), as in Palco; its sections keep their small captions.
+- Collapsed, the navigation is a strip 48 wide that holds only the menu button, in line with the header: every screen has it, the editor's too.
+- The header is 52 high, not 56, so the scenes start within 180 px of the window's top at 1000 × 700; it is every style's header, with its buttons as the kit draws them.
+- The stage on screen keeps the selection's tint under its name, as the kit draws a stage in every cornered style.
+- A row of the reading view shows two lines of narration, so it is as high as its text needs and never under 64; the miniature is 54 high in the video's shape.
+- The open scene gives an upright video's pictures a column 296 wide beside the other sections (two pictures side by side stand about 250 high, not 200: their size is the screen's); a wide video's sections are one column.
+- The Overview's aside keeps its parts as they are, under rules; the providers stay listed.
+- A table of videos shows as rows between rules; the column names are not drawn.

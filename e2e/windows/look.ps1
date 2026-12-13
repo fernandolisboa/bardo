@@ -19,7 +19,7 @@ param(
     [Parameter(Mandatory)][string]$Harness,
     # The bardo.exe built with the `showcase` feature.
     [Parameter(Mandatory)][string]$Showcase,
-    # The interface style to walk, by its code (`bancada`, `palco`); every
+    # The interface style to walk, by its code (`bancada`, `palco`, `caderno`); every
     # style when left out.
     [string]$Style = '',
     [Parameter(Mandatory)][string]$Out
