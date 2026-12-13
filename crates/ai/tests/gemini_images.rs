@@ -4,11 +4,13 @@
 mod common;
 
 use bardo_ai::GeminiImages;
-use bardo_ai::gemini::{IMAGE_MODEL, IMAGE_SIZE, MODELS_URL};
+use bardo_ai::gemini::{
+    IMAGE_MODEL, IMAGE_SIZE, MAX_REFERENCES, MODELS_URL, NANO_BANANA_3, NANO_BANANA_PRO,
+};
 use bardo_ai::http::Method;
 use bardo_domain::{
-    ApiKey, AspectRatio, ImageFormat, ImageGenerator, ImageRequest, ImageShape, Metered, Provider,
-    ProviderFailureKind, ReferenceImage,
+    ApiKey, AspectRatio, ImageFormat, ImageGenerator, ImageModelRef, ImageRequest, ImageShape,
+    Metered, Provider, ProviderFailureKind, ReferenceImage, current_image_model,
 };
 use base64::Engine as _;
 use common::{Scripted, fixture, recording_sleeper};
@@ -23,6 +25,7 @@ fn key() -> ApiKey {
 
 fn request() -> ImageRequest {
     ImageRequest {
+        model: IMAGE_MODEL.into(),
         prompt: PROMPT.into(),
         shape: AspectRatio::Landscape.into(),
         references: Vec::new(),
@@ -55,6 +58,122 @@ fn sends_the_prompt_for_one_wide_image_with_the_key_in_a_header() {
     assert_eq!(config["responseModalities"], serde_json::json!(["IMAGE"]));
     assert_eq!(config["imageConfig"]["aspectRatio"], "16:9");
     assert_eq!(config["imageConfig"]["imageSize"], IMAGE_SIZE);
+}
+
+/// The request Bardo sent for every picture before models could be chosen
+/// (#568): the default must still produce exactly this one.
+#[test]
+fn the_default_model_sends_the_request_it_always_sent() {
+    let adapter = images(&["generate-image"]);
+    assert_eq!(adapter.models()[0].id.model(), IMAGE_MODEL, "the default");
+    adapter.generate(&key(), &request()).unwrap();
+    let sent = &adapter.transport().sent()[0];
+    assert_eq!(
+        sent.url,
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent"
+    );
+    assert_eq!(
+        sent.body,
+        serde_json::json!({
+            "contents": [{ "role": "user", "parts": [{ "text": PROMPT }] }],
+            "generationConfig": {
+                "responseModalities": ["IMAGE"],
+                "imageConfig": { "aspectRatio": "16:9", "imageSize": "2K" },
+            },
+        })
+    );
+}
+
+#[test]
+fn offers_nano_banana_2_first_then_3_and_pro() {
+    let adapter = images(&[]);
+    assert_eq!(adapter.provider(), Provider::Gemini);
+    let models = adapter.models();
+    let ids: Vec<&str> = models.iter().map(|model| model.id.model()).collect();
+    assert_eq!(ids, [IMAGE_MODEL, NANO_BANANA_3, NANO_BANANA_PRO]);
+    let names: Vec<String> = models.iter().map(|model| model.name.to_string()).collect();
+    assert_eq!(names, ["Nano Banana 2", "Nano Banana 3", "Nano Banana Pro"]);
+    for model in &models {
+        assert_eq!(model.id.provider(), Provider::Gemini);
+        assert_eq!(model.max_references, MAX_REFERENCES);
+    }
+}
+
+#[test]
+fn each_new_model_draws_on_its_own_address_and_records_what_it_used() {
+    for (model, fixture_name, thinking, image_tokens) in [
+        (NANO_BANANA_3, "generate-image-nano-banana-3", 604, 1_680),
+        (NANO_BANANA_PRO, "generate-image-pro", 1_342, 1_120),
+    ] {
+        let adapter = images(&[fixture_name]);
+        let asked = ImageRequest {
+            model: model.into(),
+            ..request()
+        };
+        let image = adapter.generate(&key(), &asked).unwrap();
+        let sent = &adapter.transport().sent()[0];
+        assert_eq!(sent.url, format!("{MODELS_URL}/{model}:generateContent"));
+        // The same request as the default's, on another model.
+        let config = &sent.body["generationConfig"];
+        assert_eq!(config["imageConfig"]["imageSize"], IMAGE_SIZE);
+        assert_eq!(config["imageConfig"]["aspectRatio"], "16:9");
+        assert_eq!(image.model, model);
+        assert_eq!(image.bytes, FINAL_IMAGE);
+        assert_eq!(
+            image.usage,
+            Metered {
+                input_tokens: 14,
+                output_tokens: thinking,
+                image_tokens,
+                ..Metered::default()
+            },
+            "{model}"
+        );
+    }
+}
+
+#[test]
+fn a_model_not_offered_or_too_many_references_send_nothing() {
+    let adapter = images(&[]);
+    let unknown = ImageRequest {
+        model: "imagen-4.0-generate-001".into(),
+        ..request()
+    };
+    let failure = adapter.generate(&key(), &unknown).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    let crowded = ImageRequest {
+        references: vec![
+            ReferenceImage {
+                bytes: FINAL_IMAGE.to_vec(),
+                format: ImageFormat::Png,
+            };
+            MAX_REFERENCES + 1
+        ],
+        ..request()
+    };
+    let failure = adapter.generate(&key(), &crowded).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    assert!(adapter.transport().sent().is_empty());
+}
+
+#[test]
+fn a_retired_model_is_read_as_the_one_google_names_in_its_place() {
+    let adapter = images(&[]);
+    let (models, retired) = (adapter.models(), adapter.retired());
+    for (gone, now) in [
+        ("gemini-3-pro-image-preview", NANO_BANANA_PRO),
+        ("gemini-3.1-flash-image-preview", NANO_BANANA_3),
+        ("gemini-2.5-flash-image-preview", NANO_BANANA_3),
+    ] {
+        let saved = ImageModelRef::new(Provider::Gemini, gone).unwrap();
+        let current = current_image_model(&models, &retired, &saved).unwrap();
+        assert_eq!(current.model.id.model(), now, "{gone}");
+        assert_eq!(current.replaces.unwrap().id, saved);
+    }
+    // Every replacement is offered.
+    for gone in &retired {
+        assert!(models.iter().any(|model| model.id == gone.replacement));
+    }
 }
 
 #[test]

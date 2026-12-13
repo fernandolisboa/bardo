@@ -1992,6 +1992,7 @@ impl SceneHandler {
                 continue;
             }
             let request = ImageRequest {
+                model: crate::default_picture_model(&*self.images),
                 prompt: prompt.clone(),
                 shape: aspect.into(),
                 references,
@@ -2170,6 +2171,7 @@ impl SceneHandler {
             Err(failure) => return Err(failure),
         }
         let request = ImageRequest {
+            model: crate::default_picture_model(&*self.images),
             prompt: prompt.clone(),
             shape: item.kind.picture_shape(),
             references: Vec::new(),
@@ -2357,6 +2359,7 @@ impl SceneHandler {
             return Ok(());
         }
         let request = ImageRequest {
+            model: crate::default_picture_model(&*self.images),
             prompt: prompt.clone(),
             shape: ImageShape::Portrait,
             references: Vec::new(),

@@ -18,6 +18,11 @@ real key (re-record when image generation misbehaves with a real key):
 - `generate-blocked-prompt.http` (`promptFeedback.blockReason`),
   `generate-image-safety.http` (`finishReason: IMAGE_SAFETY`, no image),
   `generate-rate-limited.http`, `generate-overloaded.http`.
+- `generate-image-nano-banana-3.http` and `generate-image-pro.http` (#568):
+  the same answer from Nano Banana 3 (more thinking at its default level)
+  and from Nano Banana Pro (1,120 image tokens for a 2K picture), written
+  on 2026-12-13 from the documented shape and Google's per-image token
+  counts.
 
 Synthetic, for edge cases: `generate-text-only.http` (text, no image),
 `generate-image-no-breakdown.http` (usage without the per-modality

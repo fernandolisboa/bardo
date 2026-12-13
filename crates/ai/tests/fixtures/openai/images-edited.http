@@ -1,0 +1,23 @@
+HTTP/2 200 
+content-type: application/json
+
+{
+  "created": 1797150060,
+  "background": "opaque",
+  "data": [
+    {
+      "b64_json": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlAAAAE0lEQVR4nGMQ0YgiCTGMahgUGgCLQVRhy5VnbgAAAABJRU5ErkJggg=="
+    }
+  ],
+  "model": "gpt-image-2.6-flare",
+  "output_format": "png",
+  "quality": "high",
+  "size": "1152x2048",
+  "usage": {
+    "input_tokens": 1642,
+    "input_tokens_details": { "text_tokens": 66, "image_tokens": 1576 },
+    "output_tokens": 6210,
+    "output_tokens_details": { "image_tokens": 6176, "text_tokens": 34 },
+    "total_tokens": 7852
+  }
+}

@@ -333,8 +333,9 @@ pub use help_question::{
     KEPT_HELP_CONVERSATIONS, SavedHelpQuestion, UnknownHelpModel,
 };
 pub use image::{
-    GeneratedImage, ImageFormat, ImageGenerator, ImageRequest, ImageShape, ReferenceImage,
-    image_declares_transparency, image_dimensions, shape_of,
+    CurrentImageModel, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef,
+    ImageRequest, ImageShape, ReferenceImage, RetiredImageModel, current_image_model,
+    image_declares_transparency, image_dimensions, model_takes, shape_of,
 };
 pub use job::{
     InconsistentJob, InvalidJobTransition, Job, JobFailure, JobFailureKind, JobId, JobKind,

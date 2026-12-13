@@ -177,12 +177,12 @@ pub fn response_request(
 }
 
 /// Whether an error body is OpenAI's own: `{"error": {"message": ...}}`.
-fn own_words(body: &Value) -> bool {
+pub(crate) fn own_words(body: &Value) -> bool {
     body["error"].is_object() && body["error"]["message"].is_string()
 }
 
 /// The `code` of an error body, or its `type` when it has none.
-fn error_code(body: &Value) -> String {
+pub(crate) fn error_code(body: &Value) -> String {
     let error = &body["error"];
     error["code"]
         .as_str()
@@ -194,7 +194,7 @@ fn error_code(body: &Value) -> String {
 /// The codes of a 429 that more waiting does not lift: credit, spend or
 /// usage used up (OpenAI's error codes, read on 2026-12-13). OpenAI says
 /// sending them again restores nothing.
-const USED_UP: [&str; 6] = [
+pub(crate) const USED_UP: [&str; 6] = [
     "insufficient_quota",
     "credit_balance_exhausted",
     "organization_spend_limit_exceeded",
@@ -217,7 +217,7 @@ const DECLINED: [&str; 4] = [
 /// The longest provider message kept in a failure.
 const MAX_DETAIL_CHARS: usize = 500;
 
-fn detail(message: &str, otherwise: impl FnOnce() -> String) -> String {
+pub(crate) fn detail(message: &str, otherwise: impl FnOnce() -> String) -> String {
     let message = message.trim();
     if message.is_empty() {
         return otherwise();
@@ -230,7 +230,7 @@ fn detail(message: &str, otherwise: impl FnOnce() -> String) -> String {
 }
 
 /// The failure an error status means, in OpenAI's words.
-fn refused(response: &HttpResponse) -> ProviderFailure {
+pub(crate) fn refused(response: &HttpResponse) -> ProviderFailure {
     let body: Value = serde_json::from_str(&response.body).unwrap_or(Value::Null);
     let code = error_code(&body);
     let message = detail(

@@ -417,6 +417,7 @@ impl ThumbnailHandler {
         )?;
         let key = self.key(Provider::Gemini)?;
         let request = ImageRequest {
+            model: crate::default_picture_model(&*self.images),
             prompt: payload.prompt.clone(),
             shape: AspectRatio::Landscape.into(),
             references: Vec::new(),
