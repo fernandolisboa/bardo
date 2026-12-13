@@ -155,7 +155,7 @@ A última cena de um anúncio é o cartão final, feito como uma [thumbnail](upl
 - **Visual**: **Forte**, **Amarelo** ou **Faixa**, os visuais das thumbnails.
 - **Texto**: **Acima da imagem** ou **Abaixo da imagem**; um cartão de texto põe as linhas no meio. As linhas diminuem para caber no lugar. **Logo**: **No canto** ou **Junto ao texto**. Todo lugar fica longe dos botões e das legendas das redes, em 9:16 e em 16:9.
 
-Toda mudança compõe o cartão de novo, de graça. Até lá, o inspetor diz **A imagem mostra um design anterior** e a cena mostra **A compor**: o vídeo não é [renderizado](render.md#gates) com um cartão antigo. O cartão é composto no formato em que o vídeo é cortado, e de novo quando ele muda.
+O que é o cartão final aparece como uma frase do menu de ajuda, atrás do **?** do cabeçalho, enquanto o cartão é a cena escolhida; o que a segunda linha aceita aparece embaixo dela enquanto você está no campo, com **Mais no guia**. Toda mudança compõe o cartão de novo, de graça. Até lá, o inspetor diz **A imagem mostra um design anterior** e a cena mostra **A compor**: o vídeo não é [renderizado](render.md#gates) com um cartão antigo. O cartão é composto no formato em que o vídeo é cortado, e de novo quando ele muda.
 
 No corte, o cartão aparece da primeira palavra da chamada para ação até 1,5 segundo depois da última palavra, e por pelo menos 2,5 segundos; a música continua por baixo, nenhuma legenda aparece sobre ele e ele [fica parado](editor.md#motion). Para desligar, faça da última cena outro tipo em **Tipo de cena**: o corte então termina com a narração. Voltar a cena para **Cartão final** traz o cartão de volta com o design que você salvou.
 

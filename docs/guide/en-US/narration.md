@@ -10,6 +10,8 @@ tour: narration
 
 The narration is the script read aloud by the project's narrator, with the time of every word, so scenes, captions and cuts line up with it. It lives at the [Narration](bardo:go/videos/narration) stage of a project. [Show me the stage](bardo:tour/narration).
 
+An ⓘ stays beside the buttons that cost money (**Generate narration**, **Import recording**, **Import capture**). How the player's words work and what the style's delivery notes are for are sentences of the help menu, behind the **?** in the header, while they are on screen; what **Out of date** means shows in a line under that state.
+
 <a id="generate"></a>
 ## Generating it
 

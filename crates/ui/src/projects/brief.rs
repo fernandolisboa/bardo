@@ -456,18 +456,10 @@ impl ProjectsScreen {
         kit::card(cx)
             .p_4()
             .gap_3()
-            .child(
-                kit::section_heading(SharedString::from(bardo.text_with(
-                    Text::BriefClaimsTitle,
-                    &[("n", &view.claims.len().to_string())],
-                )))
-                .child(guide::info(
-                    bardo,
-                    "brief-claims-info",
-                    tr(bardo, Text::BriefClaimsInfo),
-                    guide::refs::BRIEF_CLAIMS,
-                )),
-            )
+            .child(kit::section_heading(SharedString::from(bardo.text_with(
+                Text::BriefClaimsTitle,
+                &[("n", &view.claims.len().to_string())],
+            ))))
             .child(muted(cx, tr(bardo, Text::BriefClaimsHint)))
             .children(none)
             .children(used)
@@ -506,14 +498,7 @@ impl ProjectsScreen {
         kit::card(cx)
             .p_4()
             .gap_4()
-            .child(
-                kit::section_heading(tr(bardo, Text::BriefWordsTitle)).child(guide::info(
-                    bardo,
-                    "brief-words-info",
-                    tr(bardo, Text::BriefWordsInfo),
-                    guide::refs::BRIEF_WORDS,
-                )),
-            )
+            .child(kit::section_heading(tr(bardo, Text::BriefWordsTitle)))
             .child(kit::field(
                 tr(bardo, Text::ProductOffer),
                 None,
@@ -549,14 +534,20 @@ impl ProjectsScreen {
             )
             .child(kit::field(
                 tr(bardo, Text::ProjectLength),
-                Some(guide::info(
-                    bardo,
-                    "brief-length-info",
-                    tr(bardo, Text::BriefLengthHint),
-                    guide::refs::BRIEF_WORDS,
-                )),
-                h_flex().child(length).into_any_element(),
                 None,
+                h_flex().child(length).into_any_element(),
+                // A choice of buttons holds no focus: its hint always
+                // shows (#558).
+                Some(
+                    guide::note(
+                        bardo,
+                        "brief-length-more",
+                        tr(bardo, Text::BriefLengthHint),
+                        guide::refs::BRIEF_WORDS,
+                        cx,
+                    )
+                    .into_any_element(),
+                ),
             ))
             .into_any_element()
     }
@@ -596,26 +587,17 @@ impl ProjectsScreen {
                     )),
                 )
         } else {
-            h_flex()
-                .gap_1()
-                .items_center()
-                .child(
-                    kit::button(
-                        "confirm-brief",
-                        tr(bardo, Text::BriefConfirm),
-                        kit::lead_if(!(view.not_ready.is_some() && !typed), kit::Lead::NextStep),
-                    )
-                    .disabled(view.not_ready.is_some() && !typed)
-                    .on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| this.confirm_brief(window, cx),
-                    )),
+            h_flex().gap_1().items_center().child(
+                kit::button(
+                    "confirm-brief",
+                    tr(bardo, Text::BriefConfirm),
+                    kit::lead_if(!(view.not_ready.is_some() && !typed), kit::Lead::NextStep),
                 )
-                .child(guide::info(
-                    bardo,
-                    "confirm-brief-info",
-                    tr(bardo, Text::BriefConfirmHint),
-                    guide::refs::BRIEF_CONFIRM,
-                ))
+                .disabled(view.not_ready.is_some() && !typed)
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, window, cx| this.confirm_brief(window, cx)),
+                ),
+            )
         };
         v_flex()
             .gap_3()
@@ -642,6 +624,10 @@ impl ProjectsScreen {
                 .into_any_element(),
             ];
         };
+        self.drawn.note(|drawn| {
+            drawn.brief = true;
+            drawn.brief_confirm = !view.standing.confirmed;
+        });
         let scroll = Some(&self.page_scroll);
         let tagged = |anchor: TourAnchor, element: AnyElement| {
             kit::anchor_in(anchor, element, scroll).into_any_element()
@@ -660,13 +646,7 @@ impl ProjectsScreen {
                     .child(kit::section_heading(tr(
                         bardo,
                         Text::StageName(Stage::Brief),
-                    )))
-                    .child(guide::info(
-                        bardo,
-                        "brief-info",
-                        tr(bardo, Text::BriefInfo),
-                        guide::refs::BRIEF_ANGLE,
-                    )),
+                    ))),
             )
             .child(muted(cx, tr(bardo, Text::BriefHint)));
         vec![

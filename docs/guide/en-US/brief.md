@@ -10,6 +10,8 @@ tour: brief
 
 The brief is what one ad says about its product: the claims it may state, the offer, the call to action and the link. It is the first stage of an ad project, the kind of project that starts when you approve an [ad angle](products.md#angle-review) on Products, and the [script](script.md) is written from it. A project that is not an ad has no Brief stage. The stage lives at [Brief](bardo:go/videos/brief) and costs nothing; while a project that is not an ad is open, that link opens your newest ad project. [Show me the stage](bardo:tour/brief).
 
+What explains a part of the stage (what a brief is, the video's own copy of the claims, the offer, call to action and link, **Confirm the brief**) is a sentence of the help menu, behind the **?** in the header, while that part is on screen, with **More in the guide** under it. What **Length** sets always shows under its buttons.
+
 <a id="angle"></a>
 ## Product and angle
 

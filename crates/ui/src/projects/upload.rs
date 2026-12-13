@@ -1073,16 +1073,18 @@ impl ProjectsScreen {
                     });
                 }
             });
+            // A checkbox holds no focus: what it does always shows
+            // under it (#558).
             card = card.child(
-                h_flex()
+                v_flex()
                     .gap_1()
-                    .items_center()
-                    .child(feed)
-                    .child(guide::info(
+                    .child(h_flex().child(feed))
+                    .child(guide::note(
                         bardo,
-                        "upload-feed-info",
+                        "upload-feed-more",
                         tr(bardo, Text::UploadShareToFeedHint),
                         guide::refs::INSTAGRAM_UPLOAD,
+                        cx,
                     )),
             );
         }
@@ -1344,18 +1346,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         v_flex()
             .gap_1()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(label(tr(bardo, Text::UploadFieldCover)))
-                    .child(guide::info(
-                        bardo,
-                        "upload-cover-info",
-                        tr(bardo, Text::UploadCoverHint),
-                        guide::refs::INSTAGRAM_UPLOAD,
-                    )),
-            )
+            .child(label(tr(bardo, Text::UploadFieldCover)))
             .child(
                 div()
                     .w(kit::scaled(110.))
@@ -1365,6 +1356,16 @@ impl ProjectsScreen {
                 self.cover_problem
                     .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
             )
+            // What to type, while the field holds the focus (#558).
+            .children(self.on_field.cover.then(|| {
+                guide::note(
+                    bardo,
+                    "upload-cover-more",
+                    tr(bardo, Text::UploadCoverHint),
+                    guide::refs::INSTAGRAM_UPLOAD,
+                    cx,
+                )
+            }))
             .into_any_element()
     }
 }

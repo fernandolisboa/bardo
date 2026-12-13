@@ -10,6 +10,8 @@ tour: narration
 
 A narração é o roteiro lido em voz alta pelo narrador do projeto, com o tempo de cada palavra, para que cenas, legendas e cortes se alinhem a ela. Ela fica na etapa [Narração](bardo:go/videos/narration) de um projeto. [Mostre a etapa para mim](bardo:tour/narration).
 
+Um ⓘ continua ao lado dos botões que custam dinheiro (**Gerar narração**, **Importar gravação**, **Importar captura**). Como funcionam as palavras do player e para que servem as notas de entrega do estilo são frases do menu de ajuda, atrás do **?** do cabeçalho, enquanto estão na tela; o que **Desatualizada** quer dizer aparece numa linha embaixo desse estado.
+
 <a id="generate"></a>
 ## Gerar a narração
 

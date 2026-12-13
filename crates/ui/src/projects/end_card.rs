@@ -135,6 +135,7 @@ impl ProjectsScreen {
         if view.scene != Some(index) {
             return None;
         }
+        self.drawn.note(|drawn| drawn.end_card = true);
         let locked = busy || self.scenes.as_ref().is_some_and(|view| view.is_animating());
         let design = view.design.clone();
         let bardo = self.bardo.read(cx);
@@ -275,14 +276,7 @@ impl ProjectsScreen {
             .map(|notice| muted(cx, tr(bardo, notice)).into_any_element());
         let editor = v_flex()
             .gap_3()
-            .child(
-                kit::section_heading(tr(bardo, Text::EndCardTitle)).child(guide::info(
-                    bardo,
-                    ("end-card-info", index),
-                    tr(bardo, Text::EndCardHint),
-                    guide::refs::SCENES_END_CARD,
-                )),
-            )
+            .child(kit::section_heading(tr(bardo, Text::EndCardTitle)))
             .children(out_of_date)
             .child(kit::field(
                 tr(bardo, Text::EndCardHeadline),
@@ -292,14 +286,30 @@ impl ProjectsScreen {
             ))
             .child(kit::field(
                 tr(bardo, Text::EndCardSecondLine),
-                Some(guide::info(
-                    bardo,
-                    ("end-card-second-line-info", index),
-                    tr(bardo, Text::EndCardSecondLineHint),
-                    guide::refs::SCENES_END_CARD,
-                )),
+                None,
                 kit::input(&self.card_second_line).into_any_element(),
-                error(CardFieldError::SecondLineTooLong),
+                // What is wrong with what was typed, then what to type
+                // while the field holds the focus (#558): the guide's
+                // link stays under an error.
+                {
+                    let wrong = error(CardFieldError::SecondLineTooLong);
+                    let hint = self.on_field.second_line.then(|| {
+                        guide::note(
+                            bardo,
+                            ("end-card-second-line-more", index),
+                            tr(bardo, Text::EndCardSecondLineHint),
+                            guide::refs::SCENES_END_CARD,
+                            cx,
+                        )
+                    });
+                    (wrong.is_some() || hint.is_some()).then(|| {
+                        v_flex()
+                            .gap_1()
+                            .children(wrong)
+                            .children(hint)
+                            .into_any_element()
+                    })
+                },
             ))
             .child(
                 h_flex().gap_2().items_center().child(

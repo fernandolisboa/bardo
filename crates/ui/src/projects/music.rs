@@ -592,12 +592,6 @@ impl ProjectsScreen {
                         move |this, _: &ClickEvent, window, cx| this.use_track(asset, window, cx),
                     )),
                 )
-                .child(guide::info(
-                    bardo,
-                    "music-track-use-info",
-                    tr(bardo, Text::MusicTrackUseHint),
-                    guide::refs::SCRIPT_MUSIC_TRACK,
-                ))
                 .child(
                     kit::button(
                         "discard-music-track",
@@ -632,6 +626,17 @@ impl ProjectsScreen {
                     .child(muted(cx, details.into())),
             )
             .child(actions)
+            // What *Use this track* does, under the choice it is one
+            // side of (#558).
+            .when(in_review, |card| {
+                card.child(guide::note(
+                    bardo,
+                    "music-track-use-more",
+                    tr(bardo, Text::MusicTrackUseHint),
+                    guide::refs::SCRIPT_MUSIC_TRACK,
+                    cx,
+                ))
+            })
             .into_any_element()
     }
 

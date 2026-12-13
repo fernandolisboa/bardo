@@ -272,6 +272,7 @@ impl ProjectsScreen {
         writing: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        self.drawn.publish(|shown| shown.ad_review = true);
         let posts = self.posts_check(ad, writing, cx);
         let items = self.ad_items("ad-item", ad, cx);
         let bardo = self.bardo.read(cx);
@@ -282,13 +283,7 @@ impl ProjectsScreen {
                 h_flex()
                     .gap_1()
                     .items_center()
-                    .child(div().font_semibold().child(tr(bardo, Text::AdReviewTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "ad-review-info",
-                        tr(bardo, Text::AdReviewHint),
-                        guide::refs::UPLOADING_AD_REVIEW,
-                    )),
+                    .child(div().font_semibold().child(tr(bardo, Text::AdReviewTitle))),
             )
             .child(posts)
             .children(items)
@@ -356,23 +351,23 @@ impl ProjectsScreen {
                 v_flex()
                     .gap_1()
                     .pt_1()
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            .items_center()
-                            .child(div().text_body().child(tr(bardo, Text::SponsorsLabel)))
-                            .child(guide::info(
-                                bardo,
-                                "upload-sponsors-info",
-                                tr(bardo, Text::SponsorsHint),
-                                guide::refs::INSTAGRAM_UPLOAD,
-                            )),
-                    )
+                    .child(div().text_body().child(tr(bardo, Text::SponsorsLabel)))
                     .child(kit::input(&self.ad_sponsors))
                     .children(
                         self.sponsor_problem
                             .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
-                    ),
+                    )
+                    // What to type, while the field holds the focus
+                    // (#558).
+                    .children(self.on_field.sponsors.then(|| {
+                        guide::note(
+                            bardo,
+                            "upload-sponsors-more",
+                            tr(bardo, Text::SponsorsHint),
+                            guide::refs::INSTAGRAM_UPLOAD,
+                            cx,
+                        )
+                    })),
             );
         }
         column.into_any_element()

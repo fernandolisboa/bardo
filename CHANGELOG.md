@@ -146,6 +146,22 @@ installer, and its notes there are the section below.
   stay, because those clicks cost money. The help menu scrolls its
   sentences when a screen has many, and the list of a dossier's runs has a
   sentence of its own, where its mark only repeated the title.
+- **Fewer info marks on a video's stages** (#558): on Brief, Script,
+  Narration, Capture, Render and Publish, what a part of the stage is for
+  (the brief and its claims, versions in other languages, the player's
+  words, a take's mode, analysis, control video, set and preflight checks,
+  what a render makes, the chapters, the thumbnail, the credits, the post,
+  an ad's review and its export for ads) is a sentence of the help button's
+  menu while that part is on screen. What **Out of date** means beside a
+  narration, a render or an export, what **Use this track** and **Also show
+  in Feed** do and what **As posted** adds show in a line under them; what
+  to type as a Reel's cover, an ad's brand accounts or the end card's
+  second line shows while you are in the field, and so does what explains
+  the narrator, format, length and visual style in a video's settings. An
+  info mark stays where a click costs money, where it cannot be undone
+  (accepting a new script, removing a capture, an upload) and where a
+  network's rule applies (**Made for kids**, sending a thumbnail, the
+  synthetic-content label, the commercial disclosure).
 - **Keyboard focus has its own ring** (#397), apart from the selection: a
   chosen row in a list, the scenes table or the gallery shows a ring in the
   theme's focus color while the keyboard drives it. Under high contrast what

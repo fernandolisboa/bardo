@@ -1028,6 +1028,8 @@ impl ProjectsScreen {
         else {
             return Vec::new();
         };
+        // The takes show, whatever else does.
+        self.drawn.capture(|_| {});
         let takes = self.render_takes(capture, narration, cx);
         let bardo = self.bardo.read(cx);
         let scroll = Some(&self.page_scroll);
@@ -1186,8 +1188,11 @@ impl ProjectsScreen {
             .narration
             .as_ref()
             .map_or(&[][..], |view| view.analyses.as_slice());
+        // A part beside a take is drawn only for a take there is.
+        let count = capture.takes.len();
         let mut rendered: Vec<Option<(AnyElement, AnyElement)>> = analyses
             .iter()
+            .take(count)
             .enumerate()
             .map(|(index, analysis)| Some(self.render_take_analysis(index, analysis, cx)))
             .collect();
@@ -1196,6 +1201,7 @@ impl ProjectsScreen {
             .as_ref()
             .map_or(&[][..], |view| view.controls.as_slice())
             .iter()
+            .take(count)
             .enumerate()
             .map(|(index, control)| Some(self.render_take_control(index, control, cx)))
             .collect();
@@ -1207,6 +1213,7 @@ impl ProjectsScreen {
             Some((view, performed)) => performed
                 .takes
                 .iter()
+                .take(count)
                 .enumerate()
                 .map(|(index, take)| {
                     let frame = view
@@ -1236,13 +1243,7 @@ impl ProjectsScreen {
             h_flex()
                 .gap_1()
                 .items_center()
-                .child(kit::section_heading(tr(bardo, Text::CaptureTakesTitle)))
-                .child(guide::info(
-                    bardo,
-                    "capture-takes-info",
-                    tr(bardo, Text::CaptureTakesHint),
-                    guide::refs::CAPTURE_TAKES,
-                )),
+                .child(kit::section_heading(tr(bardo, Text::CaptureTakesTitle))),
         );
         // Said once: the processor runs it, which takes longer.
         if analyses
@@ -1408,6 +1409,9 @@ impl ProjectsScreen {
         view: &TakeAnalysisView,
         cx: &mut Context<Self>,
     ) -> (AnyElement, AnyElement) {
+        if index == 0 {
+            self.drawn.capture(|shown| shown.analysis = true);
+        }
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
@@ -1446,14 +1450,6 @@ impl ProjectsScreen {
                     .child(tr(bardo, Text::CaptureModeLabel)),
             )
             .child(modes)
-            .when(index == 0, |row| {
-                row.child(guide::info(
-                    bardo,
-                    "capture-mode-info",
-                    tr(bardo, Text::CaptureModeHint),
-                    guide::refs::CAPTURE_MODE,
-                ))
-            })
             .into_any_element();
 
         let mut lines = v_flex().gap_1();
@@ -1552,14 +1548,6 @@ impl ProjectsScreen {
                             },
                         )),
                     )
-                })
-                .when(index == 0 && part == AnalysisPart::Face, |line| {
-                    line.child(guide::info(
-                        bardo,
-                        "capture-analysis-info",
-                        tr(bardo, Text::AnalysisHint),
-                        guide::refs::CAPTURE_ANALYSIS,
-                    ))
                 });
             lines = lines.child(line);
         }
@@ -1586,28 +1574,24 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let set = (view.mode == TakeMode::Depth).then(|| self.render_take_set(index, view, cx));
+        if index == 0 {
+            self.drawn.capture(|shown| {
+                shown.control = true;
+                shown.set = set.is_some();
+                shown.review = matches!(view.status, ControlStatus::Ready { .. });
+            });
+        }
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
         let small = |text: SharedString| div().text_caption().child(text);
         let mut section = v_flex().gap_1().pt_1().child(
-            h_flex()
-                .gap_1()
-                .items_center()
-                .child(
-                    div()
-                        .text_caption()
-                        .font_semibold()
-                        .child(tr(bardo, Text::ControlTitle)),
-                )
-                .when(index == 0, |row| {
-                    row.child(guide::info(
-                        bardo,
-                        "capture-control-info",
-                        tr(bardo, Text::ControlHint),
-                        guide::refs::CAPTURE_CONTROL,
-                    ))
-                }),
+            h_flex().gap_1().items_center().child(
+                div()
+                    .text_caption()
+                    .font_semibold()
+                    .child(tr(bardo, Text::ControlTitle)),
+            ),
         );
 
         if let Some(set) = set {
@@ -1779,14 +1763,6 @@ impl ProjectsScreen {
                             )),
                         )
                     }
-                })
-                .when(index == 0, |row| {
-                    row.child(guide::info(
-                        bardo,
-                        "capture-review-info",
-                        tr(bardo, Text::ControlReviewHint),
-                        guide::refs::CAPTURE_REVIEW,
-                    ))
                 });
             section = section.child(actions);
         }
@@ -1803,6 +1779,9 @@ impl ProjectsScreen {
         frame: Option<Text>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if index == 0 {
+            self.drawn.capture(|shown| shown.performed = true);
+        }
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let muted = theme.muted_foreground;
@@ -1820,20 +1799,12 @@ impl ProjectsScreen {
             (index == 0).then(|| guide::info(bardo, id, tr(bardo, hint), at))
         };
         let mut section = v_flex().gap_1().pt_1().child(
-            h_flex()
-                .gap_1()
-                .items_center()
-                .child(
-                    div()
-                        .text_caption()
-                        .font_semibold()
-                        .child(tr(bardo, Text::PerformedTitle)),
-                )
-                .children(info(
-                    "capture-performed-info",
-                    Text::PerformedHint,
-                    guide::refs::CAPTURE_PERFORMED,
-                )),
+            h_flex().gap_1().items_center().child(
+                div()
+                    .text_caption()
+                    .font_semibold()
+                    .child(tr(bardo, Text::PerformedTitle)),
+            ),
         );
 
         // Its take model (#329): provider, model, version and variant; the
@@ -1881,6 +1852,9 @@ impl ProjectsScreen {
             ));
         }
         if let Some(preflight) = view.preflight.as_ref().filter(|_| !blocked) {
+            if index == 0 {
+                self.drawn.capture(|shown| shown.preflight = true);
+            }
             section = section.child(self.render_preflight(
                 index,
                 view,
@@ -2551,23 +2525,12 @@ impl ProjectsScreen {
         let mut section = v_flex()
             .gap_1()
             .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(
-                        div()
-                            .text_caption()
-                            .font_semibold()
-                            .child(tr(bardo, Text::PreflightTitle)),
-                    )
-                    .when(index == 0, |row| {
-                        row.child(guide::info(
-                            bardo,
-                            "capture-preflight-info",
-                            tr(bardo, Text::PreflightHint),
-                            guide::refs::CAPTURE_PREFLIGHT,
-                        ))
-                    }),
+                h_flex().gap_1().items_center().child(
+                    div()
+                        .text_caption()
+                        .font_semibold()
+                        .child(tr(bardo, Text::PreflightTitle)),
+                ),
             )
             .child(pills);
         for check in preflight.failed() {
@@ -2640,6 +2603,7 @@ impl ProjectsScreen {
     /// What the video's performed takes cost so far and still need, and
     /// its cap, which the user may change.
     fn render_takes_spend(&self, performed: &PerformedView, cx: &Context<Self>) -> AnyElement {
+        self.drawn.capture(|shown| shown.spend = true);
         let bardo = self.bardo.read(cx);
         let muted = cx.theme().muted_foreground;
         let spend = &performed.spend;
@@ -2651,13 +2615,7 @@ impl ProjectsScreen {
                 h_flex()
                     .gap_1()
                     .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::TakeSpendTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "capture-spend-info",
-                        tr(bardo, Text::TakeSpendHint),
-                        guide::refs::CAPTURE_SPEND,
-                    )),
+                    .child(kit::section_heading(tr(bardo, Text::TakeSpendTitle))),
             )
             .child(div().text_body().child(spend_line(bardo, spend)));
         if spend.partial {
@@ -3106,15 +3064,7 @@ impl ProjectsScreen {
                         .text_color(muted)
                         .child(tr(bardo, Text::SetLabel)),
                 )
-                .child(choices)
-                .when(index == 0, |row| {
-                    row.child(guide::info(
-                        bardo,
-                        "capture-set-info",
-                        tr(bardo, Text::SetHint),
-                        guide::refs::CAPTURE_SET,
-                    ))
-                }),
+                .child(choices),
         );
         if let Some((_, scenes)) = self
             .capture

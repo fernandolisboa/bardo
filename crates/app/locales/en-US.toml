@@ -3366,7 +3366,7 @@ body = "The mode says which scenes become AI clips and with which model: Economy
 
 [tour.projects.edit]
 title = "Change the settings"
-body = "Edit opens this video's settings in a popup: narrator, format, length, visual style, mode and spend cap, each with its ⓘ, and Style for this video, the learned style it is made with. The facts beside the title update as you change them, and a click on one opens the same popup."
+body = "Edit opens this video's settings in a popup: narrator, format, length, visual style, mode and spend cap, and Style for this video; what explains the first four shows while you are in the field, and the mode has its ⓘ, the learned style it is made with. The facts beside the title update as you change them, and a click on one opens the same popup."
 
 [tour.projects.stages]
 title = "Its stages"

@@ -10,6 +10,8 @@ tour: render
 
 O render transforma o corte nos arquivos que você publica ou compartilha: um por rede marcada, no preset da rede. Um arquivo nunca precisa de conta; só o [envio](uploading.md) precisa. Ele leva um tempo e substitui o último arquivo de cada rede, então a etapa [Render](bardo:go/videos/render) primeiro mostra o que vai sair e o que está no caminho, e só renderiza depois que você confirma. [Mostre a etapa para mim](bardo:tour/render).
 
+O que um render produz e o que os **Ajustes deste vídeo** mudam são frases do menu de ajuda, atrás do **?** do cabeçalho, cada uma com **Mais no guia**. Por que o último arquivo de uma rede aparece como **Desatualizado** está numa linha embaixo desse estado.
+
 <a id="review"></a>
 ## A revisão
 

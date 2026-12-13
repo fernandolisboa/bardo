@@ -372,17 +372,12 @@ impl ProjectsScreen {
         let typed_prompt = self.thumbnail_prompt.read(cx).value().to_string();
         let real_person = self.real_person_note(&typed_prompt, cx);
         let view = self.thumbnail.as_ref()?;
+        self.drawn.publish(|shown| shown.thumbnail = true);
         let bardo = self.bardo.read(cx);
         let heading = h_flex()
             .gap_1()
             .items_center()
-            .child(kit::section_heading(tr(bardo, Text::ThumbnailTitle)))
-            .child(guide::info(
-                bardo,
-                "thumbnail-info",
-                tr(bardo, Text::ThumbnailHint),
-                guide::refs::UPLOADING_THUMBNAIL,
-            ));
+            .child(kit::section_heading(tr(bardo, Text::ThumbnailTitle)));
         if !view.long {
             return Some(
                 v_flex()
@@ -725,17 +720,12 @@ impl ProjectsScreen {
     /// The chapters card of a long video's YouTube post.
     pub(super) fn render_chapters(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let view = self.chapters.as_ref()?;
+        self.drawn.publish(|shown| shown.chapters = true);
         let bardo = self.bardo.read(cx);
         let heading = h_flex()
             .gap_1()
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::ChaptersTitle)))
-            .child(guide::info(
-                bardo,
-                "chapters-info",
-                tr(bardo, Text::ChaptersHint),
-                guide::refs::UPLOADING_CHAPTERS,
-            ))
             .when(view.edited, |row| {
                 row.child(kit::chip(Tone::Info, tr(bardo, Text::ChaptersEdited), cx))
             });
