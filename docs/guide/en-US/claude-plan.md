@@ -8,7 +8,7 @@ group: getting-started
 
 Bardo writes all its text with Claude: video ideas, scripts, scene plans, the scene chat, research and the answers of Ask Bardo. By default that text is paid in dollars from your [Claude key](api-keys.md#providers). If you pay for a Claude plan (Pro, Max or Ultra), its usage can pay for that text instead: Bardo then writes through **Claude Code**, Anthropic's command-line program, installed and signed in on this computer by you. Bardo never signs in for you and never touches that sign-in: it finds the program, checks it, and runs it as you would in a terminal.
 
-For now this page sets up and checks Claude Code. Choosing the plan for Bardo's text comes in a later version; until then your key keeps paying.
+Set up and check Claude Code below, then choose the plan as the [Claude route](#route). Until you do, your key keeps paying.
 
 <a id="card"></a>
 ## The Claude plan card
@@ -21,6 +21,24 @@ In [Settings › API keys](bardo:go/settings/keys), under **Plans you sign in to
 - **Choose file…**, and **Use the one found automatically** once you chose one.
 
 There is no sign-in or sign-out button: those belong to Claude Code.
+
+<a id="route"></a>
+## The Claude route
+
+Right under the card, **Claude route** ([show me](bardo:show/settings/keys#claude-route)) says which way Bardo's Claude text goes:
+
+- **API key**, the default: the Claude API, paid in dollars from your Claude key.
+- **Claude plan**: your plan's usage, through the Claude Code on the card. It can be picked once a **Check** passed; until then the field says so.
+
+The choice is kept after Bardo restarts, and the key stays saved either way. With the plan first:
+
+- every text feature writes on the plan, with or without a Claude key saved: ideas, scripts, scene plans, the scene chat, checks, titles, translations and Ask Bardo;
+- research on the web (product sheets and a video's dossier) still uses the Claude API key: it needs one saved;
+- before the first run of each session Bardo checks Claude Code again (also as it starts). If the check does not pass, the job stops with the card's reason and nothing is sent; fix what the card says and run the job again;
+- in [Costs](bardo:go/costs), plan runs cost nothing and count against no budget; under the month's total, a line says how many ran and what the same text would have cost on the API;
+- Bardo does not switch to your key by itself when the plan's limit is reached, nor back.
+
+On the plan, a JSON answer's shape goes on Claude Code's command line (the program takes it no other way), so Bardo uses `claude.exe` for those: with `claude.cmd` they fail and ask for `claude.exe` (**Choose file…**).
 
 <a id="install"></a>
 ## Install Claude Code
@@ -49,7 +67,7 @@ Which Claude Code is used is always your choice. With several installations, or 
 <a id="isolation"></a>
 ## What a run of Bardo's does
 
-Each run starts Claude Code without a window, from an empty folder of Bardo's, and ends every process it started when it is done or stopped. Your request goes in through the program's input, never on its command line. The run loads none of your Claude Code setup (no CLAUDE.md, memory, hooks, plugins, skills, commands or MCP servers), has no tool, answers no permission prompt and is not kept in your Claude Code history. Before sending anything, Bardo reads which credential the run would use, and stops it unless your plan pays: a run that would be billed to a key, a profile or a cloud provider sends nothing.
+Each run starts Claude Code without a window, from an empty folder of Bardo's, and ends every process it started when it is done or stopped. Your request goes in through the program's input, never on its command line; only a JSON answer's shape goes there. The run loads none of your Claude Code setup (no CLAUDE.md, memory, hooks, plugins, skills, commands or MCP servers), has no tool, answers no permission prompt and is not kept in your Claude Code history. Before sending anything, Bardo reads which credential the run would use, and stops it unless your plan pays: a run that would be billed to a key, a profile or a cloud provider sends nothing.
 
 <a id="terms"></a>
 ## What Anthropic's pages say

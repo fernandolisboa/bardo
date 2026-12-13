@@ -177,6 +177,54 @@ pub trait ClaudeCode: Send + Sync {
     /// as every plan run is: it proves the plan answers through this
     /// program before any job relies on it.
     fn tiny_run(&self, program: &Path) -> Result<(), ClaudeCodeFailure>;
+
+    /// Writes `request` from the plan's usage with one plan run of
+    /// `program` (#548), as the Claude API route writes it: the same
+    /// model and effort, prose or JSON, pictures included. It gives up
+    /// when `stop` asks, as a text generator does: `Unreachable` before
+    /// the request was written to the run, a lost answer after. The text
+    /// comes back as the Claude plan's ([`crate::Provider::ClaudePlan`]),
+    /// and so does a failure.
+    fn write(
+        &self,
+        program: &Path,
+        request: &crate::TextRequest,
+        stop: &crate::Stop,
+    ) -> Result<crate::GeneratedText, crate::ProviderFailure>;
+}
+
+/// How Bardo reaches Claude for text (#548, ADR-0060): which route comes
+/// first. One setting for every text task, in Settings › API keys under
+/// the Claude plan's card.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ClaudeRoute {
+    /// The Claude API, with the saved key: the default.
+    #[default]
+    ApiKey,
+    /// The user's own Claude plan, through their Claude Code. Chosen only
+    /// once a check of the Claude Code in use passed.
+    Plan,
+}
+
+impl ClaudeRoute {
+    pub const ALL: [ClaudeRoute; 2] = [ClaudeRoute::ApiKey, ClaudeRoute::Plan];
+
+    /// As stored.
+    pub fn code(self) -> &'static str {
+        match self {
+            ClaudeRoute::ApiKey => "api-key",
+            ClaudeRoute::Plan => "claude-plan",
+        }
+    }
+
+    /// The stored code read back; an unknown one is the default, so a
+    /// database a later Bardo wrote never routes text somewhere by itself.
+    pub fn from_code(code: &str) -> Self {
+        match code {
+            "claude-plan" => ClaudeRoute::Plan,
+            _ => ClaudeRoute::ApiKey,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -197,6 +245,18 @@ mod tests {
         assert_eq!(ClaudeCodeVersion::parse("1.2"), None);
         assert_eq!(ClaudeCodeVersion::parse("1.2.3.4"), None);
         assert_eq!(ClaudeCodeVersion::parse(""), None);
+    }
+
+    #[test]
+    fn the_route_is_stored_by_code_and_defaults_to_the_key() {
+        for route in ClaudeRoute::ALL {
+            assert_eq!(ClaudeRoute::from_code(route.code()), route);
+        }
+        assert_eq!(ClaudeRoute::default(), ClaudeRoute::ApiKey);
+        assert_eq!(
+            ClaudeRoute::from_code("something-later"),
+            ClaudeRoute::ApiKey
+        );
     }
 
     #[test]

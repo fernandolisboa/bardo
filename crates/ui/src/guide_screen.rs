@@ -1906,6 +1906,9 @@ fn bound_text(bardo: &Bardo, bound: Option<Money>) -> String {
     let Some(bound) = bound else {
         return bardo.text(Text::AskPriceUnknown).into_owned();
     };
+    if bound == Money::ZERO {
+        return bardo.text(Text::AskOnPlan).into_owned();
+    }
     let cent = Money::from_cents(1);
     if bound < cent {
         return bardo.money(Money::from_micros(1));

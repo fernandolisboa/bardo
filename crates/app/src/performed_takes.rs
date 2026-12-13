@@ -854,7 +854,7 @@ impl TakePromptHandler {
         }?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::TakePrompt,
                 usage: generated.usage.into(),

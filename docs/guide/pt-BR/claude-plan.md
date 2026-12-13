@@ -8,7 +8,7 @@ group: getting-started
 
 O Bardo escreve todo o texto com o Claude: ideias de vídeo, roteiros, planos de cena, o chat da cena, pesquisas e as respostas do Pergunte ao Bardo. Por padrão esse texto é pago em dólares pela sua [chave do Claude](api-keys.md#providers). Se você paga um plano Claude (Pro, Max ou Ultra), o uso incluído nele pode pagar esse texto: o Bardo passa a escrever pelo **Claude Code**, o programa de linha de comando da Anthropic, instalado neste computador e com login feito por você. O Bardo nunca faz login por você nem mexe nesse login: ele encontra o programa, confere e o executa como você faria em um terminal.
 
-Por enquanto esta página prepara e confere o Claude Code. Escolher o plano para os textos do Bardo vem numa versão seguinte; até lá, a sua chave continua pagando.
+Prepare e confira o Claude Code abaixo e depois escolha o plano como a [rota do Claude](#route). Até lá, a sua chave continua pagando.
 
 <a id="card"></a>
 ## O cartão do plano Claude
@@ -21,6 +21,24 @@ Em [Configurações › Chaves de API](bardo:go/settings/keys), em **Planos com 
 - **Escolher arquivo…**, e **Usar o encontrado automaticamente** depois que você escolheu um.
 
 Não há botão de login nem de sair: isso é do Claude Code.
+
+<a id="route"></a>
+## A rota do Claude
+
+Logo abaixo do cartão, **Rota do Claude** ([mostrar](bardo:show/settings/keys#claude-route)) diz por onde vão os textos do Claude no Bardo:
+
+- **Chave de API**, o padrão: a API do Claude, paga em dólares pela sua chave do Claude.
+- **Plano Claude**: o uso do seu plano, pelo Claude Code do cartão. Pode ser escolhido depois que um **Conferir** passar; até lá o campo avisa.
+
+A escolha fica guardada quando o Bardo reinicia, e a chave continua salva nos dois casos. Com o plano primeiro:
+
+- todo recurso de texto escreve pelo plano, com ou sem chave do Claude salva: ideias, roteiros, planos de cena, o chat da cena, conferências, títulos, traduções e o Pergunte ao Bardo;
+- a pesquisa na web (fichas de produto e o dossiê de um vídeo) continua usando a chave de API do Claude: ela precisa estar salva;
+- antes da primeira execução de cada sessão o Bardo confere o Claude Code de novo (também ao abrir). Se a conferência não passar, o trabalho para com o motivo do cartão e nada é enviado; corrija o que o cartão diz e rode o trabalho de novo;
+- em [Custos](bardo:go/costs), as execuções no plano não custam nada e não contam em nenhum orçamento; abaixo do total do mês, uma linha diz quantas rodaram e quanto o mesmo texto custaria na API;
+- o Bardo não passa sozinho para a sua chave quando o limite do plano acaba, nem volta.
+
+No plano, o formato de uma resposta em JSON vai na linha de comando do Claude Code (o programa só o aceita assim), então o Bardo usa o `claude.exe` para elas: com o `claude.cmd` elas falham e pedem o `claude.exe` (**Escolher arquivo…**).
 
 <a id="install"></a>
 ## Instalar o Claude Code
@@ -49,7 +67,7 @@ Qual Claude Code é usado é sempre escolha sua. Com várias instalações, ou u
 <a id="isolation"></a>
 ## O que uma execução do Bardo faz
 
-Cada execução abre o Claude Code sem janela, a partir de uma pasta vazia do Bardo, e encerra todo processo que ela abriu quando termina ou é parada. O seu pedido entra pela entrada do programa, nunca pela linha de comando. A execução não carrega nada da sua configuração do Claude Code (nem CLAUDE.md, memória, hooks, plugins, skills, comandos ou servidores MCP), não tem ferramentas, não responde a pedidos de permissão e não fica no seu histórico do Claude Code. Antes de enviar qualquer coisa, o Bardo lê qual credencial a execução usaria e a encerra se não for o seu plano que paga: uma execução que seria cobrada de uma chave, um perfil ou um provedor de nuvem não envia nada.
+Cada execução abre o Claude Code sem janela, a partir de uma pasta vazia do Bardo, e encerra todo processo que ela abriu quando termina ou é parada. O seu pedido entra pela entrada do programa, nunca pela linha de comando; só o formato de uma resposta em JSON vai nela. A execução não carrega nada da sua configuração do Claude Code (nem CLAUDE.md, memória, hooks, plugins, skills, comandos ou servidores MCP), não tem ferramentas, não responde a pedidos de permissão e não fica no seu histórico do Claude Code. Antes de enviar qualquer coisa, o Bardo lê qual credencial a execução usaria e a encerra se não for o seu plano que paga: uma execução que seria cobrada de uma chave, um perfil ou um provedor de nuvem não envia nada.
 
 <a id="terms"></a>
 ## O que as páginas da Anthropic dizem

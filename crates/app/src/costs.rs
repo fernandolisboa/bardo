@@ -519,6 +519,9 @@ pub(crate) struct CostBook {
     /// clone: set by the first job the queue runs (`paid_calls_sent_once`),
     /// and never for a handler run without a queue, which notes nothing.
     pub(crate) in_flight: Arc<OnceLock<crate::jobs::PaidCallLog>>,
+    /// Which way Claude text goes (#548): with the plan first, a text
+    /// call is the plan's, at no charge, and counts against no budget.
+    pub(crate) route: crate::claude_route::ClaudeRouteHandle,
 }
 
 /// A paid call noted on its job while it waits for its answer, with what
@@ -667,6 +670,29 @@ pub(crate) struct PaidCall<'a> {
 }
 
 impl CostBook {
+    /// `call` as the Claude route will send it: a Claude text call is the
+    /// Claude plan's while the plan comes first. Web research stays on the
+    /// key (#550).
+    pub(crate) fn routed(&self, call: &PlannedCall) -> PlannedCall {
+        let mut call = call.clone();
+        if call.provider == Provider::Claude
+            && !call.purpose.is_web_research()
+            && self.route.first() == bardo_domain::ClaudeRoute::Plan
+        {
+            call.provider = Provider::ClaudePlan;
+        }
+        call
+    }
+
+    /// The calls of `calls` that cost money, as the route sends them.
+    fn paid_calls(&self, calls: &[PlannedCall]) -> Vec<PlannedCall> {
+        calls
+            .iter()
+            .map(|call| self.routed(call))
+            .filter(|call| call.calls > 0 && call.provider.is_paid())
+            .collect()
+    }
+
     /// The built-in rates with the user's changes.
     pub(crate) fn rates(&self) -> Result<RateTable, RepositoryError> {
         Ok(RateTable::with_changes(
@@ -782,6 +808,7 @@ impl CostBook {
         let Some(log) = self.in_flight.get() else {
             return Ok(Paying { note: None });
         };
+        let call = &self.routed(call);
         let usage = self.typical(call).unwrap_or_else(|error| {
             tracing::warn!("could not read past costs to note a paid call: {error}");
             call.known(first_guess(call.purpose, call.provider))
@@ -966,7 +993,8 @@ impl CostBook {
         }
         self.record(
             PaidCall {
-                provider: call.provider,
+                // The Claude plan, for a request the route sent there.
+                provider: failure.provider.unwrap_or(call.provider),
                 model: &model,
                 purpose: call.purpose,
                 usage,
@@ -1053,7 +1081,7 @@ impl CostBook {
         let rates = self.rates()?;
         let mut total = Money::ZERO;
         let mut partial = false;
-        for call in calls.iter().filter(|call| call.calls > 0) {
+        for call in &self.paid_calls(calls) {
             match rates.price(call.provider, &call.model, &self.planned(call, &rates)?) {
                 Some(amount) => total = total.saturating_add(amount),
                 None => partial = true,
@@ -1083,7 +1111,7 @@ impl CostBook {
         let budgets = self.budgets()?;
         let mut providers: Vec<ProviderEstimate> = Vec::new();
         let mut unpriced: Vec<(Provider, String)> = Vec::new();
-        for call in calls.iter().filter(|call| call.calls > 0) {
+        for call in &self.paid_calls(calls) {
             let amount = rates.price(call.provider, &call.model, &self.planned(call, &rates)?);
             let model = (call.provider, call.model.to_string());
             if amount.is_none() && !unpriced.contains(&model) {
@@ -1258,6 +1286,39 @@ pub struct CostsView {
     /// The projects' own keys and their budgets: the filtered project's
     /// under a filter, every project's otherwise (#343).
     pub project_keys: Vec<ProjectKeySpend>,
+    /// The month's runs on the user's Claude plan (#548), under the
+    /// filter; `None` without any.
+    pub plan: Option<PlanSpend>,
+}
+
+/// What the Claude plan wrote in a month: no money, and what the same
+/// tokens would have cost on the Claude API.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlanSpend {
+    pub runs: u64,
+    /// At Claude's rates today; models without a rate count as nothing.
+    pub api_value: Money,
+}
+
+/// The plan runs among `records`, with their value at Claude's `rates`.
+fn plan_spend<'a>(
+    records: impl IntoIterator<Item = &'a CostRecord>,
+    rates: &RateTable,
+) -> Option<PlanSpend> {
+    let mut spend = PlanSpend {
+        runs: 0,
+        api_value: Money::ZERO,
+    };
+    for record in records
+        .into_iter()
+        .filter(|record| record.provider == Provider::ClaudePlan)
+    {
+        spend.runs += 1;
+        if let Some(value) = rates.price(Provider::Claude, &record.model, &record.usage) {
+            spend.api_value = spend.api_value.saturating_add(value);
+        }
+    }
+    (spend.runs > 0).then_some(spend)
 }
 
 /// A month at a glance: the spend, how the budgets stand together, and
@@ -1573,6 +1634,12 @@ impl Bardo {
             videos.push(row);
         }
 
+        let plan = plan_spend(
+            records
+                .iter()
+                .filter(|record| filter.keeps(record.origin.project)),
+            &book.rates()?,
+        );
         let changes = book.costs.rate_changes(self.profile.id)?;
         let defaults = default_rates();
         let rates = RateTable::with_changes(defaults, &changes)
@@ -1604,6 +1671,7 @@ impl Bardo {
             unpriced: spend.unpriced,
             rates,
             project_keys,
+            plan,
         })
     }
 
@@ -1745,6 +1813,52 @@ pub(crate) mod tests {
         RateTable::new(default_rates().to_vec())
             .rate(provider, model, meter)
             .map(|rate| rate.price)
+    }
+
+    #[test]
+    fn plan_runs_cost_nothing_and_show_what_the_api_would_have_charged() {
+        use bardo_domain::{CostRecordId, KeyPayer, ProfileId, WorkOrigin};
+
+        let rates = RateTable::new(default_rates().to_vec());
+        let run = |provider, model: &str| CostRecord {
+            id: CostRecordId::new(),
+            owner: ProfileId::new(),
+            provider,
+            model: model.into(),
+            purpose: CostPurpose::Script,
+            usage: Metered {
+                input_tokens: 1_000_000,
+                output_tokens: 100_000,
+                ..Metered::default()
+            },
+            cost: Cost::Estimated(Money::ZERO),
+            channel: None,
+            project: None,
+            job: None,
+            at: SystemTime::UNIX_EPOCH,
+            origin: WorkOrigin::default(),
+            paid_by: KeyPayer::App,
+        };
+        let opus = bardo_ai::claude::MODEL;
+        assert_eq!(
+            rates.price(
+                Provider::ClaudePlan,
+                opus,
+                &run(Provider::ClaudePlan, opus).usage
+            ),
+            Some(Money::ZERO),
+            "the plan is never charged"
+        );
+        let records = [
+            run(Provider::ClaudePlan, opus),
+            run(Provider::ClaudePlan, "a-model-without-a-rate"),
+            run(Provider::Claude, opus),
+        ];
+        let spend = plan_spend(&records, &rates).unwrap();
+        assert_eq!(spend.runs, 2);
+        // US$ 4 for a million in, US$ 2 for a hundred thousand out.
+        assert_eq!(spend.api_value, Money::parse("6").unwrap());
+        assert_eq!(plan_spend(&records[2..], &rates), None);
     }
 
     #[test]
@@ -1967,6 +2081,7 @@ pub(crate) mod tests {
             unpriced: Vec::new(),
             rates: Vec::new(),
             project_keys: Vec::new(),
+            plan: None,
         }
     }
 

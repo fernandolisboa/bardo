@@ -340,3 +340,309 @@ fn running(pid: &str) -> bool {
         .unwrap();
     String::from_utf8_lossy(&out.stdout).contains(&format!("\"{pid}\""))
 }
+
+// Writing text on the plan (#548): the stand-in replays a recorded run
+// for each request.
+
+use bardo_ai::claude_code::{RunLimiter, write_text};
+use bardo_domain::{
+    ImageFormat, Provider, ProviderFailureKind as Fails, Stop, TextEffort, TextFormat, TextImage,
+    TextModel, TextRequest, TokenUsage,
+};
+
+fn request(format: TextFormat) -> TextRequest {
+    TextRequest {
+        instructions: "You write short stories.".into(),
+        prompt: "A lighthouse keeper, in two sentences.".into(),
+        images: Vec::new(),
+        format,
+        model: TextModel::Main,
+        effort: TextEffort::Careful,
+        answer_tokens: None,
+    }
+}
+
+fn write(
+    installed: &Installed,
+    request: &TextRequest,
+    stop: &Stop,
+    idle: Duration,
+) -> Result<bardo_domain::GeneratedText, bardo_domain::ProviderFailure> {
+    write_text(
+        vec![("PATH".into(), "/usr/bin".into())],
+        &installed.program(),
+        &installed.runs(),
+        &RunLimiter::default(),
+        request,
+        stop,
+        idle,
+    )
+}
+
+const SCHEMA: &str = r#"{"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"], "additionalProperties": false}"#;
+
+#[test]
+fn prose_is_written_from_the_plan_with_the_api_routes_model_and_effort() {
+    let installed = Installed::scenario("write-prose");
+    let text = write(
+        &installed,
+        &request(TextFormat::Prose),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap();
+    assert_eq!(text.text, "The lighthouse keeper counted the ships.");
+    assert_eq!(text.provider, Provider::ClaudePlan);
+    assert_eq!(text.model, "claude-opus-5-5");
+    // Every token sent, cache included, with the cache read apart.
+    assert_eq!(
+        text.usage,
+        TokenUsage {
+            input_tokens: 4_700,
+            cached_input_tokens: 500,
+            output_tokens: 240,
+        }
+    );
+    let args = installed.log("args.txt").unwrap();
+    let args: Vec<&str> = args.lines().collect();
+    let after = |flag: &str| {
+        args.iter()
+            .position(|arg| *arg == flag)
+            .and_then(|at| args.get(at + 1).copied())
+    };
+    assert_eq!(after("--model"), Some("claude-opus-5-5"));
+    assert_eq!(after("--effort"), Some("high"));
+    assert_eq!(after("--max-turns"), Some("3"));
+    assert!(!args.contains(&"--json-schema"));
+    assert!(!args.iter().any(|arg| arg.contains("lighthouse")));
+    let env = installed.log("env.txt").unwrap();
+    assert!(
+        env.lines()
+            .any(|line| line == "CLAUDE_CODE_MAX_OUTPUT_TOKENS=32000"),
+        "{env}"
+    );
+    // The request went in as one user message, its instructions in a
+    // file of the run's own.
+    let stdin = installed.log("stdin.txt").unwrap();
+    assert_eq!(stdin.lines().count(), 1);
+    assert!(stdin.contains("A lighthouse keeper, in two sentences."));
+}
+
+#[test]
+fn a_json_answer_is_read_from_its_structured_output() {
+    let installed = Installed::scenario("write-json");
+    let text = write(
+        &installed,
+        &request(TextFormat::Json {
+            schema: SCHEMA.into(),
+        }),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap();
+    let value: serde_json::Value = serde_json::from_str(&text.text).unwrap();
+    assert_eq!(value["title"], "Night watch");
+    assert_eq!(value["scenes"][0]["prompt"], "a lighthouse at dusk");
+    // The schema went on one line, as Bardo wrote it, after its flag.
+    let args = installed.log("args.txt").unwrap();
+    let args: Vec<&str> = args.lines().collect();
+    let at = args.iter().position(|arg| *arg == "--json-schema").unwrap();
+    let schema: serde_json::Value = serde_json::from_str(args[at + 1]).unwrap();
+    assert_eq!(schema["required"][0], "title");
+}
+
+#[test]
+fn a_json_answer_without_its_structured_output_is_unreadable_and_says_what_it_used() {
+    let installed = Installed::scenario("json-missing");
+    let failure = write(
+        &installed,
+        &request(TextFormat::Json {
+            schema: SCHEMA.into(),
+        }),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::Unexpected, "{}", failure.detail);
+    assert_eq!(failure.provider, Some(Provider::ClaudePlan));
+    assert!(failure.billed.is_some());
+}
+
+#[test]
+fn an_answer_cut_at_the_token_limit_is_unreadable() {
+    let installed = Installed::scenario("cut-short");
+    let failure = write(
+        &installed,
+        &request(TextFormat::Prose),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::Unexpected);
+    assert!(failure.detail.contains("token limit"), "{}", failure.detail);
+}
+
+#[test]
+fn pictures_go_in_as_image_blocks_before_the_task() {
+    let installed = Installed::scenario("write-prose");
+    let mut asked = request(TextFormat::Prose);
+    asked.images = vec![TextImage {
+        bytes: vec![0x89, b'P', b'N', b'G'],
+        format: ImageFormat::Png,
+        label: Some("Thumbnail 1".into()),
+    }];
+    write(&installed, &asked, &Stop::never(), Duration::from_secs(20)).unwrap();
+    let stdin = installed.log("stdin.txt").unwrap();
+    let message: serde_json::Value = serde_json::from_str(stdin.trim()).unwrap();
+    let blocks = message["message"]["content"].as_array().unwrap();
+    assert_eq!(blocks[0]["text"], "Thumbnail 1");
+    assert_eq!(blocks[1]["type"], "image");
+    assert_eq!(blocks[1]["source"]["media_type"], "image/png");
+    assert_eq!(blocks[1]["source"]["data"], "iVBORw==");
+    assert_eq!(blocks[2]["text"], "A lighthouse keeper, in two sentences.");
+}
+
+#[test]
+fn an_expired_sign_in_and_a_model_the_plan_lacks_are_told_apart() {
+    let expired = Installed::scenario("sign-in-expired");
+    let failure = write(
+        &expired,
+        &request(TextFormat::Prose),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::Rejected, "{}", failure.detail);
+
+    let lacking = Installed::scenario("model-missing");
+    let failure = write(
+        &lacking,
+        &request(TextFormat::Prose),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::NotAllowed);
+    assert!(
+        failure.detail.contains("claude-opus-5-5"),
+        "{}",
+        failure.detail
+    );
+}
+
+#[test]
+fn a_run_that_dies_after_its_request_is_a_lost_answer() {
+    let installed = Installed::scenario("dies");
+    let failure = write(
+        &installed,
+        &request(TextFormat::Prose),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::AnswerLost, "{}", failure.detail);
+    assert_eq!(failure.provider, Some(Provider::ClaudePlan));
+}
+
+#[test]
+fn a_refused_limit_fails_the_text_as_a_limit() {
+    let installed = Installed::scenario("limit-refused");
+    let failure = write(
+        &installed,
+        &request(TextFormat::Prose),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::LimitReached);
+}
+
+#[test]
+fn stopped_before_its_request_is_written_nothing_is_counted() {
+    let installed = Installed::scenario("silent");
+    let started = Instant::now();
+    let stop = Stop::when(move || started.elapsed() > Duration::from_millis(300));
+    let failure = write(
+        &installed,
+        &request(TextFormat::Prose),
+        &stop,
+        Duration::from_secs(20),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::Unreachable, "{}", failure.detail);
+    assert!(started.elapsed() < Duration::from_secs(10));
+    assert!(installed.log("stdin.txt").is_none());
+}
+
+#[test]
+fn stopped_after_its_request_is_written_the_answer_is_lost() {
+    let installed = Installed::scenario("writing-slowly");
+    let reading = installed.root.join("bin").join("log").join("stdin.txt");
+    let stop = Stop::when(move || {
+        std::fs::read_to_string(&reading).is_ok_and(|text| text.contains("lighthouse"))
+    });
+    let started = Instant::now();
+    let failure = write(
+        &installed,
+        &request(TextFormat::Prose),
+        &stop,
+        Duration::from_secs(60),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::AnswerLost, "{}", failure.detail);
+    assert!(started.elapsed() < Duration::from_secs(20));
+}
+
+#[test]
+fn a_run_silent_past_the_idle_limit_is_ended_as_a_lost_answer() {
+    let installed = Installed::scenario("writing-slowly");
+    let started = Instant::now();
+    let failure = write(
+        &installed,
+        &request(TextFormat::Prose),
+        &Stop::never(),
+        Duration::from_millis(800),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::AnswerLost, "{}", failure.detail);
+    assert!(started.elapsed() < Duration::from_secs(20));
+}
+
+#[test]
+fn a_json_request_is_never_put_through_a_cmd_launcher() {
+    let installed = Installed::scenario("write-json");
+    let launcher = installed.root.join("bin").join("claude.cmd");
+    std::fs::write(&launcher, "@echo off\r\n").unwrap();
+    let failure = write_text(
+        Vec::new(),
+        &launcher,
+        &installed.runs(),
+        &RunLimiter::default(),
+        &request(TextFormat::Json {
+            schema: SCHEMA.into(),
+        }),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::Rejected);
+    assert!(failure.detail.contains("claude.exe"), "{}", failure.detail);
+    assert!(installed.log("args.txt").is_none());
+}
+
+#[test]
+fn at_most_two_runs_go_at_once_and_a_waiting_one_honours_stop() {
+    let limiter = RunLimiter::default();
+    let first = limiter.turn(&Stop::never()).unwrap();
+    let second = limiter.turn(&Stop::never()).unwrap();
+    assert_eq!(limiter.running(), 2);
+    let started = Instant::now();
+    let stop = Stop::when(move || started.elapsed() > Duration::from_millis(250));
+    assert!(limiter.turn(&stop).is_none());
+    assert!(started.elapsed() >= Duration::from_millis(250));
+    drop(first);
+    let third = limiter.turn(&Stop::never()).unwrap();
+    assert_eq!(limiter.running(), 2);
+    drop((second, third));
+    assert_eq!(limiter.running(), 0);
+}

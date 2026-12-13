@@ -801,7 +801,7 @@ impl ThemeHandler {
         }?;
         self.costs.record(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::ThemeIdeas,
                 usage: generated.usage.into(),
@@ -1452,6 +1452,7 @@ mod tests {
         text: Arc<FakeTextGenerator>,
         decisions: Arc<FakeDecisionEngine>,
         secrets: Arc<MemorySecretStore>,
+        claude: Arc<crate::claude_plan::testing::FakeClaudeCode>,
     }
 
     impl Harness {
@@ -1465,6 +1466,7 @@ mod tests {
                 text: Arc::default(),
                 decisions: Arc::default(),
                 secrets: Arc::default(),
+                claude: Arc::default(),
             }
         }
 
@@ -1475,6 +1477,7 @@ mod tests {
                 text: Arc::clone(&from.text),
                 decisions: Arc::clone(&from.decisions),
                 secrets: Arc::clone(&from.secrets),
+                claude: Arc::clone(&from.claude),
             }
         }
 
@@ -1570,7 +1573,7 @@ mod tests {
                 media: Arc::new(crate::editor::testing::FakeMedia::default()),
                 sign_ins: Vec::new(),
                 plans: Vec::new(),
-                claude_code: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()),
+                claude_code: Arc::clone(&self.claude) as _,
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 uploaders: Vec::new(),
                 analytics: Vec::new(),
@@ -1759,6 +1762,137 @@ mod tests {
                     && record.project.is_none()
                     && record.job == Some(job.id()))
         );
+    }
+
+    /// A signed-in Claude Code the plan writes with, through `h.text`.
+    fn plan_installed(h: &Harness) -> std::path::PathBuf {
+        use crate::claude_plan::testing::Answers;
+        let program = std::env::temp_dir().join(format!("claude-{}.exe", uuid::Uuid::new_v4()));
+        h.claude.answer(&program, Answers::signed_in());
+        *h.claude.found.lock().unwrap() = vec![program.clone()];
+        *h.claude.writer.lock().unwrap() = Some(Arc::clone(&h.text) as _);
+        program
+    }
+
+    /// Checks the Claude Code in use and keeps the answer.
+    fn check_plan(app: &mut Bardo) {
+        let check = app.claude_plan_check().expect("a Claude Code to check");
+        app.record_claude_plan_check(check.run());
+    }
+
+    #[test]
+    fn the_plan_route_needs_a_passed_check_and_is_kept() {
+        let h = Harness::new();
+        plan_installed(&h);
+        let mut app = h.start();
+        assert_eq!(app.claude_route(), bardo_domain::ClaudeRoute::ApiKey);
+        assert!(!app.claude_plan_can_be_chosen());
+        assert_eq!(
+            app.set_claude_route(bardo_domain::ClaudeRoute::Plan),
+            Err(crate::ClaudeRouteError::PlanNotChecked)
+        );
+        check_plan(&mut app);
+        app.set_claude_route(bardo_domain::ClaudeRoute::Plan)
+            .unwrap();
+        assert_eq!(h.start().claude_route(), bardo_domain::ClaudeRoute::Plan);
+        // The key can always be picked back.
+        app.set_claude_route(bardo_domain::ClaudeRoute::ApiKey)
+            .unwrap();
+        assert_eq!(h.start().claude_route(), bardo_domain::ClaudeRoute::ApiKey);
+    }
+
+    #[test]
+    fn with_the_plan_first_and_no_claude_key_ideas_are_written_on_the_plan_at_no_cost() {
+        use bardo_domain::{CostPurpose, CostRepository};
+
+        let h = Harness::new();
+        let program = plan_installed(&h);
+        let mut app = h.start();
+        app.save_provider_key(Provider::TypeSafe, TYPESAFE_KEY)
+            .unwrap();
+        check_plan(&mut app);
+        app.set_claude_route(bardo_domain::ClaudeRoute::Plan)
+            .unwrap();
+        let channel = channel(&app, "space history");
+
+        let estimate = app.themes(channel.id, None).unwrap().suggest_estimate;
+        let providers: Vec<_> = estimate.providers.iter().map(|p| p.provider).collect();
+        assert_eq!(providers, [Provider::TypeSafe], "the plan costs no money");
+
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        let written = h.claude.written.lock().unwrap().clone();
+        assert_eq!(written.len(), 1);
+        assert_eq!(written[0].0, program);
+        assert!(matches!(written[0].1.format, TextFormat::Json { .. }));
+
+        let records =
+            h.db.costs_between(app.profile().id, SystemTime::UNIX_EPOCH, SystemTime::now())
+                .unwrap();
+        let ideas = records
+            .iter()
+            .find(|record| record.purpose == CostPurpose::ThemeIdeas)
+            .unwrap();
+        assert_eq!(ideas.provider, Provider::ClaudePlan);
+        assert!(matches!(
+            ideas.cost,
+            bardo_domain::Cost::Estimated(money) if money == bardo_domain::Money::ZERO
+        ));
+
+        let month = bardo_domain::Month::of(SystemTime::now());
+        let costs = app.costs(month).unwrap();
+        let plan = costs.plan.expect("a line for the plan's runs");
+        assert_eq!(plan.runs, 1);
+        assert!(
+            costs
+                .providers
+                .iter()
+                .all(|spend| spend.provider != Provider::ClaudePlan)
+        );
+    }
+
+    #[test]
+    fn a_plan_that_stopped_answering_fails_the_job_before_anything_is_written() {
+        use crate::claude_plan::testing::Answers;
+        use bardo_domain::ClaudeSignIn;
+
+        let h = Harness::new();
+        let program = plan_installed(&h);
+        let mut app = h.start();
+        app.save_provider_key(Provider::TypeSafe, TYPESAFE_KEY)
+            .unwrap();
+        check_plan(&mut app);
+        app.set_claude_route(bardo_domain::ClaudeRoute::Plan)
+            .unwrap();
+        drop(app);
+
+        // Signed out since: the next session's first job checks again.
+        h.claude
+            .answer(&program, Answers::with_sign_in(ClaudeSignIn::None));
+        let app = h.start();
+        let channel = channel(&app, "space history");
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Failed);
+        let failure = job.failure().unwrap();
+        assert!(
+            failure.detail.contains("Claude plan unavailable"),
+            "{failure:?}"
+        );
+        assert!(h.claude.written.lock().unwrap().is_empty());
+        assert!(h.text.requests().is_empty(), "nothing goes to the key");
+    }
+
+    #[test]
+    fn with_the_key_first_text_goes_to_the_api_even_when_the_plan_answers() {
+        let h = Harness::new();
+        plan_installed(&h);
+        let mut app = h.start_with_keys();
+        check_plan(&mut app);
+        let channel = channel(&app, "space history");
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        assert!(h.claude.written.lock().unwrap().is_empty());
+        assert_eq!(h.text.requests().len(), 1);
     }
 
     #[test]

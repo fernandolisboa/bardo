@@ -3081,6 +3081,15 @@ limit_reached = "O limite de uso do seu plano foi atingido agora. Confira de nov
 model_missing = "O seu plano não inclui o modelo com que o Bardo confere."
 failed = "O Claude Code terminou com um erro. Tente de novo; o log do Bardo tem o que ele disse."
 
+[claude_route]
+label = "Rota do Claude"
+hint = "Como o Bardo escreve os textos com o Claude. Chave de API: a API do Claude, paga em dólares pela sua chave. Plano Claude: o uso do seu próprio plano Claude, pelo seu Claude Code, sem cobrança no Bardo. A pesquisa na web continua usando a chave de API."
+api_key = "Chave de API"
+plan = "Plano Claude"
+plan_needs_check = "Confira o plano Claude acima primeiro: ele pode ser escolhido depois que uma conferência passar."
+not_saved = "Não foi possível guardar esta escolha. Tente de novo."
+costs_plan_runs = "Plano Claude: {runs} execuções neste mês, sem cobrança. Pelos preços da API, custariam {value}."
+
 [consent_page]
 done = "O Bardo está conectado. Pode fechar esta aba."
 failed = "O Bardo não conectou. Volte ao Bardo para ver o motivo."
@@ -4058,7 +4067,7 @@ body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua cont
 
 [tour.keys.plan]
 title = "Planos com login"
-body = "Dois planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde."
+body = "Dois planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano."
 
 [tour.appearance]
 name = "Tour de Aparência"
@@ -6548,6 +6557,7 @@ same = "{now} · já está assim"
 row = "Pergunte ao Bardo"
 up_to = "até {amount}"
 price_unknown = "preço desconhecido"
+on_plan = "no seu plano do Claude"
 no_key = "Adicione uma chave do Claude para perguntar. A chave própria de um projeto não é usada na ajuda."
 open_keys = "Abrir {place}"
 busy = "Outra pergunta está sendo respondida. Aguarde ou pare-a na página dela."

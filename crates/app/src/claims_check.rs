@@ -330,7 +330,7 @@ impl CheckRun<'_> {
         let generated = generated?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::ClaimsCheck,
                 usage: generated.usage.into(),

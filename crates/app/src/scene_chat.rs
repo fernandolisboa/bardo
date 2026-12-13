@@ -904,7 +904,7 @@ impl SceneChatHandler {
         }?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::SceneChat,
                 usage: generated.usage.into(),

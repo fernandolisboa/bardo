@@ -1147,7 +1147,7 @@ impl DossierResearchHandler {
         let generated = generated?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose,
                 usage: generated.usage.into(),

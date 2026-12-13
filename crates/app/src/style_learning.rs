@@ -890,7 +890,7 @@ impl StyleLearningHandler {
         };
         self.costs.record(
             PaidCall {
-                provider: bardo_domain::Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::StyleWriting,
                 usage: generated.usage.into(),

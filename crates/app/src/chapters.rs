@@ -318,7 +318,7 @@ impl ChaptersHandler {
         }?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::Chapters,
                 usage: generated.usage.into(),
@@ -355,7 +355,7 @@ impl ChaptersHandler {
             id: GenerationId::new(),
             owner: self.owner,
             project,
-            provider: Provider::Claude,
+            provider: generated.provider,
             model: generated.model,
             template: TemplateUsed {
                 id: crate::scenes::id::<TemplateVersionId>(&payload.template)?,
@@ -1102,6 +1102,7 @@ mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                route: Default::default(),
             },
         };
         let asked = h.text.requests().len();

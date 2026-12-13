@@ -3082,6 +3082,15 @@ limit_reached = "Your plan's usage limit is reached right now. Check again after
 model_missing = "Your plan doesn't include the model Bardo checks with."
 failed = "Claude Code ended with an error. Try again; Bardo's log has what it said."
 
+[claude_route]
+label = "Claude route"
+hint = "How Bardo writes its text with Claude. API key: the Claude API, paid in dollars from your key. Claude plan: your own Claude plan's usage, through your Claude Code, at no charge in Bardo. Research on the web still uses the API key."
+api_key = "API key"
+plan = "Claude plan"
+plan_needs_check = "Check the Claude plan above first: it can be chosen once a check passes."
+not_saved = "Couldn't keep this choice. Try again."
+costs_plan_runs = "Claude plan: {runs} runs this month, at no charge. At the API's rates they would cost {value}."
+
 [consent_page]
 done = "Bardo is connected. You can close this tab."
 failed = "Bardo didn't connect. Go back to Bardo to see why."
@@ -4059,7 +4068,7 @@ body = "Keys go to Windows Credential Manager under your Windows account, never 
 
 [tour.keys.plan]
 title = "Plans you sign in to"
-body = "Two plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers."
+body = "Two plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan."
 
 [tour.appearance]
 name = "Appearance tour"
@@ -6549,6 +6558,7 @@ same = "{now} · already set"
 row = "Ask Bardo"
 up_to = "up to {amount}"
 price_unknown = "price unknown"
+on_plan = "on your Claude plan"
 no_key = "Add a Claude key to ask. A project's own key is not used for help."
 open_keys = "Open {place}"
 busy = "Another question is being answered. Wait for it, or stop it on its page."
