@@ -36,9 +36,28 @@ The choice is kept after Bardo restarts, and the key stays saved either way. Wit
 - research on the web (product sheets and a video's dossier) still uses the Claude API key: it needs one saved;
 - before the first run of each session Bardo checks Claude Code again (also as it starts). If the check does not pass, the job stops with the card's reason and nothing is sent; fix what the card says and run the job again;
 - in [Costs](bardo:go/costs), plan runs cost nothing in dollars; under the month's total, a line says how many ran and what the same text would have cost on the API;
-- Bardo does not switch to your key by itself when the plan's usage runs out, nor back.
+- Bardo changes route by itself only where you turned a [switch](#switches) on; otherwise a job that the plan's limit stops says so and offers your key for that job.
 
 On the plan, a JSON answer's shape goes on Claude Code's command line (the program takes it no other way), so Bardo uses `claude.exe` for those: with `claude.cmd` they fail and ask for `claude.exe` (**Choose file…**).
+
+<a id="switches"></a>
+## When a route can't pay
+
+Under **Claude route**, **When a route can't pay** has two switches, one for each direction. Both are off until you turn them on, and neither depends on the other:
+
+- **When the plan's limit is reached, use the API key**: a request your plan refuses goes to your Claude key instead, paid in dollars. Bardo first makes its usual price estimate and budget check; if the budget does not cover it, the job stops and says why.
+- **When the API credits run out, use the Claude plan**: a request the API refuses because your key's credit balance is used up is written on your plan instead, at no charge in dollars. The plan must have passed a **Check**.
+
+A switch only ever moves a request that was **refused**: nothing was written and nothing was billed. An answer that got lost on the way is never asked again on the other route, because it may have been billed. The switch covers that request and the rest of its job; the next job starts on the first route again. An API **rate limit** (too many requests in a short time) never switches: it passes by itself.
+
+With a switch off, Bardo does not change route in that direction. The job stops, its line in the [jobs panel](jobs.md#retry) says which limit stopped it, and it offers:
+
+- on a plan limit: **Use the API key for this job**, with its price when Bardo can tell it, and **Try again after the reset**, which runs the job again on the plan once the limit has reset;
+- on used-up API credits: **Use the Claude plan for this job**.
+
+Either button moves that one job only.
+
+The **Claude plan** field shows the plan's limit as Claude Code last reported it in this session: how much is used and when it resets, when Claude Code says so. It turns into a notice when the plan is near its limit or refused a run, and it notes when usage credits are turned on in your Claude account (the plan may then bill past its limit; Bardo does not turn them on or off). Claude Code does not say which limit it is (the session one or the weekly one), so Bardo does not either. [Costs](bardo:go/costs) shows the same line under the month's total, and the jobs panel shows the notice while the plan is near its limit or refusing runs.
 
 <a id="install"></a>
 ## Install Claude Code

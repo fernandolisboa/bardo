@@ -185,7 +185,7 @@ pub use chapters::{ChapterRow, ChaptersError, ChaptersView};
 pub use claims_check::{ClaimsCheckView, NarrationClaims, ScriptClaims, UnbackedStatement};
 pub use claude_plan::{
     ClaudeCodePick, ClaudePlanCheck, ClaudePlanChecked, ClaudePlanOutcome, ClaudePlanStatus,
-    ClaudeRouteError,
+    ClaudeRouteError, PlanLimitLine,
 };
 pub use claude_route::ClaudePlanStartCheck;
 pub use clips::{ClipsView, FollowOnView, SceneClipView};
@@ -263,7 +263,9 @@ pub use help::{
 };
 pub use i18n::{Catalog, Text};
 pub use item_file::ItemFileError;
-pub use jobs::{JobActionError, JobContext, JobGroups, JobHandler, JobSettings, TestJob};
+pub use jobs::{
+    ClaudeRouteOffer, JobActionError, JobContext, JobGroups, JobHandler, JobSettings, TestJob,
+};
 pub use learned_look::LookUse;
 pub use learned_styles::{LearnedStyleError, LearnedStyleUse, PendingReview};
 pub use library::{LibraryUse, MainSave, SaveBlock, usable_in};
@@ -1161,6 +1163,7 @@ impl Bardo {
         };
         let claude_card = claude_plan::ClaudePlanCard::new(providers.claude_code.as_ref());
         claude_route.set_first(profile.claude_route);
+        claude_route.set_switches(profile.claude_switches);
         claude_route.set_program(
             profile
                 .claude_code_path
@@ -1209,6 +1212,15 @@ impl Bardo {
             in_flight: Arc::default(),
             route: claude_route.clone(),
         };
+        // What a switch to the key passes first (#549). Its book has a
+        // route of its own, so the route does not hold itself.
+        claude_route.set_key_may_pay({
+            let book = CostBook {
+                route: claude_route::ClaudeRouteHandle::default(),
+                ..cost_book.clone()
+            };
+            Arc::new(move |request| book.key_may_pay(request))
+        });
         let research_handler = NicheResearchHandler {
             owner: profile.id,
             research: Arc::clone(&research),

@@ -28,7 +28,8 @@ use std::time::{Duration, Instant};
 
 use bardo_domain::{
     ClaudeAuth, ClaudeCode, ClaudeCodeFailure, ClaudeCodeFailureKind, ClaudeCodeVersion,
-    ClaudeSignIn, GeneratedText, ProviderFailure, Stop, TextFormat, TextRequest, TokenUsage,
+    ClaudeSignIn, GeneratedText, PlanLimit, PlanLimitStatus, ProviderFailure, Stop, TextFormat,
+    TextRequest, TokenUsage,
 };
 use serde_json::Value;
 
@@ -588,6 +589,8 @@ pub struct RunEvents {
     pub error: Option<String>,
     /// A `rate_limit_event` refused the run.
     pub limit_refused: bool,
+    /// The run's last `rate_limit_event`, as it came (#549).
+    pub limit: Option<PlanLimit>,
     /// The `result` event: whether it was a success.
     pub result: Option<Result<(), String>>,
     /// `api_error_status` of the result, when it had one.
@@ -668,12 +671,24 @@ impl RunEvents {
                 }
             }
             (Some("rate_limit_event"), _) => {
-                let status = event
-                    .get("rate_limit_info")
-                    .and_then(|info| info.get("status"))
-                    .and_then(Value::as_str);
+                let info = event.get("rate_limit_info");
+                let field = |name: &str| info.and_then(|info| info.get(name));
+                let status = field("status").and_then(Value::as_str);
                 if status == Some("rejected") {
                     self.limit_refused = true;
+                }
+                // The last event is the limit as it stands; one Bardo
+                // cannot read leaves the one before.
+                if let Some(limit) = status.and_then(|status| {
+                    PlanLimit::from_event(
+                        status,
+                        field("utilization").and_then(Value::as_f64),
+                        field("resetsAt").and_then(Value::as_u64),
+                        field("errorCode").and_then(Value::as_str),
+                        field("overageEnabled").and_then(Value::as_bool),
+                    )
+                }) {
+                    self.limit = Some(limit);
                 }
             }
             (Some("result"), subtype) => {
@@ -746,7 +761,11 @@ impl RunEvents {
                 _ => Kind::Failed,
             }
         };
-        ClaudeCodeFailure::new(kind, detail)
+        let mut failure = ClaudeCodeFailure::new(kind, detail);
+        if kind == Kind::LimitReached {
+            failure.limit = self.limit;
+        }
+        failure
     }
 }
 
@@ -1138,6 +1157,9 @@ pub fn text_failure(failed: RunFailed, asked: &str) -> ProviderFailure {
         events,
     } = failed;
     let detail = format!("Claude plan: {}", failure.detail);
+    let failure_limit = failure
+        .limit
+        .filter(|limit| limit.status == PlanLimitStatus::Refused);
     let model = events.model.clone().unwrap_or_else(|| asked.to_owned());
     let kind = match (failure.kind, written) {
         (_, false) if stopped => Fails::Unreachable,
@@ -1162,7 +1184,15 @@ pub fn text_failure(failed: RunFailed, asked: &str) -> ProviderFailure {
         (Kind::Failed, true) if events.result.is_some() => Fails::Unexpected,
         (Kind::Failed, true) => Fails::AnswerLost,
     };
-    let failure = ProviderFailure::new(kind, detail).by(bardo_domain::Provider::ClaudePlan);
+    let mut failure = ProviderFailure::new(kind, detail).by(bardo_domain::Provider::ClaudePlan);
+    if kind == Fails::LimitReached {
+        // A limit Claude Code reported only as an error (`rate_limit`,
+        // `billing_error`, a 429) is the plan's too, with no reset time.
+        failure = failure.limited(failure_limit.map_or(
+            bardo_domain::LimitReason::PlanLimit { resets_at: None },
+            |limit| limit.reason(),
+        ));
+    }
     match events.usage {
         Some(usage) if usage != TokenUsage::default() => failure.billed(model, usage.into()),
         _ => failure,
@@ -1218,6 +1248,27 @@ pub struct LocalClaudeCode {
     runs_under: PathBuf,
     /// At most two plan runs at a time.
     limiter: RunLimiter,
+    /// The plan's limit as the latest run that reported one put it.
+    limit: LimitKept,
+}
+
+/// The plan's limit as the latest run of this session reported it,
+/// shared by every run.
+#[derive(Debug, Default)]
+pub struct LimitKept(std::sync::Mutex<Option<PlanLimit>>);
+
+impl LimitKept {
+    /// Keeps `limit` when the run reported one; a run that said nothing
+    /// about the limit leaves the last report.
+    pub fn keep(&self, limit: Option<PlanLimit>) {
+        if let Some(limit) = limit {
+            *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(limit);
+        }
+    }
+
+    pub fn last(&self) -> Option<PlanLimit> {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
 }
 
 impl LocalClaudeCode {
@@ -1233,6 +1284,7 @@ impl LocalClaudeCode {
         Self {
             runs_under,
             limiter: RunLimiter::default(),
+            limit: LimitKept::default(),
         }
     }
 
@@ -1273,15 +1325,23 @@ impl ClaudeCode for LocalClaudeCode {
 
     fn tiny_run(&self, program: &Path) -> Result<(), ClaudeCodeFailure> {
         let _turn = self.limiter.turn(&Stop::never());
-        run_once(
+        let ran = run_once(
             program,
             &self.runs_under,
             &PlanRunSettings::tiny(),
             TINY_INSTRUCTIONS,
             TINY_PROMPT,
             TINY_RUN_TIMEOUT,
-        )
-        .map(|_| ())
+        );
+        match &ran {
+            Ok(events) => self.limit.keep(events.limit),
+            Err(failure) => self.limit.keep(failure.limit),
+        }
+        ran.map(|_| ())
+    }
+
+    fn plan_limit(&self) -> Option<PlanLimit> {
+        self.limit.last()
     }
 
     fn write(
@@ -1294,12 +1354,23 @@ impl ClaudeCode for LocalClaudeCode {
             std::env::vars_os().collect(),
             program,
             &self.runs_under,
-            &self.limiter,
+            SessionRuns {
+                limiter: &self.limiter,
+                limit: &self.limit,
+            },
             request,
             stop,
             IDLE_LIMIT,
         )
     }
+}
+
+/// What every plan run of a session shares: the turns to run, and the
+/// plan's limit as the latest run reported it.
+#[derive(Debug, Clone, Copy)]
+pub struct SessionRuns<'a> {
+    pub limiter: &'a RunLimiter,
+    pub limit: &'a LimitKept,
 }
 
 /// [`ClaudeCode::write`] from the `inherited` environment, with `idle` as
@@ -1308,11 +1379,12 @@ pub fn write_text(
     inherited: Vec<(OsString, OsString)>,
     program: &Path,
     runs_under: &Path,
-    limiter: &RunLimiter,
+    session: SessionRuns<'_>,
     request: &TextRequest,
     stop: &Stop,
     idle: Duration,
 ) -> Result<GeneratedText, ProviderFailure> {
+    let SessionRuns { limiter, limit } = session;
     use bardo_domain::ProviderFailureKind as Fails;
     let asked = claude::model_id(request.model);
     let refused = |kind: Fails, detail: String| {
@@ -1359,7 +1431,12 @@ pub fn write_text(
             whole: None,
         },
     )
-    .map_err(|failed| text_failure(failed, asked))?;
+    .map_err(|failed| {
+        // Any event the run got to say is kept, a refusal included.
+        limit.keep(failed.events.limit);
+        text_failure(failed, asked)
+    })?;
+    limit.keep(events.limit);
     read_text(events, json, asked)
 }
 

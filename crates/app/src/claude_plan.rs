@@ -150,6 +150,13 @@ impl ClaudePlanCard {
     }
 }
 
+/// One line about the plan's limit, with how it stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlanLimitLine {
+    pub status: bardo_domain::PlanLimitStatus,
+    pub text: String,
+}
+
 /// A check prepared on the UI thread, run off it with [`ClaudePlanCheck::run`].
 pub struct ClaudePlanCheck {
     program: PathBuf,
@@ -354,6 +361,123 @@ impl Bardo {
         Ok(())
     }
 
+    /// When the other Claude route takes over a refused request (#549):
+    /// both off until the user turns one on.
+    pub fn claude_switches(&self) -> bardo_domain::ClaudeRouteSwitches {
+        self.profile.claude_switches
+    }
+
+    /// Keeps `switches` and follows them from the next request on. Either
+    /// can be turned on at any time: a switch to a route that cannot
+    /// write (no key saved, no checked plan) simply does not happen, and
+    /// the job fails as it would without it.
+    pub fn set_claude_switches(
+        &mut self,
+        switches: bardo_domain::ClaudeRouteSwitches,
+    ) -> Result<(), ClaudeRouteError> {
+        if switches == self.profile.claude_switches {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            claude_switches: switches,
+            ..self.profile.clone()
+        };
+        self.profiles
+            .save(&updated)
+            .map_err(|_| ClaudeRouteError::NotSaved)?;
+        self.profile = updated;
+        self.claude_route.set_switches(switches);
+        Ok(())
+    }
+
+    /// The plan's limit as Claude Code last reported it in this session
+    /// (#549), for the card and Costs; `None` before any run said, and
+    /// once the limit it named has reset.
+    pub fn claude_plan_limit(&self) -> Option<bardo_domain::PlanLimit> {
+        self.claude_code
+            .plan_limit()
+            .filter(|limit| limit.still_holds(std::time::SystemTime::now()))
+    }
+
+    /// A plan limit's reset time as the screens say it: the time of day
+    /// when it is today on this computer, else the day and the time.
+    pub fn claude_limit_resets(&self, at: std::time::SystemTime) -> String {
+        let then = bardo_domain::local_time(at, &self.zone);
+        let now = bardo_domain::local_time(std::time::SystemTime::now(), &self.zone);
+        if (then.year, then.month, then.day) == (now.year, now.month, now.day) {
+            self.catalog.time(&then)
+        } else {
+            self.catalog.date_time_here(&then)
+        }
+    }
+
+    /// The plan's limit as the card and Costs say it (#549): what Claude
+    /// Code last reported in this session, as it reported it (it names no
+    /// window). Empty before any run said, and once that limit has reset.
+    pub fn claude_plan_limit_lines(&self) -> Vec<PlanLimitLine> {
+        use bardo_domain::PlanLimitStatus as Status;
+        let Some(limit) = self.claude_plan_limit() else {
+            return Vec::new();
+        };
+        let mut lines = Vec::new();
+        let mut say = |status: Status, text: String| lines.push(PlanLimitLine { status, text });
+        if limit.usage_credits_required {
+            say(
+                Status::Refused,
+                self.catalog
+                    .get(crate::Text::ClaudePlanLimitCreditsRequired)
+                    .into(),
+            );
+            return lines;
+        }
+        match limit.status {
+            Status::Refused => say(
+                Status::Refused,
+                self.catalog.get(crate::Text::ClaudePlanLimitRefused).into(),
+            ),
+            Status::Warning => say(
+                Status::Warning,
+                self.catalog.get(crate::Text::ClaudePlanLimitNear).into(),
+            ),
+            Status::Allowed => {}
+        }
+        let percent = limit.used_percent.map(|percent| percent.to_string());
+        let time = limit.resets_at.map(|at| self.claude_limit_resets(at));
+        let used = match (&percent, &time) {
+            (Some(percent), Some(time)) => Some(self.catalog.format(
+                crate::Text::ClaudePlanLimitUsedResets,
+                &[("percent", percent), ("time", time)],
+            )),
+            (Some(percent), None) => Some(
+                self.catalog
+                    .format(crate::Text::ClaudePlanLimitUsed, &[("percent", percent)]),
+            ),
+            (None, Some(time)) => Some(
+                self.catalog
+                    .format(crate::Text::ClaudePlanLimitResets, &[("time", time)]),
+            ),
+            (None, None) => None,
+        };
+        if let Some(used) = used {
+            say(limit.status, used);
+        }
+        if limit.usage_credits_on == Some(true) {
+            say(
+                Status::Warning,
+                self.catalog
+                    .get(crate::Text::ClaudePlanUsageCreditsOn)
+                    .into(),
+            );
+        }
+        lines
+    }
+
+    /// The route a job of this session ended on, when it was asked onto
+    /// the other route or switched to it (#549).
+    pub fn job_ran_on(&self, job: bardo_domain::JobId) -> Option<ClaudeRoute> {
+        self.claude_route.ran_on(job)
+    }
+
     /// The check Bardo makes as it starts with the Claude plan first (the
     /// caller runs it off the UI thread); none with the key first or no
     /// Claude Code in use.
@@ -444,6 +568,11 @@ pub(crate) mod testing {
         pub writer: Mutex<Option<Arc<dyn bardo_domain::TextGenerator>>>,
         /// The requests written on the plan, with the program.
         pub written: Mutex<Vec<(PathBuf, bardo_domain::TextRequest)>>,
+        /// The plan's limit as last reported.
+        pub limit: Mutex<Option<bardo_domain::PlanLimit>>,
+        /// What each plan run fails with, in order, before anything is
+        /// written: `None` lets that run write.
+        pub write_failures: Mutex<Vec<Option<bardo_domain::ProviderFailure>>>,
     }
 
     impl FakeClaudeCode {
@@ -514,6 +643,14 @@ pub(crate) mod testing {
                 .lock()
                 .unwrap()
                 .push((program.to_path_buf(), request.clone()));
+            {
+                let mut failures = self.write_failures.lock().unwrap();
+                if !failures.is_empty()
+                    && let Some(failure) = failures.remove(0)
+                {
+                    return Err(failure.by(bardo_domain::Provider::ClaudePlan));
+                }
+            }
             let writer = self.writer.lock().unwrap().clone();
             let key = bardo_domain::ApiKey::parse(bardo_domain::Provider::Claude, "plan-test-key")
                 .unwrap();
@@ -532,6 +669,10 @@ pub(crate) mod testing {
                     provider: bardo_domain::Provider::ClaudePlan,
                 }),
             }
+        }
+
+        fn plan_limit(&self) -> Option<bardo_domain::PlanLimit> {
+            *self.limit.lock().unwrap()
         }
     }
 }

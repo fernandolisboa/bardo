@@ -36,9 +36,28 @@ A escolha fica guardada quando o Bardo reinicia, e a chave continua salva nos do
 - a pesquisa na web (fichas de produto e o dossiê de um vídeo) continua usando a chave de API do Claude: ela precisa estar salva;
 - antes da primeira execução de cada sessão o Bardo confere o Claude Code de novo (também ao abrir). Se a conferência não passar, o trabalho para com o motivo do cartão e nada é enviado; corrija o que o cartão diz e rode o trabalho de novo;
 - em [Custos](bardo:go/costs), as execuções no plano não custam nada em dólares; abaixo do total do mês, uma linha diz quantas rodaram e quanto o mesmo texto custaria na API;
-- o Bardo não troca sozinho para a sua chave quando o uso do plano esgota, nem volta.
+- o Bardo só troca de rota sozinho onde você ligou uma [troca](#switches); sem isso, uma tarefa parada pelo limite do plano avisa e oferece a sua chave para aquela tarefa.
 
 No plano, o formato de uma resposta em JSON vai na linha de comando do Claude Code (o programa só o aceita assim), então o Bardo usa o `claude.exe` para elas: com o `claude.cmd` elas falham e pedem o `claude.exe` (**Escolher arquivo…**).
+
+<a id="switches"></a>
+## Quando uma rota não puder pagar
+
+Abaixo da **Rota do Claude**, **Quando uma rota não puder pagar** tem duas trocas, uma para cada direção. As duas ficam desligadas até você ligar, e uma não depende da outra:
+
+- **Quando o limite do plano for atingido, usar a chave de API**: um pedido que o seu plano recusa vai para a sua chave do Claude, pago em dólares. Antes o Bardo faz a estimativa de preço e a checagem de orçamento de sempre; se o orçamento não cobrir, a tarefa para e diz o motivo.
+- **Quando os créditos da API acabarem, usar o plano Claude**: um pedido que a API recusa porque o saldo de créditos da sua chave acabou é escrito no seu plano, sem cobrança em dólares. O plano precisa ter passado em um **Conferir**.
+
+Uma troca só move um pedido que foi **recusado**: sem texto escrito e sem cobrança. Uma resposta que se perdeu no caminho nunca é pedida de novo na outra rota, porque pode ter sido cobrada. A troca vale para aquele pedido e para o resto da tarefa dele; a próxima tarefa começa de novo na primeira rota. Um **limite de requisições** da API (pedidos demais em pouco tempo) nunca troca de rota: ele passa sozinho.
+
+Com a troca desligada, o Bardo não muda de rota naquela direção. A tarefa para, a linha dela no [painel de tarefas](jobs.md#retry) diz o que a parou, e ela oferece:
+
+- em um limite do plano: **Usar a chave de API nesta tarefa**, com o preço quando o Bardo consegue calcular, e **Tentar de novo depois da renovação**, que repete a tarefa no plano depois da renovação;
+- quando os créditos da API acabaram: **Usar o plano Claude nesta tarefa**.
+
+Cada botão move só aquela tarefa.
+
+O campo **Plano Claude** mostra o limite do plano como o Claude Code informou por último nesta sessão: quanto foi usado e quando renova, quando o Claude Code diz. Ele vira um aviso quando o plano está perto do limite ou recusou uma execução, e avisa quando os créditos de uso estão ligados na sua conta do Claude (o plano pode então cobrar além do limite; o Bardo não liga nem desliga isso). O Claude Code não diz qual limite é (o da sessão ou o semanal), então o Bardo também não diz. [Custos](bardo:go/costs) mostra a mesma linha abaixo do total do mês, e o painel de tarefas mostra o aviso enquanto o plano estiver perto do limite ou recusando execuções.
 
 <a id="install"></a>
 ## Instalar o Claude Code

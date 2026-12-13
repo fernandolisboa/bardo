@@ -583,10 +583,22 @@ pub enum JobFailureKind {
     /// of the video's dossier (#435): it was not sent. The user takes the
     /// name out of the prompt and asks again.
     RealPerson,
+    /// The Claude plan's usage limit is reached (#549): nothing was
+    /// written. The job waits for the user, who may run it on the API key
+    /// or try again once the limit resets (the failure says when, see
+    /// [`JobFailure::resets_at`]).
+    PlanLimit,
+    /// The Claude plan's included usage is gone until the user buys usage
+    /// credits in their Claude account (#549): no reset brings it back.
+    PlanCreditsRequired,
+    /// The Claude API key's credit balance is used up (#549): nothing was
+    /// written. The user adds credits, or runs the job on the Claude
+    /// plan.
+    ApiCreditsUsedUp,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 22] = [
+    pub const ALL: [JobFailureKind; 25] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -609,6 +621,9 @@ impl JobFailureKind {
         JobFailureKind::OutOfDate,
         JobFailureKind::PortraitMissing,
         JobFailureKind::RealPerson,
+        JobFailureKind::PlanLimit,
+        JobFailureKind::PlanCreditsRequired,
+        JobFailureKind::ApiCreditsUsedUp,
     ];
 
     /// Stable name stored in the database.
@@ -636,6 +651,9 @@ impl JobFailureKind {
             JobFailureKind::OutOfDate => "out_of_date",
             JobFailureKind::PortraitMissing => "portrait_missing",
             JobFailureKind::RealPerson => "real_person",
+            JobFailureKind::PlanLimit => "plan_limit",
+            JobFailureKind::PlanCreditsRequired => "plan_credits_required",
+            JobFailureKind::ApiCreditsUsedUp => "api_credits_used_up",
         }
     }
 
@@ -662,6 +680,35 @@ impl JobFailureKind {
             | JobFailureKind::VisionModels
             | JobFailureKind::OutOfDate => false,
             JobFailureKind::PortraitMissing | JobFailureKind::RealPerson => false,
+            // The other Claude route is the user's to choose, by a
+            // setting or a click: the queue never asks again by itself.
+            JobFailureKind::PlanLimit
+            | JobFailureKind::PlanCreditsRequired
+            | JobFailureKind::ApiCreditsUsedUp => false,
+        }
+    }
+
+    /// The failure of a call `reason` stopped, where the job says more
+    /// than *limit reached* (#549): the Claude route's limits, each with
+    /// its own way on. A rate limit stays the general kind.
+    pub fn of_limit(reason: crate::LimitReason) -> Option<Self> {
+        match reason {
+            crate::LimitReason::RateLimit => None,
+            crate::LimitReason::CreditsUsedUp => Some(JobFailureKind::ApiCreditsUsedUp),
+            crate::LimitReason::PlanLimit { .. } => Some(JobFailureKind::PlanLimit),
+            crate::LimitReason::UsageCreditsRequired => Some(JobFailureKind::PlanCreditsRequired),
+        }
+    }
+
+    /// The Claude route a job that failed this way may run on instead,
+    /// for that job only, when the user asks (#549).
+    pub fn other_claude_route(self) -> Option<crate::ClaudeRoute> {
+        match self {
+            JobFailureKind::PlanLimit | JobFailureKind::PlanCreditsRequired => {
+                Some(crate::ClaudeRoute::ApiKey)
+            }
+            JobFailureKind::ApiCreditsUsedUp => Some(crate::ClaudeRoute::Plan),
+            _ => None,
         }
     }
 }
@@ -717,7 +764,52 @@ impl JobFailure {
     pub fn unexpected(detail: impl Into<String>) -> Self {
         Self::new(JobFailureKind::Unexpected, detail)
     }
+
+    /// `self` as the failure of a call `reason` stopped (#549): its kind
+    /// says which limit, and a plan limit's reset time is kept at the
+    /// head of the detail, where [`JobFailure::resets_at`] reads it back
+    /// after a restart too.
+    pub fn stopped_by(mut self, reason: crate::LimitReason) -> Self {
+        let Some(kind) = JobFailureKind::of_limit(reason) else {
+            return self;
+        };
+        self.kind = kind;
+        if let crate::LimitReason::PlanLimit {
+            resets_at: Some(at),
+        } = reason
+            && let Ok(since) = at.duration_since(SystemTime::UNIX_EPOCH)
+        {
+            self.detail = format!("{RESETS_MARK}{}] {}", since.as_secs(), self.detail);
+        }
+        self
+    }
+
+    /// When the plan limit this failure names resets, when it says.
+    pub fn resets_at(&self) -> Option<SystemTime> {
+        if self.kind != JobFailureKind::PlanLimit {
+            return None;
+        }
+        let (seconds, _) = self.detail.strip_prefix(RESETS_MARK)?.split_once(']')?;
+        let seconds: u64 = seconds.parse().ok()?;
+        SystemTime::UNIX_EPOCH.checked_add(std::time::Duration::from_secs(seconds))
+    }
+
+    /// The detail without the reset time kept at its head, as the jobs
+    /// panel shows it.
+    pub fn detail_shown(&self) -> &str {
+        match self.resets_at() {
+            Some(_) => self
+                .detail
+                .split_once("] ")
+                .map_or(self.detail.as_str(), |(_, rest)| rest),
+            None => &self.detail,
+        }
+    }
 }
+
+/// What opens a plan limit's detail when its reset time is known:
+/// `[resets <unix seconds>] `.
+const RESETS_MARK: &str = "[resets ";
 
 /// How often and how patiently a job is retried after transient failures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1275,6 +1367,63 @@ pub trait JobRepository: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_limit_with_its_reason_fails_the_job_by_that_reason() {
+        use crate::LimitReason;
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_797_785_400);
+        let limit = || JobFailure::new(JobFailureKind::LimitReached, "Claude: you hit your limit");
+        let plan = limit().stopped_by(LimitReason::PlanLimit {
+            resets_at: Some(at),
+        });
+        assert_eq!(plan.kind, JobFailureKind::PlanLimit);
+        assert_eq!(plan.resets_at(), Some(at));
+        assert_eq!(plan.detail_shown(), "Claude: you hit your limit");
+        // The reset time survives what the database keeps.
+        let stored = JobFailure::new(plan.kind.code().parse().unwrap(), plan.detail.clone());
+        assert_eq!(stored.resets_at(), Some(at));
+
+        let open = limit().stopped_by(LimitReason::PlanLimit { resets_at: None });
+        assert_eq!(open.kind, JobFailureKind::PlanLimit);
+        assert_eq!(open.resets_at(), None);
+        assert_eq!(open.detail_shown(), open.detail);
+
+        let credits = limit().stopped_by(LimitReason::UsageCreditsRequired);
+        assert_eq!(credits.kind, JobFailureKind::PlanCreditsRequired);
+        let used_up = limit().stopped_by(LimitReason::CreditsUsedUp);
+        assert_eq!(used_up.kind, JobFailureKind::ApiCreditsUsedUp);
+        // A rate limit passes by itself: it stays what it was.
+        assert_eq!(limit().stopped_by(LimitReason::RateLimit), limit());
+        // Another failure that happens to open the same way has no reset.
+        let other = JobFailure::new(JobFailureKind::LimitReached, "[resets 12] x");
+        assert_eq!(other.resets_at(), None);
+        assert_eq!(other.detail_shown(), "[resets 12] x");
+    }
+
+    #[test]
+    fn a_claude_limit_offers_the_other_route_and_is_never_retried_by_itself() {
+        use crate::ClaudeRoute;
+        assert_eq!(
+            JobFailureKind::PlanLimit.other_claude_route(),
+            Some(ClaudeRoute::ApiKey)
+        );
+        assert_eq!(
+            JobFailureKind::PlanCreditsRequired.other_claude_route(),
+            Some(ClaudeRoute::ApiKey)
+        );
+        assert_eq!(
+            JobFailureKind::ApiCreditsUsedUp.other_claude_route(),
+            Some(ClaudeRoute::Plan)
+        );
+        assert_eq!(JobFailureKind::LimitReached.other_claude_route(), None);
+        for kind in [
+            JobFailureKind::PlanLimit,
+            JobFailureKind::PlanCreditsRequired,
+            JobFailureKind::ApiCreditsUsedUp,
+        ] {
+            assert!(!kind.is_transient(), "{kind:?}");
+        }
+    }
 
     fn now() -> SystemTime {
         SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000)

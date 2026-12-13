@@ -244,7 +244,7 @@ pub use claims_check::{
 };
 pub use claude_code::{
     ClaudeAuth, ClaudeCode, ClaudeCodeFailure, ClaudeCodeFailureKind, ClaudeCodeVersion,
-    ClaudeRoute, ClaudeSignIn,
+    ClaudeRoute, ClaudeRouteSwitches, ClaudeSignIn, PlanLimit, PlanLimitStatus,
 };
 pub use clip::{
     ClipDurations, ClipEditRequest, ClipEditing, ClipFit, ClipGenerator, ClipHandle, ClipImage,
@@ -496,7 +496,7 @@ pub use project::{
 };
 pub use project_key::{Budgets, KeyPayer, ProjectBudget, ProjectKey, ProjectKeyRepository};
 pub use provider_key::{
-    ApiKey, ApiKeyError, BilledUse, KeyCheck, KeyCheckOutcome, KeyChecker, Provider,
+    ApiKey, ApiKeyError, BilledUse, KeyCheck, KeyCheckOutcome, KeyChecker, LimitReason, Provider,
     ProviderFailure, ProviderFailureKind, SecretStore, SecretStoreError, UnknownProvider,
 };
 pub use publication::{

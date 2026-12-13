@@ -23,8 +23,8 @@ use std::io::{BufRead, BufReader, Read};
 use std::time::Duration;
 
 use bardo_domain::{
-    ApiKey, GeneratedText, Provider, ProviderFailure, ProviderFailureKind, Stop, TextEffort,
-    TextFormat, TextGenerator, TextModel, TextRequest, TokenUsage,
+    ApiKey, GeneratedText, LimitReason, Provider, ProviderFailure, ProviderFailureKind, Stop,
+    TextEffort, TextFormat, TextGenerator, TextModel, TextRequest, TokenUsage,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -300,7 +300,11 @@ pub(crate) fn arrived_whole(answer: &StreamedAnswer) -> Result<(), ProviderFailu
         StreamEnd::Failed { kind, message } if !answer.started() => Err(if kind == TIMEOUT_ERROR {
             timed_out(message)
         } else {
-            ProviderFailure::new(stream_error_kind(kind), message.clone())
+            let failure = ProviderFailure::new(stream_error_kind(kind), message.clone());
+            match limit_reason_of(kind) {
+                Some(reason) => failure.limited(reason),
+                None => failure,
+            }
         }),
         StreamEnd::Failed { kind, message } => Err(stopped_midway(&format!("{kind}: {message}"))),
         // Claude took the request (the stream opened) and then nothing
@@ -381,6 +385,39 @@ fn stream_error_kind(kind: &str) -> ProviderFailureKind {
         "authentication_error" => ProviderFailureKind::Rejected,
         "permission_error" => ProviderFailureKind::NotAllowed,
         _ => ProviderFailureKind::Unexpected,
+    }
+}
+
+/// Which limit an error of the Claude API is, by its type (#549): the
+/// Claude route moves a request to the plan on used-up credits, never on
+/// a rate limit, which passes by itself.
+fn limit_reason_of(kind: &str) -> Option<LimitReason> {
+    match kind {
+        "rate_limit_error" => Some(LimitReason::RateLimit),
+        "billing_error" => Some(LimitReason::CreditsUsedUp),
+        _ => None,
+    }
+}
+
+/// [`crate::key_check::failure`] for the Claude API, with which limit
+/// stopped the call when one did: the error's type when the body names
+/// it, else its status (402 for billing, 429 for a rate limit).
+pub(crate) fn api_failure(response: &HttpResponse) -> ProviderFailure {
+    let failure = failure(Provider::Claude, response);
+    if failure.kind != ProviderFailureKind::LimitReached {
+        return failure;
+    }
+    let named = serde_json::from_str::<Value>(&response.body)
+        .ok()
+        .and_then(|body| body["error"]["type"].as_str().and_then(limit_reason_of));
+    let reason = named.or(match response.status {
+        402 => Some(LimitReason::CreditsUsedUp),
+        429 => Some(LimitReason::RateLimit),
+        _ => None,
+    });
+    match reason {
+        Some(reason) => failure.limited(reason),
+        None => failure,
     }
 }
 
@@ -727,10 +764,10 @@ impl<T: Transport> TextGenerator for ClaudeTextGenerator<T> {
         if let Some(message) = bad_request(&answered)
             && message.contains("credit balance")
         {
-            return Err(ProviderFailure::new(
-                ProviderFailureKind::LimitReached,
-                message,
-            ));
+            return Err(
+                ProviderFailure::new(ProviderFailureKind::LimitReached, message)
+                    .limited(LimitReason::CreditsUsedUp),
+            );
         }
         let response = match answered {
             Answered::Answer(answer) => {
@@ -738,6 +775,6 @@ impl<T: Transport> TextGenerator for ClaudeTextGenerator<T> {
             }
             Answered::Refused(response) => response,
         };
-        Err(failure(Provider::Claude, &response))
+        Err(api_failure(&response))
     }
 }

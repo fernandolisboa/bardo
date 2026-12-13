@@ -19,9 +19,9 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{
     Accent, AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
     BytePlusFieldError, ChatPlacement, ClaudeRoute, DecisionEngineId, Density, HelpModel,
-    KeyCheckOutcome, LicenceCode, MetricsSyncOnStart, ModeChoice, Network, Provider, ResearchDepth,
-    ReuseThreshold, ReviewModel, ScenesView, SidebarMode, StartScreen, ThemeFamily, ThemeMode,
-    UiLanguage, UiStyle, UiTheme,
+    KeyCheckOutcome, LicenceCode, MetricsSyncOnStart, ModeChoice, Network, PlanLimitStatus,
+    Provider, ResearchDepth, ReuseThreshold, ReviewModel, ScenesView, SidebarMode, StartScreen,
+    ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome, Control,
@@ -221,6 +221,8 @@ pub struct SettingsScreen {
     claude_said: Option<Text>,
     /// Why the Claude route was not changed, until it is picked again.
     route_said: Option<Text>,
+    /// Why the Claude route's switches were not kept.
+    switches_said: Option<Text>,
     byteplus: BytePlusFields,
     credentials: HashMap<Network, CredentialsRow>,
     /// When a start syncs metrics.
@@ -438,6 +440,7 @@ impl SettingsScreen {
             claude_check: None,
             claude_said: None,
             route_said: None,
+            switches_said: None,
             byteplus,
             credentials,
             metrics_sync,
@@ -1814,6 +1817,26 @@ impl SettingsScreen {
                     .into(),
             );
         }
+        // The plan's limit as Claude Code last reported it (#549): a fact
+        // while within it, a notice once it is near or reached.
+        let mut limit_notice: Option<(Tone, Vec<String>)> = None;
+        for line in bardo.claude_plan_limit_lines() {
+            match line.status {
+                PlanLimitStatus::Allowed => lines.push(line.text.into()),
+                status => {
+                    let tone = if status == PlanLimitStatus::Refused {
+                        Tone::Danger
+                    } else {
+                        Tone::Warning
+                    };
+                    let (worst, said) = limit_notice.get_or_insert((tone, Vec::new()));
+                    if tone == Tone::Danger {
+                        *worst = tone;
+                    }
+                    said.push(line.text);
+                }
+            }
+        }
         // What the check found, or why the file in use cannot be checked.
         let notice = if status.chosen_missing && !checking {
             Some((Tone::Danger, tr(bardo, Text::ClaudePlanChosenMissing)))
@@ -1912,7 +1935,8 @@ impl SettingsScreen {
             .gap_2()
             .child(facts)
             .child(actions)
-            .children(notice.map(|(tone, text)| kit::notice(tone, text, cx)));
+            .children(notice.map(|(tone, text)| kit::notice(tone, text, cx)))
+            .children(limit_notice.map(|(tone, said)| kit::notice(tone, said.join(" "), cx)));
         FormField::new(tr(bardo, Text::ProviderName(Provider::ClaudePlan)), control)
             .info(state)
             .hint(FieldHint::while_focused(
@@ -1978,6 +2002,58 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::ClaudeRoute))
     }
 
+    /// When the other Claude route takes over a request the first one
+    /// refused (#549): one switch for each direction, both off until the
+    /// user turns them on.
+    fn claude_switches_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let switches = bardo.claude_switches();
+        let switch = |id: &'static str, label: Text, on: bool, to_key: bool| {
+            kit::checkbox(id, tr(bardo, label), on).on_click(cx.listener(
+                move |this, checked: &bool, _, cx| {
+                    let on = *checked;
+                    let set = this.bardo.update(cx, |bardo, cx| {
+                        let mut switches = bardo.claude_switches();
+                        if to_key {
+                            switches.to_key = on;
+                        } else {
+                            switches.to_plan = on;
+                        }
+                        let set = bardo.set_claude_switches(switches);
+                        cx.notify();
+                        set
+                    });
+                    this.switches_said = set.err().map(|error| error.message());
+                    cx.notify();
+                },
+            ))
+        };
+        let control = v_flex()
+            .min_w_0()
+            .gap_2()
+            .child(switch(
+                "claude-switch-to-plan",
+                Text::ClaudeSwitchToPlan,
+                switches.to_plan,
+                false,
+            ))
+            .child(switch(
+                "claude-switch-to-key",
+                Text::ClaudeSwitchToKey,
+                switches.to_key,
+                true,
+            ));
+        FormField::new(tr(bardo, Text::ClaudeSwitchesLabel), control)
+            .failed(self.switches_said.map(|said| tr(bardo, said)))
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::ClaudeSwitchesHint),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::CLAUDE_SWITCHES,
+                true,
+            ))
+            .wide()
+    }
+
     /// Settings › API keys: the decision engine and the analysis limit,
     /// then the providers' keys and the plans Bardo signs in to instead
     /// of a key.
@@ -1992,6 +2068,7 @@ impl SettingsScreen {
             .collect();
         plans.push(self.claude_plan_field(cx));
         plans.push(self.claude_route_field(cx));
+        plans.push(self.claude_switches_field(cx));
         let statuses = self.bardo.read(cx).provider_keys();
         let first_saved = statuses
             .iter()

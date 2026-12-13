@@ -16,7 +16,7 @@ O que as mensagens do Bardo querem dizer quando algo para, e o que fazer. Uma ta
 <a id="budget"></a>
 ## Um orçamento foi atingido
 
-**Orçamento atingido** antes de uma geração quer dizer que ela faria um provedor atingir o orçamento mensal que você definiu, ou que o orçamento já foi usado. **Gerar mesmo assim** segue só com esta geração; **Cancelar** desiste dela. Para não ser mais perguntado, aumente ou remova o orçamento em [Custos](costs.md#budgets). Nada é interrompido no meio por causa de um orçamento.
+**Orçamento atingido** antes de uma geração quer dizer que ela faria um provedor atingir o orçamento mensal (o limite de gasto) que você definiu, ou que o orçamento já foi usado. **Gerar mesmo assim** segue só com esta geração; **Cancelar** desiste dela. Para não ser mais perguntado, aumente ou remova o orçamento em [Custos](costs.md#budgets). Nada é interrompido no meio por causa de um orçamento.
 
 <a id="quota"></a>
 ## Uma cota acabou

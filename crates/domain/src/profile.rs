@@ -156,6 +156,9 @@ pub struct UserProfile {
     /// Which route Claude text takes first (#548, ADR-0060): the API key
     /// until the user picks the Claude plan.
     pub claude_route: crate::ClaudeRoute,
+    /// When the other Claude route takes over a refused request (#549):
+    /// both off until the user turns one on.
+    pub claude_switches: crate::ClaudeRouteSwitches,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -190,6 +193,7 @@ impl UserProfile {
             reuse_threshold: crate::ReuseThreshold::default(),
             claude_code_path: None,
             claude_route: crate::ClaudeRoute::ApiKey,
+            claude_switches: crate::ClaudeRouteSwitches::default(),
             privacy: None,
         }
     }

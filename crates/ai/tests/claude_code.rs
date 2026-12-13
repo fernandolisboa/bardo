@@ -3,7 +3,7 @@
 //! starts the real Claude Code or reaches Anthropic.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use bardo_ai::LocalClaudeCode;
 use bardo_ai::claude_code::{self, PlanRunSettings, TINY_PROMPT};
@@ -344,10 +344,10 @@ fn running(pid: &str) -> bool {
 // Writing text on the plan (#548): the stand-in replays a recorded run
 // for each request.
 
-use bardo_ai::claude_code::{RunLimiter, write_text};
+use bardo_ai::claude_code::{LimitKept, RunLimiter, SessionRuns, write_text};
 use bardo_domain::{
-    ImageFormat, Provider, ProviderFailureKind as Fails, Stop, TextEffort, TextFormat, TextImage,
-    TextModel, TextRequest, TokenUsage,
+    ImageFormat, LimitReason, PlanLimitStatus, Provider, ProviderFailureKind as Fails, Stop,
+    TextEffort, TextFormat, TextImage, TextModel, TextRequest, TokenUsage,
 };
 
 fn request(format: TextFormat) -> TextRequest {
@@ -372,7 +372,10 @@ fn write(
         vec![("PATH".into(), "/usr/bin".into())],
         &installed.program(),
         &installed.runs(),
-        &RunLimiter::default(),
+        SessionRuns {
+            limiter: &RunLimiter::default(),
+            limit: &LimitKept::default(),
+        },
         request,
         stop,
         idle,
@@ -555,6 +558,65 @@ fn a_refused_limit_fails_the_text_as_a_limit() {
     )
     .unwrap_err();
     assert_eq!(failure.kind, Fails::LimitReached);
+    // Nothing was written, so nothing is billed and the request may go
+    // on the other route; the failure says when the plan resets.
+    assert!(failure.refused_unbilled(), "{failure:?}");
+    assert_eq!(
+        failure.limit,
+        Some(LimitReason::PlanLimit {
+            resets_at: Some(UNIX_EPOCH + Duration::from_secs(1_797_785_400))
+        })
+    );
+}
+
+#[test]
+fn a_plan_out_of_included_usage_asks_for_usage_credits_not_a_reset() {
+    let installed = Installed::scenario("credits-required");
+    let failure = write(
+        &installed,
+        &request(TextFormat::Prose),
+        &Stop::never(),
+        Duration::from_secs(20),
+    )
+    .unwrap_err();
+    assert_eq!(failure.kind, Fails::LimitReached);
+    assert_eq!(failure.limit, Some(LimitReason::UsageCreditsRequired));
+    assert!(failure.refused_unbilled());
+}
+
+#[test]
+fn a_limit_warning_lets_the_text_through_and_is_kept_for_the_session() {
+    let installed = Installed::scenario("limit-warning");
+    let claude = installed.claude();
+    assert_eq!(claude.plan_limit(), None);
+    let written = claude
+        .write(
+            &installed.program(),
+            &request(TextFormat::Prose),
+            &Stop::never(),
+        )
+        .unwrap();
+    assert!(written.text.contains("lighthouse"));
+    let limit = claude.plan_limit().unwrap();
+    assert_eq!(limit.status, PlanLimitStatus::Warning);
+    assert_eq!(limit.used_percent, Some(87));
+    assert_eq!(limit.usage_credits_on, Some(true));
+    assert_eq!(
+        limit.resets_at,
+        Some(UNIX_EPOCH + Duration::from_secs(1_797_785_400))
+    );
+}
+
+#[test]
+fn a_refusal_is_kept_as_the_plans_limit_from_a_check_too() {
+    let installed = Installed::scenario("limit-refused");
+    let claude = installed.claude();
+    let failure = claude.tiny_run(&installed.program()).unwrap_err();
+    assert_eq!(failure.kind, Kind::LimitReached);
+    let limit = claude.plan_limit().unwrap();
+    assert_eq!(limit.status, PlanLimitStatus::Refused);
+    assert_eq!(failure.limit, Some(limit));
+    assert_eq!(limit.used_percent, Some(100));
 }
 
 #[test]
@@ -625,7 +687,10 @@ fn a_json_request_is_never_put_through_a_cmd_launcher() {
         Vec::new(),
         &launcher,
         &installed.runs(),
-        &RunLimiter::default(),
+        SessionRuns {
+            limiter: &RunLimiter::default(),
+            limit: &LimitKept::default(),
+        },
         &request(TextFormat::Json {
             schema: SCHEMA.into(),
         }),

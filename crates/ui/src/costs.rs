@@ -470,13 +470,26 @@ impl CostsScreen {
                 ],
             )))
         });
-        spent.line = Some(match plan {
-            Some(plan) => v_flex()
+        // The plan's limit as Claude Code last reported it in this session
+        // (#549): a fact about now, so only the current month says it.
+        let limit: Vec<AnyElement> = if view.month == bardo.current_month() {
+            bardo
+                .claude_plan_limit_lines()
+                .into_iter()
+                .map(|line| small(SharedString::from(line.text)))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        spent.line = Some(if plan.is_none() && limit.is_empty() {
+            across
+        } else {
+            v_flex()
                 .gap_1()
                 .child(across)
-                .child(plan)
-                .into_any_element(),
-            None => across,
+                .children(plan)
+                .children(limit)
+                .into_any_element()
         });
         spent.brief = Some(
             h_flex()
