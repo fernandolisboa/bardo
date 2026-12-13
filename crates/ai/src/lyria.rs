@@ -30,14 +30,14 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    ApiKey, ComposedMusic, MusicGenerator, MusicRequest, Provider, ProviderFailure,
+    ApiKey, ComposedMusic, Metered, MusicGenerator, MusicRequest, Provider, ProviderFailure,
     ProviderFailureKind,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
 
 use crate::google_clips::{
-    BLOCKED_CODES, google_failure, is_safety, output_blocks, own_words, with_key,
+    BLOCKED_CODES, google_failure, is_safety, output_blocks, own_words, region_limited, with_key,
 };
 use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
@@ -51,6 +51,8 @@ pub const API_REVISION: &str = "2026-05-20";
 /// The longest track asked of Lyria: it makes songs of a couple of
 /// minutes, and every Short fits.
 pub const LONGEST: Duration = Duration::from_secs(180);
+/// The shortest track asked of Lyria, as for any music provider.
+pub const SHORTEST: Duration = bardo_domain::MIN_MUSIC_LENGTH;
 /// Longest music prompt passed on: a music prompt is a few sentences.
 const MAX_PROMPT_CHARS: usize = 2_000;
 /// Three minutes of MP3 at 320 kbit/s is about 7 MB, a third more as
@@ -120,6 +122,15 @@ pub fn music_failure(response: &HttpResponse) -> ProviderFailure {
             format!("Lyria declined the music prompt: {}", failure.detail),
         );
     }
+    if matches!(response.status, 400 | 403) && region_limited(&failure.detail) {
+        return ProviderFailure::new(
+            ProviderFailureKind::NotAllowed,
+            format!(
+                "Google does not compose music for this account's region ({})",
+                failure.detail
+            ),
+        );
+    }
     failure
 }
 
@@ -175,33 +186,37 @@ pub fn parse_music(response: &HttpResponse) -> Result<ComposedMusic, ProviderFai
         .filter(|text| !text.is_empty())
         .collect();
     let structure = (!said.is_empty()).then(|| said.join("\n\n"));
+    let model = body["model"]
+        .as_str()
+        .filter(|model| model.starts_with("lyria-"))
+        .unwrap_or(MODEL)
+        .to_owned();
+    // A completed interaction is billed as a track, whatever came of it:
+    // what cannot be used is recorded at its price, never under the bill.
+    let billed = |failure: ProviderFailure| failure.billed(model.clone(), Metered::tracks(1));
     let Some(audio) = output_blocks(&body).find(|block| block["type"].as_str() == Some("audio"))
     else {
-        return Err(ProviderFailure::new(
+        return Err(billed(ProviderFailure::new(
             ProviderFailureKind::Declined,
             match structure {
                 Some(text) => format!("Lyria made no track: {text}"),
                 None => "Lyria made no track".to_owned(),
             },
-        ));
+        )));
     };
     let data = audio["data"]
         .as_str()
         .filter(|data| !data.is_empty())
-        .ok_or_else(|| unexpected("the track came without its audio"))?;
+        .ok_or_else(|| billed(unexpected("the track came without its audio")))?;
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(data)
-        .map_err(|error| unexpected(format!("unreadable track: {error}")))?;
+        .map_err(|error| billed(unexpected(format!("unreadable track: {error}"))))?;
     if !is_mp3(&bytes) {
-        return Err(unexpected("the track is not an MP3 file"));
+        return Err(billed(unexpected("the track is not an MP3 file")));
     }
     Ok(ComposedMusic {
         audio: bytes,
-        model: body["model"]
-            .as_str()
-            .filter(|model| model.starts_with("lyria-"))
-            .unwrap_or(MODEL)
-            .to_owned(),
+        model,
         structure,
     })
 }
@@ -261,6 +276,15 @@ impl<T: Transport> MusicGenerator for LyriaMusic<T> {
         key: &ApiKey,
         request: &MusicRequest,
     ) -> Result<ComposedMusic, ProviderFailure> {
+        if request.length < SHORTEST {
+            return Err(ProviderFailure::new(
+                ProviderFailureKind::NotAllowed,
+                format!(
+                    "Lyria composes tracks of at least {}",
+                    spoken_length(SHORTEST)
+                ),
+            ));
+        }
         if request.length > LONGEST {
             return Err(ProviderFailure::new(
                 ProviderFailureKind::NotAllowed,

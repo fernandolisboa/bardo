@@ -3,10 +3,13 @@
 
 mod common;
 
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use bardo_ai::GeminiTranscription;
-use bardo_ai::gemini_transcribe::{INTERACTIONS_URL, MAX_INLINE_AUDIO_BYTES, MODEL};
+use bardo_ai::gemini_transcribe::{
+    INTERACTIONS_URL, MAX_AUDIO_BYTES, MAX_INLINE_AUDIO_BYTES, MODEL,
+};
 use bardo_ai::google_clips::{API_URL, UPLOAD_URL};
 use bardo_ai::http::Method;
 use bardo_domain::{
@@ -25,12 +28,21 @@ fn key() -> ApiKey {
 }
 
 fn transcriber(answers: &[&str]) -> GeminiTranscription<Scripted> {
+    transcriber_and_waits(answers).0
+}
+
+fn transcriber_and_waits(
+    answers: &[&str],
+) -> (GeminiTranscription<Scripted>, Arc<Mutex<Vec<Duration>>>) {
     let answers = answers
         .iter()
         .map(|name| fixture("gemini-transcribe", name))
         .collect();
-    let (sleeper, _) = recording_sleeper();
-    GeminiTranscription::with_transport(Scripted::new(answers)).with_sleeper(sleeper)
+    let (sleeper, waits) = recording_sleeper();
+    (
+        GeminiTranscription::with_transport(Scripted::new(answers)).with_sleeper(sleeper),
+        waits,
+    )
 }
 
 fn request(audio: &[u8]) -> TranscriptionRequest<'_> {
@@ -118,12 +130,13 @@ fn a_recording_with_no_speech_has_no_words() {
 }
 
 #[test]
-fn text_without_word_times_or_with_a_bad_time_is_not_a_transcript() {
-    for name in ["no-word-times", "bad-time", "no-transcript"] {
-        let failure = transcriber(&[name])
-            .transcribe(&key(), &request(AUDIO))
-            .unwrap_err();
-        assert_eq!(failure.kind, ProviderFailureKind::Unexpected, "{name}");
+fn a_billed_transcript_that_cannot_be_used_is_a_lost_answer() {
+    // Google heard (and billed) the recording: never sent again by itself.
+    for name in ["no-word-times", "bad-time", "huge-time", "no-transcript"] {
+        let adapter = transcriber(&[name]);
+        let failure = adapter.transcribe(&key(), &request(AUDIO)).unwrap_err();
+        assert_eq!(failure.kind, ProviderFailureKind::AnswerLost, "{name}");
+        assert_eq!(adapter.transport().sent().len(), 1, "{name}");
     }
 }
 
@@ -139,10 +152,17 @@ fn work_that_ended_without_a_transcript_says_so() {
         failure.detail
     );
 
+    // Blocked: declined, so the queue does not pay for it again.
+    let failure = transcriber(&["failed-blocked"])
+        .transcribe(&key(), &request(AUDIO))
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::Declined);
+
+    // Stopped part-way: it may be billed, so it is never sent again.
     let failure = transcriber(&["incomplete"])
         .transcribe(&key(), &request(AUDIO))
         .unwrap_err();
-    assert_eq!(failure.kind, ProviderFailureKind::Unexpected);
+    assert_eq!(failure.kind, ProviderFailureKind::AnswerLost);
 }
 
 #[test]
@@ -173,6 +193,7 @@ fn each_refusal_reads_as_its_reason() {
         ("model-not-found", ProviderFailureKind::NotAllowed),
         ("no-credits", ProviderFailureKind::LimitReached),
         ("unreadable-audio", ProviderFailureKind::Unexpected),
+        ("region", ProviderFailureKind::NotAllowed),
         ("internal", ProviderFailureKind::ProviderDown),
     ];
     for (name, kind) in cases {
@@ -226,7 +247,7 @@ fn large() -> Vec<u8> {
 #[test]
 fn a_large_recording_is_uploaded_heard_by_its_address_and_deleted() {
     let audio = large();
-    let adapter = transcriber(&[
+    let (adapter, waits) = transcriber_and_waits(&[
         "upload-start",
         "upload-processing",
         "file-active",
@@ -235,6 +256,8 @@ fn a_large_recording_is_uploaded_heard_by_its_address_and_deleted() {
     ]);
     let transcript = adapter.transcribe(&key(), &request(&audio)).unwrap();
     assert_eq!(transcript.words.len(), 7);
+    // One wait before asking whether Google has it.
+    assert_eq!(*waits.lock().unwrap(), [Duration::from_secs(2)]);
 
     let sent = adapter.transport().sent();
     assert_eq!(sent.len(), 5);
@@ -299,4 +322,44 @@ fn the_recording_goes_only_to_googles_own_host() {
     let failure = adapter.transcribe(&key(), &request(&audio)).unwrap_err();
     assert_eq!(failure.kind, ProviderFailureKind::Unexpected);
     assert_eq!(adapter.transport().sent().len(), 1);
+}
+
+#[test]
+fn an_upload_google_never_finishes_is_deleted_and_reads_as_an_outage() {
+    let audio = large();
+    let mut answers = vec!["upload-start", "upload-processing"];
+    answers.extend(["upload-processing"; 45]);
+    answers.push("file-deleted");
+    let adapter = transcriber(&answers);
+    let failure = adapter.transcribe(&key(), &request(&audio)).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::ProviderDown);
+    let sent = adapter.transport().sent();
+    assert_eq!(sent.last().unwrap().method, Method::Delete);
+    assert!(sent.iter().all(|sent| sent.url != INTERACTIONS_URL));
+}
+
+#[test]
+fn an_upload_whose_status_cannot_be_asked_is_deleted_and_not_heard() {
+    let audio = large();
+    let adapter = transcriber(&[
+        "upload-start",
+        "upload-processing",
+        "file-status-gone",
+        "file-deleted",
+    ]);
+    let failure = adapter.transcribe(&key(), &request(&audio)).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    let sent = adapter.transport().sent();
+    assert_eq!(sent.last().unwrap().method, Method::Delete);
+    assert!(sent.iter().all(|sent| sent.url != INTERACTIONS_URL));
+}
+
+#[test]
+fn a_recording_too_large_to_upload_is_refused_before_anything_is_sent() {
+    let mut audio = b"RIFF".to_vec();
+    audio.resize(MAX_AUDIO_BYTES + 1, 0);
+    let adapter = transcriber(&[]);
+    let failure = adapter.transcribe(&key(), &request(&audio)).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    assert!(adapter.transport().sent().is_empty());
 }

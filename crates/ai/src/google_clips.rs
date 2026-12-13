@@ -383,7 +383,7 @@ pub fn parse_file(response: &HttpResponse) -> Result<UploadedFile, ProviderFailu
         Some("FAILED") => FileState::Failed(
             file["error"]["message"]
                 .as_str()
-                .unwrap_or("Google could not process the clip")
+                .unwrap_or("Google could not process the file")
                 .to_owned(),
         ),
         Some(other) => return Err(unexpected(format!("unknown file state {other}"))),

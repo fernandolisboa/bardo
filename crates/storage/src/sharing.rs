@@ -477,14 +477,15 @@ fn fingerprint_trigger(sql: &str) -> String {
 /// columns (#444), and the finish's (#445), and follow-on clips' (#446),
 /// and boards' tables (#389), and a video's own cut settings (#390),
 /// and composed scenes' columns and pinned graphics (#472), and when a
-/// video was opened last (#397), and a composed scene's marks (#473);
-/// the media table's rebuild
-/// stays, as an older database's rows all fit it.
+/// video was opened last (#397), and a composed scene's marks (#473),
+/// and the tracks meter (#569); the rate and media tables' rebuilds
+/// stay, as an older database's rows all fit them.
 #[cfg(test)]
 pub(crate) fn undo_for_tests(conn: &Connection) {
     drop_mirrors(conn).unwrap();
     conn.execute_batch(
-        "ALTER TABLE user_profile DROP COLUMN start_screen;
+        "ALTER TABLE cost_record DROP COLUMN tracks;
+         ALTER TABLE user_profile DROP COLUMN start_screen;
          ALTER TABLE user_profile DROP COLUMN ui_sidebar;
          ALTER TABLE user_profile DROP COLUMN ui_density;
          ALTER TABLE user_profile DROP COLUMN ui_accent;

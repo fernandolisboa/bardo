@@ -32,8 +32,8 @@ use base64::Engine as _;
 use serde_json::{Value, json};
 
 use crate::google_clips::{
-    API_HOST, API_URL, FileState, UPLOAD_URL, google_failure, is_resource_name, output_blocks,
-    own_words, parse_file, with_key,
+    API_HOST, API_URL, BLOCKED_CODES, FileState, UPLOAD_URL, google_failure, is_resource_name,
+    is_safety, output_blocks, own_words, parse_file, region_limited, with_key,
 };
 use crate::http::{HttpRequest, HttpResponse, Method, Transport, UreqTransport};
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
@@ -44,10 +44,14 @@ pub const INTERACTIONS_URL: &str = "https://generativelanguage.googleapis.com/v1
 /// only in verbatim mode.
 pub const MODEL: &str = "gemini-transcribe-1";
 /// The largest recording sent inline: Google takes 100 MB in one request,
-/// and base64 makes a file a third bigger. Larger ones are uploaded.
+/// and base64 makes a file a third bigger. Larger ones are uploaded. Tied
+/// to `GeminiTranscription::MAX_BODY_BYTES`: should Google echo the
+/// recording in the answer's input step, 20 MiB comes back as about 27 MiB
+/// of base64, still under the answer's 32 MiB.
 pub const MAX_INLINE_AUDIO_BYTES: usize = 20 * 1024 * 1024;
 /// The largest recording uploaded: the Files API takes 2 GB a file, and
-/// the longest capture is far below this.
+/// the longest capture (fifteen minutes of 44.1 kHz mono WAV, about
+/// 80 MiB) is far below this. The upload holds a copy of it in memory.
 pub const MAX_AUDIO_BYTES: usize = 512 * 1024 * 1024;
 
 /// How many times it asks whether Google has an uploaded recording, and
@@ -117,6 +121,9 @@ pub fn transcription_body(source: AudioSource<'_>, mime: &str, language: Option<
     })
 }
 
+/// Google's transcription guide sends no `Api-Revision` header, unlike its
+/// music guide, so none is sent here: the answer is read as the guide
+/// shows it.
 pub fn transcription_request(
     key: &ApiKey,
     source: AudioSource<'_>,
@@ -161,27 +168,55 @@ pub fn upload_bytes_request(url: &str, audio: &[u8]) -> HttpRequest {
 fn offset(value: &Value) -> Option<Duration> {
     let text = value.as_str()?.trim();
     let seconds: f64 = text.strip_suffix('s')?.parse().ok()?;
-    (seconds.is_finite() && seconds >= 0.0).then(|| Duration::from_secs_f64(seconds))
+    (seconds >= 0.0)
+        .then(|| Duration::try_from_secs_f64(seconds).ok())
+        .flatten()
 }
 
-/// What a finished transcription that did not complete means.
+/// A transcription Google did and billed whose transcript cannot be used:
+/// a lost answer, so it is never sent again by itself (ADR-0030) and Costs
+/// estimates what it used.
+fn unusable(detail: &str) -> ProviderFailure {
+    ProviderFailure::new(
+        ProviderFailureKind::AnswerLost,
+        format!("Google heard the recording and billed it, but {detail}"),
+    )
+}
+
+/// What a finished transcription that did not complete means. A block for
+/// safety or recitation is declined, and a refusal for where the user is
+/// is not allowed, so the queue does not send (and pay for) it again; any
+/// other failure is Google's. Work stopped part-way may be billed.
 fn ended(body: &Value) -> ProviderFailure {
     let error = &body["error"];
     let message = error["message"]
         .as_str()
         .map(str::trim)
         .filter(|text| !text.is_empty());
+    let said = |text: Option<&str>| match text {
+        Some(text) => format!("Gemini Transcribe could not hear the recording: {text}"),
+        None => "Gemini Transcribe could not hear the recording".to_owned(),
+    };
+    let blocked = error["code"]
+        .as_str()
+        .is_some_and(|code| BLOCKED_CODES.contains(&code));
     match body["status"].as_str() {
-        Some("failed") => ProviderFailure::new(
-            ProviderFailureKind::ProviderDown,
-            match message {
-                Some(text) => format!("Gemini Transcribe could not hear the recording: {text}"),
-                None => "Gemini Transcribe could not hear the recording".to_owned(),
-            },
+        Some("failed") => {
+            let kind = match message {
+                _ if blocked => ProviderFailureKind::Declined,
+                Some(text) if is_safety(text) => ProviderFailureKind::Declined,
+                Some(text) if region_limited(text) => ProviderFailureKind::NotAllowed,
+                _ => ProviderFailureKind::ProviderDown,
+            };
+            ProviderFailure::new(kind, said(message))
+        }
+        Some(other) => ProviderFailure::new(
+            ProviderFailureKind::AnswerLost,
+            format!(
+                "Gemini Transcribe stopped before the transcript was done ({other}), so it may \
+                 be billed"
+            ),
         ),
-        Some(other) => unexpected(format!(
-            "Gemini Transcribe stopped before the transcript was done ({other})"
-        )),
         None => unexpected("the answer has no status"),
     }
 }
@@ -202,7 +237,7 @@ pub fn parse_transcription(response: &HttpResponse) -> Result<Transcript, Provid
         .filter(|block| block["type"].as_str() == Some("text"))
         .collect();
     if texts.is_empty() {
-        return Err(unexpected("the answer has no transcript"));
+        return Err(unusable("the answer has no transcript"));
     }
     let mut words = Vec::new();
     let mut said = false;
@@ -223,9 +258,9 @@ pub fn parse_transcription(response: &HttpResponse) -> Result<Transcript, Provid
                 continue;
             }
             let start = offset(&entry["start_offset"])
-                .ok_or_else(|| unexpected("a word's time is not a time"))?;
+                .ok_or_else(|| unusable("a word's time is not a time"))?;
             let end = offset(&entry["end_offset"])
-                .ok_or_else(|| unexpected("a word's time is not a time"))?;
+                .ok_or_else(|| unusable("a word's time is not a time"))?;
             words.push(HeardWord {
                 text: text.to_owned(),
                 start,
@@ -234,7 +269,7 @@ pub fn parse_transcription(response: &HttpResponse) -> Result<Transcript, Provid
         }
     }
     if said && words.is_empty() {
-        return Err(unexpected("the transcript has no word times"));
+        return Err(unusable("the transcript has no word times"));
     }
     Ok(Transcript {
         words,
@@ -244,6 +279,22 @@ pub fn parse_transcription(response: &HttpResponse) -> Result<Transcript, Provid
             .unwrap_or(MODEL)
             .to_owned(),
     })
+}
+
+/// A refused transcription: Google's usual errors, except that a refusal
+/// for where the user is says so, and is not sent again.
+fn refused(response: &HttpResponse) -> ProviderFailure {
+    let failure = google_failure(response);
+    if matches!(response.status, 400 | 403) && region_limited(&failure.detail) {
+        return ProviderFailure::new(
+            ProviderFailureKind::NotAllowed,
+            format!(
+                "Google does not transcribe for this account's region ({})",
+                failure.detail
+            ),
+        );
+    }
+    failure
 }
 
 /// Transcribes recordings with Gemini Transcribe over HTTPS.
@@ -341,9 +392,16 @@ impl<T: Transport> GeminiTranscription<T> {
                 key,
             ))?;
             if !(200..=299).contains(&asked.status) {
+                self.forget(key, &file.name);
                 return Err(google_failure(&asked));
             }
-            file = parse_file(&asked)?;
+            file = match parse_file(&asked) {
+                Ok(file) => file,
+                Err(failure) => {
+                    self.forget(key, &file.name);
+                    return Err(failure);
+                }
+            };
         }
         match file.state {
             FileState::Active => Ok((file.name, file.uri)),
@@ -375,7 +433,7 @@ impl<T: Transport> GeminiTranscription<T> {
             .backoff
             .send_paid(&self.transport, request, own_words, &self.sleep)?;
         if !(200..=299).contains(&response.status) {
-            return Err(google_failure(&response));
+            return Err(refused(&response));
         }
         parse_transcription(&response)
     }

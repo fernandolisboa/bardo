@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use bardo_ai::LyriaMusic;
 use bardo_ai::lyria::{API_REVISION, INTERACTIONS_URL, LONGEST, MODEL, music_text};
-use bardo_domain::{ApiKey, MusicGenerator, MusicRequest, Provider, ProviderFailureKind};
+use bardo_domain::{ApiKey, Metered, MusicGenerator, MusicRequest, Provider, ProviderFailureKind};
 use common::{Scripted, fixture, recording_sleeper};
 use serde_json::json;
 
@@ -89,6 +89,29 @@ fn a_track_longer_than_lyria_makes_is_refused_before_anything_is_sent() {
 }
 
 #[test]
+fn a_track_shorter_than_any_provider_makes_is_refused_before_anything_is_sent() {
+    let adapter = lyria(&[]);
+    let failure = adapter.compose(&key(), &request(2)).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    assert!(adapter.transport().sent().is_empty());
+}
+
+#[test]
+fn a_completed_answer_that_cannot_be_used_is_recorded_as_a_billed_track() {
+    for name in ["text-only", "not-mp3", "empty-audio"] {
+        let failure = lyria(&[name]).compose(&key(), &request(60)).unwrap_err();
+        let billed = failure.billed.expect(name);
+        assert_eq!(billed.model, MODEL, "{name}");
+        assert_eq!(billed.usage, Metered::tracks(1), "{name}");
+    }
+    // A refusal before anything was made bills nothing.
+    let failure = lyria(&["declined-prompt"])
+        .compose(&key(), &request(60))
+        .unwrap_err();
+    assert!(failure.billed.is_none());
+}
+
+#[test]
 fn text_without_a_track_is_lyria_declining() {
     let failure = lyria(&["text-only"])
         .compose(&key(), &request(60))
@@ -132,6 +155,7 @@ fn work_that_ended_without_a_track_says_why() {
 fn each_refusal_reads_as_its_reason() {
     let cases = [
         ("declined-prompt", ProviderFailureKind::Declined),
+        ("region", ProviderFailureKind::NotAllowed),
         ("rejected", ProviderFailureKind::Rejected),
         ("permission", ProviderFailureKind::NotAllowed),
         ("model-not-found", ProviderFailureKind::NotAllowed),
