@@ -2320,6 +2320,23 @@ pub enum Text {
     AppearanceButton,
     AppearancePanelAll,
     AppearanceEditorKeeps,
+    /// The command palette (#407): *Search or go to…* in the title bar.
+    CommandSearch,
+    /// The field's tooltip where it shows its icon alone.
+    CommandSearchTip,
+    CommandEmpty,
+    /// The keys, under the list.
+    CommandKeys,
+    CommandGroupName(crate::CommandGroup),
+    /// The row that opens the Appearance panel.
+    CommandAppearance,
+    /// "Interface style: Palco".
+    CommandChoice,
+    CommandAsk,
+    CommandAskNotSent,
+    /// The action picked in the palette is no longer offered by the
+    /// screen, which changed under the list.
+    CommandNotDone,
     FormGroupRoom,
     UiThemeNotSaved,
     UiThemeName(UiTheme),
@@ -8322,6 +8339,23 @@ impl Text {
             Text::AppearanceButton => "appearance.button",
             Text::AppearancePanelAll => "appearance.panel_all",
             Text::AppearanceEditorKeeps => "appearance.editor_keeps",
+            Text::CommandSearch => "command.search",
+            Text::CommandSearchTip => "command.search_tip",
+            Text::CommandEmpty => "command.empty",
+            Text::CommandKeys => "command.keys",
+            Text::CommandGroupName(group) => match group {
+                crate::CommandGroup::Screen => "command.group.screen",
+                crate::CommandGroup::Places => "command.group.places",
+                crate::CommandGroup::Videos => "command.group.videos",
+                crate::CommandGroup::Projects => "command.group.projects",
+                crate::CommandGroup::Appearance => "command.group.appearance",
+                crate::CommandGroup::Help => "command.group.help",
+            },
+            Text::CommandAppearance => "command.appearance",
+            Text::CommandChoice => "command.choice",
+            Text::CommandAsk => "command.ask",
+            Text::CommandAskNotSent => "command.ask_not_sent",
+            Text::CommandNotDone => "command.not_done",
             Text::FormGroupRoom => "forms.room",
             Text::UiThemeNotSaved => "error.ui_theme_not_saved",
             Text::UiThemeName(theme) => match theme {
@@ -12452,8 +12486,18 @@ mod tests {
             Text::AppearanceButton,
             Text::AppearancePanelAll,
             Text::AppearanceEditorKeeps,
+            Text::CommandSearch,
+            Text::CommandSearchTip,
+            Text::CommandEmpty,
+            Text::CommandKeys,
+            Text::CommandAppearance,
+            Text::CommandChoice,
+            Text::CommandAsk,
+            Text::CommandAskNotSent,
+            Text::CommandNotDone,
             Text::FormGroupRoom,
         ]);
+        texts.extend(crate::CommandGroup::ALL.map(Text::CommandGroupName));
         texts.extend(ModeChoice::ALL.map(Text::ModeChoiceName));
         texts.extend(ModeChoice::ALL.map(Text::ModeChoiceDescription));
         texts.extend([ThemeMode::Light, ThemeMode::Dark].map(Text::ModeOfSystem));

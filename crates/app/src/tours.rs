@@ -459,6 +459,8 @@ pub enum Control {
     JobsFilter,
     /// The title bar's project switcher, on every screen.
     OpenProject,
+    /// The title bar's *Search or go to…*, on every screen (#407).
+    SearchField,
     /// Videos, with *No project* open: *New loose video*.
     LooseNew,
     /// Videos: the way from the open video to the list of videos.
@@ -703,12 +705,14 @@ pub struct Tour {
 /// button, which every screen shows.
 pub const WELCOME: Tour = Tour {
     id: TourId::Welcome,
-    version: 5,
+    version: 6,
     place: None,
     steps: &[
         TourStep::centered("intro").learn("what-bardo-is", "flow"),
         TourStep::at("projects", TourAnchor::Control(Control::OpenProject))
             .learn("your-projects", "switcher"),
+        TourStep::at("search", TourAnchor::Control(Control::SearchField))
+            .learn("what-bardo-is", "search"),
         TourStep::at("project", TourAnchor::NavGroup(NavSection::Project))
             .learn("overview", "next-steps"),
         TourStep::at("library", TourAnchor::NavGroup(NavSection::Library))
@@ -2940,15 +2944,20 @@ mod tests {
     }
 
     #[test]
-    fn the_welcome_tour_has_nine_steps_over_the_title_bar_the_navigation_and_the_header() {
-        assert_eq!(WELCOME.len(), 9);
+    fn the_welcome_tour_has_ten_steps_over_the_title_bar_the_navigation_and_the_header() {
+        assert_eq!(WELCOME.len(), 10);
         assert_eq!(WELCOME.steps[0].anchor, None, "a welcome in the middle");
+        // The title bar first: the switcher, then *Search or go to…* (#407).
         assert_eq!(
-            WELCOME.steps[7].anchor,
+            WELCOME.steps[2].anchor,
+            Some(TourAnchor::Control(Control::SearchField))
+        );
+        assert_eq!(
+            WELCOME.steps[8].anchor,
             Some(TourAnchor::NavPlace(Destination::Guide))
         );
         // It ends on the help button every screen's header has (#399).
-        assert_eq!(WELCOME.steps[8].anchor, Some(TourAnchor::Help));
+        assert_eq!(WELCOME.steps[9].anchor, Some(TourAnchor::Help));
         for step in WELCOME.steps {
             assert_eq!(step.place, None, "{}: opens nothing", step.key);
             assert!(
@@ -2958,7 +2967,7 @@ mod tests {
                         TourAnchor::NavGroup(_)
                             | TourAnchor::NavPlace(_)
                             | TourAnchor::Help
-                            | TourAnchor::Control(Control::OpenProject)
+                            | TourAnchor::Control(Control::OpenProject | Control::SearchField)
                     )
                 ),
                 "{}: lights the title bar or the navigation, on every screen",
@@ -3036,7 +3045,7 @@ mod tests {
             .unwrap();
         assert_eq!(moved, TourMove::Show(None));
         let step = app.tour_step(false).unwrap();
-        assert_eq!((step.number, step.count), (1, 9));
+        assert_eq!((step.number, step.count), (1, 10));
         assert!(step.is_first() && !step.is_last());
         assert_eq!(step.title, Text::TourStepTitle(TourId::Welcome, "intro"));
         assert!(!app.tour_offer());
@@ -3078,7 +3087,7 @@ mod tests {
         assert_eq!(app.tour_step(false), None);
         assert_eq!(
             progress.state(TourId::Welcome),
-            Some((TourState::Completed, 8))
+            Some((TourState::Completed, 9))
         );
         assert_eq!(app.resumable_tour(), None);
         assert!(!app.tour_is_new(TourId::Welcome));

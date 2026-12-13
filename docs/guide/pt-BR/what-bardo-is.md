@@ -45,10 +45,26 @@ A navegação agrupa as telas por pilar. Tarefas, Custos, Guia e Configurações
 <a id="around"></a>
 ## Como se localizar
 
-- **Barra de título**: a marca do Bardo (quatro faixas de edição cruzadas por um cursor de reprodução) e o nome, o [seletor de projetos](your-projects.md), a linha de tarefas (o que está em andamento, em poucas palavras; um clique abre o painel Tarefas) e os botões da janela. Ela usa as cores do seu tema, e as do editor enquanto ele está aberto. Arraste-a para mover a janela, ou clique duas vezes para maximizar.
+- **Barra de título**: a marca do Bardo (quatro faixas de edição cruzadas por um cursor de reprodução) e o nome, o [seletor de projetos](your-projects.md), o [Buscar ou ir para](#search) com o [botão Aparência](settings.md#appearance-button) ao lado, a linha de tarefas (o que está em andamento, em poucas palavras; um clique abre o painel Tarefas) e os botões da janela. Ela usa as cores do seu tema, e as do editor enquanto ele está aberto. Arraste-a para mover a janela, ou clique duas vezes para maximizar.
 - **Estilos da interface**: onde cada tela coloca as suas partes e a forma que elas têm. A Bancada é uma ferramenta de estúdio com barra lateral e os detalhes ao lado do que você escolhe; o Palco põe a imagem na frente, na cor do projeto, com cartões flutuantes; o Caderno se lê como um documento, com uma coluna de texto para navegar e a cena que abre onde está; outros vão aparecer. Escolha em [Configurações › Aparência](bardo:go/settings/appearance); as telas fazem as mesmas coisas em cada um.
 - **Tarefas**: trabalho longo, como uma narração, imagens ou um render, roda como tarefa. Continue trabalhando enquanto isso, e acompanhe, cancele ou retome cada tarefa em Tarefas.
 - **Guia**: este guia do usuário (F1 em qualquer tela, inclusive no editor) e os [atalhos de teclado](shortcuts.md). O campo de busca do guia aceita algumas palavras ou uma pergunta inteira, como *por que não consigo criar um produto?*, e lista as seções que melhor respondem, sem ir à internet. Uma seção não precisa ter todas as palavras, o plural acha o singular, e a página da tela de onde você veio sobe na lista. Um link *mostrar* numa página abre o lugar que ele cita e acende o controle, com um cartão que diz o que ele faz: o primeiro clique em qualquer lugar, ou Esc, fecha o cartão, e clicar no controle aceso faz o que ele faz. Um lugar que precisa de um projeto ou vídeo aberto quando não há nenhum não abre: o cartão diz por quê e se oferece para mostrar onde abrir um. Quando as seções do guia não bastam, o [Pergunte ao Bardo](ask-bardo.md) (Ctrl+F1) responde a pergunta em poucos passos a partir do guia e de como o app está, por um preço que ele mostra antes de você perguntar.
+
+<a id="search"></a>
+## Buscar ou ir para
+
+O campo no meio da barra de título ([mostrar](bardo:show/app#search-field)), em toda tela e sobre o editor, alcança quase tudo no Bardo pelo teclado. Clique nele ou aperte **Ctrl+K**, digite algumas letras, mova com ↑ e ↓ e aperte Enter. Numa janela com menos de 960 px de largura o campo mostra só a lupa. Maiúsculas e acentos não importam: *configuracoes* acha *Configurações*. Cada palavra digitada precisa estar no nome da linha, em qualquer ordem, e um nome que começa com o que você digitou vem primeiro.
+
+Antes de você digitar ele lista o que está mais perto. Digitar alcança o resto:
+
+- **Nesta tela**: as ações da tela em que você está, as do cabeçalho, as do menu **⋯** e as da barra de ferramentas sobre a lista, cada uma com o custo que o botão dela mostra. Escolher uma aperta esse botão, e só: uma ação que custa dinheiro, apaga algo ou pede confirmação continua perguntando antes, exatamente como o botão dela, e uma que não pode ser executada agora aparece com o motivo e não pode ser escolhida. Botões dentro de uma página ou ao lado de um item escolhido não são listados.
+- **Ir para**: toda tela, toda aba das Configurações, toda aba da Biblioteca global e as etapas do vídeo aberto. Um lugar que precisa de um projeto ou de um vídeo aberto quando não há nenhum, e uma etapa ainda bloqueada, dizem isso e não podem ser escolhidos.
+- **Vídeos**: os vídeos do projeto aberto (os avulsos com **Sem projeto** aberto), do mais novo ao mais antigo; escolher um abre o vídeo.
+- **Projetos**: seus outros projetos, na ordem do seletor, e **Sem projeto**; escolher um abre o projeto, como o seletor faz.
+- **Aparência**: **Aparência…** abre o painel Aparência; digitar também oferece cada estilo da interface, modo, tema do modo à mostra, destaque e densidade, com uma marca no que está em uso. A escolha vale na hora e fica salva.
+- **Ajuda**, depois que você digitou algo: **Pergunte ao Bardo: “…”** abre o [Pergunte ao Bardo](ask-bardo.md#panel) com o que você digitou no campo e não envia nada; perguntar, e o preço, ficam lá. Abaixo, as seções do guia que respondem melhor.
+
+Esc limpa o que você digitou e, sem nada digitado, fecha a lista e devolve o teclado para onde ele estava; Ctrl+K de novo ou um clique fora também fecham. Sobre o editor ele lista lugares, Aparência e ajuda: ir para um lugar fecha o editor, e outro vídeo ou projeto espera você sair dele. Ele não abre enquanto um tour está em andamento ou as publicações perdidas estão perguntando.
 
 <a id="screen"></a>
 ## O que toda tela tem

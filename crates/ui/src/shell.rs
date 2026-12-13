@@ -7,9 +7,9 @@ use bardo_app::{
     AskGround, AskPanelView, BarEdge, Following, LibraryTab, NavEntry, WindowClass, folded_bar_edge,
 };
 use bardo_app::{
-    Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, HelpPointer, NavCounts, PointerMove,
-    PointerTarget, ScreenTour, SettingsTab, SetupTarget, SpendSummary, Stage, Text, TourMove,
-    TourPlace,
+    Bardo, CatalogPlace, CommandTarget, Destination, GuidePlace, GuideRef, HelpPointer, NavCounts,
+    PointerMove, PointerTarget, ScreenTour, SettingsTab, SetupTarget, SpendSummary, Stage, Text,
+    TourMove, TourPlace,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::Escape as InputEscape;
@@ -26,6 +26,7 @@ use crate::appearance::look;
 use crate::appearance_choices;
 use crate::appearance_panel::{AppearanceButton, OpenAppearanceSettings};
 use crate::channels::ChannelsScreen;
+use crate::command_palette::{CommandPalette, OpenPalette, PaletteEvent, Where};
 use crate::costs::CostsScreen;
 use crate::editor::{EditorEvent, EditorScreen};
 use crate::guide::{Guide, GuideEvent, GuideHooks};
@@ -97,6 +98,8 @@ pub struct Shell {
     switcher: Entity<ProjectSwitcher>,
     /// The title bar's Appearance button and its panel (#404).
     appearance: Entity<AppearanceButton>,
+    /// *Search or go to…* in the title bar, and its list (#407).
+    palette: Entity<CommandPalette>,
     /// The project open when the screens last loaded: a first channel or
     /// a settings file can open one without the switcher.
     open_project: Option<ProjectId>,
@@ -173,6 +176,7 @@ impl Shell {
         let settings = cx.new(|cx| SettingsScreen::new(bardo.clone(), window, cx));
         let switcher = cx.new(|cx| ProjectSwitcher::new(bardo.clone(), window, cx));
         let appearance_button = cx.new(|cx| AppearanceButton::new(bardo.clone(), window, cx));
+        let palette = cx.new(|cx| CommandPalette::new(bardo.clone(), window, cx));
         let jobs = cx.new(|cx| JobsPanel::new(bardo.clone(), window, cx));
         let missed = cx.new(|cx| MissedPosts::new(bardo.clone(), window, cx));
         let update_notes = cx.new(|cx| crate::updates::UpdateNotes::new(bardo.clone(), cx));
@@ -188,6 +192,13 @@ impl Shell {
                 window,
                 |this, _, _: &OpenAppearanceSettings, window, cx| {
                     this.go(GuidePlace::Settings(SettingsTab::Appearance), window, cx);
+                },
+            ),
+            cx.subscribe_in(
+                &palette,
+                window,
+                |this, _, event: &PaletteEvent, window, cx| {
+                    this.palette_event(event.clone(), window, cx);
                 },
             ),
             // Overview's Continue and Open: the video at its next step.
@@ -437,6 +448,7 @@ impl Shell {
             settings,
             switcher,
             appearance: appearance_button,
+            palette,
             open_project,
             jobs,
             jobs_open: false,
@@ -718,6 +730,7 @@ impl Shell {
     /// Runs what the user asked of the Guide, and opens the place the
     /// tour's step is on.
     fn guide_event(&mut self, event: GuideEvent, window: &mut Window, cx: &mut Context<Self>) {
+        self.palette.update(cx, |palette, cx| palette.dismiss(cx));
         // The missed posts are not drawn over the editor, so they hold
         // nothing back there.
         let missed_open = self.editor.is_none() && self.missed.read(cx).is_open();
@@ -1062,6 +1075,7 @@ impl Shell {
     /// Not while the missed posts list holds the window; a running tour
     /// closes as Esc closes it, so *Resume tour* goes back to it.
     fn on_ask_bardo(&mut self, _: &AskBardo, window: &mut Window, cx: &mut Context<Self>) {
+        self.palette.update(cx, |palette, cx| palette.dismiss(cx));
         if self.editor.is_some() || self.missed.read(cx).is_open() {
             return;
         }
@@ -1070,6 +1084,112 @@ impl Shell {
         }
         self.guide.update(cx, |guide, cx| guide.close_cards(cx));
         self.ask_bardo(window, cx);
+    }
+
+    /// Whether *Search or go to…* may open: not while the missed posts
+    /// list or a tour holds the window.
+    fn palette_offered(&self, cx: &App) -> bool {
+        let missed_open = self.editor.is_none() && self.missed.read(cx).is_open();
+        !missed_open && self.bardo.read(cx).tour_step(missed_open).is_none()
+    }
+
+    /// Ctrl+K or the title bar's field: the command palette (#407), from
+    /// where the user is; open already, it closes.
+    fn toggle_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.palette.read(cx).is_open() && !self.palette_offered(cx) {
+            return;
+        }
+        let over_editor = self.editor.is_some() && !self.guide_over_editor;
+        let on_videos = self.editor.is_none() && self.screen == Destination::Videos;
+        let projects = self.projects.read(cx);
+        // A video counts as open where its stages show: on Videos, past
+        // the list, and in the editor, which works on it.
+        let video = projects
+            .open_video()
+            .filter(|_| self.editor.is_some() || (on_videos && !projects.lists_videos()));
+        let place = Where {
+            place: if over_editor {
+                Some(GuidePlace::Stage(Stage::Edit))
+            } else if self.editor.is_some() {
+                None
+            } else {
+                self.place(cx)
+            },
+            video,
+            stages: match video {
+                Some(_) => projects.stages_offered(cx),
+                None => Vec::new(),
+            },
+            over_editor: self.editor.is_some(),
+        };
+        self.guide.update(cx, |guide, cx| guide.close_cards(cx));
+        if !self.palette.read(cx).is_open() {
+            // What the Guide draws over everything gives way: a pointer
+            // closes as on any press, and searching answers the welcome
+            // tour's offer with "Not now" (the help menu still starts it).
+            self.bardo.update(cx, |bardo, _| {
+                bardo.close_pointer();
+                if bardo.tour_offer() {
+                    bardo.decline_tour_offer(false);
+                }
+            });
+        }
+        self.palette
+            .update(cx, |palette, cx| palette.toggle(place, window, cx));
+    }
+
+    fn on_open_palette(&mut self, _: &OpenPalette, window: &mut Window, cx: &mut Context<Self>) {
+        self.toggle_palette(window, cx);
+    }
+
+    /// What the command palette asks of the window.
+    fn palette_event(&mut self, event: PaletteEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let target = match event {
+            PaletteEvent::Asked => return self.toggle_palette(window, cx),
+            PaletteEvent::ProjectSwitched => {
+                // The editor is closed here: no project is offered over it.
+                self.switcher.update(cx, |_, cx| cx.notify());
+                return self.project_switched(window, cx);
+            }
+            PaletteEvent::Run(target) => target,
+        };
+        match target {
+            CommandTarget::Place(place) => {
+                self.bardo.update(cx, |bardo, _| bardo.close_pointer());
+                self.go(place, window, cx);
+            }
+            CommandTarget::Video(video) => self.open_video(video, None, window, cx),
+            CommandTarget::AppearancePanel => self
+                .appearance
+                .update(cx, |button, cx| button.open_panel(window, cx)),
+            CommandTarget::Ask(question) => {
+                self.ask_bardo(window, cx);
+                self.guide_screen
+                    .update(cx, |screen, cx| screen.type_question(&question, window, cx));
+            }
+            CommandTarget::Guide { page, section } => {
+                self.guide.update(cx, |guide, cx| guide.close_cards(cx));
+                self.bardo.update(cx, |bardo, _| bardo.leave_ask_panel());
+                self.remember_guide_origin(cx);
+                self.guide_screen
+                    .update(cx, |screen, cx| screen.open(&page, section.as_deref(), cx));
+                if self.editor.is_some() {
+                    self.cover_editor(cx);
+                } else {
+                    self.screen = Destination::Guide;
+                }
+            }
+            // The palette runs these itself.
+            CommandTarget::Screen(_)
+            | CommandTarget::Project(_)
+            | CommandTarget::NoProject
+            | CommandTarget::Style(_)
+            | CommandTarget::Mode(_)
+            | CommandTarget::Theme(_)
+            | CommandTarget::Accent(_)
+            | CommandTarget::Density(_) => {}
+        }
+        cx.notify();
     }
 
     /// An answer's step card's *Back to the answer*: the Guide again, at
@@ -1124,6 +1244,7 @@ impl Shell {
     /// tour runs; over the editor the guide opens on top of it; during a
     /// tour it is the step's "Learn more".
     fn on_open_guide(&mut self, _: &OpenGuide, window: &mut Window, cx: &mut Context<Self>) {
+        self.palette.update(cx, |palette, cx| palette.dismiss(cx));
         let missed_open = self.editor.is_none() && self.missed.read(cx).is_open();
         let step = self.bardo.read(cx).tour_step(missed_open);
         // Over the list, F1 is its own tour's "Learn more" alone.
@@ -1248,6 +1369,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.palette.update(cx, |palette, cx| palette.dismiss(cx));
         // Not mid-tour: a running tour keeps its step.
         if self.bardo.read(cx).tour_step(false).is_some() {
             return;
@@ -1588,6 +1710,9 @@ impl Render for Shell {
         crate::tour::begin_frame(window, cx);
         // Who may be the primary action is settled a frame at a time (#397).
         kit::lead::begin_frame(window, cx);
+        // The screen about to be drawn offers its actions to the command
+        // palette (#407).
+        crate::command_palette::begin_frame();
         // The navigation, with the width its longest entry needs; the
         // editor covers it.
         let navigation = self.editor.is_none().then(|| self.navigation(cx));
@@ -1604,6 +1729,8 @@ impl Render for Shell {
         let over_editor = self.editor.is_some() && !self.guide_over_editor;
         self.appearance
             .update(cx, |button, cx| button.set_over_editor(over_editor, cx));
+        self.palette
+            .update(cx, |palette, cx| palette.set_over_editor(over_editor, cx));
         // The screens draw after the shell, fitted to the window.
         layout::set_room(room, cx);
         // An inspector that lies over the collection (a narrow window)
@@ -1708,6 +1835,8 @@ impl Render for Shell {
             }
             None => (None, None),
         };
+        // The command palette's list, under the title bar and over the rest.
+        let palette_layer = self.palette.update(cx, |palette, cx| palette.layer(cx));
         // Over the editor, the Guide shows the editor's tours alone.
         let guide = self.guide.clone();
         // A copy built from source says so, as its data is its own.
@@ -1722,6 +1851,7 @@ impl Render for Shell {
             .on_action(cx.listener(Self::on_open_guide))
             .on_action(cx.listener(Self::on_tour_this_screen))
             .on_action(cx.listener(Self::on_ask_bardo))
+            .on_action(cx.listener(Self::on_open_palette))
             // Esc puts away the inspector that lies over the collection in
             // a narrow window, when nothing on screen holds the keyboard:
             // with the focus inside the screen, the screen's own body
@@ -1738,17 +1868,28 @@ impl Render for Shell {
                 }
             }))
             .child(
-                TitleBar::new(colors)
-                    .dev(dev)
-                    // The editor works on one video: switching waits until
-                    // it closes.
-                    .switcher(
-                        self.editor
-                            .is_none()
-                            .then(|| self.switcher.clone().into_any_element()),
-                    )
-                    .appearance(self.appearance.clone().into_any_element())
-                    .jobs(jobs_line),
+                // A press on the title bar is for what it holds: the open
+                // palette, which does not cover it, closes first.
+                div()
+                    .flex_none()
+                    .w_full()
+                    .capture_any_mouse_down(cx.listener(|this, _, _, cx| {
+                        this.palette.update(cx, |palette, cx| palette.dismiss(cx));
+                    }))
+                    .child(
+                        TitleBar::new(colors)
+                            .dev(dev)
+                            // The editor works on one video: switching waits until
+                            // it closes.
+                            .switcher(
+                                self.editor
+                                    .is_none()
+                                    .then(|| self.switcher.clone().into_any_element()),
+                            )
+                            .search(self.palette.clone().into_any_element())
+                            .appearance(self.appearance.clone().into_any_element())
+                            .jobs(jobs_line),
+                    ),
             )
             .child(
                 div()
@@ -1762,6 +1903,7 @@ impl Render for Shell {
             .child(guide)
             // Over the pointer's dimming, so *Next step* stays in reach.
             .children(folded_bar)
+            .children(palette_layer)
     }
 }
 
@@ -2126,6 +2268,7 @@ impl Shell {
         self.bardo.update(cx, |bardo, _| bardo.close_ask_panel());
         self.appearance
             .update(cx, |button, cx| button.show(false, window, cx));
+        self.palette.update(cx, |palette, cx| palette.put_away(cx));
         match place {
             bardo_app::ShowcasePlace::Place(place) => {
                 // The Brief stage opened an ad project; the stages after
@@ -2153,6 +2296,17 @@ impl Shell {
                 self.go(GuidePlace::Screen(Destination::Overview), window, cx);
                 self.appearance
                     .update(cx, |button, cx| button.show(true, window, cx));
+            }
+            bardo_app::ShowcasePlace::CommandPalette => {
+                self.go(GuidePlace::Screen(Destination::Overview), window, cx);
+                // The palette lists what the screen offered when it was
+                // last drawn: the Overview is drawn first.
+                let shell = cx.entity().downgrade();
+                crate::command_palette::after_draw(window, move |window, cx| {
+                    shell
+                        .update(cx, |shell, cx| shell.toggle_palette(window, cx))
+                        .ok();
+                });
             }
         }
         cx.notify();
