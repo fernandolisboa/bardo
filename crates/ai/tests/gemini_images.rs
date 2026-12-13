@@ -164,6 +164,7 @@ fn a_retired_model_is_read_as_the_one_google_names_in_its_place() {
         ("gemini-3-pro-image-preview", NANO_BANANA_PRO),
         ("gemini-3.1-flash-image-preview", NANO_BANANA_3),
         ("gemini-2.5-flash-image-preview", NANO_BANANA_3),
+        ("gemini-2.0-flash-preview-image-generation", NANO_BANANA_3),
     ] {
         let saved = ImageModelRef::new(Provider::Gemini, gone).unwrap();
         let current = current_image_model(&models, &retired, &saved).unwrap();

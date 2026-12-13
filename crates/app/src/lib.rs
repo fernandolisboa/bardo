@@ -864,9 +864,6 @@ impl Providers {
     }
 }
 
-/// GitHub's releases. A debug build reads `BARDO_RELEASES_API` for another
-/// API address: a local server, over plain HTTP, that answers with a test
-/// release.
 /// The picture model every picture job draws with: the image provider's
 /// default, until the user can choose another (#573). Empty when the
 /// provider offers none, which the provider then refuses before sending.
@@ -878,6 +875,9 @@ pub(crate) fn default_picture_model(images: &dyn ImageGenerator) -> String {
         .unwrap_or_default()
 }
 
+/// GitHub's releases. A debug build reads `BARDO_RELEASES_API` for another
+/// API address: a local server, over plain HTTP, that answers with a test
+/// release.
 fn live_releases() -> bardo_ai::GitHubReleases {
     if cfg!(debug_assertions)
         && let Ok(api) = std::env::var("BARDO_RELEASES_API")

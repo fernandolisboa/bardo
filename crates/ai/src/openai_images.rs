@@ -157,7 +157,9 @@ fn data_url(reference: &ReferenceImage) -> String {
 
 /// The request that draws `request` with the catalog entry it names. A
 /// model not in the catalog, too many references or a reference too large
-/// fails here, before anything is sent.
+/// fails here, before anything is sent. (The first two are the domain's
+/// `model_takes` on the catalog; it needs `Provider::OpenAi` to build the
+/// catalog's `ImageModel`s, so #570 replaces these checks with it.)
 pub fn image_request(key: &ApiKey, request: &ImageRequest) -> Result<HttpRequest, ProviderFailure> {
     let Some(entry) = model(&request.model) else {
         return Err(not_allowed(format!(
@@ -285,6 +287,8 @@ pub fn failure(response: &HttpResponse) -> ProviderFailure {
             ),
         );
     }
+    // OpenAI's answer has no code for it (`code: null`): its words are the
+    // only sign. Reworded, it is still a plain not-allowed failure.
     if response.status == 403 && message.to_ascii_lowercase().contains("verif") {
         return not_allowed(format!(
             "OpenAI draws pictures only for a verified organization: verify it at \
