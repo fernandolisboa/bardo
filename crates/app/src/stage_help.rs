@@ -51,7 +51,7 @@ pub struct PublishShown {
 /// The stage on screen and what it draws, as far as its help cares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StagePage {
-    /// `loaded`: the brief's cards show; `confirm`: it is not confirmed
+    /// `loaded`: the brief was read and its cards show; `confirm`: it is not confirmed
     /// yet, so *Confirm the brief* is offered.
     Brief { loaded: bool, confirm: bool },
     /// `version_of`: the video is a version of another; `versions`: the
@@ -232,7 +232,7 @@ impl StageHelp {
         };
         match page {
             StagePage::Brief { loaded, confirm } => {
-                when(true, StageHelp::Brief);
+                when(loaded, StageHelp::Brief);
                 when(loaded, StageHelp::BriefClaims);
                 when(loaded, StageHelp::BriefWords);
                 when(loaded && confirm, StageHelp::BriefConfirm);
@@ -323,12 +323,13 @@ mod tests {
 
     #[test]
     fn the_brief_explains_its_cards_while_they_show() {
-        assert_eq!(
+        // A brief that could not be read shows its error alone.
+        assert!(
             StageHelp::of(StagePage::Brief {
                 loaded: false,
                 confirm: true
-            }),
-            [StageHelp::Brief]
+            })
+            .is_empty()
         );
         assert_eq!(
             StageHelp::of(StagePage::Brief {

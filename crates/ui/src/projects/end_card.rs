@@ -291,21 +291,25 @@ impl ProjectsScreen {
                 // What is wrong with what was typed, then what to type
                 // while the field holds the focus (#558): the guide's
                 // link stays under an error.
-                Some(
-                    v_flex()
-                        .gap_1()
-                        .children(error(CardFieldError::SecondLineTooLong))
-                        .children(self.on_field.second_line.then(|| {
-                            guide::note(
-                                bardo,
-                                ("end-card-second-line-more", index),
-                                tr(bardo, Text::EndCardSecondLineHint),
-                                guide::refs::SCENES_END_CARD,
-                                cx,
-                            )
-                        }))
-                        .into_any_element(),
-                ),
+                {
+                    let wrong = error(CardFieldError::SecondLineTooLong);
+                    let hint = self.on_field.second_line.then(|| {
+                        guide::note(
+                            bardo,
+                            ("end-card-second-line-more", index),
+                            tr(bardo, Text::EndCardSecondLineHint),
+                            guide::refs::SCENES_END_CARD,
+                            cx,
+                        )
+                    });
+                    (wrong.is_some() || hint.is_some()).then(|| {
+                        v_flex()
+                            .gap_1()
+                            .children(wrong)
+                            .children(hint)
+                            .into_any_element()
+                    })
+                },
             ))
             .child(
                 h_flex().gap_2().items_center().child(

@@ -10,7 +10,7 @@ tour: capture
 
 A capture is a recording of you reading the project's script on camera. Its speech becomes the narration, in the persona's voice or your own, and the recording is split into takes that later become performed clips. It lives at the [Capture](bardo:go/videos/capture) stage, which shows while the narration is the capture's. [Show me the stage](bardo:tour/capture).
 
-What explains a part of the stage (what the video's takes cost, the takes, a take's mode, its analysis, its control video, the set, approving, the performed clip, the preflight checks) is a sentence of the help menu, behind the **?** in the header, while the first take shows that part, with **More in the guide** under it. An ⓘ stays where a click costs money (a take's prompt, its draft and final, the test take) and beside **Remove capture**, which cannot be undone.
+What explains a part of the stage (what the video's takes cost, the takes, a take's mode, its analysis, its control video, the set, approving, the performed clip, the preflight checks) is a sentence of the help menu, behind the **?** in the header, while that part is on screen (the parts beside a take: while the first take has them), with **More in the guide** under it. An ⓘ stays where a click costs money (a take's prompt, its draft and final, the test take) and beside **Remove capture**, which cannot be undone.
 
 <a id="record"></a>
 ## Recording it

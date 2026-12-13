@@ -10,7 +10,7 @@ tour: capture
 
 Uma captura é uma gravação sua lendo o roteiro do projeto diante da câmera. A fala vira a narração, na voz da persona ou na sua, e a gravação é dividida em tomadas que depois viram clipes interpretados. Ela fica na etapa [Captura](bardo:go/videos/capture), que aparece enquanto a narração é a da captura. [Mostre a etapa para mim](bardo:tour/capture).
 
-O que explica uma parte da etapa (quanto custam as tomadas do vídeo, as tomadas, o modo de uma tomada, a análise, o vídeo de controle, o cenário, a aprovação, o clipe interpretado, as checagens antes do envio) é uma frase do menu de ajuda, atrás do **?** do cabeçalho, enquanto a primeira tomada mostra essa parte, com **Mais no guia** embaixo. Um ⓘ continua onde um clique custa dinheiro (o prompt de uma tomada, o rascunho e o final, a tomada de teste) e ao lado de **Remover captura**, que não pode ser desfeito.
+O que explica uma parte da etapa (quanto custam as tomadas do vídeo, as tomadas, o modo de uma tomada, a análise, o vídeo de controle, o cenário, a aprovação, o clipe interpretado, as checagens antes do envio) é uma frase do menu de ajuda, atrás do **?** do cabeçalho, enquanto essa parte está na tela (as partes ao lado de uma tomada: enquanto a primeira tomada as tem), com **Mais no guia** embaixo. Um ⓘ continua onde um clique custa dinheiro (o prompt de uma tomada, o rascunho e o final, a tomada de teste) e ao lado de **Remover captura**, que não pode ser desfeito.
 
 <a id="record"></a>
 ## Gravar
