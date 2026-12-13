@@ -35,8 +35,8 @@ A escolha fica guardada quando o Bardo reinicia, e a chave continua salva nos do
 - todo recurso de texto escreve pelo plano, com ou sem chave do Claude salva: ideias, roteiros, planos de cena, o chat da cena, conferências, títulos, traduções e o Pergunte ao Bardo;
 - a pesquisa na web (fichas de produto e o dossiê de um vídeo) continua usando a chave de API do Claude: ela precisa estar salva;
 - antes da primeira execução de cada sessão o Bardo confere o Claude Code de novo (também ao abrir). Se a conferência não passar, o trabalho para com o motivo do cartão e nada é enviado; corrija o que o cartão diz e rode o trabalho de novo;
-- em [Custos](bardo:go/costs), as execuções no plano não custam nada e não contam em nenhum orçamento; abaixo do total do mês, uma linha diz quantas rodaram e quanto o mesmo texto custaria na API;
-- o Bardo não passa sozinho para a sua chave quando o limite do plano acaba, nem volta.
+- em [Custos](bardo:go/costs), as execuções no plano não custam nada em dólares; abaixo do total do mês, uma linha diz quantas rodaram e quanto o mesmo texto custaria na API;
+- o Bardo não troca sozinho para a sua chave quando o uso do plano esgota, nem volta.
 
 No plano, o formato de uma resposta em JSON vai na linha de comando do Claude Code (o programa só o aceita assim), então o Bardo usa o `claude.exe` para elas: com o `claude.cmd` elas falham e pedem o `claude.exe` (**Escolher arquivo…**).
 

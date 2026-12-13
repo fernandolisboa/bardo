@@ -35,8 +35,8 @@ The choice is kept after Bardo restarts, and the key stays saved either way. Wit
 - every text feature writes on the plan, with or without a Claude key saved: ideas, scripts, scene plans, the scene chat, checks, titles, translations and Ask Bardo;
 - research on the web (product sheets and a video's dossier) still uses the Claude API key: it needs one saved;
 - before the first run of each session Bardo checks Claude Code again (also as it starts). If the check does not pass, the job stops with the card's reason and nothing is sent; fix what the card says and run the job again;
-- in [Costs](bardo:go/costs), plan runs cost nothing and count against no budget; under the month's total, a line says how many ran and what the same text would have cost on the API;
-- Bardo does not switch to your key by itself when the plan's limit is reached, nor back.
+- in [Costs](bardo:go/costs), plan runs cost nothing in dollars; under the month's total, a line says how many ran and what the same text would have cost on the API;
+- Bardo does not switch to your key by itself when the plan's usage runs out, nor back.
 
 On the plan, a JSON answer's shape goes on Claude Code's command line (the program takes it no other way), so Bardo uses `claude.exe` for those: with `claude.cmd` they fail and ask for `claude.exe` (**Choose file…**).
 

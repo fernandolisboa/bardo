@@ -116,6 +116,12 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Settings(SettingsTab::Keys),
         Control::AnalysisLimit,
     ),
+    // The Claude route sits under the plan card the KEYS tour lights
+    // (#548): a place tour has room for no eighth step.
+    (
+        GuidePlace::Settings(SettingsTab::Keys),
+        Control::ClaudeRoute,
+    ),
     (
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceHelpModel,
