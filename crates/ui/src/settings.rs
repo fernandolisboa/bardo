@@ -1745,6 +1745,10 @@ impl SettingsScreen {
                 Some(ClaudePlanOutcome::NotSignedIn { .. }) => {
                     kit::chip(Tone::Warning, tr(bardo, Text::ClaudePlanNeedsSignIn), cx)
                 }
+                // An update fixes it: a warning, as its notice is.
+                Some(ClaudePlanOutcome::TooOld { .. }) => {
+                    kit::chip(Tone::Warning, tr(bardo, Text::ClaudePlanUnusable), cx)
+                }
                 Some(_) => kit::chip(Tone::Danger, tr(bardo, Text::ClaudePlanUnusable), cx),
             }
         };

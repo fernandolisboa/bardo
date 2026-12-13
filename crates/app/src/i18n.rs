@@ -2437,7 +2437,6 @@ pub enum Text {
     ClaudePlanNotFound,
     /// Placeholder: `{paths}`.
     ClaudePlanAlsoFound,
-    /// Placeholder: `{path}`.
     ClaudePlanChosenMissing,
     /// Placeholder: `{version}`.
     ClaudePlanVersion,

@@ -69,10 +69,29 @@ fn main() {
     for line in read(&here.join("run.jsonl")).lines() {
         let mut words = line.split_whitespace();
         match words.next() {
-            Some("#read-stdin") => {
+            Some("#read-line") => {
+                // One control request, as Claude Code reads it before any
+                // user message.
                 let mut text = String::new();
-                let _ = std::io::stdin().read_to_string(&mut text);
-                let _ = std::fs::write(log.join("stdin.txt"), text);
+                let _ = std::io::stdin().read_line(&mut text);
+                let _ = std::fs::write(log.join("control.txt"), text);
+            }
+            Some("#read-stdin") => {
+                // The marker first, then each byte as it comes: a run ended
+                // while it reads still shows what reached it.
+                let _ = std::fs::write(log.join("reading"), "");
+                let _ = std::fs::write(log.join("stdin.txt"), "");
+                let mut file = std::fs::OpenOptions::new()
+                    .append(true)
+                    .open(log.join("stdin.txt"))
+                    .ok();
+                let mut byte = [0u8; 1];
+                let mut stdin = std::io::stdin();
+                while let Ok(1) = stdin.read(&mut byte) {
+                    if let Some(file) = file.as_mut() {
+                        let _ = file.write_all(&byte);
+                    }
+                }
             }
             Some("#sleep") => {
                 let ms = words.next().and_then(|ms| ms.parse().ok()).unwrap_or(0);

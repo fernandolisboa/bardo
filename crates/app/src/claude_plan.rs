@@ -109,10 +109,11 @@ impl ClaudePlanStatus {
 #[derive(Debug, Default)]
 pub(crate) struct ClaudePlanCard {
     found: Vec<PathBuf>,
-    /// The last check, with the file it was about.
-    checked: Option<(PathBuf, ClaudePlanOutcome)>,
-    /// The file a running check is about.
-    checking: Option<PathBuf>,
+    /// The last check of each file checked in this session.
+    checked: std::collections::HashMap<PathBuf, ClaudePlanOutcome>,
+    /// The files running checks are about (another file may be chosen
+    /// while one runs).
+    checking: Vec<PathBuf>,
 }
 
 impl ClaudePlanCard {
@@ -143,6 +144,8 @@ impl std::fmt::Debug for ClaudePlanCheck {
 pub struct ClaudePlanChecked {
     pub program: PathBuf,
     pub outcome: ClaudePlanOutcome,
+    /// What Claude Code said when a step failed, for the log.
+    pub detail: Option<String>,
 }
 
 impl ClaudePlanCheck {
@@ -150,43 +153,52 @@ impl ClaudePlanCheck {
     /// only once the one before allows it, so an old version or a key
     /// sign-in never makes a run.
     pub fn run(self) -> ClaudePlanChecked {
-        let outcome = check(self.claude.as_ref(), &self.program);
+        let (outcome, detail) = check(self.claude.as_ref(), &self.program);
         ClaudePlanChecked {
             program: self.program,
             outcome,
+            detail,
         }
     }
 }
 
-fn check(claude: &dyn ClaudeCode, program: &Path) -> ClaudePlanOutcome {
-    let failed = |version, auth, kind| ClaudePlanOutcome::Failed {
-        version,
-        auth,
-        kind,
+fn check(claude: &dyn ClaudeCode, program: &Path) -> (ClaudePlanOutcome, Option<String>) {
+    let failed = |version, auth, failure: bardo_domain::ClaudeCodeFailure| {
+        (
+            ClaudePlanOutcome::Failed {
+                version,
+                auth,
+                kind: failure.kind,
+            },
+            Some(failure.detail),
+        )
     };
     let version = match claude.version(program) {
         Ok(version) => version,
-        Err(failure) => return failed(None, None, failure.kind),
+        Err(failure) => return failed(None, None, failure),
     };
     if !version.is_supported() {
-        return ClaudePlanOutcome::TooOld { version };
+        return (ClaudePlanOutcome::TooOld { version }, None);
     }
     let auth = match claude.auth_status(program) {
         Ok(auth) => auth,
-        Err(failure) => return failed(Some(version), None, failure.kind),
+        Err(failure) => return failed(Some(version), None, failure),
     };
     match auth.sign_in {
-        ClaudeSignIn::None => return ClaudePlanOutcome::NotSignedIn { version },
+        ClaudeSignIn::None => return (ClaudePlanOutcome::NotSignedIn { version }, None),
         sign_in if !sign_in.is_plan() => {
-            return ClaudePlanOutcome::NotAPlan { version, sign_in };
+            return (ClaudePlanOutcome::NotAPlan { version, sign_in }, None);
         }
         _ => {}
     }
     match claude.tiny_run(program) {
-        Ok(()) => ClaudePlanOutcome::Passed { version, auth },
-        Err(failure) => failed(Some(version), Some(auth), failure.kind),
+        Ok(()) => (ClaudePlanOutcome::Passed { version, auth }, None),
+        Err(failure) => failed(Some(version), Some(auth), failure),
     }
 }
+
+/// The most of what Claude Code said that goes into the log.
+const LOGGED_DETAIL: usize = 500;
 
 impl Bardo {
     /// The Claude plan's card.
@@ -208,12 +220,8 @@ impl Bardo {
         ClaudePlanStatus {
             found: card.found.clone(),
             chosen_missing,
-            outcome: card
-                .checked
-                .as_ref()
-                .filter(|(path, _)| Some(path) == program)
-                .map(|(_, outcome)| outcome.clone()),
-            checking: card.checking.is_some() && card.checking.as_ref() == program,
+            outcome: program.and_then(|program| card.checked.get(program).cloned()),
+            checking: program.is_some_and(|program| card.checking.contains(program)),
             in_use,
         }
     }
@@ -254,13 +262,13 @@ impl Bardo {
     }
 
     /// Prepares a check of the Claude Code in use; none when there is none
-    /// or one already runs.
+    /// or that file's check already runs.
     pub fn claude_plan_check(&mut self) -> Option<ClaudePlanCheck> {
-        if self.claude_plan.checking.is_some() {
+        let (program, _) = self.claude_plan().in_use?;
+        if self.claude_plan.checking.contains(&program) {
             return None;
         }
-        let (program, _) = self.claude_plan().in_use?;
-        self.claude_plan.checking = Some(program.clone());
+        self.claude_plan.checking.push(program.clone());
         Some(ClaudePlanCheck {
             program,
             claude: Arc::clone(&self.claude_code),
@@ -269,8 +277,25 @@ impl Bardo {
 
     /// Keeps what a check found, for the file it checked.
     pub fn record_claude_plan_check(&mut self, checked: ClaudePlanChecked) {
-        self.claude_plan.checking = None;
-        self.claude_plan.checked = Some((checked.program, checked.outcome));
+        if let Some(detail) = &checked.detail {
+            let detail: String = self
+                .redactor()
+                .redact(detail)
+                .chars()
+                .take(LOGGED_DETAIL)
+                .collect();
+            tracing::warn!(
+                outcome = ?checked.outcome,
+                "Claude plan check of {}: {detail}",
+                checked.program.display()
+            );
+        }
+        self.claude_plan
+            .checking
+            .retain(|program| *program != checked.program);
+        self.claude_plan
+            .checked
+            .insert(checked.program, checked.outcome);
     }
 }
 
@@ -635,7 +660,7 @@ mod tests {
     }
 
     #[test]
-    fn one_check_at_a_time_and_a_late_answer_only_speaks_for_its_file() {
+    fn one_check_of_a_file_at_a_time_and_each_answer_speaks_for_its_file() {
         let h = Harness::new();
         let found = h.installed("found.exe", Answers::signed_in());
         let chosen = h.installed("chosen.exe", Answers::signed_in());
@@ -645,10 +670,16 @@ mod tests {
         assert!(app.claude_plan().checking);
         assert!(app.claude_plan_check().is_none());
         app.choose_claude_code(chosen).unwrap();
-        // The running check was of the file found, not the one in use.
+        // The running check was of the file found, not the one in use,
+        // which can be checked at once.
         assert!(!app.claude_plan().checking);
+        let chosen_check = app.claude_plan_check().unwrap();
         app.record_claude_plan_check(check.run());
         assert_eq!(app.claude_plan().outcome, None);
+        assert!(app.claude_plan().checking);
+        app.record_claude_plan_check(chosen_check.run());
+        assert!(app.claude_plan().usable());
+        // Each file keeps its own answer for the session.
         app.use_found_claude_code().unwrap();
         assert!(app.claude_plan().usable());
     }

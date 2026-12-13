@@ -17,14 +17,18 @@ struct Installed {
 
 impl Installed {
     fn scenario(name: &str) -> Self {
-        let root = std::env::temp_dir().join(format!("bardo-claude-{}", uuid::Uuid::new_v4()));
+        // Beside the built stand-in, so it is linked, not copied: a copy is
+        // open for writing while another test starts a process, and Linux
+        // then refuses to run it ("text file busy").
+        let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("bardo-claude-{}", uuid::Uuid::new_v4()));
         let bin = root.join("bin");
         std::fs::create_dir_all(&bin).unwrap();
-        std::fs::copy(
-            env!("CARGO_BIN_EXE_claude-standin"),
-            bin.join(program_name()),
-        )
-        .unwrap();
+        let standin = env!("CARGO_BIN_EXE_claude-standin");
+        let program = bin.join(program_name());
+        if std::fs::hard_link(standin, &program).is_err() {
+            std::fs::copy(standin, &program).unwrap();
+        }
         let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures/claude-plan")
             .join(name);
@@ -81,7 +85,11 @@ fn a_signed_in_plan_answers_the_check() {
     assert!(auth.ends_at.is_some());
     claude.tiny_run(&program).unwrap();
 
-    // The request went in on standard input, as one user message.
+    // Who pays was asked first, then the request went in on standard
+    // input, as one user message.
+    let control = installed.log("control.txt").unwrap();
+    assert!(control.contains("bardo-initialize"), "{control}");
+    assert!(!control.contains(TINY_PROMPT));
     let stdin = installed.log("stdin.txt").unwrap();
     assert!(stdin.contains(TINY_PROMPT), "{stdin}");
     assert_eq!(stdin.lines().count(), 1);
@@ -97,10 +105,16 @@ fn a_signed_in_plan_answers_the_check() {
     }
     // Auto memory is off, and the run started in an empty folder.
     let env = installed.log("env.txt").unwrap();
-    assert!(
-        env.lines()
-            .any(|line| line == "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1")
-    );
+    for set in [
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+        "DISABLE_AUTOUPDATER=1",
+        &format!(
+            "CLAUDE_CODE_MAX_OUTPUT_TOKENS={}",
+            PlanRunSettings::tiny().max_output_tokens
+        ),
+    ] {
+        assert!(env.lines().any(|line| line == set), "{set} in {env}");
+    }
     assert_eq!(installed.log("cwd.txt").unwrap(), "");
     // The run's folders are gone once it ended.
     let left = std::fs::read_dir(installed.runs())
@@ -152,11 +166,60 @@ fn a_run_another_credential_would_pay_ends_before_its_request() {
         .claude()
         .tiny_run(&installed.program())
         .unwrap_err();
-    assert_eq!(failure.kind, Kind::NotThePlan);
+    assert_eq!(failure.kind, Kind::NotThePlan, "{}", failure.detail);
     assert!(failure.detail.contains("/login managed key"));
-    // Nothing reached the run's standard input.
+    // It was asked who pays, and nothing more reached its standard input.
+    assert!(installed.log("control.txt").is_some());
     let written = installed.log("stdin.txt").unwrap_or_default();
-    assert!(!written.contains(TINY_PROMPT), "{written}");
+    assert_eq!(written, "");
+}
+
+#[test]
+fn a_run_a_cloud_provider_would_pay_ends_before_its_request() {
+    let installed = Installed::scenario("cloud");
+    let failure = installed
+        .claude()
+        .tiny_run(&installed.program())
+        .unwrap_err();
+    assert_eq!(failure.kind, Kind::NotThePlan);
+    assert!(failure.detail.contains("bedrock"), "{}", failure.detail);
+    assert_eq!(installed.log("stdin.txt").unwrap_or_default(), "");
+}
+
+#[test]
+fn no_credential_or_provider_of_bardos_environment_reaches_a_run() {
+    let installed = Installed::scenario("signed-in");
+    let inherited = [
+        ("PATH", "/usr/bin"),
+        ("ANTHROPIC_API_KEY", "sk-ant-x"),
+        ("ANTHROPIC_BASE_URL", "https://proxy"),
+        ("CLAUDE_CODE_USE_BEDROCK", "1"),
+        ("CLAUDE_CONFIG_DIR", "/home/u/.claude"),
+    ]
+    .map(|(name, value)| (name.into(), value.into()))
+    .to_vec();
+    claude_code::run_once_from(
+        inherited,
+        &installed.program(),
+        &installed.runs(),
+        &PlanRunSettings::tiny(),
+        "x",
+        TINY_PROMPT,
+        Duration::from_secs(20),
+    )
+    .unwrap();
+    let env = installed.log("env.txt").unwrap();
+    for gone in [
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_BASE_URL",
+        "CLAUDE_CODE_USE_BEDROCK",
+    ] {
+        assert!(!env.contains(gone), "{gone} in {env}");
+    }
+    assert!(
+        env.lines()
+            .any(|line| line == "CLAUDE_CONFIG_DIR=/home/u/.claude")
+    );
 }
 
 #[test]
@@ -194,6 +257,56 @@ fn a_run_that_never_says_who_pays_is_given_up_with_nothing_written() {
     .unwrap_err();
     assert_eq!(failure.kind, Kind::Unreachable);
     assert!(started.elapsed() < Duration::from_secs(20));
+    // It was only asked who pays; it never got to read a request.
+    assert!(installed.log("reading").is_none());
+    assert!(installed.log("stdin.txt").is_none());
+}
+
+/// npm installs Claude Code as `claude.cmd`, which cmd.exe runs: an
+/// empty argument and a path with a space in it must reach it whole.
+#[cfg(windows)]
+#[test]
+fn a_cmd_launcher_in_a_folder_with_a_space_gets_every_argument() {
+    let installed = Installed::scenario("signed-in");
+    let spaced = installed.root.join("with space");
+    std::fs::create_dir_all(&spaced).unwrap();
+    let bin = installed.program().parent().unwrap().to_path_buf();
+    for entry in std::fs::read_dir(&bin).unwrap().flatten() {
+        if entry.path().is_file() {
+            std::fs::copy(entry.path(), spaced.join(entry.file_name())).unwrap();
+        }
+    }
+    std::fs::rename(
+        spaced.join(program_name()),
+        spaced.join("claude-standin.exe"),
+    )
+    .unwrap();
+    std::fs::write(
+        spaced.join("claude.cmd"),
+        "@\"%~dp0claude-standin.exe\" %*\r\n",
+    )
+    .unwrap();
+    let runs = installed.root.join("runs with space");
+    claude_code::run_once(
+        &spaced.join("claude.cmd"),
+        &runs,
+        &PlanRunSettings::tiny(),
+        "x",
+        TINY_PROMPT,
+        Duration::from_secs(30),
+    )
+    .unwrap();
+    let args = std::fs::read_to_string(spaced.join("log").join("args.txt")).unwrap();
+    let args: Vec<&str> = args.lines().collect();
+    let after = |flag: &str| {
+        args.iter()
+            .position(|arg| *arg == flag)
+            .and_then(|at| args.get(at + 1).copied())
+    };
+    assert_eq!(after("--tools"), Some(""), "{args:?}");
+    let instructions = after("--system-prompt-file").unwrap();
+    assert!(instructions.contains("runs with space"), "{instructions}");
+    assert!(instructions.ends_with("instructions.md"), "{instructions}");
 }
 
 /// Ending a run ends the processes it started too (Windows Job Object).

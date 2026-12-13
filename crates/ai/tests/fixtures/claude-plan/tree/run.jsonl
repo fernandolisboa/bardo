@@ -1,5 +1,7 @@
-{"type": "system", "subtype": "init", "uuid": "7f1c2b9e-0000-4000-8000-000000000001", "session_id": "5d0e9a54-0000-4000-8000-000000000002", "apiKeySource": "none", "claude_code_version": "2.1.318", "cwd": "C:\\Users\\user\\AppData\\Roaming\\Bardo\\claude-plan\\runs\\0\\work", "tools": ["StructuredOutput"], "mcp_servers": [], "model": "claude-haiku-5-5", "permissionMode": "dontAsk", "slash_commands": [], "output_style": "default", "skills": [], "plugins": [], "capabilities": ["interrupt_receipt_v1"]}
+#read-line
+{"type": "control_response", "response": {"subtype": "success", "request_id": "bardo-initialize", "response": {"commands": [], "agents": [], "output_style": "default", "available_output_styles": ["default"], "models": [], "account": {"tokenSource": "claude.ai", "apiProvider": "firstParty"}, "pid": 4242, "claude_code_version": "2.1.318", "current_permission_mode": "dontAsk"}}}
 #child
 #sleep 2000
 #read-stdin
+{"type": "system", "subtype": "init", "uuid": "7f1c2b9e-0000-4000-8000-000000000001", "session_id": "5d0e9a54-0000-4000-8000-000000000002", "apiKeySource": "none", "claude_code_version": "2.1.318", "cwd": "C:\\Users\\user\\AppData\\Roaming\\Bardo\\claude-plan\\runs\\0\\work", "tools": ["StructuredOutput"], "mcp_servers": [], "model": "claude-haiku-5-5", "permissionMode": "dontAsk", "slash_commands": [], "output_style": "default", "skills": [], "plugins": [], "capabilities": ["interrupt_receipt_v1"]}
 #sleep 60000

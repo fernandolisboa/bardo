@@ -3069,18 +3069,18 @@ use_found = "Use the one found automatically"
 [claude_plan.not_a_plan]
 api_key = "Claude Code is signed in with a Console API key, so its runs would be billed to that key, not to your plan. Bardo can't use it. In a terminal run claude auth logout, then claude auth login with your Claude account, and Check again."
 api_key_helper = "Claude Code gets its key from an apiKeyHelper script, so its runs would be billed to that key, not to your plan. Bardo can't use it. Remove apiKeyHelper from Claude Code's settings and Check again."
-third_party = "Claude Code is set up for a cloud provider or a gateway, so its runs would be billed there, not to your plan. Bardo can't use it."
+third_party = "Claude Code is set up for a cloud provider or a gateway, so its runs would be billed there, not to your plan. Remove the CLAUDE_CODE_USE_ and ANTHROPIC_BASE_URL settings from its environment or its settings.json, then check again."
 unknown = "Claude Code is signed in in a way Bardo doesn't recognize as a Claude plan, so Bardo won't use it. Update Claude Code and Bardo, then Check again."
 
 [claude_plan.failure]
 missing = "That file isn't there. Choose Claude Code's file again."
 not_claude_code = "That file doesn't answer as Claude Code does. Choose claude.exe (or claude.cmd) instead."
-unreachable = "Claude Code didn't answer in time, or couldn't start. Check your internet connection and try again."
-not_the_plan = "Claude Code would have billed something other than your plan (a saved Console key or a profile), so Bardo stopped before sending anything. Run claude auth status in a terminal to see what it uses."
+unreachable = "Claude Code didn't answer in time, or couldn't start. Try again; if it keeps happening, run claude in a terminal to see whether it starts."
+not_the_plan = "Claude Code would have billed something other than your plan, so Bardo stopped before sending anything. Look for an API key or an apiKeyHelper in Claude Code's settings.json, or a key saved by an earlier sign-in to the Console, remove it, then check again."
 sign_in_refused = "Anthropic refused this sign-in. Run claude auth login in a terminal, then Check again."
 limit_reached = "Your plan's usage limit is reached right now. Check again after it resets."
 model_missing = "Your plan doesn't include the model Bardo checks with."
-failed = "Claude Code ended with an error. Try again; the log has what it said."
+failed = "Claude Code ended with an error. Try again; Bardo's log has what it said."
 
 [consent_page]
 done = "Bardo is connected. You can close this tab."

@@ -24,7 +24,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use bardo_domain::{
     ClaudeAuth, ClaudeCode, ClaudeCodeFailure, ClaudeCodeFailureKind, ClaudeCodeVersion,
@@ -60,6 +60,17 @@ pub const DROPPED_VARIABLES: &[&str] = &[
 /// (`CLAUDE_CODE_USE_BEDROCK`, `_VERTEX`, `_FOUNDRY` and any later one).
 pub const DROPPED_PREFIX: &str = "CLAUDE_CODE_USE_";
 
+/// What a plan run sets itself, whatever the user's environment says.
+pub const SET_VARIABLES: &[&str] = &[
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+    "DISABLE_AUTOUPDATER",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+];
+
+/// The `request_id` of the `initialize` control request each run starts
+/// with: its answer says who would pay, before any request is written.
+pub const INITIALIZE_ID: &str = "bardo-initialize";
+
 /// How long `claude --version` or `claude auth status` may take.
 pub const ASK_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -76,8 +87,8 @@ pub const TINY_PROMPT: &str = "Reply with the single word OK.";
 /// The instructions of the tiny run, in place of Claude Code's own.
 pub const TINY_INSTRUCTIONS: &str = "You answer with exactly one word.";
 
-/// Looks for Claude Code on `PATH` (each name in [`PROGRAM_NAMES`] in
-/// every folder of it, in order) and then in the native installer's
+/// Looks for Claude Code on `PATH` (in each absolute folder of it, in
+/// order, each name in [`PROGRAM_NAMES`]) and then in the native installer's
 /// folder, `<home>\.local\bin`. Each file is listed once.
 pub fn find_installations(path: Option<&OsStr>, home: Option<&Path>) -> Vec<PathBuf> {
     let folders: Vec<PathBuf> = path
@@ -89,11 +100,11 @@ pub fn find_installations(path: Option<&OsStr>, home: Option<&Path>) -> Vec<Path
             found.push(candidate);
         }
     };
-    for name in PROGRAM_NAMES {
-        for folder in folders
-            .iter()
-            .filter(|folder| !folder.as_os_str().is_empty())
-        {
+    // Folder by folder, as a shell resolves `claude`, so the card checks
+    // the one the user's terminal runs. A relative folder would depend on
+    // where Bardo was started from; it is skipped.
+    for folder in folders.iter().filter(|folder| folder.is_absolute()) {
+        for name in PROGRAM_NAMES {
             add(folder.join(name));
         }
     }
@@ -124,6 +135,7 @@ fn same_file(a: &Path, b: &Path) -> bool {
 /// `CLAUDE_CONFIG_DIR` stays, so Claude Code finds the user's sign-in.
 pub fn plan_environment(
     inherited: impl IntoIterator<Item = (OsString, OsString)>,
+    max_output_tokens: u32,
 ) -> Vec<(OsString, OsString)> {
     let mut kept: Vec<(OsString, OsString)> = inherited
         .into_iter()
@@ -131,13 +143,21 @@ pub fn plan_environment(
             let name = name.to_string_lossy().to_ascii_uppercase();
             !DROPPED_VARIABLES.contains(&name.as_str())
                 && !name.starts_with(DROPPED_PREFIX)
-                && name != "CLAUDE_CODE_DISABLE_AUTO_MEMORY"
+                && !SET_VARIABLES.contains(&name.as_str())
         })
         .collect();
-    kept.push((
-        OsString::from("CLAUDE_CODE_DISABLE_AUTO_MEMORY"),
-        OsString::from("1"),
-    ));
+    kept.extend([
+        (
+            OsString::from("CLAUDE_CODE_DISABLE_AUTO_MEMORY"),
+            OsString::from("1"),
+        ),
+        // A run ended by its limit must never stop an update half way.
+        (OsString::from("DISABLE_AUTOUPDATER"), OsString::from("1")),
+        (
+            OsString::from("CLAUDE_CODE_MAX_OUTPUT_TOKENS"),
+            OsString::from(max_output_tokens.to_string()),
+        ),
+    ]);
     kept
 }
 
@@ -202,6 +222,16 @@ pub fn plan_arguments(settings: &PlanRunSettings, instructions: &Path) -> Vec<Os
     args
 }
 
+/// The control request a run starts with, before any user message.
+pub fn initialize_request() -> String {
+    serde_json::json!({
+        "type": "control_request",
+        "request_id": INITIALIZE_ID,
+        "request": { "subtype": "initialize" },
+    })
+    .to_string()
+}
+
 /// One user message on standard input, as `--input-format stream-json`
 /// takes it.
 pub fn user_message(text: &str) -> String {
@@ -231,6 +261,7 @@ impl Running {
         program: &Path,
         args: &[OsString],
         folder: &Path,
+        environment: Vec<(OsString, OsString)>,
     ) -> Result<Running, ClaudeCodeFailure> {
         if !program.is_file() {
             return Err(ClaudeCodeFailure::new(
@@ -243,7 +274,7 @@ impl Running {
             .args(args)
             .current_dir(folder)
             .env_clear()
-            .envs(plan_environment(std::env::vars_os()))
+            .envs(environment)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -254,10 +285,16 @@ impl Running {
             command.creation_flags(CREATE_NO_WINDOW);
         }
         let child = command.spawn().map_err(|error| {
-            let kind = if error.kind() == std::io::ErrorKind::NotFound {
-                ClaudeCodeFailureKind::Missing
-            } else {
-                ClaudeCodeFailureKind::Unreachable
+            // 193 is Windows' "not a valid application" (a script or a
+            // shim without its extension); 8 is Unix's exec format error.
+            let kind = match (error.kind(), error.raw_os_error()) {
+                (std::io::ErrorKind::NotFound, _) => ClaudeCodeFailureKind::Missing,
+                (std::io::ErrorKind::PermissionDenied, _) | (_, Some(193)) => {
+                    ClaudeCodeFailureKind::NotClaudeCode
+                }
+                #[cfg(unix)]
+                (_, Some(8)) => ClaudeCodeFailureKind::NotClaudeCode,
+                _ => ClaudeCodeFailureKind::Unreachable,
             };
             ClaudeCodeFailure::new(kind, error.to_string())
         })?;
@@ -363,7 +400,8 @@ fn ask(
     limit: Duration,
 ) -> Result<(Option<i32>, String), ClaudeCodeFailure> {
     let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-    let mut running = Running::start(program, &args, folder)?;
+    let environment = plan_environment(std::env::vars_os(), claude::LOWEST_MAX_TOKENS);
+    let mut running = Running::start(program, &args, folder, environment)?;
     drop(running.stdin());
     let (lines, _errors) = running.output();
     let Some(status) = running.wait(limit) else {
@@ -387,9 +425,15 @@ fn ask(
 /// read when present: an `email` (or `account.email`) and
 /// `loginExpiresAt` (an RFC 3339 time, or `null`).
 pub fn read_auth_status(text: &str) -> Result<ClaudeAuth, ClaudeCodeFailure> {
-    let value: Value = serde_json::from_str(text.trim()).map_err(|error| {
-        ClaudeCodeFailure::new(ClaudeCodeFailureKind::NotClaudeCode, error.to_string())
-    })?;
+    // A notice may come before the JSON: read from its first brace.
+    let from = text.find('{').unwrap_or(0);
+    let value: Value = serde_json::Deserializer::from_str(&text[from..])
+        .into_iter::<Value>()
+        .next()
+        .and_then(Result::ok)
+        .ok_or_else(|| {
+            ClaudeCodeFailure::new(ClaudeCodeFailureKind::NotClaudeCode, "auth status not JSON")
+        })?;
     let Some(method) = value.get("authMethod").and_then(Value::as_str) else {
         return Err(ClaudeCodeFailure::new(
             ClaudeCodeFailureKind::NotClaudeCode,
@@ -409,10 +453,25 @@ pub fn read_auth_status(text: &str) -> Result<ClaudeAuth, ClaudeCodeFailure> {
     let ends_at = value
         .get("loginExpiresAt")
         .and_then(Value::as_str)
-        .and_then(|at| humantime::parse_rfc3339_weak(at.trim_end_matches('Z')).ok())
-        .map(|at: SystemTime| at);
+        .and_then(|at| humantime::parse_rfc3339_weak(at.trim_end_matches('Z')).ok());
+    let logged_in = value
+        .get("loggedIn")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let first_party = value
+        .get("apiProvider")
+        .and_then(Value::as_str)
+        .is_none_or(|provider| provider == "firstParty");
+    let sign_in = if !first_party {
+        // Bedrock, Vertex or another cloud would be billed, not the plan.
+        ClaudeSignIn::ThirdParty
+    } else if !logged_in {
+        ClaudeSignIn::None
+    } else {
+        ClaudeSignIn::from_code(method)
+    };
     Ok(ClaudeAuth {
-        sign_in: ClaudeSignIn::from_code(method),
+        sign_in,
         email,
         ends_at,
     })
@@ -421,8 +480,13 @@ pub fn read_auth_status(text: &str) -> Result<ClaudeAuth, ClaudeCodeFailure> {
 /// What a plan run's events said.
 #[derive(Debug, Default)]
 pub struct RunEvents {
-    /// `system/init`'s `apiKeySource`, once it came.
+    /// Who would pay, from the answer to the `initialize` control
+    /// request: `apiProvider` and `apiKeySource` of its `account`, as
+    /// `provider/key` (`-` for a missing field), once it came.
     pub key_source: Option<String>,
+    /// `system/init`'s `apiKeySource`, which comes only once the request
+    /// is written: a second look, for the record.
+    pub init_key_source: Option<String>,
     /// The error of the last assistant message or retry that had one.
     pub error: Option<String>,
     /// A `rate_limit_event` refused the run.
@@ -444,8 +508,35 @@ impl RunEvents {
         let kind = event.get("type").and_then(Value::as_str);
         let subtype = event.get("subtype").and_then(Value::as_str);
         match (kind, subtype) {
-            (Some("system"), Some("init")) => {
+            (Some("control_response"), _) => {
+                let Some(response) = event.get("response") else {
+                    return;
+                };
+                if response.get("request_id").and_then(Value::as_str) != Some(INITIALIZE_ID) {
+                    return;
+                }
+                let account = response
+                    .get("response")
+                    .and_then(|answer| answer.get("account"));
+                let field = |name: &str| {
+                    account
+                        .and_then(|account| account.get(name))
+                        .and_then(Value::as_str)
+                        .unwrap_or("-")
+                        .to_owned()
+                };
                 self.key_source = Some(
+                    if response.get("subtype").and_then(Value::as_str) == Some("success")
+                        && account.is_some()
+                    {
+                        format!("{}/{}", field("apiProvider"), field("apiKeySource"))
+                    } else {
+                        "no account in the initialize answer".to_owned()
+                    },
+                );
+            }
+            (Some("system"), Some("init")) => {
+                self.init_key_source = Some(
                     event
                         .get("apiKeySource")
                         .and_then(Value::as_str)
@@ -497,9 +588,13 @@ impl RunEvents {
         }
     }
 
-    /// Whether the plan pays for this run.
+    /// Whether the plan pays for this run: Anthropic's own service, with
+    /// no API key of any source (a missing `apiKeySource` or `none`).
     pub fn plan_pays(&self) -> bool {
-        self.key_source.as_deref() == Some("none")
+        matches!(
+            self.key_source.as_deref(),
+            Some("firstParty/-" | "firstParty/none")
+        )
     }
 
     /// The failure a run that did not succeed ends with.
@@ -528,7 +623,7 @@ impl RunEvents {
 fn not_the_plan(source: &str) -> ClaudeCodeFailure {
     ClaudeCodeFailure::new(
         ClaudeCodeFailureKind::NotThePlan,
-        format!("apiKeySource {source}"),
+        format!("would pay: {source}"),
     )
 }
 
@@ -577,24 +672,54 @@ pub fn run_once(
     text: &str,
     limit: Duration,
 ) -> Result<RunEvents, ClaudeCodeFailure> {
+    run_once_from(
+        std::env::vars_os().collect(),
+        program,
+        runs_under,
+        settings,
+        instructions,
+        text,
+        limit,
+    )
+}
+
+/// [`run_once`] from the `inherited` environment instead of Bardo's own.
+pub fn run_once_from(
+    inherited: Vec<(OsString, OsString)>,
+    program: &Path,
+    runs_under: &Path,
+    settings: &PlanRunSettings,
+    instructions: &str,
+    text: &str,
+    limit: Duration,
+) -> Result<RunEvents, ClaudeCodeFailure> {
     let folder = RunFolder::new(runs_under)?;
     let instructions = folder.write_instructions(instructions)?;
     let args = plan_arguments(settings, &instructions);
     let started = Instant::now();
-    let mut running = Running::start(program, &args, &folder.work())?;
-    let stdin = running.stdin();
+    let environment = plan_environment(inherited, settings.max_output_tokens);
+    let mut running = Running::start(program, &args, &folder.work(), environment)?;
+    let mut stdin = running.stdin();
     let (lines, errors) = running.output();
     let mut events = RunEvents::default();
     let unreachable =
         |detail: &str| ClaudeCodeFailure::new(ClaudeCodeFailureKind::Unreachable, detail);
 
-    // Nothing is written before the run has said who pays.
+    // Before any request, the run is asked who would pay. Claude Code
+    // sends `system/init` only once a request has come, too late to stop
+    // a key from paying; the `initialize` control request answers first.
+    let asked = stdin
+        .as_mut()
+        .map(|stdin| writeln!(stdin, "{}", initialize_request()).and_then(|()| stdin.flush()));
+    if !matches!(asked, Some(Ok(()))) {
+        return Err(unreachable("could not ask who pays"));
+    }
     let start_by = started + START_TIMEOUT.min(limit);
     while events.key_source.is_none() {
         match lines.recv_timeout(start_by.saturating_duration_since(Instant::now())) {
             Ok(line) => events.read(&line),
             Err(RecvTimeoutError::Timeout) => {
-                return Err(unreachable("no system/init in time"));
+                return Err(unreachable("no answer to initialize in time"));
             }
             Err(RecvTimeoutError::Disconnected) => {
                 drop(running);
@@ -602,7 +727,7 @@ pub fn run_once(
                     .recv_timeout(Duration::from_secs(2))
                     .unwrap_or_default();
                 return Err(unreachable(&format!(
-                    "ended before system/init: {}",
+                    "ended before saying who pays: {}",
                     said.trim()
                 )));
             }
@@ -610,8 +735,9 @@ pub fn run_once(
     }
     if !events.plan_pays() {
         let source = events.key_source.clone().unwrap_or_default();
-        drop(stdin);
+        // Ended before its standard input closes, so it never reads an end.
         running.end();
+        drop(stdin);
         return Err(not_the_plan(&source));
     }
     let Some(mut stdin) = stdin else {
@@ -659,7 +785,15 @@ pub struct LocalClaudeCode {
 }
 
 impl LocalClaudeCode {
+    /// Runs go under `runs_under`. What an earlier session left there (a
+    /// run's process may hold its folder a moment after it ends) is
+    /// removed now: no run of this session has started yet.
     pub fn new(runs_under: PathBuf) -> Self {
+        if let Ok(entries) = std::fs::read_dir(&runs_under) {
+            for entry in entries.flatten() {
+                let _ = std::fs::remove_dir_all(entry.path());
+            }
+        }
         Self { runs_under }
     }
 
@@ -724,27 +858,34 @@ mod tests {
 
     #[test]
     fn a_plan_run_drops_every_credential_and_provider_switch() {
-        let kept = plan_environment(vars(&[
-            ("PATH", "C:\\bin"),
-            ("ANTHROPIC_API_KEY", "sk-ant-x"),
-            ("anthropic_auth_token", "t"),
-            ("ANTHROPIC_BASE_URL", "https://proxy"),
-            ("ANTHROPIC_PROFILE", "work"),
-            ("ANTHROPIC_FEDERATION_RULE_ID", "r"),
-            ("ANTHROPIC_ORGANIZATION_ID", "o"),
-            ("CLAUDE_CODE_USE_BEDROCK", "1"),
-            ("CLAUDE_CODE_USE_VERTEX", "1"),
-            ("CLAUDE_CODE_USE_SOMETHING_LATER", "1"),
-            ("CLAUDE_CODE_SIMPLE", "1"),
-            ("CLAUDE_CONFIG_DIR", "D:\\claude"),
-            ("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "0"),
-        ]));
+        let kept = plan_environment(
+            vars(&[
+                ("PATH", "C:\\bin"),
+                ("ANTHROPIC_API_KEY", "sk-ant-x"),
+                ("anthropic_auth_token", "t"),
+                ("ANTHROPIC_BASE_URL", "https://proxy"),
+                ("ANTHROPIC_PROFILE", "work"),
+                ("ANTHROPIC_FEDERATION_RULE_ID", "r"),
+                ("ANTHROPIC_ORGANIZATION_ID", "o"),
+                ("CLAUDE_CODE_USE_BEDROCK", "1"),
+                ("CLAUDE_CODE_USE_VERTEX", "1"),
+                ("CLAUDE_CODE_USE_SOMETHING_LATER", "1"),
+                ("CLAUDE_CODE_SIMPLE", "1"),
+                ("CLAUDE_CONFIG_DIR", "D:\\claude"),
+                ("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "0"),
+                ("disable_autoupdater", "0"),
+                ("CLAUDE_CODE_MAX_OUTPUT_TOKENS", "64000"),
+            ]),
+            512,
+        );
         assert_eq!(
             kept,
             vars(&[
                 ("PATH", "C:\\bin"),
                 ("CLAUDE_CONFIG_DIR", "D:\\claude"),
                 ("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "1"),
+                ("DISABLE_AUTOUPDATER", "1"),
+                ("CLAUDE_CODE_MAX_OUTPUT_TOKENS", "512"),
             ])
         );
     }
@@ -810,6 +951,27 @@ mod tests {
                 .unwrap();
         assert_eq!(none.sign_in, ClaudeSignIn::None);
         assert_eq!((none.email, none.ends_at), (None, None));
+        // As Claude Code 2.1.346 answers with no sign-in.
+        let recorded = read_auth_status(
+            r#"{"loggedIn":false,"authMethod":"none","apiProvider":"firstParty",
+                "configDirectory":"/home/u/.claude","loginExpiresAt":null}"#,
+        )
+        .unwrap();
+        assert_eq!(recorded.sign_in, ClaudeSignIn::None);
+        // Signed out, whatever the method says; a cloud pays, not the plan.
+        let out = read_auth_status(r#"{"loggedIn":false,"authMethod":"claude.ai"}"#).unwrap();
+        assert_eq!(out.sign_in, ClaudeSignIn::None);
+        let cloud = read_auth_status(
+            r#"{"loggedIn":true,"authMethod":"claude.ai","apiProvider":"bedrock"}"#,
+        )
+        .unwrap();
+        assert_eq!(cloud.sign_in, ClaudeSignIn::ThirdParty);
+        // A notice before the JSON does not hide it.
+        let noticed = read_auth_status(
+            "Update available: 2.1.400\n{\"loggedIn\":true,\"authMethod\":\"claude.ai\"}\n",
+        )
+        .unwrap();
+        assert_eq!(noticed.sign_in, ClaudeSignIn::ClaudeAi);
         assert_eq!(
             read_auth_status("Logged in").unwrap_err().kind,
             ClaudeCodeFailureKind::NotClaudeCode
@@ -865,17 +1027,44 @@ mod tests {
     }
 
     #[test]
-    fn only_a_none_key_source_lets_the_plan_pay() {
-        let mut events = RunEvents::default();
-        assert!(!events.plan_pays());
-        events.read(r#"{"type":"system","subtype":"init","apiKeySource":"ANTHROPIC_API_KEY"}"#);
-        assert!(!events.plan_pays());
-        events.read(r#"{"type":"system","subtype":"init","apiKeySource":"none"}"#);
-        assert!(events.plan_pays());
-        let mut missing = RunEvents::default();
-        missing.read(r#"{"type":"system","subtype":"init"}"#);
-        assert_eq!(missing.key_source.as_deref(), Some(""));
-        assert!(!missing.plan_pays());
+    fn only_anthropic_with_no_key_lets_the_plan_pay() {
+        // The `account` of Claude Code 2.1.346's answer to `initialize`, as
+        // recorded with no sign-in and each credential in turn.
+        let answer = |account: &str| {
+            let mut events = RunEvents::default();
+            events.read(&format!(
+                r#"{{"type":"control_response","response":{{"subtype":"success","request_id":"{INITIALIZE_ID}","response":{{"commands":[],"account":{account},"pid":1}}}}}}"#
+            ));
+            events
+        };
+        assert!(!RunEvents::default().plan_pays());
+        assert!(answer(r#"{"tokenSource":"none","apiProvider":"firstParty"}"#).plan_pays());
+        assert!(answer(r#"{"tokenSource":"claude.ai","apiProvider":"firstParty"}"#).plan_pays());
+        assert!(
+            answer(r#"{"tokenSource":"CLAUDE_CODE_OAUTH_TOKEN","apiProvider":"firstParty"}"#)
+                .plan_pays()
+        );
+        let key = answer(
+            r#"{"tokenSource":"none","apiKeySource":"ANTHROPIC_API_KEY","apiProvider":"firstParty"}"#,
+        );
+        assert!(!key.plan_pays());
+        assert_eq!(
+            key.key_source.as_deref(),
+            Some("firstParty/ANTHROPIC_API_KEY")
+        );
+        assert!(!answer(r#"{"apiProvider":"bedrock"}"#).plan_pays());
+        assert!(!answer(r#"{"tokenSource":"none"}"#).plan_pays());
+        assert!(!answer("null").plan_pays());
+        // Another request's answer, and `system/init`, never decide it.
+        let mut other = RunEvents::default();
+        other.read(r#"{"type":"control_response","response":{"subtype":"success","request_id":"x","response":{"account":{"apiProvider":"firstParty"}}}}"#);
+        other.read(r#"{"type":"system","subtype":"init","apiKeySource":"none"}"#);
+        assert!(!other.plan_pays());
+        assert_eq!(other.init_key_source.as_deref(), Some("none"));
+        // The question itself is one line of stream-json.
+        let asked: Value = serde_json::from_str(&initialize_request()).unwrap();
+        assert_eq!(asked["request"]["subtype"], "initialize");
+        assert_eq!(asked["request_id"], INITIALIZE_ID);
     }
 
     #[test]
@@ -893,9 +1082,18 @@ mod tests {
         std::fs::write(native.join(name), b"").unwrap();
         // A folder named like the program is not a program.
         std::fs::create_dir_all(first.join(name)).unwrap();
-        let path = std::env::join_paths([&first, &second, &second, &native]).unwrap();
+        // A relative folder is skipped, wherever Bardo started from.
+        let relative = PathBuf::from("bin");
+        let path = std::env::join_paths([&relative, &first, &second, &second, &native]).unwrap();
         let found = find_installations(Some(&path), Some(&home));
         assert_eq!(found, vec![second.join(name), native.join(name)]);
+        // Folder by folder, as a shell finds it: an earlier folder's
+        // second name comes before a later folder's first.
+        if let [_, later_name, ..] = PROGRAM_NAMES {
+            std::fs::write(first.join(later_name), b"").unwrap();
+            let found = find_installations(Some(&path), None);
+            assert_eq!(found, vec![first.join(later_name), second.join(name)]);
+        }
         assert!(find_installations(None, None).is_empty());
         std::fs::remove_dir_all(root).unwrap();
     }

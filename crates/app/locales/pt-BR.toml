@@ -3068,18 +3068,18 @@ use_found = "Usar o encontrado automaticamente"
 [claude_plan.not_a_plan]
 api_key = "O Claude Code está com login por uma chave de API do Console, então as execuções seriam cobradas dessa chave, não do seu plano. O Bardo não pode usá-lo. Em um terminal, rode claude auth logout e depois claude auth login com a sua conta Claude, e confira de novo."
 api_key_helper = "O Claude Code pega a chave de um script apiKeyHelper, então as execuções seriam cobradas dessa chave, não do seu plano. O Bardo não pode usá-lo. Tire o apiKeyHelper das configurações do Claude Code e confira de novo."
-third_party = "O Claude Code está configurado para um provedor de nuvem ou um gateway, então as execuções seriam cobradas lá, não do seu plano. O Bardo não pode usá-lo."
+third_party = "O Claude Code está configurado para um provedor de nuvem ou um gateway, então as execuções seriam cobradas lá, não do seu plano. Tire as configurações CLAUDE_CODE_USE_ e ANTHROPIC_BASE_URL do ambiente ou do settings.json dele e confira de novo."
 unknown = "O Claude Code está com um login que o Bardo não reconhece como plano Claude, então o Bardo não vai usá-lo. Atualize o Claude Code e o Bardo e confira de novo."
 
 [claude_plan.failure]
 missing = "Esse arquivo não está lá. Escolha de novo o arquivo do Claude Code."
 not_claude_code = "Esse arquivo não responde como o Claude Code. Escolha o claude.exe (ou claude.cmd)."
-unreachable = "O Claude Code não respondeu a tempo ou não conseguiu iniciar. Confira a conexão com a internet e tente de novo."
-not_the_plan = "O Claude Code cobraria algo que não é o seu plano (uma chave do Console salva ou um perfil), então o Bardo parou antes de enviar qualquer coisa. Rode claude auth status em um terminal para ver o que ele usa."
+unreachable = "O Claude Code não respondeu a tempo ou não conseguiu iniciar. Tente de novo; se continuar, rode claude em um terminal para ver se ele inicia."
+not_the_plan = "O Claude Code cobraria algo que não é o seu plano, então o Bardo parou antes de enviar qualquer coisa. Procure uma chave de API ou um apiKeyHelper no settings.json do Claude Code, ou uma chave salva por um login antigo no Console, tire-a e confira de novo."
 sign_in_refused = "A Anthropic recusou este login. Rode claude auth login em um terminal e confira de novo."
 limit_reached = "O limite de uso do seu plano foi atingido agora. Confira de novo depois que ele renovar."
 model_missing = "O seu plano não inclui o modelo com que o Bardo confere."
-failed = "O Claude Code terminou com um erro. Tente de novo; o log tem o que ele disse."
+failed = "O Claude Code terminou com um erro. Tente de novo; o log do Bardo tem o que ele disse."
 
 [consent_page]
 done = "O Bardo está conectado. Pode fechar esta aba."
