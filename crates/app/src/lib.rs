@@ -866,6 +866,17 @@ impl Providers {
     }
 }
 
+/// The picture model every picture job draws with: the image provider's
+/// default, until the user can choose another (#573). Empty when the
+/// provider offers none, which the provider then refuses before sending.
+pub(crate) fn default_picture_model(images: &dyn ImageGenerator) -> String {
+    images
+        .models()
+        .first()
+        .map(|model| model.id.model().to_owned())
+        .unwrap_or_default()
+}
+
 /// GitHub's releases. A debug build reads `BARDO_RELEASES_API` for another
 /// API address: a local server, over plain HTTP, that answers with a test
 /// release.
@@ -2992,11 +3003,26 @@ pub(crate) mod testing {
     }
 
     impl ImageGenerator for FakeImages {
+        fn provider(&self) -> Provider {
+            Provider::Gemini
+        }
+
+        fn models(&self) -> Vec<bardo_domain::ImageModel> {
+            bardo_ai::gemini::image_models()
+        }
+
         fn generate(
             &self,
             _key: &ApiKey,
             request: &ImageRequest,
         ) -> Result<GeneratedImage, ProviderFailure> {
+            // Every picture job draws with the provider's default until the
+            // user can choose a model (#573): the request it always sent.
+            assert_eq!(
+                request.model,
+                bardo_ai::gemini::IMAGE_MODEL,
+                "a picture job drew with another model than the default"
+            );
             let delay = *self.delay.lock().unwrap();
             std::thread::sleep(delay);
             self.requests.lock().unwrap().push(request.clone());

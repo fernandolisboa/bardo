@@ -1,0 +1,12 @@
+HTTP/2 429 
+content-type: application/json
+retry-after: 2
+
+{
+  "error": {
+    "message": "Rate limit reached for gpt-image-2.6-sunburst in organization org-test on images per minute (IPM): Limit 5, Used 5, Requested 1. Please try again in 12s.",
+    "type": "requests",
+    "param": null,
+    "code": "rate_limit_exceeded"
+  }
+}

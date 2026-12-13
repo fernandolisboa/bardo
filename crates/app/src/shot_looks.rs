@@ -83,6 +83,7 @@ impl SceneHandler {
         let key = self.gemini_key()?;
         // No reference: no image of the product goes to a model.
         let request = ImageRequest {
+            model: crate::default_picture_model(&*self.images),
             prompt: payload.prompt.clone(),
             shape: aspect.into(),
             references: Vec::new(),

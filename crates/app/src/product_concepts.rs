@@ -382,6 +382,7 @@ impl ProductConceptHandler {
     fn draw(&self, prompt: &str, job: JobId) -> Result<(ProductPicture, String), JobFailure> {
         let key = self.key(Provider::Gemini)?;
         let request = ImageRequest {
+            model: crate::default_picture_model(&*self.images),
             prompt: image_prompt(prompt),
             shape: ImageShape::Portrait,
             references: Vec::new(),

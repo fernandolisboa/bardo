@@ -62,3 +62,29 @@ Error statuses answer with a JSON body, `{"error": {"message", "type",
 - `responses-country.http`: 403, a country OpenAI does not serve.
 - `responses-model-not-found.http`: 404, `model_not_found`.
 - `responses-bad-gateway.http`: 502 from a gateway, not OpenAI speaking.
+
+## Pictures (`tests/openai_images.rs`, #568)
+
+Replayed in place of the Images API (`POST /v1/images/generations` and
+`POST /v1/images/edits`). Written on 2026-12-13 from the documented
+response and error shapes (developers.openai.com: *Image generation*,
+*Images › Create image* and *Create image edit*), for the same reason as
+above. The pictures are the tiny 16×9 PNG of `../gemini/scene-16x9.png`,
+not drawings; the token counts are made up within the documented fields.
+
+- `images-generated.http`: a picture from Sunburst at the standard
+  quality, with usage (`input_tokens` and their text/picture split,
+  `output_tokens` with its `output_tokens_details`).
+- `images-edited.http`: a picture from Flare at the fine quality, drawn
+  with reference pictures (input picture tokens, a few output text
+  tokens).
+- `images-no-picture.http` (synthetic): an answer with usage and no
+  picture.
+- `images-moderation-blocked.http`: `moderation_blocked` with
+  `moderation_details` at the input stage.
+- `images-unverified.http`: an organization not verified for the picture
+  models (403).
+- `images-rate-limited.http` (`rate_limit_exceeded`, with `retry-after`)
+  and `images-quota.http` (`insufficient_quota`, never sent again).
+- The text tests' `responses-rejected.http`, `responses-bad-gateway.http`
+  and `responses-server-error.http` stand for the same answers here.

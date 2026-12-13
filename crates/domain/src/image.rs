@@ -1,11 +1,113 @@
 //! Image generation (PRD story 36): an image provider (Nano Banana, through
 //! the Gemini API) draws a scene from its prompt. The interface hides the
-//! provider's protocol; callers say what to draw and get the image file
-//! back with what the provider counted.
+//! provider's protocol; callers say what to draw and with which model, and
+//! get the image file back with what the provider counted.
+//!
+//! Each provider lists the picture models it offers, its default first, and
+//! the ones it no longer serves with the offered model in their place, as
+//! clip providers do (ADR-0061). No model takes over from another by
+//! itself: a retired model is read as its replacement, which its provider
+//! names; anything else is the caller's to offer.
 
+use std::fmt;
 use std::sync::Arc;
 
-use crate::{ApiKey, AspectRatio, Metered, ProviderFailure};
+use crate::{ApiKey, AspectRatio, ClipModelError, Metered, ModelName, Provider, ProviderFailure};
+
+/// A picture model of a provider, as the provider names it. Always valid:
+/// present, no spaces, within limits (the rules of [`crate::ClipModelRef`]).
+/// A provider whose model is drawn at a quality of its catalog's choosing
+/// writes it after a slash, e.g. `gpt-image-2.6-sunburst/high`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ImageModelRef {
+    provider: Provider,
+    model: String,
+}
+
+impl ImageModelRef {
+    pub const MAX_MODEL_CHARS: usize = 100;
+
+    pub fn new(provider: Provider, model: &str) -> Result<Self, ClipModelError> {
+        let model = model.trim();
+        if model.is_empty() {
+            Err(ClipModelError::Required)
+        } else if model.chars().count() > Self::MAX_MODEL_CHARS {
+            Err(ClipModelError::TooLong)
+        } else if model.chars().any(char::is_whitespace) {
+            Err(ClipModelError::HasSpaces)
+        } else {
+            Ok(Self {
+                provider,
+                model: model.to_owned(),
+            })
+        }
+    }
+
+    pub fn provider(&self) -> Provider {
+        self.provider
+    }
+
+    pub fn model(&self) -> &str {
+        &self.model
+    }
+}
+
+impl fmt::Display for ImageModelRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}:{}", self.provider, self.model)
+    }
+}
+
+/// A model a provider offers for pictures.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImageModel {
+    pub id: ImageModelRef,
+    /// How people call it, in parts: Nano Banana · 3.
+    pub name: ModelName,
+    /// The most reference pictures one request may send it.
+    pub max_references: usize,
+}
+
+/// A picture model a provider stopped serving, and the one it offers in its
+/// place. A choice saved with `id` draws with `replacement` from then on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RetiredImageModel {
+    pub id: ImageModelRef,
+    /// How people called it, e.g. "Nano Banana Pro Preview".
+    pub name: String,
+    /// One of the provider's `models`.
+    pub replacement: ImageModelRef,
+}
+
+/// The offered model a saved choice names today.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CurrentImageModel<'a> {
+    pub model: &'a ImageModel,
+    /// The retired model that was saved, when `model` takes its place.
+    pub replaces: Option<&'a RetiredImageModel>,
+}
+
+/// What `saved` names among `models` today: itself while it is offered,
+/// else the model its provider serves in its place. `None` when neither is
+/// offered: the caller asks the user, and draws with nothing by itself.
+pub fn current_image_model<'a>(
+    models: &'a [ImageModel],
+    retired: &'a [RetiredImageModel],
+    saved: &ImageModelRef,
+) -> Option<CurrentImageModel<'a>> {
+    let offered = |id: &ImageModelRef| models.iter().find(|model| model.id == *id);
+    if let Some(model) = offered(saved) {
+        return Some(CurrentImageModel {
+            model,
+            replaces: None,
+        });
+    }
+    let gone = retired.iter().find(|gone| gone.id == *saved)?;
+    Some(CurrentImageModel {
+        model: offered(&gone.replacement)?,
+        replaces: Some(gone),
+    })
+}
 
 /// The file format of a generated image.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -90,9 +192,38 @@ impl std::fmt::Debug for ReferenceImage {
     }
 }
 
+/// Whether `models` has the model `request` names and it takes the
+/// request's references: the failure that says why not, before anything
+/// is sent, otherwise.
+pub fn model_takes(models: &[ImageModel], request: &ImageRequest) -> Result<(), ProviderFailure> {
+    let not_allowed =
+        |detail: String| ProviderFailure::new(crate::ProviderFailureKind::NotAllowed, detail);
+    let Some(model) = models
+        .iter()
+        .find(|model| model.id.model() == request.model)
+    else {
+        return Err(not_allowed(format!(
+            "{} is not a picture model Bardo offers",
+            request.model
+        )));
+    };
+    if request.references.len() > model.max_references {
+        return Err(not_allowed(format!(
+            "{} takes at most {} reference pictures, and the request has {}",
+            request.model,
+            model.max_references,
+            request.references.len()
+        )));
+    }
+    Ok(())
+}
+
 /// What to draw.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImageRequest {
+    /// The model to draw with, as the provider names it: one of the
+    /// generator's `models`.
+    pub model: String,
     /// The whole description: subject, setting, style. Providers see one
     /// prompt at a time, with no memory of earlier ones.
     pub prompt: String,
@@ -243,6 +374,20 @@ pub struct GeneratedImage {
 /// Draws images in the shape asked for. Calls the network and blocks, so
 /// it runs inside a job.
 pub trait ImageGenerator: Send + Sync {
+    fn provider(&self) -> Provider;
+
+    /// The models it offers, the provider's default first.
+    fn models(&self) -> Vec<ImageModel>;
+
+    /// The models it offered once and the provider no longer serves, each
+    /// with the offered model that takes its place.
+    fn retired(&self) -> Vec<RetiredImageModel> {
+        Vec::new()
+    }
+
+    /// Draws `request` with `request.model`. A model the generator does not
+    /// offer, or more references than the model takes, fails before
+    /// anything is sent.
     fn generate(
         &self,
         key: &ApiKey,
@@ -251,6 +396,18 @@ pub trait ImageGenerator: Send + Sync {
 }
 
 impl<T: ImageGenerator + ?Sized> ImageGenerator for Arc<T> {
+    fn provider(&self) -> Provider {
+        (**self).provider()
+    }
+
+    fn models(&self) -> Vec<ImageModel> {
+        (**self).models()
+    }
+
+    fn retired(&self) -> Vec<RetiredImageModel> {
+        (**self).retired()
+    }
+
     fn generate(
         &self,
         key: &ApiKey,
@@ -280,6 +437,83 @@ mod tests {
         for format in [ImageFormat::Png, ImageFormat::Jpeg, ImageFormat::Webp] {
             assert_eq!(ImageFormat::from_mime(format.mime()), Some(format));
         }
+    }
+
+    fn model(provider: Provider, id: &str) -> ImageModel {
+        ImageModel {
+            id: ImageModelRef::new(provider, id).unwrap(),
+            name: ModelName::new("Nano Banana", id, ""),
+            max_references: 14,
+        }
+    }
+
+    #[test]
+    fn model_refs_are_checked_like_clip_models() {
+        assert_eq!(
+            ImageModelRef::new(Provider::Gemini, "  "),
+            Err(ClipModelError::Required)
+        );
+        assert_eq!(
+            ImageModelRef::new(Provider::Gemini, "a b"),
+            Err(ClipModelError::HasSpaces)
+        );
+        assert_eq!(
+            ImageModelRef::new(Provider::Gemini, &"x".repeat(101)),
+            Err(ClipModelError::TooLong)
+        );
+        let id = ImageModelRef::new(Provider::Gemini, " gemini-3-pro-image ").unwrap();
+        assert_eq!(id.model(), "gemini-3-pro-image");
+        assert_eq!(id.to_string(), "gemini:gemini-3-pro-image");
+    }
+
+    #[test]
+    fn a_retired_model_is_read_as_its_replacement() {
+        let models = vec![
+            model(Provider::Gemini, "gemini-3.1-flash-image"),
+            model(Provider::Gemini, "gemini-3-pro-image"),
+        ];
+        let retired = vec![RetiredImageModel {
+            id: ImageModelRef::new(Provider::Gemini, "gemini-3-pro-image-preview").unwrap(),
+            name: "Nano Banana Pro Preview".into(),
+            replacement: models[1].id.clone(),
+        }];
+        let offered = current_image_model(&models, &retired, &models[0].id).unwrap();
+        assert_eq!(offered.model, &models[0]);
+        assert_eq!(offered.replaces, None);
+
+        let gone = current_image_model(&models, &retired, &retired[0].id).unwrap();
+        assert_eq!(gone.model, &models[1]);
+        assert_eq!(gone.replaces, Some(&retired[0]));
+
+        // A model nobody offers or replaces is not swapped for another.
+        let unknown = ImageModelRef::new(Provider::Gemini, "imagen-9").unwrap();
+        assert_eq!(current_image_model(&models, &retired, &unknown), None);
+        // Nor is one of the same name at another provider.
+        let elsewhere = ImageModelRef::new(Provider::Claude, "gemini-3-pro-image").unwrap();
+        assert_eq!(current_image_model(&models, &retired, &elsewhere), None);
+    }
+
+    #[test]
+    fn a_request_fits_only_an_offered_model_and_its_references() {
+        let models = vec![model(Provider::Gemini, "gemini-3.1-flash-image")];
+        let reference = ReferenceImage {
+            bytes: vec![1],
+            format: ImageFormat::Png,
+        };
+        let mut request = ImageRequest {
+            model: "gemini-3.1-flash-image".into(),
+            prompt: "a lighthouse".into(),
+            shape: ImageShape::Portrait,
+            references: vec![reference; 14],
+        };
+        assert_eq!(model_takes(&models, &request), Ok(()));
+        request.references.push(request.references[0].clone());
+        let failure = model_takes(&models, &request).unwrap_err();
+        assert_eq!(failure.kind, crate::ProviderFailureKind::NotAllowed);
+        assert!(failure.detail.contains("at most 14"), "{}", failure.detail);
+        request.model = "imagen-9".into();
+        let failure = model_takes(&models, &request).unwrap_err();
+        assert!(failure.detail.contains("imagen-9"), "{}", failure.detail);
     }
 
     #[test]
