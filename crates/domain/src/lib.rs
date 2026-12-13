@@ -58,6 +58,7 @@ mod capture;
 mod channel;
 mod chapters;
 mod claims_check;
+mod claude_code;
 mod clip;
 mod composition;
 mod connection;
@@ -240,6 +241,10 @@ pub use chapters::{
 pub use claims_check::{
     CheckedScript, CheckedStatement, ClaimsAnswerError, ClaimsCheck, checked_statements,
     claims_check_schema, posts_text,
+};
+pub use claude_code::{
+    ClaudeAuth, ClaudeCode, ClaudeCodeFailure, ClaudeCodeFailureKind, ClaudeCodeVersion,
+    ClaudeSignIn,
 };
 pub use clip::{
     ClipDurations, ClipEditRequest, ClipEditing, ClipFit, ClipGenerator, ClipHandle, ClipImage,

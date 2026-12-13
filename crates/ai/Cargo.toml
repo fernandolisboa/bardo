@@ -19,5 +19,18 @@ thiserror.workspace = true
 ureq.workspace = true
 uuid.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+# A Job Object that ends every process of a Claude plan run (ADR-0060),
+# through a safe interface.
+win32job = "2.1"
+
+# The stand-in `claude` the plan-run tests start (`standin/`): never
+# shipped, the installer packages `bardo.exe` alone.
+[[bin]]
+name = "claude-standin"
+path = "standin/main.rs"
+test = false
+doc = false
+
 [lints]
 workspace = true

@@ -24,9 +24,9 @@ use bardo_app::bardo_domain::{
     UiTheme,
 };
 use bardo_app::{
-    AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
-    GuideLink, GuidePlace, GuideRef, KeyState, PlanError, PlanState, PlanStatus, ProviderKeyStatus,
-    SettingsTab, SetupTarget, Text, TourAnchor,
+    AgentStatus, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome, Control,
+    Destination, DisplayInfo, GpuInfo, GuideLink, GuidePlace, GuideRef, KeyState, PlanError,
+    PlanState, PlanStatus, ProviderKeyStatus, SettingsTab, SetupTarget, Text, TourAnchor,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -38,8 +38,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ClipboardItem, ElementId, Entity, Hsla, ScrollHandle,
-    SharedString, Subscription, Task, Window, div, point, px, rems, rgb,
+    AnyElement, App, ClickEvent, ClipboardItem, ElementId, Entity, Hsla, PathPromptOptions,
+    ScrollHandle, SharedString, Subscription, Task, Window, div, point, px, rems, rgb,
 };
 
 use crate::appearance::{self, look};
@@ -214,6 +214,11 @@ pub struct SettingsScreen {
     copied: bool,
     rows: HashMap<Provider, KeyRow>,
     plan_rows: HashMap<Provider, PlanRow>,
+    /// The Claude plan's check under way; dropping it stops waiting.
+    claude_check: Option<Task<()>>,
+    /// What the Claude plan's field says of the last choice of a file
+    /// that failed (the dialog, or keeping the choice).
+    claude_said: Option<Text>,
     byteplus: BytePlusFields,
     credentials: HashMap<Network, CredentialsRow>,
     /// When a start syncs metrics.
@@ -428,6 +433,8 @@ impl SettingsScreen {
             copied: false,
             rows,
             plan_rows: HashMap::new(),
+            claude_check: None,
+            claude_said: None,
             byteplus,
             credentials,
             metrics_sync,
@@ -477,6 +484,10 @@ impl SettingsScreen {
 
     /// The tab's form, with no setup screen over them.
     pub fn show_tab(&mut self, tab: SettingsTab, cx: &mut Context<Self>) {
+        if tab == SettingsTab::Keys && self.tab != tab {
+            // Claude Code may have been installed since: look again.
+            self.bardo.update(cx, |bardo, _| bardo.find_claude_code());
+        }
         self.tab = tab;
         self.setup = None;
         self.copied = false;
@@ -1033,6 +1044,91 @@ impl SettingsScreen {
         row.notice = None;
         if let Err(error) = result {
             self.plan_failed(provider, &error, cx);
+        }
+        cx.notify();
+    }
+
+    /// Checks the Claude Code in use, off the UI thread (ADR-0060).
+    fn check_claude_plan(&mut self, cx: &mut Context<Self>) {
+        let Some(check) = self.bardo.update(cx, |bardo, cx| {
+            let check = bardo.claude_plan_check();
+            cx.notify();
+            check
+        }) else {
+            return;
+        };
+        self.claude_said = None;
+        let bardo = self.bardo.clone();
+        self.claude_check = Some(cx.spawn(async move |this, cx| {
+            let done = cx
+                .background_executor()
+                .spawn(async move { check.run() })
+                .await;
+            bardo.update(cx, |bardo, cx| {
+                bardo.record_claude_plan_check(done);
+                cx.notify();
+            });
+            let _ = this.update(cx, |this, cx| {
+                this.claude_check = None;
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    /// Asks for Claude Code's file, keeps it as the one to use, and
+    /// checks it.
+    fn choose_claude_code(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let chosen = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(tr(self.bardo.read(cx), Text::ClaudePlanChooseFile)),
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            let path = match chosen.await {
+                Ok(Ok(Some(paths))) => paths.into_iter().next(),
+                Ok(Err(_)) => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.claude_said = Some(Text::FileDialogFailed);
+                        cx.notify();
+                    });
+                    None
+                }
+                _ => None,
+            };
+            let Some(path) = path else { return };
+            let _ = this.update(cx, |this, cx| {
+                let saved = this.bardo.update(cx, |bardo, cx| {
+                    let saved = bardo.choose_claude_code(path);
+                    cx.notify();
+                    saved
+                });
+                match saved {
+                    Ok(()) => this.check_claude_plan(cx),
+                    Err(_) => this.claude_said = Some(Text::ClaudePlanNotSaved),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Forgets the chosen file: the one found is used, and checked.
+    fn use_found_claude_code(&mut self, cx: &mut Context<Self>) {
+        let saved = self.bardo.update(cx, |bardo, cx| {
+            let saved = bardo.use_found_claude_code();
+            cx.notify();
+            saved
+        });
+        match saved {
+            Ok(()) => {
+                self.claude_said = None;
+                if self.bardo.read(cx).claude_plan().in_use.is_some() {
+                    self.check_claude_plan(cx);
+                }
+            }
+            Err(_) => self.claude_said = Some(Text::ClaudePlanNotSaved),
         }
         cx.notify();
     }
@@ -1617,11 +1713,221 @@ impl SettingsScreen {
         }
     }
 
+    /// The Claude plan as a field of the form (ADR-0060): which Claude
+    /// Code is used and how it was picked, its version and sign-in as the
+    /// last check read them, and checking it or choosing another file. No
+    /// sign-in or sign-out: those are Claude Code's.
+    fn claude_plan_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let status = bardo.claude_plan();
+        let checking = status.checking;
+        let outcome = status.outcome.as_ref();
+        let state = if checking {
+            kit::chip(Tone::Neutral, tr(bardo, Text::ClaudePlanCheckingChip), cx)
+        } else if status.in_use.is_none() {
+            kit::chip_with(
+                Tone::Neutral,
+                IconName::Minus,
+                tr(bardo, Text::ClaudePlanNotFoundChip),
+                cx,
+            )
+        } else {
+            match outcome {
+                None => kit::chip_with(
+                    Tone::Neutral,
+                    IconName::Minus,
+                    tr(bardo, Text::ClaudePlanNotChecked),
+                    cx,
+                ),
+                Some(ClaudePlanOutcome::Passed { .. }) => {
+                    kit::chip(Tone::Success, tr(bardo, Text::ClaudePlanSignedIn), cx)
+                }
+                Some(ClaudePlanOutcome::NotSignedIn { .. }) => {
+                    kit::chip(Tone::Warning, tr(bardo, Text::ClaudePlanNeedsSignIn), cx)
+                }
+                // An update fixes it: a warning, as its notice is.
+                Some(ClaudePlanOutcome::TooOld { .. }) => {
+                    kit::chip(Tone::Warning, tr(bardo, Text::ClaudePlanUnusable), cx)
+                }
+                Some(_) => kit::chip(Tone::Danger, tr(bardo, Text::ClaudePlanUnusable), cx),
+            }
+        };
+        let mut lines: Vec<SharedString> = Vec::new();
+        match &status.in_use {
+            Some((path, pick)) => {
+                let text = match pick {
+                    ClaudeCodePick::Found => Text::ClaudePlanInUseFound,
+                    ClaudeCodePick::Chosen => Text::ClaudePlanInUseChosen,
+                };
+                lines.push(
+                    bardo
+                        .text_with(text, &[("path", &path.display().to_string())])
+                        .into(),
+                );
+            }
+            None => lines.push(tr(bardo, Text::ClaudePlanNotFound)),
+        }
+        let in_use = status.in_use.as_ref().map(|(path, _)| path);
+        let others: Vec<String> = status
+            .found
+            .iter()
+            .filter(|path| Some(*path) != in_use)
+            .map(|path| path.display().to_string())
+            .collect();
+        if !others.is_empty() {
+            lines.push(
+                bardo
+                    .text_with(Text::ClaudePlanAlsoFound, &[("paths", &others.join(", "))])
+                    .into(),
+            );
+        }
+        if let Some(version) = outcome.and_then(ClaudePlanOutcome::version) {
+            lines.push(
+                bardo
+                    .text_with(
+                        Text::ClaudePlanVersion,
+                        &[("version", &version.to_string())],
+                    )
+                    .into(),
+            );
+        }
+        let auth = match outcome {
+            Some(ClaudePlanOutcome::Passed { auth, .. }) => Some(auth),
+            Some(ClaudePlanOutcome::Failed { auth, .. }) => auth.as_ref(),
+            _ => None,
+        };
+        if let Some(email) = auth.and_then(|auth| auth.email.as_deref()) {
+            lines.push(
+                bardo
+                    .text_with(Text::ClaudePlanAccount, &[("email", email)])
+                    .into(),
+            );
+        }
+        if let Some(ends) = auth.and_then(|auth| auth.ends_at) {
+            let date = bardo.claude_sign_in_ends(ends);
+            lines.push(
+                bardo
+                    .text_with(Text::ClaudePlanEndsAt, &[("date", &date)])
+                    .into(),
+            );
+        }
+        // What the check found, or why the file in use cannot be checked.
+        let notice = if status.chosen_missing && !checking {
+            Some((Tone::Danger, tr(bardo, Text::ClaudePlanChosenMissing)))
+        } else if let Some(said) = self.claude_said {
+            Some((Tone::Danger, tr(bardo, said)))
+        } else if checking {
+            None
+        } else {
+            outcome.map(|outcome| {
+                let tone = match outcome {
+                    ClaudePlanOutcome::Passed { .. } => Tone::Success,
+                    ClaudePlanOutcome::NotSignedIn { .. } | ClaudePlanOutcome::TooOld { .. } => {
+                        Tone::Warning
+                    }
+                    _ => Tone::Danger,
+                };
+                let text: SharedString = match outcome {
+                    ClaudePlanOutcome::TooOld { version } => bardo
+                        .text_with(
+                            Text::ClaudePlanTooOld,
+                            &[
+                                ("version", &version.to_string()),
+                                (
+                                    "minimum",
+                                    &bardo_app::bardo_domain::ClaudeCodeVersion::MINIMUM
+                                        .to_string(),
+                                ),
+                            ],
+                        )
+                        .into(),
+                    other => tr(bardo, other.message()),
+                };
+                (tone, text)
+            })
+        };
+        let chosen = matches!(status.in_use, Some((_, ClaudeCodePick::Chosen)));
+        let check = kit::button(
+            "claude-plan-check",
+            tr(
+                bardo,
+                if checking {
+                    Text::ClaudePlanChecking
+                } else {
+                    Text::ClaudePlanCheck
+                },
+            ),
+            kit::Rank::Secondary,
+        )
+        .loading(checking)
+        .disabled(status.in_use.is_none() || checking)
+        // One field among many: none is the screen's primary action.
+        .outline()
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.check_claude_plan(cx)));
+        let choose = kit::button(
+            "claude-plan-choose",
+            tr(bardo, Text::ClaudePlanChooseFile),
+            kit::Rank::Quiet,
+        )
+        .disabled(checking)
+        .on_click(
+            cx.listener(|this, _: &ClickEvent, window, cx| this.choose_claude_code(window, cx)),
+        );
+        let actions = h_flex()
+            .gap_2()
+            .flex_wrap()
+            .child(check)
+            .child(choose)
+            // Hidden, not disabled, until there is a choice to clear.
+            .when(chosen, |actions| {
+                actions.child(
+                    kit::button(
+                        "claude-plan-use-found",
+                        tr(bardo, Text::ClaudePlanUseFound),
+                        kit::Rank::Quiet,
+                    )
+                    .disabled(checking)
+                    .on_click(
+                        cx.listener(|this, _: &ClickEvent, _, cx| this.use_found_claude_code(cx)),
+                    ),
+                )
+            });
+        // The facts read as the field's notes do, small and close together,
+        // so the buttons stay the field's weight.
+        let facts = v_flex()
+            .min_w_0()
+            .gap_1()
+            .children(lines.into_iter().map(|line| {
+                div()
+                    .min_w_0()
+                    .text_caption()
+                    .text_color(look(cx).tokens.text2)
+                    .child(line)
+            }));
+        let control = v_flex()
+            .min_w_0()
+            .gap_2()
+            .child(facts)
+            .child(actions)
+            .children(notice.map(|(tone, text)| kit::notice(tone, text, cx)));
+        FormField::new(tr(bardo, Text::ProviderName(Provider::ClaudePlan)), control)
+            .info(state)
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::ProviderPurpose(Provider::ClaudePlan)),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::CLAUDE_PLAN,
+                true,
+            ))
+            // Paths and the steps to sign in say more than a column holds.
+            .wide()
+            .anchor(TourAnchor::Control(Control::ClaudePlanCard))
+    }
+
     /// Settings › API keys: the decision engine and the analysis limit,
     /// then the providers' keys and the plans Bardo signs in to instead
     /// of a key.
     fn render_keys(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
-        let plans: Vec<FormField> = self
+        let mut plans: Vec<FormField> = self
             .bardo
             .read(cx)
             .plans()
@@ -1629,6 +1935,7 @@ impl SettingsScreen {
             .enumerate()
             .map(|(index, status)| self.plan_field(status, index == 0, cx))
             .collect();
+        plans.push(self.claude_plan_field(cx));
         let statuses = self.bardo.read(cx).provider_keys();
         let first_saved = statuses
             .iter()
@@ -1702,9 +2009,7 @@ impl SettingsScreen {
             .fields(keys)
             .head_anchor(TourAnchor::Control(Control::KeysKept));
         let mut groups = vec![choices, kept];
-        if !plans.is_empty() {
-            groups.push(FormGroup::new(tr(bardo, Text::PlansTitle)).fields(plans));
-        }
+        groups.push(FormGroup::new(tr(bardo, Text::PlansTitle)).fields(plans));
         self.tab_form(groups, cx)
     }
 
@@ -3139,9 +3444,14 @@ impl Render for SettingsScreen {
         match self.tab {
             SettingsTab::Keys => {
                 explain(Text::ProviderKeysHint, guide::refs::KEYS_KEPT);
-                if !bardo.plans().is_empty() {
-                    explain(Text::PlansHint, guide::refs::HIGGSFIELD_PLAN);
-                }
+                // The group always holds the Claude plan; the Higgsfield
+                // plan's section comes first when that plan is offered.
+                let section = if bardo.plans().is_empty() {
+                    guide::refs::CLAUDE_PLAN
+                } else {
+                    guide::refs::HIGGSFIELD_PLAN
+                };
+                explain(Text::PlansHint, section);
             }
             SettingsTab::Networks => {
                 explain(Text::AppCredentialsHint, guide::refs::CREDENTIALS_KEPT);

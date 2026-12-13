@@ -1,0 +1,4 @@
+#read-line
+{"type": "control_response", "response": {"subtype": "success", "request_id": "bardo-initialize", "response": {"commands": [], "agents": [], "output_style": "default", "available_output_styles": ["default"], "models": [], "account": {"apiProvider": "bedrock"}, "pid": 4242, "claude_code_version": "2.1.318", "current_permission_mode": "dontAsk"}}}
+#read-stdin
+#sleep 1000

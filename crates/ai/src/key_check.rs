@@ -62,7 +62,7 @@ pub fn check_request(provider: Provider, key: &ApiKey) -> Option<HttpRequest> {
             HttpRequest::get("https://www.googleapis.com/youtube/v3/i18nLanguages?part=snippet")
                 .header("x-goog-api-key", key)
         }
-        Provider::X | Provider::HiggsfieldPlan => return None,
+        Provider::X | Provider::HiggsfieldPlan | Provider::ClaudePlan => return None,
     })
 }
 

@@ -1,6 +1,6 @@
 # Claude plan spec
 
-- Status: Proposed. Defaults chosen on 2026-12-12; each slice may revisit its own details before it starts.
+- Status: Accepted (slice 1, #547, 2026-12-13). Defaults chosen on 2026-12-12; each slice may revisit its own details before it starts.
 - Date: 2026-12-12
 - Parent issue: #544 (its body links it to the PRD, #4); this spec: #545
 - Builds on: the Claude text generator (`crates/ai/src/claude.rs`, streamed answers of ADR-0031), web research (ADR-0037), the Higgsfield plan (ADR-0028: a provider without a key, *Plans you sign in to*), costs and budgets, a stopped job gives up its request (ADR-0034), run ahead (ADR-0058)
@@ -46,13 +46,14 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands.
 
 ### Finding Claude Code
 
-1. Settings › API keys › **Plans you sign in to** gets a **Claude plan** card. It looks for Claude Code on `PATH` (`claude.exe`, then `claude.cmd`) and in the native installer's folder (`%USERPROFILE%\.local\bin`); the user can also pick the file.
+1. Settings › API keys › **Plans you sign in to** gets a **Claude plan** card. It looks for Claude Code on `PATH` (`claude.exe`, then `claude.cmd`) and in the native installer's folder (`%USERPROFILE%\.local\bin`), lists every installation it finds, and uses the first. **Which Claude Code is used is always the user's choice**: the card always offers **Choose file…**, whether or not anything was found (several installations, or one kept off `PATH`). A chosen file wins over detection, is saved in the profile and survives a restart; **Use the one found automatically** clears it. A chosen file that is gone, or that does not answer as Claude Code, shows on the card and is never replaced silently by another one. Bardo looks again each time the API keys tab opens.
 2. **Check** runs `claude --version` and `claude auth status` (JSON), both with exactly the environment a plan run gets (below). The minimum version is 2.1.318 (`loginExpiresAt`; `--permission-prompts` needs 2.1.259, `overageEnabled` 2.1.295); below it the card says to run `claude update`. It reads `authMethod`:
    - `claude.ai` or `oauth_token`: signed in to a plan; the card shows *Signed in* and, when the answer has it, the account and the sign-in's end date (`loginExpiresAt`).
    - `none`: the card says to run `claude auth login` in a terminal, with the steps.
    - `api_key`, `api_key_helper` or `third_party`: Claude Code would bill a key or a cloud provider, not the plan; the route cannot be turned on, and the card says why.
 3. **Check** then makes one tiny plan run (a one-word answer at the lowest effort) with the isolation below, so a refused plan, an old version or a blocked network shows on the card and not in a job.
 4. The route can be picked once a check passed. The check runs again when Bardo starts and before the first plan run of a session; a failed check turns the route's jobs into a clear *Claude plan unavailable* failure with the card's reason.
+5. Slice 1 (#547) settles: each check step runs only once the one before allows it (an old version reads no sign-in; a sign-in that is not a plan makes no run); what a check found is kept for the session and speaks only for the file it checked; the tiny run uses the quick model at the lowest effort with `--max-turns 1`; a run waits at most 60 seconds for the answer to its `initialize` control request before it is given up with nothing written (Claude Code 2.1.346, recorded with no request sent, emits `system/init` only once a user message arrives, so `initialize` is what says who pays before anything is sent); and a run whose Job Object the system refuses is ended at once rather than run without one. With no route yet, the checks at start-up and before a session's first plan run come with slice 2, which first offers the route. Not in a settings file: the chosen file is a path on this computer.
 
 ### A plan run
 
@@ -71,9 +72,9 @@ Bardo starts Claude Code with no window (`CREATE_NO_WINDOW`), inside a Windows J
 | `--no-session-persistence` | Bardo's requests do not fill the user's Claude Code history. |
 | `--max-turns` | A small cap for writing (3, room for a structured-output retry); the research's limit for research. |
 
-`--bare` is not used: Anthropic documents that bare mode ignores the plan sign-in. The environment of the run drops every variable that outranks the plan sign-in or moves the requests elsewhere: `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`, `ANTHROPIC_PROFILE`, `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID` and the `CLAUDE_CODE_USE_*` provider switches; it keeps `CLAUDE_CONFIG_DIR`, so Claude Code finds the user's sign-in. `CLAUDE_CODE_MAX_OUTPUT_TOKENS` is set from `claude::max_tokens`. A sign-in kept in a file (a Console key saved by `/login`, a federation profile) cannot be dropped this way, so every run also reads `apiKeySource` on its `system/init` event and ends at once, before the request is written, unless it is `none` (the plan's sign-in); that run fails as *Claude plan unavailable*, with nothing billed.
+`--bare` is not used: Anthropic documents that bare mode ignores the plan sign-in. The environment of the run drops every variable that outranks the plan sign-in or moves the requests elsewhere: `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`, `ANTHROPIC_PROFILE`, `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID` and the `CLAUDE_CODE_USE_*` provider switches; it keeps `CLAUDE_CONFIG_DIR`, so Claude Code finds the user's sign-in. `CLAUDE_CODE_MAX_OUTPUT_TOKENS` is set from `claude::max_tokens`. A sign-in kept in a file (a Console key saved by `/login`, a federation profile) cannot be dropped this way, so every run first sends the `initialize` control request on standard input and reads the `account` of its answer: it ends at once, before the request is written, unless `apiProvider` is `firstParty` and `apiKeySource` is missing or `none` (the plan's sign-in; a cloud provider set in Claude Code's own settings is caught here too); that run fails as *Claude plan unavailable*, with nothing billed.
 
-What the check must confirm on a real plan, and the slice records as fixtures: that the run uses the plan with these flags (`apiKeySource` is `none`), that no CLAUDE.md or memory of the user's reaches the request, that image blocks are accepted on standard input, how the schema is passed and how a JSON answer streams (as structured-output deltas, not text), and which events carry the limits.
+What the check must confirm on a real plan, and the slice records as fixtures: that the run uses the plan with these flags (the `initialize` answer's `account` has `apiProvider: firstParty` and no `apiKeySource`, and `system/init` says `apiKeySource: none`), that no CLAUDE.md or memory of the user's reaches the request, that image blocks are accepted on standard input, how the schema is passed and how a JSON answer streams (as structured-output deltas, not text), and which events carry the limits.
 
 ### Stop, failures and retries
 

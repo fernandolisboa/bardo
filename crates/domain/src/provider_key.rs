@@ -13,6 +13,12 @@ use crate::{Metered, ProfileId, ProjectId};
 pub enum Provider {
     /// Anthropic's Claude API: scripts, titles, descriptions, prompts.
     Claude,
+    /// Claude text written from the usage of the user's own Claude plan
+    /// (Pro, Max, Ultra) through the Claude Code the user installed and
+    /// signed in to (ADR-0060). Bardo neither saves a key for it nor signs
+    /// in to it: it finds that program and checks it. Its runs are paid by
+    /// the plan's monthly price, not in dollars.
+    ClaudePlan,
     /// Narration and the user's voices.
     ElevenLabs,
     /// Google's Gemini API: images (Nano Banana) and video (Gemini Omni
@@ -42,8 +48,9 @@ pub enum Provider {
 
 impl Provider {
     /// In the order the settings screen lists them.
-    pub const ALL: [Provider; 10] = [
+    pub const ALL: [Provider; 11] = [
         Provider::Claude,
+        Provider::ClaudePlan,
         Provider::ElevenLabs,
         Provider::Gemini,
         Provider::Higgsfield,
@@ -59,6 +66,7 @@ impl Provider {
     pub fn code(self) -> &'static str {
         match self {
             Provider::Claude => "claude",
+            Provider::ClaudePlan => "claude-plan",
             Provider::ElevenLabs => "elevenlabs",
             Provider::Gemini => "gemini",
             Provider::Higgsfield => "higgsfield",
@@ -73,9 +81,13 @@ impl Provider {
 
     /// Whether Bardo calls it with an API key the user saves in Settings ›
     /// API keys. X goes through the connected network account instead,
-    /// and the Higgsfield plan through its own sign-in.
+    /// the Higgsfield plan through its own sign-in, and the Claude plan
+    /// through the user's own Claude Code.
     pub fn has_key(self) -> bool {
-        !matches!(self, Provider::X | Provider::HiggsfieldPlan)
+        !matches!(
+            self,
+            Provider::X | Provider::HiggsfieldPlan | Provider::ClaudePlan
+        )
     }
 
     /// Whether Bardo signs in to it as a provider (a plan's account),
@@ -92,9 +104,10 @@ impl Provider {
     }
 
     /// Whether calls cost money. The YouTube Data API is free within a
-    /// daily quota, so it has no rates or budget.
+    /// daily quota, and the Claude plan is paid by the month (ADR-0060),
+    /// so neither has rates or a budget.
     pub fn is_paid(self) -> bool {
-        self != Provider::YouTubeData
+        !matches!(self, Provider::YouTubeData | Provider::ClaudePlan)
     }
 
     /// The providers that cost money, in settings order.
@@ -552,6 +565,16 @@ mod tests {
         assert!(Provider::HiggsfieldPlan.is_paid());
         assert!(!Provider::Higgsfield.signs_in());
         assert_eq!(Provider::HiggsfieldPlan.code(), "higgsfield-plan");
+    }
+
+    #[test]
+    fn the_claude_plan_has_no_key_no_sign_in_and_no_dollar_price() {
+        assert!(!Provider::ClaudePlan.has_key());
+        assert!(!Provider::ClaudePlan.signs_in());
+        assert!(!Provider::ClaudePlan.is_paid());
+        assert_eq!(Provider::ClaudePlan.code(), "claude-plan");
+        assert_eq!("claude-plan".parse(), Ok(Provider::ClaudePlan));
+        assert!(Provider::with_keys().all(|provider| provider != Provider::ClaudePlan));
     }
 
     #[test]

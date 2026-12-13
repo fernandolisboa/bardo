@@ -399,7 +399,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 229] = [
+    pub const ALL: [Control; 230] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -596,6 +596,7 @@ impl Control {
         Control::KeySetup,
         Control::KeyTest,
         Control::PlanCard,
+        Control::ClaudePlanCard,
         Control::AppearanceStyle,
         Control::AppearanceScenesView,
         Control::AppearanceTheme,
@@ -832,6 +833,7 @@ impl Control {
             Control::KeySetup => "key-setup",
             Control::KeyTest => "key-test",
             Control::PlanCard => "plan-card",
+            Control::ClaudePlanCard => "claude-plan-card",
             Control::AppearanceStyle => "appearance-interface-style",
             Control::AppearanceScenesView => "appearance-scenes-view",
             Control::AppearanceTheme => "appearance-theme",

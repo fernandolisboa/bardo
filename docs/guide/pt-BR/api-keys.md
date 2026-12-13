@@ -14,6 +14,7 @@ O Bardo não tem IA própria nem conta para criar. Ele trabalha com as suas cont
 ## O que cada provedor faz
 
 - **Claude** escreve roteiros, títulos, descrições, ideias de vídeo, planos de cena e os prompts para os modelos de imagem e vídeo. Você precisa dele para o roteiro, as cenas, as ideias e os textos dos posts.
+- **Plano Claude** pode pagar os textos do Claude com o uso do seu plano Claude (Pro, Max ou Ultra), pelo Claude Code que você mesmo instala e em que faz login. Não usa chave ([Usar o seu plano Claude](claude-plan.md)).
 - **ElevenLabs** narra, lista as suas vozes (clones incluídos) e compõe a música do vídeo. Você precisa dela para a narração e as vozes das personas, e para a música só se gerar no Bardo (plano pago da ElevenLabs).
 - **Gemini** gera as imagens das cenas (Nano Banana) e clipes de vídeo (Gemini Omni Flash). Você precisa dele para as imagens das cenas e para desenhar a [aparência](personas.md#look) de uma persona e, para os clipes, só se usar os modelos do Google.
 - **Higgsfield** gera clipes de vídeo pelos modelos que oferece. Você só precisa dela para clipes, se escolher os modelos dela.
@@ -24,6 +25,11 @@ O Bardo não tem IA própria nem conta para criar. Ele trabalha com as suas cont
 - **YouTube Data API** traz a pesquisa de nicho e as estatísticas públicas dos vídeos. Você precisa dela para a pesquisa e para os números públicos dos seus posts.
 
 Você não precisa de todas as chaves no primeiro dia. Uma tela que depende de uma chave que falta avisa. Clipes são opcionais: uma cena sem clipe fica com a imagem parada.
+
+<a id="plans"></a>
+## Planos com login
+
+Abaixo das chaves, **Planos com login** lista os planos que pagam com o que você já paga, sem chave de API. O **plano Higgsfield** paga clipes com os créditos do seu higgsfield.ai; o Bardo faz login nele pelo navegador ([abaixo](#higgsfield-plan)). O **plano Claude** ([mostrar](bardo:show/settings/keys#claude-plan-card)) é para os textos do Claude, pelo Claude Code que você mesmo instala e em que faz login: o campo mostra qual Claude Code o Bardo usa, a versão e o login, e **Conferir** prova que uma execução mínima responde pelo seu plano. O Bardo nunca faz login nele por você ([Usar o seu plano Claude](claude-plan.md)).
 
 <a id="higgsfield-plan"></a>
 ## O plano Higgsfield

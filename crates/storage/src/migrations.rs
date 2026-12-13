@@ -122,6 +122,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0118_composed_marks.sql"),
     include_str!("../migrations/0119_appearance_choices.sql"),
     include_str!("../migrations/0120_music_tracks_meter.sql"),
+    include_str!("../migrations/0121_claude_code_path.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's

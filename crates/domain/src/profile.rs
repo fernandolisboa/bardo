@@ -149,6 +149,10 @@ pub struct UserProfile {
     /// The reuse share above which a video shows the reuse notice (#444):
     /// 40% until the user changes it in Settings › Dossier.
     pub reuse_threshold: crate::ReuseThreshold,
+    /// The Claude Code file the user chose for the Claude plan (#547,
+    /// ADR-0060): it wins over the installations Bardo finds. None until
+    /// they choose one, and again once they ask to use the one found.
+    pub claude_code_path: Option<std::path::PathBuf>,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -181,6 +185,7 @@ impl UserProfile {
             allow_share_alike: false,
             media_review_model: crate::ReviewModel::default(),
             reuse_threshold: crate::ReuseThreshold::default(),
+            claude_code_path: None,
             privacy: None,
         }
     }

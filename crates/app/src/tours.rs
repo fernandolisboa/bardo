@@ -496,6 +496,8 @@ pub enum Control {
     KeyTest,
     /// Settings › API keys: the first plan Bardo signs in to (ADR-0028).
     PlanCard,
+    /// Settings › API keys: the Claude plan's card (ADR-0060).
+    ClaudePlanCard,
     /// Settings › Appearance: the interface styles.
     AppearanceStyle,
     /// Settings › Appearance: how a video's scenes are shown.
@@ -1716,7 +1718,7 @@ pub const KEYS: Tour = {
     const CARD: WhenMissing = WhenMissing::LightPart(TourAnchor::Control(Control::KeyCard));
     Tour {
         id: TourId::Keys,
-        version: 4,
+        version: 5,
         place: Some(AT),
         steps: &[
             TourStep::at("tab", TourAnchor::Toolbar)
@@ -1742,10 +1744,13 @@ pub const KEYS: Tour = {
                 .on(AT)
                 .missing(CARD)
                 .learn(PAGE, "where-kept"),
-            TourStep::at("plan", control(Control::PlanCard))
+            // Both plans in one step (a place tour has at most seven):
+            // the Claude plan's card is always there; the Higgsfield
+            // plan's sits above it.
+            TourStep::at("plan", control(Control::ClaudePlanCard))
                 .on(AT)
                 .missing(WhenMissing::LightPart(TourAnchor::Content))
-                .learn(PAGE, "higgsfield-plan"),
+                .learn(PAGE, "plans"),
         ],
     }
 };

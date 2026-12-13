@@ -17,6 +17,7 @@ mod captures;
 mod channels;
 mod chapters;
 mod claims_check;
+mod claude_plan;
 mod clips;
 mod composed_form;
 mod composed_scenes;
@@ -180,6 +181,9 @@ pub use captures::{CaptureError, CaptureReader, CaptureVoiceChoice, ChosenCaptur
 pub use channels::ChannelError;
 pub use chapters::{ChapterRow, ChaptersError, ChaptersView};
 pub use claims_check::{ClaimsCheckView, NarrationClaims, ScriptClaims, UnbackedStatement};
+pub use claude_plan::{
+    ClaudeCodePick, ClaudePlanCheck, ClaudePlanChecked, ClaudePlanOutcome, ClaudePlanStatus,
+};
 pub use clips::{ClipsView, FollowOnView, SceneClipView};
 pub use composed_form::{
     ComposedDraft, CueSlot, DraftErrors, DraftField, DraftItem, EntrySlot, FieldProblem,
@@ -771,6 +775,8 @@ pub struct Providers {
     /// Sign-in per plan Bardo spends instead of a key (ADR-0028): the
     /// Higgsfield plan. The same adapter makes its clips.
     pub plans: Vec<Arc<dyn PlanSignIn>>,
+    /// The user's own Claude Code, for the Claude plan (ADR-0060).
+    pub claude_code: Arc<dyn bardo_domain::ClaudeCode>,
     /// Where the browser comes back after consent: a loopback listener.
     pub consent: Arc<dyn ConsentReceiver>,
     /// Upload per network that has one (ADR-0008): YouTube and Instagram
@@ -839,6 +845,12 @@ impl Providers {
                 Arc::new(bardo_publish::XSignIn::new()),
             ],
             plans: vec![higgsfield_plan],
+            claude_code: Arc::new(bardo_ai::LocalClaudeCode::new(
+                bardo_storage::data_home()
+                    .local()
+                    .map(|local| local.join("claude-plan"))
+                    .unwrap_or_else(|_| std::env::temp_dir().join("bardo-claude-plan")),
+            )),
             consent: Arc::new(bardo_publish::LoopbackReceiver),
             uploaders: vec![
                 Arc::new(bardo_publish::YouTubeUploader::new()),
@@ -975,6 +987,9 @@ pub struct Bardo {
     provider_keys: ProviderKeys,
     connection_book: ConnectionBook,
     plan_book: plans::PlanBook,
+    /// The user's Claude Code (ADR-0060), and its card in this session.
+    claude_code: Arc<dyn bardo_domain::ClaudeCode>,
+    claude_plan: claude_plan::ClaudePlanCard,
     tours: TourBook,
     profile: UserProfile,
     catalog: Catalog,
@@ -1755,6 +1770,8 @@ impl Bardo {
             provider_keys,
             connection_book,
             plan_book,
+            claude_plan: claude_plan::ClaudePlanCard::new(providers.claude_code.as_ref()),
+            claude_code: providers.claude_code,
             tours,
             profile,
             catalog,
@@ -4426,6 +4443,7 @@ pub(crate) mod testing {
             media: Arc::new(crate::editor::testing::FakeMedia::default()),
             sign_ins: Vec::new(),
             plans: Vec::new(),
+            claude_code: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()),
             consent: Arc::new(crate::connections::testing::NoConsent),
             uploaders: Vec::new(),
             analytics: Vec::new(),

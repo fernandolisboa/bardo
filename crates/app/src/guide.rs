@@ -123,6 +123,7 @@ pub(crate) const GUIDE_PAGES: &[PageSource] = &[
     page!("install"),
     page!("api-keys"),
     page!("get-api-keys"),
+    page!("claude-plan"),
     page!("first-video"),
     page!("your-projects"),
     page!("overview"),
@@ -997,6 +998,8 @@ impl SetupTarget {
                     Provider::BytePlus => &["byteplus"],
                     Provider::TypeSafe => &["typesafe"],
                     Provider::YouTubeData => &["youtube-data"],
+                    // No key: the Claude plan is the user's own Claude Code.
+                    Provider::ClaudePlan => return ("claude-plan", &["install", "sign-in"]),
                     // No key: X is reached through the connected account.
                     Provider::X => return SetupTarget::App(Network::X).steps(),
                 },

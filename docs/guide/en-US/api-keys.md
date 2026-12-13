@@ -14,6 +14,7 @@ Bardo has no AI of its own and no account to sign up for. It works with your acc
 ## Which provider does what
 
 - **Claude** writes scripts, titles, descriptions, video ideas, scene plans and the prompts for image and video models. You need it for the script, the scenes, the ideas and the post texts.
+- **Claude plan** can pay for Claude's text from the usage of your Claude plan (Pro, Max or Ultra), through the Claude Code you install and sign in to yourself. It takes no key ([Use your Claude plan](claude-plan.md)).
 - **ElevenLabs** narrates, lists your voices (clones included) and composes the video's music. You need it for the narration and the persona voices, and for music only if you generate it in Bardo (a paid ElevenLabs plan).
 - **Gemini** makes scene images (Nano Banana) and video clips (Gemini Omni Flash). You need it for the scene images and to draw a persona's [look](personas.md#look), and for clips only if you use Google's models.
 - **Higgsfield** makes video clips through the models it offers. You need it only for clips, if you pick its models.
@@ -24,6 +25,11 @@ Bardo has no AI of its own and no account to sign up for. It works with your acc
 - **YouTube Data API** gives niche research and public video statistics. You need it for research and your posts' public numbers.
 
 You do not need every key on day one. A screen that needs a missing key says so. Clips are optional: a scene without a clip keeps its still image.
+
+<a id="plans"></a>
+## Plans you sign in to
+
+Below the keys, **Plans you sign in to** lists the plans that pay from what you already pay for, with no API key. The **Higgsfield plan** pays clips from your higgsfield.ai credits; Bardo signs in to it in the browser ([below](#higgsfield-plan)). The **Claude plan** ([show me](bardo:show/settings/keys#claude-plan-card)) is for Claude's text, through the Claude Code you install and sign in to yourself: its field shows which Claude Code Bardo uses, its version and its sign-in, and **Check** proves a tiny run answers from your plan. Bardo never signs in to it for you ([Use your Claude plan](claude-plan.md)).
 
 <a id="higgsfield-plan"></a>
 ## The Higgsfield plan
