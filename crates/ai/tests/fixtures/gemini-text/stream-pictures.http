@@ -1,0 +1,7 @@
+HTTP/2 200
+content-type: text/event-stream
+vary: Origin,X-Origin,Referer
+server: scaffolding on HTTPServer2
+
+data: {"candidates":[{"content":{"parts":[{"text":"{\"themes\": [\"The second frame is brighter than the first\"]}"}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":2650,"candidatesTokenCount":20,"totalTokenCount":2850,"thoughtsTokenCount":180,"promptTokensDetails":[{"modality":"TEXT","tokenCount":2650}]},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+

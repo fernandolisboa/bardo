@@ -1,0 +1,11 @@
+HTTP/2 404
+content-type: application/json; charset=UTF-8
+vary: Origin,X-Origin,Referer
+
+{
+  "error": {
+    "code": 404,
+    "message": "models/gemini-4-xenon is not found for API version v1beta, or is not supported for generateContent. Call ListModels to see the list of available models and their supported methods.",
+    "status": "NOT_FOUND"
+  }
+}

@@ -1,0 +1,11 @@
+HTTP/2 402
+content-type: application/json; charset=UTF-8
+vary: Origin,X-Origin,Referer
+
+{
+  "error": {
+    "code": 402,
+    "message": "Your prepayment credits are depleted. Add credits or turn on auto-reload in AI Studio to continue.",
+    "status": "PAYMENT_REQUIRED"
+  }
+}

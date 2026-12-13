@@ -1,0 +1,11 @@
+HTTP/2 200
+content-type: text/event-stream
+vary: Origin,X-Origin,Referer
+server: scaffolding on HTTPServer2
+
+data: {"candidates":[{"content":{"parts":[{"text":"The first satellite "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"beeped over a world "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"that looked up."}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1840,"candidatesTokenCount":202,"totalTokenCount":2452,"thoughtsTokenCount":410,"promptTokensDetails":[{"modality":"TEXT","tokenCount":1840}],"cachedContentTokenCount":1024},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+

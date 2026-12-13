@@ -1,0 +1,7 @@
+HTTP/2 200
+content-type: text/event-stream
+vary: Origin,X-Origin,Referer
+server: scaffolding on HTTPServer2
+
+data: {"promptFeedback":{"blockReason":"PROHIBITED_CONTENT"},"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0003"}
+

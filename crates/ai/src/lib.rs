@@ -7,6 +7,8 @@ pub mod claude_research;
 pub mod claude_stream;
 pub mod elevenlabs;
 pub mod gemini;
+pub mod gemini_stream;
+pub mod gemini_text;
 pub mod gemini_video;
 pub mod github_releases;
 pub mod google_clips;
@@ -34,6 +36,7 @@ pub use elevenlabs::{
     ElevenLabsTranscription, ElevenLabsVoiceChanger, ElevenLabsVoiceIsolator, ElevenLabsVoices,
 };
 pub use gemini::GeminiImages;
+pub use gemini_text::GeminiTextGenerator;
 pub use gemini_video::GeminiVideoAnalyst;
 pub use github_releases::GitHubReleases;
 pub use google_clips::GoogleClips;

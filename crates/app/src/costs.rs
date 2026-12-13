@@ -1778,6 +1778,33 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_built_in_rates_price_every_gemini_text_model() {
+        // #566: the cache's reads at their own rate, thinking as output.
+        let dollars = |text| Some(Money::parse(text).unwrap());
+        let models = bardo_ai::gemini_text::MAIN_MODELS
+            .into_iter()
+            .chain([bardo_ai::gemini_text::QUICK_MODEL]);
+        let expected = [
+            ("3.00", "0.15", "15.00"),
+            ("4.00", "0.20", "20.00"),
+            ("0.30", "0.03", "2.50"),
+        ];
+        for (model, (input, cached, output)) in models.zip(expected) {
+            for (meter, price_of) in [
+                (Meter::InputTokens, input),
+                (Meter::CacheReadTokens, cached),
+                (Meter::OutputTokens, output),
+            ] {
+                assert_eq!(
+                    price(Provider::Gemini, model, meter),
+                    dollars(price_of),
+                    "{model} {meter:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn the_built_in_rates_price_google_clips_by_model_and_resolution() {
         let per_second = |model: &str| price(Provider::Gemini, model, Meter::VideoSeconds);
         let dollars = |text| Some(Money::parse(text).unwrap());
