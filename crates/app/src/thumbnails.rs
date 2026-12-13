@@ -955,6 +955,7 @@ pub(crate) mod tests {
         *h.text.usage.lock().unwrap() = TokenUsage {
             input_tokens: 400,
             output_tokens: 60,
+            cached_input_tokens: 0,
         };
         let app = h.start();
         let project = project(&app);
@@ -1305,6 +1306,7 @@ pub(crate) mod tests {
         *h.text.usage.lock().unwrap() = TokenUsage {
             input_tokens: 500_000,
             output_tokens: 0,
+            cached_input_tokens: 0,
         };
         let project = project(&app);
         assert!(app.thumbnail(project.id).unwrap().write_estimate.total() > Money::ZERO);

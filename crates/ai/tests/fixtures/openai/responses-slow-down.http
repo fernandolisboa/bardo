@@ -1,0 +1,12 @@
+HTTP/2 429 
+content-type: application/json
+retry-after: 2
+
+{
+  "error": {
+    "message": "Your request rate increased too quickly. Please slow down.",
+    "type": "rate_limit_error",
+    "param": null,
+    "code": "slow_down"
+  }
+}

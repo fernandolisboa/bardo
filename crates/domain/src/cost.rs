@@ -315,6 +315,7 @@ impl Metered {
                 .input_tokens
                 .saturating_add(self.cache_write_tokens)
                 .saturating_add(self.cache_read_tokens),
+            cached_input_tokens: self.cache_read_tokens,
             output_tokens: self.output_tokens.saturating_add(self.image_tokens),
         }
     }
@@ -344,10 +345,14 @@ impl Metered {
     }
 }
 
+/// Tokens read from the cache are priced as cache reads, and the rest of
+/// what was sent as plain input.
 impl From<TokenUsage> for Metered {
     fn from(usage: TokenUsage) -> Self {
+        let cached = usage.cached_input_tokens.min(usage.input_tokens);
         Metered {
-            input_tokens: usage.input_tokens,
+            input_tokens: usage.input_tokens - cached,
+            cache_read_tokens: cached,
             output_tokens: usage.output_tokens,
             ..Metered::default()
         }
@@ -1467,6 +1472,7 @@ mod tests {
         let usage = Metered::from(TokenUsage {
             input_tokens: 1_000_000,
             output_tokens: 0,
+            cached_input_tokens: 0,
         });
         assert_eq!(
             Cost::of(
@@ -1491,6 +1497,56 @@ mod tests {
         );
         assert_eq!(cost, Cost::Unpriced);
         assert_eq!(cost.amount(), Money::ZERO);
+    }
+
+    #[test]
+    fn tokens_read_from_the_cache_are_priced_as_cache_reads() {
+        // OpenAI counts the tokens it read from its prompt cache inside
+        // the tokens sent (#565): they are priced at their own rate, the
+        // rest of what was sent as plain input, reasoning as output.
+        let table = RateTable::new(vec![
+            rate(Provider::Claude, "gpt-6.2-sol", Meter::InputTokens, "2"),
+            rate(
+                Provider::Claude,
+                "gpt-6.2-sol",
+                Meter::CacheReadTokens,
+                "0.10",
+            ),
+            rate(Provider::Claude, "gpt-6.2-sol", Meter::OutputTokens, "10"),
+        ]);
+        let usage = TokenUsage {
+            input_tokens: 1_500_000,
+            cached_input_tokens: 1_000_000,
+            output_tokens: 100_000,
+        };
+        let metered = Metered::from(usage);
+        assert_eq!(metered.input_tokens, 500_000);
+        assert_eq!(metered.cache_read_tokens, 1_000_000);
+        assert_eq!(
+            Cost::of(
+                None,
+                &table,
+                Provider::Claude,
+                "gpt-6.2-sol-2026-11-20",
+                &metered
+            ),
+            Cost::Estimated(dollars("2.1")),
+            "1.00 sent, 0.10 from the cache, 1.00 written"
+        );
+        // Provenance records every token sent, and which came from the
+        // cache.
+        assert_eq!(metered.tokens(), usage);
+    }
+
+    #[test]
+    fn a_cache_count_larger_than_what_was_sent_is_not_priced_twice() {
+        let metered = Metered::from(TokenUsage {
+            input_tokens: 10,
+            cached_input_tokens: 25,
+            output_tokens: 0,
+        });
+        assert_eq!(metered.input_tokens, 0);
+        assert_eq!(metered.cache_read_tokens, 10);
     }
 
     #[test]
@@ -1522,7 +1578,8 @@ mod tests {
             image.tokens(),
             TokenUsage {
                 input_tokens: 14,
-                output_tokens: 1_898
+                output_tokens: 1_898,
+                cached_input_tokens: 0,
             }
         );
     }

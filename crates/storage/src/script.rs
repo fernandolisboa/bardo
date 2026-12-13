@@ -84,6 +84,7 @@ impl GenerationRow {
             usage: TokenUsage {
                 input_tokens: tokens(self.input_tokens)?,
                 output_tokens: tokens(self.output_tokens)?,
+                cached_input_tokens: 0,
             },
             generated_at: from_unix_millis(self.generated_at),
             job: self
@@ -294,6 +295,7 @@ mod tests {
             usage: TokenUsage {
                 input_tokens: 812,
                 output_tokens: 2_431,
+                cached_input_tokens: 0,
             },
             generated_at: time(at),
             job: Some(JobId::new()),

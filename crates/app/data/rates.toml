@@ -32,6 +32,27 @@ output_tokens = "0.50"
 cache_write_tokens = "0.125"
 cache_read_tokens = "0.01"
 
+# OpenAI's text models (#565), standard prices for prompts up to 272,000
+# tokens, checked on 2026-12-13. They wait here as comments until OpenAI
+# is a provider the user saves a key for (#570), which uncomments them:
+# the table reads only providers Bardo knows. Bardo asks OpenAI for no
+# prompt cache, so no cache writes are billed; tokens OpenAI still reads
+# from its cache are priced as cache reads.
+# [openai."gpt-6.2-sol"]
+# input_tokens = "2.00"
+# cache_read_tokens = "0.10"
+# output_tokens = "10.00"
+#
+# [openai."gpt-6.3-astra"]
+# input_tokens = "8.00"
+# cache_read_tokens = "0.40"
+# output_tokens = "40.00"
+#
+# [openai."gpt-6-luna"]
+# input_tokens = "0.10"
+# cache_read_tokens = "0.01"
+# output_tokens = "0.50"
+
 # ElevenLabs bills credits from the plan; this is the pay-as-you-go API
 # price of Multilingual v2 and v3.
 [elevenlabs."eleven_multilingual_v2"]

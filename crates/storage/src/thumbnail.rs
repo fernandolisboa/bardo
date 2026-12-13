@@ -357,6 +357,7 @@ mod tests {
             usage: TokenUsage {
                 input_tokens: 120,
                 output_tokens: 80,
+                cached_input_tokens: 0,
             },
             generated_at: time(5_000),
             job: None,

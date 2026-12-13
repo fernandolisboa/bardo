@@ -1029,6 +1029,7 @@ mod tests {
         *h.text.usage.lock().unwrap() = TokenUsage {
             input_tokens: 812,
             output_tokens: 2_431,
+            cached_input_tokens: 0,
         };
         let app = h.start_with_key();
         let project = project(&app);
@@ -1423,6 +1424,7 @@ mod tests {
         *h.text.usage.lock().unwrap() = TokenUsage {
             input_tokens: 250_000,
             output_tokens: 50_000,
+            cached_input_tokens: 0,
         };
     }
 
@@ -1475,6 +1477,7 @@ mod tests {
         *h.text.usage.lock().unwrap() = TokenUsage {
             input_tokens: 800,
             output_tokens: 2_400,
+            cached_input_tokens: 0,
         };
         let app = h.start_with_key();
         let project = project(&app);

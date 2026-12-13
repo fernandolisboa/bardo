@@ -542,6 +542,7 @@ mod tests {
         *h.text.usage.lock().unwrap() = TokenUsage {
             input_tokens: 300,
             output_tokens: 90,
+            cached_input_tokens: 0,
         };
         let app = h.start_with_key();
         let project = project(&app);
@@ -745,6 +746,7 @@ mod tests {
         *h.text.usage.lock().unwrap() = TokenUsage {
             input_tokens: 250_000,
             output_tokens: 50_000,
+            cached_input_tokens: 0,
         };
         let project = project(&app);
         assert!(app.music_prompt(project.id).unwrap().estimate.total() > bardo_domain::Money::ZERO);

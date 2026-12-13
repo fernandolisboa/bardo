@@ -2699,6 +2699,7 @@ pub(crate) mod testing {
                 usage: TokenUsage {
                     input_tokens: 1_500,
                     output_tokens: 30,
+                    cached_input_tokens: 0,
                 },
             })
         }

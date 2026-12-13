@@ -153,6 +153,7 @@ pub fn parse_decisions(
     let usage = TokenUsage {
         input_tokens: body["usage"]["input_tokens"].as_u64().unwrap_or(0),
         output_tokens: body["usage"]["output_tokens"].as_u64().unwrap_or(0),
+        cached_input_tokens: 0,
     };
     // Answers that cannot be used were still given, and billed.
     let failed = |failure: ProviderFailure| failure.billed(model.clone(), usage.into());
