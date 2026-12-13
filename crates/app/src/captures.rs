@@ -1438,6 +1438,10 @@ pub(crate) mod testing {
     }
 
     impl SpeechTranscriber for FakeTranscriber {
+        fn provider(&self) -> bardo_domain::Provider {
+            bardo_domain::Provider::ElevenLabs
+        }
+
         fn transcribe(
             &self,
             _key: &ApiKey,

@@ -1,0 +1,45 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "id": "v1_ChdHb29nbGVMeXJpYUJhcmRvVGVzdDAx",
+  "status": "completed",
+  "model": "lyria-3.5",
+  "object": "interaction",
+  "steps": [
+    {
+      "type": "user_input",
+      "content": [
+        {
+          "type": "text",
+          "text": "Warm lo-fi beat..."
+        }
+      ]
+    },
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"title\": \"Morning Roast\", \"sections\": [{\"name\": \"Intro\", \"start\": \"0:00\"}, {\"name\": \"Theme\", \"start\": \"0:12\"}, {\"name\": \"Bridge\", \"start\": \"0:48\"}, {\"name\": \"Outro\", \"start\": \"1:20\"}], \"vocals\": false}"
+        },
+        {
+          "type": "audio",
+          "mime_type": "audio/mpeg",
+          "data": "SUQzBAAAAAAAD//7kGRseXJpYS10ZXN0LXRyYWNrLWJ5dGVz"
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "total_input_tokens": 58,
+    "input_tokens_by_modality": [
+      {
+        "modality": "text",
+        "tokens": 58
+      }
+    ],
+    "total_output_tokens": 0,
+    "total_tokens": 58
+  }
+}

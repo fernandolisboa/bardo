@@ -1,0 +1,35 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "id": "v1_ChdHb29nbGVUcmFuc2NyaWJlQmFyZG8wMQ",
+  "status": "completed",
+  "model": "gemini-transcribe-1",
+  "object": "interaction",
+  "steps": [
+    {
+      "type": "user_input",
+      "content": [
+        {
+          "type": "audio",
+          "mime_type": "audio/wav"
+        }
+      ]
+    },
+    {
+      "type": "model_output",
+      "content": []
+    }
+  ],
+  "usage": {
+    "total_input_tokens": 74,
+    "input_tokens_by_modality": [
+      {
+        "modality": "audio",
+        "tokens": 74
+      }
+    ],
+    "total_output_tokens": 21,
+    "total_tokens": 95
+  }
+}

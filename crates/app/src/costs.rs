@@ -547,6 +547,8 @@ struct InFlight {
     cache_write_tokens: u64,
     #[serde(default)]
     cache_read_tokens: u64,
+    #[serde(default)]
+    tracks: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     channel: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -570,6 +572,7 @@ impl InFlight {
             searches: self.searches,
             cache_write_tokens: self.cache_write_tokens,
             cache_read_tokens: self.cache_read_tokens,
+            tracks: self.tracks,
         }
     }
 }
@@ -798,6 +801,7 @@ impl CostBook {
             searches: usage.searches,
             cache_write_tokens: usage.cache_write_tokens,
             cache_read_tokens: usage.cache_read_tokens,
+            tracks: usage.tracks,
             channel: channel.map(|id| id.to_string()),
             project: project.map(|id| id.to_string()),
             key_project: crate::project_keys::payer_used(call.provider)
@@ -1851,6 +1855,39 @@ pub(crate) mod tests {
         assert_eq!(
             two_k(bardo_ai::gemini::NANO_BANANA_PRO, 1_120),
             dollars("0.1344")
+        );
+    }
+
+    #[test]
+    fn the_built_in_rates_price_google_transcription_by_the_minute_and_lyria_by_the_track() {
+        // #569: a minute heard at US$ 0.0032; a track at US$ 0.08, whatever
+        // its length.
+        let dollars = |text| Some(Money::parse(text).unwrap());
+        let table = RateTable::new(default_rates().to_vec());
+        assert_eq!(
+            table.price(
+                Provider::Gemini,
+                bardo_ai::gemini_transcribe::MODEL,
+                &Metered::audio_seconds(60),
+            ),
+            dollars("0.0032")
+        );
+        assert_eq!(
+            table.price(
+                Provider::Gemini,
+                bardo_ai::lyria::MODEL,
+                &Metered::tracks(1)
+            ),
+            dollars("0.08")
+        );
+        // Nothing else of Lyria's is priced: a track's length costs nothing.
+        assert_eq!(
+            price(
+                Provider::Gemini,
+                bardo_ai::lyria::MODEL,
+                Meter::AudioSeconds
+            ),
+            None
         );
     }
 

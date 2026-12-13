@@ -1709,6 +1709,7 @@ posts = "Posts"
 searches = "Web searches"
 cache_write_tokens = "Cache write tokens"
 cache_read_tokens = "Cache read tokens"
+tracks = "Music tracks"
 
 [meter.unit]
 input_tokens = "per million tokens"
@@ -1721,6 +1722,7 @@ posts = "per post"
 searches = "per thousand searches"
 cache_write_tokens = "per million tokens"
 cache_read_tokens = "per million tokens"
+tracks = "per track"
 
 [costs]
 overview = "Overview"

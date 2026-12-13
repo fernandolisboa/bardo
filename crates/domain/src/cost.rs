@@ -168,6 +168,9 @@ pub enum Meter {
     /// Tokens sent that the provider read back from its prompt cache,
     /// priced far below plain input.
     CacheReadTokens,
+    /// Music tracks composed, by a provider that bills each track whatever
+    /// its length (Lyria, #569).
+    Tracks,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -175,7 +178,7 @@ pub enum Meter {
 pub struct UnknownMeter(pub String);
 
 impl Meter {
-    pub const ALL: [Meter; 10] = [
+    pub const ALL: [Meter; 11] = [
         Meter::InputTokens,
         Meter::OutputTokens,
         Meter::ImageTokens,
@@ -186,6 +189,7 @@ impl Meter {
         Meter::Searches,
         Meter::CacheWriteTokens,
         Meter::CacheReadTokens,
+        Meter::Tracks,
     ];
 
     /// Stable identifier for storage and the rate file. Never change one.
@@ -201,12 +205,13 @@ impl Meter {
             Meter::Searches => "searches",
             Meter::CacheWriteTokens => "cache_write_tokens",
             Meter::CacheReadTokens => "cache_read_tokens",
+            Meter::Tracks => "tracks",
         }
     }
 
     /// How many units a price is for, as providers publish them: tokens
     /// per million, characters and searches per thousand, video per
-    /// second, audio per hour, posts one by one.
+    /// second, audio per hour, posts and tracks one by one.
     pub fn units_per_price(self) -> u64 {
         match self {
             Meter::InputTokens
@@ -215,7 +220,7 @@ impl Meter {
             | Meter::CacheWriteTokens
             | Meter::CacheReadTokens => 1_000_000,
             Meter::Characters | Meter::Searches => 1_000,
-            Meter::VideoSeconds | Meter::Posts => 1,
+            Meter::VideoSeconds | Meter::Posts | Meter::Tracks => 1,
             Meter::AudioSeconds => 3_600,
         }
     }
@@ -245,6 +250,7 @@ pub struct Metered {
     pub searches: u64,
     pub cache_write_tokens: u64,
     pub cache_read_tokens: u64,
+    pub tracks: u64,
 }
 
 impl Metered {
@@ -276,6 +282,13 @@ impl Metered {
         }
     }
 
+    pub fn tracks(tracks: u64) -> Self {
+        Metered {
+            tracks,
+            ..Metered::default()
+        }
+    }
+
     pub fn get(&self, meter: Meter) -> u64 {
         match meter {
             Meter::InputTokens => self.input_tokens,
@@ -288,6 +301,7 @@ impl Metered {
             Meter::Searches => self.searches,
             Meter::CacheWriteTokens => self.cache_write_tokens,
             Meter::CacheReadTokens => self.cache_read_tokens,
+            Meter::Tracks => self.tracks,
         }
     }
 
@@ -303,6 +317,7 @@ impl Metered {
             Meter::Searches => self.searches = value,
             Meter::CacheWriteTokens => self.cache_write_tokens = value,
             Meter::CacheReadTokens => self.cache_read_tokens = value,
+            Meter::Tracks => self.tracks = value,
         }
     }
 

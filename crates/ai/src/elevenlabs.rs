@@ -453,6 +453,10 @@ impl<T: Transport> ElevenLabsSpeech<T> {
 }
 
 impl<T: Transport> SpeechSynthesizer for ElevenLabsSpeech<T> {
+    fn provider(&self) -> Provider {
+        Provider::ElevenLabs
+    }
+
     fn max_chars(&self) -> usize {
         MAX_SPEECH_CHARS
     }
@@ -594,6 +598,10 @@ impl<T: Transport> ElevenLabsAlignment<T> {
 }
 
 impl<T: Transport> SpeechAligner for ElevenLabsAlignment<T> {
+    fn provider(&self) -> Provider {
+        Provider::ElevenLabs
+    }
+
     fn align(
         &self,
         key: &ApiKey,
@@ -733,6 +741,7 @@ impl<T: Transport> MusicGenerator for ElevenLabsMusic<T> {
         Ok(ComposedMusic {
             audio: answer.bytes,
             model: MUSIC_MODEL.to_owned(),
+            structure: None,
         })
     }
 }
@@ -910,6 +919,10 @@ impl<T: Transport> ElevenLabsTranscription<T> {
 }
 
 impl<T: Transport> SpeechTranscriber for ElevenLabsTranscription<T> {
+    fn provider(&self) -> Provider {
+        Provider::ElevenLabs
+    }
+
     fn transcribe(
         &self,
         key: &ApiKey,

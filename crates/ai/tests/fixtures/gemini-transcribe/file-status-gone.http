@@ -1,0 +1,10 @@
+HTTP/2 404
+content-type: application/json; charset=UTF-8
+
+{
+  "error": {
+    "code": 404,
+    "message": "File a7k3bardoaudio does not exist or you do not have permission.",
+    "status": "NOT_FOUND"
+  }
+}

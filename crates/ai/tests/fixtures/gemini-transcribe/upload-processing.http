@@ -1,0 +1,18 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+x-goog-upload-status: final
+
+{
+  "file": {
+    "name": "files/a7k3bardoaudio",
+    "displayName": "bardo-recording",
+    "mimeType": "audio/wav",
+    "sizeBytes": "20971564",
+    "createTime": "2026-12-13T11:05:11.402331Z",
+    "updateTime": "2026-12-13T11:05:11.402331Z",
+    "expirationTime": "2026-12-15T11:05:11.381512Z",
+    "uri": "https://generativelanguage.googleapis.com/v1beta/files/a7k3bardoaudio",
+    "state": "PROCESSING",
+    "source": "UPLOADED"
+  }
+}

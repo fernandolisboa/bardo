@@ -46,6 +46,11 @@ pub struct ComposedMusic {
     pub audio: Vec<u8>,
     /// The model that composed it, as the provider names it.
     pub model: String,
+    /// What the provider wrote about the track beside the audio, as it
+    /// wrote it: Lyria always sends the song's structure, and sung lines
+    /// in it mean the track may have vocals. `None` when the provider
+    /// sends nothing (ElevenLabs).
+    pub structure: Option<String>,
 }
 
 /// Composes music. Calls the network and blocks, so it runs inside a job.
