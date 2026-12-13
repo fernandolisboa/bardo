@@ -696,16 +696,6 @@ fn holds_link(text: &str) -> bool {
 pub struct UnknownCostPurpose(pub String);
 
 impl CostPurpose {
-    /// Whether the call researches the web with the provider's own search
-    /// and fetch tools (ADR-0037). Research stays on the Claude API key
-    /// whatever the Claude route says, until its own slice moves it (#550).
-    pub fn is_web_research(self) -> bool {
-        matches!(
-            self,
-            CostPurpose::ProductResearch | CostPurpose::DossierResearch
-        )
-    }
-
     pub const ALL: [CostPurpose; 44] = [
         CostPurpose::ThemeIdeas,
         CostPurpose::ThemeRanking,

@@ -262,12 +262,7 @@ impl Bardo {
     /// the project's own when it has one, else the app's (or a plan's
     /// sign-in). What screens check before queueing paid work.
     pub(crate) fn key_state_for(&self, project: Option<ProjectId>, provider: Provider) -> KeyState {
-        let state = match self.payer_for(project, provider) {
-            KeyPayer::Project(project) if !provider.signs_in() => {
-                self.provider_keys.project_status(project, provider).state
-            }
-            _ => self.provider_key(provider).state,
-        };
+        let state = self.saved_key_state_for(project, provider);
         // With the Claude plan first, a checked plan counts as a saved
         // Claude key (#548, ADR-0028 §1).
         if state == KeyState::NotSet
@@ -279,6 +274,21 @@ impl Bardo {
             };
         }
         state
+    }
+
+    /// `key_state_for` without the Claude plan standing in for a key:
+    /// what web research checks, as it stays on the API key (#550).
+    pub(crate) fn saved_key_state_for(
+        &self,
+        project: Option<ProjectId>,
+        provider: Provider,
+    ) -> KeyState {
+        match self.payer_for(project, provider) {
+            KeyPayer::Project(project) if !provider.signs_in() => {
+                self.provider_keys.project_status(project, provider).state
+            }
+            _ => self.provider_key(provider).state,
+        }
     }
 
     /// `key_state_for` the open project, where work screens queue.

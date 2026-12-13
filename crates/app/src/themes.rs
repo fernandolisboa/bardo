@@ -1823,6 +1823,9 @@ mod tests {
         assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
         let written = h.claude.written.lock().unwrap().clone();
         assert_eq!(written.len(), 1);
+        // The fake plan writes through `h.text`: one request in all means
+        // nothing went to the API besides.
+        assert_eq!(h.text.requests().len(), 1);
         assert_eq!(written[0].0, program);
         assert!(matches!(written[0].1.format, TextFormat::Json { .. }));
 
@@ -1849,6 +1852,23 @@ mod tests {
                 .iter()
                 .all(|spend| spend.provider != Provider::ClaudePlan)
         );
+    }
+
+    #[test]
+    fn with_the_plan_first_a_saved_key_is_not_used_for_text() {
+        let h = Harness::new();
+        let program = plan_installed(&h);
+        let mut app = h.start_with_keys();
+        check_plan(&mut app);
+        app.set_claude_route(bardo_domain::ClaudeRoute::Plan)
+            .unwrap();
+        let channel = channel(&app, "space history");
+        let job = suggest(&app, &channel);
+        assert_eq!(job.state(), JobState::Done, "{:?}", job.failure());
+        let written = h.claude.written.lock().unwrap().clone();
+        assert_eq!(written.len(), 1);
+        assert_eq!(written[0].0, program);
+        assert_eq!(h.text.requests().len(), 1, "only the plan's own write");
     }
 
     #[test]

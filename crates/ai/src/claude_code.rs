@@ -183,6 +183,14 @@ pub const WRITING_TURNS: u32 = 3;
 /// writes with is a few kilobytes.
 pub const LONGEST_SCHEMA: usize = 24_000;
 
+/// How long `argument` is once quoted on a Windows command line: its
+/// quotes and the backslashes before them are escaped, and it is put in
+/// quotes. Counted for every platform, so a schema that fits here fits
+/// there.
+pub fn quoted_length(argument: &str) -> usize {
+    argument.len() + 2 + argument.chars().filter(|c| matches!(c, '"' | '\\')).count()
+}
+
 impl PlanRunSettings {
     /// The tiny run of the check: the quick model at the lowest effort.
     pub fn tiny() -> Self {
@@ -866,7 +874,7 @@ pub struct RunFailed {
     /// Whether the run was ended because `stop` asked.
     pub stopped: bool,
     /// What the run said until then.
-    pub events: RunEvents,
+    pub events: Box<RunEvents>,
 }
 
 /// How often a waiting run looks at `stop`, as the API route does.
@@ -890,7 +898,7 @@ pub fn run_plan(
         failure,
         written: false,
         stopped: false,
-        events: RunEvents::default(),
+        events: Box::default(),
     };
     if watch.stop.asked() {
         return Err(RunFailed {
@@ -918,7 +926,7 @@ pub fn run_plan(
         failure,
         written,
         stopped: false,
-        events,
+        events: Box::new(events),
     };
 
     // Before any request, the run is asked who would pay. Claude Code
@@ -1321,12 +1329,12 @@ pub fn write_text(
                     .to_owned(),
             ));
         }
-        if schema.len() > LONGEST_SCHEMA {
+        let quoted = quoted_length(schema);
+        if quoted > LONGEST_SCHEMA {
             return Err(refused(
                 Fails::Unexpected,
                 format!(
-                    "the answer's schema is too long for a plan run ({} bytes)",
-                    schema.len()
+                    "the answer's schema is too long for a plan run ({quoted} characters quoted)"
                 ),
             ));
         }

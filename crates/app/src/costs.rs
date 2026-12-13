@@ -223,6 +223,9 @@ pub(crate) struct PlannedCall {
     /// Input tokens of the pictures it sends, on top of its prompt's
     /// characters (the media review's thumbnails, #441).
     pub(crate) picture_tokens: u64,
+    /// A web research (#550 moves it): it stays on the Claude API key
+    /// whatever the Claude route says.
+    pub(crate) on_the_web: bool,
 }
 
 impl PlannedCall {
@@ -252,7 +255,14 @@ impl PlannedCall {
             ceiling: None,
             limited: false,
             picture_tokens: 0,
+            on_the_web: false,
         }
+    }
+
+    /// A web research call: the Claude API key pays it on either route.
+    pub(crate) fn on_the_web(mut self) -> Self {
+        self.on_the_web = true;
+        self
     }
 
     /// The one call to Claude that answers `request`. Pictures are input
@@ -676,7 +686,7 @@ impl CostBook {
     pub(crate) fn routed(&self, call: &PlannedCall) -> PlannedCall {
         let mut call = call.clone();
         if call.provider == Provider::Claude
-            && !call.purpose.is_web_research()
+            && !call.on_the_web
             && self.route.first() == bardo_domain::ClaudeRoute::Plan
         {
             call.provider = Provider::ClaudePlan;
@@ -908,6 +918,7 @@ impl CostBook {
         }
         failure(match provider {
             Provider::Claude => "Claude",
+            Provider::ClaudePlan => "Claude plan",
             Provider::ElevenLabs => "ElevenLabs",
             Provider::Gemini => "Gemini",
             Provider::TypeSafe => "JEV",

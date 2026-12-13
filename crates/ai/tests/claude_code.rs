@@ -572,6 +572,14 @@ fn stopped_before_its_request_is_written_nothing_is_counted() {
     assert_eq!(failure.kind, Fails::Unreachable, "{}", failure.detail);
     assert!(started.elapsed() < Duration::from_secs(10));
     assert!(installed.log("stdin.txt").is_none());
+    assert!(failure.billed.is_none(), "{:?}", failure.billed);
+}
+
+#[test]
+fn a_schema_is_measured_as_windows_quotes_it() {
+    use bardo_ai::claude_code::quoted_length;
+    assert_eq!(quoted_length("{}"), 4);
+    assert_eq!(quoted_length(r#"{"a":"b\\"}"#), 11 + 2 + 6);
 }
 
 #[test]

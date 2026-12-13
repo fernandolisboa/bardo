@@ -154,6 +154,7 @@ impl ClaudePlanCard {
 pub struct ClaudePlanCheck {
     program: PathBuf,
     claude: Arc<dyn ClaudeCode>,
+    route: crate::claude_route::ClaudeRouteHandle,
 }
 
 impl std::fmt::Debug for ClaudePlanCheck {
@@ -177,7 +178,10 @@ impl ClaudePlanCheck {
     /// The version first, then the sign-in, then one tiny run: each step
     /// only once the one before allows it, so an old version or a key
     /// sign-in never makes a run.
+    /// Waits for a check a job or the start-up made, so two never run
+    /// at once.
     pub fn run(self) -> ClaudePlanChecked {
+        let _one = self.route.one_check();
         check_now(self.claude.as_ref(), &self.program)
     }
 }
@@ -310,6 +314,7 @@ impl Bardo {
         Some(ClaudePlanCheck {
             program,
             claude: Arc::clone(&self.claude_code),
+            route: self.claude_route.clone(),
         })
     }
 

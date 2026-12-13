@@ -1069,7 +1069,7 @@ impl DossierResearchHandler {
     ) -> Result<SavedPass, JobFailure> {
         let key = self.key()?;
         let request = pass_request(topic, focus, instruction);
-        let call = PlannedCall::new(Provider::Claude, CostPurpose::DossierResearch, 1);
+        let call = PlannedCall::new(Provider::Claude, CostPurpose::DossierResearch, 1).on_the_web();
         // Noted on the job while it is out: a pass cut short by Bardo
         // closing is counted once and not sent again (ADR-0030).
         let paying = self.costs.paying_for_project(job, &call, project)?;
@@ -1332,7 +1332,8 @@ impl Bardo {
         let topic_tokens = text_tokens(topic.text().chars().count() + 200);
         let mut calls = Vec::new();
         for _ in 0..passes {
-            let call = PlannedCall::new(Provider::Claude, CostPurpose::DossierResearch, 1);
+            let call =
+                PlannedCall::new(Provider::Claude, CostPurpose::DossierResearch, 1).on_the_web();
             calls.push(if at_most {
                 call.with_ceiling(pass_ceiling)
             } else {
@@ -1434,7 +1435,9 @@ impl Bardo {
         let owner = video
             .channel
             .and_then(|channel| self.project_of_channel(channel));
-        if self.key_state_for(owner, Provider::Claude) == KeyState::NotSet {
+        // The passes search the web: they need the API key whatever the
+        // Claude route says (#550).
+        if self.saved_key_state_for(owner, Provider::Claude) == KeyState::NotSet {
             return Err(DossierError::MissingKey);
         }
         let topic = topic_of(&*self.themes, &*self.channels, &video, &dossier)?;
