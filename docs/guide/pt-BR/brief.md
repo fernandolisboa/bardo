@@ -10,6 +10,8 @@ tour: brief
 
 O briefing é o que um anúncio diz sobre o produto: as afirmações que ele pode fazer, a oferta, a chamada para ação e o link. É a primeira etapa de um projeto de anúncio, o tipo de projeto que começa quando você aprova um [ângulo de anúncio](products.md#angle-review) em Produtos, e o [roteiro](script.md) é escrito a partir dele. Um projeto que não é anúncio não tem a etapa Briefing. A etapa fica em [Briefing](bardo:go/videos/brief) e não custa nada; enquanto um projeto que não é anúncio está aberto, esse link abre o seu projeto de anúncio mais novo. [Mostre a etapa para mim](bardo:tour/brief).
 
+O que explica uma parte da etapa (o que é um briefing, a cópia das afirmações que o vídeo guarda, a oferta, a chamada para ação e o link, **Confirmar o briefing**) é uma frase do menu de ajuda, atrás do **?** do cabeçalho, enquanto essa parte está na tela, com **Mais no guia** embaixo. O que a **Duração** define aparece sempre embaixo dos botões dela.
+
 <a id="angle"></a>
 ## Produto e ângulo
 

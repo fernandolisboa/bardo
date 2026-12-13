@@ -10,6 +10,8 @@ tour: publish
 
 The [Publish](bardo:go/videos/publish) stage turns each rendered file into a post: it writes the post's text for each network, then uploads it to a connected YouTube, Instagram Reels, TikTok or X account, or [exports](exporting.md) it for you to post by hand. Nothing leaves your computer until you confirm a review. [Show me the stage](bardo:tour/publish).
 
+What explains a part of the stage (what Publish prepares, the chapters, the thumbnail, the credits and **Check the pages again**, the post and what a sync reads, **Before this ad goes out**, **Export for ads** and its texts and windows) is a sentence of the help menu, behind the **?** in the header, while that part is on screen, with **More in the guide** under it. A line that always shows says what **As posted** adds to your text, what **Out of date** means beside a render or an export, and what **Also show in Feed** does; what to type as a Reel's **Cover** or an ad's **Brand accounts** shows while you are in the field. An ⓘ stays where a click costs money (writing the metadata, the thumbnail's text, the chapters, checking the post texts, a post on X), where a network's rule applies (**Made for kids**, sending the thumbnail, the synthetic-content label, the commercial disclosure) and beside the upload review, since a sent file cannot be taken back.
+
 <a id="networks"></a>
 ## One post per network
 

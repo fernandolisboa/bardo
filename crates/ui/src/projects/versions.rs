@@ -55,6 +55,7 @@ impl ProjectsScreen {
     /// On a version, what it was made from.
     pub(super) fn render_version_of(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let source = self.versions.as_ref()?.source.as_ref()?;
+        self.drawn.note(|drawn| drawn.version_of = true);
         let bardo = self.bardo.read(cx);
         let line = bardo.text_with(
             Text::VersionOf,
@@ -89,19 +90,7 @@ impl ProjectsScreen {
                     SharedString::from(format!("{line} {from}")),
                     cx,
                 ))
-                .child(
-                    h_flex()
-                        .gap_1()
-                        .flex_wrap()
-                        .items_center()
-                        .children(open)
-                        .child(guide::info(
-                            bardo,
-                            "version-of-info",
-                            tr(bardo, Text::VersionAdaptHint),
-                            guide::refs::SCRIPT_VERSIONS,
-                        )),
-                )
+                .children(open.map(|open| h_flex().child(open)))
                 .into_any_element(),
         )
     }
@@ -161,6 +150,7 @@ impl ProjectsScreen {
     /// version can be made for, and the versions made.
     pub(super) fn render_versions(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let view = self.versions.as_ref()?;
+        self.drawn.note(|drawn| drawn.versions = true);
         let job = self.render_version_job(view, cx);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
@@ -169,13 +159,7 @@ impl ProjectsScreen {
         let title_row = h_flex()
             .gap_1()
             .items_center()
-            .child(kit::section_heading(tr(bardo, Text::VersionsTitle)))
-            .child(guide::info(
-                bardo,
-                "versions-info",
-                tr(bardo, Text::VersionsHint),
-                guide::refs::SCRIPT_VERSIONS,
-            ));
+            .child(kit::section_heading(tr(bardo, Text::VersionsTitle)));
         let blocked = view.blocked.map(|blocked| {
             muted(
                 cx,

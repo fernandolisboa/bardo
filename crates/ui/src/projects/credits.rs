@@ -19,7 +19,6 @@ use gpui_kit::{AnyElement, ClickEvent, SharedString, Task, div};
 
 use super::ProjectsScreen;
 use crate::appearance::look;
-use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
@@ -78,6 +77,7 @@ impl ProjectsScreen {
         if target.credits.trim().is_empty() {
             return None;
         }
+        self.drawn.publish(|shown| shown.credits = true);
         let draft = target.metadata.as_ref().map(|_| self.metadata_draft(cx));
         let placement = match &draft {
             Some(draft) => target.placement_for(draft),
@@ -107,21 +107,12 @@ impl ProjectsScreen {
                 cx,
             )),
         };
-        let heading = h_flex()
-            .gap_1()
-            .items_center()
-            .child(
-                div()
-                    .text_caption()
-                    .font_semibold()
-                    .child(tr(bardo, Text::CreditsTitle)),
-            )
-            .child(guide::info(
-                bardo,
-                "credits-info",
-                tr(bardo, Text::CreditsHint),
-                guide::refs::UPLOADING_CREDITS,
-            ));
+        let heading = h_flex().gap_1().items_center().child(
+            div()
+                .text_caption()
+                .font_semibold()
+                .child(tr(bardo, Text::CreditsTitle)),
+        );
         let block = kit::well(cx)
             .text_caption()
             .child(SharedString::from(target.credits.clone()));
@@ -191,12 +182,6 @@ impl ProjectsScreen {
                     this.recheck_pages(video, cx);
                 })),
             )
-            .child(guide::info(
-                bardo,
-                "credits-recheck-info",
-                tr(bardo, Text::RecheckHint),
-                guide::refs::UPLOADING_PAGE_RECHECK,
-            ))
             .when(running, |row| {
                 row.child(Spinner::new().small()).child(
                     div()

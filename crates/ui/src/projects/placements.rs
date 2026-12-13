@@ -27,7 +27,6 @@ use gpui_kit::{
 
 use super::{ProjectsScreen, muted};
 use crate::appearance::look;
-use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
@@ -301,13 +300,7 @@ impl ProjectsScreen {
         let title = h_flex()
             .gap_1()
             .items_center()
-            .child(heading(bardo, Text::PlacementTextsTitle))
-            .child(guide::info(
-                bardo,
-                "placement-texts-info",
-                tr(bardo, Text::PlacementTextsHint),
-                guide::refs::EXPORTING_ADS,
-            ));
+            .child(heading(bardo, Text::PlacementTextsTitle));
         let mut column = v_flex().gap_2().child(title);
         if review.texts.is_none() {
             return column
@@ -553,13 +546,7 @@ impl ProjectsScreen {
         let title = h_flex()
             .gap_1()
             .items_center()
-            .child(heading(bardo, Text::PlacementWindowsTitle))
-            .child(guide::info(
-                bardo,
-                "placement-windows-info",
-                tr(bardo, Text::PlacementWindowsHint),
-                guide::refs::EXPORTING_ADS,
-            ));
+            .child(heading(bardo, Text::PlacementWindowsTitle));
         let codes: Vec<FrameShape> = review.shapes.iter().map(|shape| shape.shape).collect();
         let picker = kit::segmented(
             "placement-shown",
@@ -691,6 +678,7 @@ impl ProjectsScreen {
     /// The Publish stage's card of an ad's export for ads.
     pub(super) fn placement_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let review = self.placements.review.clone()?;
+        self.drawn.publish(|shown| shown.placements = true);
         let busy = running(review.job.as_ref());
         let texts = self.placement_texts(&review, cx);
         let shapes = self.placement_shapes(&review, busy, cx);
@@ -705,13 +693,7 @@ impl ProjectsScreen {
                     h_flex()
                         .gap_1()
                         .items_center()
-                        .child(div().font_semibold().child(tr(bardo, Text::PlacementTitle)))
-                        .child(guide::info(
-                            bardo,
-                            "placement-info",
-                            tr(bardo, Text::PlacementHint),
-                            guide::refs::EXPORTING_ADS,
-                        )),
+                        .child(div().font_semibold().child(tr(bardo, Text::PlacementTitle))),
                 )
                 .child(texts)
                 .child(shapes)

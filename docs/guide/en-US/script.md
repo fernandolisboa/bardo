@@ -10,6 +10,8 @@ tour: script
 
 The script is what the narrator will say. Claude writes it, you edit it, and every later stage builds on it. It lives at the [Script](bardo:go/videos/script) stage of a project, with the video's music below it: its prompt and the tracks made from it. [Show me the stage](bardo:tour/script).
 
+An ⓘ stays beside what costs money (**Generate script** and writing it again, the checks, the music prompt and its tracks, **Make version**) and beside the new version waiting, since accepting it replaces your script. What a version is and what **Versions in other languages** does are sentences of the help menu, behind the **?** in the header, while they are on screen; what **Use this track** does shows under a track that waits for your answer.
+
 <a id="write"></a>
 ## Generate, then edit
 

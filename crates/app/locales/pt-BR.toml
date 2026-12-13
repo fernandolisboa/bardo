@@ -3366,7 +3366,7 @@ body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico 
 
 [tour.projects.edit]
 title = "Mudar as configurações"
-body = "Editar abre as configurações deste vídeo numa janela: narrador, formato, duração, estilo visual, modo e teto de gasto, cada um com o seu ⓘ, e Estilo deste vídeo, o estilo aprendido com que ele é feito. Os fatos ao lado do título acompanham o que você muda, e um clique em um deles abre a mesma janela."
+body = "Editar abre as configurações deste vídeo numa janela: narrador, formato, duração, estilo visual, modo e teto de gasto, cada um explicado enquanto você está no campo dele, e Estilo deste vídeo, o estilo aprendido com que ele é feito. Os fatos ao lado do título acompanham o que você muda, e um clique em um deles abre a mesma janela."
 
 [tour.projects.stages]
 title = "As etapas"

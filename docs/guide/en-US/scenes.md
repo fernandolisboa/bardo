@@ -155,7 +155,7 @@ The last scene of an ad is its end card, made like a [thumbnail](uploading.md#th
 - **Look**: **Bold**, **Yellow** or **Banner**, the thumbnail looks.
 - **Text**: **Above the image** or **Below the image**; a card of text sets its lines in the middle. The lines shrink to fit their place. **Logo**: **In the corner** or **With the text**. Every place keeps clear of the networks' buttons and captions, in 9:16 and in 16:9.
 
-Every change composes the card again, for free. Until it is, the inspector says **The picture shows an older design** and the scene reads **To compose**: the video does not [render](render.md#gates) with an older card. The card is composed for the shape the video is cut in, and again when that changes.
+What the end card is shows as a sentence of the help menu, behind the **?** in the header, while the card is the picked scene; what the second line takes shows under it while you are in the field, with **More in the guide**. Every change composes the card again, for free. Until it is, the inspector says **The picture shows an older design** and the scene reads **To compose**: the video does not [render](render.md#gates) with an older card. The card is composed for the shape the video is cut in, and again when that changes.
 
 In the cut, the card shows from the first word of the call to action until 1.5 seconds after the last word, and for at least 2.5 seconds; the music runs under it, no caption shows over it, and it [holds still](editor.md#motion). To turn it off, make the last scene another kind under **Scene kind**: the cut then ends with the narration. Making it **End card** again brings the card back with the design you saved.
 

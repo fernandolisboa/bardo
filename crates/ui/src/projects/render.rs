@@ -273,14 +273,18 @@ impl ProjectsScreen {
             );
             return;
         };
+        let shown = self.shown_target(review);
+        self.drawn.note(|drawn| {
+            drawn.render = Some(bardo_app::RenderShown {
+                settings: shown.is_some(),
+            })
+        });
         let job = self.render_summary.as_ref().and_then(|s| s.job.as_ref());
         parts.summary = self.render_figures(review, cx);
         parts.toolbar = Some(self.render_toolbar(review, job, cx));
         parts.notices.extend(self.render_notices(review, job, cx));
         parts.collection = Some(self.render_targets(review, job, cx));
-        parts.inspector = self
-            .shown_target(review)
-            .map(|target| self.target_inspector(review, target, job, cx));
+        parts.inspector = shown.map(|target| self.target_inspector(review, target, job, cx));
     }
 
     fn render_figures(&self, review: &RenderReview, cx: &App) -> Vec<Figure> {
@@ -336,16 +340,7 @@ impl ProjectsScreen {
             matches!(job.state(), JobState::Failed | JobState::Cancelled) && job.can_retry()
         });
         let bardo = self.bardo.read(cx);
-        let mut row = h_flex()
-            .gap_2()
-            .flex_wrap()
-            .items_center()
-            .child(guide::info(
-                bardo,
-                "render-info",
-                tr(bardo, Text::RenderInfo),
-                guide::refs::RENDER_TARGETS,
-            ));
+        let mut row = h_flex().gap_2().flex_wrap().items_center();
         if review.is_checked() && !running {
             row = row.child(div().text_body().text_color(look(cx).tokens.text2).child(
                 SharedString::from(bardo.text_with(
@@ -796,8 +791,6 @@ impl ProjectsScreen {
 
         let mut last = vec![
             h_flex()
-                .gap_1()
-                .items_center()
                 .child(match (&target.last, target.last_current) {
                     (None, _) => kit::chip(Tone::Neutral, tr(bardo, Text::RenderLastNone), cx),
                     (Some(_), true) => {
@@ -807,16 +800,21 @@ impl ProjectsScreen {
                         kit::chip(Tone::Warning, tr(bardo, Text::RenderLastOutdated), cx)
                     }
                 })
-                .when(target.last.is_some() && !target.last_current, |row| {
-                    row.child(guide::info(
-                        bardo,
-                        "render-outdated-info",
-                        tr(bardo, Text::RenderLastOutdatedHint),
-                        guide::refs::RENDER_LAST,
-                    ))
-                })
                 .into_any_element(),
         ];
+        // What the state means, under it (#558).
+        if target.last.is_some() && !target.last_current {
+            last.push(
+                guide::note(
+                    bardo,
+                    "render-outdated-more",
+                    tr(bardo, Text::RenderLastOutdatedHint),
+                    guide::refs::RENDER_LAST,
+                    cx,
+                )
+                .into_any_element(),
+            );
+        }
         let mut footer = None;
         if let Some(render) = &target.last {
             let on_target = render.loudness_on_target().map(|on_target| {
@@ -1213,13 +1211,7 @@ impl ProjectsScreen {
                 h_flex()
                     .gap_1()
                     .items_center()
-                    .child(field_label(tr(bardo, Text::RenderSettingsTitle)))
-                    .child(guide::info(
-                        bardo,
-                        "render-settings-info",
-                        tr(bardo, Text::RenderSettingsHint),
-                        guide::refs::RENDER_SETTINGS,
-                    )),
+                    .child(field_label(tr(bardo, Text::RenderSettingsTitle))),
             )
             .child(field(Text::RenderPresetAspect, aspects))
             .child(field(Text::RenderPresetResolution, resolutions))

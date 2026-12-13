@@ -504,6 +504,7 @@ impl ProjectsScreen {
             );
             return;
         };
+        self.drawn.publish(|_| {});
         parts.summary = self.export_figures(view, cx);
         parts.toolbar = Some(self.export_toolbar(view, cx));
         parts.notices.extend(self.export_notices(view, cx));
@@ -614,16 +615,7 @@ impl ProjectsScreen {
             matches!(job.state(), JobState::Failed | JobState::Cancelled) && job.can_retry()
         });
         let bardo = self.bardo.read(cx);
-        let mut row = h_flex()
-            .gap_2()
-            .flex_wrap()
-            .items_center()
-            .child(guide::info(
-                bardo,
-                "export-info",
-                tr(bardo, Text::ExportInfo),
-                guide::refs::UPLOADING_NETWORKS,
-            ));
+        let mut row = h_flex().gap_2().flex_wrap().items_center();
         if writing {
             row = row
                 .child(Spinner::new().small())
@@ -1176,18 +1168,16 @@ impl ProjectsScreen {
                 body.push(
                     v_flex()
                         .gap_1()
-                        .child(
-                            h_flex()
-                                .gap_1()
-                                .items_center()
-                                .child(field_label(tr(bardo, Text::MetadataPreview)))
-                                .child(guide::info(
-                                    bardo,
-                                    "metadata-preview-info",
-                                    notes.into(),
-                                    guide::refs::UPLOADING_METADATA,
-                                )),
-                        )
+                        .child(field_label(tr(bardo, Text::MetadataPreview)))
+                        // What Bardo adds to the text, under the name of
+                        // what shows it (#558).
+                        .child(guide::note(
+                            bardo,
+                            "metadata-preview-more",
+                            notes.into(),
+                            guide::refs::UPLOADING_METADATA,
+                            cx,
+                        ))
                         .child(
                             kit::well(cx)
                                 .text_caption()
@@ -1288,15 +1278,22 @@ impl ProjectsScreen {
                                 tr(bardo, Text::RenderLastOutdated),
                                 cx,
                             ))
-                            .child(guide::info(
-                                bardo,
-                                "export-render-outdated",
-                                tr(bardo, Text::ExportRenderOutdatedHint),
-                                guide::refs::EXPORTING_OUTDATED,
-                            ))
                         })
                         .into_any_element(),
                 ]
+                .into_iter()
+                // What the state means and what to do, under it (#558).
+                .chain((!target.render_current).then(|| {
+                    guide::note(
+                        bardo,
+                        "export-render-outdated-more",
+                        tr(bardo, Text::ExportRenderOutdatedHint),
+                        guide::refs::EXPORTING_OUTDATED,
+                        cx,
+                    )
+                    .into_any_element()
+                }))
+                .collect()
             }
         };
         body.push(
@@ -1312,8 +1309,6 @@ impl ProjectsScreen {
         // Its last export.
         let mut last = vec![
             h_flex()
-                .gap_1()
-                .items_center()
                 .child(match (&target.last, target.last_current) {
                     (None, _) => kit::chip(Tone::Neutral, tr(bardo, Text::ExportLastNone), cx),
                     (Some(_), true) => {
@@ -1323,16 +1318,21 @@ impl ProjectsScreen {
                         kit::chip(Tone::Warning, tr(bardo, Text::ExportLastOutdated), cx)
                     }
                 })
-                .when(target.last.is_some() && !target.last_current, |row| {
-                    row.child(guide::info(
-                        bardo,
-                        "export-outdated-info",
-                        tr(bardo, Text::ExportLastOutdatedHint),
-                        guide::refs::EXPORTING_OUTDATED,
-                    ))
-                })
                 .into_any_element(),
         ];
+        // What the state means and what to do, under it (#558).
+        if target.last.is_some() && !target.last_current {
+            last.push(
+                guide::note(
+                    bardo,
+                    "export-outdated-more",
+                    tr(bardo, Text::ExportLastOutdatedHint),
+                    guide::refs::EXPORTING_OUTDATED,
+                    cx,
+                )
+                .into_any_element(),
+            );
+        }
         if let Some(export) = &target.last {
             let folder = bardo.export_folder(export);
             let video = folder.join(&export.video_file);
@@ -1537,17 +1537,12 @@ impl ProjectsScreen {
             .and_then(|post| self.bardo.read(cx).draft_note(&post.publication))
             .map(|note| self.draft_note(note, cx));
         let drafted = note.is_some();
+        self.drawn.publish(|shown| shown.post = true);
         let bardo = self.bardo.read(cx);
         let heading = h_flex()
             .gap_1()
             .items_center()
-            .child(field_label(tr(bardo, Text::PublicationTitle)))
-            .child(guide::info(
-                bardo,
-                "post-info",
-                tr(bardo, Text::PublicationMarkHint),
-                guide::refs::UPLOADING_POST,
-            ));
+            .child(field_label(tr(bardo, Text::PublicationTitle)));
         let error = self
             .post_error
             .clone()
@@ -1750,6 +1745,7 @@ impl ProjectsScreen {
             section = section.child(metrics::drops(bardo, over, "post", Some(show), None, cx));
         }
         if post.is_synced() {
+            self.drawn.publish(|shown| shown.sync = true);
             let status = &view.metrics;
             section = section
                 .child(
@@ -1771,13 +1767,7 @@ impl ProjectsScreen {
                                     },
                                 )),
                             )
-                        })
-                        .child(guide::info(
-                            bardo,
-                            "post-sync-info",
-                            tr(bardo, Text::MetricsSyncHint),
-                            guide::refs::PERFORMANCE_SYNC,
-                        )),
+                        }),
                 )
                 .children(metrics::sync_notices(bardo, status, "post-sync", cx))
                 .children(metrics::history(bardo, post, cx));

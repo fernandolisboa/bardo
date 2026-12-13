@@ -75,6 +75,7 @@ mod placements;
 mod render;
 mod scene_chat;
 mod scenes;
+mod stage_help;
 mod upload;
 mod versions;
 mod youtube;
@@ -207,6 +208,10 @@ pub struct ProjectsScreen {
     publish_scroll: ScrollHandle,
     /// Whether the scene grid shows only the scenes with something left.
     pending_only: bool,
+    /// What the stage on screen drew that its help explains (#558).
+    drawn: stage_help::DrawnCell,
+    /// Which of the stages' fields holds the focus, for its hint.
+    on_field: stage_help::FieldFocus,
     view: Option<ScriptView>,
     narration: Option<NarrationView>,
     /// The narration loaded for playback, once the user plays it.
@@ -721,6 +726,8 @@ impl ProjectsScreen {
             inspector_scroll: ScrollHandle::new(),
             publish_scroll: ScrollHandle::new(),
             pending_only: false,
+            drawn: stage_help::DrawnCell::default(),
+            on_field: stage_help::FieldFocus::default(),
             view: None,
             narration: None,
             player: None,
@@ -2451,15 +2458,6 @@ impl ProjectsScreen {
             items,
         });
         header.actions.extend(new_loose);
-        // What the stage on screen says of itself, where its titles and
-        // figures had info marks (#555).
-        if let Some(stages) = self.stages() {
-            match self.shown_stage(&stages) {
-                Stage::Dossier => header.help.explain_all(self.dossier.read(cx).help(cx)),
-                Stage::Publish => header.help.explain_all(self.post_help(cx)),
-                _ => {}
-            }
-        }
         header
     }
 
@@ -2674,26 +2672,50 @@ impl ProjectsScreen {
         let error = self
             .error
             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption());
-        let setting = |label: Text,
-                       info: (&'static str, Text, bardo_app::GuideRef),
-                       width: f32,
-                       control: AnyElement| {
-            let (id, hint, at) = info;
+        let setting = |label: Text, width: f32, control: AnyElement| {
             v_flex()
                 .gap_1()
                 .w(kit::scaled(width))
                 .max_w_full()
                 .child(
-                    h_flex()
-                        .gap_1()
-                        .items_center()
+                    div()
                         .text_caption()
                         .text_color(muted)
-                        .child(tr(bardo, label))
-                        .child(guide::info(bardo, id, tr(bardo, hint), at)),
+                        .child(tr(bardo, label)),
                 )
                 .child(control)
         };
+        // What explains the field that holds the focus, under the four
+        // of them and as wide as they are together (#558): a hint under
+        // its own field would be a column 260 px wide.
+        let on = self.on_field;
+        let hint = [
+            (
+                on.narrator,
+                Text::ProjectNarratorHint,
+                guide::refs::PROJECTS_NARRATOR,
+            ),
+            (
+                on.format,
+                Text::ProjectFormatHint,
+                guide::refs::PROJECTS_FORMAT,
+            ),
+            (
+                on.length,
+                Text::ProjectLengthHint,
+                guide::refs::PROJECTS_LENGTH,
+            ),
+            (
+                on.style,
+                Text::ProjectStyleHint,
+                guide::refs::PROJECTS_STYLE,
+            ),
+        ]
+        .into_iter()
+        .find(|(focused, ..)| *focused)
+        .map(|(_, text, section)| {
+            guide::note(bardo, "video-setting-more", tr(bardo, text), section, cx)
+        });
         let video = v_flex()
             .gap_2()
             .child(group_caption(bardo, Text::ProjectSettingsVideo, cx))
@@ -2705,11 +2727,6 @@ impl ProjectsScreen {
                     .items_start()
                     .child(setting(
                         Text::ProjectNarrator,
-                        (
-                            "project-narrator-info",
-                            Text::ProjectNarratorHint,
-                            guide::refs::PROJECTS_NARRATOR,
-                        ),
                         260.,
                         kit::select(&self.narrator_select)
                             .search_placeholder(tr(bardo, Text::PersonasTitle))
@@ -2717,37 +2734,23 @@ impl ProjectsScreen {
                     ))
                     .child(setting(
                         Text::ProjectFormat,
-                        (
-                            "project-format-info",
-                            Text::ProjectFormatHint,
-                            guide::refs::PROJECTS_FORMAT,
-                        ),
                         260.,
                         kit::select(&self.format_select).into_any_element(),
                     ))
                     .child(setting(
                         Text::ProjectLength,
-                        (
-                            "project-length-info",
-                            Text::ProjectLengthHint,
-                            guide::refs::PROJECTS_LENGTH,
-                        ),
                         260.,
                         kit::select(&self.length_select).into_any_element(),
                     ))
                     .child(setting(
                         Text::ProjectStyle,
-                        (
-                            "project-style-info",
-                            Text::ProjectStyleHint,
-                            guide::refs::PROJECTS_STYLE,
-                        ),
                         260.,
                         kit::select(&self.style_select)
                             .search_placeholder(tr(bardo, Text::ChannelStyle))
                             .into_any_element(),
                     )),
-            );
+            )
+            .children(hint);
         let heading = h_flex()
             .flex_none()
             .gap_2()
@@ -3489,14 +3492,18 @@ impl ProjectsScreen {
                     tr(bardo, Text::NarrationStaleTag),
                     cx,
                 ))
-                .child(guide::info(
-                    bardo,
-                    "narration-stale-info",
-                    tr(bardo, Text::NarrationStale),
-                    guide::refs::NARRATION_STALE,
-                ))
             })
             .children(record);
+        // What the state means and what to do, under it (#558).
+        let stale = view.stale.then(|| {
+            guide::note(
+                bardo,
+                "narration-stale-more",
+                tr(bardo, Text::NarrationStale),
+                guide::refs::NARRATION_STALE,
+                cx,
+            )
+        });
 
         let flag = view.persona.as_ref().and_then(|persona| persona.voice_flag);
         // Why narration can't be generated is a state; how it will be
@@ -3575,24 +3582,16 @@ impl ProjectsScreen {
         // What the video's style says about delivery (#383): text to
         // read beside the narrator, applied to nothing.
         let delivery = view.delivery_notes.as_ref().map(|notes| {
+            self.drawn.note(|drawn| drawn.delivery = true);
             v_flex()
                 .gap_1()
                 .child(
-                    h_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(
-                            div()
-                                .text_caption()
-                                .text_color(cx.theme().muted_foreground)
-                                .child(tr(bardo, Text::StyleUseDeliveryTitle)),
-                        )
-                        .child(guide::info(
-                            bardo,
-                            "narration-delivery-info",
-                            tr(bardo, Text::StyleUseDeliveryHint),
-                            guide::refs::NARRATION_DELIVERY,
-                        )),
+                    h_flex().gap_1().items_center().child(
+                        div()
+                            .text_caption()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(tr(bardo, Text::StyleUseDeliveryTitle)),
+                    ),
                 )
                 .child(
                     kit::well(cx)
@@ -3606,7 +3605,11 @@ impl ProjectsScreen {
                 .gap_2()
                 .child(tagged(
                     TourAnchor::Control(Control::NarrationStatus),
-                    title_row.into_any_element(),
+                    v_flex()
+                        .gap_1()
+                        .child(title_row)
+                        .children(stale)
+                        .into_any_element(),
                 ))
                 .children(
                     self.narration_error
@@ -3805,6 +3808,7 @@ impl ProjectsScreen {
     /// Play/pause, the time, and the narrated words with the one being
     /// spoken highlighted; clicking a word plays from it.
     fn render_player(&self, narration: &Narration, cx: &mut Context<Self>) -> AnyElement {
+        self.drawn.note(|drawn| drawn.player = true);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let tokens = look(cx).tokens;
@@ -3843,13 +3847,7 @@ impl ProjectsScreen {
                         clock(position),
                         clock(narration.duration)
                     ))),
-            )
-            .child(guide::info(
-                bardo,
-                "narration-words-info",
-                tr(bardo, Text::NarrationWordsHint),
-                guide::refs::NARRATION_PLAY,
-            ));
+            );
 
         let text = narration.text.as_str();
         let mut words: Vec<AnyElement> = Vec::with_capacity(narration.words.len());
@@ -4066,6 +4064,8 @@ impl Render for ProjectsScreen {
         if self.list.shown {
             return self.list_screen(cx);
         }
+        self.read_field_focus(window, cx);
+        self.drawn.clear();
         let mut parts = ScreenParts::new(self.header(cx));
         // The cap and the budgets speak over every stage (#366, #462),
         // and while the stages load.
@@ -4127,6 +4127,20 @@ impl Render for ProjectsScreen {
             Stage::Render => self.render_parts(&mut parts, cx),
             Stage::Publish => self.export_parts(&mut parts, cx),
             Stage::Edit => {}
+        }
+        // What the stage on screen says of itself, where its titles and
+        // figures had info marks (#555, #558): the dossier's own
+        // sentences, or those of the parts this frame drew, then what
+        // the figures of the post beside the networks mean.
+        match current {
+            Stage::Dossier => parts
+                .header
+                .help
+                .explain_all(self.dossier.read(cx).help(cx)),
+            stage => parts.header.help.explain_all(self.stage_help(stage, cx)),
+        }
+        if current == Stage::Publish {
+            parts.header.help.explain_all(self.post_help(cx));
         }
         let screen = cx.entity().downgrade();
         let bardo = self.bardo.read(cx);

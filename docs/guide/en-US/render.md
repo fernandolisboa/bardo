@@ -10,6 +10,8 @@ tour: render
 
 Rendering turns the cut into the files you publish or share: one per network you tick, in that network's preset. A file never needs an account; only [uploading](uploading.md) does. It takes a while and replaces each network's last file, so the [Render](bardo:go/videos/render) stage first shows what will come out and what stands in the way, and renders only after you confirm. [Show me the stage](bardo:tour/render).
 
+What a render makes and what **This video's settings** change are sentences of the help menu, behind the **?** in the header, each with **More in the guide**. Why a network's last file reads **Out of date** shows in a line under that state.
+
 <a id="review"></a>
 ## The review
 

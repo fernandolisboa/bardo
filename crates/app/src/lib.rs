@@ -101,6 +101,7 @@ mod sharing;
 mod shortcuts;
 mod shot_looks;
 mod showcase;
+mod stage_help;
 mod stages;
 mod style_in_use;
 mod style_learning;
@@ -338,6 +339,7 @@ pub use settings_transfer::{
 pub use sharing::{ItemSharing, PictureFollowing, SharingError};
 pub use shortcuts::{SHORTCUTS, Shortcut, ShortcutGroup};
 pub use showcase::{Bar, BarsSeen, HeaderTitle, Shot, ShotReady, ShotSize, ShowcasePlace};
+pub use stage_help::{CaptureShown, PublishShown, RenderShown, StageHelp, StagePage};
 pub use stages::{
     SceneState, Stage, StageNote, StageState, StageStatus, opening_stage, project_stages,
     scene_states,
