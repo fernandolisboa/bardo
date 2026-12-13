@@ -3102,7 +3102,7 @@ costs_plan_runs = "Plano Claude: {runs} execuções neste mês, sem cobrança. P
 switches_label = "Quando uma rota não puder pagar"
 switch_to_plan = "Quando os créditos da API acabarem, usar o plano Claude"
 switch_to_key = "Quando o limite do plano for atingido, usar a chave de API"
-switches_hint = "As duas ficam desligadas até você ligar, e com as duas desligadas o Bardo nunca troca de rota sozinho: a tarefa para e oferece a outra rota para aquela tarefa. Quando os créditos da API acabarem, usar o plano Claude: um pedido que a API recusa porque o saldo da chave acabou é escrito no seu plano, sem cobrança. Quando o limite do plano for atingido, usar a chave de API: um pedido que o plano recusa vai para a sua chave, pago em dólares, depois da estimativa de preço e da checagem de orçamento de sempre. A troca vale para aquele pedido e para o resto da tarefa dele; a próxima tarefa começa de novo na primeira rota. Um limite de requisições da API nunca troca de rota."
+switches_hint = "As duas ficam desligadas até você ligar; com as duas desligadas o Bardo nunca troca de rota sozinho, e uma tarefa parada por um limite oferece a outra rota para aquela tarefa. A troca só move um pedido que foi recusado (nada escrito, nada cobrado) e o resto da tarefa dele. Ir para a chave é pago em dólares, depois da estimativa de preço e da checagem de orçamento de sempre."
 
 [claude_plan.limit]
 used_resets = "Limite do plano: {percent}% usado, renova às {time}."

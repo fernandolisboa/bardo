@@ -3103,7 +3103,7 @@ costs_plan_runs = "Claude plan: {runs} runs this month, at no charge. At the API
 switches_label = "When a route can't pay"
 switch_to_plan = "When the API credits run out, use the Claude plan"
 switch_to_key = "When the plan's limit is reached, use the API key"
-switches_hint = "Both are off until you turn them on, and with both off Bardo never changes route by itself: the job stops and offers the other route for that job. When the API credits run out, use the Claude plan: a request the API refuses because the key's credit balance is used up is written on your plan instead, at no charge. When the plan's limit is reached, use the API key: a request the plan refuses goes to your key, paid in dollars, after the usual price estimate and budget check. A switch covers that request and the rest of its job; the next job starts on the first route again. An API rate limit never switches."
+switches_hint = "Both are off until you turn them on; with both off Bardo never changes route by itself, and a job a limit stops offers the other route for that job. A switch moves only a request that was refused (nothing written, nothing billed) and the rest of its job. Moving to the key is paid in dollars, after the usual price estimate and budget check."
 
 [claude_plan.limit]
 used_resets = "Plan limit: {percent}% used, resets at {time}."
