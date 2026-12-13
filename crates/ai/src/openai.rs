@@ -332,7 +332,7 @@ fn parse_whole(response: &HttpResponse) -> Result<StreamedAnswer, ProviderFailur
 }
 
 /// How a request was answered.
-enum Answered {
+pub(crate) enum Answered {
     /// OpenAI took the request; the answer as far as it got.
     Answer(Box<StreamedAnswer>),
     /// An error status, with its body.
@@ -518,85 +518,95 @@ impl<T: Transport> OpenAiTextGenerator<T> {
         }
     }
 
-    /// Sends the paid request and reads its answer as it arrives. It goes
-    /// again, after a wait, only when OpenAI says nothing was started: a
-    /// rate limit or an overload, by the status or by an error that opens
-    /// the stream, never a limit that waiting does not lift, and never
-    /// when the answer's `x-should-retry` header says not to. An error
-    /// status that is not OpenAI speaking is a lost answer. Once `stop`
-    /// asks, nothing more is sent, and an answer on its way is given up.
+    /// Sends the paid request: see [`send_paid`].
     fn send(&self, http: &HttpRequest, stop: &Stop) -> Result<Answered, ProviderFailure> {
-        let mut retry = 0;
-        loop {
-            if stop.asked() {
-                return Err(not_sent());
-            }
-            let StreamedResponse {
-                status,
-                headers,
-                body,
-            } = self
-                .transport
-                .send_streamed_until(http, stop)
-                .map_err(unanswered)?;
-            let mut body = BufReader::new(body);
-            let asked = HttpResponse {
-                status,
-                headers: headers.clone(),
-                body: String::new(),
+        send_paid(&self.transport, &self.backoff, &self.sleep, http, stop)
+    }
+}
+
+/// Sends the paid request and reads its answer as it arrives. It goes
+/// again, after a wait, only when OpenAI says nothing was started: a
+/// rate limit or an overload, by the status or by an error that opens
+/// the stream, never a limit that waiting does not lift, and never
+/// when the answer's `x-should-retry` header says not to. An error
+/// status that is not OpenAI speaking is a lost answer. Once `stop`
+/// asks, nothing more is sent, and an answer on its way is given up.
+pub(crate) fn send_paid<T: Transport>(
+    transport: &T,
+    backoff: &Backoff,
+    sleep: &Sleeper,
+    http: &HttpRequest,
+    stop: &Stop,
+) -> Result<Answered, ProviderFailure> {
+    let mut retry = 0;
+    loop {
+        if stop.asked() {
+            return Err(not_sent());
+        }
+        let StreamedResponse {
+            status,
+            headers,
+            body,
+        } = transport
+            .send_streamed_until(http, stop)
+            .map_err(unanswered)?;
+        let mut body = BufReader::new(body);
+        let asked = HttpResponse {
+            status,
+            headers: headers.clone(),
+            body: String::new(),
+        };
+        let may_resend = asked.header("x-should-retry") != Some("false");
+        let (answered, wait) = if (200..=299).contains(&status) {
+            let answer = match comes_whole(&mut body) {
+                Ok(true) => match parse_whole(&buffered(status, headers, body)) {
+                    Ok(answer) => answer,
+                    Err(_) if stop.asked() => {
+                        StreamedAnswer::unstarted(StreamEnd::Broken("given up".to_owned()))
+                    }
+                    Err(failure) => return Err(failure),
+                },
+                Ok(false) => openai_stream::read(body),
+                Err(error) => StreamedAnswer::unstarted(StreamEnd::Broken(error.to_string())),
             };
-            let may_resend = asked.header("x-should-retry") != Some("false");
-            let (answered, wait) = if (200..=299).contains(&status) {
-                let answer = match comes_whole(&mut body) {
-                    Ok(true) => match parse_whole(&buffered(status, headers, body)) {
-                        Ok(answer) => answer,
-                        Err(_) if stop.asked() => {
-                            StreamedAnswer::unstarted(StreamEnd::Broken("given up".to_owned()))
-                        }
-                        Err(failure) => return Err(failure),
-                    },
-                    Ok(false) => openai_stream::read(body),
-                    Err(error) => StreamedAnswer::unstarted(StreamEnd::Broken(error.to_string())),
-                };
-                if stop.asked() && matches!(answer.end, StreamEnd::Broken(_)) {
-                    return Err(given_up(&answer));
-                }
-                let wait = (comes_back_shortly(&answer) && may_resend).then(|| {
-                    let mut busy = asked;
-                    busy.status = 503;
-                    self.backoff.delay(retry, &busy)
-                });
-                (Answered::Answer(Box::new(answer)), wait)
-            } else {
-                let response = buffered(status, headers, body);
-                let used_up = serde_json::from_str::<Value>(&response.body)
-                    .is_ok_and(|body| USED_UP.contains(&error_code(&body).as_str()));
-                let wait = match PaidAnswer::of(status, response.body.as_bytes(), own_words) {
-                    PaidAnswer::Lost => return Err(lost_upstream(status)),
-                    _ if status >= 500 && !may_resend => {
-                        return Err(ProviderFailure::new(
-                            ProviderFailureKind::AnswerLost,
-                            format!(
-                                "OpenAI failed and asks not to be sent the request again, so it may have written and billed part of an answer (HTTP {status})"
-                            ),
-                        ));
-                    }
-                    PaidAnswer::StartedNothing if may_resend && !used_up => {
-                        Some(self.backoff.delay(retry, &response))
-                    }
-                    PaidAnswer::StartedNothing | PaidAnswer::Told => None,
-                };
-                (Answered::Refused(response), wait)
-            };
-            match wait {
-                Some(wait) if retry < self.backoff.retries => {
-                    if !pause(&self.sleep, wait, stop) {
-                        return Err(not_sent_again());
-                    }
-                    retry += 1;
-                }
-                _ => return Ok(answered),
+            if stop.asked() && matches!(answer.end, StreamEnd::Broken(_)) {
+                return Err(given_up(&answer));
             }
+            let wait = (comes_back_shortly(&answer) && may_resend).then(|| {
+                let mut busy = asked;
+                busy.status = 503;
+                backoff.delay(retry, &busy)
+            });
+            (Answered::Answer(Box::new(answer)), wait)
+        } else {
+            let response = buffered(status, headers, body);
+            let used_up = serde_json::from_str::<Value>(&response.body)
+                .is_ok_and(|body| USED_UP.contains(&error_code(&body).as_str()));
+            let wait = match PaidAnswer::of(status, response.body.as_bytes(), own_words) {
+                PaidAnswer::Lost => return Err(lost_upstream(status)),
+                _ if status >= 500 && !may_resend => {
+                    return Err(ProviderFailure::new(
+                        ProviderFailureKind::AnswerLost,
+                        format!(
+                            "OpenAI failed and asks not to be sent the request again, so it may have written and billed part of an answer (HTTP {status})"
+                        ),
+                    ));
+                }
+                PaidAnswer::StartedNothing if may_resend && !used_up => {
+                    Some(backoff.delay(retry, &response))
+                }
+                PaidAnswer::StartedNothing | PaidAnswer::Told => None,
+            };
+            (Answered::Refused(response), wait)
+        };
+        match wait {
+            Some(wait) if retry < backoff.retries => {
+                if !pause(sleep, wait, stop) {
+                    return Err(not_sent_again());
+                }
+                retry += 1;
+            }
+            _ => return Ok(answered),
         }
     }
 }
