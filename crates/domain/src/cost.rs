@@ -485,6 +485,11 @@ impl RateTable {
     /// What `usage` costs on `model`, or `None` when a meter it used has no
     /// rate.
     pub fn price(&self, provider: Provider, model: &str, usage: &Metered) -> Option<Money> {
+        // A provider that costs no money (the Claude plan, paid by the
+        // month) prices every use at nothing, rate or not.
+        if !provider.is_paid() {
+            return Some(Money::ZERO);
+        }
         Meter::ALL
             .into_iter()
             .filter(|meter| usage.get(*meter) > 0)

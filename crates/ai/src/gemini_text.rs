@@ -373,6 +373,7 @@ pub fn read_answer(answer: StreamedAnswer, asked: &str) -> Result<GeneratedText,
         text: answer.text,
         model,
         usage,
+        provider: bardo_domain::Provider::Gemini,
     })
 }
 

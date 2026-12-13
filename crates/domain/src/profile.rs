@@ -153,6 +153,9 @@ pub struct UserProfile {
     /// ADR-0060): it wins over the installations Bardo finds. None until
     /// they choose one, and again once they ask to use the one found.
     pub claude_code_path: Option<std::path::PathBuf>,
+    /// Which route Claude text takes first (#548, ADR-0060): the API key
+    /// until the user picks the Claude plan.
+    pub claude_route: crate::ClaudeRoute,
     /// The privacy policy the user accepted before Bardo used YouTube
     /// (ADR-0012); none until they do.
     pub privacy: Option<PrivacyConsent>,
@@ -186,6 +189,7 @@ impl UserProfile {
             media_review_model: crate::ReviewModel::default(),
             reuse_threshold: crate::ReuseThreshold::default(),
             claude_code_path: None,
+            claude_route: crate::ClaudeRoute::ApiKey,
             privacy: None,
         }
     }

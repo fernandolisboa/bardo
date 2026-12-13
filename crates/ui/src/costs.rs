@@ -455,10 +455,29 @@ impl CostsScreen {
             ),
             bardo.money(summary.total),
         );
-        spent.line = Some(small(SharedString::from(bardo.text_with(
+        let across = small(SharedString::from(bardo.text_with(
             Text::CostsAcrossProviders,
             &[("n", &summary.providers_used.to_string())],
-        ))));
+        )));
+        // The Claude plan's runs cost no money: said under the total, with
+        // what the API would have charged (#548).
+        let plan = view.plan.as_ref().map(|plan| {
+            small(SharedString::from(bardo.text_with(
+                Text::CostsPlanRuns,
+                &[
+                    ("runs", &plan.runs.to_string()),
+                    ("value", &bardo.money(plan.api_value)),
+                ],
+            )))
+        });
+        spent.line = Some(match plan {
+            Some(plan) => v_flex()
+                .gap_1()
+                .child(across)
+                .child(plan)
+                .into_any_element(),
+            None => across,
+        });
         spent.brief = Some(
             h_flex()
                 .gap_1()

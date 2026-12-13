@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use bardo_domain::{
-    ClaudeAuth, ClaudeCode, ClaudeCodeFailureKind, ClaudeCodeVersion, ClaudeSignIn, UserProfile,
+    ClaudeAuth, ClaudeCode, ClaudeCodeFailureKind, ClaudeCodeVersion, ClaudeRoute, ClaudeSignIn,
+    UserProfile,
 };
 
 use crate::{AppError, Bardo, Text};
@@ -24,6 +25,25 @@ pub enum ClaudeCodePick {
     Found,
     /// The file the user chose.
     Chosen,
+}
+
+/// Why the Claude route was not changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum ClaudeRouteError {
+    /// The plan can be picked only once a check of it passed.
+    #[error("the Claude plan has not passed a check")]
+    PlanNotChecked,
+    #[error("the choice could not be saved")]
+    NotSaved,
+}
+
+impl ClaudeRouteError {
+    pub fn message(self) -> Text {
+        match self {
+            ClaudeRouteError::PlanNotChecked => Text::ClaudeRoutePlanNeedsCheck,
+            ClaudeRouteError::NotSaved => Text::ClaudeRouteNotSaved,
+        }
+    }
 }
 
 /// What the last check of the Claude Code in use found.
@@ -105,12 +125,12 @@ impl ClaudePlanStatus {
     }
 }
 
-/// What the app keeps for the card in this session.
+/// What the app keeps for the card in this session. What each check
+/// found is kept with the route (`ClaudeRouteHandle`), which a job's
+/// check before its first plan run fills too.
 #[derive(Debug, Default)]
 pub(crate) struct ClaudePlanCard {
     found: Vec<PathBuf>,
-    /// The last check of each file checked in this session.
-    checked: std::collections::HashMap<PathBuf, ClaudePlanOutcome>,
     /// The files running checks are about (another file may be chosen
     /// while one runs).
     checking: Vec<PathBuf>,
@@ -123,12 +143,18 @@ impl ClaudePlanCard {
             ..Self::default()
         }
     }
+
+    /// The first installation found, used unless the user chose a file.
+    pub(crate) fn first_found(&self) -> Option<PathBuf> {
+        self.found.first().cloned()
+    }
 }
 
 /// A check prepared on the UI thread, run off it with [`ClaudePlanCheck::run`].
 pub struct ClaudePlanCheck {
     program: PathBuf,
     claude: Arc<dyn ClaudeCode>,
+    route: crate::claude_route::ClaudeRouteHandle,
 }
 
 impl std::fmt::Debug for ClaudePlanCheck {
@@ -152,13 +178,21 @@ impl ClaudePlanCheck {
     /// The version first, then the sign-in, then one tiny run: each step
     /// only once the one before allows it, so an old version or a key
     /// sign-in never makes a run.
+    /// Waits for a check a job or the start-up made, so two never run
+    /// at once.
     pub fn run(self) -> ClaudePlanChecked {
-        let (outcome, detail) = check(self.claude.as_ref(), &self.program);
-        ClaudePlanChecked {
-            program: self.program,
-            outcome,
-            detail,
-        }
+        let _one = self.route.one_check();
+        check_now(self.claude.as_ref(), &self.program)
+    }
+}
+
+/// A check of `program`, made where it is asked (off the UI thread).
+pub(crate) fn check_now(claude: &dyn ClaudeCode, program: &Path) -> ClaudePlanChecked {
+    let (outcome, detail) = check(claude, program);
+    ClaudePlanChecked {
+        program: program.to_path_buf(),
+        outcome,
+        detail,
     }
 }
 
@@ -220,7 +254,7 @@ impl Bardo {
         ClaudePlanStatus {
             found: card.found.clone(),
             chosen_missing,
-            outcome: program.and_then(|program| card.checked.get(program).cloned()),
+            outcome: program.and_then(|program| self.claude_route.outcome(program)),
             checking: program.is_some_and(|program| card.checking.contains(program)),
             in_use,
         }
@@ -235,6 +269,13 @@ impl Bardo {
     /// Looks for Claude Code again (the card opened, or after an install).
     pub fn find_claude_code(&mut self) {
         self.claude_plan.found = self.claude_code.find();
+        self.route_to_program_in_use();
+    }
+
+    /// Hands the route the Claude Code in use now.
+    fn route_to_program_in_use(&self) {
+        self.claude_route
+            .set_program(self.claude_plan().in_use.map(|(program, _)| program));
     }
 
     /// Uses `path` from now on, over whatever is found, and keeps it.
@@ -258,6 +299,7 @@ impl Bardo {
         };
         self.profiles.save(&updated)?;
         self.profile = updated;
+        self.route_to_program_in_use();
         Ok(())
     }
 
@@ -272,6 +314,58 @@ impl Bardo {
         Some(ClaudePlanCheck {
             program,
             claude: Arc::clone(&self.claude_code),
+            route: self.claude_route.clone(),
+        })
+    }
+
+    /// Which way Claude text goes first (#548).
+    pub fn claude_route(&self) -> ClaudeRoute {
+        self.profile.claude_route
+    }
+
+    /// Whether the Claude plan can be picked as the route: a check of the
+    /// Claude Code in use passed in this session.
+    pub fn claude_plan_can_be_chosen(&self) -> bool {
+        self.claude_plan().usable()
+    }
+
+    /// Sends Claude text `route`'s way from now on, and keeps it. The plan
+    /// is refused until a check of the Claude Code in use passed; the API
+    /// key can always be picked.
+    pub fn set_claude_route(&mut self, route: ClaudeRoute) -> Result<(), ClaudeRouteError> {
+        if route == ClaudeRoute::Plan
+            && self.profile.claude_route != ClaudeRoute::Plan
+            && !self.claude_plan_can_be_chosen()
+        {
+            return Err(ClaudeRouteError::PlanNotChecked);
+        }
+        if route == self.profile.claude_route {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            claude_route: route,
+            ..self.profile.clone()
+        };
+        self.profiles
+            .save(&updated)
+            .map_err(|_| ClaudeRouteError::NotSaved)?;
+        self.profile = updated;
+        self.claude_route.set_first(route);
+        Ok(())
+    }
+
+    /// The check Bardo makes as it starts with the Claude plan first (the
+    /// caller runs it off the UI thread); none with the key first or no
+    /// Claude Code in use.
+    pub fn claude_plan_check_at_start(&self) -> Option<crate::claude_route::ClaudePlanStartCheck> {
+        if self.profile.claude_route != ClaudeRoute::Plan {
+            return None;
+        }
+        let (program, _) = self.claude_plan().in_use?;
+        Some(crate::claude_route::ClaudePlanStartCheck {
+            route: self.claude_route.clone(),
+            claude: Arc::clone(&self.claude_code),
+            program,
         })
     }
 
@@ -293,9 +387,7 @@ impl Bardo {
         self.claude_plan
             .checking
             .retain(|program| *program != checked.program);
-        self.claude_plan
-            .checked
-            .insert(checked.program, checked.outcome);
+        self.claude_route.record(checked.program, checked.outcome);
     }
 }
 
@@ -342,11 +434,16 @@ pub(crate) mod testing {
     }
 
     /// Claude Code installations that answer as told, and what was asked.
+    /// Text written on the plan comes from `writer` (the tests' fake
+    /// generator), as the Claude plan's.
     #[derive(Default)]
     pub(crate) struct FakeClaudeCode {
         pub found: Mutex<Vec<PathBuf>>,
         pub answers: Mutex<HashMap<PathBuf, Answers>>,
         pub asked: Mutex<Vec<(&'static str, PathBuf)>>,
+        pub writer: Mutex<Option<Arc<dyn bardo_domain::TextGenerator>>>,
+        /// The requests written on the plan, with the program.
+        pub written: Mutex<Vec<(PathBuf, bardo_domain::TextRequest)>>,
     }
 
     impl FakeClaudeCode {
@@ -401,6 +498,40 @@ pub(crate) mod testing {
         fn tiny_run(&self, program: &Path) -> Result<(), ClaudeCodeFailure> {
             let answers = self.answers("run", program).ok_or_else(missing)?;
             answers.run.map_err(|kind| ClaudeCodeFailure::new(kind, ""))
+        }
+
+        fn write(
+            &self,
+            program: &Path,
+            request: &bardo_domain::TextRequest,
+            stop: &bardo_domain::Stop,
+        ) -> Result<bardo_domain::GeneratedText, bardo_domain::ProviderFailure> {
+            self.asked
+                .lock()
+                .unwrap()
+                .push(("write", program.to_path_buf()));
+            self.written
+                .lock()
+                .unwrap()
+                .push((program.to_path_buf(), request.clone()));
+            let writer = self.writer.lock().unwrap().clone();
+            let key = bardo_domain::ApiKey::parse(bardo_domain::Provider::Claude, "plan-test-key")
+                .unwrap();
+            match writer {
+                Some(writer) => writer
+                    .generate_until(&key, request, stop)
+                    .map(|mut text| {
+                        text.provider = bardo_domain::Provider::ClaudePlan;
+                        text
+                    })
+                    .map_err(|failure| failure.by(bardo_domain::Provider::ClaudePlan)),
+                None => Ok(bardo_domain::GeneratedText {
+                    text: "written on the plan".into(),
+                    model: "claude-fake".into(),
+                    usage: bardo_domain::TokenUsage::default(),
+                    provider: bardo_domain::Provider::ClaudePlan,
+                }),
+            }
         }
     }
 }

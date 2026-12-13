@@ -630,7 +630,7 @@ impl LocalizationHandler {
         self.costs.record_as(
             id,
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::Script,
                 usage: generated.usage.into(),
@@ -847,7 +847,7 @@ impl LocalizationHandler {
                 id: GenerationId::new(),
                 owner: self.owner,
                 project: version,
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: generated.model.clone(),
                 template: payload.template()?,
                 instructions: payload.instructions.clone(),
@@ -1135,7 +1135,7 @@ impl LocalizationHandler {
             id: GenerationId::new(),
             owner: self.owner,
             project,
-            provider: Provider::Claude,
+            provider: generated.provider,
             model: generated.model,
             template: payload.template()?,
             instructions: payload.instructions.clone(),
@@ -2766,6 +2766,7 @@ mod tests {
                 text: "not an adaptation".into(),
                 model: "claude-fake".into(),
                 usage: bardo_domain::TokenUsage::default(),
+                provider: Provider::Claude,
             },
             None,
         ));
@@ -2828,6 +2829,7 @@ mod tests {
             text: String::new(),
             model: made[0].model.clone(),
             usage: bardo_domain::TokenUsage::default(),
+            provider: Provider::Claude,
         };
         let left = CostRecordId::new();
         handler(&h, &app).bill(left, &generated, id, Some(channel.id), None);

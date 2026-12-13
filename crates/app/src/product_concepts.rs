@@ -344,7 +344,7 @@ impl ProductConceptHandler {
         }?;
         self.costs.record(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::ProductConcept,
                 usage: generated.usage.into(),

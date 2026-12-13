@@ -41,3 +41,17 @@ also says `loggedIn` and `apiProvider`.
 | `dies` | A run that ends with exit code 1 and no result. |
 | `tree` | A run that starts a child of its own and never ends. |
 | `silent` | A run that never answers `initialize`. |
+
+Written on 2026-12-13 for the text written on the plan (#548), in the
+same shape, from the same documentation; the real-plan checks (#233)
+record them:
+
+| Scenario | What it shows |
+| --- | --- |
+| `write-prose` | Text written as partial deltas, the assistant message with its usage, and a `success` result. |
+| `write-json` | A JSON answer read from the result's `structured_output`, not from the text. |
+| `json-missing` | A JSON request whose result has no `structured_output`: an unreadable answer. |
+| `cut-short` | A result with `stop_reason: max_tokens`: cut at the token limit. |
+| `sign-in-expired` | An error result with status 401 after the request was written. |
+| `model-missing` | An error result with status 404 for the model asked for. |
+| `writing-slowly` | A run that sleeps after its first delta, for the stop and idle watches. |

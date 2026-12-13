@@ -20,7 +20,7 @@ impl ProfileRepository for Database {
                         video_summary, chat_placement, help_model, analysis_limit,
                         research_depth, allow_share_alike, media_review_model,
                         reuse_threshold, scenes_view, ui_accent, ui_density,
-                        ui_sidebar, start_screen, claude_code_path
+                        ui_sidebar, start_screen, claude_code_path, claude_route
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -53,6 +53,7 @@ impl ProfileRepository for Database {
                         row.get::<_, String>(24)?,
                         row.get::<_, String>(25)?,
                         row.get::<_, Option<String>>(26)?,
+                        row.get::<_, String>(27)?,
                     ))
                 },
             )
@@ -87,6 +88,7 @@ impl ProfileRepository for Database {
             ui_sidebar,
             start_screen,
             claude_code_path,
+            claude_route,
         )) = row
         else {
             return Ok(None);
@@ -117,6 +119,7 @@ impl ProfileRepository for Database {
             media_review_model: ReviewModel::from_code_or_default(&media_review_model),
             reuse_threshold: ReuseThreshold::new(reuse_threshold),
             claude_code_path: claude_code_path.map(std::path::PathBuf::from),
+            claude_route: bardo_domain::ClaudeRoute::from_code(&claude_route),
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -139,9 +142,9 @@ impl ProfileRepository for Database {
                                            allow_share_alike, media_review_model,
                                            reuse_threshold, scenes_view, ui_accent,
                                            ui_density, ui_sidebar, start_screen,
-                                           claude_code_path)
+                                           claude_code_path, claude_route)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)
+                         ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -168,7 +171,8 @@ impl ProfileRepository for Database {
                      ui_density = excluded.ui_density,
                      ui_sidebar = excluded.ui_sidebar,
                      start_screen = excluded.start_screen,
-                     claude_code_path = excluded.claude_code_path",
+                     claude_code_path = excluded.claude_code_path,
+                     claude_route = excluded.claude_route",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -202,6 +206,7 @@ impl ProfileRepository for Database {
                         .claude_code_path
                         .as_ref()
                         .map(|path| path.to_string_lossy().into_owned()),
+                    profile.claude_route.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -245,6 +250,19 @@ mod tests {
         profile.claude_code_path = None;
         db.save(&profile).unwrap();
         assert_eq!(db.load_default().unwrap().unwrap().claude_code_path, None);
+    }
+
+    #[test]
+    fn the_claude_route_is_kept_and_starts_on_the_key() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.claude_route, bardo_domain::ClaudeRoute::ApiKey);
+        profile.claude_route = bardo_domain::ClaudeRoute::Plan;
+        db.save(&profile).unwrap();
+        let loaded = db.load_default().unwrap().unwrap();
+        assert_eq!(loaded.claude_route, bardo_domain::ClaudeRoute::Plan);
     }
 
     #[test]

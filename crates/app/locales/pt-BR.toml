@@ -3081,6 +3081,15 @@ limit_reached = "O limite de uso do seu plano foi atingido agora. Confira de nov
 model_missing = "O seu plano não inclui o modelo com que o Bardo confere."
 failed = "O Claude Code terminou com um erro. Tente de novo; o log do Bardo tem o que ele disse."
 
+[claude_route]
+label = "Rota do Claude"
+hint = "Como o Bardo escreve os textos com o Claude. Chave de API: a API do Claude, paga em dólares pela sua chave. Plano Claude: o uso do seu próprio plano Claude, pelo seu Claude Code, sem cobrança no Bardo. A pesquisa na web continua usando a chave de API."
+api_key = "Chave de API"
+plan = "Plano Claude"
+plan_needs_check = "Confira o plano Claude acima primeiro: ele pode ser escolhido depois que uma conferência passar."
+not_saved = "Não foi possível guardar esta escolha. Tente de novo."
+costs_plan_runs = "Plano Claude: {runs} execuções neste mês, sem cobrança. Pelos preços da API, custariam {value}."
+
 [consent_page]
 done = "O Bardo está conectado. Pode fechar esta aba."
 failed = "O Bardo não conectou. Volte ao Bardo para ver o motivo."
@@ -4062,7 +4071,7 @@ body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua cont
 
 [tour.keys.plan]
 title = "Planos com login"
-body = "Dois planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde."
+body = "Dois planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde. Depois que passa, a Rota do Claude abaixo dele manda os textos do Bardo para o plano."
 
 [tour.appearance]
 name = "Tour de Aparência"
@@ -4244,6 +4253,7 @@ new_product = "Novo produto"
 style_render_line = "Linha de renderização"
 style_menu = "Ações do estilo"
 analysis_limit = "Limite de análise"
+claude_route = "Rota do Claude"
 script_dossier_check = "Checagem do dossiê"
 appearance_help_model = "Pergunte ao Bardo"
 scene_found = "O que mostra"
@@ -4263,6 +4273,7 @@ new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, n
 style_render_line = "O que um estilo aprendido define para a renderização dos vídeos que o usam. Fica vazio até o estilo ser aprendido com os vídeos de referência."
 style_menu = "O botão ⋯ ao lado do nome de um estilo aprendido: Excluir, que antes mostra onde o estilo é usado; Trazer para o projeto, em um estilo global; Exportar para outro projeto, Tornar global, Desvincular e Salvar em arquivo; e, para trazer um estilo, Importar de outro projeto e Abrir arquivo de item."
 analysis_limit = "O máximo de minutos de um vídeo de referência que o Bardo analisa ao aprender um estilo. Um vídeo mais longo é analisado como um trecho com essa duração."
+claude_route = "Por onde vão os textos do Claude no Bardo: a chave de API, paga em dólares, ou o seu plano Claude pelo seu Claude Code. O plano pode ser escolhido depois que a conferência dele passa."
 script_dossier_check = "Liga o que o roteiro diz às entradas confirmadas do dossiê e lista o que nenhuma sustenta e os mitos contados como fato. Não trava nada. Aparece em um vídeo cujo dossiê foi iniciado."
 appearance_help_model = "Qual modelo responde suas perguntas sobre o Bardo: o rápido, por uma fração de centavo, ou aquele com que o Bardo escreve todo o resto. Cada pergunta mostra o preço antes de você perguntar."
 themes_in_line = "Propõe ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência. Aparece quando um estilo do projeto, ou um global, tem seção Temas."
@@ -6557,6 +6568,7 @@ same = "{now} · já está assim"
 row = "Pergunte ao Bardo"
 up_to = "até {amount}"
 price_unknown = "preço desconhecido"
+on_plan = "no seu plano do Claude"
 no_key = "Adicione uma chave do Claude para perguntar. A chave própria de um projeto não é usada na ajuda."
 open_keys = "Abrir {place}"
 busy = "Outra pergunta está sendo respondida. Aguarde ou pare-a na página dela."

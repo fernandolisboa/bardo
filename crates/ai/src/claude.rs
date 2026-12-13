@@ -286,6 +286,7 @@ pub fn read_answer_of(
         text: answer.text,
         model,
         usage,
+        provider: Provider::Claude,
     })
 }
 

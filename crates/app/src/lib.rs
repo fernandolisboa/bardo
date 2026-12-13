@@ -18,6 +18,7 @@ mod channels;
 mod chapters;
 mod claims_check;
 mod claude_plan;
+mod claude_route;
 mod clips;
 mod command_palette;
 mod composed_form;
@@ -184,7 +185,9 @@ pub use chapters::{ChapterRow, ChaptersError, ChaptersView};
 pub use claims_check::{ClaimsCheckView, NarrationClaims, ScriptClaims, UnbackedStatement};
 pub use claude_plan::{
     ClaudeCodePick, ClaudePlanCheck, ClaudePlanChecked, ClaudePlanOutcome, ClaudePlanStatus,
+    ClaudeRouteError,
 };
+pub use claude_route::ClaudePlanStartCheck;
 pub use clips::{ClipsView, FollowOnView, SceneClipView};
 pub use command_palette::{
     COMMAND_GUIDE_HITS, COMMAND_PROJECTS_AT_REST, COMMAND_VIDEOS_AT_REST, CommandGround,
@@ -206,7 +209,7 @@ pub use control_videos::{
 };
 pub use cost_lines::{BudgetAlert, CostAmount, CostLine, Crossing};
 pub use costs::{
-    BudgetConsent, CapReached, CostError, CostsView, ProjectKeySpend, ProjectSpendRow,
+    BudgetConsent, CapReached, CostError, CostsView, PlanSpend, ProjectKeySpend, ProjectSpendRow,
     ProviderEstimate, ProviderSpend, RateRow, SpendEstimate, SpendRow, SpendSummary,
 };
 pub use custom_banks::{
@@ -996,6 +999,8 @@ pub struct Bardo {
     /// The user's Claude Code (ADR-0060), and its card in this session.
     claude_code: Arc<dyn bardo_domain::ClaudeCode>,
     claude_plan: claude_plan::ClaudePlanCard,
+    /// Which way Claude text goes, shared with the jobs (#548).
+    claude_route: claude_route::ClaudeRouteHandle,
     tours: TourBook,
     profile: UserProfile,
     catalog: Catalog,
@@ -1064,7 +1069,7 @@ impl Bardo {
     /// profile the app made and runs only scheduled uploads.
     fn open(
         repositories: Repositories,
-        providers: Providers,
+        mut providers: Providers,
         system_locale: Option<&str>,
         job_settings: JobSettings,
         role: RunnerRole,
@@ -1139,9 +1144,12 @@ impl Bardo {
         // Handlers read keys through the ring: a job's own project's key
         // when it has one, else the app's (#343). Settings keep the store.
         let store = secrets;
+        // Which way Claude text goes (#548): set from the profile below.
+        let claude_route = claude_route::ClaudeRouteHandle::default();
         let secrets: Arc<dyn SecretStore> = Arc::new(crate::project_keys::KeyRing::new(
             Arc::clone(&store),
             Arc::clone(&project_keys),
+            claude_route.clone(),
         ));
         let (profile, first_start) = match profiles.load_default()? {
             Some(profile) => (profile, false),
@@ -1151,6 +1159,24 @@ impl Bardo {
                 (profile, true)
             }
         };
+        let claude_card = claude_plan::ClaudePlanCard::new(providers.claude_code.as_ref());
+        claude_route.set_first(profile.claude_route);
+        claude_route.set_program(
+            profile
+                .claude_code_path
+                .clone()
+                .or_else(|| claude_card.first_found()),
+        );
+        // Every feature writes through the route; research stays on the
+        // key until it moves to the plan in its own slice (#550).
+        providers.text = Arc::new(claude_route::RoutedText {
+            api: Arc::clone(&providers.text),
+            claude: Arc::clone(&providers.claude_code),
+            route: claude_route.clone(),
+        });
+        providers.researcher = Arc::new(claude_route::KeyOnlyResearch {
+            api: Arc::clone(&providers.researcher),
+        });
         if role == RunnerRole::App && personas.list(profile.id)?.is_empty() {
             personas.insert_all(&Persona::defaults(profile.id))?;
         }
@@ -1181,6 +1207,7 @@ impl Bardo {
             costs,
             themes: Arc::clone(&themes),
             in_flight: Arc::default(),
+            route: claude_route.clone(),
         };
         let research_handler = NicheResearchHandler {
             owner: profile.id,
@@ -1776,7 +1803,8 @@ impl Bardo {
             provider_keys,
             connection_book,
             plan_book,
-            claude_plan: claude_plan::ClaudePlanCard::new(providers.claude_code.as_ref()),
+            claude_plan: claude_card,
+            claude_route,
             claude_code: providers.claude_code,
             tours,
             profile,
@@ -2579,6 +2607,7 @@ pub(crate) mod testing {
                     bardo_domain::TextModel::Quick => bardo_ai::claude::QUICK_MODEL.into(),
                 },
                 usage: *self.usage.lock().unwrap(),
+                provider: bardo_domain::Provider::Claude,
             })
         }
     }

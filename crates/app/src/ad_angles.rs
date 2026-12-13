@@ -586,7 +586,7 @@ impl AdAngleHandler {
         }?;
         self.costs.record(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::AdAngles,
                 usage: generated.usage.into(),

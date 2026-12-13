@@ -767,7 +767,7 @@ impl MetadataHandler {
         }?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::Metadata,
                 usage: generated.usage.into(),
@@ -789,7 +789,7 @@ impl MetadataHandler {
             id: GenerationId::new(),
             owner: self.owner,
             project,
-            provider: Provider::Claude,
+            provider: generated.provider,
             model: generated.model,
             template: payload.template()?,
             instructions: payload.instructions,

@@ -337,7 +337,7 @@ impl ThumbnailHandler {
         }?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::Thumbnail,
                 usage: generated.usage.into(),
@@ -368,7 +368,7 @@ impl ThumbnailHandler {
             id: GenerationId::new(),
             owner: self.owner,
             project,
-            provider: Provider::Claude,
+            provider: generated.provider,
             model: generated.model,
             template: TemplateUsed {
                 id: uuid::Uuid::parse_str(&payload.template)
@@ -1328,6 +1328,7 @@ pub(crate) mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                route: Default::default(),
             },
         };
         let asked = h.text.requests().len();

@@ -135,8 +135,11 @@ impl Bardo {
 
     /// The most `sent` can cost with the help model: what the *Ask Bardo*
     /// row shows and the budget is checked against. `None` when the model
-    /// has no rate.
+    /// has no rate. Nothing when the Claude plan writes first (#548).
     pub fn help_bound(&self, sent: &HelpSent) -> Result<Option<Money>, RepositoryError> {
+        if self.profile.claude_route == bardo_domain::ClaudeRoute::Plan {
+            return Ok(Some(Money::ZERO));
+        }
         let rates = self.cost_book.rates()?;
         Ok(self.help_estimate(sent).bound(&rates, self.help_model_id()))
     }

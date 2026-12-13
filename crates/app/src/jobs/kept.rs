@@ -1,6 +1,6 @@
 //! A paid answer kept on its job until it is applied.
 
-use bardo_domain::{CostRecordId, GeneratedText, Job, Progress, TokenUsage};
+use bardo_domain::{CostRecordId, GeneratedText, Job, Progress, Provider, TokenUsage};
 use serde::{Deserialize, Serialize};
 
 use super::JobContext;
@@ -42,6 +42,18 @@ pub(crate) struct KeptAnswer {
     /// the answer makes exists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     cost: Option<String>,
+    /// Who wrote it (#548): the Claude plan, or the Claude API, which
+    /// every answer kept before it was noted came from.
+    #[serde(default = "claude_code", skip_serializing_if = "is_claude")]
+    provider: String,
+}
+
+fn claude_code() -> String {
+    Provider::Claude.code().to_owned()
+}
+
+fn is_claude(provider: &str) -> bool {
+    provider == Provider::Claude.code()
 }
 
 impl KeptAnswer {
@@ -60,6 +72,7 @@ impl From<&GeneratedText> for KeptAnswer {
             cached_input_tokens: generated.usage.cached_input_tokens,
             output_tokens: generated.usage.output_tokens,
             cost: None,
+            provider: generated.provider.code().to_owned(),
         }
     }
 }
@@ -74,6 +87,7 @@ impl From<KeptAnswer> for GeneratedText {
                 output_tokens: kept.output_tokens,
                 cached_input_tokens: kept.cached_input_tokens,
             },
+            provider: kept.provider.parse().unwrap_or(Provider::Claude),
         }
     }
 }

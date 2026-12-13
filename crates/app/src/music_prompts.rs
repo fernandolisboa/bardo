@@ -193,7 +193,7 @@ impl MusicPromptHandler {
         }?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::MusicPrompt,
                 usage: generated.usage.into(),
@@ -207,7 +207,7 @@ impl MusicPromptHandler {
             id: GenerationId::new(),
             owner: self.owner,
             project,
-            provider: Provider::Claude,
+            provider: generated.provider,
             model: generated.model,
             template: payload.template()?,
             instructions: payload.instructions,
@@ -779,6 +779,7 @@ mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                route: Default::default(),
             },
         };
         handler

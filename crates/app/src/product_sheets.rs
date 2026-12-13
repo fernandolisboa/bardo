@@ -729,7 +729,7 @@ impl ProductSheetHandler {
     ) -> Result<SavedNotes, JobFailure> {
         let key = self.key()?;
         let request = research_request(product, self.pictures(product.id)?);
-        let call = PlannedCall::new(Provider::Claude, CostPurpose::ProductResearch, 1);
+        let call = PlannedCall::new(Provider::Claude, CostPurpose::ProductResearch, 1).on_the_web();
         // Noted on the job while it is out: a research cut short by Bardo
         // closing is counted once and not sent again (ADR-0030).
         let paying = self.costs.paying(job, &call, None, None)?;
@@ -811,7 +811,7 @@ impl ProductSheetHandler {
         let generated = generated?;
         self.costs.record(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::ProductSheet,
                 usage: generated.usage.into(),
@@ -915,7 +915,8 @@ impl Bardo {
         pictures: usize,
         at_most: bool,
     ) -> [PlannedCall; 2] {
-        let research = PlannedCall::new(Provider::Claude, CostPurpose::ProductResearch, 1);
+        let research =
+            PlannedCall::new(Provider::Claude, CostPurpose::ProductResearch, 1).on_the_web();
         let research = if at_most {
             let request = research_request(product, Vec::new());
             let sent =
@@ -1134,7 +1135,13 @@ impl Bardo {
             return Err(SheetError::Busy);
         }
         let owner = product.owner_project;
-        if self.key_state_for(owner, Provider::Claude) == KeyState::NotSet {
+        // A research on the web needs the API key whatever the Claude
+        // route says (#550); the sheet itself may be written on the plan.
+        let key = match source {
+            SheetRun::Research => self.saved_key_state_for(owner, Provider::Claude),
+            SheetRun::Brief => self.key_state_for(owner, Provider::Claude),
+        };
+        if key == KeyState::NotSet {
             return Err(SheetError::MissingKey(Provider::Claude));
         }
         let pictures = self.products.image_count(id)?;
