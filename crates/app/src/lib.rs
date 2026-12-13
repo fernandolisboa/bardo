@@ -2869,6 +2869,10 @@ pub(crate) mod testing {
     }
 
     impl SpeechSynthesizer for FakeSpeech {
+        fn provider(&self) -> Provider {
+            Provider::ElevenLabs
+        }
+
         fn max_chars(&self) -> usize {
             *self.max_chars.lock().unwrap()
         }
@@ -2953,6 +2957,7 @@ pub(crate) mod testing {
             Ok(ComposedMusic {
                 audio: PART_AUDIO.repeat(seconds),
                 model: "music-fake".into(),
+                structure: None,
             })
         }
     }

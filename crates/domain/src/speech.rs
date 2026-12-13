@@ -16,7 +16,7 @@ use std::ops::Range;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::{ApiKey, GenerationPresets, HeardWord, ProviderFailure, VoiceRef};
+use crate::{ApiKey, GenerationPresets, HeardWord, Provider, ProviderFailure, VoiceRef};
 
 /// When one character of the spoken text is heard. Providers time
 /// characters of the text they read, whitespace and punctuation included.
@@ -86,6 +86,9 @@ pub struct Speech {
 
 /// Reads text aloud. Calls the network and blocks, so it runs inside a job.
 pub trait SpeechSynthesizer: Send + Sync {
+    /// The provider whose key it needs and whose prices it is billed at.
+    fn provider(&self) -> Provider;
+
     /// The longest text one request reads, in characters. Longer texts are
     /// read in parts (`split_for_speech`).
     fn max_chars(&self) -> usize;
@@ -94,6 +97,10 @@ pub trait SpeechSynthesizer: Send + Sync {
 }
 
 impl<T: SpeechSynthesizer + ?Sized> SpeechSynthesizer for Arc<T> {
+    fn provider(&self) -> Provider {
+        (**self).provider()
+    }
+
     fn max_chars(&self) -> usize {
         (**self).max_chars()
     }
@@ -127,6 +134,9 @@ pub struct AlignedSpeech {
 /// and blocks, so it runs inside a job. Transcribing a recording without
 /// its text (speech-to-text with timestamps) is a later adapter.
 pub trait SpeechAligner: Send + Sync {
+    /// The provider whose key it needs and whose prices it is billed at.
+    fn provider(&self) -> Provider;
+
     fn align(
         &self,
         key: &ApiKey,
@@ -135,6 +145,10 @@ pub trait SpeechAligner: Send + Sync {
 }
 
 impl<T: SpeechAligner + ?Sized> SpeechAligner for Arc<T> {
+    fn provider(&self) -> Provider {
+        (**self).provider()
+    }
+
     fn align(
         &self,
         key: &ApiKey,
@@ -168,6 +182,9 @@ pub struct Transcript {
 /// it before anything else is paid for. Calls the network and blocks, so
 /// it runs inside a job.
 pub trait SpeechTranscriber: Send + Sync {
+    /// The provider whose key it needs and whose prices it is billed at.
+    fn provider(&self) -> Provider;
+
     fn transcribe(
         &self,
         key: &ApiKey,
@@ -176,6 +193,10 @@ pub trait SpeechTranscriber: Send + Sync {
 }
 
 impl<T: SpeechTranscriber + ?Sized> SpeechTranscriber for Arc<T> {
+    fn provider(&self) -> Provider {
+        (**self).provider()
+    }
+
     fn transcribe(
         &self,
         key: &ApiKey,

@@ -1,0 +1,9 @@
+HTTP/2 400
+content-type: application/json; charset=UTF-8
+
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "The audio content could not be decoded. Supported formats: WAV, MP3, AIFF, AAC, OGG, FLAC, M4A, Opus, WebM."
+  }
+}

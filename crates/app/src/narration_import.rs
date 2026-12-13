@@ -435,6 +435,10 @@ pub(crate) mod testing {
     }
 
     impl SpeechAligner for FakeAligner {
+        fn provider(&self) -> bardo_domain::Provider {
+            bardo_domain::Provider::ElevenLabs
+        }
+
         fn align(
             &self,
             _key: &ApiKey,

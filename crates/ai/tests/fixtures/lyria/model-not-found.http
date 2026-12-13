@@ -1,0 +1,9 @@
+HTTP/2 404
+content-type: application/json; charset=UTF-8
+
+{
+  "error": {
+    "code": "model_not_found",
+    "message": "The model lyria-3.5 was not found."
+  }
+}

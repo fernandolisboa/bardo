@@ -121,6 +121,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0117_video_opened.sql"),
     include_str!("../migrations/0118_composed_marks.sql"),
     include_str!("../migrations/0119_appearance_choices.sql"),
+    include_str!("../migrations/0120_music_tracks_meter.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
@@ -671,6 +672,63 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn rebuilding_rates_for_tracks_keeps_the_users_prices() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        let before = MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("ADD COLUMN tracks"))
+            .unwrap();
+        for sql in &MIGRATIONS[..before] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", i64::try_from(before).unwrap())
+            .unwrap();
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language) VALUES ('p', 'en-US');
+             INSERT INTO rate (profile_id, provider, model, meter, price_micros)
+             VALUES ('p', 'elevenlabs', 'music_v1', 'audio_seconds', 9000000);
+             INSERT INTO cost_record (id, profile_id, provider, model, purpose, input_tokens,
+                                      output_tokens, image_tokens, characters, basis,
+                                      amount_micros, at)
+             VALUES ('c', 'p', 'elevenlabs', 'music_v1', 'music', 0, 0, 0, 0,
+                     'estimated', 150000, 1790916201000);",
+        )
+        .unwrap();
+
+        run(&mut conn).unwrap();
+
+        let kept: i64 = conn
+            .query_row("SELECT price_micros FROM rate", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(kept, 9_000_000);
+        let tracks: i64 = conn
+            .query_row("SELECT tracks FROM cost_record", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(tracks, 0, "an earlier record composed no track at Lyria");
+        conn.execute(
+            "INSERT INTO rate (profile_id, provider, model, meter, price_micros)
+             VALUES ('p', 'gemini', 'lyria-3.5', 'tracks', 80000)",
+            [],
+        )
+        .unwrap();
+        assert!(
+            conn.execute(
+                "INSERT INTO rate (profile_id, provider, model, meter, price_micros)
+                 VALUES ('p', 'gemini', 'lyria-3.5', 'songs', 1)",
+                [],
+            )
+            .is_err()
+        );
+        assert!(
+            conn.execute("UPDATE cost_record SET tracks = -1", [])
+                .is_err()
+        );
+        run(&mut conn).unwrap();
+        assert_eq!(user_version(&conn), MIGRATIONS.len());
     }
 
     #[test]
