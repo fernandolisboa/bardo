@@ -53,6 +53,10 @@ Error statuses answer with Google's JSON body, `{"error": {"code",
   with `RetryInfo.retryDelay` `7s`.
 - `text-daily-quota.http`: 429 `RESOURCE_EXHAUSTED`, a per-day quota:
   waiting a few seconds does not lift it.
+- `text-minute-and-day.http`: 429 naming a per-minute and a per-day
+  quota at once: the day's is not lifted by waiting.
+- `text-long-wait.http`: 429 on a per-minute quota asking for 41.5 s,
+  longer than the adapter holds a job: left to the queue.
 - `text-prepay-depleted.http`: 402, the prepaid credit used up.
 - `text-overloaded.http`: 503 `UNAVAILABLE`.
 - `text-internal.http`: 500 `INTERNAL` in Google's own words.

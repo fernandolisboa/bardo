@@ -32,7 +32,7 @@ use base64::Engine as _;
 use serde_json::{Value, json};
 
 use crate::claude::{buffered, comes_whole, pause};
-use crate::gemini_stream::{self, StreamEnd, StreamedAnswer, error_of};
+use crate::gemini_stream::{self, StreamEnd, StreamedAnswer, asked_wait, error_of, for_the_day};
 use crate::http::{
     GIVEN_UP_UNSENT, HttpRequest, HttpResponse, StreamedResponse, Transport, UreqTransport,
 };
@@ -172,42 +172,6 @@ fn own_words(body: &Value) -> bool {
     body["error"]["status"].is_string()
 }
 
-/// The quota ids a 429 names (`google.rpc.QuotaFailure`).
-fn quota_ids(body: &Value) -> impl Iterator<Item = &str> {
-    body["error"]["details"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|detail| detail["violations"].as_array())
-        .flatten()
-        .filter_map(|violation| violation["quotaId"].as_str())
-}
-
-/// Whether a 429 is a daily quota used up: it lifts at the day's reset,
-/// not after the short wait a rate limit asks for, so it is not waited on.
-fn used_up_for_the_day(body: &Value) -> bool {
-    let mut ids = quota_ids(body).peekable();
-    ids.peek().is_some() && ids.all(|id| id.contains("PerDay"))
-}
-
-/// The wait Gemini asks for (`google.rpc.RetryInfo`, as `"20s"`), as a
-/// `retry-after` header the backoff reads.
-fn asked_wait(response: &HttpResponse, body: &Value) -> HttpResponse {
-    let mut asked = response.clone();
-    let delay = body["error"]["details"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|detail| detail["retryDelay"].as_str())
-        .find_map(|delay| delay.trim().strip_suffix('s')?.parse::<f64>().ok());
-    if let (Some(delay), None) = (delay, response.header("retry-after")) {
-        asked
-            .headers
-            .push(("retry-after".to_owned(), delay.to_string()));
-    }
-    asked
-}
-
 /// The longest provider message kept in a failure.
 const MAX_DETAIL_CHARS: usize = 500;
 
@@ -258,13 +222,19 @@ fn stream_error_kind(status: &str) -> ProviderFailureKind {
 }
 
 /// Whether an error that took the place of an answer asks to come back
-/// shortly: Gemini started nothing.
-fn comes_back_shortly(answer: &StreamedAnswer) -> bool {
-    !answer.started()
-        && matches!(
-            &answer.end,
-            StreamEnd::Failed { status, .. } if status == "UNAVAILABLE" || status == "RESOURCE_EXHAUSTED"
-        )
+/// shortly: Gemini started nothing. With what it asked for the wait.
+fn comes_back_shortly(answer: &StreamedAnswer) -> Option<(Option<Duration>, bool)> {
+    match &answer.end {
+        StreamEnd::Failed {
+            status,
+            asked_wait,
+            for_the_day,
+            ..
+        } if !answer.started() && (status == "UNAVAILABLE" || status == "RESOURCE_EXHAUSTED") => {
+            Some((*asked_wait, *for_the_day))
+        }
+        _ => None,
+    }
 }
 
 fn unexpected(detail: impl Into<String>) -> ProviderFailure {
@@ -377,7 +347,7 @@ pub fn read_answer(answer: StreamedAnswer, asked: &str) -> Result<GeneratedText,
         None => reason.to_owned(),
     };
     match answer.finish_reason.as_deref().unwrap_or_default() {
-        "STOP" | "FINISH_REASON_UNSPECIFIED" => {}
+        "STOP" => {}
         // Cut at the token limit; a continuation would be another paid
         // request.
         "MAX_TOKENS" | "CONTINUATION" => {
@@ -501,10 +471,32 @@ impl<T: Transport> GeminiTextGenerator<T> {
         }
     }
 
+    /// How long to wait before sending again after Gemini started nothing,
+    /// or `None` when waiting would not help: a daily quota used up, or a
+    /// wait longer than the adapter holds a job for, which the queue's own
+    /// retry is for. Without a wait asked, the doubling delay.
+    fn wait(
+        &self,
+        retry: u32,
+        asked: Option<Duration>,
+        for_the_day: bool,
+        response: &HttpResponse,
+    ) -> Option<Duration> {
+        if for_the_day {
+            return None;
+        }
+        match asked {
+            Some(asked) if asked > self.backoff.max_delay => None,
+            Some(asked) => Some(asked),
+            None => Some(self.backoff.delay(retry, response)),
+        }
+    }
+
     /// Sends the paid request and reads its answer as it arrives. It goes
     /// again, after a wait, only when Gemini says nothing was started: a
     /// rate limit or an overload, by the status or by an error in place of
-    /// the answer, never a daily quota or credit used up. An error status
+    /// the answer, never a daily quota, credit used up, or a wait longer
+    /// than the backoff holds. An error status
     /// that is not Gemini speaking is a lost answer. Once `stop` asks,
     /// nothing more is sent, and an answer on its way is given up.
     fn send(&self, http: &HttpRequest, stop: &Stop) -> Result<Answered, ProviderFailure> {
@@ -542,17 +534,19 @@ impl<T: Transport> GeminiTextGenerator<T> {
                 if stop.asked() && matches!(answer.end, StreamEnd::Broken(_)) {
                     return Err(given_up(&answer));
                 }
-                let wait = comes_back_shortly(&answer).then(|| self.backoff.delay(retry, &asked));
+                let wait = comes_back_shortly(&answer)
+                    .and_then(|(wait, for_the_day)| self.wait(retry, wait, for_the_day, &asked));
                 (Answered::Answer(Box::new(answer)), wait)
             } else {
                 let response = buffered(status, headers, body);
-                let error: Value = serde_json::from_str(&response.body).unwrap_or(Value::Null);
+                let body: Value = serde_json::from_str(&response.body).unwrap_or(Value::Null);
+                let error = &body["error"];
                 let wait = match PaidAnswer::of(status, response.body.as_bytes(), own_words) {
                     PaidAnswer::Lost => return Err(lost_upstream(status)),
-                    PaidAnswer::StartedNothing if !used_up_for_the_day(&error) => {
-                        Some(self.backoff.delay(retry, &asked_wait(&response, &error)))
+                    PaidAnswer::StartedNothing => {
+                        self.wait(retry, asked_wait(error), for_the_day(error), &response)
                     }
-                    PaidAnswer::StartedNothing | PaidAnswer::Told => None,
+                    PaidAnswer::Told => None,
                 };
                 (Answered::Refused(response), wait)
             };

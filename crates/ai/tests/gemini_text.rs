@@ -499,8 +499,13 @@ fn an_overload_status_is_sent_again_and_then_answered() {
 }
 
 #[test]
-fn a_daily_quota_or_credit_used_up_is_a_limit_never_waited_on() {
-    for name in ["text-daily-quota", "text-prepay-depleted"] {
+fn a_daily_quota_credit_used_up_or_a_long_wait_is_a_limit_never_waited_on() {
+    for name in [
+        "text-daily-quota",
+        "text-minute-and-day",
+        "text-prepay-depleted",
+        "text-long-wait",
+    ] {
         let (sleeper, waits) = recording_sleeper();
         let gemini =
             GeminiTextGenerator::with_transport(Scripted::new(vec![fixture("gemini-text", name)]))
@@ -762,4 +767,66 @@ fn a_continuation_end_is_an_answer_cut_at_the_limit() {
     assert_eq!(failure.kind, ProviderFailureKind::Unexpected);
     assert!(failure.detail.contains("token limit"), "{}", failure.detail);
     assert_eq!(failure.billed, billed(1_840, 0, 40));
+}
+
+#[test]
+fn a_daily_quota_in_place_of_the_answer_is_a_limit_never_waited_on() {
+    let gemini = scripted(vec![HttpResponse::new(
+        200,
+        "data: {\"error\":{\"code\":429,\"message\":\"You exceeded your current quota.\",\
+         \"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.QuotaFailure\",\
+         \"violations\":[{\"quotaId\":\"GenerateRequestsPerDayPerProjectPerModel-PaidTier\"}]}]}}\r\n\r\n",
+    )]);
+    let failure = gemini.generate(&key(), &json_request()).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::LimitReached);
+    assert_eq!(gemini.transport().sent().len(), 1);
+}
+
+#[test]
+fn a_wait_asked_in_place_of_the_answer_is_the_wait_taken() {
+    let (sleeper, waits) = recording_sleeper();
+    let limited = HttpResponse::new(
+        200,
+        "data: {\"error\":{\"code\":429,\"message\":\"Resource has been exhausted.\",\
+         \"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.RetryInfo\",\
+         \"retryDelay\":\"3s\"}]}}\r\n\r\n",
+    );
+    let gemini = GeminiTextGenerator::with_transport(Scripted::new(vec![
+        limited,
+        fixture("gemini-text", "stream-themes"),
+    ]))
+    .with_sleeper(sleeper);
+    gemini.generate(&key(), &json_request()).unwrap();
+    assert_eq!(*waits.lock().unwrap(), [Duration::from_secs(3)]);
+}
+
+#[test]
+fn an_error_after_the_answer_ended_takes_nothing_from_it() {
+    let raw = fixture("gemini-text", "stream-themes").body;
+    let gemini = scripted(vec![HttpResponse::new(
+        200,
+        format!(
+            "{raw}data: {{\"error\":{{\"code\":500,\"message\":\"late\",\"status\":\"INTERNAL\"}}}}\r\n\r\n"
+        ),
+    )]);
+    let text = gemini.generate(&key(), &json_request()).unwrap();
+    assert!(text.text.contains("golden record"));
+}
+
+#[test]
+fn an_unspecified_end_is_unexpected() {
+    let gemini = scripted(vec![HttpResponse::new(
+        200,
+        "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{}\"}]},\
+         \"finishReason\":\"FINISH_REASON_UNSPECIFIED\"}],\"usageMetadata\":{\"promptTokenCount\":1840,\
+         \"candidatesTokenCount\":2},\"modelVersion\":\"gemini-4-neon\"}\r\n\r\n",
+    )]);
+    let failure = gemini.generate(&key(), &json_request()).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::Unexpected);
+    assert!(
+        failure.detail.contains("FINISH_REASON_UNSPECIFIED"),
+        "{}",
+        failure.detail
+    );
+    assert_eq!(failure.billed, billed(1_840, 0, 2));
 }

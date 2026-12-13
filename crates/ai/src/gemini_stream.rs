@@ -13,6 +13,7 @@
 //! adapter decides what that means.
 
 use std::io::Read;
+use std::time::Duration;
 
 use bardo_domain::TokenUsage;
 use serde_json::Value;
@@ -30,12 +31,15 @@ pub enum StreamEnd {
     /// arrived.
     Complete,
     /// The API ended the stream with an error in place of an answer, with
-    /// its status (`UNAVAILABLE`, `RESOURCE_EXHAUSTED`, ...), its HTTP code
-    /// and its message.
+    /// its status (`UNAVAILABLE`, `RESOURCE_EXHAUSTED`, ...), its HTTP code,
+    /// its message, the wait it asks for and whether a daily quota is
+    /// used up.
     Failed {
         status: String,
         code: u16,
         message: String,
+        asked_wait: Option<Duration>,
+        for_the_day: bool,
     },
     /// The stream stopped before the answer did: the connection dropped,
     /// went silent, or sent something unreadable.
@@ -155,8 +159,33 @@ pub(crate) fn read_usage(usage: &Value, into: &mut TokenUsage) -> bool {
     true
 }
 
+/// The details of a Google error (`google.rpc.*`).
+fn details(error: &Value) -> impl Iterator<Item = &Value> {
+    error["details"].as_array().into_iter().flatten()
+}
+
+/// Whether an error says a daily quota is used up (`QuotaFailure` names a
+/// `...PerDay...` quota among its violations): it lifts at the day's reset,
+/// not after the short wait a rate limit asks for.
+pub(crate) fn for_the_day(error: &Value) -> bool {
+    details(error)
+        .filter_map(|detail| detail["violations"].as_array())
+        .flatten()
+        .filter_map(|violation| violation["quotaId"].as_str())
+        .any(|id| id.contains("PerDay"))
+}
+
+/// The wait an error asks for (`RetryInfo.retryDelay`, as `"20s"`).
+pub(crate) fn asked_wait(error: &Value) -> Option<Duration> {
+    details(error)
+        .filter_map(|detail| detail["retryDelay"].as_str())
+        .find_map(|delay| delay.trim().strip_suffix('s')?.parse::<f64>().ok())
+        .filter(|seconds| seconds.is_finite() && *seconds >= 0.0)
+        .and_then(|seconds| Duration::try_from_secs_f64(seconds).ok())
+}
+
 /// The error a body carries in place of an answer: `{"error": {"code",
-/// "message", "status"}}`.
+/// "message", "status", "details"}}`.
 pub(crate) fn error_of(body: &Value) -> Option<StreamEnd> {
     let error = &body["error"];
     if !error.is_object() {
@@ -169,6 +198,8 @@ pub(crate) fn error_of(body: &Value) -> Option<StreamEnd> {
             .and_then(|code| u16::try_from(code).ok())
             .unwrap_or(0),
         message: error["message"].as_str().unwrap_or_default().to_owned(),
+        asked_wait: asked_wait(error),
+        for_the_day: for_the_day(error),
     })
 }
 
@@ -198,7 +229,8 @@ fn read_into(answer: &mut StreamedAnswer, body: impl Read) -> StreamEnd {
                 return StreamEnd::Broken(format!("unreadable event: {error}"));
             }
         };
-        if let Some(failed) = error_of(&piece) {
+        // An error after the answer's end takes nothing away from it.
+        if let Some(failed) = error_of(&piece).filter(|_| !answer.ended()) {
             return failed;
         }
         answer.read_piece(&piece);
@@ -286,7 +318,9 @@ mod tests {
             StreamEnd::Failed {
                 status: "UNAVAILABLE".into(),
                 code: 503,
-                message: "The model is overloaded.".into()
+                message: "The model is overloaded.".into(),
+                asked_wait: None,
+                for_the_day: false,
             }
         );
     }
