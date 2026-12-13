@@ -2423,6 +2423,39 @@ pub enum Text {
     PlanTokensTooLarge,
     PlanStoreFailed,
     PlanFailure(SignInFailureKind),
+    /// The Claude plan's card (#547, ADR-0060).
+    ClaudePlanNotChecked,
+    ClaudePlanSignedIn,
+    ClaudePlanNeedsSignIn,
+    ClaudePlanUnusable,
+    ClaudePlanNotFoundChip,
+    ClaudePlanCheckingChip,
+    /// Placeholder: `{path}`.
+    ClaudePlanInUseFound,
+    /// Placeholder: `{path}`.
+    ClaudePlanInUseChosen,
+    ClaudePlanNotFound,
+    /// Placeholder: `{paths}`.
+    ClaudePlanAlsoFound,
+    /// Placeholder: `{path}`.
+    ClaudePlanChosenMissing,
+    /// Placeholder: `{version}`.
+    ClaudePlanVersion,
+    /// Placeholder: `{email}`.
+    ClaudePlanAccount,
+    /// Placeholder: `{date}`.
+    ClaudePlanEndsAt,
+    ClaudePlanPassed,
+    /// Placeholders: `{version}`, `{minimum}`.
+    ClaudePlanTooOld,
+    ClaudePlanSignInSteps,
+    ClaudePlanNotAPlan(bardo_domain::ClaudeSignIn),
+    ClaudePlanFailure(bardo_domain::ClaudeCodeFailureKind),
+    ClaudePlanCheck,
+    ClaudePlanChecking,
+    ClaudePlanChooseFile,
+    ClaudePlanUseFound,
+    ClaudePlanNotSaved,
     NetworkAccountStillConnected,
     ConsentPageDone,
     ConsentPageFailed,
@@ -6833,6 +6866,52 @@ impl Text {
                     "plan.failure.unexpected"
                 }
             },
+            Text::ClaudePlanNotChecked => "claude_plan.not_checked",
+            Text::ClaudePlanSignedIn => "claude_plan.signed_in",
+            Text::ClaudePlanNeedsSignIn => "claude_plan.needs_sign_in",
+            Text::ClaudePlanUnusable => "claude_plan.unusable",
+            Text::ClaudePlanNotFoundChip => "claude_plan.not_found_chip",
+            Text::ClaudePlanCheckingChip => "claude_plan.checking_chip",
+            Text::ClaudePlanInUseFound => "claude_plan.in_use_found",
+            Text::ClaudePlanInUseChosen => "claude_plan.in_use_chosen",
+            Text::ClaudePlanNotFound => "claude_plan.not_found",
+            Text::ClaudePlanAlsoFound => "claude_plan.also_found",
+            Text::ClaudePlanChosenMissing => "claude_plan.chosen_missing",
+            Text::ClaudePlanVersion => "claude_plan.version",
+            Text::ClaudePlanAccount => "claude_plan.account",
+            Text::ClaudePlanEndsAt => "claude_plan.ends_at",
+            Text::ClaudePlanPassed => "claude_plan.passed",
+            Text::ClaudePlanTooOld => "claude_plan.too_old",
+            Text::ClaudePlanSignInSteps => "claude_plan.sign_in_steps",
+            Text::ClaudePlanNotAPlan(sign_in) => {
+                use bardo_domain::ClaudeSignIn as S;
+                match sign_in {
+                    S::ApiKey => "claude_plan.not_a_plan.api_key",
+                    S::ApiKeyHelper => "claude_plan.not_a_plan.api_key_helper",
+                    S::ThirdParty => "claude_plan.not_a_plan.third_party",
+                    S::ClaudeAi | S::OauthToken | S::None | S::Unknown => {
+                        "claude_plan.not_a_plan.unknown"
+                    }
+                }
+            }
+            Text::ClaudePlanFailure(kind) => {
+                use bardo_domain::ClaudeCodeFailureKind as K;
+                match kind {
+                    K::Missing => "claude_plan.failure.missing",
+                    K::NotClaudeCode => "claude_plan.failure.not_claude_code",
+                    K::Unreachable => "claude_plan.failure.unreachable",
+                    K::NotThePlan => "claude_plan.failure.not_the_plan",
+                    K::SignInRefused => "claude_plan.failure.sign_in_refused",
+                    K::LimitReached => "claude_plan.failure.limit_reached",
+                    K::ModelMissing => "claude_plan.failure.model_missing",
+                    K::Failed => "claude_plan.failure.failed",
+                }
+            }
+            Text::ClaudePlanCheck => "claude_plan.check",
+            Text::ClaudePlanChecking => "claude_plan.checking",
+            Text::ClaudePlanChooseFile => "claude_plan.choose_file",
+            Text::ClaudePlanUseFound => "claude_plan.use_found",
+            Text::ClaudePlanNotSaved => "claude_plan.not_saved",
             Text::ConsentPageDone => "consent_page.done",
             Text::ConsentPageFailed => "consent_page.failed",
             Text::ProviderKeyStoreFailed => "provider_keys.error.store_failed",
@@ -12486,7 +12565,51 @@ mod tests {
             Text::PlanTokensTooLarge,
             Text::PlanStoreFailed,
             Text::ScenesMissingHiggsfieldPlan,
+            Text::ClaudePlanNotChecked,
+            Text::ClaudePlanSignedIn,
+            Text::ClaudePlanNeedsSignIn,
+            Text::ClaudePlanUnusable,
+            Text::ClaudePlanNotFoundChip,
+            Text::ClaudePlanCheckingChip,
+            Text::ClaudePlanInUseFound,
+            Text::ClaudePlanInUseChosen,
+            Text::ClaudePlanNotFound,
+            Text::ClaudePlanAlsoFound,
+            Text::ClaudePlanChosenMissing,
+            Text::ClaudePlanVersion,
+            Text::ClaudePlanAccount,
+            Text::ClaudePlanEndsAt,
+            Text::ClaudePlanPassed,
+            Text::ClaudePlanTooOld,
+            Text::ClaudePlanSignInSteps,
+            Text::ClaudePlanCheck,
+            Text::ClaudePlanChecking,
+            Text::ClaudePlanChooseFile,
+            Text::ClaudePlanUseFound,
+            Text::ClaudePlanNotSaved,
         ]);
+        texts.extend(
+            [
+                bardo_domain::ClaudeSignIn::ApiKey,
+                bardo_domain::ClaudeSignIn::ApiKeyHelper,
+                bardo_domain::ClaudeSignIn::ThirdParty,
+                bardo_domain::ClaudeSignIn::Unknown,
+            ]
+            .map(Text::ClaudePlanNotAPlan),
+        );
+        texts.extend(
+            [
+                bardo_domain::ClaudeCodeFailureKind::Missing,
+                bardo_domain::ClaudeCodeFailureKind::NotClaudeCode,
+                bardo_domain::ClaudeCodeFailureKind::Unreachable,
+                bardo_domain::ClaudeCodeFailureKind::NotThePlan,
+                bardo_domain::ClaudeCodeFailureKind::SignInRefused,
+                bardo_domain::ClaudeCodeFailureKind::LimitReached,
+                bardo_domain::ClaudeCodeFailureKind::ModelMissing,
+                bardo_domain::ClaudeCodeFailureKind::Failed,
+            ]
+            .map(Text::ClaudePlanFailure),
+        );
         texts.extend(
             [
                 SignInFailureKind::Refused,

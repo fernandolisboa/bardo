@@ -555,6 +555,10 @@ name = "Higgsfield"
 purpose = "Clipes de vídeo pelos modelos que a Higgsfield oferece."
 placeholder = "ID da chave:chave secreta"
 
+[provider.claude-plan]
+name = "Plano Claude"
+purpose = "Textos do Claude escritos com o uso incluído no seu plano Claude (Pro, Max ou Ultra), pelo Claude Code que você instalou e em que fez login. Sem chave: o Bardo nunca faz login por você."
+
 [provider.higgsfield-plan]
 name = "Plano Higgsfield"
 purpose = "Clipes de vídeo pagos com os créditos do seu plano no higgsfield.ai. Não precisa de chave: você faz login com a sua conta da Higgsfield."
@@ -3001,7 +3005,7 @@ network_down = "O X está com falha do lado dele. Tente mais tarde."
 
 [plan]
 title = "Planos com login"
-hint = "Em vez de uma chave, o Bardo faz login nestes planos pelo navegador e usa os créditos do plano. O login fica guardado no Gerenciador de Credenciais do Windows, na sua conta do Windows, nunca no banco de dados nem nos logs do Bardo."
+hint = "Em vez de uma chave, estes planos pagam com o que você já paga. No plano Higgsfield o Bardo faz login pelo navegador e guarda esse login no Gerenciador de Credenciais do Windows, nunca no banco de dados nem nos logs. O plano Claude passa pelo seu próprio Claude Code: o login é feito lá, e o Bardo só confere."
 not_connected = "Sem login"
 connected = "Plano {plan}: {credits} créditos restantes"
 connected_plain = "Com login"
@@ -3036,6 +3040,46 @@ limit_reached = "O plano está limitando os pedidos agora. Tente de novo em algu
 provider_down = "Os servidores do plano estão falhando do lado deles. Tente mais tarde."
 unreachable = "Não foi possível falar com o plano. Verifique sua conexão com a internet."
 unexpected = "O plano respondeu de um jeito que o Bardo não entende. Tente de novo."
+
+[claude_plan]
+not_checked = "Não conferido"
+signed_in = "Com login"
+needs_sign_in = "Sem login"
+unusable = "Não dá para usar"
+not_found_chip = "Não encontrado"
+checking_chip = "Conferindo…"
+in_use_found = "Claude Code encontrado em {path}"
+not_saved = "Não foi possível guardar esta escolha. Tente de novo."
+in_use_chosen = "Claude Code que você escolheu: {path}"
+not_found = "O Bardo não encontrou o Claude Code neste computador. Instale (veja o guia) ou escolha o arquivo dele, se ele fica em outro lugar."
+also_found = "Também encontrado: {paths}"
+chosen_missing = "O arquivo que você escolheu não está mais lá. Escolha de novo, escolha outro ou use o encontrado automaticamente."
+version = "Versão {version}"
+account = "Login feito no seu plano Claude como {email}."
+ends_at = "Este login termina até {date}: faça login de novo no Claude Code antes disso."
+passed = "Conferido: uma execução mínima respondeu pelo seu plano Claude."
+too_old = "A versão {version} é anterior à {minimum}, a mais antiga que o Bardo usa. Rode claude update em um terminal e clique em Conferir."
+sign_in_steps = "O Claude Code está sem login. 1. Abra um terminal (Terminal do Windows ou PowerShell). 2. Rode claude auth login. 3. Entre com a sua conta Claude no navegador que abrir. 4. Volte e clique em Conferir."
+check = "Conferir"
+checking = "Conferindo…"
+choose_file = "Escolher arquivo…"
+use_found = "Usar o encontrado automaticamente"
+
+[claude_plan.not_a_plan]
+api_key = "O Claude Code está com login por uma chave de API do Console, então as execuções seriam cobradas dessa chave, não do seu plano. O Bardo não pode usá-lo. Em um terminal, rode claude auth logout e depois claude auth login com a sua conta Claude, e confira de novo."
+api_key_helper = "O Claude Code pega a chave de um script apiKeyHelper, então as execuções seriam cobradas dessa chave, não do seu plano. O Bardo não pode usá-lo. Tire o apiKeyHelper das configurações do Claude Code e confira de novo."
+third_party = "O Claude Code está configurado para um provedor de nuvem ou um gateway, então as execuções seriam cobradas lá, não do seu plano. O Bardo não pode usá-lo."
+unknown = "O Claude Code está com um login que o Bardo não reconhece como plano Claude, então o Bardo não vai usá-lo. Atualize o Claude Code e o Bardo e confira de novo."
+
+[claude_plan.failure]
+missing = "Esse arquivo não está lá. Escolha de novo o arquivo do Claude Code."
+not_claude_code = "Esse arquivo não responde como o Claude Code. Escolha o claude.exe (ou claude.cmd)."
+unreachable = "O Claude Code não respondeu a tempo ou não conseguiu iniciar. Confira a conexão com a internet e tente de novo."
+not_the_plan = "O Claude Code cobraria algo que não é o seu plano (uma chave do Console salva ou um perfil), então o Bardo parou antes de enviar qualquer coisa. Rode claude auth status em um terminal para ver o que ele usa."
+sign_in_refused = "A Anthropic recusou este login. Rode claude auth login em um terminal e confira de novo."
+limit_reached = "O limite de uso do seu plano foi atingido agora. Confira de novo depois que ele renovar."
+model_missing = "O seu plano não inclui o modelo com que o Bardo confere."
+failed = "O Claude Code terminou com um erro. Tente de novo; o log tem o que ele disse."
 
 [consent_page]
 done = "O Bardo está conectado. Pode fechar esta aba."
@@ -4015,6 +4059,10 @@ body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua cont
 [tour.keys.plan]
 title = "Planos com login"
 body = "O plano Higgsfield não usa chave: Fazer login abre a Higgsfield no navegador, e os clipes passam a ser pagos com os créditos do plano. Ver créditos mostra o plano e os créditos restantes."
+
+[tour.keys.claude-plan]
+title = "Plano Claude"
+body = "Com um plano Claude (Pro, Max ou Ultra), o Bardo pode escrever com o uso do seu plano pelo Claude Code que você instalou e em que fez login. Este cartão mostra qual Claude Code ele encontrou ou você escolheu, a versão e o login; Conferir prova que uma execução mínima responde pelo seu plano. O login é feito no Claude Code, nunca aqui."
 
 [tour.appearance]
 name = "Tour de Aparência"

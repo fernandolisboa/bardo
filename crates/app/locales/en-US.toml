@@ -555,6 +555,10 @@ name = "Higgsfield"
 purpose = "Video clips through the models Higgsfield offers."
 placeholder = "Key ID:Key secret"
 
+[provider.claude-plan]
+name = "Claude plan"
+purpose = "Claude text written from the usage of your Claude plan (Pro, Max or Ultra), through the Claude Code you installed and signed in to. No key: Bardo never signs in for you."
+
 [provider.higgsfield-plan]
 name = "Higgsfield plan"
 purpose = "Video clips paid from the credits of your higgsfield.ai plan. No key needed: you sign in with your Higgsfield account."
@@ -3002,7 +3006,7 @@ network_down = "X is failing on its side. Try again later."
 
 [plan]
 title = "Plans you sign in to"
-hint = "Instead of a key, Bardo signs in to these plans in the browser and spends the plan's credits. The sign-in is kept in Windows Credential Manager under your Windows account, never in Bardo's database or logs."
+hint = "Instead of a key, these plans pay from what you already pay for. Bardo signs in to the Higgsfield plan in the browser and keeps that sign-in in Windows Credential Manager, never in its database or logs. The Claude plan goes through your own Claude Code: you sign in there, and Bardo only checks it."
 not_connected = "Not signed in"
 connected = "{plan} plan: {credits} credits left"
 connected_plain = "Signed in"
@@ -3037,6 +3041,46 @@ limit_reached = "The plan is limiting requests right now. Try again in a few min
 provider_down = "The plan's servers are failing on their side. Try again later."
 unreachable = "Couldn't reach the plan. Check your internet connection."
 unexpected = "The plan answered in a way Bardo doesn't understand. Try again."
+
+[claude_plan]
+not_checked = "Not checked"
+signed_in = "Signed in"
+needs_sign_in = "Not signed in"
+unusable = "Can't be used"
+not_found_chip = "Not found"
+checking_chip = "Checking…"
+in_use_found = "Claude Code found at {path}"
+not_saved = "Couldn't keep this choice. Try again."
+in_use_chosen = "Claude Code you chose: {path}"
+not_found = "Bardo found no Claude Code on this computer. Install it (see the guide), or choose its file if you keep it elsewhere."
+also_found = "Also found: {paths}"
+chosen_missing = "The file you chose is no longer there. Choose it again, choose another, or use the one found automatically."
+version = "Version {version}"
+account = "Signed in to your Claude plan as {email}."
+ends_at = "This sign-in ends by {date}: sign in again in Claude Code before then."
+passed = "Checked: a tiny run answered from your Claude plan."
+too_old = "Version {version} is older than {minimum}, the oldest Bardo runs. Run claude update in a terminal, then Check."
+sign_in_steps = "Claude Code isn't signed in. 1. Open a terminal (Windows Terminal or PowerShell). 2. Run claude auth login. 3. Sign in with your Claude account in the browser that opens. 4. Come back and click Check."
+check = "Check"
+checking = "Checking…"
+choose_file = "Choose file…"
+use_found = "Use the one found automatically"
+
+[claude_plan.not_a_plan]
+api_key = "Claude Code is signed in with a Console API key, so its runs would be billed to that key, not to your plan. Bardo can't use it. In a terminal run claude auth logout, then claude auth login with your Claude account, and Check again."
+api_key_helper = "Claude Code gets its key from an apiKeyHelper script, so its runs would be billed to that key, not to your plan. Bardo can't use it. Remove apiKeyHelper from Claude Code's settings and Check again."
+third_party = "Claude Code is set up for a cloud provider or a gateway, so its runs would be billed there, not to your plan. Bardo can't use it."
+unknown = "Claude Code is signed in in a way Bardo doesn't recognize as a Claude plan, so Bardo won't use it. Update Claude Code and Bardo, then Check again."
+
+[claude_plan.failure]
+missing = "That file isn't there. Choose Claude Code's file again."
+not_claude_code = "That file doesn't answer as Claude Code does. Choose claude.exe (or claude.cmd) instead."
+unreachable = "Claude Code didn't answer in time, or couldn't start. Check your internet connection and try again."
+not_the_plan = "Claude Code would have billed something other than your plan (a saved Console key or a profile), so Bardo stopped before sending anything. Run claude auth status in a terminal to see what it uses."
+sign_in_refused = "Anthropic refused this sign-in. Run claude auth login in a terminal, then Check again."
+limit_reached = "Your plan's usage limit is reached right now. Check again after it resets."
+model_missing = "Your plan doesn't include the model Bardo checks with."
+failed = "Claude Code ended with an error. Try again; the log has what it said."
 
 [consent_page]
 done = "Bardo is connected. You can close this tab."
@@ -4016,6 +4060,10 @@ body = "Keys go to Windows Credential Manager under your Windows account, never 
 [tour.keys.plan]
 title = "Plans you sign in to"
 body = "The Higgsfield plan takes no key: Sign in opens Higgsfield in the browser, and clips are then paid from your plan's credits. Check credits shows the plan and the credits left."
+
+[tour.keys.claude-plan]
+title = "Claude plan"
+body = "With a Claude plan (Pro, Max or Ultra), Bardo can write with your plan's usage through the Claude Code you installed and signed in to. This card shows which Claude Code it found or you chose, its version and its sign-in; Check proves a tiny run answers from your plan. Signing in happens in Claude Code, never here."
 
 [tour.appearance]
 name = "Appearance tour"

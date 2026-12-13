@@ -1,6 +1,6 @@
 # Claude plan spec
 
-- Status: Proposed. Defaults chosen on 2026-12-12; each slice may revisit its own details before it starts.
+- Status: Accepted (slice 1, #547, 2026-12-13). Defaults chosen on 2026-12-12; each slice may revisit its own details before it starts.
 - Date: 2026-12-12
 - Parent issue: #544 (its body links it to the PRD, #4); this spec: #545
 - Builds on: the Claude text generator (`crates/ai/src/claude.rs`, streamed answers of ADR-0031), web research (ADR-0037), the Higgsfield plan (ADR-0028: a provider without a key, *Plans you sign in to*), costs and budgets, a stopped job gives up its request (ADR-0034), run ahead (ADR-0058)
@@ -46,13 +46,14 @@ Each slice adds its terms to `docs/CONTEXT.md` when it lands.
 
 ### Finding Claude Code
 
-1. Settings › API keys › **Plans you sign in to** gets a **Claude plan** card. It looks for Claude Code on `PATH` (`claude.exe`, then `claude.cmd`) and in the native installer's folder (`%USERPROFILE%\.local\bin`); the user can also pick the file.
+1. Settings › API keys › **Plans you sign in to** gets a **Claude plan** card. It looks for Claude Code on `PATH` (`claude.exe`, then `claude.cmd`) and in the native installer's folder (`%USERPROFILE%\.local\bin`), lists every installation it finds, and uses the first. **Which Claude Code is used is always the user's choice**: the card always offers **Choose file…**, whether or not anything was found (several installations, or one kept off `PATH`). A chosen file wins over detection, is saved in the profile and survives a restart; **Use the one found automatically** clears it. A chosen file that is gone, or that does not answer as Claude Code, shows on the card and is never replaced silently by another one. Bardo looks again each time the API keys tab opens.
 2. **Check** runs `claude --version` and `claude auth status` (JSON), both with exactly the environment a plan run gets (below). The minimum version is 2.1.318 (`loginExpiresAt`; `--permission-prompts` needs 2.1.259, `overageEnabled` 2.1.295); below it the card says to run `claude update`. It reads `authMethod`:
    - `claude.ai` or `oauth_token`: signed in to a plan; the card shows *Signed in* and, when the answer has it, the account and the sign-in's end date (`loginExpiresAt`).
    - `none`: the card says to run `claude auth login` in a terminal, with the steps.
    - `api_key`, `api_key_helper` or `third_party`: Claude Code would bill a key or a cloud provider, not the plan; the route cannot be turned on, and the card says why.
 3. **Check** then makes one tiny plan run (a one-word answer at the lowest effort) with the isolation below, so a refused plan, an old version or a blocked network shows on the card and not in a job.
 4. The route can be picked once a check passed. The check runs again when Bardo starts and before the first plan run of a session; a failed check turns the route's jobs into a clear *Claude plan unavailable* failure with the card's reason.
+5. Slice 1 (#547) settles: each check step runs only once the one before allows it (an old version reads no sign-in; a sign-in that is not a plan makes no run); what a check found is kept for the session and speaks only for the file it checked; the tiny run uses the quick model at the lowest effort with `--max-turns 1`; a run waits at most 60 seconds for its `system/init` before it is given up with nothing written; and a run whose Job Object the system refuses is ended at once rather than run without one. With no route yet, the checks at start-up and before a session's first plan run come with slice 2, which first offers the route. Not in a settings file: the chosen file is a path on this computer.
 
 ### A plan run
 

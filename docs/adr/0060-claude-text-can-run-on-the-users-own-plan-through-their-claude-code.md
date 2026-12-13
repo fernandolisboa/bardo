@@ -1,6 +1,6 @@
 # ADR-0060: Claude text can run on the user's own plan through their Claude Code
 
-- Status: Proposed
+- Status: Accepted (2026-12-13, with slice #547)
 - Date: 2026-12-12
 - Issue: #545 (tracking #544)
 - Spec: `docs/spec/claude-plan.md`

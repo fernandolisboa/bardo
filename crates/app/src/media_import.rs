@@ -237,6 +237,7 @@ mod tests {
                 media: Arc::clone(&self.media) as _,
                 sign_ins: Vec::new(),
                 plans: Vec::new(),
+                claude_code: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()),
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 uploaders: Vec::new(),
                 analytics: Vec::new(),

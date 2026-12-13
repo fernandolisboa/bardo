@@ -1,0 +1,7 @@
+{
+  "loggedIn": true,
+  "authMethod": "api_key",
+  "apiProvider": "firstParty",
+  "configDirectory": "C:\\Users\\user\\.claude",
+  "loginExpiresAt": null
+}

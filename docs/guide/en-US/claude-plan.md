@@ -1,0 +1,67 @@
+---
+id: claude-plan
+title: Use your Claude plan
+group: getting-started
+---
+
+# Use your Claude plan
+
+Bardo writes all its text with Claude: video ideas, scripts, scene plans, the scene chat, research and the answers of Ask Bardo. By default that text is paid in dollars from your [Claude key](api-keys.md#providers). If you pay for a Claude plan (Pro, Max or Ultra), its usage can pay for that text instead: Bardo then writes through **Claude Code**, Anthropic's command-line program, installed and signed in on this computer by you. Bardo never signs in for you and never touches that sign-in: it finds the program, checks it, and runs it as you would in a terminal.
+
+For now this page sets up and checks Claude Code. Choosing the plan for Bardo's text comes in a later version; until then your key keeps paying.
+
+<a id="card"></a>
+## The Claude plan card
+
+In [Settings › API keys](bardo:go/settings/keys), under **Plans you sign in to**, the **Claude plan** field ([show me](bardo:show/settings/keys#claude-plan-card)) shows:
+
+- which Claude Code Bardo uses, and whether it **found** it or **you chose** it;
+- its version, and whether it is signed in to your plan, with the account and the date the sign-in ends;
+- **Check**, which reads the version and the sign-in again and makes one tiny run (a one-word answer at the lowest effort), so you know the plan answers before anything relies on it;
+- **Choose file…**, and **Use the one found automatically** once you chose one.
+
+There is no sign-in or sign-out button: those belong to Claude Code.
+
+<a id="install"></a>
+## Install Claude Code
+
+1. Open **Windows Terminal** or **PowerShell**.
+2. Install Claude Code with the command on Anthropic's setup page ([code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup)). The native installer puts `claude.exe` in `%USERPROFILE%\.local\bin`.
+3. Run `claude --version`. Bardo needs version **2.1.318** or later; on an older one, run `claude update`.
+4. In Bardo, open [Settings › API keys](bardo:go/settings/keys): the **Claude plan** field says where it found Claude Code.
+
+Bardo looks on `PATH` (for `claude.exe`, then `claude.cmd`) and in `%USERPROFILE%\.local\bin`, and uses the first one it finds.
+
+<a id="sign-in"></a>
+## Sign in to your plan
+
+1. In the terminal, run `claude auth login`.
+2. Sign in with your Claude account in the browser that opens, and allow Claude Code.
+3. Back in Bardo, click **Check** on the **Claude plan** field. It says **Signed in** and *Checked* once a tiny run answered from your plan.
+
+If the field says Claude Code is signed in with a Console API key, a key script or a cloud provider, its runs would be billed there, not to your plan, and Bardo won't use it: run `claude auth logout`, then `claude auth login` with your Claude account. When the field gives the date your sign-in ends, sign in again with `claude auth login` before then.
+
+<a id="choose"></a>
+## Choose which Claude Code
+
+Which Claude Code is used is always your choice. With several installations, or one Bardo can't find (kept outside `PATH`), click **Choose file…** and pick `claude.exe` (or `claude.cmd`). The file you chose wins over the ones found and is remembered after Bardo restarts. If it goes away, the field says so and Bardo does not switch to another one by itself: choose it again, or click **Use the one found automatically**.
+
+<a id="isolation"></a>
+## What a run of Bardo's does
+
+Each run starts Claude Code without a window, from an empty folder of Bardo's, and ends every process it started when it is done or stopped. Your request goes in through the program's input, never on its command line. The run loads none of your Claude Code setup (no CLAUDE.md, memory, hooks, plugins, skills, commands or MCP servers), has no tool, answers no permission prompt and is not kept in your Claude Code history. Before sending anything, Bardo reads which credential the run would use, and stops it unless your plan pays: a run that would be billed to a key, a profile or a cloud provider sends nothing.
+
+<a id="terms"></a>
+## What Anthropic's pages say
+
+Checked when this was written; read the pages themselves, they can change.
+
+- Anthropic's help article *Using Claude Code with your Pro or Max plan* says that `claude -p` and apps that use it, signed in with a plan, draw from the plan's usage limits. It also says a change to that was announced and then paused.
+- Claude Code's *Legal and compliance* page says apps may not offer a Claude sign-in or handle Claude credentials, and that this does not stop you from signing in to the unmodified Claude Code with your own plan. It also says developers building products should use API keys, and that limits assume ordinary, individual use.
+
+Bardo reads this as allowing your own use, on your own computer, of the program you installed and signed in to. That is Bardo's reading, not Anthropic's word: Anthropic may read it differently or change its rules. So the route is yours to turn on, and your API key always stays.
+
+<a id="api-credits"></a>
+## A shortcut: your plan's API credits
+
+Max, Ultra and Team plans include monthly API credits, spent with an API key from the Claude Console organization linked to your plan. Create a key there and save it as Bardo's **Claude** key in [Settings › API keys](bardo:go/settings/keys): your text is then paid from those credits through the key, with nothing else to set up.

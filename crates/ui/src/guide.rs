@@ -333,6 +333,7 @@ pub mod refs {
     pub const KEYS_KEPT: GuideRef = at("api-keys", "where-kept");
     pub const DECISION_ENGINE: GuideRef = at("api-keys", "decision-engine");
     pub const HIGGSFIELD_PLAN: GuideRef = at("api-keys", "higgsfield-plan");
+    pub const CLAUDE_PLAN: GuideRef = at("claude-plan", "card");
     pub const SETTINGS_INTERFACE_STYLE: GuideRef = at("settings", "interface-style");
     pub const SETTINGS_FOLLOW: GuideRef = at("settings", "follow");
     pub const SETTINGS_ACCENT: GuideRef = at("settings", "accent");
@@ -526,6 +527,7 @@ pub mod refs {
         KEYS_KEPT,
         DECISION_ENGINE,
         HIGGSFIELD_PLAN,
+        CLAUDE_PLAN,
         SETTINGS_INTERFACE_STYLE,
         SETTINGS_FOLLOW,
         SETTINGS_ACCENT,

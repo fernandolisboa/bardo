@@ -20,7 +20,7 @@ impl ProfileRepository for Database {
                         video_summary, chat_placement, help_model, analysis_limit,
                         research_depth, allow_share_alike, media_review_model,
                         reuse_threshold, scenes_view, ui_accent, ui_density,
-                        ui_sidebar, start_screen
+                        ui_sidebar, start_screen, claude_code_path
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -52,6 +52,7 @@ impl ProfileRepository for Database {
                         row.get::<_, String>(23)?,
                         row.get::<_, String>(24)?,
                         row.get::<_, String>(25)?,
+                        row.get::<_, Option<String>>(26)?,
                     ))
                 },
             )
@@ -85,6 +86,7 @@ impl ProfileRepository for Database {
             ui_density,
             ui_sidebar,
             start_screen,
+            claude_code_path,
         )) = row
         else {
             return Ok(None);
@@ -114,6 +116,7 @@ impl ProfileRepository for Database {
             allow_share_alike,
             media_review_model: ReviewModel::from_code_or_default(&media_review_model),
             reuse_threshold: ReuseThreshold::new(reuse_threshold),
+            claude_code_path: claude_code_path.map(std::path::PathBuf::from),
             privacy: match (privacy_version, privacy_accepted_at) {
                 (Some(version), Some(at)) => Some(PrivacyConsent {
                     version: u32::try_from(version).map_err(boxed)?,
@@ -135,9 +138,10 @@ impl ProfileRepository for Database {
                                            help_model, analysis_limit, research_depth,
                                            allow_share_alike, media_review_model,
                                            reuse_threshold, scenes_view, ui_accent,
-                                           ui_density, ui_sidebar, start_screen)
+                                           ui_density, ui_sidebar, start_screen,
+                                           claude_code_path)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)
+                         ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -163,7 +167,8 @@ impl ProfileRepository for Database {
                      ui_accent = excluded.ui_accent,
                      ui_density = excluded.ui_density,
                      ui_sidebar = excluded.ui_sidebar,
-                     start_screen = excluded.start_screen",
+                     start_screen = excluded.start_screen,
+                     claude_code_path = excluded.claude_code_path",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -193,6 +198,10 @@ impl ProfileRepository for Database {
                     profile.ui_density.code(),
                     profile.ui_sidebar.code(),
                     profile.start_screen.code(),
+                    profile
+                        .claude_code_path
+                        .as_ref()
+                        .map(|path| path.to_string_lossy().into_owned()),
                 ],
             )
             .map_err(boxed)?;
@@ -218,6 +227,24 @@ mod tests {
         let profile = UserProfile::new(UiLanguage::PtBr);
         db.save(&profile).unwrap();
         assert_eq!(db.load_default().unwrap(), Some(profile));
+    }
+
+    #[test]
+    fn a_chosen_claude_code_file_is_kept_and_can_be_cleared() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap().unwrap().claude_code_path, None);
+        let chosen = std::path::PathBuf::from(r"D:\tools\claude\claude.exe");
+        profile.claude_code_path = Some(chosen.clone());
+        db.save(&profile).unwrap();
+        assert_eq!(
+            db.load_default().unwrap().unwrap().claude_code_path,
+            Some(chosen)
+        );
+        profile.claude_code_path = None;
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap().unwrap().claude_code_path, None);
     }
 
     #[test]

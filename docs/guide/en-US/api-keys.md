@@ -14,6 +14,7 @@ Bardo has no AI of its own and no account to sign up for. It works with your acc
 ## Which provider does what
 
 - **Claude** writes scripts, titles, descriptions, video ideas, scene plans and the prompts for image and video models. You need it for the script, the scenes, the ideas and the post texts.
+- **Claude plan** can pay for Claude's text from the usage of your Claude plan (Pro, Max or Ultra), through the Claude Code you install and sign in to yourself. It takes no key ([Use your Claude plan](claude-plan.md)).
 - **ElevenLabs** narrates, lists your voices (clones included) and composes the video's music. You need it for the narration and the persona voices, and for music only if you generate it in Bardo (a paid ElevenLabs plan).
 - **Gemini** makes scene images (Nano Banana) and video clips (Gemini Omni Flash). You need it for the scene images and to draw a persona's [look](personas.md#look), and for clips only if you use Google's models.
 - **Higgsfield** makes video clips through the models it offers. You need it only for clips, if you pick its models.

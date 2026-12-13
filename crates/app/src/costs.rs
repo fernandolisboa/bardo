@@ -228,7 +228,7 @@ pub(crate) struct PlannedCall {
 impl PlannedCall {
     pub(crate) fn new(provider: Provider, purpose: CostPurpose, calls: u64) -> Self {
         let model = match provider {
-            Provider::Claude => bardo_ai::claude::MODEL,
+            Provider::Claude | Provider::ClaudePlan => bardo_ai::claude::MODEL,
             Provider::ElevenLabs => bardo_ai::elevenlabs::SPEECH_MODEL,
             Provider::Gemini => bardo_ai::gemini::IMAGE_MODEL,
             Provider::TypeSafe => bardo_ai::jev::MODEL,
