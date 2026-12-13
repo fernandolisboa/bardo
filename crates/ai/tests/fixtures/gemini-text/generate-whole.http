@@ -1,0 +1,33 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"themes\": [\"The first satellite\", \"Voyager's golden record\", \"The race to the Moon\"]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 1200,
+    "candidatesTokenCount": 48,
+    "totalTokenCount": 1548,
+    "thoughtsTokenCount": 300,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1200
+      }
+    ]
+  },
+  "modelVersion": "gemini-4-neon",
+  "responseId": "fx-0002"
+}

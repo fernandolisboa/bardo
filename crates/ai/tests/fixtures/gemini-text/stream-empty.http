@@ -1,0 +1,7 @@
+HTTP/2 200
+content-type: text/event-stream
+vary: Origin,X-Origin,Referer
+server: scaffolding on HTTPServer2
+
+data: {"candidates":[{"content":{"parts":[{"text":""}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1840,"candidatesTokenCount":0,"totalTokenCount":1930,"thoughtsTokenCount":90,"promptTokensDetails":[{"modality":"TEXT","tokenCount":1840}]},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+

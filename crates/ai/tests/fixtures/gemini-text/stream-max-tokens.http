@@ -1,0 +1,9 @@
+HTTP/2 200
+content-type: text/event-stream
+vary: Origin,X-Origin,Referer
+server: scaffolding on HTTPServer2
+
+data: {"candidates":[{"content":{"parts":[{"text":"{\"themes\":[\"The first"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" satellite"}],"role":"model"},"index":0,"finishReason":"MAX_TOKENS"}],"usageMetadata":{"promptTokenCount":1840,"candidatesTokenCount":1200,"totalTokenCount":17840,"thoughtsTokenCount":14800,"promptTokensDetails":[{"modality":"TEXT","tokenCount":1840}]},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
