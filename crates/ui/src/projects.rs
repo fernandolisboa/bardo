@@ -2933,7 +2933,7 @@ impl ProjectsScreen {
                             field(
                                 Text::ProjectMode,
                                 kit::select(&self.mode_select)
-                                    .menu_width(px(560.))
+                                    .menu_width(kit::scaled_px(560.))
                                     .into_any_element(),
                             )
                             .w(kit::scaled(260.))

@@ -1,4 +1,4 @@
-//! `bardo --showcase <folder> [--style <code>]`, in a build with the
+//! `bardo --showcase <folder> [--style <code>] [--only <text>]`, in a build with the
 //! `showcase` feature only: the look job's walk through the screens
 //! (issue #166, see e2e/README.md), every interface style's or one's. The window shows each shot of [`Shot::plan`] in turn,
 //! the way a person would get there (Settings' own calls for the interface
@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{UiStyle, UiThemePreference};
 use bardo_app::{Bardo, Shot, Text};
-use gpui_kit::{App, AsyncWindowContext, Entity, Window, px, size};
+use gpui_kit::{App, AsyncWindowContext, Entity, Window, size};
 
 use crate::layout;
 use crate::shell::Shell;
@@ -29,6 +29,9 @@ const ARGUMENT: &str = "--showcase";
 /// The argument that keeps the walk to one interface style, followed by
 /// the style's code.
 const STYLE_ARGUMENT: &str = "--style";
+/// The argument that keeps the walk to the shots whose name holds the
+/// text that follows (`-size-125`), for a look at a few of them.
+const ONLY_ARGUMENT: &str = "--only";
 
 /// How long a shot draws before its jobs are looked at: a few frames,
 /// and images read from disk.
@@ -58,6 +61,14 @@ fn style() -> Option<UiStyle> {
         .iter()
         .copied()
         .find(|style| style.code() == code)
+}
+
+/// The text a shot's name must hold to be walked, when the walk was asked
+/// for a part of itself (`--only <text>`).
+fn only() -> Option<String> {
+    let mut args = std::env::args().skip_while(|arg| arg != ONLY_ARGUMENT);
+    args.next()?;
+    args.next()
 }
 
 /// Starts the walk in `window`, over `shell`.
@@ -91,6 +102,13 @@ async fn walk(
     let plan = match style() {
         Some(style) => Shot::plan_of(style),
         None => Shot::plan(),
+    };
+    let plan: Vec<Shot> = match only() {
+        Some(text) => plan
+            .into_iter()
+            .filter(|shot| shot.name().contains(&text))
+            .collect(),
+        None => plan,
     };
     for shot in &plan {
         cx.update(|window, cx| show(shot, shell, window, cx))
@@ -141,6 +159,7 @@ fn show(shot: &Shot, shell: &Entity<Shell>, window: &mut Window, cx: &mut App) {
             .set_ui_language(shot.language)
             .and_then(|()| bardo.set_ui_theme(UiThemePreference::fixed(shot.theme)))
             .and_then(|()| bardo.set_ui_density(shot.density))
+            .and_then(|()| bardo.set_ui_size(shot.interface))
             .and_then(|()| bardo.set_ui_accent(shot.accent))
             .and_then(|()| bardo.set_ui_style(shot.style))
             .and_then(|()| bardo.set_scenes_view(shot.scenes));
@@ -152,7 +171,11 @@ fn show(shot: &Shot, shell: &Entity<Shell>, window: &mut Window, cx: &mut App) {
     }
     crate::appearance_choices::show(&bardo, window, cx);
     layout::show(shot.style, shot.scenes.form(shot.style), cx);
-    let wanted = size(px(shot.size.width as f32), px(shot.size.height as f32));
+    // The window's own size, in px of the screen.
+    let wanted = size(
+        crate::kit::fixed(shot.size.width as f32),
+        crate::kit::fixed(shot.size.height as f32),
+    );
     if window.viewport_size() != wanted {
         window.resize(wanted);
     }

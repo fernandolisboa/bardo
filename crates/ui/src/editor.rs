@@ -684,7 +684,9 @@ impl EditorScreen {
 
 /// Whether the editor is narrower than [`COMPACT_BELOW`].
 fn compact(cx: &App) -> bool {
-    crate::layout::room(cx).screen(0.) < COMPACT_BELOW
+    // The editor keeps its size (#408): its room is counted in px of the
+    // window, not as the interface measures it.
+    f32::from(crate::kit::scaled_px(crate::layout::room(cx).screen(0.))) < COMPACT_BELOW
 }
 
 fn bin_width(cx: &App) -> f32 {

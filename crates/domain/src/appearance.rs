@@ -418,6 +418,106 @@ impl FromStr for Density {
     }
 }
 
+/// How large type and spacing are drawn, together (CONTEXT.md, "Interface
+/// size"): the window's rem over its 16 px. The same in every interface
+/// style, and not a density: a density moves heights and paddings and
+/// never a text size.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub enum InterfaceSize {
+    Smaller,
+    #[default]
+    Standard,
+    Larger,
+    Largest,
+}
+
+impl InterfaceSize {
+    /// Every size, from the smallest.
+    pub const ALL: [InterfaceSize; 4] = [
+        InterfaceSize::Smaller,
+        InterfaceSize::Standard,
+        InterfaceSize::Larger,
+        InterfaceSize::Largest,
+    ];
+
+    /// The narrowest and the shortest room a window gives the interface,
+    /// measured in px at 100% (the window's px over [`Self::factor`]):
+    /// the smallest window Bardo opens in is this wide, and every place
+    /// is laid out for a room this short.
+    pub const SMALLEST_ROOM: (f32, f32) = (640., 560.);
+
+    /// The size as a percentage: 90, 100, 110 or 125.
+    pub fn percent(self) -> u16 {
+        match self {
+            InterfaceSize::Smaller => 90,
+            InterfaceSize::Standard => 100,
+            InterfaceSize::Larger => 110,
+            InterfaceSize::Largest => 125,
+        }
+    }
+
+    /// What a size written for 100% is multiplied by.
+    pub fn factor(self) -> f32 {
+        f32::from(self.percent()) / 100.
+    }
+
+    /// Stable code: the percentage, `"125"`.
+    pub fn code(self) -> &'static str {
+        match self {
+            InterfaceSize::Smaller => "90",
+            InterfaceSize::Standard => "100",
+            InterfaceSize::Larger => "110",
+            InterfaceSize::Largest => "125",
+        }
+    }
+
+    /// Reads the stored form; a value this version does not know gives
+    /// the default.
+    pub fn from_code_or_default(code: &str) -> Self {
+        code.parse().unwrap_or_default()
+    }
+
+    /// The size the interface is drawn at in a window of `width` by
+    /// `height` px: this one, or the largest under it at which the window
+    /// still measures [`Self::SMALLEST_ROOM`]. A size above 100% gives way
+    /// in a window too small for it and comes back as the window grows;
+    /// 100% and under are drawn in any window, since the window itself
+    /// goes no smaller than that room at 100%.
+    pub fn shown_in(self, width: f32, height: f32) -> InterfaceSize {
+        let (least_width, least_height) = Self::SMALLEST_ROOM;
+        let fits = |size: InterfaceSize| {
+            size <= InterfaceSize::Standard
+                || (width / size.factor() >= least_width && height / size.factor() >= least_height)
+        };
+        Self::ALL
+            .into_iter()
+            .rev()
+            .find(|size| *size <= self && fits(*size))
+            .unwrap_or(InterfaceSize::Smaller)
+    }
+}
+
+impl fmt::Display for InterfaceSize {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown interface size: {0}")]
+pub struct UnknownInterfaceSize(pub String);
+
+impl FromStr for InterfaceSize {
+    type Err = UnknownInterfaceSize;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        InterfaceSize::ALL
+            .into_iter()
+            .find(|size| size.code() == s)
+            .ok_or_else(|| UnknownInterfaceSize(s.to_owned()))
+    }
+}
+
 /// The color of the primary action and of what is chosen (CONTEXT.md,
 /// "Accent"). It applies under base themes; a terminal or high contrast
 /// theme brings its own and the choice is kept for later.
@@ -789,6 +889,52 @@ impl FromStr for ChatPlacement {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn interface_sizes_are_four_percentages_with_100_the_default() {
+        let percents: Vec<u16> = InterfaceSize::ALL.iter().map(|s| s.percent()).collect();
+        assert_eq!(percents, [90, 100, 110, 125]);
+        assert_eq!(InterfaceSize::default().percent(), 100);
+        for size in InterfaceSize::ALL {
+            assert_eq!(size.code(), size.percent().to_string());
+            assert_eq!(size.code().parse(), Ok(size));
+            assert_eq!(size.to_string(), size.code());
+            assert!((size.factor() - f32::from(size.percent()) / 100.).abs() < f32::EPSILON);
+        }
+        for code in ["", "95", "125%", "large"] {
+            assert_eq!(
+                InterfaceSize::from_code_or_default(code),
+                InterfaceSize::Standard
+            );
+        }
+    }
+
+    #[test]
+    fn a_size_above_100_gives_way_in_a_window_too_small_for_it() {
+        use InterfaceSize::{Larger, Largest, Smaller, Standard};
+        // The smallest window: 640 by 600 px of the screen.
+        assert_eq!(Largest.shown_in(640., 600.), Standard);
+        assert_eq!(Larger.shown_in(640., 600.), Standard);
+        // 100% and under are drawn in any window.
+        assert_eq!(Standard.shown_in(640., 600.), Standard);
+        assert_eq!(Smaller.shown_in(640., 600.), Smaller);
+        assert_eq!(Smaller.shown_in(300., 200.), Smaller);
+        // 110% from 704 by 616, 125% from 800 by 700.
+        assert_eq!(Larger.shown_in(704., 616.), Larger);
+        assert_eq!(Larger.shown_in(703., 616.), Standard);
+        assert_eq!(Larger.shown_in(704., 615.), Standard);
+        assert_eq!(Largest.shown_in(800., 700.), Largest);
+        assert_eq!(Largest.shown_in(799., 700.), Larger);
+        assert_eq!(Largest.shown_in(800., 699.), Larger);
+        assert_eq!(Largest.shown_in(1000., 700.), Largest);
+        // Never a size above the chosen one.
+        for chosen in InterfaceSize::ALL {
+            assert!(chosen.shown_in(4000., 3000.) == chosen);
+            for (w, h) in [(640., 600.), (720., 640.), (900., 650.)] {
+                assert!(chosen.shown_in(w, h) <= chosen);
+            }
+        }
+    }
 
     #[test]
     fn density_codes_round_trip_and_an_unknown_one_reads_as_comfortable() {

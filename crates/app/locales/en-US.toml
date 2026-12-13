@@ -2197,6 +2197,16 @@ comfortable = "Comfortable"
 spacious = "Spacious"
 not_saved = "Could not save the density. Try again."
 
+[appearance.size]
+title = "Interface size"
+hint = "How large text and spacing are drawn, together. Pictures shown for review and the editor keep their size. A size above 100% needs a larger window: a small one shows the largest size that fits."
+p90 = "90%"
+p100 = "100%"
+p110 = "110%"
+p125 = "125%"
+gives_way = "This window is too small for {chosen}: it shows {shown} until you make it larger."
+not_saved = "Could not save the interface size. Try again."
+
 [appearance.sidebar]
 title = "Sidebar"
 hint = "Whether the sidebar shows its places by name or as icons only."
@@ -4099,7 +4109,7 @@ body = "The color of the main button, the selected row and the links. Automatic 
 
 [tour.appearance.density]
 title = "Density"
-body = "How much room rows, fields and buttons take: compact fits more on screen, spacious gives each more air. Text keeps its size."
+body = "How much room rows, fields and buttons take: compact fits more on screen, spacious gives each more air. Text keeps its size: Interface size, the next choice, draws text and spacing larger or smaller together, from 90 to 125%."
 
 [tour.appearance.tours]
 title = "Tours on new screens"
@@ -4263,6 +4273,7 @@ themes_in_line = "Suggest in the line of a style"
 video_list = "All videos"
 scenes_view = "Table, gallery or reading"
 appearance_scenes_view = "Scenes view"
+appearance_size = "Interface size"
 appearance_sidebar = "Sidebar"
 appearance_start_screen = "Start screen"
 appearance_chat_placement = "Scene chat"
@@ -4283,6 +4294,7 @@ scene_found = "On a picked scene of a video that is no ad: drawn, found media fr
 compose_now = "Shown while composed scenes or product shots wait for their clip or picture: makes them all, for free, with no key. Bardo also composes a scene by itself when it changes."
 scenes_view = "Shows the scenes as a table, one row per scene with its image, clip, model and cost in columns, as a gallery of cards with the picture in front, or for reading, one row per scene with the picked scene open where it is. The choice holds for every video and is also in Settings › Appearance. Shown once the video has scenes."
 appearance_scenes_view = "How the Scenes and Clips stages show a video's scenes: as a table, one row per scene with its image, clip, model and cost in columns, as a gallery of cards with the picture in front, or for reading, one row per scene with the picked scene open where it is. Both stages have the same choice, above the scenes."
+appearance_size = "How large text and spacing are drawn, together: 90, 100, 110 or 125%. Pictures shown for review and the editor keep their size, and a window too small for a size above 100% shows the largest that fits."
 appearance_sidebar = "Whether the sidebar shows its places by name or as icons only: by the room the window has, always whole, or always collapsed."
 appearance_start_screen = "Where Bardo opens: on the Overview, or on the video you had open last."
 appearance_chat_placement = "Where Adjust with AI opens the scene chat: beside the scene, in a dock at the bottom, or in a floating box next to the scene. The chat's header has the same choice."

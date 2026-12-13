@@ -24,11 +24,11 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     Accent, ApiKey, AppCredentials, BankCode, BankKey, Budget, CaptionHighlight, ChannelDraft,
     ChatPlacement, ClipFit, ClipModelRef, ConnectedIdentity, ConnectionStatus, DecisionEngineId,
-    Density, Meter, MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount,
-    NetworkAccountDraft, NetworkConnection, Persona, Product, ProductBrief, ProductDraft,
-    ProductKind, ProductOwnership, ProductionMode, Provider, Rate, Resolution, ScenesView, Score,
-    SidebarMode, StartScreen, StretchLimit, StyleChoice, ThumbnailLook, TokenSet, Transition,
-    UiLanguage, UiStyle, UiThemePreference, VideoFormat, VoiceFlag,
+    Density, InterfaceSize, Meter, MetricsSyncOnStart, Money, MotionDefault, Network,
+    NetworkAccount, NetworkAccountDraft, NetworkConnection, Persona, Product, ProductBrief,
+    ProductDraft, ProductKind, ProductOwnership, ProductionMode, Provider, Rate, Resolution,
+    ScenesView, Score, SidebarMode, StartScreen, StretchLimit, StyleChoice, ThumbnailLook,
+    TokenSet, Transition, UiLanguage, UiStyle, UiThemePreference, VideoFormat, VoiceFlag,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};
@@ -394,6 +394,9 @@ struct PreferencesEntry {
     accent: Option<String>,
     #[serde(default)]
     density: Option<String>,
+    /// The interface size (#408), by its stored code.
+    #[serde(default)]
+    size: Option<String>,
     #[serde(default)]
     sidebar: Option<String>,
     #[serde(default)]
@@ -1121,6 +1124,7 @@ impl Bardo {
                 scenes_view: Some(profile.scenes_view.code().to_owned()),
                 accent: Some(profile.ui_accent.code().to_owned()),
                 density: Some(profile.ui_density.code().to_owned()),
+                size: Some(profile.ui_size.code().to_owned()),
                 sidebar: Some(profile.ui_sidebar.code().to_owned()),
                 start_screen: Some(profile.start_screen.code().to_owned()),
                 metrics_sync: Some(profile.metrics_sync.code().to_owned()),
@@ -1628,6 +1632,13 @@ impl Bardo {
             .and_then(|code| code.parse::<Density>().ok())
         {
             self.set_ui_density(density).map_err(failed)?;
+        }
+        if let Some(size) = entry
+            .size
+            .as_deref()
+            .and_then(|code| code.parse::<InterfaceSize>().ok())
+        {
+            self.set_ui_size(size).map_err(failed)?;
         }
         if let Some(sidebar) = entry
             .sidebar
@@ -3201,6 +3212,7 @@ pub(crate) mod tests {
         app.set_ui_accent(Accent::Color(ProjectColor::Violet))
             .unwrap();
         app.set_ui_density(Density::Spacious).unwrap();
+        app.set_ui_size(InterfaceSize::Largest).unwrap();
         app.set_ui_sidebar(SidebarMode::Collapsed).unwrap();
         app.set_start_screen(StartScreen::LastVideo).unwrap();
         let path = export(&app, &[SettingsItem::Preferences], dir.path());
@@ -3209,6 +3221,7 @@ pub(crate) mod tests {
         assert_eq!(json["theme"], "light:sand:slate");
         assert_eq!(json["accent"], "violet");
         assert_eq!(json["density"], "spacious");
+        assert_eq!(json["size"], "125");
         assert_eq!(json["sidebar"], "collapsed");
         assert_eq!(json["start_screen"], "last-video");
 
@@ -3221,6 +3234,7 @@ pub(crate) mod tests {
         assert_eq!(other.ui_theme(), theme);
         assert_eq!(other.ui_accent(), Accent::Color(ProjectColor::Violet));
         assert_eq!(other.ui_density(), Density::Spacious);
+        assert_eq!(other.ui_size(), InterfaceSize::Largest);
         assert_eq!(other.ui_sidebar(), SidebarMode::Collapsed);
         assert_eq!(other.start_screen(), StartScreen::LastVideo);
     }
@@ -3243,6 +3257,7 @@ pub(crate) mod tests {
             let mut app = h.start();
             app.set_ui_accent(Accent::Project).unwrap();
             app.set_ui_density(Density::Compact).unwrap();
+            app.set_ui_size(InterfaceSize::Smaller).unwrap();
             app.set_ui_sidebar(SidebarMode::Whole).unwrap();
             app.set_start_screen(StartScreen::LastVideo).unwrap();
             let file = open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap();
@@ -3252,6 +3267,7 @@ pub(crate) mod tests {
             assert_eq!(app.ui_theme(), expected, "{stored}");
             assert_eq!(app.ui_accent(), Accent::Project);
             assert_eq!(app.ui_density(), Density::Compact);
+            assert_eq!(app.ui_size(), InterfaceSize::Smaller);
             assert_eq!(app.ui_sidebar(), SidebarMode::Whole);
             assert_eq!(app.start_screen(), StartScreen::LastVideo);
         }
@@ -3266,6 +3282,7 @@ pub(crate) mod tests {
                 "theme": "dusk:paper:graphite",
                 "accent": "magenta",
                 "density": "tiny",
+                "size": "95",
                 "sidebar": "right",
                 "start_screen": "costs",
             },
@@ -3278,6 +3295,7 @@ pub(crate) mod tests {
         app.set_ui_accent(Accent::Color(ProjectColor::Lime))
             .unwrap();
         app.set_ui_density(Density::Compact).unwrap();
+        app.set_ui_size(InterfaceSize::Larger).unwrap();
         app.set_ui_sidebar(SidebarMode::Whole).unwrap();
         app.set_start_screen(StartScreen::LastVideo).unwrap();
         let file = open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap();
@@ -3287,6 +3305,7 @@ pub(crate) mod tests {
         assert_eq!(app.ui_theme(), theme);
         assert_eq!(app.ui_accent(), Accent::Color(ProjectColor::Lime));
         assert_eq!(app.ui_density(), Density::Compact);
+        assert_eq!(app.ui_size(), InterfaceSize::Larger);
         assert_eq!(app.ui_sidebar(), SidebarMode::Whole);
         assert_eq!(app.start_screen(), StartScreen::LastVideo);
     }

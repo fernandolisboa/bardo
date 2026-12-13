@@ -283,4 +283,38 @@ mod tests {
         assert_eq!(worker.miniature(&picture), Some(made));
         assert_eq!(worker.miniature(&dir.path().join("gone.png")), None);
     }
+
+    /// Issue #408: a miniature follows the interface size, so the cache
+    /// holds one large enough for the largest slot of any style at the
+    /// largest size on a display scaled to 150%.
+    #[test]
+    fn the_cache_holds_the_largest_slot_at_the_largest_interface_size() {
+        use bardo_domain::{Accent, Density, InterfaceSize, UiStyle, UiTheme};
+
+        use crate::appearance::{MiniatureSlots, resolve_at};
+
+        let display = 1.5;
+        let (wide, high) = bardo_media::MINIATURE_BOX;
+        for style in UiStyle::ALL.iter().copied() {
+            for density in Density::ALL {
+                let look = resolve_at(
+                    style,
+                    UiTheme::Paper,
+                    Accent::Automatic,
+                    None,
+                    density,
+                    InterfaceSize::Largest,
+                );
+                let row = look.miniatures.in_row(look.sizes.row_miniature);
+                for slot in [look.miniatures.featured, row] {
+                    let drawn = slot * look.rem / crate::REM * display;
+                    assert!(drawn <= high as f32, "{style} {density:?}: {drawn}");
+                    assert!(
+                        MiniatureSlots::width(slot) * look.rem / crate::REM * display
+                            <= wide as f32
+                    );
+                }
+            }
+        }
+    }
 }

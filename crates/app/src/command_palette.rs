@@ -19,8 +19,8 @@
 //! It draws nothing.
 
 use bardo_domain::{
-    Accent, Density, ModeChoice, ProjectId, ProjectList, ThemeMode, UiStyle, UiTheme,
-    VideoProjectId,
+    Accent, Density, InterfaceSize, ModeChoice, ProjectId, ProjectList, ThemeMode, UiStyle,
+    UiTheme, VideoProjectId,
 };
 
 use crate::guide::fold;
@@ -76,6 +76,7 @@ pub enum CommandTarget {
     Theme(UiTheme),
     Accent(Accent),
     Density(Density),
+    Size(InterfaceSize),
     /// Ask Bardo, with this question typed and not sent.
     Ask(String),
     /// A page of the guide, at a section of it.
@@ -472,6 +473,13 @@ impl Bardo {
             )
             .checked(self.ui_density() == density)
         }));
+        rows.extend(InterfaceSize::ALL.into_iter().map(|size| {
+            CommandRow::new(
+                CommandTarget::Size(size),
+                choice(Text::AppearanceSize, Text::InterfaceSizeName(size)),
+            )
+            .checked(self.ui_size() == size)
+        }));
         rows
     }
 
@@ -795,6 +803,7 @@ mod tests {
                     | CommandTarget::Theme(_)
                     | CommandTarget::Accent(_)
                     | CommandTarget::Density(_)
+                    | CommandTarget::Size(_)
                     | CommandTarget::Guide { .. } => true,
                 };
                 assert!(hands_back, "{row:?}");
@@ -927,6 +936,17 @@ mod tests {
             compact.of(CommandGroup::Appearance)[0].target,
             CommandTarget::Density(Density::Compact)
         );
+        let sizes = app.command_list("interface size", &ground).unwrap();
+        let offered: Vec<_> = sizes
+            .of(CommandGroup::Appearance)
+            .iter()
+            .map(|row| (row.target.clone(), row.checked))
+            .collect();
+        let expected: Vec<_> = InterfaceSize::ALL
+            .into_iter()
+            .map(|size| (CommandTarget::Size(size), size == InterfaceSize::Standard))
+            .collect();
+        assert_eq!(offered, expected);
         let accents = app.command_list("accent", &ground).unwrap();
         assert_eq!(
             accents.of(CommandGroup::Appearance).len(),

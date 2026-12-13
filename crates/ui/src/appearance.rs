@@ -12,7 +12,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    Accent, Density, ProjectColor, ThemeMode, UiStyle, UiTheme, UiThemePreference,
+    Accent, Density, InterfaceSize, ProjectColor, ThemeMode, UiStyle, UiTheme, UiThemePreference,
 };
 use bardo_app::{
     Bars, Columns, EditorPalette, MiniatureSlots, Palette, Resolved, Rgb, TextRole, UiFont,
@@ -209,9 +209,9 @@ impl Tokens {
             focus: color(p.focus),
             scrim: color(p.scrim.rgb).opacity(f32::from(p.scrim.alpha) / 255.),
             // Corners and outlines stay in px at every interface size.
-            radius: px(look.radius),
-            radius_lg: px(look.radius_panel),
-            border_width: px(look.outline),
+            radius: crate::kit::fixed(look.radius),
+            radius_lg: crate::kit::fixed(look.radius_panel),
+            border_width: crate::kit::fixed(look.outline),
             rem: Pixels::from(look.rem),
             caption: role(TextRole::Caption),
             body: role(TextRole::Body),
@@ -248,9 +248,10 @@ fn shadow(layers: &[bardo_app::ShadowLayer]) -> Vec<BoxShadow> {
     layers
         .iter()
         .map(|layer| {
-            BoxShadow::new(px(0.), px(layer.y), hsla(0., 0., 0., layer.alpha))
-                .blur_radius(px(layer.blur))
-                .spread_radius(px(layer.spread))
+            let fixed = crate::kit::fixed;
+            BoxShadow::new(px(0.), fixed(layer.y), hsla(0., 0., 0., layer.alpha))
+                .blur_radius(fixed(layer.blur))
+                .spread_radius(fixed(layer.spread))
         })
         .collect()
 }
@@ -459,6 +460,10 @@ pub struct Look {
     /// project's.
     pub project: Option<ProjectColor>,
     pub density: Density,
+    /// The interface size as chosen, and the one on screen: a smaller
+    /// one while the window is too small for the choice (#408).
+    pub size: InterfaceSize,
+    pub size_shown: InterfaceSize,
     pub tokens: Tokens,
     /// The platform's interface and monospace families, for a theme that
     /// asks for the system's font (high contrast).
@@ -468,14 +473,28 @@ pub struct Look {
 
 impl Look {
     fn resolved(&self) -> Resolved {
-        bardo_app::resolve_in(
+        bardo_app::resolve_at(
             self.style,
             self.theme,
             self.accent,
             self.project,
             self.density,
+            self.size_shown,
         )
     }
+}
+
+/// The window Bardo opens in, in px of the screen (a window's own size
+/// is never the interface size's to move): the room the interface size
+/// is fitted to before a window says its own.
+pub const OPENING_WINDOW: (f32, f32) = (1260., 780.);
+
+/// `px` of the window as the interface measures them: in px at 100%
+/// interface size, the unit of a window's class, of a style's columns and
+/// of every width a screen is fitted to (docs/spec/interface-styles.md,
+/// "Interface size").
+pub fn measure(px: Pixels) -> f32 {
+    f32::from(px) / (f32::from(tokens().rem) / bardo_app::REM)
 }
 
 /// What a profile chose about colors and room, with the open project's
@@ -486,6 +505,8 @@ pub struct Choices {
     pub theme: UiThemePreference,
     pub accent: Accent,
     pub density: Density,
+    /// The interface size as chosen; [`apply_in`] fits it to the window.
+    pub size: InterfaceSize,
     pub project: Option<ProjectColor>,
 }
 
@@ -497,6 +518,7 @@ impl Choices {
             theme,
             accent: Accent::default(),
             density: Density::default(),
+            size: InterfaceSize::default(),
             project: None,
         }
     }
@@ -507,6 +529,7 @@ impl Choices {
             theme: bardo.ui_theme(),
             accent: bardo.ui_accent(),
             density: bardo.ui_density(),
+            size: bardo.ui_size(),
             project: bardo.open_project_color(),
         }
     }
@@ -553,16 +576,20 @@ pub fn init(style: UiStyle, choices: Choices, cx: &mut App) {
     let Choices {
         accent,
         density,
+        size,
         project,
         ..
     } = choices;
-    let resolved = bardo_app::resolve_in(style, chosen, accent, project, density);
+    let size_shown = size.shown_in(OPENING_WINDOW.0, OPENING_WINDOW.1);
+    let resolved = bardo_app::resolve_at(style, chosen, accent, project, density, size_shown);
     cx.set_global(Look {
         style,
         theme: chosen,
         accent,
         project,
         density,
+        size,
+        size_shown,
         tokens: Tokens::new(&resolved),
         system_font,
         system_mono,
@@ -596,18 +623,44 @@ pub fn set_density(density: Density, cx: &mut App) {
 /// so this is cheap to call whenever the profile or the open project may
 /// have changed. Screens keep their state: only what they are painted
 /// with changes.
+#[cfg(test)]
 pub fn apply(choices: Choices, mode: ThemeMode, cx: &mut App) {
+    apply_in(choices, mode, OPENING_WINDOW, cx);
+}
+
+/// [`apply`] in a window of `window` px (its width and height): the
+/// interface size shows as chosen, or the largest one under it the window
+/// has room for (`InterfaceSize::shown_in`), so the window's own changes
+/// of size come through here too.
+pub fn apply_in(choices: Choices, mode: ThemeMode, window: (f32, f32), cx: &mut App) {
     let theme = choices.theme.resolve(mode);
+    let size_shown = choices.size.shown_in(window.0, window.1);
     let now = look(cx);
-    if (theme, choices.accent, choices.density, choices.project)
-        == (now.theme, now.accent, now.density, now.project)
-    {
+    if (
+        theme,
+        choices.accent,
+        choices.density,
+        choices.project,
+        size_shown,
+    ) == (
+        now.theme,
+        now.accent,
+        now.density,
+        now.project,
+        now.size_shown,
+    ) {
+        // The choice itself may have moved under the same size on screen.
+        if now.size != choices.size {
+            cx.global_mut::<Look>().size = choices.size;
+        }
         return;
     }
     let look = cx.global_mut::<Look>();
     look.accent = choices.accent;
     look.density = choices.density;
     look.project = choices.project;
+    look.size = choices.size;
+    look.size_shown = size_shown;
     show(theme, cx);
 }
 

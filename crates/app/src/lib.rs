@@ -131,7 +131,7 @@ use bardo_domain::{
     Accent, AdRepository, AgentTask, BackupStore, CaptureRepository, ChannelRepository,
     ChapterRepository, ChatPlacement, ClipGenerator, ConnectionSecrets, ConsentReceiver,
     CostRepository, CutSuggestionRepository, DecisionEngine, Density, ExportFiles,
-    ExportRepository, ImageGenerator, InsightsReader, JobRepository, KeyChecker,
+    ExportRepository, ImageGenerator, InsightsReader, InterfaceSize, JobRepository, KeyChecker,
     LocalizationRepository, MarketData, MediaAssetRepository, MusicGenerator,
     MusicPromptRepository, MusicTrackRepository, NarrationRepository, NetworkAccountRepository,
     NetworkConnectionRepository, NetworkSignIn, NicheResearchRepository, OwnerAnalytics, Persona,
@@ -166,7 +166,7 @@ pub use agent::{AgentError, AgentStatus, AgentWork};
 pub use appearance::{
     AccentColors, Bars, Columns, EditorPalette, Levels, MiniatureSlots, Palette, REM, Resolved,
     Rgb, Rgba, SMALLEST_TEXT, ShadowLayer, Sizes, SurfaceManner, TextRole, TrackColors, TypeScale,
-    UiFont, WindowClass, palette, project_color, resolve, resolve_in,
+    UiFont, WindowClass, palette, project_color, resolve, resolve_at, resolve_in,
 };
 pub use backup::{
     AutomaticBackups, BackupCheck, BackupJob, BackupStartError, BackupView, MediaSizeCheck,
@@ -1982,6 +1982,28 @@ impl Bardo {
         }
         let updated = UserProfile {
             ui_density: density,
+            ..self.profile.clone()
+        };
+        self.profiles.save(&updated)?;
+        self.profile = updated;
+        Ok(())
+    }
+
+    /// How large type and spacing are drawn, together: the profile's
+    /// choice. A window too small for a size above 100% draws a smaller
+    /// one (`InterfaceSize::shown_in`) and the choice stays.
+    pub fn ui_size(&self) -> InterfaceSize {
+        self.profile.ui_size
+    }
+
+    /// Changes the interface size and remembers it. On failure the
+    /// current one stays.
+    pub fn set_ui_size(&mut self, size: InterfaceSize) -> Result<(), AppError> {
+        if size == self.profile.ui_size {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            ui_size: size,
             ..self.profile.clone()
         };
         self.profiles.save(&updated)?;
@@ -4806,6 +4828,23 @@ mod tests {
         assert_eq!(again.ui_density(), Density::Compact);
         assert_eq!(again.ui_sidebar(), SidebarMode::Whole);
         assert_eq!(again.start_screen(), StartScreen::LastVideo);
+    }
+
+    /// Issue #408: the interface size survives a restart, and a save that
+    /// fails keeps the current one.
+    #[test]
+    fn the_interface_size_survives_a_restart() {
+        let profiles = FakeProfiles::default();
+        let mut app = start(&profiles, None);
+        assert_eq!(app.ui_size(), InterfaceSize::Standard);
+        app.set_ui_size(InterfaceSize::Largest).unwrap();
+        let mut again = start(&profiles, None);
+        assert_eq!(again.ui_size(), InterfaceSize::Largest);
+        profiles.fail_saves.set(true);
+        assert!(again.set_ui_size(InterfaceSize::Smaller).is_err());
+        assert_eq!(again.ui_size(), InterfaceSize::Largest);
+        // The size already chosen saves nothing.
+        assert!(again.set_ui_size(InterfaceSize::Largest).is_ok());
     }
 
     #[test]

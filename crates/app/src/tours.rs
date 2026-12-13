@@ -514,6 +514,8 @@ pub enum Control {
     AppearanceAccent,
     /// Settings › Appearance: the density.
     AppearanceDensity,
+    /// Settings › Appearance: the interface size.
+    AppearanceSize,
     /// Settings › Appearance: how the sidebar shows.
     AppearanceSidebar,
     /// Settings › Appearance: the screen Bardo opens on.
@@ -1762,15 +1764,16 @@ pub const KEYS: Tour = {
 };
 
 /// Settings › Appearance: the interface style, the mode, the themes, the
-/// accent, the density, and the "new" mark on screens' tours. The other
-/// choices of the tab are named by pointers on their own.
+/// accent, the density (whose step names the interface size beside it),
+/// and the "new" mark on screens' tours. The other choices of the tab,
+/// the interface size among them, are named by pointers on their own.
 pub const APPEARANCE: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Appearance);
     const PAGE: &str = "settings";
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Appearance,
-        version: 4,
+        version: 5,
         place: Some(AT),
         steps: &[
             TourStep::at("tab", TourAnchor::Toolbar)

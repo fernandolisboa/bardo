@@ -1,8 +1,8 @@
 use bardo_domain::{
-    Accent, AnalysisLimit, ChatPlacement, DecisionEngineId, Density, HelpModel, MetricsSyncOnStart,
-    PrivacyConsent, ProfileId, ProfileRepository, RepositoryError, ResearchDepth, ReuseThreshold,
-    ReviewModel, ScenesView, Score, SidebarMode, StartScreen, UiLanguage, UiStyle,
-    UiThemePreference, UserProfile,
+    Accent, AnalysisLimit, ChatPlacement, DecisionEngineId, Density, HelpModel, InterfaceSize,
+    MetricsSyncOnStart, PrivacyConsent, ProfileId, ProfileRepository, RepositoryError,
+    ResearchDepth, ReuseThreshold, ReviewModel, ScenesView, Score, SidebarMode, StartScreen,
+    UiLanguage, UiStyle, UiThemePreference, UserProfile,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -20,7 +20,8 @@ impl ProfileRepository for Database {
                         video_summary, chat_placement, help_model, analysis_limit,
                         research_depth, allow_share_alike, media_review_model,
                         reuse_threshold, scenes_view, ui_accent, ui_density,
-                        ui_sidebar, start_screen, claude_code_path, claude_route
+                        ui_sidebar, start_screen, claude_code_path, claude_route,
+                        ui_size
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -54,6 +55,7 @@ impl ProfileRepository for Database {
                         row.get::<_, String>(25)?,
                         row.get::<_, Option<String>>(26)?,
                         row.get::<_, String>(27)?,
+                        row.get::<_, String>(28)?,
                     ))
                 },
             )
@@ -89,6 +91,7 @@ impl ProfileRepository for Database {
             start_screen,
             claude_code_path,
             claude_route,
+            ui_size,
         )) = row
         else {
             return Ok(None);
@@ -101,6 +104,7 @@ impl ProfileRepository for Database {
             scenes_view: ScenesView::from_code_or_default(&scenes_view),
             ui_accent: Accent::from_code_or_default(&ui_accent),
             ui_density: Density::from_code_or_default(&ui_density),
+            ui_size: InterfaceSize::from_code_or_default(&ui_size),
             ui_sidebar: SidebarMode::from_code_or_default(&ui_sidebar),
             start_screen: StartScreen::from_code_or_default(&start_screen),
             metrics_sync: MetricsSyncOnStart::from_code_or_default(&metrics_sync),
@@ -142,9 +146,9 @@ impl ProfileRepository for Database {
                                            allow_share_alike, media_review_model,
                                            reuse_threshold, scenes_view, ui_accent,
                                            ui_density, ui_sidebar, start_screen,
-                                           claude_code_path, claude_route)
+                                           claude_code_path, claude_route, ui_size)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28)
+                         ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -172,7 +176,8 @@ impl ProfileRepository for Database {
                      ui_sidebar = excluded.ui_sidebar,
                      start_screen = excluded.start_screen,
                      claude_code_path = excluded.claude_code_path,
-                     claude_route = excluded.claude_route",
+                     claude_route = excluded.claude_route,
+                     ui_size = excluded.ui_size",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -207,6 +212,7 @@ impl ProfileRepository for Database {
                         .as_ref()
                         .map(|path| path.to_string_lossy().into_owned()),
                     profile.claude_route.code(),
+                    profile.ui_size.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -413,9 +419,11 @@ mod tests {
         assert_eq!(stored.ui_theme.dark, UiTheme::Graphite);
         assert_eq!(stored.ui_accent, Accent::Automatic);
         assert_eq!(stored.ui_density, Density::Comfortable);
+        assert_eq!(stored.ui_size, InterfaceSize::Standard);
         assert_eq!(stored.ui_sidebar, SidebarMode::Automatic);
         assert_eq!(stored.start_screen, StartScreen::Overview);
 
+        profile.ui_size = InterfaceSize::Largest;
         profile.ui_accent = Accent::Color(ProjectColor::Teal);
         profile.ui_density = Density::Compact;
         profile.ui_sidebar = SidebarMode::Collapsed;
@@ -426,13 +434,15 @@ mod tests {
         db.conn()
             .execute(
                 "UPDATE user_profile SET ui_accent = 'magenta', ui_density = 'tiny',
-                                         ui_sidebar = 'left', start_screen = 'costs'",
+                                         ui_sidebar = 'left', start_screen = 'costs',
+                                         ui_size = '95'",
                 [],
             )
             .unwrap();
         let stored = db.load_default().unwrap().unwrap();
         assert_eq!(stored.ui_accent, Accent::Automatic);
         assert_eq!(stored.ui_density, Density::Comfortable);
+        assert_eq!(stored.ui_size, InterfaceSize::Standard);
         assert_eq!(stored.ui_sidebar, SidebarMode::Automatic);
         assert_eq!(stored.start_screen, StartScreen::Overview);
     }
