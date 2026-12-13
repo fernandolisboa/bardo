@@ -16,11 +16,10 @@ use bardo_app::bardo_domain::{
     Insights, JobState, Network, OwnerMetrics, PostRetention, RetentionDrop,
 };
 use bardo_app::{
-    Bardo, Control, CutRetention, MetricsStatus, OwnerAccess, PublishedPost, SetupTarget, Side,
-    Text, TourAnchor, UploadState,
+    Bardo, Control, CutRetention, GuideRef, MetricsHelp, MetricsStatus, OwnerAccess, PublishedPost,
+    SetupTarget, Side, Text, TourAnchor, UploadState,
 };
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -35,6 +34,21 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
+
+/// The help menu's sentences about a post's numbers (#555), each with
+/// the guide section that says more: what the ⓘ beside a figure, a
+/// value or a chart's title said.
+pub fn explained(bardo: &Bardo, help: &[MetricsHelp]) -> Vec<(SharedString, GuideRef)> {
+    help.iter()
+        .map(|sentence| {
+            let section = match sentence {
+                MetricsHelp::Drops => guide::refs::PERFORMANCE_DROPS,
+                _ => guide::refs::PERFORMANCE_NUMBERS,
+            };
+            (SharedString::from(bardo.metrics_help(*sentence)), section)
+        })
+        .collect()
+}
 
 /// The most bars a chart draws: the latest syncs.
 const MAX_BARS: usize = 30;
@@ -97,36 +111,15 @@ pub fn bars(
         }))
 }
 
-/// A figure in a row of them: its label over its value.
+/// A figure in a row of them: its label over its value. What a figure
+/// means is a sentence of the screen's help (`MetricsHelp`), where its
+/// label had an ⓘ.
 fn stat(label: SharedString, value: AnyElement, cx: &App) -> Div {
-    figure(label, None, value, cx)
-}
-
-/// A figure whose label has what it means behind an ⓘ.
-fn stat_with(
-    bardo: &Bardo,
-    label: SharedString,
-    hint: Option<(ElementId, SharedString)>,
-    value: AnyElement,
-    cx: &App,
-) -> Div {
-    let info =
-        hint.map(|(id, hint)| guide::info(bardo, id, hint, guide::refs::PERFORMANCE_NUMBERS));
-    figure(label, info, value, cx)
-}
-
-fn figure(label: SharedString, info: Option<Popover>, value: AnyElement, cx: &App) -> Div {
     let t = look(cx).tokens;
     v_flex()
         .gap(kit::scaled(2.))
         .min_w(kit::scaled(72.))
-        .child(
-            h_flex()
-                .gap(kit::scaled(2.))
-                .items_center()
-                .child(div().text_caption().text_color(t.text2).child(label))
-                .children(info),
-        )
+        .child(div().text_caption().text_color(t.text2).child(label))
         .child(value)
 }
 
@@ -152,42 +145,19 @@ fn figure_value(text: SharedString, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// "Hidden", with why behind an ⓘ.
-fn hidden(bardo: &Bardo, id: ElementId, cx: &App) -> AnyElement {
-    h_flex()
-        .gap_1()
-        .items_center()
-        .child(
-            div()
-                .text_body()
-                .text_color(look(cx).tokens.text2)
-                .child(tr(bardo, Text::MetricHidden)),
-        )
-        .child(guide::info(
-            bardo,
-            id,
-            tr(bardo, Text::MetricHiddenHint),
-            guide::refs::PERFORMANCE_NUMBERS,
-        ))
+/// "Hidden": the owner hides the number. The help says why.
+fn hidden(bardo: &Bardo, cx: &App) -> AnyElement {
+    div()
+        .text_body()
+        .text_color(look(cx).tokens.text2)
+        .child(tr(bardo, Text::MetricHidden))
         .into_any_element()
 }
 
-/// "—" for a number the network did not report, with why behind an ⓘ.
-fn not_reported(bardo: &Bardo, network: Network, id: ElementId, cx: &App) -> AnyElement {
-    h_flex()
-        .gap_1()
-        .items_center()
-        .child(figure_value("—".into(), cx))
-        .child(guide::info(
-            bardo,
-            id,
-            SharedString::from(bardo.text_with(
-                Text::MetricNotReportedHint,
-                &[("network", &bardo.text(Text::NetworkName(network)))],
-            )),
-            guide::refs::PERFORMANCE_NUMBERS,
-        ))
-        .into_any_element()
+/// "—" for a number the network did not report. The help says that it
+/// is not a zero.
+fn not_reported(cx: &App) -> AnyElement {
+    figure_value("—".into(), cx)
 }
 
 /// The post's latest views, likes and comments (and shares on Instagram
@@ -203,23 +173,18 @@ pub fn post_numbers(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> 
     let owned = post
         .latest_owner()
         .and_then(|snapshot| Some((snapshot.owner?, snapshot.taken_at)));
-    let optional = |value: Option<u64>, suffix: &str| match value {
+    let optional = |value: Option<u64>| match value {
         Some(n) => figure_value(count(bardo, n), cx),
         // Instagram leaves out what it has no data for: not a zero.
-        None if insights => not_reported(bardo, network, hint_id(id, suffix), cx),
-        None => hidden(bardo, hint_id(id, suffix), cx),
+        None if insights => not_reported(cx),
+        None => hidden(bardo, cx),
     };
     let mut stats = Vec::new();
     // With engaged views first, the change line names the views it counts.
     let engaged = owned.is_some();
     if let Some((owner, _)) = &owned {
-        stats.push(stat_with(
-            bardo,
+        stats.push(stat(
             tr(bardo, Text::MetricEngagedViews),
-            Some((
-                hint_id(id, "engaged"),
-                tr(bardo, Text::MetricEngagedViewsHint),
-            )),
             figure_value(count(bardo, owner.engaged_views), cx),
             cx,
         ));
@@ -231,18 +196,18 @@ pub fn post_numbers(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> 
     ));
     stats.push(stat(
         tr(bardo, Text::MetricLikes),
-        optional(latest.likes, "likes"),
+        optional(latest.likes),
         cx,
     ));
     stats.push(stat(
         tr(bardo, Text::MetricComments),
-        optional(latest.comments, "comments"),
+        optional(latest.comments),
         cx,
     ));
     if insights {
         stats.push(stat(
             tr(bardo, Text::MetricShares),
-            optional(latest.insights.shares, "shares"),
+            optional(latest.insights.shares),
             cx,
         ));
     }
@@ -274,14 +239,13 @@ pub fn post_numbers(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> 
                     cx,
                 ))
             })
-            .children(owned.map(|(owner, read_at)| owner_numbers(bardo, &owner, read_at, id, cx)))
+            .children(owned.map(|(owner, read_at)| owner_numbers(bardo, &owner, read_at, cx)))
             .when(insights, |numbers| {
                 numbers.child(insights_numbers(
                     bardo,
                     network,
                     &latest.insights,
                     latest.taken_at,
-                    id,
                     cx,
                 ))
             }),
@@ -296,20 +260,17 @@ fn insights_numbers(
     network: Network,
     insights: &Insights,
     read_at: std::time::SystemTime,
-    id: &str,
     cx: &App,
 ) -> Div {
     let t = look(cx).tokens;
     let reel = network == Network::InstagramReels;
-    let number = |value: Option<u64>, suffix: &str| match value {
+    let number = |value: Option<u64>| match value {
         Some(n) => figure_value(count(bardo, n), cx),
-        None => not_reported(bardo, network, hint_id(id, suffix), cx),
+        None => not_reported(cx),
     };
-    let time = |value: Option<std::time::Duration>, suffix: &str, show: &dyn Fn(u64) -> String| {
-        match value {
-            Some(time) => figure_value(show(time.as_secs()).into(), cx),
-            None => not_reported(bardo, network, hint_id(id, suffix), cx),
-        }
+    let time = |value: Option<std::time::Duration>, show: &dyn Fn(u64) -> String| match value {
+        Some(time) => figure_value(show(time.as_secs()).into(), cx),
+        None => not_reported(cx),
     };
     let line = bardo.text_with(
         if reel {
@@ -326,40 +287,21 @@ fn insights_numbers(
         .border_color(t.border)
         .when(reel, |column| {
             column.child(stat_row(vec![
+                stat(tr(bardo, Text::MetricSaves), number(insights.saves), cx),
+                stat(tr(bardo, Text::MetricReach), number(insights.reach), cx),
                 stat(
-                    tr(bardo, Text::MetricSaves),
-                    number(insights.saves, "saves"),
-                    cx,
-                ),
-                stat_with(
-                    bardo,
-                    tr(bardo, Text::MetricReach),
-                    Some((hint_id(id, "reach-hint"), tr(bardo, Text::MetricReachHint))),
-                    number(insights.reach, "reach"),
-                    cx,
-                ),
-                stat_with(
-                    bardo,
                     tr(bardo, Text::MetricInteractions),
-                    Some((
-                        hint_id(id, "interactions-hint"),
-                        tr(bardo, Text::MetricInteractionsHint),
-                    )),
-                    number(insights.interactions, "interactions"),
+                    number(insights.interactions),
                     cx,
                 ),
                 stat(
                     tr(bardo, Text::MetricAverageWatch),
-                    time(insights.average_watch, "average-watch", &|secs| {
-                        bardo.clock(secs)
-                    }),
+                    time(insights.average_watch, &|secs| bardo.clock(secs)),
                     cx,
                 ),
                 stat(
                     tr(bardo, Text::MetricWatchTime),
-                    time(insights.watch_time, "watch-time", &|secs| {
-                        bardo.watch_time(secs / 60)
-                    }),
+                    time(insights.watch_time, &|secs| bardo.watch_time(secs / 60)),
                     cx,
                 ),
             ]))
@@ -379,7 +321,6 @@ fn owner_numbers(
     bardo: &Bardo,
     owner: &OwnerMetrics,
     read_at: std::time::SystemTime,
-    id: &str,
     cx: &App,
 ) -> Div {
     let t = look(cx).tokens;
@@ -406,7 +347,7 @@ fn owner_numbers(
         .border_t(t.border_width)
         .border_color(t.border)
         .child(watch)
-        .child(money(bardo, owner, id, cx))
+        .child(money(bardo, owner, cx))
         .child(
             div()
                 .text_caption()
@@ -420,15 +361,10 @@ fn owner_numbers(
 
 /// Revenue, RPM, CPM and playback-based CPM; "not monetized" outside the
 /// Partner Program.
-fn money(bardo: &Bardo, owner: &OwnerMetrics, id: &str, cx: &App) -> Div {
+fn money(bardo: &Bardo, owner: &OwnerMetrics, cx: &App) -> Div {
     let Some(money) = owner.money() else {
-        return stat_row(vec![stat_with(
-            bardo,
+        return stat_row(vec![stat(
             tr(bardo, Text::MetricRevenue),
-            Some((
-                hint_id(id, "unpaid"),
-                tr(bardo, Text::MetricNotMonetizedHint),
-            )),
             div()
                 .text_body()
                 .text_color(look(cx).tokens.text2)
@@ -443,27 +379,10 @@ fn money(bardo: &Bardo, owner: &OwnerMetrics, id: &str, cx: &App) -> Div {
         .map_or_else(|| figure_value("—".into(), cx), amount);
     stat_row(vec![
         stat(tr(bardo, Text::MetricRevenue), amount(money.revenue), cx),
-        stat_with(
-            bardo,
-            tr(bardo, Text::MetricRpm),
-            Some((hint_id(id, "rpm"), tr(bardo, Text::MetricRpmHint))),
-            rpm,
-            cx,
-        ),
-        stat_with(
-            bardo,
-            tr(bardo, Text::MetricCpm),
-            Some((hint_id(id, "cpm"), tr(bardo, Text::MetricCpmHint))),
-            amount(money.cpm),
-            cx,
-        ),
-        stat_with(
-            bardo,
+        stat(tr(bardo, Text::MetricRpm), rpm, cx),
+        stat(tr(bardo, Text::MetricCpm), amount(money.cpm), cx),
+        stat(
             tr(bardo, Text::MetricPlaybackCpm),
-            Some((
-                hint_id(id, "playback-cpm"),
-                tr(bardo, Text::MetricPlaybackCpmHint),
-            )),
             amount(money.playback_cpm),
             cx,
         ),
@@ -525,21 +444,10 @@ pub fn retention(
             .gap_1()
             .max_w(kit::scaled(420.))
             .child(
-                h_flex()
-                    .gap(kit::scaled(2.))
-                    .items_center()
-                    .child(
-                        div()
-                            .text_caption()
-                            .font_semibold()
-                            .child(tr(bardo, Text::MetricsRetention)),
-                    )
-                    .child(guide::info(
-                        bardo,
-                        hint_id(id, "retention"),
-                        tr(bardo, Text::MetricsRetentionHint),
-                        guide::refs::PERFORMANCE_NUMBERS,
-                    )),
+                div()
+                    .text_caption()
+                    .font_semibold()
+                    .child(tr(bardo, Text::MetricsRetention)),
             )
             .child(chart)
             .child(
@@ -696,25 +604,28 @@ pub fn post_state(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> Di
     } else {
         kit::chip(Tone::Success, tr(bardo, Text::PublicationPosted), cx)
     };
-    h_flex()
+    let row = h_flex()
         .gap_2()
         .items_center()
         .flex_wrap()
         .child(chip)
-        .when(publication.missing_since.is_some(), |row| {
-            row.child(guide::info(
-                bardo,
-                ElementId::Name(format!("{id}-missing").into()),
-                missing_hint(bardo, publication.network()),
-                guide::refs::PERFORMANCE_POSTS,
-            ))
-        })
         .child(when_line(
             bardo,
             Text::PublicationPostedAt,
             publication.posted_at,
             cx,
-        ))
+        ));
+    // Why it was not found shows under the state, where an ⓘ held it.
+    let why = publication.missing_since.is_some().then(|| {
+        guide::note(
+            bardo,
+            ElementId::Name(format!("{id}-missing").into()),
+            missing_hint(bardo, publication.network()),
+            guide::refs::PERFORMANCE_POSTS,
+            cx,
+        )
+    });
+    v_flex().gap_1().child(row).children(why)
 }
 
 /// Why a post reads "Not found", naming its network.
@@ -869,14 +780,6 @@ fn upload_state(
         .items_center()
         .flex_wrap()
         .child(chip)
-        .children(hint.map(|hint| {
-            guide::info(
-                bardo,
-                ElementId::Name(format!("{id}-upload").into()),
-                hint,
-                guide::refs::UPLOAD_STATES,
-            )
-        }))
         .when(done, |row| {
             row.child(when_line(
                 bardo,
@@ -907,7 +810,20 @@ fn upload_state(
                 bardo.text_with(text, &[("when", &bardo.publish_time_text(at))]),
             ))
     }));
-    let mut column = v_flex().gap_2().child(row);
+    // What the state means and what it waits for shows under it, where
+    // an ⓘ held it: it is about what is on screen now.
+    let said = hint.map(|hint| {
+        guide::note(
+            bardo,
+            ElementId::Name(format!("{id}-upload").into()),
+            hint,
+            guide::refs::UPLOAD_STATES,
+            cx,
+        )
+    });
+    let mut column = v_flex()
+        .gap_2()
+        .child(v_flex().gap_1().child(row).children(said));
     if let UploadState::Uploading(progress) = state {
         column = column.child(kit::progress(
             ElementId::Name(format!("{id}-upload-progress").into()),
@@ -1166,21 +1082,10 @@ pub fn drops(
         .gap(kit::scaled(6.))
         .max_w(kit::scaled(420.))
         .child(
-            h_flex()
-                .gap(kit::scaled(2.))
-                .items_center()
-                .child(
-                    div()
-                        .text_caption()
-                        .font_semibold()
-                        .child(tr(bardo, Text::RetentionDrops)),
-                )
-                .child(guide::info(
-                    bardo,
-                    hint_id(id, "drops"),
-                    tr(bardo, Text::RetentionDropsHint),
-                    guide::refs::PERFORMANCE_DROPS,
-                )),
+            div()
+                .text_caption()
+                .font_semibold()
+                .child(tr(bardo, Text::RetentionDrops)),
         )
         .children(warning.map(|warning| kit::notice(Tone::Warning, tr(bardo, warning), cx)))
         .when(over.drops.is_empty(), |list| {

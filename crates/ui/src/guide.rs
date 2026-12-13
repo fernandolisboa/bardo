@@ -39,6 +39,9 @@ const OFFER_WIDTH: f32 = 420.;
 /// Wide enough for the longest row, "Tour this screen" with its *New*
 /// mark and Shift+F1 in Portuguese (#464).
 const MENU_WIDTH: f32 = 300.;
+/// The most room the menu gives a screen's sentences before they scroll:
+/// with it the menu's own rows fit the smallest window (600 px).
+const SAID_HEIGHT: f32 = 240.;
 const SHORTCUTS_WIDTH: f32 = 560.;
 
 /// What the user asked of the Guide; the shell runs it.
@@ -611,6 +614,20 @@ pub fn hint(bardo: &Bardo, text: SharedString, section: GuideRef, focused: bool)
     FieldHint::while_focused(text, tr(bardo, Text::GuideMoreInGuide), section, focused)
 }
 
+/// A line that always shows under what it explains (a post's state, a
+/// choice of buttons), ending with "More in the guide", which opens
+/// `section`: what an info mark said where there is no field to hold
+/// the focus and no title (#555).
+pub fn note(
+    bardo: &Bardo,
+    id: impl Into<ElementId>,
+    text: SharedString,
+    section: GuideRef,
+    cx: &App,
+) -> gpui_kit::Div {
+    kit::guide_note(id, text, tr(bardo, Text::GuideMoreInGuide), section, cx)
+}
+
 /// What the keys over a collection do, for the screen's help, with the
 /// guide `section` that says more.
 pub fn keys_hint(bardo: &Bardo, text: Text, section: GuideRef) -> KeysHint {
@@ -618,6 +635,17 @@ pub fn keys_hint(bardo: &Bardo, text: Text, section: GuideRef) -> KeysHint {
         text: tr(bardo, text),
         section,
     }
+}
+
+/// Where the sentence of `line` stands among the children of the menu's
+/// sentences: each sentence is one child, and one with a guide section
+/// has its *More in the guide* after it.
+fn said_child(lines: &[HelpLine], line: usize) -> usize {
+    lines
+        .iter()
+        .take(line)
+        .map(|line| 1 + usize::from(line.section.is_some()))
+        .sum()
 }
 
 /// A row of the help menu.
@@ -684,6 +712,8 @@ pub struct Guide {
     shown: Option<Layer>,
     /// The help menu, with its highlighted row, while open.
     menu: Option<usize>,
+    /// The scroll of the menu's sentences, which follows the highlight.
+    said_scroll: gpui_kit::ScrollHandle,
     /// The tour the screen under the menu offers.
     screen_tour: Option<ScreenTour>,
     /// The tour the project stage under the menu offers.
@@ -714,6 +744,7 @@ impl Guide {
             restore: None,
             shown: None,
             menu: None,
+            said_scroll: gpui_kit::ScrollHandle::new(),
             screen_tour: None,
             stage_tour: None,
             panel_tour: None,
@@ -977,6 +1008,13 @@ impl Guide {
                 }
                 "escape" => self.menu = None,
                 _ => return,
+            }
+            // A highlighted *More in the guide* is brought into view
+            // with the sentence over it.
+            let items = self.menu_items(cx);
+            if let Some(MenuItem::More(line)) = self.menu.and_then(|row| items.get(row)) {
+                self.said_scroll
+                    .scroll_to_item(said_child(&self.lines, *line));
             }
             cx.stop_propagation();
             cx.notify();
@@ -1386,9 +1424,19 @@ impl Guide {
             .w(kit::scaled(MENU_WIDTH))
             .p_1()
             .gap(kit::scaled(2.))
+            // A screen that explains much (a post's figures) scrolls its
+            // sentences, so the menu's own rows stay in the window.
             .when(!said.is_empty(), |menu| {
-                menu.children(said)
-                    .child(div().my_1().h(t.border_width).flex_none().bg(t.border))
+                menu.child(
+                    v_flex()
+                        .id("guide-menu-said")
+                        .gap(kit::scaled(2.))
+                        .max_h(kit::scaled(SAID_HEIGHT))
+                        .overflow_y_scroll()
+                        .track_scroll(&self.said_scroll)
+                        .children(said),
+                )
+                .child(div().my_1().h(t.border_width).flex_none().bg(t.border))
             })
             .children(rows.into_iter().flatten())
             .children(problem.map(|problem| div().p_2().child(problem)))
@@ -1567,5 +1615,27 @@ mod tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod said_tests {
+    use super::*;
+
+    #[test]
+    fn a_highlighted_link_scrolls_to_the_sentence_over_it() {
+        let line = |section: Option<GuideRef>| HelpLine {
+            text: "A sentence.".into(),
+            section,
+        };
+        let lines = [
+            line(Some(refs::PERFORMANCE_LINK)),
+            line(None),
+            line(Some(refs::PERFORMANCE_NUMBERS)),
+        ];
+        // Each sentence is a child, and a link is one more after it.
+        assert_eq!(said_child(&lines, 0), 0);
+        assert_eq!(said_child(&lines, 1), 2);
+        assert_eq!(said_child(&lines, 2), 3);
     }
 }

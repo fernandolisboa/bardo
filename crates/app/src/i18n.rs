@@ -4150,6 +4150,12 @@ pub enum Text {
     StyleNameFloorNotAllowed,
     StyleNameNotListed,
     StylePendingNote,
+    /// A help sentence with its subject first: `name`, `text` (#555).
+    HelpNamed,
+    /// What the list of a dossier's runs keeps (#555).
+    DossierRunsHint,
+    /// What the list of a dossier's entries holds (#555).
+    DossierEntriesHint,
     PendingTextTitle,
     PendingTextWrittenAt,
     PendingTextAccept,
@@ -4860,6 +4866,9 @@ impl Text {
             Text::StyleNameFloorNotAllowed => "styles.names.floor",
             Text::StyleNameNotListed => "styles.names.not_listed",
             Text::StylePendingNote => "styles.pending.note",
+            Text::HelpNamed => "help.named",
+            Text::DossierRunsHint => "dossier.runs.hint",
+            Text::DossierEntriesHint => "dossier.entries_hint",
             Text::PendingTextTitle => "styles.pending.title",
             Text::PendingTextWrittenAt => "styles.pending.written_at",
             Text::PendingTextAccept => "styles.pending.accept",
@@ -14055,6 +14064,9 @@ mod tests {
             Text::StyleNameFloorNotAllowed,
             Text::StyleNameNotListed,
             Text::StylePendingNote,
+            Text::HelpNamed,
+            Text::DossierRunsHint,
+            Text::DossierEntriesHint,
             Text::PendingTextTitle,
             Text::PendingTextWrittenAt,
             Text::PendingTextAccept,

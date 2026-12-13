@@ -13,7 +13,8 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{Channel, ChannelId, Job, PublicationId, VideoProjectId};
 use bardo_app::{
-    Bardo, ChannelMetricsView, ChannelPost, CutRetention, Destination, OwnerAccess, Text,
+    Bardo, ChannelMetricsView, ChannelPost, CutRetention, Destination, OwnerAccess,
+    PerformanceHelp, Text,
 };
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
@@ -334,7 +335,8 @@ impl PerformanceScreen {
         Some(kit::notice(tone, tr(bardo, text), cx).into_any_element())
     }
 
-    /// Where syncing stands and "Sync now".
+    /// Where syncing stands and "Sync now". What a sync reads is a
+    /// sentence of the help, where an ⓘ stood after the button.
     fn toolbar(&self, view: &ChannelMetricsView, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let status = &view.status;
@@ -354,13 +356,33 @@ impl PerformanceScreen {
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.sync_now(cx))),
                 )
             })
-            .child(guide::info(
-                bardo,
-                "performance-sync-info",
-                tr(bardo, Text::MetricsSyncHint),
-                guide::refs::PERFORMANCE_SYNC,
-            ))
             .into_any_element()
+    }
+
+    /// What the help menu says of the screen: what it shows, what a sync
+    /// reads while a channel's posts are on screen, and what the numbers
+    /// of the post beside the list mean.
+    fn explain(&self, header: &mut Header, cx: &App) {
+        let bardo = self.bardo.read(cx);
+        let view = self.view.as_ref();
+        let inspected = view.and_then(|view| self.shown(view)).map(|post| {
+            let drops = self.over.as_ref().is_some_and(|(_, over)| over.is_some());
+            (&post.post, drops)
+        });
+        let sentences = PerformanceHelp::of(view.is_some(), inspected)
+            .into_iter()
+            .flat_map(|sentence| match sentence {
+                PerformanceHelp::About => vec![(
+                    tr(bardo, Text::PerformanceInfo),
+                    guide::refs::PERFORMANCE_LINK,
+                )],
+                PerformanceHelp::Sync => vec![(
+                    tr(bardo, Text::MetricsSyncHint),
+                    guide::refs::PERFORMANCE_SYNC,
+                )],
+                PerformanceHelp::Figure(figure) => metrics::explained(bardo, &[figure]),
+            });
+        header.help.explain_all(sentences.collect::<Vec<_>>());
     }
 
     /// Every linked post, newest first: its project, network and numbers.
@@ -547,10 +569,7 @@ impl Render for PerformanceScreen {
         self.refresh_over(cx);
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Performance, cx);
-        header.help.explain(
-            tr(bardo, Text::PerformanceInfo),
-            Some(guide::refs::PERFORMANCE_LINK),
-        );
+        self.explain(&mut header, cx);
         if self.channels.is_empty() {
             let mut parts = ScreenParts::new(header);
             parts.content = vec![muted(cx, tr(bardo, Text::PerformanceNoChannels))];

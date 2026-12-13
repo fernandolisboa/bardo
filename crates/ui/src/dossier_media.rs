@@ -18,7 +18,6 @@ use bardo_app::{
     Bardo, Control, CreditItem, DeclaredItem, DossierMedia, OwnFootage, Text, TourAnchor,
 };
 use gpui_kit::component::input::InputState;
-use gpui_kit::component::popover::Popover;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Selectable as _, Sizable as _, h_flex, v_flex,
@@ -194,13 +193,13 @@ impl DossierMediaPanel {
             || matches!(lit, Some(TourAnchor::Control(control)) if section.holds(control))
     }
 
-    /// A section's card: a head that opens and closes it, with its count,
-    /// its ⓘ and what can be done without opening it; its rows while open.
+    /// A section's card: a head that opens and closes it, with its count
+    /// and what can be done without opening it; its rows while open. What
+    /// a section is for is a sentence of the stage's help.
     fn section(
         &self,
         section: Section,
         count: usize,
-        info: Popover,
         action: Option<AnyElement>,
         body: impl FnOnce(Div) -> Div,
         cx: &mut Context<Self>,
@@ -235,7 +234,6 @@ impl DossierMediaPanel {
                     .text_color(cx.theme().muted_foreground)
                     .child(count.to_string()),
             )
-            .child(info)
             .child(div().flex_1())
             .children(action);
         let card = kit::card(cx).px_4().py_2().gap_3().child(head);
@@ -496,16 +494,22 @@ impl DossierMediaPanel {
             .p_3()
             .gap_3()
             .child(kit::section_heading(title))
+            // What the picked basis asks for always shows under the
+            // buttons, with the guide's link where an ⓘ stood.
             .child(kit::field(
                 tr(bardo, Text::DeclaredBasis),
-                Some(guide::info(
-                    bardo,
-                    "declared-basis-info",
-                    tr(bardo, Text::DeclaredBasisHint(self.basis)),
-                    guide::refs::DOSSIER_BASIS,
-                )),
+                None,
                 bases.into_any_element(),
-                Some(hint(tr(bardo, Text::DeclaredBasisHint(self.basis)))),
+                Some(
+                    guide::note(
+                        bardo,
+                        "declared-basis-hint",
+                        tr(bardo, Text::DeclaredBasisHint(self.basis)),
+                        guide::refs::DOSSIER_BASIS,
+                        cx,
+                    )
+                    .into_any_element(),
+                ),
             ))
             .children(detail)
             .child(kit::field(
@@ -815,24 +819,6 @@ impl Render for DossierMediaPanel {
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.choose_file(window, cx))),
         )
         .into_any_element();
-        let declared_info = guide::info(
-            bardo,
-            "declared-imports-info",
-            tr(bardo, Text::DeclaredHint),
-            guide::refs::DOSSIER_DECLARED,
-        );
-        let own_info = guide::info(
-            bardo,
-            "own-footage-info",
-            tr(bardo, Text::OwnFootageHint),
-            guide::refs::DOSSIER_OWN_FOOTAGE,
-        );
-        let credits_info = guide::info(
-            bardo,
-            "credits-on-screen-info",
-            tr(bardo, Text::CreditsOnScreenHint),
-            guide::refs::DOSSIER_CREDITS_ON_SCREEN,
-        );
         let held_note = kit::notice(Tone::Info, tr(bardo, Text::DeclaredHeldNote), cx);
         let (declared_none, own_none, credits_none) = (
             muted(Text::DeclaredNone),
@@ -847,7 +833,6 @@ impl Render for DossierMediaPanel {
         let declare = self.section(
             Section::Declared,
             declared_count,
-            declared_info,
             Some(add),
             |card| {
                 card.child(held_note)
@@ -860,7 +845,6 @@ impl Render for DossierMediaPanel {
         let own_card = self.section(
             Section::OwnFootage,
             own_count,
-            own_info,
             None,
             |card| {
                 card.when(own_count == 0, |card| card.child(own_none))
@@ -871,7 +855,6 @@ impl Render for DossierMediaPanel {
         let credits_card = self.section(
             Section::Credits,
             credits_count,
-            credits_info,
             None,
             |card| {
                 card.when(credits_count == 0, |card| card.child(credits_none))

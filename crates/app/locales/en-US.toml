@@ -4160,6 +4160,7 @@ back_to_answer = "Back to the answer"
 
 [help]
 button = "Help"
+named = "{name}: {text}"
 
 [tabs]
 more = "More tabs"
@@ -6503,6 +6504,7 @@ marks_title = "Marks"
 marks_hint = "What this video's entries may be, in any combination. A mark that entries use stays on until they are rejected, deleted or given another mark."
 entries_title = "Entries ({n})"
 entries_none = "No entries yet. Add what you know about the topic: each entry you type is confirmed at once."
+entries_hint = "What is known about the topic, grouped by mark. An entry you type is confirmed at once; one a model writes waits for you."
 entries_filtered = "No entry matches these filters."
 add = "Add an entry"
 edit_title = "Edit the entry"
@@ -6652,6 +6654,7 @@ remove = "Remove"
 
 [dossier.runs]
 title = "Runs"
+hint = "Every research and every story bible this video ran, the latest first: its depth, where it stands, the passes a research made, what it added to the dossier, what it cost, and the instruction or the wish it had."
 none = "No research or story bible has run yet."
 passes = "{passes} of {most} passes"
 ended_early = "ended early: nothing left to look up"

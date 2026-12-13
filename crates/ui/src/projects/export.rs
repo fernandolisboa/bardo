@@ -20,6 +20,7 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, DraftNote, ExportBlock, ExportError, ExportSummary,
     ExportTarget, ExportView, PublicationError, Text, TourAnchor, UploadState, export_job_networks,
 };
+use bardo_app::{GuideRef, MetricsHelp};
 use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::spinner::Spinner;
@@ -522,6 +523,30 @@ impl ProjectsScreen {
             .shown_network(view)
             .map(|target| self.network_inspector(view, target, cx));
         parts.scroll = Some(self.publish_scroll.clone());
+    }
+
+    /// The help menu's sentences about the numbers of the post beside
+    /// the networks (#555): what Performance says of the same figures,
+    /// while the linked post shows them here.
+    pub(super) fn post_help(&self, cx: &App) -> Vec<(SharedString, GuideRef)> {
+        let shown = self
+            .export_view
+            .as_ref()
+            .and_then(|view| self.shown_network(view))
+            .filter(|target| !target.file_only);
+        // While the link is being changed the post shows its state only.
+        let Some(post) = shown
+            .and_then(|target| target.posted.as_ref())
+            .filter(|_| !self.post_editing)
+        else {
+            return Vec::new();
+        };
+        let drops = self
+            .post_retention
+            .as_ref()
+            .and_then(|(_, over)| over.as_ref())
+            .is_some_and(|over| over.publication == post.publication.id);
+        metrics::explained(self.bardo.read(cx), &MetricsHelp::of(post, drops))
     }
 
     fn export_figures(&self, view: &ExportView, cx: &App) -> Vec<Figure> {

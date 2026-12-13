@@ -4160,6 +4160,7 @@ back_to_answer = "Voltar à resposta"
 
 [help]
 button = "Ajuda"
+named = "{name}: {text}"
 
 [tabs]
 more = "Mais abas"
@@ -6503,6 +6504,7 @@ marks_title = "Marcas"
 marks_hint = "O que as entradas deste vídeo podem ser, em qualquer combinação. Uma marca que entradas usam fica ligada até elas serem rejeitadas, excluídas ou receberem outra marca."
 entries_title = "Entradas ({n})"
 entries_none = "Nenhuma entrada ainda. Adicione o que você sabe sobre o tema: cada entrada que você digita já fica confirmada."
+entries_hint = "O que se sabe sobre o tema, agrupado por marca. Uma entrada que você digita já fica confirmada; uma que um modelo escreve aguarda você."
 entries_filtered = "Nenhuma entrada corresponde a esses filtros."
 add = "Adicionar uma entrada"
 edit_title = "Editar a entrada"
@@ -6652,6 +6654,7 @@ remove = "Remover"
 
 [dossier.runs]
 title = "Execuções"
+hint = "Cada pesquisa e cada bíblia da história que este vídeo executou, a mais recente primeiro: a profundidade, em que estado está, as passadas que uma pesquisa fez, o que acrescentou ao dossiê, quanto custou e a instrução ou o desejo que tinha."
 none = "Nenhuma pesquisa ou bíblia da história foi executada ainda."
 passes = "{passes} de {most} passadas"
 ended_early = "terminou antes: nada restava a procurar"

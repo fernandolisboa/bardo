@@ -263,6 +263,26 @@ pub fn field_note(text: impl Into<SharedString>, cx: &App) -> Div {
         .child(text.into())
 }
 
+/// A line that always shows under what it explains, with the guide's
+/// link after it: what an info mark said beside something that is no
+/// field and no title (a post's state, a choice of buttons).
+pub fn guide_note(
+    id: impl Into<gpui_kit::ElementId>,
+    text: impl Into<SharedString>,
+    more: impl Into<SharedString>,
+    section: bardo_app::GuideRef,
+    cx: &App,
+) -> Div {
+    v_flex()
+        .min_w_0()
+        .items_start()
+        .child(field_note(text, cx))
+        .child(
+            super::link(id, more)
+                .on_click(move |_, window, cx| crate::guide::open_section(section, window, cx)),
+        )
+}
+
 /// A field's hint: its text, then the guide's link when it took an info
 /// mark's place.
 fn field_hint(hint: FieldHint, id: (usize, usize), cx: &App) -> Div {

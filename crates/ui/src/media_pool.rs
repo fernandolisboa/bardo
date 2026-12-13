@@ -533,22 +533,12 @@ impl MediaPoolPanel {
     fn render_terms(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        let label = h_flex()
+        // What the terms are is a sentence of the stage's help.
+        let label = div()
             .flex_none()
-            .gap_1()
-            .items_center()
-            .child(
-                div()
-                    .text_body()
-                    .font_semibold()
-                    .child(tr(bardo, Text::PoolTermsTitle)),
-            )
-            .child(guide::info(
-                bardo,
-                "pool-terms-info",
-                tr(bardo, Text::PoolTermsHint),
-                guide::refs::DOSSIER_MEDIA_TERMS,
-            ));
+            .text_body()
+            .font_semibold()
+            .child(tr(bardo, Text::PoolTermsTitle));
         let row = h_flex().flex_wrap().gap_x_2().gap_y_1().items_center();
         let Some(terms) = self.terms.as_ref() else {
             return row
@@ -704,7 +694,8 @@ impl MediaPoolPanel {
     }
 
     /// *Search the banks* with what it costs beside it, or, with no bank
-    /// switched on, where to switch one on.
+    /// switched on, where to switch one on. How the search works is a
+    /// sentence of the stage's help: the search is free.
     fn render_search(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let pool = self.pool.as_ref();
@@ -716,12 +707,6 @@ impl MediaPoolPanel {
                     .collect()
             })
             .unwrap_or_default();
-        let info = guide::info(
-            bardo,
-            "pool-info",
-            tr(bardo, Text::PoolHint),
-            guide::refs::DOSSIER_MEDIA_POOL,
-        );
         let group = h_flex().flex_wrap().gap(kit::scaled(6.)).items_center();
         if banks.is_empty() {
             return group
@@ -740,7 +725,6 @@ impl MediaPoolPanel {
                         guide::go(GuidePlace::Settings(SettingsTab::MediaBanks), window, cx)
                     }),
                 )
-                .child(info)
                 .into_any_element();
         }
         let has_terms = self.terms.as_ref().is_some_and(|terms| !terms.is_empty());
@@ -763,7 +747,6 @@ impl MediaPoolPanel {
         group
             .child(button)
             .child(kit::chip(Tone::Success, tr(bardo, Text::PoolFree), cx))
-            .child(info)
             .into_any_element()
     }
 
@@ -802,6 +785,7 @@ impl MediaPoolPanel {
             .items_center()
             .child(button)
             .children(cost.map(|cost| Self::small(cost, cx)))
+            // The review spends money: its ⓘ stays.
             .child(guide::info(
                 bardo,
                 "pool-review-info",
