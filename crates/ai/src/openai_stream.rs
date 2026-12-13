@@ -56,6 +56,10 @@ pub struct StreamedAnswer {
     pub usage: TokenUsage,
     /// Whether an end carried a count.
     pub counted: bool,
+    /// The output items the end carried, in order: reasoning, messages,
+    /// and the calls of the tools OpenAI ran (a web research reads its
+    /// searches and pages from them). Empty before an end arrived.
+    pub output: Vec<Value>,
     pub end: StreamEnd,
 }
 
@@ -72,6 +76,7 @@ impl StreamedAnswer {
             error: None,
             usage: TokenUsage::default(),
             counted: false,
+            output: Vec::new(),
             end,
         }
     }
@@ -113,6 +118,12 @@ impl StreamedAnswer {
         }
         if !refusal.is_empty() {
             self.refusal = refusal;
+        }
+        if let Some(output) = response["output"]
+            .as_array()
+            .filter(|items| !items.is_empty())
+        {
+            self.output = output.clone();
         }
     }
 }

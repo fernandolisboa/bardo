@@ -265,7 +265,7 @@ fn pages_read(content: &[Value], notes: &str) -> Vec<PageRead> {
 }
 
 /// A page's title on one line, cut where a title has long ended.
-fn one_line(text: &str) -> String {
+pub(crate) fn one_line(text: &str) -> String {
     let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
     line.chars().take(200).collect()
 }

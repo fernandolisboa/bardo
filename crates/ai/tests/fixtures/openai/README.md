@@ -88,3 +88,20 @@ not drawings; the token counts are made up within the documented fields.
   and `images-quota.http` (`insufficient_quota`, never sent again).
 - The text tests' `responses-rejected.http`, `responses-bad-gateway.http`
   and `responses-server-error.http` stand for the same answers here.
+
+## Web research (#567)
+
+Written on 2026-12-13 from OpenAI's web search guide and the Responses API
+reference (the `web_search_call` item and its `search`, `open_page` and
+`find_in_page` actions, sources on request, `url_citation` annotations).
+The stream carries `response.web_search_call.*` progress events that the
+reader passes over; the end event's response holds every output item.
+
+- `research-whole.http`: a search with three sources (one of them not
+  used), an opened page, a look inside it, and notes that cite two pages
+  and name a third by its address; 30,720 of 48,210 input tokens from the
+  cache.
+- `research-max-output-tokens.http`: a research cut at its room
+  (`incomplete`, `max_output_tokens`) after two calls.
+- `research-no-notes.http`: a research whose last item is a call, so it
+  wrote no notes after it.

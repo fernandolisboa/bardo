@@ -38,15 +38,20 @@ cache_read_tokens = "0.01"
 # the table reads only providers Bardo knows. Bardo asks OpenAI for no
 # prompt cache, so no cache writes are billed; tokens OpenAI still reads
 # from its cache are priced as cache reads.
+# A web research (#567) adds US$ 10 per 1,000 web search calls, an opened
+# page or a look inside one counted as a call; the pages read are billed
+# as input tokens.
 # [openai."gpt-6.2-sol"]
 # input_tokens = "2.00"
 # cache_read_tokens = "0.10"
 # output_tokens = "10.00"
+# searches = "10.00"
 #
 # [openai."gpt-6.3-astra"]
 # input_tokens = "8.00"
 # cache_read_tokens = "0.40"
 # output_tokens = "40.00"
+# searches = "10.00"
 #
 # [openai."gpt-6-luna"]
 # input_tokens = "0.10"
