@@ -45,10 +45,26 @@ The navigation groups the screens by pillar. Jobs, Costs, Guide and Settings are
 <a id="around"></a>
 ## Finding your way around
 
-- **Title bar**: Bardo's mark (four editor tracks crossed by a playhead) and name, the [project switcher](your-projects.md), the jobs line (what is running, in a few words; a click opens the Jobs panel) and the window's buttons. It takes the colors of your theme, and of the editor while the editor is open. Drag it to move the window, or double-click it to maximize.
+- **Title bar**: Bardo's mark (four editor tracks crossed by a playhead) and name, the [project switcher](your-projects.md), [Search or go to](#search) with the [Appearance button](settings.md#appearance-button) beside it, the jobs line (what is running, in a few words; a click opens the Jobs panel) and the window's buttons. It takes the colors of your theme, and of the editor while the editor is open. Drag it to move the window, or double-click it to maximize.
 - **Interface styles**: where every screen places its parts and the shape they take. Bancada is a studio tool with a sidebar and the details beside what you pick; Palco puts the picture in front, in the project's color, with floating cards; Caderno reads like a document, with a column of text for navigation and a scene that opens where it is; more will join them. Choose in [Settings › Appearance](bardo:go/settings/appearance); every screen does the same things in each.
 - **Jobs**: long work, like a narration, images or a render, runs as a job. Keep working meanwhile, and follow, cancel or resume each job from Jobs.
 - **Guide**: this user guide (F1 from any screen, the editor included) and the [keyboard shortcuts](shortcuts.md). The guide's search field takes a few words or a whole question, such as *why can't I create a product?*, and lists the sections that answer it best, without going online. A section needs only some of the words, a plural finds its singular, and the page for the screen you came from is lifted. A *show me* link in a page opens the place it names and lights the control, with a card that says what it does: the first click anywhere, or Esc, closes the card, and clicking the lit control does what it does. A place that needs an open project or video while none is open is not opened: the card says why and offers to show where to open one. When the guide's sections are not enough, [Ask Bardo](ask-bardo.md) (Ctrl+F1) answers the question in a few steps from the guide and from how the app stands, for a price it shows before you ask.
+
+<a id="search"></a>
+## Search or go to
+
+The field in the middle of the title bar ([show me](bardo:show/app#search-field)), on every screen and over the editor, reaches most of Bardo from the keyboard. Click it or press **Ctrl+K**, type a few letters, move with ↑ and ↓ and press Enter. In a window under 960 px wide the field shows its magnifier alone. Capitals and accents do not matter: *configuracoes* finds *Configurações*. Every word you type has to be in a row's name, in any order, and a name that starts with what you typed comes first.
+
+Before you type it lists what is closest. Typing reaches the rest:
+
+- **On this screen**: the actions of the screen you are on, the ones in its header, in its **⋯** menu and in the toolbar over its list, each with the cost its button shows. Picking one presses that button, no more: an action that costs money, deletes something or needs a confirmation still asks first, exactly as its button does, and one that cannot run now is listed with the reason and cannot be picked. Buttons inside a page or beside a picked item are not listed.
+- **Go to**: every screen, every Settings tab, every tab of the Global library and the stages of the open video. A place that needs an open project or an open video while none is open, and a stage that is still locked, say so and cannot be picked.
+- **Videos**: the videos of the open project (the loose ones with **No project** open), newest first; picking one opens it.
+- **Projects**: your other projects, in the switcher's order, and **No project**; picking one opens it, as the switcher does.
+- **Appearance**: **Appearance…** opens the Appearance panel; typing also offers each interface style, mode, theme of the mode showing, accent and density, with a check on the one in use. A choice applies at once and is saved.
+- **Help**, once you typed something: **Ask Bardo: “…”** opens [Ask Bardo](ask-bardo.md#panel) with what you typed in its field and sends nothing; asking, and its price, stay there. Under it, the guide's sections that answer best.
+
+Esc clears what you typed and, with nothing typed, closes the list and gives the keyboard back to where it was; Ctrl+K again or a click outside closes it too. Over the editor it lists places, Appearance and help: going to a place closes the editor, and another video or project waits until you leave it. It does not open while a tour is running or the missed posts are asking.
 
 <a id="screen"></a>
 ## What every screen has

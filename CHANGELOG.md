@@ -6,6 +6,21 @@ installer, and its notes there are the section below.
 
 ## Unreleased
 
+### Search
+
+- **Search or go to, on Ctrl+K** (#407): a field in the middle of the
+  title bar, on every screen and over the editor, reaches Bardo from the
+  keyboard. Type a few letters to go to any screen, Settings tab, Global
+  library tab or stage of the open video, to open a video or another
+  project, to pick an interface style, mode, theme, accent or density, or
+  to run an action of the screen you are on (its header's, its **⋯**
+  menu's and its toolbar's). Capitals and accents do not matter. An
+  action picked there presses its own button, so whatever costs money or
+  needs a confirmation still asks first; what cannot run now is listed
+  with the reason. What you type also offers **Ask Bardo** with the
+  question typed and not sent, and the guide's best sections. The welcome
+  tour gains a step for it.
+
 ### Appearance
 
 - **Caderno, a third interface style, and the reading view of scenes**

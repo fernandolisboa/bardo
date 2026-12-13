@@ -8,6 +8,16 @@ group: reference
 
 As teclas têm o nome que aparece impresso no teclado. O menu de ajuda, atrás do **?** no cabeçalho de toda tela, também lista os atalhos, em **Atalhos de teclado**.
 
+<a id="search"></a>
+## Buscar ou ir para
+
+| Teclas | Faz |
+| --- | --- |
+| Ctrl+K | Abre o [Buscar ou ir para](what-bardo-is.md#search) de qualquer tela e sobre o editor; de novo, fecha |
+| ↑ ↓ | Percorre as linhas |
+| Enter | Abre o lugar, o vídeo ou o projeto em destaque, ou executa a ação em destaque, que continua perguntando o que o botão dela pergunta |
+| Esc | Limpa o que foi digitado; sem nada digitado, fecha a lista |
+
 <a id="guide"></a>
 ## Guia do usuário
 

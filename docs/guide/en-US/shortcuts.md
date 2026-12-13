@@ -8,6 +8,16 @@ group: reference
 
 Keys are named as they are printed on the keyboard. The help menu, behind the **?** in every screen's header, lists them too, under **Keyboard shortcuts**.
 
+<a id="search"></a>
+## Search or go to
+
+| Keys | Does |
+| --- | --- |
+| Ctrl+K | Opens [Search or go to](what-bardo-is.md#search) from any screen and over the editor; again closes it |
+| ↑ ↓ | Moves through the rows |
+| Enter | Opens the highlighted place, video or project, or runs the highlighted action, which still asks what its button asks |
+| Esc | Clears what is typed; with nothing typed, closes the list |
+
 <a id="guide"></a>
 ## User guide
 

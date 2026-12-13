@@ -523,6 +523,8 @@ pub fn page_group(
 
 /// A screen from its parts.
 pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
+    // The command palette lists the screen's actions (#407).
+    crate::command_palette::offer(&parts);
     let dock = parts.dock.take();
     let overlay = parts.overlay.take();
     let screen = match current(cx) {

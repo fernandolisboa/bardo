@@ -19,6 +19,7 @@ mod chapters;
 mod claims_check;
 mod claude_plan;
 mod clips;
+mod command_palette;
 mod composed_form;
 mod composed_scenes;
 mod connections;
@@ -185,6 +186,11 @@ pub use claude_plan::{
     ClaudeCodePick, ClaudePlanCheck, ClaudePlanChecked, ClaudePlanOutcome, ClaudePlanStatus,
 };
 pub use clips::{ClipsView, FollowOnView, SceneClipView};
+pub use command_palette::{
+    COMMAND_GUIDE_HITS, COMMAND_PROJECTS_AT_REST, COMMAND_VIDEOS_AT_REST, CommandGround,
+    CommandGroup, CommandList, CommandRow, CommandSection, CommandTarget, ScreenCommand,
+    StageOffered,
+};
 pub use composed_form::{
     ComposedDraft, CueSlot, DraftErrors, DraftField, DraftItem, EntrySlot, FieldProblem,
     FormProblem,

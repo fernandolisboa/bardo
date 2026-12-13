@@ -13,6 +13,7 @@ mod appearance_panel;
 mod backup;
 mod brand;
 mod channels;
+mod command_palette;
 mod costs;
 mod dossier;
 mod dossier_media;
@@ -240,6 +241,7 @@ fn main() -> anyhow::Result<()> {
             editor::init(cx);
             guide_screen::init(cx);
             appearance_panel::init(cx);
+            command_palette::init(cx);
             layout::follow(&bardo, cx);
             let title = SharedString::from(bardo.text(bardo_app::Text::AppName).into_owned());
             let options = WindowOptions {

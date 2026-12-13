@@ -399,7 +399,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 230] = [
+    pub const ALL: [Control; 231] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -578,6 +578,7 @@ impl Control {
         Control::JobsPanel,
         Control::JobsFilter,
         Control::OpenProject,
+        Control::SearchField,
         Control::LooseNew,
         Control::VideoList,
         Control::OwnIdea,
@@ -815,6 +816,7 @@ impl Control {
             Control::JobsPanel => "jobs-panel",
             Control::JobsFilter => "jobs-filter",
             Control::OpenProject => "open-project",
+            Control::SearchField => "search-field",
             Control::LooseNew => "loose-new",
             Control::VideoList => "video-list",
             Control::OwnIdea => "own-idea",
@@ -1255,6 +1257,7 @@ mod tests {
             every,
             [
                 "open-project",
+                "search-field",
                 "nav-section-project",
                 "nav-section-library",
                 "nav-settings",

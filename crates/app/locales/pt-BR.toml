@@ -3348,6 +3348,10 @@ body = "Em dois minutos, este tour mostra onde fica cada coisa. Avance com Próx
 title = "Seus projetos"
 body = "Um projeto reúne os canais de uma marca, com as ideias e os vídeos deles. O seletor ao lado do logo abre outro projeto, deixa à mão seus favoritos e os recentes, cria projetos novos e exporta, importa ou reabre um projeto pela pasta dele. As telas mostram o projeto aberto."
 
+[tour.welcome.search]
+title = "Buscar ou ir para"
+body = "Digite aqui, ou aperte Ctrl+K, para chegar a qualquer tela, a um vídeo, a outro projeto, a uma opção de Aparência ou a uma ação da tela em que você está. O que você digita também oferece o Pergunte ao Bardo e o guia. Uma ação que custa dinheiro continua perguntando antes, como o botão dela."
+
 [tour.welcome.project]
 title = "Seu projeto"
 body = "Os lugares do projeto aberto. A Visão geral mostra cada vídeo em andamento com o próximo passo, Ideias reúne pesquisa e temas, Vídeos traz os vídeos e suas etapas; depois vêm narradores, produtos, modelos, canais e desempenho."
@@ -4301,6 +4305,7 @@ title = "Atalhos de teclado"
 close = "Fechar"
 
 [shortcuts.group]
+search = "Buscar ou ir para"
 guide = "Guia do usuário"
 tour = "Tour guiado"
 lists = "Listas"
@@ -4308,6 +4313,10 @@ editor = "Editor"
 suggestions = "Sugestões de corte no editor"
 
 [shortcuts.action]
+search_open = "Abrir o Buscar ou ir para, de qualquer tela e sobre o editor; de novo para fechar"
+search_move = "Percorrer as linhas"
+search_run = "Abrir o lugar, o vídeo ou o projeto em destaque, ou executar a ação em destaque"
+search_close = "Limpar o que foi digitado; sem nada digitado, fechar a busca"
 guide_open = "Abrir o guia na página desta tela"
 tour_screen = "Começar o tour desta tela ou etapa"
 guide_move = "Percorrer o sumário ou os resultados da busca"
@@ -7400,3 +7409,22 @@ other = "Item {n}"
 unbacked = "Nenhuma entrada confirmada do dossiê apoia este valor."
 myth = "A entrada é um mito, mostrado aqui como fato."
 not_in_entry = "A entrada não diz isto."
+
+[command]
+search = "Buscar ou ir para…"
+search_tip = "Buscar ou ir para… (Ctrl+K)"
+empty = "Nada aqui responde a isso. Tente o nome de uma tela, de um vídeo ou de um projeto."
+keys = "↑ ↓ para mover · Enter para abrir ou executar · Esc para fechar"
+appearance = "Aparência…"
+choice = "{setting}: {choice}"
+ask = "Pergunte ao Bardo: “{question}”"
+ask_not_sent = "Abre o Pergunte ao Bardo com a pergunta digitada. Nada é enviado ainda."
+not_done = "A tela mudou e não oferece mais essa ação. Veja o que ela oferece agora."
+
+[command.group]
+screen = "Nesta tela"
+places = "Ir para"
+videos = "Vídeos"
+projects = "Projetos"
+appearance = "Aparência"
+help = "Ajuda"

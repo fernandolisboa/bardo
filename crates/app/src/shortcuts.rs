@@ -27,6 +27,15 @@ const fn shortcut(keys: &'static [&'static str], action: &'static str) -> Shortc
 /// Every shortcut the app has, in the order the Guide lists them.
 pub const SHORTCUTS: &[ShortcutGroup] = &[
     ShortcutGroup {
+        name: Text::ShortcutGroup("search"),
+        shortcuts: &[
+            shortcut(&["Ctrl+K"], "search_open"),
+            shortcut(&["↑", "↓"], "search_move"),
+            shortcut(&["Enter"], "search_run"),
+            shortcut(&["Esc"], "search_close"),
+        ],
+    },
+    ShortcutGroup {
         name: Text::ShortcutGroup("guide"),
         shortcuts: &[
             shortcut(&["F1"], "guide_open"),

@@ -3349,6 +3349,10 @@ body = "In two minutes this tour shows where everything is. Use Next or the arro
 title = "Your projects"
 body = "A project holds the channels of one brand, with their ideas and videos. The switcher by the logo opens another project, keeps your favorites and recent ones at hand, creates new projects, and exports, imports or reopens a project from its folder. The screens show the open project."
 
+[tour.welcome.search]
+title = "Search or go to"
+body = "Type here, or press Ctrl+K, to reach any screen, a video, another project, an Appearance choice or an action of the screen you are on. What you type also offers Ask Bardo and the guide. An action that costs money still asks first, as its own button does."
+
 [tour.welcome.project]
 title = "Your project"
 body = "The open project's places. Overview shows each video in progress with its next step, Ideas holds research and themes, Videos the videos and their stages; narrators, products, templates, channels and performance follow."
@@ -4302,6 +4306,7 @@ title = "Keyboard shortcuts"
 close = "Close"
 
 [shortcuts.group]
+search = "Search or go to"
 guide = "User guide"
 tour = "Guided tour"
 lists = "Lists"
@@ -4309,6 +4314,10 @@ editor = "Editor"
 suggestions = "Cut suggestions in the editor"
 
 [shortcuts.action]
+search_open = "Open Search or go to, from any screen and over the editor; again to close it"
+search_move = "Move through the rows"
+search_run = "Open the highlighted place, video or project, or run the highlighted action"
+search_close = "Clear what is typed; with nothing typed, close the search"
 guide_open = "Open the guide at the page for this screen"
 tour_screen = "Start the tour of this screen or stage"
 guide_move = "Move through the contents or the search results"
@@ -7401,3 +7410,22 @@ other = "Item {n}"
 unbacked = "No confirmed entry of the dossier backs this value."
 myth = "Its entry is a myth, shown here as fact."
 not_in_entry = "Its entry does not say this."
+
+[command]
+search = "Search or go to…"
+search_tip = "Search or go to… (Ctrl+K)"
+empty = "Nothing here answers that. Try the name of a screen, a video or a project."
+keys = "↑ ↓ to move · Enter to open or run · Esc to close"
+appearance = "Appearance…"
+choice = "{setting}: {choice}"
+ask = "Ask Bardo: “{question}”"
+ask_not_sent = "Opens Ask Bardo with the question typed. Nothing is sent yet."
+not_done = "The screen changed and no longer offers that action. Here is what it offers now."
+
+[command.group]
+screen = "On this screen"
+places = "Go to"
+videos = "Videos"
+projects = "Projects"
+appearance = "Appearance"
+help = "Help"
