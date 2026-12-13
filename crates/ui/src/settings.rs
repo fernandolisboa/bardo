@@ -24,10 +24,9 @@ use bardo_app::bardo_domain::{
     UiTheme,
 };
 use bardo_app::{
-    AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
-    ClaudeCodePick, ClaudePlanOutcome, GuideLink, GuidePlace, GuideRef, KeyState, PlanError,
-    PlanState, PlanStatus, ProviderKeyStatus,
-    SettingsTab, SetupTarget, Text, TourAnchor,
+    AgentStatus, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome, Control,
+    Destination, DisplayInfo, GpuInfo, GuideLink, GuidePlace, GuideRef, KeyState, PlanError,
+    PlanState, PlanStatus, ProviderKeyStatus, SettingsTab, SetupTarget, Text, TourAnchor,
 };
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -1781,7 +1780,10 @@ impl SettingsScreen {
         if let Some(version) = outcome.and_then(ClaudePlanOutcome::version) {
             lines.push(
                 bardo
-                    .text_with(Text::ClaudePlanVersion, &[("version", &version.to_string())])
+                    .text_with(
+                        Text::ClaudePlanVersion,
+                        &[("version", &version.to_string())],
+                    )
                     .into(),
             );
         }
@@ -1791,11 +1793,19 @@ impl SettingsScreen {
             _ => None,
         };
         if let Some(email) = auth.and_then(|auth| auth.email.as_deref()) {
-            lines.push(bardo.text_with(Text::ClaudePlanAccount, &[("email", email)]).into());
+            lines.push(
+                bardo
+                    .text_with(Text::ClaudePlanAccount, &[("email", email)])
+                    .into(),
+            );
         }
         if let Some(ends) = auth.and_then(|auth| auth.ends_at) {
             let date = bardo.claude_sign_in_ends(ends);
-            lines.push(bardo.text_with(Text::ClaudePlanEndsAt, &[("date", &date)]).into());
+            lines.push(
+                bardo
+                    .text_with(Text::ClaudePlanEndsAt, &[("date", &date)])
+                    .into(),
+            );
         }
         // What the check found, or why the file in use cannot be checked.
         let notice = if status.chosen_missing && !checking {
@@ -1856,9 +1866,9 @@ impl SettingsScreen {
             kit::Rank::Quiet,
         )
         .disabled(checking)
-        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-            this.choose_claude_code(window, cx)
-        }));
+        .on_click(
+            cx.listener(|this, _: &ClickEvent, window, cx| this.choose_claude_code(window, cx)),
+        );
         let actions = h_flex()
             .gap_2()
             .flex_wrap()
@@ -1873,9 +1883,9 @@ impl SettingsScreen {
                         kit::Rank::Quiet,
                     )
                     .disabled(checking)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.use_found_claude_code(cx)
-                    })),
+                    .on_click(
+                        cx.listener(|this, _: &ClickEvent, _, cx| this.use_found_claude_code(cx)),
+                    ),
                 )
             });
         let control = v_flex()
@@ -3424,7 +3434,14 @@ impl Render for SettingsScreen {
         match self.tab {
             SettingsTab::Keys => {
                 explain(Text::ProviderKeysHint, guide::refs::KEYS_KEPT);
-                explain(Text::PlansHint, guide::refs::CLAUDE_PLAN);
+                // The group always holds the Claude plan; the Higgsfield
+                // plan's section comes first when that plan is offered.
+                let section = if bardo.plans().is_empty() {
+                    guide::refs::CLAUDE_PLAN
+                } else {
+                    guide::refs::HIGGSFIELD_PLAN
+                };
+                explain(Text::PlansHint, section);
             }
             SettingsTab::Networks => {
                 explain(Text::AppCredentialsHint, guide::refs::CREDENTIALS_KEPT);

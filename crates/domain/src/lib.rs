@@ -243,7 +243,8 @@ pub use claims_check::{
     claims_check_schema, posts_text,
 };
 pub use claude_code::{
-    ClaudeAuth, ClaudeCode, ClaudeCodeFailure, ClaudeCodeFailureKind, ClaudeCodeVersion, ClaudeSignIn,
+    ClaudeAuth, ClaudeCode, ClaudeCodeFailure, ClaudeCodeFailureKind, ClaudeCodeVersion,
+    ClaudeSignIn,
 };
 pub use clip::{
     ClipDurations, ClipEditRequest, ClipEditing, ClipFit, ClipGenerator, ClipHandle, ClipImage,

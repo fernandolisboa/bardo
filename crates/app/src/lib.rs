@@ -16,8 +16,8 @@ mod bridges;
 mod captures;
 mod channels;
 mod chapters;
-mod claude_plan;
 mod claims_check;
+mod claude_plan;
 mod clips;
 mod composed_form;
 mod composed_scenes;
@@ -181,6 +181,9 @@ pub use captures::{CaptureError, CaptureReader, CaptureVoiceChoice, ChosenCaptur
 pub use channels::ChannelError;
 pub use chapters::{ChapterRow, ChaptersError, ChaptersView};
 pub use claims_check::{ClaimsCheckView, NarrationClaims, ScriptClaims, UnbackedStatement};
+pub use claude_plan::{
+    ClaudeCodePick, ClaudePlanCheck, ClaudePlanChecked, ClaudePlanOutcome, ClaudePlanStatus,
+};
 pub use clips::{ClipsView, FollowOnView, SceneClipView};
 pub use composed_form::{
     ComposedDraft, CueSlot, DraftErrors, DraftField, DraftItem, EntrySlot, FieldProblem,
@@ -296,9 +299,6 @@ pub use place_catalog::{
 };
 pub use placements::{
     AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape, placement_job_shapes,
-};
-pub use claude_plan::{
-    ClaudeCodePick, ClaudePlanCheck, ClaudePlanChecked, ClaudePlanOutcome, ClaudePlanStatus,
 };
 pub use plans::{
     PlanCheck, PlanCheckResult, PlanConnect, PlanConnectResult, PlanConsent, PlanError, PlanState,

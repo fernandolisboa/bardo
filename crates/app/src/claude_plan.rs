@@ -368,7 +368,9 @@ pub(crate) mod testing {
 
         fn auth_status(&self, program: &Path) -> Result<ClaudeAuth, ClaudeCodeFailure> {
             let answers = self.answers("auth", program).ok_or_else(missing)?;
-            answers.auth.map_err(|kind| ClaudeCodeFailure::new(kind, ""))
+            answers
+                .auth
+                .map_err(|kind| ClaudeCodeFailure::new(kind, ""))
         }
 
         fn tiny_run(&self, program: &Path) -> Result<(), ClaudeCodeFailure> {
@@ -498,7 +500,10 @@ mod tests {
         assert_eq!(status.in_use, Some((found, ClaudeCodePick::Found)));
         // The check was of the other file: it says nothing of this one.
         assert_eq!(status.outcome, None);
-        assert_eq!(h.start().claude_plan().in_use.unwrap().1, ClaudeCodePick::Found);
+        assert_eq!(
+            h.start().claude_plan().in_use.unwrap().1,
+            ClaudeCodePick::Found
+        );
     }
 
     #[test]
@@ -570,7 +575,10 @@ mod tests {
     fn each_sign_in_shows_its_state_and_only_a_plan_makes_a_run() {
         let cases = [
             (ClaudeSignIn::None, Text::ClaudePlanSignInSteps),
-            (ClaudeSignIn::ApiKey, Text::ClaudePlanNotAPlan(ClaudeSignIn::ApiKey)),
+            (
+                ClaudeSignIn::ApiKey,
+                Text::ClaudePlanNotAPlan(ClaudeSignIn::ApiKey),
+            ),
             (
                 ClaudeSignIn::ApiKeyHelper,
                 Text::ClaudePlanNotAPlan(ClaudeSignIn::ApiKeyHelper),
@@ -653,6 +661,9 @@ mod tests {
         let installed = h.installed("claude.exe", Answers::signed_in());
         h.found(&[&installed]);
         app.find_claude_code();
-        assert_eq!(app.claude_plan().in_use, Some((installed, ClaudeCodePick::Found)));
+        assert_eq!(
+            app.claude_plan().in_use,
+            Some((installed, ClaudeCodePick::Found))
+        );
     }
 }

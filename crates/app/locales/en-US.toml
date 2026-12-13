@@ -4059,11 +4059,7 @@ body = "Keys go to Windows Credential Manager under your Windows account, never 
 
 [tour.keys.plan]
 title = "Plans you sign in to"
-body = "The Higgsfield plan takes no key: Sign in opens Higgsfield in the browser, and clips are then paid from your plan's credits. Check credits shows the plan and the credits left."
-
-[tour.keys.claude-plan]
-title = "Claude plan"
-body = "With a Claude plan (Pro, Max or Ultra), Bardo can write with your plan's usage through the Claude Code you installed and signed in to. This card shows which Claude Code it found or you chose, its version and its sign-in; Check proves a tiny run answers from your plan. Signing in happens in Claude Code, never here."
+body = "Two plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers."
 
 [tour.appearance]
 name = "Appearance tour"

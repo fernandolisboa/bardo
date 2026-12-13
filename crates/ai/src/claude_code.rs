@@ -90,7 +90,10 @@ pub fn find_installations(path: Option<&OsStr>, home: Option<&Path>) -> Vec<Path
         }
     };
     for name in PROGRAM_NAMES {
-        for folder in folders.iter().filter(|folder| !folder.as_os_str().is_empty()) {
+        for folder in folders
+            .iter()
+            .filter(|folder| !folder.as_os_str().is_empty())
+        {
             add(folder.join(name));
         }
     }
@@ -318,9 +321,7 @@ impl Running {
         loop {
             match self.child.try_wait() {
                 Ok(Some(status)) => return Some(status),
-                Ok(None) if Instant::now() < until => {
-                    std::thread::sleep(Duration::from_millis(20))
-                }
+                Ok(None) if Instant::now() < until => std::thread::sleep(Duration::from_millis(20)),
                 _ => return None,
             }
         }
@@ -402,7 +403,11 @@ pub fn read_auth_status(text: &str) -> Result<ClaudeAuth, ClaudeCodeFailure> {
     };
     let email = value
         .get("email")
-        .or_else(|| value.get("account").and_then(|account| account.get("email")))
+        .or_else(|| {
+            value
+                .get("account")
+                .and_then(|account| account.get("email"))
+        })
         .and_then(Value::as_str)
         .filter(|email| !email.trim().is_empty())
         .map(str::to_owned);
@@ -509,11 +514,12 @@ impl RunEvents {
             Kind::LimitReached
         } else {
             match (self.error.as_deref(), self.status) {
-                (Some("authentication_failed" | "oauth_org_not_allowed" | "account_on_hold"), _)
+                (
+                    Some("authentication_failed" | "oauth_org_not_allowed" | "account_on_hold"),
+                    _,
+                )
                 | (None, Some(401 | 403)) => Kind::SignInRefused,
-                (Some("rate_limit" | "billing_error"), _) | (None, Some(429)) => {
-                    Kind::LimitReached
-                }
+                (Some("rate_limit" | "billing_error"), _) | (None, Some(429)) => Kind::LimitReached,
                 (Some("model_not_found"), _) | (None, Some(404)) => Kind::ModelMissing,
                 (Some("overloaded" | "server_error"), _) => Kind::Unreachable,
                 _ => Kind::Failed,
@@ -584,7 +590,8 @@ pub fn run_once(
     let stdin = running.stdin();
     let (lines, errors) = running.output();
     let mut events = RunEvents::default();
-    let unreachable = |detail: &str| ClaudeCodeFailure::new(ClaudeCodeFailureKind::Unreachable, detail);
+    let unreachable =
+        |detail: &str| ClaudeCodeFailure::new(ClaudeCodeFailureKind::Unreachable, detail);
 
     // Nothing is written before the run has said who pays.
     let start_by = started + START_TIMEOUT.min(limit);
@@ -596,7 +603,9 @@ pub fn run_once(
             }
             Err(RecvTimeoutError::Disconnected) => {
                 drop(running);
-                let said = errors.recv_timeout(Duration::from_secs(2)).unwrap_or_default();
+                let said = errors
+                    .recv_timeout(Duration::from_secs(2))
+                    .unwrap_or_default();
                 return Err(unreachable(&format!(
                     "ended before system/init: {}",
                     said.trim()
@@ -782,7 +791,10 @@ mod tests {
         let value: Value = serde_json::from_str(&line).unwrap();
         assert_eq!(value["type"], "user");
         assert_eq!(value["message"]["role"], "user");
-        assert_eq!(value["message"]["content"][0]["text"], "Olá \"mundo\"\nline two");
+        assert_eq!(
+            value["message"]["content"][0]["text"],
+            "Olá \"mundo\"\nline two"
+        );
     }
 
     #[test]
@@ -798,8 +810,9 @@ mod tests {
             auth.ends_at,
             Some(humantime::parse_rfc3339("2026-11-23T17:04:11Z").unwrap())
         );
-        let none = read_auth_status(r#"{"loggedIn":false,"authMethod":"none","loginExpiresAt":null}"#)
-            .unwrap();
+        let none =
+            read_auth_status(r#"{"loggedIn":false,"authMethod":"none","loginExpiresAt":null}"#)
+                .unwrap();
         assert_eq!(none.sign_in, ClaudeSignIn::None);
         assert_eq!((none.email, none.ends_at), (None, None));
         assert_eq!(
@@ -831,7 +844,9 @@ mod tests {
             Kind::LimitReached
         );
         assert_eq!(
-            failure(&[r#"{"type":"rate_limit_event","rate_limit_info":{"status":"allowed_warning"}}"#]),
+            failure(&[
+                r#"{"type":"rate_limit_event","rate_limit_info":{"status":"allowed_warning"}}"#
+            ]),
             Kind::Failed
         );
         assert_eq!(
@@ -843,10 +858,15 @@ mod tests {
             Kind::Unreachable
         );
         assert_eq!(
-            failure(&[r#"{"type":"result","subtype":"error_during_execution","is_error":true,"api_error_status":429}"#]),
+            failure(&[
+                r#"{"type":"result","subtype":"error_during_execution","is_error":true,"api_error_status":429}"#
+            ]),
             Kind::LimitReached
         );
-        assert_eq!(failure(&["not json", r#"{"type":"something_new"}"#]), Kind::Failed);
+        assert_eq!(
+            failure(&["not json", r#"{"type":"something_new"}"#]),
+            Kind::Failed
+        );
     }
 
     #[test]

@@ -7,9 +7,7 @@ use std::time::{Duration, Instant};
 
 use bardo_ai::LocalClaudeCode;
 use bardo_ai::claude_code::{self, PlanRunSettings, TINY_PROMPT};
-use bardo_domain::{
-    ClaudeCode, ClaudeCodeFailureKind as Kind, ClaudeCodeVersion, ClaudeSignIn,
-};
+use bardo_domain::{ClaudeCode, ClaudeCodeFailureKind as Kind, ClaudeCodeVersion, ClaudeSignIn};
 
 /// A folder holding the stand-in under Claude Code's name, one scenario's
 /// files beside it, and the runs' folders; removed when dropped.
@@ -22,7 +20,11 @@ impl Installed {
         let root = std::env::temp_dir().join(format!("bardo-claude-{}", uuid::Uuid::new_v4()));
         let bin = root.join("bin");
         std::fs::create_dir_all(&bin).unwrap();
-        std::fs::copy(env!("CARGO_BIN_EXE_claude-standin"), bin.join(program_name())).unwrap();
+        std::fs::copy(
+            env!("CARGO_BIN_EXE_claude-standin"),
+            bin.join(program_name()),
+        )
+        .unwrap();
         let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures/claude-plan")
             .join(name);
@@ -57,7 +59,11 @@ impl Drop for Installed {
 }
 
 fn program_name() -> &'static str {
-    if cfg!(windows) { "claude.exe" } else { "claude" }
+    if cfg!(windows) {
+        "claude.exe"
+    } else {
+        "claude"
+    }
 }
 
 #[test]
@@ -82,12 +88,19 @@ fn a_signed_in_plan_answers_the_check() {
     // Nothing the user or Bardo wrote is on the command line.
     let args = installed.log("args.txt").unwrap();
     assert!(!args.contains(TINY_PROMPT));
-    for flag in ["--safe-mode", "--strict-mcp-config", "--no-session-persistence"] {
+    for flag in [
+        "--safe-mode",
+        "--strict-mcp-config",
+        "--no-session-persistence",
+    ] {
         assert!(args.lines().any(|arg| arg == flag), "{flag} in {args}");
     }
     // Auto memory is off, and the run started in an empty folder.
     let env = installed.log("env.txt").unwrap();
-    assert!(env.lines().any(|line| line == "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1"));
+    assert!(
+        env.lines()
+            .any(|line| line == "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1")
+    );
     assert_eq!(installed.log("cwd.txt").unwrap(), "");
     // The run's folders are gone once it ended.
     let left = std::fs::read_dir(installed.runs())
@@ -103,7 +116,10 @@ fn auth_status_says_what_claude_code_would_bill() {
         ("api-key", ClaudeSignIn::ApiKey),
     ] {
         let installed = Installed::scenario(scenario);
-        let auth = installed.claude().auth_status(&installed.program()).unwrap();
+        let auth = installed
+            .claude()
+            .auth_status(&installed.program())
+            .unwrap();
         assert_eq!(auth.sign_in, sign_in, "{scenario}");
         assert_eq!(auth.ends_at, None);
     }

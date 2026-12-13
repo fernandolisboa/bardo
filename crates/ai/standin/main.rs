@@ -39,7 +39,10 @@ fn main() {
     }
     if args.first().map(String::as_str) == Some("auth") {
         print!("{}", read(&here.join("auth-status.json")));
-        let code = read(&here.join("auth-status.exit")).trim().parse().unwrap_or(0);
+        let code = read(&here.join("auth-status.exit"))
+            .trim()
+            .parse()
+            .unwrap_or(0);
         std::process::exit(code);
     }
     if !args.iter().any(|arg| arg == "-p") {
@@ -77,7 +80,9 @@ fn main() {
             }
             Some("#child") => {
                 if let Ok(exe) = std::env::current_exe() {
-                    let _ = std::process::Command::new(exe).arg("--standin-child").spawn();
+                    let _ = std::process::Command::new(exe)
+                        .arg("--standin-child")
+                        .spawn();
                 }
             }
             Some("#exit") => {

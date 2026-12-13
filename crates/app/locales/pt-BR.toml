@@ -4058,11 +4058,7 @@ body = "As chaves vão para o Gerenciador de Credenciais do Windows, na sua cont
 
 [tour.keys.plan]
 title = "Planos com login"
-body = "O plano Higgsfield não usa chave: Fazer login abre a Higgsfield no navegador, e os clipes passam a ser pagos com os créditos do plano. Ver créditos mostra o plano e os créditos restantes."
-
-[tour.keys.claude-plan]
-title = "Plano Claude"
-body = "Com um plano Claude (Pro, Max ou Ultra), o Bardo pode escrever com o uso do seu plano pelo Claude Code que você instalou e em que fez login. Este cartão mostra qual Claude Code ele encontrou ou você escolheu, a versão e o login; Conferir prova que uma execução mínima responde pelo seu plano. O login é feito no Claude Code, nunca aqui."
+body = "Dois planos não usam chave. O plano Higgsfield paga clipes com os créditos do seu plano: Fazer login abre a Higgsfield no navegador. O plano Claude, destacado aqui, escreve com o uso do seu plano Claude pelo Claude Code que você instalou e em que fez login: Conferir mostra a versão e o login e prova que uma execução mínima responde."
 
 [tour.appearance]
 name = "Tour de Aparência"

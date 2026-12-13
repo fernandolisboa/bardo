@@ -1744,14 +1744,13 @@ pub const KEYS: Tour = {
                 .on(AT)
                 .missing(CARD)
                 .learn(PAGE, "where-kept"),
-            TourStep::at("plan", control(Control::PlanCard))
+            // Both plans in one step (a place tour has at most seven):
+            // the Claude plan's card is always there; the Higgsfield
+            // plan's sits above it.
+            TourStep::at("plan", control(Control::ClaudePlanCard))
                 .on(AT)
                 .missing(WhenMissing::LightPart(TourAnchor::Content))
-                .learn(PAGE, "higgsfield-plan"),
-            TourStep::at("claude-plan", control(Control::ClaudePlanCard))
-                .on(AT)
-                .missing(WhenMissing::LightPart(TourAnchor::Content))
-                .learn("claude-plan", "card"),
+                .learn(PAGE, "plans"),
         ],
     }
 };

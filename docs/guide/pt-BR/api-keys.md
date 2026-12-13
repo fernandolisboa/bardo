@@ -26,6 +26,11 @@ O Bardo não tem IA própria nem conta para criar. Ele trabalha com as suas cont
 
 Você não precisa de todas as chaves no primeiro dia. Uma tela que depende de uma chave que falta avisa. Clipes são opcionais: uma cena sem clipe fica com a imagem parada.
 
+<a id="plans"></a>
+## Planos com login
+
+Abaixo das chaves, **Planos com login** lista os planos que pagam com o que você já paga, sem chave de API. O **plano Higgsfield** paga clipes com os créditos do seu higgsfield.ai; o Bardo faz login nele pelo navegador ([abaixo](#higgsfield-plan)). O **plano Claude** ([mostrar](bardo:show/settings/keys#claude-plan-card)) é para os textos do Claude, pelo Claude Code que você mesmo instala e em que faz login: o campo mostra qual Claude Code o Bardo usa, a versão e o login, e **Conferir** prova que uma execução mínima responde pelo seu plano. O Bardo nunca faz login nele por você ([Usar o seu plano Claude](claude-plan.md)).
+
 <a id="higgsfield-plan"></a>
 ## O plano Higgsfield
 
