@@ -1,0 +1,13 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "id": "v1_ChdHb29nbGVUcmFuc2NyaWJlQmFyZG8wMQ",
+  "status": "failed",
+  "model": "gemini-transcribe-1",
+  "object": "interaction",
+  "error": {
+    "code": "recitation",
+    "message": "The output could not be generated."
+  }
+}

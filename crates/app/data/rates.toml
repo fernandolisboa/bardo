@@ -1,6 +1,6 @@
 # Built-in prices of the models Bardo calls, in US dollars, as text so they
 # stay exact: per million tokens, per thousand characters, per thousand
-# web searches, per second of video, or per hour of audio.
+# web searches, per second of video, per hour of audio, or per track.
 #
 # Checked on 2026-10-02 against each provider's published API prices. The
 # user can change any of them, or add models, on the costs screen; a price
@@ -8,8 +8,8 @@
 #
 # Layout: [provider."model"] with one price per meter (input_tokens,
 # output_tokens, image_tokens, characters, video_seconds, audio_seconds,
-# posts, searches, cache_write_tokens, cache_read_tokens; audio is priced
-# per hour, posts one by one). A model covers
+# posts, searches, cache_write_tokens, cache_read_tokens, tracks; audio is
+# priced per hour, posts and tracks one by one). A model covers
 # every model whose name starts with it, so `jev` covers `jev-1.13.0`, and
 # an empty model covers all of the provider's models.
 
@@ -153,6 +153,18 @@ output_tokens = "20.00"
 input_tokens = "0.30"
 cache_read_tokens = "0.03"
 output_tokens = "2.50"
+
+# Gemini Transcribe writes down a recording word by word (#569), checked
+# on 2026-12-13: US$ 0.0019 a minute of audio in and about 0.0013 a minute
+# of text out, US$ 0.0032 a minute together, per hour here like the other
+# audio.
+[gemini."gemini-transcribe-1"]
+audio_seconds = "0.192"
+
+# Lyria composes a song of a couple of minutes (#569), checked on
+# 2026-12-13: US$ 0.08 a track whatever its length.
+[gemini."lyria-3.5"]
+tracks = "0.08"
 
 # Gemini Omni 1.2 Flash bills its clips as output tokens at $12.00 per
 # million (checked on 2026-11-25): 5,792 tokens per second of 720p video,

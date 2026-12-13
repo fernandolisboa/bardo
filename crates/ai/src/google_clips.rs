@@ -50,7 +50,7 @@ use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
 pub const API_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 /// Only Google's own API host ever gets the key.
-const API_HOST: &str = "https://generativelanguage.googleapis.com/";
+pub(crate) const API_HOST: &str = "https://generativelanguage.googleapis.com/";
 
 /// Where the Files API takes an upload (a resumable one, in two calls).
 pub const UPLOAD_URL: &str = "https://generativelanguage.googleapis.com/upload/v1beta/files";
@@ -206,7 +206,7 @@ fn spec(id: &str) -> Option<(&'static str, &'static str)> {
     spec.id.split_once('/')
 }
 
-fn with_key(request: HttpRequest, key: &ApiKey) -> HttpRequest {
+pub(crate) fn with_key(request: HttpRequest, key: &ApiKey) -> HttpRequest {
     request.header("x-goog-api-key", key.expose())
 }
 
@@ -383,7 +383,7 @@ pub fn parse_file(response: &HttpResponse) -> Result<UploadedFile, ProviderFailu
         Some("FAILED") => FileState::Failed(
             file["error"]["message"]
                 .as_str()
-                .unwrap_or("Google could not process the clip")
+                .unwrap_or("Google could not process the file")
                 .to_owned(),
         ),
         Some(other) => return Err(unexpected(format!("unknown file state {other}"))),
@@ -398,7 +398,7 @@ pub fn parse_file(response: &HttpResponse) -> Result<UploadedFile, ProviderFailu
 /// Whether Google's words say it does not do this where the user is: its
 /// API refuses some countries, and Omni edits no uploaded video in the
 /// EEA, Switzerland or the UK.
-fn region_limited(text: &str) -> bool {
+pub(crate) fn region_limited(text: &str) -> bool {
     let text = text.to_ascii_lowercase();
     [
         "location is not supported",
@@ -436,7 +436,7 @@ fn region_failure(said: &str) -> ProviderFailure {
 /// Whether `name` is safe to put in a URL path: Google's resource name
 /// characters (ids may be base64url, padding included), no way up, no
 /// query.
-fn is_resource_name(name: &str) -> bool {
+pub(crate) fn is_resource_name(name: &str) -> bool {
     !name.is_empty()
         && !name.contains("..")
         && name
@@ -464,7 +464,7 @@ fn json_body(response: &HttpResponse) -> Result<Value, ProviderFailure> {
 /// message and either a `status` (`UNAVAILABLE`) or a code in snake case
 /// (`service_unavailable`, as the Interactions API documents), which that
 /// API may wrap in a one-element array.
-fn own_words(body: &Value) -> bool {
+pub(crate) fn own_words(body: &Value) -> bool {
     let error = &body.get(0).unwrap_or(body)["error"];
     let snake_case =
         |code: &str| !code.is_empty() && code.chars().all(|c| c.is_ascii_lowercase() || c == '_');
@@ -512,7 +512,7 @@ pub fn parse_submission(response: &HttpResponse) -> Result<ClipHandle, ProviderF
 }
 
 /// Whether a refusal reads as a safety or policy block.
-fn is_safety(text: &str) -> bool {
+pub(crate) fn is_safety(text: &str) -> bool {
     let text = text.to_ascii_lowercase();
     [
         "safety",
@@ -528,7 +528,7 @@ fn is_safety(text: &str) -> bool {
 
 /// The error codes the API gives when policy, safety or content rules
 /// blocked the output (the API errors page, "Generation blocked codes").
-const BLOCKED_CODES: &[&str] = &[
+pub(crate) const BLOCKED_CODES: &[&str] = &[
     "safety",
     "recitation",
     "language",
@@ -576,7 +576,7 @@ fn ended_with(model: &str, error: &Value) -> ClipStatus {
 
 /// Every content block of an interaction's output: the model output steps,
 /// and `outputs` as answers before the steps shape had it.
-fn output_blocks(body: &Value) -> impl Iterator<Item = &Value> {
+pub(crate) fn output_blocks(body: &Value) -> impl Iterator<Item = &Value> {
     let steps = body["steps"]
         .as_array()
         .into_iter()

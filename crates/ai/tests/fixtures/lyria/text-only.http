@@ -1,0 +1,40 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "id": "v1_ChdHb29nbGVMeXJpYUJhcmRvVGVzdDAx",
+  "status": "completed",
+  "model": "lyria-3.5",
+  "object": "interaction",
+  "steps": [
+    {
+      "type": "user_input",
+      "content": [
+        {
+          "type": "text",
+          "text": "Warm lo-fi beat..."
+        }
+      ]
+    },
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "text",
+          "text": "I can't create music that imitates a specific artist."
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "total_input_tokens": 58,
+    "input_tokens_by_modality": [
+      {
+        "modality": "text",
+        "tokens": 58
+      }
+    ],
+    "total_output_tokens": 0,
+    "total_tokens": 58
+  }
+}

@@ -1,0 +1,112 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "id": "v1_ChdHb29nbGVUcmFuc2NyaWJlQmFyZG8wMQ",
+  "status": "completed",
+  "model": "gemini-transcribe-1",
+  "object": "interaction",
+  "steps": [
+    {
+      "type": "user_input",
+      "content": [
+        {
+          "type": "audio",
+          "mime_type": "audio/wav"
+        }
+      ]
+    },
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "text",
+          "text": "Olá, pessoal. Hoje vamos falar de café.",
+          "annotations": [
+            {
+              "type": "word_info",
+              "text": "Olá,",
+              "speaker": "spk:0",
+              "language_code": "pt",
+              "start_index": 0,
+              "end_index": 5,
+              "start_offset": "0.100s",
+              "end_offset": "0.420s"
+            },
+            {
+              "type": "word_info",
+              "text": "pessoal.",
+              "speaker": "spk:0",
+              "language_code": "pt",
+              "start_index": 6,
+              "end_index": 14,
+              "start_offset": "0.480s",
+              "end_offset": "1.020s"
+            },
+            {
+              "type": "word_info",
+              "text": "Hoje",
+              "speaker": "spk:0",
+              "language_code": "pt",
+              "start_index": 15,
+              "end_index": 19,
+              "start_offset": "1e20s",
+              "end_offset": "1.550s"
+            },
+            {
+              "type": "word_info",
+              "text": "vamos",
+              "speaker": "spk:0",
+              "language_code": "pt",
+              "start_index": 20,
+              "end_index": 25,
+              "start_offset": "1.580s",
+              "end_offset": "1.900s"
+            },
+            {
+              "type": "word_info",
+              "text": "falar",
+              "speaker": "spk:0",
+              "language_code": "pt",
+              "start_index": 26,
+              "end_index": 31,
+              "start_offset": "1.930s",
+              "end_offset": "2.250s"
+            },
+            {
+              "type": "word_info",
+              "text": "de",
+              "speaker": "spk:0",
+              "language_code": "pt",
+              "start_index": 32,
+              "end_index": 34,
+              "start_offset": "2.280s",
+              "end_offset": "2.360s"
+            },
+            {
+              "type": "word_info",
+              "text": "café.",
+              "speaker": "spk:0",
+              "language_code": "pt",
+              "start_index": 35,
+              "end_index": 41,
+              "start_offset": "2.400s",
+              "end_offset": "2.950s"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "total_input_tokens": 74,
+    "input_tokens_by_modality": [
+      {
+        "modality": "audio",
+        "tokens": 74
+      }
+    ],
+    "total_output_tokens": 21,
+    "total_tokens": 95
+  }
+}

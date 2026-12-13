@@ -15,7 +15,7 @@ const SELECT_RECORD: &str = "SELECT id, profile_id, provider, model, purpose, in
      output_tokens, image_tokens, characters, basis, amount_micros, channel_id, project_id, \
      job_id, at, video_seconds, audio_seconds, posts, searches, cache_write_tokens, \
      cache_read_tokens, owner_project_id, project_name, channel_name, video_title, \
-     key_project_id FROM cost_record";
+     key_project_id, tracks FROM cost_record";
 
 #[derive(Debug, thiserror::Error)]
 #[error("stored cost is invalid: {0}")]
@@ -28,7 +28,7 @@ struct RecordRow {
     provider: String,
     model: String,
     purpose: String,
-    usage: [i64; 10],
+    usage: [i64; 11],
     basis: String,
     amount_micros: i64,
     channel_id: Option<String>,
@@ -58,6 +58,7 @@ impl RecordRow {
                 row.get(18)?,
                 row.get(19)?,
                 row.get(20)?,
+                row.get(26)?,
             ],
             basis: row.get(9)?,
             amount_micros: row.get(10)?,
@@ -83,6 +84,7 @@ impl RecordRow {
             searches,
             cache_write,
             cache_read,
+            tracks,
         ] = self.usage;
         let amount = Money::from_micros(count(self.amount_micros)?);
         let cost = match self.basis.as_str() {
@@ -109,6 +111,7 @@ impl RecordRow {
                 searches: count(searches)?,
                 cache_write_tokens: count(cache_write)?,
                 cache_read_tokens: count(cache_read)?,
+                tracks: count(tracks)?,
             },
             cost,
             channel: self
@@ -175,11 +178,11 @@ impl CostRepository for Database {
                      amount_micros, channel_id, project_id, job_id, at, video_seconds, \
                      audio_seconds, posts, searches, cache_write_tokens, cache_read_tokens, \
                      owner_project_id, project_name, channel_name, video_title, \
-                     key_project_id) \
+                     key_project_id, tracks) \
                      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, \
                      ?16, ?17, ?18, ?19, ?20, ?21, COALESCE(origin.project_id, whole.id), \
                      COALESCE(origin.project_name, whole.name), \
-                     origin.channel_name, origin.video_title, ?23 \
+                     origin.channel_name, origin.video_title, ?23, ?24 \
                      FROM (SELECT 1) LEFT JOIN {} origin ON 1 \
                      LEFT JOIN project whole ON whole.id = ?22 \
                      WHERE 1 ON CONFLICT (id) DO NOTHING",
@@ -211,6 +214,7 @@ impl CostRepository for Database {
                     // the World screen) names its project itself.
                     record.origin.project.map(|id| id.to_string()),
                     record.paid_by.project().map(|id| id.to_string()),
+                    sql_count(usage.tracks),
                 ],
             )
             .map_err(boxed)?;
@@ -693,8 +697,19 @@ mod tests {
                 at(1_790_916_207),
             )
         };
+        let song = CostRecord {
+            provider: Provider::Gemini,
+            model: "lyria-3.5".into(),
+            usage: Metered::tracks(1),
+            ..record(
+                owner,
+                CostPurpose::Music,
+                Cost::Estimated(Money::from_micros(80_000)),
+                at(1_790_916_208),
+            )
+        };
         for record in [
-            &estimated, &reported, &unpriced, &clip, &alignment, &post, &research,
+            &estimated, &reported, &unpriced, &clip, &alignment, &post, &research, &song,
         ] {
             db.record_cost(record).unwrap();
         }
@@ -711,7 +726,8 @@ mod tests {
                 clip,
                 alignment,
                 post,
-                research
+                research,
+                song
             ]
         );
         assert_eq!(
