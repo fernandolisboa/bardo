@@ -8,8 +8,8 @@
 use std::rc::Rc;
 
 use bardo_app::{
-    StageForm, StageNeeds, StageState, TITLE_AT_LEAST, ToolbarForm, ToolbarNeeds, fit_header,
-    fit_strip, fit_tabs, fit_toolbar,
+    Side, StageForm, StageNeeds, StageState, TITLE_AT_LEAST, ToolbarForm, ToolbarNeeds, TourAnchor,
+    fit_header, fit_strip, fit_strip_row, fit_tabs, fit_toolbar,
 };
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex};
@@ -351,8 +351,10 @@ pub fn tab_row(tabs: Tabs, cx: &App) -> Div {
     h_flex()
         .w_full()
         .flex_none()
-        .border_b(t.border_width)
-        .border_color(t.border)
+        // A style of floating cards draws no hairline under a bar.
+        .when(t.lines, |bar| {
+            bar.border_b(t.border_width).border_color(t.border)
+        })
         .child(row)
 }
 
@@ -530,7 +532,7 @@ pub fn stage_strip(stages: Vec<StripStage>, height: Pixels) -> Line {
             .enumerate()
             .map(|(ix, stage)| {
                 let [whole, named, mark] = forms.map(|form| {
-                    let mut drawn = strip_stage(ix, stage, form, height);
+                    let mut drawn = strip_stage(ix, stage, form, height, false);
                     needs(&mut drawn, window, cx).into()
                 });
                 StageNeeds { whole, named, mark }
@@ -540,37 +542,196 @@ pub fn stage_strip(stages: Vec<StripStage>, height: Pixels) -> Line {
             .into_iter()
             .zip(&stages)
             .enumerate()
-            .map(|(ix, (form, stage))| Piece::whole(strip_stage(ix, stage, form, height)))
+            .map(|(ix, (form, stage))| Piece::whole(strip_stage(ix, stage, form, height, false)))
             .collect()
     })
 }
 
-fn strip_stage(ix: usize, stage: &StripStage, form: StageForm, height: Pixels) -> AnyElement {
+/// A video's stage strip and the stage's toolbar on one row (#405), for
+/// a style that puts the toolbar in the strip's row: the strip from the
+/// start, the toolbar at the end, and nothing wraps. What gives way in
+/// a short row is `fit_strip_row`'s to say: an action's name before a
+/// stage's. The strip and the toolbar are each what a tour lights
+/// ([`TourAnchor::Stages`], [`TourAnchor::Toolbar`]).
+pub fn strip_row(stages: Vec<StripStage>, tools: Toolbar, height: Pixels) -> Line {
+    use crate::tour::Anchored as _;
+    let gap = scaled_px(GAP);
+    let strip_gap = scaled_px(2.);
+    // What stays free between the two, so they never read as one.
+    let between = scaled_px(16.);
+    // The pieces bring their own gaps: the strip's are not the toolbar's.
+    line(height, px(0.), move |room, window, cx| {
+        let current = stages.iter().position(|stage| stage.current).unwrap_or(0);
+        let forms = [StageForm::Whole, StageForm::Named, StageForm::Mark];
+        let stage_needs: Vec<StageNeeds> = stages
+            .iter()
+            .enumerate()
+            .map(|(ix, stage)| {
+                let [whole, named, mark] = forms.map(|form| {
+                    let mut drawn = strip_stage(ix, stage, form, height, true);
+                    needs(&mut drawn, window, cx).into()
+                });
+                StageNeeds { whole, named, mark }
+            })
+            .collect();
+        let Toolbar {
+            controls,
+            facts,
+            actions,
+            info,
+        } = tools;
+        let mut start = (!controls.is_empty()).then(|| {
+            h_flex()
+                .flex_none()
+                .gap(gap)
+                .items_center()
+                .children(controls)
+                .into_any_element()
+        });
+        let start_needs = start
+            .as_mut()
+            .map_or(px(0.), |start| needs(start, window, cx));
+        let mut info = info.map(|info| div().flex_none().pl(gap).child(info).into_any_element());
+        let info_needs = info.as_mut().map_or(px(0.), |info| needs(info, window, cx));
+        let end = |form: ToolbarForm, cx: &App| {
+            h_flex()
+                .flex_none()
+                .gap(gap)
+                .items_center()
+                .when(form == ToolbarForm::Whole && !facts.is_empty(), |end| {
+                    end.child(super::facts(&facts, cx).flex_none().flex_nowrap())
+                })
+                .children(
+                    actions
+                        .iter()
+                        .map(|action| toolbar_action(action, form, cx)),
+                )
+        };
+        let mut measure = |form: ToolbarForm, cx: &mut App| -> f32 {
+            let mut drawn = end(form, cx).into_any_element();
+            (needs(&mut drawn, window, cx) + info_needs).into()
+        };
+        let fit = fit_strip_row(
+            room.into(),
+            &stage_needs,
+            current,
+            strip_gap.into(),
+            start_needs.into(),
+            ToolbarNeeds {
+                whole: measure(ToolbarForm::Whole, cx),
+                actions: measure(ToolbarForm::Actions, cx),
+                lead: measure(ToolbarForm::Lead, cx),
+                icons: measure(ToolbarForm::Icons, cx),
+            },
+            gap.into(),
+            between.into(),
+        );
+        let mut strip = h_flex()
+            .relative()
+            .flex_none()
+            .h(height)
+            .gap(strip_gap)
+            .items_center()
+            .children(
+                stages
+                    .iter()
+                    .enumerate()
+                    .zip(fit.stages)
+                    .map(|((ix, stage), form)| strip_stage(ix, stage, form, height, true)),
+            )
+            .tour_anchor(TourAnchor::Stages, Side::Below, None)
+            .into_any_element();
+        let strip_needs = needs(&mut strip, window, cx);
+        let mut end = end(fit.tools.max(ToolbarForm::Icons), cx).into_any_element();
+        let end_needs = needs(&mut end, window, cx);
+        let joint = if start.is_some() && end_needs > px(0.) {
+            gap
+        } else {
+            px(0.)
+        };
+        let tools_needs = start_needs + joint + end_needs + info_needs;
+        let free = (room - strip_needs - tools_needs).max(px(0.));
+        let space = |width: Pixels| Piece::held(yielding(div()), width);
+        let mut pieces = vec![Piece::whole(strip), space(free)];
+        if tools_needs > px(0.) {
+            // What a tour lights around the toolbar: its pieces are
+            // each measured by itself, so none holds the others.
+            pieces.push(Piece::behind(
+                div().relative().h(height).w_full().tour_anchor(
+                    TourAnchor::Toolbar,
+                    Side::Below,
+                    None,
+                ),
+                tools_needs,
+            ));
+        }
+        pieces.extend(start.map(Piece::whole));
+        if joint > px(0.) {
+            pieces.push(space(joint));
+        }
+        pieces.push(Piece::whole(end));
+        pieces.extend(info.map(Piece::whole));
+        pieces
+    })
+}
+
+/// A stage of the strip in `form`. With `tight`, in a row the strip
+/// shares with a toolbar, a stage that is its mark alone keeps less
+/// padding, so nine of them and the toolbar's controls fit a 1000 px
+/// window in a monospace family too.
+fn strip_stage(
+    ix: usize,
+    stage: &StripStage,
+    form: StageForm,
+    height: Pixels,
+    tight: bool,
+) -> AnyElement {
     let t = tokens();
     let locked = stage.state == StageState::Locked;
     let said = SharedString::from(format!("{} · {}", stage.name, stage.fact));
+    // Where the style's buttons are round a stage is one too: as high as
+    // a control (the bar's height less a step of the scale above and
+    // under it, at most), with no line under the one on screen.
+    let round = t.round;
+    let height = if round {
+        t.control.to_pixels(t.rem).min(height - scaled_px(8.))
+    } else {
+        height
+    };
     h_flex()
         .id(("stage", ix))
         .relative()
         .flex_none()
         .h(height)
-        .px_3()
+        .map(|place| {
+            if tight && form == StageForm::Mark {
+                place.px_2()
+            } else {
+                place.px_3()
+            }
+        })
         .gap_2()
         .whitespace_nowrap()
         .text_body()
+        .when(round, |place| place.rounded(height / 2.))
         .map(|place| {
             if stage.current {
                 // The stage on screen: the selection's tint, the strong
                 // weight and a line in the accent under it.
-                place.bg(t.selected).text_color(t.text).child(
-                    div()
-                        .absolute()
-                        .left_0()
-                        .right_0()
-                        .bottom_0()
-                        .h(fixed(2.))
-                        .bg(t.accent),
-                )
+                place
+                    .bg(t.selected)
+                    .text_color(t.text)
+                    .when(!round, |place| {
+                        place.child(
+                            div()
+                                .absolute()
+                                .left_0()
+                                .right_0()
+                                .bottom_0()
+                                .h(fixed(2.))
+                                .bg(t.accent),
+                        )
+                    })
             } else {
                 place.text_color(t.text2)
             }

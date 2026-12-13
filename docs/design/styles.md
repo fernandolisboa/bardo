@@ -77,7 +77,7 @@ Drawn here in a dark base theme. Panels differ from the ground by tone; hairline
 
 ## 4. Palco
 
-Drawn here in a dark base theme, the ground tinted 4% with the accent, which is the open project's color. Nothing has a hairline: cards are one tone above the ground (and, in a light theme, float on it with a soft shadow); corners 10 to 18; buttons fully round. Barlow 14; title and display in Barlow Condensed.
+Drawn here in a dark base theme, the ground tinted with the accent, which is the open project's color. Nothing has a hairline: cards are one tone above the ground (and, in a light theme, float on it with a soft shadow); corners 10 to 18; buttons fully round. Barlow 14; title and display in Barlow Condensed.
 
 ### Overview
 
@@ -94,6 +94,17 @@ Drawn here in a dark base theme, the ground tinted 4% with the accent, which is 
 - **Gallery** (the default view): one upright miniature per scene, 222 high, wrapping into rows, each over a caption line ("Cena 1", "0:00–0:10") and the narration; the prompt shows in the inspector. The picked scene has the selection's ring; the scene to review has the info dot and *Revisar* in place of its time.
 - **Under it**, the notice as a card with its action.
 - **Inspector**: a floating card 330 wide: the heading (22, condensed) and time; the two pictures side by side, upright, 246 high; the two buttons, 40 high; *Narração*; *Prompt da imagem*; *Lugar* and *Clipe*; *Ajustar com IA*; *Detalhes da geração* folded at the foot.
+
+### As built (#405)
+
+Where the build differs from the drawing above, and why (the spec's *The three styles* has the whole list):
+
+- The ground is tinted 5% in a light theme and 10% in a dark one, and never brighter than the theme's own ground, so text keeps its contrast.
+- The navigation's card starts at its first section: the project is named in the title bar's switcher.
+- The featured video's picture is at the card's left, 216 high, and goes over the rest in a narrow window; the other videos are cards as wide as their picture (124 high).
+- The aside's parts go under the content as they are; the providers stay listed.
+- The notices stay over the gallery, in sight before the first scene.
+- Beside the toolbar's filter and view switch at 1000 px, the stage on screen keeps its name and the other stages show as their marks, each with its name in its tooltip. Under 960 px the toolbar is a bar of its own under the strip.
 
 ## 5. Caderno
 

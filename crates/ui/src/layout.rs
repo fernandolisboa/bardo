@@ -9,6 +9,8 @@
 //! shows is the profile's scenes view, or the style's own.
 
 mod bancada;
+mod common;
+mod palco;
 
 use bardo_app::bardo_domain::{ScenesForm, SidebarMode, UiStyle};
 use bardo_app::{Destination, WindowClass};
@@ -174,6 +176,7 @@ pub(crate) fn room(cx: &App) -> Room {
 pub fn navigation_width(navigation: &Navigation, window: &Window, cx: &App) -> f32 {
     match current(cx) {
         UiStyle::Bancada => bancada::navigation_width(navigation, window, cx),
+        UiStyle::Palco => palco::navigation_width(navigation, window, cx),
     }
 }
 
@@ -199,7 +202,8 @@ pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
         span(TourAnchor::Collection),
     );
     let (navigation, (notices, start)) = match current(cx) {
-        UiStyle::Bancada => (bancada::navigation_on_screen(cx), bancada::lead_on_screen()),
+        UiStyle::Bancada => (bancada::navigation_on_screen(cx), common::lead_on_screen()),
+        UiStyle::Palco => (palco::navigation_on_screen(cx), common::lead_on_screen()),
     };
     bardo_app::BarsSeen {
         navigation,
@@ -341,6 +345,7 @@ pub fn shell(
 ) -> AnyElement {
     match current(cx) {
         UiStyle::Bancada => bancada::shell(navigation, screen, jobs, cx),
+        UiStyle::Palco => palco::shell(navigation, screen, jobs, cx),
     }
 }
 
@@ -348,15 +353,14 @@ pub fn shell(
 /// collection's: for a list that is not a screen's collection (the Ask
 /// panel's results, #423).
 pub fn tile_row(tile: crate::parts::Tile, cx: &App) -> AnyElement {
-    match current(cx) {
-        UiStyle::Bancada => bancada::tile_row(tile, cx),
-    }
+    common::tile_row(tile, cx)
 }
 
 /// The video a screen features, as the interface style draws it (#400).
 pub fn featured_video(video: crate::parts::FeaturedVideo, cx: &App) -> AnyElement {
     match current(cx) {
         UiStyle::Bancada => bancada::featured_video(video, cx),
+        UiStyle::Palco => palco::featured_video(video, cx),
     }
 }
 
@@ -365,6 +369,7 @@ pub fn featured_video(video: crate::parts::FeaturedVideo, cx: &App) -> AnyElemen
 pub fn video_table(table: crate::parts::VideoTable, cx: &App) -> AnyElement {
     match current(cx) {
         UiStyle::Bancada => bancada::video_table(table, cx),
+        UiStyle::Palco => palco::video_table(table, cx),
     }
 }
 
@@ -374,6 +379,7 @@ pub fn video_table(table: crate::parts::VideoTable, cx: &App) -> AnyElement {
 pub fn form_columns(cx: &App) -> usize {
     match current(cx) {
         UiStyle::Bancada => bancada::form_columns(cx),
+        UiStyle::Palco => palco::form_columns(cx),
     }
 }
 
@@ -382,6 +388,7 @@ pub fn form_columns(cx: &App) -> usize {
 pub fn page_form_columns(cx: &App) -> usize {
     match current(cx) {
         UiStyle::Bancada => bancada::page_form_columns(cx),
+        UiStyle::Palco => palco::page_form_columns(cx),
     }
 }
 
@@ -403,6 +410,7 @@ pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
     let overlay = parts.overlay.take();
     let screen = match current(cx) {
         UiStyle::Bancada => bancada::screen(parts, cx),
+        UiStyle::Palco => palco::screen(parts, cx),
     };
     if dock.is_none() && overlay.is_none() {
         return screen;

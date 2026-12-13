@@ -34,6 +34,7 @@ Cada aba é um formulário em grupos: o nome do grupo em letras pequenas maiúsc
 O estilo da interface decide onde cada tela coloca as suas partes e a forma que elas têm; as telas fazem as mesmas coisas em todo estilo da interface, e o [tema](#theme) dá as cores.
 
 - **Bancada**: uma ferramenta de estúdio para sessões longas. Barra lateral com os lugares do projeto e a biblioteca global, e os detalhes ao lado do que você escolhe.
+- **Palco**: a imagem na frente, na cor do projeto aberto. A navegação e os detalhes são cartões que flutuam sobre um fundo levemente tingido com o [destaque](#accent), os botões são redondos, as ações de uma etapa ficam no fim da linha das etapas, e as cenas de um vídeo aparecem como galeria. Vídeos e a Visão geral mostram cartões com a imagem de cada vídeo. Onde a linha fica curta, as etapas que não são a da tela aparecem só como as suas marcas; aponte para uma para ler o nome.
 
 Outros estilos da interface vão aparecer aqui. Trocar mantém a tela e a seleção em que você está, e um tour em andamento continua no novo estilo.
 
@@ -60,14 +61,14 @@ Dez temas de interface, cada um conferido quanto ao contraste do texto (o cartã
 | Alto contraste | Alto contraste claro, Alto contraste escuro |
 | Terminal | Ouro Negro, Latão, Fósforo (escuro), Fósforo Claro |
 
-Um tema claro ou escuro é só cores: a fonte e a forma dos cantos vêm do [estilo da interface](#interface-style) (a Bancada desenha em Geist, com os números em Geist Mono). Os temas de terminal desenham tudo numa fonte monoespaçada, com cantos retos, e os de alto contraste mantêm a fonte do Windows e contornos mais grossos, em qualquer estilo da interface. Os temas são cartões em duas fileiras, **Claro** e **Escuro** ([mostrar](bardo:show/settings/appearance#appearance-theme)): um clique faz de um tema o tema do modo dele, e ele aparece na hora quando esse é o modo à mostra. As setas andam entre os cartões, e Enter ou Espaço escolhe um.
+Um tema claro ou escuro é só cores: a fonte e a forma dos cantos vêm do [estilo da interface](#interface-style) (a Bancada desenha em Geist, com os números em Geist Mono; o Palco em Barlow, com os títulos num corte condensado dela). Os temas de terminal desenham tudo numa fonte monoespaçada, com cantos retos, e os de alto contraste mantêm a fonte do Windows e contornos mais grossos, em qualquer estilo da interface. Os temas são cartões em duas fileiras, **Claro** e **Escuro** ([mostrar](bardo:show/settings/appearance#appearance-theme)): um clique faz de um tema o tema do modo dele, e ele aparece na hora quando esse é o modo à mostra. As setas andam entre os cartões, e Enter ou Espaço escolhe um.
 
 <a id="accent"></a>
 ## Destaque
 
 O destaque é a cor do botão principal de uma tela, da linha e da aba selecionadas, dos links e das chaves ligadas. Três jeitos de escolher ([mostrar](bardo:show/settings/appearance#appearance-accent)):
 
-- **Automático** (o padrão): o destaque do próprio tema.
+- **Automático** (o padrão): o destaque do próprio tema na Bancada; a cor do projeto aberto no Palco, que também tinge o fundo com ela.
 - **Do projeto**: a cor do projeto aberto, para cada projeto ter a própria cara. Sem projeto aberto, aparece o destaque do tema.
 - uma das **oito cores** que um projeto pode ter, cada uma com o nome quando você aponta para ela ou chega nela pelo teclado.
 
@@ -109,7 +110,7 @@ O idioma da interface define as palavras do próprio Bardo: as telas, as mensage
 
 Como as etapas Cenas e Clipes mostram as cenas de um vídeo, em todos os vídeos:
 
-- **A do estilo da interface**: a visualização que o estilo da interface traz. Na Bancada, a tabela.
+- **A do estilo da interface**: a visualização que o estilo da interface traz. Na Bancada, a tabela; no Palco, a galeria.
 - **Tabela**: uma linha por cena, com a imagem, o tempo, a narração e o prompt da imagem, e a imagem, o clipe, o modelo e o custo em colunas.
 - **Galeria**: uma imagem por cena, no formato do vídeo, com o número, o tempo e a narração embaixo. Na janela mais estreita ela dá lugar à tabela.
 

@@ -25,5 +25,38 @@
         { "y": 2, "blur": 4, "spread": 0, "alpha": 0.4 }
       ]
     }
+  },
+  "palco": {
+    "family": "Barlow",
+    "titles": "Barlow Titling",
+    "figures": "Barlow",
+    "type": { "caption": 12, "body": 14, "heading": 22, "title": 30, "display": 40 },
+    "density": {
+      "compact": { "control": 36, "control_pad": 14, "row": 32, "row_miniature": 64, "panel": 16 },
+      "comfortable": { "control": 40, "control_pad": 16, "row": 36, "row_miniature": 72, "panel": 20 },
+      "spacious": { "control": 44, "control_pad": 18, "row": 40, "row_miniature": 80, "panel": 24 }
+    },
+    "corners": { "control": 10, "panel": 18, "buttons": "round" },
+    "columns": { "navigation": 212, "rail": 56, "inspector": 330, "inspector_narrow": 300, "aside": 0 },
+    "bars": { "header": 56, "tabs": 40, "strip": 48, "toolbar": 48, "title_narrow": 72 },
+    "miniatures": { "featured": 216, "inset": 6, "gallery_upright": 222, "gallery_wide": 124 },
+    "outline": 1,
+    "automatic_accent": "project",
+    "levels": "tinted-cards",
+    "ground_tint": { "light": 0.05, "dark": 0.1 },
+    "card_shadow": [
+      { "y": 6, "blur": 16, "spread": -6, "alpha": 0.12 },
+      { "y": 1, "blur": 2, "spread": 0, "alpha": 0.06 }
+    ],
+    "overlay_shadow": {
+      "light": [
+        { "y": 12, "blur": 24, "spread": -6, "alpha": 0.2 },
+        { "y": 2, "blur": 4, "spread": 0, "alpha": 0.08 }
+      ],
+      "dark": [
+        { "y": 16, "blur": 28, "spread": -8, "alpha": 0.6 },
+        { "y": 2, "blur": 4, "spread": 0, "alpha": 0.4 }
+      ]
+    }
   }
 }

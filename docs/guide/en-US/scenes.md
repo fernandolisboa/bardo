@@ -45,7 +45,7 @@ Above the scenes, **Table** and **Gallery** choose how they are shown, here and 
 - **Table**: one row per scene, with its number, its picture, the narration over the image prompt, its time, and its image, clip, model and cost in columns, then its state. The picked row is raised. The rows scroll under the column names, and the help menu (the **?** in the header) says what the keys do. A window too narrow for every column gives them up from the right: cost first, then model, clip and image, and never leaves one of them alone; then the time, and last the state. What gave way is in the picked scene, beside the table.
 - **Gallery**: one picture per scene, in the video's shape, with its number, its time (or its state, when it waits for something) and its narration under it. The pictures wrap to the window's width. In the narrowest window the gallery gives way to the table, and its button says so.
 
-Either way the picked scene opens beside the scenes, and ↑, ↓ and Enter do the same. In a window under 960 px wide it lies over the scenes instead, and its close button brings them back. Bancada shows the table unless you choose otherwise. The choice is also in [Settings › Appearance](settings.md#scenes-view), where **The interface style's** leaves it to the interface style.
+Either way the picked scene opens beside the scenes, and ↑, ↓ and Enter do the same. In a window under 960 px wide it lies over the scenes instead, and its close button brings them back. Bancada shows the table and Palco the gallery, unless you choose otherwise. The choice is also in [Settings › Appearance](settings.md#scenes-view), where **The interface style's** leaves it to the interface style.
 
 <a id="scene"></a>
 ## A scene

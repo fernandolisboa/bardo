@@ -25,8 +25,9 @@ pub const REM: f32 = 16.;
 /// No text is drawn smaller than this, in px.
 pub const SMALLEST_TEXT: f32 = 11.;
 
-/// What a terminal theme holds a style's title and display to, in px: a
-/// monospace family runs wide.
+/// What a terminal theme holds a style's heading, title and display to,
+/// in px: a monospace family runs wide.
+const TERMINAL_HEADING: f32 = 16.;
 const TERMINAL_TITLE: f32 = 20.;
 const TERMINAL_DISPLAY: f32 = 24.;
 
@@ -137,6 +138,27 @@ pub struct Bars {
     /// The toolbar over a collection, where an arrangement gives it a row
     /// of its own.
     pub toolbar: f32,
+    /// How short the header's title may be cut in a narrow window (under
+    /// 960 px), where the way here and the screen's controls, which never
+    /// yield, take most of the line: [`crate::TITLE_AT_LEAST`] unless
+    /// the style's larger controls leave it less.
+    #[serde(default = "title_at_least")]
+    pub title_narrow: f32,
+}
+
+fn title_at_least() -> f32 {
+    crate::TITLE_AT_LEAST
+}
+
+impl Bars {
+    /// How short the header's title may be cut in a window `width` wide.
+    pub fn title_at_least(&self, width: f32) -> f32 {
+        if crate::WindowClass::of(width) == crate::WindowClass::Narrow {
+            self.title_narrow
+        } else {
+            crate::TITLE_AT_LEAST
+        }
+    }
 }
 
 /// The slots a style gives a video's miniature in a list of videos
@@ -254,6 +276,29 @@ impl WindowClass {
 struct Corners {
     control: f32,
     panel: f32,
+    /// The shape of a button, which a style may round apart from its
+    /// other controls.
+    #[serde(default)]
+    buttons: ButtonShape,
+}
+
+/// The shape a style gives its buttons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum ButtonShape {
+    /// The corners of every other control.
+    #[default]
+    Cornered,
+    /// Fully round ends.
+    Round,
+}
+
+/// How much of the accent a style lays over the window's ground, by the
+/// theme's mode: 0 (none) to 1.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
+struct GroundTint {
+    light: f64,
+    dark: f64,
 }
 
 /// How a style tells the surface levels apart (CONTEXT.md, "Surface
@@ -264,6 +309,9 @@ pub enum SurfaceManner {
     /// A tone per level and a hairline between two things of the same
     /// level; a shadow under overlays only.
     ToneAndHairlines,
+    /// Cards one tone above a ground tinted with the accent, with a
+    /// shadow in light themes; no hairline around a card or under a bar.
+    TintedCards,
 }
 
 /// One layer of a shadow: black at `alpha`, straight down by `y`.
@@ -287,6 +335,11 @@ struct OverlayShadow {
 struct StyleValues {
     /// The family of every text.
     family: String,
+    /// The family of the heading, title and display roles, where a style
+    /// sets them apart: one the text system of Windows finds by its name
+    /// (docs/spikes/control-sizes.md).
+    #[serde(default)]
+    titles: Option<String>,
     /// The family of figures in columns (prices, times, counts).
     figures: String,
     #[serde(rename = "type")]
@@ -302,6 +355,13 @@ struct StyleValues {
     /// What the *Automatic* accent is in this style.
     automatic_accent: AutomaticAccent,
     levels: SurfaceManner,
+    /// The accent over the window's ground, where the manner tints it.
+    #[serde(default)]
+    ground_tint: GroundTint,
+    /// The shadow under a card in a light base theme, outermost layer
+    /// first; a dark theme tells a card by its tone alone.
+    #[serde(default)]
+    card_shadow: Vec<ShadowLayer>,
     overlay_shadow: OverlayShadow,
 }
 
@@ -347,6 +407,9 @@ pub struct Resolved {
     pub levels: Levels,
     /// The family of every text.
     pub family: UiFont,
+    /// The family of the heading, title and display roles, where it is
+    /// not `family`: a style's own titling face, under a base theme.
+    pub titles: Option<UiFont>,
     /// The family of figures in columns.
     pub figures: UiFont,
     /// The text roles, in px at 100% interface size.
@@ -370,6 +433,17 @@ pub struct Resolved {
     /// Width of hairlines and outlines, in px.
     pub outline: f32,
     pub manner: SurfaceManner,
+    /// Whether a card has an outline and a bar a hairline under it: the
+    /// manner of tone and hairlines, and every style under a terminal or
+    /// a high contrast theme, whose frames and outlines stand in for a
+    /// style's tones and shadows.
+    pub hairlines: bool,
+    /// Whether buttons have fully round ends: the style's shape, under a
+    /// theme that brings no corners of its own.
+    pub round_buttons: bool,
+    /// The shadow under a card, outermost layer first. Empty but in a
+    /// style that floats its cards, under a light base theme.
+    pub card_shadow: Vec<ShadowLayer>,
     /// The shadow under an overlay, outermost layer first. Empty where an
     /// outline stands in for it: terminal and high contrast themes.
     pub overlay_shadow: Vec<ShadowLayer>,
@@ -394,12 +468,19 @@ impl Resolved {
 ///   families are the style's.
 /// - A terminal theme stays a whole theme in every style: square corners,
 ///   its own family for text and figures, frames in place of shadows, and
-///   the style's title and display held to 20 and 24 px.
+///   the style's heading, title and display held to 16, 20 and 24 px.
 /// - A high contrast theme keeps its corners, its thicker outlines and its
 ///   font, and draws an outline where a style draws a shadow.
 /// - A density moves heights and paddings, never a text size.
 /// - An accent moves the accent's colors and the tint of what is chosen,
-///   never a level, a status tone or the focus ring.
+///   never a status tone or the focus ring, and no level but the ground
+///   of a style that tints it.
+/// - A style of tinted cards lays the accent over the ground of a base
+///   theme, never brighter than the theme's own ground, so a card stays
+///   a tone above it; it draws no outline around a card and no hairline
+///   under a bar, and a shadow under a card in a light theme. Under a
+///   terminal or a high contrast theme the ground is the theme's and
+///   frames and outlines stay.
 ///
 /// The theme's family says which of these apply, never one of its values.
 pub fn resolve(style: UiStyle, theme: UiTheme, accent: Accent, density: Density) -> Resolved {
@@ -428,6 +509,7 @@ pub fn resolve_in(
     };
     let text = values.text.map(|role, size| {
         let size = match (family, role) {
+            (ThemeFamily::Terminal, TextRole::Heading) => size.min(TERMINAL_HEADING),
             (ThemeFamily::Terminal, TextRole::Title) => size.min(TERMINAL_TITLE),
             (ThemeFamily::Terminal, TextRole::Display) => size.min(TERMINAL_DISPLAY),
             _ => size,
@@ -441,6 +523,22 @@ pub fn resolve_in(
         None => UiFont::Embedded(values.figures.clone()),
     };
     let radius = colors.radius.map(f32::from);
+    let base = family == ThemeFamily::Base;
+    let floats = base && values.levels == SurfaceManner::TintedCards;
+    let ground = if floats {
+        let tint = match theme.mode() {
+            ThemeMode::Light => values.ground_tint.light,
+            ThemeMode::Dark => values.ground_tint.dark,
+        };
+        tinted_ground(colors.app, colors.accent, tint)
+    } else {
+        colors.app
+    };
+    let card_shadow = if floats && theme.mode() == ThemeMode::Light {
+        values.card_shadow.clone()
+    } else {
+        Vec::new()
+    };
     let overlay_shadow = match (family, theme.mode()) {
         (ThemeFamily::Terminal | ThemeFamily::HighContrast, _) => Vec::new(),
         (ThemeFamily::Base, ThemeMode::Light) => values.overlay_shadow.light.clone(),
@@ -448,12 +546,17 @@ pub fn resolve_in(
     };
     Resolved {
         levels: Levels {
-            ground: colors.app,
+            ground,
             panel: colors.surface,
             raised: colors.raised,
             overlay: colors.overlay,
         },
         accent,
+        // A theme's own family draws its titles too.
+        titles: match &own_font {
+            Some(_) => None,
+            None => values.titles.clone().map(UiFont::Embedded),
+        },
         family: own_font.unwrap_or_else(|| UiFont::Embedded(values.family.clone())),
         figures,
         text,
@@ -472,9 +575,40 @@ pub fn resolve_in(
         },
         outline: colors.border_width.map_or(values.outline, f32::from),
         manner: values.levels,
+        hairlines: !floats,
+        round_buttons: values.corners.buttons == ButtonShape::Round && radius.is_none(),
+        card_shadow,
         overlay_shadow,
         colors,
     }
+}
+
+/// `ground` under `accent` at `tint`, held to the ground's own
+/// luminance: the hue moves and nothing else. Contrast is a matter of
+/// luminance alone, so every text that is legible on the theme's ground
+/// is as legible on the tinted one, and a card stays as far above it.
+/// The mix is brought back with black or with white, to the nearest
+/// color that is no brighter than the ground was.
+fn tinted_ground(ground: Rgb, accent: Rgb, tint: f64) -> Rgb {
+    let mixed = accent.over(ground, tint);
+    let limit = ground.luminance();
+    let brighter = mixed.luminance() > limit;
+    // With black, the least that is dark enough; with white, the most
+    // that still is. Either way the mix moves in 256 steps.
+    let toward = if brighter { Rgb(0) } else { Rgb(0xFF_FFFF) };
+    let moved = |share: u32| toward.over(mixed, f64::from(share) / 256.);
+    let fits = |share: u32| moved(share).luminance() <= limit;
+    let (mut low, mut high) = (0, 256);
+    while high - low > 1 {
+        let middle = (low + high) / 2;
+        // Toward black a larger share fits; toward white a smaller one.
+        if fits(middle) == brighter {
+            high = middle;
+        } else {
+            low = middle;
+        }
+    }
+    if brighter { moved(high) } else { moved(low) }
 }
 
 #[cfg(test)]
@@ -595,6 +729,7 @@ mod tests {
                 tabs: 36.,
                 strip: 44.,
                 toolbar: 44.,
+                title_narrow: 160.,
             }
         );
     }
@@ -779,45 +914,277 @@ mod tests {
         }
     }
 
+    /// Every accent a base theme can show in `style`: its own, and each
+    /// project color.
+    fn every_accent(style: UiStyle, theme: UiTheme) -> Vec<Resolved> {
+        std::iter::once(Accent::Automatic)
+            .chain(ProjectColor::ALL.into_iter().map(Accent::Color))
+            .map(|accent| resolve(style, theme, accent, Density::default()))
+            .collect()
+    }
+
     #[test]
-    fn the_four_levels_differ_in_every_base_theme() {
-        for theme in of_family(ThemeFamily::Base) {
-            let look = resolve(
-                UiStyle::default(),
-                theme,
-                Accent::Automatic,
-                Density::default(),
-            );
-            let levels = look.levels.all();
-            // Each level is one step lighter than the one under it, in
-            // light and in dark themes alike.
-            for pair in levels.windows(2) {
-                assert!(
-                    pair[0].luminance() < pair[1].luminance(),
-                    "{theme}: {:06X} is not under {:06X}",
-                    pair[0].0,
-                    pair[1].0
-                );
-            }
-            // A hovered row is told from whichever level it lies on.
-            for level in levels {
-                assert_ne!(level, look.colors.hover, "{theme}");
-                assert_ne!(level, look.colors.sunken, "{theme}");
+    fn the_four_levels_differ_in_every_base_theme_style_and_accent() {
+        for &style in UiStyle::ALL {
+            for theme in of_family(ThemeFamily::Base) {
+                for look in every_accent(style, theme) {
+                    let levels = look.levels.all();
+                    // Each level is one step lighter than the one under
+                    // it, in light and in dark themes alike.
+                    for pair in levels.windows(2) {
+                        assert!(
+                            pair[0].luminance() < pair[1].luminance(),
+                            "{style} {theme} {:?}: {:06X} is not under {:06X}",
+                            look.accent,
+                            pair[0].0,
+                            pair[1].0
+                        );
+                    }
+                    // A hovered row is told from whichever level it lies
+                    // on.
+                    for level in levels {
+                        assert_ne!(level, look.colors.hover, "{style} {theme}");
+                        assert_ne!(level, look.colors.sunken, "{style} {theme}");
+                    }
+                }
             }
         }
     }
 
     #[test]
-    fn the_levels_are_the_same_in_every_style() {
+    fn the_levels_over_the_ground_are_the_theme_s_in_every_style() {
         for (style, theme, density) in every_look() {
             let look = resolve(style, theme, Accent::Automatic, density);
             let p = palette(theme);
             assert_eq!(
-                look.levels.all(),
-                [p.app, p.surface, p.raised, p.overlay],
+                look.levels.all()[1..],
+                [p.surface, p.raised, p.overlay],
                 "{style} {theme}"
             );
+            // The ground is the theme's too, but under a base theme in a
+            // style that tints it.
+            let tinted =
+                look.manner == SurfaceManner::TintedCards && theme.family() == ThemeFamily::Base;
+            assert_eq!(look.levels.ground != p.app, tinted, "{style} {theme}");
         }
+    }
+
+    /// Issue #405, the spec's table for Palco.
+    #[test]
+    fn palco_is_the_spec_table() {
+        let at = |density| resolve(UiStyle::Palco, UiTheme::Paper, Accent::Automatic, density);
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.control),
+            [36., 40., 44.]
+        );
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.row),
+            [32., 36., 40.]
+        );
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.row_miniature),
+            [64., 72., 80.]
+        );
+        assert_eq!(
+            Density::ALL.map(|density| at(density).sizes.panel),
+            [16., 20., 24.]
+        );
+        let look = at(Density::Comfortable);
+        assert_eq!(
+            TextRole::ALL.map(|role| look.text.size(role)),
+            [12., 14., 22., 30., 40.]
+        );
+        assert_eq!((look.radius, look.radius_panel), (10., 18.));
+        assert!(look.round_buttons);
+        assert_eq!(look.family, UiFont::Embedded("Barlow".into()));
+        // The condensed face under a family name of its own, which the
+        // text system of Windows finds (docs/spikes/control-sizes.md).
+        assert_eq!(look.titles, Some(UiFont::Embedded("Barlow Titling".into())));
+        assert_eq!(look.figures, UiFont::Embedded("Barlow".into()));
+        assert_eq!(
+            (look.columns.navigation, look.columns.inspector),
+            (212., 330.)
+        );
+        assert_eq!(look.columns.inspector_narrow, 300.);
+        assert_eq!((look.bars.header, look.bars.strip), (56., 48.));
+        assert_eq!(look.manner, SurfaceManner::TintedCards);
+        // The gallery's pictures are the same in every style.
+        assert_eq!(
+            [true, false].map(|upright| look.miniatures.gallery(upright)),
+            [222., 124.]
+        );
+    }
+
+    /// Issue #405: Palco's *Automatic* accent is the open project's
+    /// color, and the theme's own while none is open.
+    #[test]
+    fn palco_s_automatic_accent_is_the_open_project_s_color() {
+        for theme in of_family(ThemeFamily::Base) {
+            let at = |project| {
+                resolve_in(
+                    UiStyle::Palco,
+                    theme,
+                    Accent::Automatic,
+                    project,
+                    Density::default(),
+                )
+            };
+            assert_eq!(at(None).accent, None, "{theme}");
+            assert_eq!(at(None).colors.accent, palette(theme).accent, "{theme}");
+            for color in ProjectColor::ALL {
+                let look = at(Some(color));
+                assert_eq!(look.accent, Some(color), "{theme}");
+                assert_eq!(
+                    look.colors.accent,
+                    crate::project_color(color, theme).fill,
+                    "{theme}"
+                );
+            }
+            // A color the user chose holds whatever project is open.
+            let chosen = resolve_in(
+                UiStyle::Palco,
+                theme,
+                Accent::Color(ProjectColor::Teal),
+                Some(ProjectColor::Rose),
+                Density::default(),
+            );
+            assert_eq!(chosen.accent, Some(ProjectColor::Teal), "{theme}");
+        }
+    }
+
+    /// Issue #405: the ground of a base theme takes the accent's hue and
+    /// never gets brighter than the theme's own, so the cards on it stay
+    /// a tone above; text keeps its contrast on it and on the cards, for
+    /// every base theme and accent.
+    #[test]
+    fn palco_s_tinted_ground_and_cards_keep_every_text_legible() {
+        for theme in of_family(ThemeFamily::Base) {
+            let own = palette(theme);
+            let mut grounds = std::collections::HashSet::new();
+            for look in every_accent(UiStyle::Palco, theme) {
+                let ground = look.levels.ground;
+                let name = format!("{theme} {:?}", look.accent);
+                grounds.insert(ground);
+                assert!(ground.luminance() <= own.app.luminance(), "{name}");
+                // A card is told from the ground at least as well as
+                // the theme's panel is from its own ground.
+                assert!(
+                    look.levels.panel.contrast(ground) >= own.surface.contrast(own.app)
+                        && ground.contrast(own.app) < 1.02,
+                    "{name}: a card is {:.3}:1 over the ground",
+                    look.levels.panel.contrast(ground)
+                );
+                let p = &look.colors;
+                let inks = [
+                    ("text", p.text),
+                    ("text2", p.text2),
+                    ("text3", p.text3),
+                    ("accent text", p.accent_text),
+                    ("success", p.success),
+                    ("warning", p.warning),
+                    ("danger", p.danger),
+                    ("info", p.info),
+                ];
+                let surfaces = [
+                    ("the tinted ground", ground),
+                    ("a card", look.levels.panel),
+                    ("a raised card", look.levels.raised),
+                ];
+                for (ink_name, ink) in inks {
+                    for (surface_name, surface) in surfaces {
+                        let ratio = ink.contrast(surface);
+                        assert!(
+                            ratio >= 4.5,
+                            "{name}: {ink_name} on {surface_name} is {ratio:.2}:1"
+                        );
+                    }
+                }
+                // A control's outline and the focus ring show on the
+                // ground too: the header's controls stand on it.
+                for (what, ink) in [
+                    ("control outline", p.border_strong),
+                    ("focus ring", p.focus),
+                ] {
+                    let ratio = ink.contrast(ground);
+                    assert!(ratio >= 3., "{name}: {what} on the ground is {ratio:.2}:1");
+                }
+            }
+            // The ground follows the accent. Two near hues may round to
+            // one ground at a tint this light, and a gray accent leaves a
+            // gray ground as it was; never most of them.
+            assert!(grounds.len() > ProjectColor::ALL.len() / 2, "{theme}");
+        }
+    }
+
+    /// Issue #405: under a terminal or a high contrast theme Palco keeps
+    /// the theme's ground, frames and outlines, its family for titles
+    /// too, and no round button; a card's shadow is a light base theme's.
+    #[test]
+    fn palco_under_a_theme_that_shapes_itself() {
+        for theme in UiTheme::ALL {
+            let look = resolve_in(
+                UiStyle::Palco,
+                theme,
+                Accent::Automatic,
+                Some(ProjectColor::Violet),
+                Density::default(),
+            );
+            let base = theme.family() == ThemeFamily::Base;
+            assert_eq!(look.hairlines, !base, "{theme}");
+            assert_eq!(look.round_buttons, base, "{theme}");
+            assert_eq!(look.titles.is_some(), base, "{theme}");
+            assert_eq!(
+                !look.card_shadow.is_empty(),
+                base && theme.mode() == ThemeMode::Light,
+                "{theme}"
+            );
+            if !base {
+                assert_eq!(look.levels.ground, palette(theme).app, "{theme}");
+            }
+            if theme.family() == ThemeFamily::Terminal {
+                assert_eq!((look.radius, look.radius_panel), (0., 0.), "{theme}");
+                assert_eq!(
+                    [TextRole::Heading, TextRole::Title, TextRole::Display]
+                        .map(|role| look.text.size(role)),
+                    [TERMINAL_HEADING, TERMINAL_TITLE, TERMINAL_DISPLAY],
+                    "{theme}"
+                );
+            }
+        }
+        // Bancada draws its lines, square-cornered buttons and no card
+        // shadow in every theme.
+        for theme in UiTheme::ALL {
+            let look = resolve(
+                UiStyle::Bancada,
+                theme,
+                Accent::Automatic,
+                Density::default(),
+            );
+            assert!(look.hairlines && !look.round_buttons, "{theme}");
+            assert!(look.card_shadow.is_empty() && look.titles.is_none());
+        }
+    }
+
+    #[test]
+    fn a_tint_never_brightens_a_ground() {
+        // A dark ground under a bright accent is held to its luminance.
+        let ground = Rgb(0x0F1113);
+        let tinted = tinted_ground(ground, Rgb(0xEDA01D), 0.1);
+        assert_ne!(tinted, ground);
+        assert!(tinted.luminance() <= ground.luminance());
+        // A light ground under a darker accent is lifted back, and never
+        // past where it was.
+        let light = Rgb(0xEDEDE9);
+        let lifted = tinted_ground(light, Rgb(0x865AD3), 0.05);
+        assert_ne!(lifted, light);
+        assert!(lifted.luminance() <= light.luminance());
+        assert!(lifted.luminance() > Rgb(0x865AD3).over(light, 0.05).luminance());
+        // Either way the ground keeps its luminance within a step.
+        for (ground, tinted) in [(ground, tinted), (light, lifted)] {
+            assert!(tinted.contrast(ground) < 1.02, "{:06X}", tinted.0);
+        }
+        // No tint, no change.
+        assert_eq!(tinted_ground(ground, Rgb(0xEDA01D), 0.), ground);
     }
 
     /// Issue #404: an accent moves the accent's own colors and the tint of

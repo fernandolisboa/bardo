@@ -229,8 +229,9 @@ pub use export::{
     export_job_networks,
 };
 pub use fit::{
-    FORM_TWO_FROM, HeaderFit, StageForm, StageNeeds, TITLE_AT_LEAST, ToolbarForm, ToolbarNeeds,
-    fit_header, fit_strip, fit_tabs, fit_toolbar, form_columns, form_rows,
+    FORM_TWO_FROM, HeaderFit, StageForm, StageNeeds, StripRow, TITLE_AT_LEAST, ToolbarForm,
+    ToolbarNeeds, fit_header, fit_strip, fit_strip_row, fit_tabs, fit_toolbar, form_columns,
+    form_rows,
 };
 pub use folders::{BaseFolder, LocateError, MOVE_HOLD};
 pub use found_scenes::FoundMedia;
@@ -4749,6 +4750,41 @@ mod tests {
             start(&profiles, None).set_ui_style(*style).unwrap();
             assert_eq!(start(&profiles, None).ui_style(), *style);
         }
+    }
+
+    /// Issue #405: a style moves and shapes things and changes no other
+    /// choice; the scenes follow it only while their view is left to it.
+    #[test]
+    fn switching_the_style_keeps_every_other_choice() {
+        let profiles = FakeProfiles::default();
+        let mut app = start(&profiles, None);
+        let (theme, accent, density, sidebar) = (
+            app.ui_theme(),
+            app.ui_accent(),
+            app.ui_density(),
+            app.ui_sidebar(),
+        );
+        assert_eq!(app.scenes_form(), ScenesForm::Table);
+
+        app.set_ui_style(UiStyle::Palco).unwrap();
+        assert_eq!(
+            (
+                app.ui_theme(),
+                app.ui_accent(),
+                app.ui_density(),
+                app.ui_sidebar()
+            ),
+            (theme, accent, density, sidebar)
+        );
+        assert_eq!(app.scenes_view(), bardo_domain::ScenesView::Style);
+        assert_eq!(app.scenes_form(), ScenesForm::Gallery);
+
+        // A view the user chose stays through a change of style.
+        app.set_scenes_view(bardo_domain::ScenesView::Table)
+            .unwrap();
+        app.set_ui_style(UiStyle::Bancada).unwrap();
+        app.set_ui_style(UiStyle::Palco).unwrap();
+        assert_eq!(app.scenes_form(), ScenesForm::Table);
     }
 
     #[test]

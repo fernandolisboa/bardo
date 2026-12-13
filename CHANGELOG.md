@@ -8,6 +8,18 @@ installer, and its notes there are the section below.
 
 ### Appearance
 
+- **Palco, a second interface style** (#405): Settings › Appearance and
+  the Appearance button offer **Palco** beside Bancada. It puts the
+  picture in front, in the open project's color: the navigation, a list
+  and the details are cards that float over a ground lightly tinted with
+  the accent, buttons are round, text is in Barlow with condensed titles,
+  a stage's actions sit at the end of the row of stages, a video's scenes
+  show as a gallery, and the Overview and Videos show a card per video
+  with its picture. With the **Automatic** accent Palco follows the open
+  project's color. Every screen does the same things as in Bancada, and
+  switching keeps the screen, the selection and what you were typing.
+  The terminal and high contrast themes keep their own font, corners and
+  outlines in Palco.
 - **Appearance choices and the Appearance button** (#404): Settings ›
   Appearance gains the **Mode** (Light, Dark, or Windows) with one theme
   for each, picked from cards; the **Accent** (the theme's own, the open

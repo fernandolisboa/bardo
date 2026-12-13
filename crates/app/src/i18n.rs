@@ -8251,9 +8251,11 @@ impl Text {
             Text::AppearanceStyleHint => "appearance.style.hint",
             Text::UiStyleName(style) => match style {
                 UiStyle::Bancada => "ui_style.bancada",
+                UiStyle::Palco => "ui_style.palco",
             },
             Text::UiStyleDescription(style) => match style {
                 UiStyle::Bancada => "ui_style.description.bancada",
+                UiStyle::Palco => "ui_style.description.palco",
             },
             Text::UiStyleNotSaved => "ui_style.not_saved",
             Text::AppearanceScenesView => "appearance.scenes_view.title",

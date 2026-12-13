@@ -34,8 +34,9 @@ Every tab is a form in groups: a group's name in small capitals, then its fields
 The interface style decides where every screen places its parts and the shape they take; the screens do the same things in every interface style, and the [theme](#theme) colors them.
 
 - **Bancada**: a studio tool for long sessions. A sidebar with the project's places and the global library, and the details beside what you pick.
+- **Palco**: the picture in front, in the open project's color. The navigation and the details are cards that float over a ground lightly tinted with the [accent](#accent), buttons are round, a stage's actions sit at the end of the row of stages, and a video's scenes show as a gallery. Videos and the Overview show cards with each video's picture. Where the row gets short, the stages other than the one on screen show as their marks; point at one to read its name.
 
-More interface styles will join it here. Switching keeps the screen and the selection you are on, and a tour running at the time goes on in the new style.
+More interface styles will join them here. Switching keeps the screen and the selection you are on, and a tour running at the time goes on in the new style.
 
 Bancada takes the place of the two earlier layouts, Workspace and Studio. A profile that used either opens in Bancada with its theme, and one that used Studio keeps its scenes as a table ([Scenes view](#scenes-view)). What Studio's status bar showed stays in sight: the jobs running, as a line at the right of the title bar, and the month's spending, at **Costs** in the sidebar, with the budgets in its tooltip ([Finding your way](overview.md#navigation)).
 
@@ -60,14 +61,14 @@ Ten interface themes, each checked for text contrast (the card says which WCAG l
 | High contrast | High contrast light, High contrast dark |
 | Terminal | Black Gold, Brass, Phosphor (dark), Phosphor Light |
 
-A light or a dark theme is colors only: its font and the shape of its corners come from the [interface style](#interface-style) (Bancada draws in Geist, with figures in Geist Mono). The terminal themes draw everything in a monospace font with square corners, and the high contrast themes keep the Windows font and thicker outlines, in every interface style. The themes are cards in two rows, **Light** and **Dark** ([show me](bardo:show/settings/appearance#appearance-theme)): a click makes a theme the one of its mode, and it shows at once when that mode is the one showing. The arrow keys move among the cards, and Enter or Space picks one.
+A light or a dark theme is colors only: its font and the shape of its corners come from the [interface style](#interface-style) (Bancada draws in Geist, with figures in Geist Mono; Palco in Barlow, with titles in a condensed cut of it). The terminal themes draw everything in a monospace font with square corners, and the high contrast themes keep the Windows font and thicker outlines, in every interface style. The themes are cards in two rows, **Light** and **Dark** ([show me](bardo:show/settings/appearance#appearance-theme)): a click makes a theme the one of its mode, and it shows at once when that mode is the one showing. The arrow keys move among the cards, and Enter or Space picks one.
 
 <a id="accent"></a>
 ## Accent
 
 The accent is the color of a screen's main button, the selected row and tab, the links and the switches that are on. Three ways to choose it ([show me](bardo:show/settings/appearance#appearance-accent)):
 
-- **Automatic** (the default): the theme's own accent.
+- **Automatic** (the default): the theme's own accent in Bancada; the open project's color in Palco, which also tints its ground with it.
 - **The open project's**: the color of the open project, so each project looks like itself. With no project open, the theme's own accent shows.
 - one of the **eight colors** a project can have, each named when you point at it or reach it with the keyboard.
 
@@ -109,7 +110,7 @@ The interface language sets Bardo's own words: the screens, the messages and thi
 
 How the Scenes and Clips stages show a video's scenes, in every video:
 
-- **The interface style's**: the view the interface style brings with it. In Bancada, the table.
+- **The interface style's**: the view the interface style brings with it. In Bancada, the table; in Palco, the gallery.
 - **Table**: one row per scene, with its picture, time, narration and image prompt, and the image, clip, model and cost in columns.
 - **Gallery**: one picture per scene, in the video's shape, with its number, time and narration under it. In the narrowest window it gives way to the table.
 

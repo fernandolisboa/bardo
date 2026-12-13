@@ -24,7 +24,7 @@ regardless.
 | Installer (fresh) | Walks the wizard on a clean machine, uninstalls and reinstalls. |
 | Installer (upgrade) | Installs the latest published release, then this build over it, silently and through the wizard. |
 | App | Installs this build and drives it through `bardo-e2e`. |
-| Look | Photographs every screen in every interface style, both languages and the ten themes, and the scenes in each of their views, through the showcase build, checks the screenshots, and reads the installed window (title, icon, smallest size, idle processor). |
+| Look (one job per interface style) | Photographs every screen in its interface style, both languages and the ten themes, and the scenes in each of their views, through the showcase build, checks the screenshots, and reads the installed window (title, icon, smallest size, idle processor). |
 | Media | Installs this build and works the editor, Render and Publish stages with the bundled ffmpeg on a seeded project: proxies, renders in both frame shapes, cancel and resume, export, imports. |
 
 Each job writes `results.json` (one row per check), screenshots and Bardo's
@@ -86,14 +86,14 @@ so the pull request still gets a result.
 ### The showcase build
 
 `cargo build -p bardo-ui --release --features showcase` builds a `bardo.exe`
-that, started with `--showcase <folder>`, walks through every shot of
+that, started with `--showcase <folder>` (and `--style <code>` to keep to
+one interface style, as each look job does), walks through every shot of
 `bardo_app::Shot::plan`: every place (screens, project stages, Settings tabs,
 the editor, the Guide) in every interface style and both languages at
 1000 × 700, the Scenes and Clips stages in every scenes view (the table and
 the gallery), the ten themes on four busy places and on the scenes in each
 view, and every place again at 640 × 600. The plan is built style by style
-(`Shot::plan_of`), so the job can be split per style when a second one
-lands. It sets the interface style, the scenes view, theme and language as
+(`Shot::plan_of`), and each look job walks one style's. It sets the interface style, the scenes view, theme and language as
 Settings does and goes to the place as a guide link does. For each shot it writes `<shot>.json` once the shot has
 settled; the job photographs the window's inner area to `<shot>.png`; Bardo
 moves on, and writes `finished.json` after the last. The feature is never in
@@ -104,11 +104,14 @@ asked for, or whose most common colour is not one of its theme's grounds; a
 navigation wider than its interface style gives it, in a base theme (an
 entry's name that no longer fits); a header or a stage strip taller than
 one line of its interface style; a header whose title is cut
-to less than 160 px; a video's scenes that start more than
+to less than 160 px (or what its interface style allows in a narrow window); a video's scenes that start more than
 180 px from the top of a 1000 px wide window once no notice is over them; two
 places that look the same in one interface style, theme, language and size
 (the scenes in a chosen view count as a place of their own); and a
-place that looks the same in both languages.
+place that looks the same in both languages. A style whose ground takes
+the accent is also photographed in each accent on two places
+(`overview-accent-teal`); those shots are compared among themselves, so
+an accent that changed nothing shows as two that look the same.
 
 ## Checks by script step
 
@@ -151,7 +154,7 @@ built installer:
 ```powershell
 ./e2e/windows/installer.ps1 -Scenario fresh -Setup <Bardo-Setup.exe> -Program target/package/Bardo/bardo.exe -Out e2e-out
 ./e2e/windows/app.ps1 -Setup <Bardo-Setup.exe> -Harness target/release/bardo-e2e.exe -Out e2e-out
-./e2e/windows/look.ps1 -Setup <Bardo-Setup.exe> -Harness target/release/bardo-e2e.exe -Showcase <showcase bardo.exe> -Out e2e-out
+./e2e/windows/look.ps1 -Setup <Bardo-Setup.exe> -Harness target/release/bardo-e2e.exe -Showcase <showcase bardo.exe> -Style palco -Out e2e-out
 ./e2e/windows/media.ps1 -Setup <Bardo-Setup.exe> -Harness target/release/bardo-e2e.exe -Out e2e-out
 ```
 

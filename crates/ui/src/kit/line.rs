@@ -25,6 +25,9 @@ pub struct Piece {
     /// The width it is held to; what it holds shortens to fit (see
     /// [`yielding`]).
     held_to: Option<Pixels>,
+    /// Laid where the next piece starts, and under it: it takes no room
+    /// on the line.
+    behind: bool,
 }
 
 impl Piece {
@@ -33,6 +36,7 @@ impl Piece {
         Self {
             element: element.into_any_element(),
             held_to: None,
+            behind: false,
         }
     }
 
@@ -41,6 +45,19 @@ impl Piece {
         Self {
             element,
             held_to: Some(width),
+            behind: false,
+        }
+    }
+
+    /// `element`, `width` wide, laid from where the next piece starts
+    /// and under the pieces that follow, taking no room of its own: a
+    /// frame around several pieces (what a tour lights), which cannot
+    /// hold them, since each piece is measured by itself.
+    pub fn behind(element: impl IntoElement, width: Pixels) -> Self {
+        Self {
+            element: element.into_any_element(),
+            held_to: Some(width),
+            behind: true,
         }
     }
 }
@@ -164,7 +181,9 @@ impl Element for Line {
                 piece
                     .element
                     .prepaint_at(point(left.round(), top.round()), window, cx);
-                left += needed.width + self.gap;
+                if !piece.behind {
+                    left += needed.width + self.gap;
+                }
             }
         });
         self.placed = pieces.into_iter().map(|piece| piece.element).collect();

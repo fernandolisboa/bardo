@@ -1,6 +1,6 @@
-//! `bardo --showcase <folder>`, in a build with the `showcase` feature
-//! only: the look job's walk through the screens (issue #166, see
-//! e2e/README.md). The window shows each shot of [`Shot::plan`] in turn,
+//! `bardo --showcase <folder> [--style <code>]`, in a build with the
+//! `showcase` feature only: the look job's walk through the screens
+//! (issue #166, see e2e/README.md), every interface style's or one's. The window shows each shot of [`Shot::plan`] in turn,
 //! the way a person would get there (Settings' own calls for the interface
 //! style, the scenes view, theme and language, guide links for the place), then hands over to the
 //! job's script through files in `folder`:
@@ -17,7 +17,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use bardo_app::bardo_domain::UiThemePreference;
+use bardo_app::bardo_domain::{UiStyle, UiThemePreference};
 use bardo_app::{Bardo, Shot, Text};
 use gpui_kit::{App, AsyncWindowContext, Entity, Window, px, size};
 
@@ -26,6 +26,9 @@ use crate::shell::Shell;
 
 /// The argument that starts the walk, followed by the folder.
 const ARGUMENT: &str = "--showcase";
+/// The argument that keeps the walk to one interface style, followed by
+/// the style's code.
+const STYLE_ARGUMENT: &str = "--style";
 
 /// How long a shot draws before its jobs are looked at: a few frames,
 /// and images read from disk.
@@ -42,6 +45,19 @@ pub fn folder() -> Option<PathBuf> {
     let mut args = std::env::args().skip_while(|arg| arg != ARGUMENT);
     args.next()?;
     args.next().map(PathBuf::from)
+}
+
+/// The one interface style the walk shows, when it was asked for one
+/// (`--style <code>` after the folder): the look job walks each style in
+/// a job of its own. Every style, otherwise.
+fn style() -> Option<UiStyle> {
+    let mut args = std::env::args().skip_while(|arg| arg != STYLE_ARGUMENT);
+    args.next()?;
+    let code = args.next()?;
+    UiStyle::ALL
+        .iter()
+        .copied()
+        .find(|style| style.code() == code)
 }
 
 /// Starts the walk in `window`, over `shell`.
@@ -72,7 +88,10 @@ async fn walk(
     shell: &Entity<Shell>,
     cx: &mut AsyncWindowContext,
 ) -> Result<usize, String> {
-    let plan = Shot::plan();
+    let plan = match style() {
+        Some(style) => Shot::plan_of(style),
+        None => Shot::plan(),
+    };
     for shot in &plan {
         cx.update(|window, cx| show(shot, shell, window, cx))
             .map_err(|error| error.to_string())?;
@@ -94,9 +113,13 @@ async fn walk(
         let seen = cx
             .update(|window, cx| crate::layout::on_screen(window, cx))
             .map_err(|error| error.to_string())?;
+        // The color a style's accent may follow.
+        let project = cx
+            .update(|_, cx| shell.read(cx).bardo().read(cx).open_project_color())
+            .map_err(|error| error.to_string())?;
         write(
             &folder.join(format!("{name}.json")),
-            &shot.ready(&title, primary, also_asked, seen),
+            &shot.ready(&title, primary, also_asked, seen, project),
         )
         .map_err(|error| format!("{name}: {error}"))?;
         let deadline = Instant::now() + SCREENSHOT_AT_MOST;
@@ -118,6 +141,7 @@ fn show(shot: &Shot, shell: &Entity<Shell>, window: &mut Window, cx: &mut App) {
             .set_ui_language(shot.language)
             .and_then(|()| bardo.set_ui_theme(UiThemePreference::fixed(shot.theme)))
             .and_then(|()| bardo.set_ui_density(shot.density))
+            .and_then(|()| bardo.set_ui_accent(shot.accent))
             .and_then(|()| bardo.set_ui_style(shot.style))
             .and_then(|()| bardo.set_scenes_view(shot.scenes));
         cx.notify();

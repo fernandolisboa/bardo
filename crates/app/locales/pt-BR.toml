@@ -2176,7 +2176,7 @@ dark = "O Windows está no modo escuro agora."
 
 [appearance.accent]
 title = "Destaque"
-hint = "A cor da ação principal de uma tela e do que está escolhido. Automático mantém a do tema; Do projeto usa a cor do projeto que você tem aberto."
+hint = "A cor da ação principal de uma tela e do que está escolhido. Automático deixa com o estilo da interface (a do tema na Bancada, a do projeto aberto no Palco); Do projeto usa a cor do projeto que você tem aberto."
 automatic = "Automático"
 project = "Do projeto"
 of_theme = "Este tema traz o próprio destaque. Sua escolha fica guardada para os outros temas."
@@ -2428,10 +2428,12 @@ floating = "Uma caixa ao lado da cena escolhida. Arraste-a para onde quiser."
 
 [ui_style]
 bancada = "Bancada"
+palco = "Palco"
 not_saved = "Não foi possível salvar o estilo da interface. Tente de novo."
 
 [ui_style.description]
 bancada = "Uma ferramenta de estúdio para sessões longas: barra lateral com os lugares do projeto, e os detalhes ao lado do que você escolhe."
+palco = "A imagem na frente, na cor do projeto: navegação flutuante, cartões, e as cenas de um vídeo como galeria."
 
 [scenes_view]
 style = "A do estilo da interface"
@@ -4013,7 +4015,7 @@ body = "Como o Bardo aparece e fala, salvo no seu perfil assim que você muda."
 
 [tour.appearance.style]
 title = "Estilo da interface"
-body = "Onde cada tela coloca suas partes e a forma que elas têm. A Bancada é uma ferramenta de estúdio: barra lateral com os lugares do projeto, e os detalhes ao lado do que você escolhe. Outros estilos da interface vão aparecer aqui; toda tela faz as mesmas coisas em cada um, e trocar mantém você onde está."
+body = "Onde cada tela coloca suas partes e a forma que elas têm. A Bancada é uma ferramenta de estúdio: barra lateral com os lugares do projeto, e os detalhes ao lado do que você escolhe. O Palco põe a imagem na frente, na cor do projeto, com cartões flutuantes e as cenas de um vídeo como galeria. Outros estilos da interface vão aparecer aqui; toda tela faz as mesmas coisas em cada um, e trocar mantém você onde está."
 
 [tour.appearance.theme]
 title = "Temas"
@@ -4025,7 +4027,7 @@ body = "Claro, Escuro ou Windows. Com Windows, o Bardo troca entre o seu tema cl
 
 [tour.appearance.accent]
 title = "Destaque"
-body = "A cor do botão principal, da linha selecionada e dos links. Automático usa a do próprio tema; Do projeto usa a cor do projeto aberto; ou escolha uma de oito. Os temas de alto contraste e de terminal mantêm a deles."
+body = "A cor do botão principal, da linha selecionada e dos links. Automático deixa com o estilo da interface (a do tema na Bancada, a do projeto aberto no Palco); Do projeto usa a cor do projeto aberto; ou escolha uma de oito. Os temas de alto contraste e de terminal mantêm a deles."
 
 [tour.appearance.density]
 title = "Densidade"

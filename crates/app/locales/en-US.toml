@@ -2176,7 +2176,7 @@ dark = "Windows is in dark mode now."
 
 [appearance.accent]
 title = "Accent"
-hint = "The color of a screen's main action and of what is chosen. Automatic keeps the theme's own; The open project's takes the color of the project you have open."
+hint = "The color of a screen's main action and of what is chosen. Automatic leaves it to the interface style (the theme's own in Bancada, the open project's color in Palco); The open project's takes the color of the project you have open."
 automatic = "Automatic"
 project = "The open project's"
 of_theme = "This theme brings its own accent. Your choice is kept for the other themes."
@@ -2429,10 +2429,12 @@ floating = "A box next to the picked scene. Drag it anywhere."
 
 [ui_style]
 bancada = "Bancada"
+palco = "Palco"
 not_saved = "Couldn't save the interface style. Try again."
 
 [ui_style.description]
 bancada = "A studio tool for long sessions: a sidebar with the project's places, and the details beside what you pick."
+palco = "The picture in front, in the project's color: a floating navigation, cards, and a video's scenes as a gallery."
 
 [scenes_view]
 style = "The interface style's"
@@ -4014,7 +4016,7 @@ body = "How Bardo looks and speaks, saved for your profile as soon as you change
 
 [tour.appearance.style]
 title = "Interface style"
-body = "Where every screen places its parts and the shape they take. Bancada is a studio tool: a sidebar with the project's places, and the details beside what you pick. More interface styles will join it here; every screen does the same things in each, and switching keeps your place."
+body = "Where every screen places its parts and the shape they take. Bancada is a studio tool: a sidebar with the project's places, and the details beside what you pick. Palco puts the picture in front, in the project's color, with floating cards and a video's scenes as a gallery. More interface styles will join them here; every screen does the same things in each, and switching keeps your place."
 
 [tour.appearance.theme]
 title = "Themes"
@@ -4026,7 +4028,7 @@ body = "Light, Dark, or Windows. With Windows, Bardo switches between your light
 
 [tour.appearance.accent]
 title = "Accent"
-body = "The color of the main button, the selected row and the links. Automatic takes the theme's own; The open project's takes the color of the project you have open; or pick one of eight. High contrast and terminal themes keep their own."
+body = "The color of the main button, the selected row and the links. Automatic leaves it to the interface style (the theme's own in Bancada, the open project's color in Palco); The open project's takes the color of the project you have open; or pick one of eight. High contrast and terminal themes keep their own."
 
 [tour.appearance.density]
 title = "Density"

@@ -11,6 +11,8 @@
 //!   and size look the same, so each navigation went somewhere. The scenes
 //!   in a chosen view are a place of their own (`projects-scenes-table`),
 //!   so a view that changed nothing is caught too.
+//! - In its accent: the shots that pick an accent (`overview-accent-teal`)
+//!   are compared among themselves, so each accent changed the screen.
 //! - In its language: Portuguese and English shots of a place differ.
 
 use std::collections::HashMap;
@@ -32,6 +34,9 @@ struct Shot {
     theme: String,
     language: String,
     place: String,
+    /// Whether the shot picks its accent (`overview-accent-teal`, #405),
+    /// rather than leave it to the interface style.
+    picks_accent: bool,
     width: u32,
     height: u32,
     grounds: Vec<[u8; 3]>,
@@ -48,6 +53,9 @@ struct Shot {
     start: Option<u32>,
     /// The width the header's title was given and the one it needs.
     header_title: Option<(u32, u32)>,
+    /// How short the shot's interface style lets the title be cut in
+    /// this window.
+    title_at_least: u32,
 }
 
 /// A bar as a shot saw it.
@@ -77,7 +85,8 @@ impl Bar {
 const SCENES_WINDOW: u32 = 1000;
 const SCENES_START_AT_MOST: u32 = 180;
 /// The shortest a header's title may be cut to
-/// (`bardo_app::TITLE_AT_LEAST`).
+/// (`bardo_app::TITLE_AT_LEAST`), where a shot does not say (a style may
+/// let it be cut shorter in a narrow window).
 const TITLE_AT_LEAST: u32 = 160;
 
 impl Shot {
@@ -105,6 +114,9 @@ impl Shot {
             theme: text("theme")?,
             language: text("language")?,
             place: text("place")?,
+            picks_accent: value["accent"]
+                .as_str()
+                .is_some_and(|accent| accent != "auto"),
             width: number("width")?,
             height: number("height")?,
             grounds,
@@ -122,6 +134,10 @@ impl Shot {
                     u32::try_from(title.get("needs")?.as_u64()?).ok()?,
                 ))
             })(),
+            title_at_least: value["header_title"]["at_least"]
+                .as_u64()
+                .and_then(|floor| u32::try_from(floor).ok())
+                .unwrap_or(TITLE_AT_LEAST),
         })
     }
 
@@ -140,7 +156,7 @@ impl Shot {
     fn crowded_header(&self) -> Option<u32> {
         let (shown, needs) = self.header_title?;
         // A pixel of rounding either way is not a cut.
-        (shown + 1 < needs.min(TITLE_AT_LEAST)).then_some(shown)
+        (shown + 1 < needs.min(self.title_at_least)).then_some(shown)
     }
 
     /// Where a video's scenes start with no notice over them, when that
@@ -152,14 +168,18 @@ impl Shot {
         (scenes && low).then_some(self.start)
     }
 
-    /// The shots that should look alike but for their place.
-    fn group(&self) -> (String, String, String, u32, u32) {
+    /// The shots that should look alike but for their place. The shots
+    /// that pick their accent are a group of their own: one of them is in
+    /// the color the style's own choice gives the same place, and each
+    /// must differ from the others, so every accent reached the screen.
+    fn group(&self) -> (String, String, String, u32, u32, bool) {
         (
             self.style.clone(),
             self.theme.clone(),
             self.language.clone(),
             self.width,
             self.height,
+            self.picks_accent,
         )
     }
 }
@@ -289,7 +309,7 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
             crowded_header.push(json!({
                 "shot": shot.name,
                 "title": room,
-                "at_least": TITLE_AT_LEAST,
+                "at_least": shot.title_at_least,
             }));
         }
         if let Some(start) = shot.low_collection() {
@@ -375,6 +395,7 @@ mod tests {
             theme: "paper".into(),
             language: "en-US".into(),
             place: place.into(),
+            picks_accent: false,
             width,
             height: 700,
             grounds: Vec::new(),
@@ -390,7 +411,22 @@ mod tests {
             }),
             start: Some(168),
             header_title: Some((160, 312)),
+            title_at_least: TITLE_AT_LEAST,
         }
+    }
+
+    /// Issue #405: a place in the accent the style picks by itself and
+    /// the same place in that color by choice look the same, and are not
+    /// compared; two chosen accents are.
+    #[test]
+    fn the_shots_that_pick_an_accent_are_compared_among_themselves() {
+        let own = shot("overview", 1260);
+        let mut teal = shot("overview-accent-teal", 1260);
+        teal.picks_accent = true;
+        let mut blue = shot("overview-accent-blue", 1260);
+        blue.picks_accent = true;
+        assert_ne!(own.group(), teal.group());
+        assert_eq!(teal.group(), blue.group());
     }
 
     #[test]
@@ -423,6 +459,10 @@ mod tests {
         assert_eq!(seen.crowded_header(), None);
         seen.header_title = Some((40, 62));
         assert_eq!(seen.crowded_header(), Some(40));
+        // A style that lets a narrow window cut it shorter says so.
+        seen.header_title = Some((96, 312));
+        seen.title_at_least = 72;
+        assert_eq!(seen.crowded_header(), None);
         // The editor has no header to crowd.
         seen.header_title = None;
         assert_eq!(seen.crowded_header(), None);
