@@ -428,7 +428,7 @@ pub fn read_answer(answer: StreamedAnswer, asked: &str) -> Result<GeneratedText,
 }
 
 /// Whether the answer arrived to its end, whatever it then says.
-pub(crate) fn arrived_whole(answer: &StreamedAnswer) -> Result<(), ProviderFailure> {
+fn arrived_whole(answer: &StreamedAnswer) -> Result<(), ProviderFailure> {
     match &answer.end {
         StreamEnd::Complete => Ok(()),
         // Nothing was generated: the same as the error's HTTP status.
@@ -518,13 +518,7 @@ impl<T: Transport> OpenAiTextGenerator<T> {
         }
     }
 
-    /// Sends the paid request and reads its answer as it arrives. It goes
-    /// again, after a wait, only when OpenAI says nothing was started: a
-    /// rate limit or an overload, by the status or by an error that opens
-    /// the stream, never a limit that waiting does not lift, and never
-    /// when the answer's `x-should-retry` header says not to. An error
-    /// status that is not OpenAI speaking is a lost answer. Once `stop`
-    /// asks, nothing more is sent, and an answer on its way is given up.
+    /// Sends the paid request: see [`send_paid`].
     fn send(&self, http: &HttpRequest, stop: &Stop) -> Result<Answered, ProviderFailure> {
         send_paid(&self.transport, &self.backoff, &self.sleep, http, stop)
     }

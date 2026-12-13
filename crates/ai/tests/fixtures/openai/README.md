@@ -105,3 +105,13 @@ reader passes over; the end event's response holds every output item.
   (`incomplete`, `max_output_tokens`) after two calls.
 - `research-no-notes.http`: a research whose last item is a call, so it
   wrote no notes after it.
+- `research-failed-uncounted.http`: a research that failed after two
+  calls with no count of its tokens (`failed`, `rate_limit_exceeded`).
+- `research-calls-only.http`: a research that searched and wrote no text
+  at all.
+- `research-content-filter.http`: a research the moderation stopped after
+  two calls (`incomplete`, `content_filter`).
+
+A `web_search_call` item is added with only its action's type and done
+with the whole action; one citation in `research-whole.http` carries the
+`utm_source=openai` OpenAI adds to the addresses it cites.

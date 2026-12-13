@@ -15,10 +15,18 @@
 //!   for each, so a research may make all its calls as searches or all as
 //!   pages: the cap is the research's searches and fetches added up, and
 //!   the ceiling counts every one as a billed call.
-//! - There is no cap on what one page adds. The search tool's own context
-//!   is capped at 128,000 tokens whatever the model's window, so what the
-//!   research holds from the web never passes that: the ceiling counts it
-//!   in the place of the page limit.
+//! - There is no cap on what one page adds. Web search is limited to a
+//!   context of 128,000 tokens whatever the model's window. Read as the
+//!   whole of what a step holds, each step reads at most that; read as
+//!   what the tool holds from the web, each step reads at most that beside
+//!   what was sent and written. The ceiling counts the second, which is
+//!   the larger, so it holds under either reading. The tool's
+//!   `search_context_size` is left at its default: it sets no number, and
+//!   the ceiling does not depend on it.
+//! - The request asks for no prompt cache (explicit caching, no
+//!   breakpoint), so no cache write is billed; tokens OpenAI still reads
+//!   from its cache between steps are recorded as cache reads, and the
+//!   ceiling counts every token at the full input price.
 //!
 //! As with every OpenAI request, the answer is read as it streams, the
 //! response is not kept by OpenAI (`store: false`), the request asks for
@@ -31,8 +39,8 @@
 //! page says is followed here.
 
 use bardo_domain::{
-    ApiKey, Metered, PageRead, ProviderFailure, ResearchLimits, ResearchNotes, ResearchRequest,
-    Stop, WebResearcher,
+    ApiKey, Metered, PageRead, ProviderFailure, ProviderFailureKind, ResearchLimits, ResearchNotes,
+    ResearchRequest, Stop, WebResearcher,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -144,18 +152,49 @@ fn notes_text(output: &[Value]) -> String {
         .to_owned()
 }
 
+/// A page's address as the research read it: OpenAI adds
+/// `utm_source=openai` to the addresses it cites, which is not part of the
+/// page.
+fn page_address(url: &str) -> String {
+    let (url, fragment) = match url.split_once('#') {
+        Some((url, fragment)) => (url, Some(fragment)),
+        None => (url, None),
+    };
+    let mut address = match url.split_once('?') {
+        Some((path, query)) => {
+            let kept: Vec<&str> = query
+                .split('&')
+                .filter(|pair| *pair != "utm_source=openai")
+                .collect();
+            if kept.is_empty() {
+                path.to_owned()
+            } else {
+                format!("{path}?{}", kept.join("&"))
+            }
+        }
+        None => url.to_owned(),
+    };
+    if let Some(fragment) = fragment {
+        address.push('#');
+        address.push_str(fragment);
+    }
+    address
+}
+
 /// The pages a research read: every page it opened or looked inside, and
 /// every search source its notes cite or name by its address, each once,
 /// in the order they were read; then any page the notes cite that no
 /// call names.
 fn pages_read(output: &[Value], notes: &str) -> Vec<PageRead> {
-    let citations: Vec<(&str, &str)> = message_parts(output)
+    // Citations are taken from every message, those between the steps
+    // too: a page the model cited while it worked was read all the same.
+    let citations: Vec<(String, &str)> = message_parts(output)
         .filter_map(|part| part["annotations"].as_array())
         .flatten()
         .filter(|annotation| annotation["type"] == "url_citation")
         .filter_map(|annotation| {
             Some((
-                annotation["url"].as_str()?,
+                page_address(annotation["url"].as_str()?),
                 annotation["title"].as_str().unwrap_or_default(),
             ))
         })
@@ -163,7 +202,7 @@ fn pages_read(output: &[Value], notes: &str) -> Vec<PageRead> {
     let title_of = |url: &str| {
         citations
             .iter()
-            .find(|(cited, _)| *cited == url)
+            .find(|(cited, _)| cited == url)
             .map_or("", |(_, title)| title)
     };
     let mut pages: Vec<PageRead> = Vec::new();
@@ -193,16 +232,17 @@ fn pages_read(output: &[Value], notes: &str) -> Vec<PageRead> {
                 // weather, finance) has no address to show.
                 let sources = action["sources"].as_array().into_iter().flatten();
                 for source in sources.filter(|source| source["type"] == "url") {
-                    let url = source["url"].as_str().unwrap_or_default();
+                    let named = source["url"].as_str().unwrap_or_default();
+                    let url = page_address(named);
                     let cited = citations.iter().any(|(cited, _)| *cited == url);
-                    if cited || (!url.is_empty() && notes.contains(url)) {
-                        add(url, title_of(url));
+                    if cited || (!named.is_empty() && notes.contains(named)) {
+                        add(&url, title_of(&url));
                     }
                 }
             }
             Some("open_page" | "find_in_page") => {
-                let url = action["url"].as_str().unwrap_or_default();
-                add(url, title_of(url));
+                let url = page_address(action["url"].as_str().unwrap_or_default());
+                add(&url, title_of(&url));
             }
             _ => {}
         }
@@ -216,12 +256,32 @@ fn pages_read(output: &[Value], notes: &str) -> Vec<PageRead> {
 /// What a research's answer means: its notes and pages when it is whole
 /// and complete. Every other end says what it used when OpenAI counted
 /// it, the calls it made among it.
-fn read_research(answer: StreamedAnswer, asked: &str) -> Result<ResearchNotes, ProviderFailure> {
-    let output = answer.output.clone();
+fn read_research(
+    mut answer: StreamedAnswer,
+    asked: &str,
+) -> Result<ResearchNotes, ProviderFailure> {
+    let output = std::mem::take(&mut answer.output);
     let calls = calls_made(&output);
+    let model = answer
+        .model
+        .clone()
+        .filter(|model| !model.is_empty())
+        .unwrap_or_else(|| asked.to_owned());
+    // OpenAI bills every call it made, even when its end counted no
+    // tokens. A lost answer is recorded at the usual size instead.
     let with_calls = |mut failure: ProviderFailure| {
-        if let Some(billed) = failure.billed.as_mut() {
-            billed.usage.searches = calls;
+        match failure.billed.as_mut() {
+            Some(billed) => billed.usage.searches = calls,
+            None if calls > 0 && failure.kind != ProviderFailureKind::AnswerLost => {
+                failure = failure.billed(
+                    model.clone(),
+                    Metered {
+                        searches: calls,
+                        ..Metered::default()
+                    },
+                );
+            }
+            None => {}
         }
         failure
     };
@@ -230,7 +290,8 @@ fn read_research(answer: StreamedAnswer, asked: &str) -> Result<ResearchNotes, P
         searches: calls,
         ..Metered::from(written.usage)
     };
-    // An answer whose end carried no items is read by its text alone.
+    // An answer whose end carried no items is read by its text alone,
+    // which may hold what the model said between its steps too.
     let text = if output.is_empty() {
         written.text.trim().to_owned()
     } else {
@@ -469,6 +530,35 @@ mod tests {
         assert_eq!(pages[2].title, "Lumen Arc");
         assert!(pages.iter().all(|page| page.read_at.is_none()));
         assert_eq!(calls_made(&output), 3);
+    }
+
+    #[test]
+    fn openai_s_mark_on_a_cited_address_is_not_part_of_the_page() {
+        assert_eq!(
+            page_address("https://a.example/p?utm_source=openai"),
+            "https://a.example/p"
+        );
+        assert_eq!(
+            page_address("https://a.example/p?id=3&utm_source=openai#top"),
+            "https://a.example/p?id=3#top"
+        );
+        assert_eq!(
+            page_address("https://a.example/p?utm_source=news"),
+            "https://a.example/p?utm_source=news"
+        );
+        let output = [
+            search(&["https://a.example/p"]),
+            message(
+                "Notes.",
+                &[("https://a.example/p?utm_source=openai", "A page")],
+            ),
+        ];
+        let pages = pages_read(&output, "Notes.");
+        assert_eq!(pages.len(), 1);
+        assert_eq!(
+            (pages[0].url.as_str(), pages[0].title.as_str()),
+            ("https://a.example/p", "A page")
+        );
     }
 
     #[test]

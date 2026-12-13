@@ -230,3 +230,46 @@ fn the_estimate_is_the_ceiling_of_openai_s_caps() {
     assert_eq!(most.output_tokens, u64::from(MAX_TOKENS));
     assert_eq!(most.searches, 13);
 }
+
+#[test]
+fn a_research_that_failed_uncounted_is_still_billed_for_its_calls() {
+    let openai = researcher(&["research-failed-uncounted"]);
+    let failure = openai.research(&key(), &request()).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::LimitReached);
+    let billed = failure.billed.expect("OpenAI billed the calls it made");
+    assert_eq!(billed.model, ANSWERED_BY);
+    assert_eq!(
+        billed.usage,
+        Metered {
+            searches: 2,
+            ..Metered::default()
+        }
+    );
+    assert_eq!(openai.transport().sent().len(), 1, "never sent again");
+}
+
+#[test]
+fn a_research_that_wrote_nothing_is_billed_with_its_calls() {
+    let openai = researcher(&["research-calls-only"]);
+    let failure = openai.research(&key(), &request()).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::Unexpected);
+    let billed = failure.billed.unwrap();
+    assert_eq!(billed.usage.searches, 1);
+    assert_eq!(billed.usage.output_tokens, 2_400);
+}
+
+#[test]
+fn a_research_the_moderation_stopped_is_declined_and_billed_with_its_calls() {
+    let openai = researcher(&["research-content-filter"]);
+    let failure = openai.research(&key(), &request()).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::Declined);
+    assert_eq!(failure.billed.unwrap().usage.searches, 2);
+}
+
+#[test]
+fn a_rate_limit_that_started_nothing_is_waited_out_and_the_research_sent_again() {
+    let openai = researcher(&["responses-rate-limited", "research-whole"]);
+    let notes = openai.research(&key(), &request()).unwrap();
+    assert_eq!(notes.usage.searches, 3);
+    assert_eq!(openai.transport().sent().len(), 2);
+}

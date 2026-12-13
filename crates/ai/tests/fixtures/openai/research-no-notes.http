@@ -35,7 +35,7 @@ event: response.output_item.done
 data: {"type":"response.output_item.done","output_index":1,"item":{"id":"msg_research0001","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"Let me look for reviews first.","annotations":[],"logprobs":[]}]},"sequence_number":9}
 
 event: response.output_item.added
-data: {"type":"response.output_item.added","output_index":2,"item":{"id":"ws_research0001","type":"web_search_call","status":"in_progress","action":{"type":"search","query":"Lumen Arc desk lamp reviews","queries":["Lumen Arc desk lamp reviews"],"sources":[{"type":"url","url":"https://reviews.example/desk-lamps-2026"}]}},"sequence_number":10}
+data: {"type":"response.output_item.added","output_index":2,"item":{"id":"ws_research0001","type":"web_search_call","status":"in_progress","action":{"type":"search"}},"sequence_number":10}
 
 event: response.web_search_call.in_progress
 data: {"type":"response.web_search_call.in_progress","output_index":2,"item_id":"ws_research0001","sequence_number":11}
