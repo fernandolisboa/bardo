@@ -1,0 +1,44 @@
+# ADR-0061: Each kind of AI work has a provider the user chooses, and a plan is reached only the way its provider provides for
+
+- Status: Proposed
+- Date: 2026-12-13
+- Issue: #561 (tracking #560)
+- Spec: `docs/spec/openai-and-google.md`
+- Builds on: ADR-0001 (every integration an adapter behind a domain interface), ADR-0015 (generated music), ADR-0028 (a provider plan without a key), ADR-0031 (streamed answers), ADR-0034 (a stopped job gives up its request), ADR-0037 (web research behind a port), ADR-0059 (the regression pass), ADR-0060 (routes to Claude and the switch each way)
+
+## Context
+
+Each kind of AI work in Bardo has one provider wired in: Claude writes and researches, one Google model draws, ElevenLabs narrates, transcribes and composes. Only clips have a catalog of providers and models. OpenAI and Google both offer more than Bardo uses, and users may already pay either of them, by key or by plan.
+
+What the providers' own pages said on 2026-12-13:
+
+- **OpenAI.** Text through the Responses API (GPT-6 family), with picture input, JSON by schema, streaming and a web search tool that reports the pages it opened. Pictures through the Images API (GPT Image 2.6), with reference pictures. The Sora video API was shut down on 2026-09-24. The speech models shut down on 2027-01-06 and return no word timings. Word timings in transcription exist only on a model that shuts down on 2027-02-26. No music.
+- **Google.** Text through the Gemini API (Gemini 4 family) with the same abilities, Google Search grounding and URL context. Newer picture models than the one Bardo uses, one at about half its price. Speech models with named voices and no word timings. A transcription model with word timings. Lyria for music, whose length and instrumental-only are asked in the prompt. Video is already used; Veo is not in this API.
+- **ChatGPT plan.** OpenAI documents *ChatGPT plan usage* inside *Sign in with ChatGPT* for open-source and locally hosted apps: a browser sign-in (OpenID Connect, PKCE, loopback, a client id issued at first sign-in, no approval step) whose token pays Responses API requests from the user's Plus or Pro plan. Its terms ask for local token storage under the user's control, requests from the user's own computer for that user only, express consent before background use, and no use of the plan beyond the connected app. The preview refuses picture generation and some request fields; a used-up plan answers without a reset time.
+- **Google AI plan.** A pilot until 2027-01-09 lets Ultra subscribers use Gemini in seven listed coding agents and prohibits unlisted apps. The Antigravity command line's terms forbid using it as a model proxy or inference backend for other software. Pro and Ultra plans include monthly Cloud credits that pay Gemini API requests made with a paid key.
+
+## Decision
+
+1. **A provider per kind of work, chosen by the user, with today's as the default.** Text, research, pictures, transcription, music and narration each get a setting naming the provider (and the model where there are several). Unset, each is what Bardo does today. Each provider is an adapter behind the existing port: `TextGenerator`, `WebResearcher`, `ImageGenerator`, `SpeechTranscriber`, `MusicGenerator`, `SpeechSynthesizer`. A provider is offered for a kind of work only if it serves it today in a form the port's contract holds: OpenAI for text, research and pictures; Google for text, research, pictures, transcription, music and narration.
+2. **One text provider for all text, decided in one place.** The route-aware generator of ADR-0060 becomes the generator that decides who answers: the text provider first, then that provider's route. `TextModel::Main` and `Quick` resolve to that provider's models. The answer carries the provider and model that wrote it, to Costs and provenance; a feature that asked for a saved Claude key asks whether the chosen provider can answer.
+3. **No provider takes over from another by itself.** A provider that fails, lacks its key or is out of credit fails the job with its reason. Templates are tuned on one model, the user chose who writes, and a second provider would be a second bill. The only switch is between the two routes of one provider.
+4. **OpenAI's text can run on the user's ChatGPT plan, through Sign in with ChatGPT.** `Provider::ChatGptPlan` (code `chatgpt-plan`) is a provider without a key under **Plans you sign in to**. Bardo signs in through OpenAI's flow on a loopback address under its own name, keeps the issued client id and the tokens in Windows Credential Manager and nowhere else, refreshes them, and sends its text requests to the Responses API with `store: false` and `stream: true`. Before the sign-in it asks, off by default, whether it may use the plan while working on its own; without that, plan requests are sent only for jobs the user started in the session. It never asks for a ChatGPT password, reads another program's sign-in, or serves another tool from the plan.
+5. **Either OpenAI route first, each switch a separate setting, both off.** As ADR-0060 §4: the user chooses whether the key or the plan comes first; **When the API credits run out, use the ChatGPT plan** and **When the plan's limit is reached, use the API key** are separate and off. A switch moves a request refused before anything was written, for the rest of that job; moving to the key passes the estimate and budget check; without a switch the failed job offers the other route. A plan limit has no reset time, so Bardo names none.
+6. **Plan requests cost US$ 0 in Costs**, recorded with tokens and model and their value at API rates, as ADR-0060 §5.
+7. **No Google plan route.** Google allows its plan only in the apps it lists and forbids the command-line detour, so Bardo builds neither. The guide explains that a plan's monthly credits pay the Gemini key. Reopened if Google opens the plan to apps like Bardo.
+8. **Pictures by key only, from a catalog.** `ImageGenerator` gains `provider`, `models` and `retired`, as clips have. The default stays Nano Banana 2; the user sets another default and a channel its own. No plan draws pictures: the ChatGPT plan refuses picture generation to apps.
+9. **Google narration takes its timings from Google's transcriber.** The speech adapter reads the text, transcribes its own audio for word times, and fails a part whose heard words do not match its text. Cloned voices, voice changing, isolation and forced alignment stay with ElevenLabs.
+10. **Generated music keeps ADR-0015 whoever composes it.** Instrumental and as long as the narration: with Lyria, Bardo asks for both in the request, cuts a longer track with a fade, and shows a shorter one as such in review.
+11. **The regression pass covers every new choice.** Each new call kind gets a cassette, the capture run gains the new providers, journeys run each choice, and each text provider is judged live on the tasks a video is built on (`docs/spec/ai-qa.md`, *Providers added after the audit*).
+
+Other ways were set aside: OpenAI text through the user's Codex command line (OpenAI offers apps a sign-in made for the purpose, and names API keys as the default for automating Codex); pictures on a plan through Codex (documented for interactive sessions only); Google text through the Antigravity command line (its terms name that use as forbidden); OpenAI speech and transcription (shut-down dates within weeks, no word timings); a provider chosen per task or per video (one more choice on every screen for a need nobody has shown).
+
+## Consequences
+
+- A user can run Bardo's text on Claude, OpenAI or Google, on a key or (Claude, OpenAI) on a plan, and choose who draws, transcribes, composes and narrates. A user who changes nothing sees no change.
+- Bardo holds a second provider sign-in of its own (after the Higgsfield plan): tokens to keep, refresh and forget, and a consent to record.
+- That Bardo may use ChatGPT plan usage is its reading of OpenAI's pages (a free app that runs only on the user's computer, with public source and no open-source licence), not OpenAI's statement; the capability is a preview, and OpenAI may change or suspend it. The route is opt-in and the key remains. Making Bardo available to other people (#148), or a change to those pages, reopens it.
+- Templates were tuned on Claude. Another provider may write worse or differently with them; the pass judges that, and a template may need a variant per provider.
+- More models to follow: each retires on its provider's schedule. The catalogs map a retired model to its replacement at read time, and each slice reads the provider's pages again on its day.
+- Google narration costs two calls a part and depends on the transcriber hearing what was read; a mismatch fails the part.
+- The capture run of the pass needs an OpenAI key and costs a few dollars more.

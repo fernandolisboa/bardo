@@ -152,6 +152,8 @@ Estimated cost of one capture run, from `crates/app/data/rates.toml` (each provi
 | Live-judgment extras | The calls the *live-judgment* checks make on top: a full 10-minute plan and narration, 5 minutes of music, a few more clips to judge cast and look variety | US$ 5–10 |
 | **One capture run** | | **About US$ 15–25** |
 
+Providers added since the audit add to this estimate: see *Providers added after the audit* below.
+
 A recapture runs only when a provider changes or a cassette is missing. A **release smoke** (one call per provider a release touched, about US$ 2–4) is possible later; it is not part of this plan.
 
 ### Evidence
@@ -204,6 +206,26 @@ Both lists name, item by item, the old check ids they cover (the candidates are 
 ### An optional exploratory agent
 
 Beside the scripted journeys, an agent can explore: a Claude computer-use loop on the runner, given a place and its guide page, trying for about 25 steps to find something wrong a script would not look for, with every screenshot kept as evidence for the same reviewers. It needs an Anthropic key in the `qa-capture` environment and costs per step (about 1,000 tokens a screenshot at 1024 × 768, plus the context; Anthropic's published prices, US$ 2 / 10 per million tokens for Claude Sonnet 5.5 and US$ 4 / 20 for Claude Opus 5.5): **about US$ 15 per full round of 40 places with Claude Sonnet 5.5, about US$ 30 with Claude Opus 5.5**. It is not part of the first pass; it can follow it.
+
+### Providers added after the audit
+
+The audit counted the providers Bardo called on 2026-12-12. Work that adds a provider, or a new kind of call to one, before the pass runs brings its checks with it, so the pass covers the app that ships. The Claude plan (ADR-0060) and OpenAI and Google as chosen providers (ADR-0061, `docs/spec/openai-and-google.md`) are the first two; the rule is the same for any later one.
+
+- **Catalog.** The slice that adds a choice adds its checks to `e2e/qa/checks.toml` with a route, like any slice (ticket 4's rule). A choice between providers is checked once per provider: the same journey steps, the other recordings.
+- **Cassettes** (ticket 3). Every new kind of call gets one, *written* from the provider's pages by its slice: OpenAI text (prose, JSON, pictures in, a streamed answer stopped half-way), OpenAI research, OpenAI pictures with and without references, Gemini text and research, Gemini Transcribe, Lyria, Gemini speech, and the ChatGPT plan's requests and its limit answer. A plan's sign-in is replayed from a recorded token answer with placeholders; no real token is ever in a cassette.
+- **Journeys.** The setup journey (ticket 11) chooses each provider and each route and shows what is missing for the ones that cannot answer. The creation journeys (ticket 8) run a script, a scene plan and a dossier research once per text provider, a picture once per picture provider, and transcription, music and narration once by Google. Costs and Jobs are checked for the provider and route that answered, and for a plan request at US$ 0 with its *API value*.
+- **Capture run** (ticket 13). Its environment gains an OpenAI key. It makes one call per new kind of call, with the cheapest model each accepts, and the plan cassettes stay *written* (a runner signs in to nobody's plan):
+
+  | Provider | What it captures | Estimate |
+  | --- | --- | ---: |
+  | OpenAI (GPT-6.2 Sol at US$ 2 / 10 per million tokens; GPT Image 2.6) | Text: the call kinds a text provider is asked for, at the shortest lengths; one research with web search; two pictures, one with a reference | US$ 2–3 |
+  | Google Gemini, new calls | The same text call kinds and one research on Gemini 4; one minute of transcription; one Lyria track; one narration part with its transcription | About US$ 1–2 |
+  | Live-judgment extras | A full script and scene plan by each of the two new text providers | About US$ 1–2 |
+  | **Added to one capture run** | | **About US$ 4–7** |
+
+- **Live judgment.** Bardo's templates were tuned on Claude. For each other text provider the reviewers judge, from the capture run's evidence, the tasks a video is built on: the script against its template and brief, the scene plan against its narration, the dossier check against its entries. A provider that fails one gets a bug issue naming the template.
+- **What stays with a person.** Signing in to a plan on its provider's own page and one real plan request each (Claude plan through Claude Code, ChatGPT plan through *Sign in with ChatGPT*): one short session on the live list.
+- **Secret gate.** The shapes of an OpenAI key and of the ChatGPT plan's access, refresh and ID tokens join the values and shapes it searches for.
 
 ## When it runs
 
