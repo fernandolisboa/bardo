@@ -32,7 +32,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     Anchor, AnyElement, App, Bounds, ClickEvent, DragMoveEvent, Edges, Entity, MouseButton,
     MouseDownEvent, ObjectFit, Pixels, Point, SharedString, Window, anchored, canvas, div, img,
-    point, px, relative,
+    point, relative,
 };
 
 use super::ProjectsScreen;
@@ -59,6 +59,9 @@ const FLOAT_GAP: f32 = 12.;
 /// The box never goes over the title bar.
 const FLOAT_TOP: f32 = 44.;
 /// The dock's picture of the scene.
+/// Where the floating chat starts before a scene's picture is drawn:
+/// this far from the window's top, under the header.
+const FLOAT_UNDER_HEADER: f32 = 120.;
 const DOCK_THUMB_WIDTH: f32 = 176.;
 
 /// A drag of the dock's top edge.
@@ -499,8 +502,10 @@ impl ProjectsScreen {
             .text_color(tokens.text)
             .on_drag_move(
                 cx.listener(|this, event: &DragMoveEvent<DockResize>, window, cx| {
-                    let most = f32::from(window.viewport_size().height) * DOCK_MAX_SHARE;
-                    let height = f32::from(event.bounds.bottom() - event.event.position.y);
+                    // The height is kept in px at 100% interface size.
+                    let measure = crate::appearance::measure;
+                    let most = measure(window.viewport_size().height) * DOCK_MAX_SHARE;
+                    let height = measure(event.bounds.bottom() - event.event.position.y);
                     this.scene_chat.dock_height =
                         height.clamp(DOCK_MIN_HEIGHT, most.max(DOCK_MIN_HEIGHT));
                     cx.notify();
@@ -594,18 +599,23 @@ impl ProjectsScreen {
                 // Right of the picture when the box fits there, else left
                 // of it, so the picked scene stays in sight.
                 Some(picture) => {
-                    let right = f32::from(picture.right()) + FLOAT_GAP;
-                    let x = if right + FLOAT_WIDTH + FLOAT_GAP <= layout::window_width(cx) {
+                    let (gap, width) = (kit::scaled_px(FLOAT_GAP), kit::scaled_px(FLOAT_WIDTH));
+                    let window = kit::scaled_px(layout::window_width(cx));
+                    let right = picture.right() + gap;
+                    let x = if right + width + gap <= window {
                         right
                     } else {
-                        f32::from(picture.left()) - FLOAT_GAP - FLOAT_WIDTH
+                        picture.left() - gap - width
                     };
-                    point(px(x), picture.top())
+                    point(x, picture.top())
                 }
                 // Not drawn yet: at the top right, under the header.
                 None => {
                     let window = layout::window_width(cx);
-                    point(px(window - FLOAT_WIDTH - 2. * FLOAT_GAP), px(120.))
+                    point(
+                        kit::scaled_px(window - FLOAT_WIDTH - 2. * FLOAT_GAP),
+                        kit::scaled_px(FLOAT_UNDER_HEADER),
+                    )
                 }
             }
         });
@@ -678,10 +688,10 @@ impl ProjectsScreen {
             .anchor(Anchor::TopLeft)
             .position(at)
             .snap_to_window_with_margin(Edges {
-                top: px(FLOAT_TOP),
-                right: px(FLOAT_GAP),
-                bottom: px(FLOAT_GAP),
-                left: px(FLOAT_GAP),
+                top: kit::scaled_px(FLOAT_TOP),
+                right: kit::scaled_px(FLOAT_GAP),
+                bottom: kit::scaled_px(FLOAT_GAP),
+                left: kit::scaled_px(FLOAT_GAP),
             })
             .child(float)
             .into_any_element()

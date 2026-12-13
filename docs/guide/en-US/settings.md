@@ -18,7 +18,7 @@ The tabs run across the top of the screen and go onto another line when the wind
 - **API keys**: the decision engine, and one key per AI provider, kept in Windows Credential Manager. See [Your API keys](api-keys.md).
 - **Networks**: the apps Bardo signs in to YouTube, Instagram and TikTok with. See [Network app credentials](app-credentials.md).
 - **Publishing**: whether scheduled Reels go out while Bardo is closed. See [Publishing while Bardo is closed](background-agent.md).
-- **Appearance**: the interface style, the mode and the themes, the accent, the density, the sidebar, the start screen, the interface language, how scenes are shown, where the scene chat opens and the hints, below. The choices tried most often are also one click away on every screen, behind the [Appearance button](#appearance-button) of the title bar.
+- **Appearance**: the interface style, the mode and the themes, the accent, the density, the interface size, the sidebar, the start screen, the interface language, how scenes are shown, where the scene chat opens and the hints, below. The choices tried most often are also one click away on every screen, behind the [Appearance button](#appearance-button) of the title bar.
 - **Metrics**: when your posts' numbers sync by themselves. See [Syncing metrics](metrics-sync.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
 - **Backup**: backing up your work, the weekly automatic backups and restoring. See [Backup and restore](backup.md).
@@ -26,7 +26,7 @@ The tabs run across the top of the screen and go onto another line when the wind
 
 The tabs are one row under the header; the ones a narrow window has no room for wait in the **⋯** at its end. Each tab has its own tour: **Tour this screen** in the help menu (the **?** in the header), or Shift+F1, starts the one of the tab you are on.
 
-Every tab is a form in groups: a group's name in small capitals, then its fields, side by side in two columns when the window has the room and one under the other when it does not. What explains a group stands under its name, and what explains a field under the field: a field you type in or pick from shows it while you are in it, a switch or a choice of buttons always. Where that line has more to say, it ends with **More in the guide**, which opens the section about it. When a change could not be saved, a notice over its field says why. What the provider keys, the plans, the networks' apps and the interface style are is in the help button's menu, at the top of the screen. An info mark stays where a choice sets what a later click costs. On Appearance, **Theme** holds the mode, the themes and the accent; **Room on screen** the density and the sidebar; **As you work** the hints, the scenes view, the start screen and the scene chat; and **Language and help** the interface language and Ask Bardo's model.
+Every tab is a form in groups: a group's name in small capitals, then its fields, side by side in two columns when the window has the room and one under the other when it does not. What explains a group stands under its name, and what explains a field under the field: a field you type in or pick from shows it while you are in it, a switch or a choice of buttons always. Where that line has more to say, it ends with **More in the guide**, which opens the section about it. When a change could not be saved, a notice over its field says why. What the provider keys, the plans, the networks' apps and the interface style are is in the help button's menu, at the top of the screen. An info mark stays where a choice sets what a later click costs. On Appearance, **Theme** holds the mode, the themes and the accent; **Room on screen** the density, the interface size and the sidebar; **As you work** the hints, the scenes view, the start screen and the scene chat; and **Language and help** the interface language and Ask Bardo's model.
 
 <a id="interface-style"></a>
 ## Interface style
@@ -79,6 +79,13 @@ Every color is drawn for the theme it is shown in, so text on it and beside it k
 ## Density
 
 How much room rows, fields, buttons and the space between them take ([show me](bardo:show/settings/appearance#appearance-density)): **Compact** fits more on the screen, **Comfortable** is the default, **Spacious** gives each thing more air. Text keeps its size in all three, and so do pictures and the editor.
+
+<a id="interface-size"></a>
+## Interface size
+
+How large text and spacing are drawn, together ([show me](bardo:show/settings/appearance#appearance-size)): **90%**, **100%** (the default), **110%** or **125%**. Everything follows: text, rows, fields, buttons, the sidebar and the miniatures in lists. Two things keep their size: a picture shown for you to review (a scene in the gallery, a preview) and the editor, which stays at 100% under a title bar that follows your choice. No text is ever drawn under 11 px, so at 90% the smallest captions stay as they are while the rest shrinks.
+
+A larger size needs a larger window, since each thing takes more room: Bardo places a screen by the room the window has at your size, so at 125% a window 1200 px wide is arranged like one 960 px wide at 100%. In a window too small for a size above 100% (under 704 × 616 px for 110%, under 800 × 700 px for 125%) Bardo shows the largest size that fits, says so under the choice, and goes back to yours when the window grows. Your choice stays saved meanwhile. [Search or go to](what-bardo-is.md#search) offers each size by name, and the [settings file](backup.md#settings-file) carries the choice.
 
 <a id="sidebar"></a>
 ## Sidebar

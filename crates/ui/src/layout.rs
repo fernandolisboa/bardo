@@ -191,11 +191,15 @@ pub fn navigation_width(navigation: &Navigation, window: &Window, cx: &App) -> f
 #[cfg(feature = "showcase")]
 pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
     use bardo_app::TourAnchor;
+    // Everything is recorded as the interface measures it, in px at 100%
+    // interface size, so a shot at another size is checked against the
+    // same figures (#408).
+    let measure = crate::appearance::measure;
     let mut span = |anchor| {
         crate::tour::find(anchor, window, cx).map(|tagged| {
             (
-                f32::from(tagged.bounds.origin.y),
-                f32::from(tagged.bounds.size.height),
+                measure(tagged.bounds.origin.y),
+                measure(tagged.bounds.size.height),
             )
         })
     };
@@ -209,14 +213,19 @@ pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
         UiStyle::Palco => (palco::navigation_on_screen(cx), common::lead_on_screen()),
         UiStyle::Caderno => (caderno::navigation_on_screen(cx), common::lead_on_screen()),
     };
+    let at_100 = |px: f32| measure(gpui_kit::Pixels::from(px));
     bardo_app::BarsSeen {
+        interface: Some(crate::appearance::look(cx).size_shown),
         navigation,
         header,
         strip,
         collection: collection.map(|(top, _)| top),
-        notices,
-        start,
-        title: header.map(|_| crate::kit::title_on_screen()),
+        notices: at_100(notices),
+        start: start.map(at_100),
+        title: header.map(|_| {
+            let (shown, needs) = crate::kit::title_on_screen();
+            (at_100(shown), at_100(needs))
+        }),
     }
 }
 

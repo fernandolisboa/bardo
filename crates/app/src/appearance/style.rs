@@ -8,7 +8,9 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use bardo_domain::{Accent, Density, ProjectColor, ThemeFamily, ThemeMode, UiStyle, UiTheme};
+use bardo_domain::{
+    Accent, Density, InterfaceSize, ProjectColor, ThemeFamily, ThemeMode, UiStyle, UiTheme,
+};
 use serde::Deserialize;
 
 use super::accent::{AutomaticAccent, accent_shown, with_accent};
@@ -529,7 +531,35 @@ pub fn resolve_in(
     project: Option<ProjectColor>,
     density: Density,
 ) -> Resolved {
+    resolve_at(
+        style,
+        theme,
+        accent,
+        project,
+        density,
+        InterfaceSize::default(),
+    )
+}
+
+/// [`resolve_in`] at an interface size (#408), which is the window's rem
+/// and nothing else: 14.4, 16, 17.6 or 20 px.
+///
+/// - Every size of a style stays as written, in px at 100%: applied in
+///   rem units, type and spacing follow the rem together.
+/// - No text role is drawn under [`SMALLEST_TEXT`]: a role that would be
+///   is held at that many px over the size, so a size under 100% stops
+///   shrinking the smallest text and keeps shrinking the rest.
+/// - Corners, the outline's width and shadows are px at every size.
+pub fn resolve_at(
+    style: UiStyle,
+    theme: UiTheme,
+    accent: Accent,
+    project: Option<ProjectColor>,
+    density: Density,
+    size: InterfaceSize,
+) -> Resolved {
     let values = values(style);
+    let factor = size.factor();
     let family = theme.family();
     let accent = accent_shown(values.automatic_accent, theme, accent, project);
     let colors = match accent {
@@ -543,7 +573,7 @@ pub fn resolve_in(
             (ThemeFamily::Terminal, TextRole::Display) => size.min(TERMINAL_DISPLAY),
             _ => size,
         };
-        size.max(SMALLEST_TEXT)
+        size.max(SMALLEST_TEXT / factor)
     });
     let own_font = colors.font.clone();
     let figures = match &own_font {
@@ -590,7 +620,7 @@ pub fn resolve_in(
         family: own_font.unwrap_or_else(|| UiFont::Embedded(values.family.clone())),
         figures,
         text,
-        rem: REM,
+        rem: REM * factor,
         sizes: values.density[density.code()],
         columns: values.columns,
         bars: values.bars,
@@ -933,6 +963,98 @@ mod tests {
                 assert!(size.control > values(style).text.body, "{style}");
             }
         }
+    }
+
+    /// Issue #408: the interface size is the window's rem, the same in
+    /// every style, and moves nothing else of what a style resolves to.
+    #[test]
+    fn the_interface_size_is_the_windows_rem_and_nothing_else() {
+        let rems: Vec<f32> = InterfaceSize::ALL
+            .into_iter()
+            .map(|size| {
+                resolve_at(
+                    UiStyle::default(),
+                    UiTheme::Paper,
+                    Accent::Automatic,
+                    None,
+                    Density::default(),
+                    size,
+                )
+                .rem
+            })
+            .collect();
+        for (rem, wanted) in rems.iter().zip([14.4, 16., 17.6, 20.]) {
+            assert!((rem - wanted).abs() < 1e-4, "{rem} for {wanted}");
+        }
+        for (style, theme, density) in every_look() {
+            {
+                let at = |size| resolve_at(style, theme, Accent::Automatic, None, density, size);
+                let standard = at(InterfaceSize::Standard);
+                assert_eq!(
+                    standard,
+                    resolve_in(style, theme, Accent::Automatic, None, density),
+                    "100% is what the style resolved to before there was a size"
+                );
+                for size in InterfaceSize::ALL {
+                    let sized = at(size);
+                    assert!((sized.rem - REM * size.factor()).abs() < 1e-4);
+                    // Heights, paddings, columns, bars and miniatures are
+                    // px at 100% whatever the size: the rem moves them.
+                    assert_eq!(sized.sizes, standard.sizes, "{style} {theme} {size}");
+                    assert_eq!(sized.columns, standard.columns);
+                    assert_eq!(sized.bars, standard.bars);
+                    assert_eq!(sized.miniatures, standard.miniatures);
+                    // Corners, outlines and shadows stay px.
+                    assert_eq!(sized.radius, standard.radius);
+                    assert_eq!(sized.radius_panel, standard.radius_panel);
+                    assert_eq!(sized.outline, standard.outline);
+                    assert_eq!(sized.overlay_shadow, standard.overlay_shadow);
+                    assert_eq!(sized.card_shadow, standard.card_shadow);
+                    assert_eq!(sized.colors, standard.colors);
+                }
+            }
+        }
+    }
+
+    /// Issue #408: no text role is drawn under 11 px at any interface
+    /// size, and a role above the floor follows the size exactly.
+    #[test]
+    fn the_floor_of_eleven_px_holds_at_every_interface_size() {
+        for (style, theme, density) in every_look() {
+            let standard = resolve(style, theme, Accent::Automatic, density);
+            for size in InterfaceSize::ALL {
+                let sized = resolve_at(style, theme, Accent::Automatic, None, density, size);
+                let mut before = 0.;
+                for role in TextRole::ALL {
+                    let drawn = sized.text_rems(role) * sized.rem;
+                    assert!(
+                        drawn >= SMALLEST_TEXT - 1e-3,
+                        "{style} {theme} {size} {role:?}: {drawn} px"
+                    );
+                    let follows = standard.text.size(role) * size.factor();
+                    let wanted = follows.max(SMALLEST_TEXT);
+                    assert!(
+                        (drawn - wanted).abs() < 1e-3,
+                        "{style} {theme} {size} {role:?}: {drawn} px, not {wanted}"
+                    );
+                    assert!(drawn >= before, "roles stay in order at {size}");
+                    before = drawn;
+                }
+            }
+        }
+        // The spec's example: at 90% Bancada's caption stays at 11 px
+        // while its body goes to 11.7.
+        let bancada = resolve_at(
+            UiStyle::Bancada,
+            UiTheme::Paper,
+            Accent::Automatic,
+            None,
+            Density::default(),
+            InterfaceSize::Smaller,
+        );
+        let drawn = |role| bancada.text_rems(role) * bancada.rem;
+        assert!((drawn(TextRole::Caption) - 11.).abs() < 1e-3);
+        assert!((drawn(TextRole::Body) - 11.7).abs() < 1e-3);
     }
 
     #[test]

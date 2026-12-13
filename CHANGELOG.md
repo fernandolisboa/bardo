@@ -23,6 +23,17 @@ installer, and its notes there are the section below.
 
 ### Appearance
 
+- **Interface size: 90, 100, 110 or 125%** (#408): Settings › Appearance
+  gains **Interface size**, under Density. Text and spacing grow or
+  shrink together, with rows, fields, buttons, the sidebar and the
+  miniatures in lists; pictures shown for review and the editor keep
+  their size, and no text is drawn under 11 px. A screen is arranged by
+  the room the window has at your size, and in a window too small for a
+  size above 100% Bardo shows the largest that fits and returns to yours
+  when the window grows. **Search or go to** offers each size, and the
+  settings file carries the choice. Fixed on the way: in a small window
+  the rows of a long list (the networks of Render and Publish) no longer
+  draw over one another.
 - **Caderno, a third interface style, and the reading view of scenes**
   (#406): Settings › Appearance and the Appearance button offer
   **Caderno** beside Bancada and Palco. It reads like a document: no

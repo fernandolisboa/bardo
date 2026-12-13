@@ -21,7 +21,7 @@ use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, Entity, EventEmitter, FocusHandle, Global,
-    KeyDownEvent, SharedString, Window, deferred, div, px,
+    KeyDownEvent, SharedString, Window, deferred, div,
 };
 
 use crate::appearance::look;
@@ -338,6 +338,7 @@ pub mod refs {
     pub const SETTINGS_FOLLOW: GuideRef = at("settings", "follow");
     pub const SETTINGS_ACCENT: GuideRef = at("settings", "accent");
     pub const SETTINGS_DENSITY: GuideRef = at("settings", "density");
+    pub const SETTINGS_SIZE: GuideRef = at("settings", "interface-size");
     pub const SETTINGS_SIDEBAR: GuideRef = at("settings", "sidebar");
     pub const SETTINGS_START_SCREEN: GuideRef = at("settings", "start-screen");
     pub const SETTINGS_SCENES_VIEW: GuideRef = at("settings", "scenes-view");
@@ -363,7 +364,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 182] = [
+    pub const ALL: [GuideRef; 183] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -532,6 +533,7 @@ pub mod refs {
         SETTINGS_FOLLOW,
         SETTINGS_ACCENT,
         SETTINGS_DENSITY,
+        SETTINGS_SIZE,
         SETTINGS_SIDEBAR,
         SETTINGS_START_SCREEN,
         SETTINGS_SCENES_VIEW,
@@ -1091,7 +1093,7 @@ impl Guide {
             // the same room so nothing moves when Tab does.
             let framed = div()
                 .p(kit::scaled(1.))
-                .rounded(t.radius + px(3.))
+                .rounded(t.radius + kit::fixed(3.))
                 .border_2()
                 .border_color(if ix == focused {
                     t.focus
@@ -1461,7 +1463,7 @@ impl Guide {
         let high_contrast = look.theme.family() == ThemeFamily::HighContrast;
         Ring {
             color: look.tokens.focus,
-            width: px(if high_contrast { 3. } else { 2. }),
+            width: kit::fixed(if high_contrast { 3. } else { 2. }),
             radius: look.tokens.radius,
         }
     }

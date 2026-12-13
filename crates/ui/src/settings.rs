@@ -18,10 +18,10 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     Accent, AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
-    BytePlusFieldError, ChatPlacement, DecisionEngineId, Density, HelpModel, KeyCheckOutcome,
-    LicenceCode, MetricsSyncOnStart, ModeChoice, Network, Provider, ResearchDepth, ReuseThreshold,
-    ReviewModel, ScenesView, SidebarMode, StartScreen, ThemeFamily, ThemeMode, UiLanguage, UiStyle,
-    UiTheme,
+    BytePlusFieldError, ChatPlacement, DecisionEngineId, Density, HelpModel, InterfaceSize,
+    KeyCheckOutcome, LicenceCode, MetricsSyncOnStart, ModeChoice, Network, Provider, ResearchDepth,
+    ReuseThreshold, ReviewModel, ScenesView, SidebarMode, StartScreen, ThemeFamily, ThemeMode,
+    UiLanguage, UiStyle, UiTheme,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome, Control,
@@ -621,6 +621,11 @@ impl SettingsScreen {
 
     fn set_density(&mut self, density: Density, window: &mut Window, cx: &mut Context<Self>) {
         let saved = appearance_choices::set_density(&self.bardo, density, window, cx);
+        self.changed(saved, cx);
+    }
+
+    fn set_size(&mut self, size: InterfaceSize, window: &mut Window, cx: &mut Context<Self>) {
+        let saved = appearance_choices::set_size(&self.bardo, size, window, cx);
         self.changed(saved, cx);
     }
 
@@ -2398,6 +2403,48 @@ impl SettingsScreen {
         ))
         .wide()
         .anchor(TourAnchor::Control(Control::AppearanceDensity));
+        // How large type and spacing are drawn; under it, what shows
+        // while the window is too small for the choice (#408).
+        let size = bardo.ui_size();
+        let size_shown = crate::appearance::look(cx).size_shown;
+        let sizes = kit::segmented(
+            "interface-size",
+            InterfaceSize::ALL.map(|choice| tr(bardo, Text::InterfaceSizeName(choice))),
+            InterfaceSize::ALL
+                .into_iter()
+                .position(|choice| choice == size),
+            cx.listener(|this, picked: &usize, window, cx| {
+                if let Some(choice) = InterfaceSize::ALL.get(*picked) {
+                    this.set_size(*choice, window, cx);
+                }
+            }),
+            cx,
+        );
+        let size_field = FormField::new(
+            tr(bardo, Text::AppearanceSize),
+            if size_shown == size {
+                h_flex().flex_wrap().child(sizes).into_any_element()
+            } else {
+                choice(
+                    sizes,
+                    kit::field_note(
+                        SharedString::from(bardo.text_with(
+                            Text::AppearanceSizeGivesWay,
+                            &[
+                                ("chosen", &bardo.text(Text::InterfaceSizeName(size))),
+                                ("shown", &bardo.text(Text::InterfaceSizeName(size_shown))),
+                            ],
+                        )),
+                        cx,
+                    )
+                    .into_any_element(),
+                )
+                .into_any_element()
+            },
+        )
+        .hint(said(Text::AppearanceSizeHint, guide::refs::SETTINGS_SIZE))
+        .wide()
+        .anchor(TourAnchor::Control(Control::AppearanceSize));
         let sidebar = bardo.ui_sidebar();
         let sidebar_field = FormField::new(
             tr(bardo, Text::AppearanceSidebar),
@@ -2427,6 +2474,7 @@ impl SettingsScreen {
         .anchor(TourAnchor::Control(Control::AppearanceSidebar));
         let room_group = FormGroup::new(tr(bardo, Text::FormGroupRoom))
             .field(density_field)
+            .field(size_field)
             .field(sidebar_field);
 
         // What Bardo opens on.

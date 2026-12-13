@@ -87,12 +87,17 @@ so the pull request still gets a result.
 
 `cargo build -p bardo-ui --release --features showcase` builds a `bardo.exe`
 that, started with `--showcase <folder>` (and `--style <code>` to keep to
-one interface style, as each look job does), walks through every shot of
+one interface style, as each look job does, or `--only <text>` to walk the
+shots whose name holds that text), walks through every shot of
 `bardo_app::Shot::plan`: every place (screens, project stages, Settings tabs,
 the editor, the Guide) in every interface style and both languages at
 1000 × 700, the Scenes and Clips stages in every scenes view (the table and
 the gallery), the ten themes on four busy places and on the scenes in each
-view, and every place again at 640 × 600. The plan is built style by style
+view, every place again at 640 × 600, and the interface sizes of 90 and 125%:
+every place in the first style, the Overview and Scenes in the others, and
+those two at 125% in 800 × 700, the smallest window that shows it (a shot's
+name ends in `-size-<percent>`, and its window is judged by its measure over
+the size). The plan is built style by style
 (`Shot::plan_of`), and each look job walks one style's. It sets the interface style, the scenes view, theme and language as
 Settings does and goes to the place as a guide link does. For each shot it writes `<shot>.json` once the shot has
 settled; the job photographs the window's inner area to `<shot>.png`; Bardo

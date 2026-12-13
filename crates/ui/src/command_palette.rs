@@ -384,6 +384,9 @@ impl CommandPalette {
             CommandTarget::Accent(accent) => {
                 saved(appearance_choices::set_accent(&bardo, accent, window, cx))
             }
+            CommandTarget::Size(size) => {
+                saved(appearance_choices::set_size(&bardo, size, window, cx))
+            }
             CommandTarget::Density(density) => {
                 saved(appearance_choices::set_density(&bardo, density, window, cx))
             }
@@ -570,7 +573,7 @@ impl CommandPalette {
                     cx.stop_propagation();
                 }
             })
-            .child(command)
+            .child(kit::over_the_text_floor(command, cx))
             .children(
                 problem.map(|problem| div().px_3().pb_2().child(kit::field_error(problem, cx))),
             )

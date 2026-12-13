@@ -69,8 +69,7 @@ use anyhow::Context as _;
 use bardo_app::{Bardo, Providers, Repositories};
 use bardo_storage::{DataPaths, Database};
 use gpui_kit::{
-    App, AppContext as _, Bounds, SharedString, TitlebarOptions, WindowBounds, WindowOptions, px,
-    size,
+    App, AppContext as _, Bounds, SharedString, TitlebarOptions, WindowBounds, WindowOptions, size,
 };
 
 use crate::shell::Shell;
@@ -116,7 +115,9 @@ fn run_agent() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The smallest the main window goes, in logical pixels.
+/// The smallest the main window goes, in px of the screen, at every
+/// interface size: a size above 100% gives way in a window this small
+/// (`InterfaceSize::shown_in`).
 const MIN_WIDTH: f32 = 640.;
 const MIN_HEIGHT: f32 = 600.;
 
@@ -247,7 +248,10 @@ fn main() -> anyhow::Result<()> {
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
                     None,
-                    size(px(1260.), px(780.)),
+                    size(
+                        kit::fixed(appearance::OPENING_WINDOW.0),
+                        kit::fixed(appearance::OPENING_WINDOW.1),
+                    ),
                     cx,
                 ))),
                 // Bardo draws the title bar in the interface theme
@@ -262,7 +266,7 @@ fn main() -> anyhow::Result<()> {
                 // style: half of a 1920-pixel-wide screen at 100 % scale,
                 // where Windows snaps two windows side by side (issue #151).
                 // Laptop snap halves are narrower; issue #153 lowers it.
-                window_min_size: Some(size(px(MIN_WIDTH), px(MIN_HEIGHT))),
+                window_min_size: Some(size(kit::fixed(MIN_WIDTH), kit::fixed(MIN_HEIGHT))),
                 icon: brand::window_icon(),
                 ..Default::default()
             };

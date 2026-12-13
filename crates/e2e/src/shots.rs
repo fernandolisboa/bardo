@@ -39,6 +39,13 @@ struct Shot {
     picks_accent: bool,
     width: u32,
     height: u32,
+    /// The window's width as the interface measures it, in px at 100%
+    /// interface size (#408): the width itself at 100%.
+    measure: u32,
+    /// The interface size the window should show and the one it drew,
+    /// as percentages.
+    interface_shown: String,
+    interface_seen: String,
     grounds: Vec<[u8; 3]>,
     /// The width the navigation takes, and the one its interface style
     /// gives it in a window this wide.
@@ -79,7 +86,8 @@ impl Bar {
     }
 }
 
-/// The widest window the scenes' collection is held to its start in, and
+/// The narrowest window (by its measure, in px at 100% interface size)
+/// the scenes' collection is held to its start in, and
 /// how far from the window's top it may start once no notice is
 /// over it (issue #399).
 const SCENES_WINDOW: u32 = 1000;
@@ -119,6 +127,9 @@ impl Shot {
                 .is_some_and(|accent| accent != "auto"),
             width: number("width")?,
             height: number("height")?,
+            measure: number("measure")?,
+            interface_shown: text("interface_shown")?,
+            interface_seen: text("interface_seen")?,
             grounds,
             navigation: number("navigation")?,
             navigation_style: number("navigation_style")?,
@@ -163,7 +174,9 @@ impl Shot {
     /// is lower than the bars should leave them in a window this wide,
     /// or unknown: the scenes always have their bars.
     fn low_collection(&self) -> Option<Option<u32>> {
-        let scenes = self.place.starts_with("videos-scenes") && self.width == SCENES_WINDOW;
+        // By the window's measure: at 125% a window 1000 px wide has the
+        // room of one of 800, and at 90% more than its own.
+        let scenes = self.place.starts_with("videos-scenes") && self.measure >= SCENES_WINDOW;
         let low = self.start.is_none_or(|start| start > SCENES_START_AT_MOST);
         (scenes && low).then_some(self.start)
     }
@@ -277,6 +290,19 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
         }
     }
 
+    // The interface size on screen is the one the shot's window should
+    // show: the chosen one, or the largest the window has room for.
+    let mut wrong_interface = Vec::new();
+    for (shot, _) in &shots {
+        if shot.interface_seen != shot.interface_shown {
+            wrong_interface.push(json!({
+                "shot": shot.name,
+                "shown": shot.interface_seen,
+                "expected": shot.interface_shown,
+            }));
+        }
+    }
+
     // In a base theme the navigation keeps the width its interface style
     // gives it: an entry that needs more (a longer name in a language, a
     // wider family) would show here. A terminal theme's monospace family
@@ -367,6 +393,7 @@ pub fn check_shots(folder: &Path) -> anyhow::Result<Value> {
         "blank": blank,
         "wrong_size": wrong_size,
         "off_theme": off_theme,
+        "wrong_interface": wrong_interface,
         "wide_navigation": wide_navigation,
         "wrapped": wrapped,
         "crowded_header": crowded_header,
@@ -398,6 +425,9 @@ mod tests {
             picks_accent: false,
             width,
             height: 700,
+            measure: width,
+            interface_shown: "100".into(),
+            interface_seen: "100".into(),
             grounds: Vec::new(),
             navigation: 204,
             navigation_style: 204,
@@ -479,6 +509,26 @@ mod tests {
         // The scenes with no bar over them were not measured: that fails.
         seen.start = None;
         assert_eq!(seen.low_collection(), Some(None));
+        // By the window's measure (#408): at 125% a window of 1000 px
+        // has the room of 800 and is not held to it; at 90% it is.
+        assert_eq!(
+            Shot {
+                start: Some(214),
+                measure: 800,
+                ..shot("videos-scenes-size-125", 1000)
+            }
+            .low_collection(),
+            None
+        );
+        assert_eq!(
+            Shot {
+                start: Some(214),
+                measure: 1111,
+                ..shot("videos-scenes-size-90", 1000)
+            }
+            .low_collection(),
+            Some(Some(214))
+        );
         // Only the scenes are held to it, and only in the wide window.
         assert_eq!(
             Shot {

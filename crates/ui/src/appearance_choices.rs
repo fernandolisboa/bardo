@@ -8,8 +8,8 @@
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    Accent, Density, ModeChoice, ProjectColor, ThemeFamily, ThemeMode, UiStyle, UiTheme,
-    UiThemePreference,
+    Accent, Density, InterfaceSize, ModeChoice, ProjectColor, ThemeFamily, ThemeMode, UiStyle,
+    UiTheme, UiThemePreference,
 };
 use bardo_app::{Bardo, Text};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -57,12 +57,19 @@ pub(crate) fn theme_choices(bardo: &Bardo, mode: ThemeMode) -> SearchableVec<The
 }
 
 /// Shows what `bardo`'s profile chose, with the open project's color:
-/// the theme of the mode showing, the accent and the density. Cheap when
-/// nothing moved, so whoever changes a choice, switches the project or
-/// hears Windows change its mode calls it.
+/// the theme of the mode showing, the accent, the density and the
+/// interface size, fitted to the window. Cheap when nothing moved, so
+/// whoever changes a choice, switches the project, hears Windows change
+/// its mode or sees the window change its size calls it.
 pub(crate) fn show(bardo: &Entity<Bardo>, window: &Window, cx: &mut App) {
     let choices = appearance::Choices::of(bardo.read(cx));
-    appearance::apply(choices, appearance::system_mode(window), cx);
+    let room = window.viewport_size();
+    appearance::apply_in(
+        choices,
+        appearance::system_mode(window),
+        (room.width.into(), room.height.into()),
+        cx,
+    );
 }
 
 /// Saves one choice through `save` and shows the look it gives at once.
@@ -149,6 +156,23 @@ pub(crate) fn set_density(
         bardo,
         |bardo| bardo.set_ui_density(density),
         Text::DensityNotSaved,
+        window,
+        cx,
+    )
+}
+
+/// Saves the interface size and draws every screen at it at once, or at
+/// the largest size under it the window has room for.
+pub(crate) fn set_size(
+    bardo: &Entity<Bardo>,
+    size: InterfaceSize,
+    window: &Window,
+    cx: &mut App,
+) -> Result<(), Text> {
+    change(
+        bardo,
+        |bardo| bardo.set_ui_size(size),
+        Text::InterfaceSizeNotSaved,
         window,
         cx,
     )

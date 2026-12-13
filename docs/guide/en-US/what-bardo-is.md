@@ -61,7 +61,7 @@ Before you type it lists what is closest. Typing reaches the rest:
 - **Go to**: every screen, every Settings tab, every tab of the Global library and the stages of the open video. A place that needs an open project or an open video while none is open, and a stage that is still locked, say so and cannot be picked.
 - **Videos**: the videos of the open project (the loose ones with **No project** open), newest first; picking one opens it.
 - **Projects**: your other projects, in the switcher's order, and **No project**; picking one opens it, as the switcher does.
-- **Appearance**: **Appearance…** opens the Appearance panel; typing also offers each interface style, mode, theme of the mode showing, accent and density, with a check on the one in use. A choice applies at once and is saved.
+- **Appearance**: **Appearance…** opens the Appearance panel; typing also offers each interface style, mode, theme of the mode showing, accent, density and interface size, with a check on the one in use. A choice applies at once and is saved.
 - **Help**, once you typed something: **Ask Bardo: “…”** opens [Ask Bardo](ask-bardo.md#panel) with what you typed in its field and sends nothing; asking, and its price, stay there. Under it, the guide's sections that answer best.
 
 Esc clears what you typed and, with nothing typed, closes the list and gives the keyboard back to where it was; Ctrl+K again or a click outside closes it too. Over the editor it lists places, Appearance and help: going to a place closes the editor, and another video or project waits until you leave it. It does not open while a tour is running or the missed posts are asking.

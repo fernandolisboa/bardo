@@ -10,10 +10,10 @@ use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
 use image::{DynamicImage, ImageReader, Rgb, RgbImage};
 
-/// The box a miniature fits in, in pixels: the largest slot a list of
-/// videos draws (256 × 144) at 125% of interface size on a display scaled
-/// to 200%.
-pub const MINIATURE_BOX: (u32, u32) = (640, 360);
+/// The box a miniature fits in, in pixels: the largest slot any interface
+/// style draws (384 × 216, a featured video) at the largest interface size
+/// (125%) on a display scaled to 150%.
+pub const MINIATURE_BOX: (u32, u32) = (720, 405);
 
 /// How good the miniature's JPEG is, out of 100.
 const QUALITY: u8 = 82;
@@ -118,14 +118,14 @@ mod tests {
     fn an_upright_picture_is_scaled_whole_into_the_box() {
         let (path, _dir) = saved(1080, 1920, Rgba([200, 40, 40, 255]));
         let jpeg = miniature(&path).unwrap();
-        // 9:16 inside 640 × 360: the height decides, nothing is cropped.
-        assert_eq!(size(&jpeg), (203, 360));
+        // 9:16 inside 720 × 405: the height decides, nothing is cropped.
+        assert_eq!(size(&jpeg), (228, 405));
     }
 
     #[test]
     fn a_wide_picture_fills_the_box() {
         let (path, _dir) = saved(1920, 1080, Rgba([40, 40, 200, 255]));
-        assert_eq!(size(&miniature(&path).unwrap()), (640, 360));
+        assert_eq!(size(&miniature(&path).unwrap()), (720, 405));
     }
 
     #[test]

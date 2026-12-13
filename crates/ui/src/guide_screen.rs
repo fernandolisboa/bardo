@@ -875,7 +875,7 @@ impl GuideScreen {
             Some(section) => self.sections.borrow().get(section).map(|bounds| {
                 let viewport = self.scroll.bounds();
                 let max = self.scroll.max_offset();
-                let y = current.y - (bounds.top() - viewport.top()) + px(8.);
+                let y = current.y - (bounds.top() - viewport.top()) + kit::scaled_px(8.);
                 point(current.x, y.clamp(-max.y, px(0.)))
             }),
         };
