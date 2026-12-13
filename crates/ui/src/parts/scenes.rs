@@ -1,18 +1,20 @@
 //! The ready forms of a video's scenes (CONTEXT.md, "Scenes view"), which
 //! every interface style draws from: the **table**, one row per scene with
 //! its miniature, its text and its facts as columns, and the **gallery**,
-//! one picture per scene in the video's shape with its text under it. An
-//! arrangement places them and puts the inspector beside them; which one
-//! shows is not a screen's to ask.
+//! one picture per scene in the video's shape with its text under it, to
+//! which an arrangement adds the inspector beside them; and the
+//! **reading view**, one row per scene read from top to bottom, where the
+//! picked scene opens in place and holds what the inspector holds. An
+//! arrangement places them; which one shows is not a screen's to ask.
 
 use bardo_app::bardo_domain::ThemeFamily;
 use bardo_app::{MiniatureSlots, Side, TourAnchor};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, div};
+use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, KeyDownEvent, div};
 
-use super::{Collection, Tile, take_keys};
+use super::{Collection, Inspector, Tile, take_keys};
 use crate::appearance::look;
 use crate::icons;
 use crate::kit::{self, TextRoles as _};
@@ -355,6 +357,302 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
         )
         .tour_anchor(TourAnchor::Collection, Side::Below, None)
         .into_any_element()
+}
+
+/// The longest the reading view's text runs, in px at 100% interface
+/// size: a measure that reads, in every style.
+pub const READING_WIDTH: f32 = 680.;
+/// The column of a row of the reading view that holds the scene's number
+/// over its time span.
+const READING_TIME_WIDTH: f32 = 74.;
+/// An open scene's padding on each side.
+const OPEN_PADDING: f32 = 16.;
+/// The column an open scene of an upright video gives what leads it,
+/// its pictures: two of them side by side stand about 250 px high.
+const OPEN_PICTURES_WIDTH: f32 = 296.;
+
+/// How many columns the form of an open scene takes: what a record's
+/// form takes in the reading view's measure, less the open scene's
+/// padding on each side.
+fn open_form_columns() -> usize {
+    bardo_app::form_columns(READING_WIDTH - 2. * OPEN_PADDING)
+}
+
+/// The reading view: the items as rows between rules, read from top to
+/// bottom, each with its number over its time, its text over its detail
+/// (a scene's narration over its prompt), its state and a small
+/// miniature in the video's shape. The picked item is not a row: it is
+/// open where its row was, holding everything `open`, the inspector,
+/// holds (its heading, its form, its sections with their actions, its
+/// footer and its pinned bar), so no inspector shows beside this view.
+/// An open item the rows do not show (a filter hides it) stays open
+/// under them. Then `after` (provenance of the whole collection).
+pub fn reading(
+    collection: Collection,
+    open: Option<Inspector>,
+    after: Vec<AnyElement>,
+    cx: &App,
+) -> AnyElement {
+    let t = look(cx).tokens;
+    let Collection {
+        id,
+        controls,
+        tiles,
+        empty,
+        keys,
+        upright,
+        ..
+    } = collection;
+    let scroll = keys.as_ref().map(|keys| keys.scroll.clone());
+    let focus = keys.as_ref().map(|keys| keys.focus.clone());
+    let measure = kit::scaled(READING_WIDTH);
+    let (slot_width, slot_height) = row_slot(upright, cx);
+    let mono = cx.theme().mono_font_family.clone();
+    let none = tiles.is_empty();
+    let mut open = open;
+    // What is open scrolls with the rows: what a tour lights in it is
+    // brought into view by the rows' own scroll.
+    let opened = |inspector: Inspector| {
+        open_item(inspector, upright, scroll.as_ref(), focus.as_ref(), cx)
+            .max_w(measure)
+            .into_any_element()
+    };
+    let mut rows: Vec<AnyElement> = Vec::new();
+    for (place, tile) in tiles.into_iter().enumerate() {
+        if tile.selected
+            && let Some(inspector) = open.take()
+        {
+            rows.push(opened(inspector));
+            continue;
+        }
+        let Tile {
+            id,
+            picture,
+            number,
+            time,
+            title,
+            text,
+            state,
+            failed,
+            attention,
+            detail,
+            on_click,
+            ..
+        } = tile;
+        let edge = if failed {
+            t.danger
+        } else if attention {
+            t.info
+        } else {
+            t.border
+        };
+        rows.push(
+            h_flex()
+                .id(id)
+                .flex_none()
+                .w_full()
+                .max_w(measure)
+                .min_h(t.row_miniature)
+                .py_2()
+                .gap_3()
+                .items_center()
+                .text_body()
+                .border_b(t.border_width)
+                .border_color(t.border)
+                .cursor_pointer()
+                .hover(|row| row.bg(t.hover))
+                .child(
+                    v_flex()
+                        .w(kit::scaled(READING_TIME_WIDTH))
+                        .flex_none()
+                        .font_family(mono.clone())
+                        .children(number.map(|number| div().font_semibold().child(number)))
+                        .children(time.map(|time| {
+                            div()
+                                .text_caption()
+                                .text_color(t.text2)
+                                .whitespace_nowrap()
+                                .child(time)
+                        })),
+                )
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .children(title.map(|title| div().font_semibold().truncate().child(title)))
+                        // A text that is read keeps two lines.
+                        .children(text.map(|text| div().line_clamp(2).text_ellipsis().child(text)))
+                        .children(detail.map(|detail| {
+                            div()
+                                .truncate()
+                                .text_caption()
+                                .text_color(t.text2)
+                                .child(detail)
+                        })),
+                )
+                .children(state.map(|state| {
+                    div()
+                        .flex_none()
+                        .max_w(kit::scaled(STATE_WIDTH))
+                        .overflow_hidden()
+                        .child(kit::state(&state, cx))
+                }))
+                .child(slot(picture, slot_width, slot_height, edge, cx))
+                .on_click({
+                    // The scene that was open closes as this one opens,
+                    // and the rows move: the picked one is kept in view.
+                    let scroll = scroll.clone();
+                    move |event, window, cx| {
+                        on_click(event, window, cx);
+                        if let Some(scroll) = &scroll {
+                            scroll.scroll_to_item(place);
+                        }
+                    }
+                })
+                .into_any_element(),
+        );
+    }
+    // Open, and not among the rows on screen.
+    let apart = open.map(opened);
+    let after = (!after.is_empty()).then(|| v_flex().max_w(measure).py_3().gap_2().children(after));
+    take_keys(v_flex().id(id), keys)
+        .flex_1()
+        .min_h_0()
+        .w_full()
+        .when(!controls.is_empty(), |column| {
+            column.child(
+                h_flex()
+                    .flex_none()
+                    .max_w(measure)
+                    .px_4()
+                    .py_2()
+                    .gap_2()
+                    .items_center()
+                    .children(controls),
+            )
+        })
+        .child(
+            // The rows are this element's own children, in order: the
+            // screen scrolls to one by its place among them.
+            v_flex()
+                .id("reading-rows")
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .when_some(scroll, |rows, scroll| rows.track_scroll(&scroll))
+                .px_4()
+                .pb_4()
+                .children(rows)
+                .when(none, |column| {
+                    column.child(div().max_w(measure).py_2().children(empty))
+                })
+                .children(apart)
+                .children(after),
+        )
+        .tour_anchor(TourAnchor::Collection, Side::Below, None)
+        .into_any_element()
+}
+
+/// The open item of the reading view: on the style's ground for what is
+/// open ([`kit::opened`]), everything its inspector holds, in the order
+/// the inspector shows it. What leads an upright video's scene (its
+/// pictures, before the first section a rule sets apart) stands beside
+/// the rest, so the pictures keep about the
+/// size they have in an inspector; a wide video's sections are one
+/// column. It is what a tour lights as the inspector.
+fn open_item(
+    inspector: Inspector,
+    upright: bool,
+    scroll: Option<&gpui_kit::ScrollHandle>,
+    focus: Option<&FocusHandle>,
+    cx: &App,
+) -> Div {
+    let t = look(cx).tokens;
+    let Inspector {
+        title,
+        body,
+        footer,
+        pinned,
+        heading,
+        sections,
+        form,
+        ..
+    } = inspector;
+    // What leads a scene (its pictures, and why one failed) comes
+    // before the first section a rule sets apart.
+    let lead = sections
+        .iter()
+        .position(|section| section.ruled)
+        .unwrap_or(sections.len());
+    let mut sections: Vec<AnyElement> = sections
+        .into_iter()
+        .map(|section| kit::inspector_section(section, scroll, cx))
+        .collect();
+    // Sections stand farther apart than what one holds.
+    let sections = if upright && lead > 0 && lead < sections.len() {
+        let rest = sections.split_off(lead);
+        Some(
+            h_flex()
+                .flex_none()
+                .items_start()
+                .gap_6()
+                .child(
+                    v_flex()
+                        .flex_none()
+                        .w(kit::scaled(OPEN_PICTURES_WIDTH))
+                        .gap_4()
+                        .children(sections),
+                )
+                .child(v_flex().flex_1().min_w_0().gap_4().children(rest))
+                .into_any_element(),
+        )
+    } else if sections.is_empty() {
+        None
+    } else {
+        Some(
+            v_flex()
+                .flex_none()
+                .gap_4()
+                .children(sections)
+                .into_any_element(),
+        )
+    };
+    let foot = |part: AnyElement| {
+        div()
+            .flex_none()
+            .pt_2()
+            .border_t(t.border_width)
+            .border_color(t.border)
+            .child(part)
+    };
+    // The keyboard's focus is a ring around what is open, while the
+    // rows hold it.
+    let ring = focus.map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true));
+    div().flex_none().w_full().py_2().child(
+        kit::opened(cx)
+            .relative()
+            .p_4()
+            .gap_3()
+            // A key a control of the open scene leaves alone stops
+            // here: under it, ↑, ↓ and Enter would step to another
+            // scene or accept what is shown.
+            .on_key_down(|event: &KeyDownEvent, _, cx| {
+                if !event.keystroke.modifiers.modified()
+                    && matches!(event.keystroke.key.as_str(), "up" | "down" | "enter")
+                {
+                    cx.stop_propagation();
+                }
+            })
+            .children(ring)
+            .children(heading.map(|heading| kit::inspector_heading(heading, cx)))
+            .children(title)
+            .children(form.map(|form| kit::form(form, open_form_columns(), scroll, cx)))
+            .children(body)
+            .children(sections)
+            .children(footer.map(foot))
+            .children(pinned.map(foot))
+            .tour_anchor(TourAnchor::Inspector, Side::Above, None),
+    )
 }
 
 /// A scene's miniature in its slot, in the video's shape: the picture,

@@ -35,17 +35,18 @@ Cancelling the plan in [Jobs](jobs.md#cancel) stops it within moments: Bardo clo
 
 The scenes appear in order, each with its number, its picture in the video's shape, its time and where it stands: **To draw**, **Review**, **Failed** or **Ready**. A scene that waits for you, is being made or failed carries a dot before its word, in the table, in the gallery and on the stage's name in the stage strip, which also says how many wait. Pick a scene to see it in full; ↑ and ↓ move through them, and Enter uses the new image of a scene under review.
 
-The bar above the scenes holds, from its start, [All or pending](#filter), [Table or gallery](#view) and the stage's actions: **Plan again**, and the stage's next step (**Generate N images**, for instance) with its estimate beside it. In a narrow window the estimate goes into the button's tooltip and **Plan again** shows as its icon. What the stage has to tell you (the scenes are out of date, some are in another style) is one line under the bar, with its action at the end; a line too long for the window is cut and its tooltip says it whole.
+The bar above the scenes holds, from its start, [All or pending](#filter), [Table, gallery or reading](#view) and the stage's actions: **Plan again**, and the stage's next step (**Generate N images**, for instance) with its estimate beside it. In a narrow window the estimate goes into the button's tooltip and **Plan again** shows as its icon. What the stage has to tell you (the scenes are out of date, some are in another style) is one line under the bar, with its action at the end; a line too long for the window is cut and its tooltip says it whole.
 
 <a id="view"></a>
-## Table or gallery
+## Table, gallery or reading
 
-Above the scenes, **Table** and **Gallery** choose how they are shown, here and on the [Clips](clips.md) stage, in every video:
+Above the scenes, **Table**, **Gallery** and **Reading** choose how they are shown, here and on the [Clips](clips.md) stage, in every video:
 
 - **Table**: one row per scene, with its number, its picture, the narration over the image prompt, its time, and its image, clip, model and cost in columns, then its state. The picked row is raised. The rows scroll under the column names, and the help menu (the **?** in the header) says what the keys do. A window too narrow for every column gives them up from the right: cost first, then model, clip and image, and never leaves one of them alone; then the time, and last the state. What gave way is in the picked scene, beside the table.
 - **Gallery**: one picture per scene, in the video's shape, with its number, its time (or its state, when it waits for something) and its narration under it. The pictures wrap to the window's width. In the narrowest window the gallery gives way to the table, and its button says so.
+- **Reading**: one row per scene between thin rules, read from top to bottom: its number over its time, the narration (two lines of it) over the image prompt, its state, and a small picture in the video's shape. The scene you pick is not a row: it opens where its row was, on a lighter ground, and holds everything the details hold beside the other views: the pictures and their buttons, the prompt, the place, the clip, **Adjust with AI** and the generation details. An upright video's pictures stand beside the rest. Picking another scene closes it and opens that one; no panel shows beside the scenes. With **Pending** on, a picked scene that has nothing left stays open under the rows. In the narrowest window (under 720 px) reading gives way to the table, and its button says so.
 
-Either way the picked scene opens beside the scenes, and ↑, ↓ and Enter do the same. In a window under 960 px wide it lies over the scenes instead, and its close button brings them back. Bancada shows the table and Palco the gallery, unless you choose otherwise. The choice is also in [Settings › Appearance](settings.md#scenes-view), where **The interface style's** leaves it to the interface style.
+In the table and the gallery the picked scene opens beside the scenes; in every view ↑, ↓ and Enter do the same. In a window under 960 px wide the details lie over the table or the gallery instead, and their close button brings the scenes back. Bancada shows the table, Palco the gallery and Caderno reading, unless you choose otherwise. The choice is also in [Settings › Appearance](settings.md#scenes-view), where **The interface style's** leaves it to the interface style.
 
 <a id="scene"></a>
 ## A scene

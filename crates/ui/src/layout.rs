@@ -5,10 +5,12 @@
 //! and an arm in each switch, and no screen changes.
 //!
 //! A video's scenes (a [`CollectionKind::Grid`]) have ready forms every
-//! style draws from: the table and the gallery ([`ScenesForm`]). Which one
-//! shows is the profile's scenes view, or the style's own.
+//! style draws from: the table, the gallery and the reading view
+//! ([`ScenesForm`]). Which one shows is the profile's scenes view, or the
+//! style's own.
 
 mod bancada;
+mod caderno;
 mod common;
 mod palco;
 
@@ -16,7 +18,7 @@ use bardo_app::bardo_domain::{ScenesForm, SidebarMode, UiStyle};
 use bardo_app::{Destination, WindowClass};
 use gpui_kit::component::v_flex;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, Global, SharedString, Window, div};
+use gpui_kit::{AnyElement, App, Div, FocusHandle, Global, SharedString, Window, div};
 
 use crate::parts::{Navigation, PlaceTabs, ScreenParts, ShownPlace};
 
@@ -50,10 +52,10 @@ pub(crate) fn scenes_form(cx: &App) -> ScenesForm {
     shown(cx).scenes.in_window(room(cx).window)
 }
 
-/// Whether the window is too narrow for the gallery, so the scenes show
-/// as the table whatever the view asked for.
-pub(crate) fn gallery_gives_way(cx: &App) -> bool {
-    ScenesForm::Gallery.in_window(room(cx).window) != ScenesForm::Gallery
+/// Whether the window is too narrow for `form`, so the scenes show as
+/// the table whatever the view asked for.
+pub(crate) fn form_gives_way(form: ScenesForm, cx: &App) -> bool {
+    form.in_window(room(cx).window) != form
 }
 
 /// Arranges every window in `style`, with a video's scenes as `scenes`,
@@ -177,6 +179,7 @@ pub fn navigation_width(navigation: &Navigation, window: &Window, cx: &App) -> f
     match current(cx) {
         UiStyle::Bancada => bancada::navigation_width(navigation, window, cx),
         UiStyle::Palco => palco::navigation_width(navigation, window, cx),
+        UiStyle::Caderno => caderno::navigation_width(navigation, window, cx),
     }
 }
 
@@ -204,6 +207,7 @@ pub(crate) fn on_screen(window: &Window, cx: &mut App) -> bardo_app::BarsSeen {
     let (navigation, (notices, start)) = match current(cx) {
         UiStyle::Bancada => (bancada::navigation_on_screen(cx), common::lead_on_screen()),
         UiStyle::Palco => (palco::navigation_on_screen(cx), common::lead_on_screen()),
+        UiStyle::Caderno => (caderno::navigation_on_screen(cx), common::lead_on_screen()),
     };
     bardo_app::BarsSeen {
         navigation,
@@ -302,6 +306,114 @@ pub(crate) fn open_inspector(cx: &mut App) {
     }
 }
 
+/// The navigation of a style that collapses it to a menu button
+/// (Caderno, in a narrow window): whether its column is open over the
+/// screen, and the names of the button that opens and closes it.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct NavigationMenu {
+    open: bool,
+    /// A tour or a pointer lights a place of the navigation: the column
+    /// stays open whatever the user did.
+    held_open: bool,
+    open_name: SharedString,
+    close_name: SharedString,
+    /// What holds the keyboard while the column is open, so Tab walks
+    /// its places and Esc puts it away.
+    focus: Option<FocusHandle>,
+}
+
+impl Global for NavigationMenu {}
+
+impl NavigationMenu {
+    /// What the shell says as it draws, taken in. A navigation that is
+    /// whole again, or a style that never collapses it to a button,
+    /// starts collapsed the next time.
+    fn told(mut self, held_open: bool, collapses: bool) -> Self {
+        self.held_open = held_open && collapses;
+        if !collapses {
+            self.open = false;
+        }
+        self
+    }
+
+    fn shown(&self) -> bool {
+        self.open || self.held_open
+    }
+}
+
+/// What holds the keyboard in the open column of the collapsed
+/// navigation.
+pub(crate) fn navigation_menu_focus(cx: &App) -> Option<FocusHandle> {
+    navigation_menu(cx).focus
+}
+
+fn navigation_menu(cx: &App) -> NavigationMenu {
+    cx.try_global::<NavigationMenu>()
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// Whether the collapsed navigation's column shows over the screen.
+pub(crate) fn navigation_menu_open(cx: &App) -> bool {
+    navigation_menu(cx).shown()
+}
+
+/// The names of the button that opens the collapsed navigation and of
+/// the one that closes it.
+pub(crate) fn navigation_menu_labels(cx: &App) -> (SharedString, SharedString) {
+    let menu = navigation_menu(cx);
+    (menu.open_name, menu.close_name)
+}
+
+/// What the shell tells the collapsed navigation as it draws: the names
+/// of its button (open, close), and whether a tour or a pointer lights
+/// one of the navigation's places, which holds its column open.
+pub fn set_navigation_menu(
+    open_name: SharedString,
+    close_name: SharedString,
+    held_open: bool,
+    cx: &mut App,
+) {
+    let mut wanted = navigation_menu(cx);
+    wanted.open_name = open_name;
+    wanted.close_name = close_name;
+    let collapses = current(cx) == UiStyle::Caderno && !room(cx).navigation_whole();
+    wanted = wanted.told(held_open, collapses);
+    if wanted.focus.is_none() {
+        wanted.focus = Some(cx.focus_handle());
+    }
+    if cx.try_global::<NavigationMenu>() != Some(&wanted) {
+        cx.set_global(wanted);
+    }
+}
+
+/// Opens the collapsed navigation's column over the screen, or puts it
+/// away.
+pub(crate) fn toggle_navigation_menu(window: &mut Window, cx: &mut App) {
+    let mut menu = navigation_menu(cx);
+    menu.open = !menu.open;
+    if menu.open
+        && let Some(focus) = menu.focus.clone()
+    {
+        focus.focus(window, cx);
+    }
+    cx.set_global(menu);
+    cx.refresh_windows();
+}
+
+/// Puts the collapsed navigation's column away. Says whether anything
+/// changed.
+pub(crate) fn close_navigation_menu(cx: &mut App) -> bool {
+    let mut menu = navigation_menu(cx);
+    if !menu.open {
+        return false;
+    }
+    menu.open = false;
+    cx.set_global(menu);
+    cx.refresh_windows();
+    true
+}
+
 /// Whether the window on screen is one where the inspector lies over the
 /// collection, so Esc may close it.
 pub fn inspector_lies_over(cx: &App) -> bool {
@@ -346,6 +458,7 @@ pub fn shell(
     match current(cx) {
         UiStyle::Bancada => bancada::shell(navigation, screen, jobs, cx),
         UiStyle::Palco => palco::shell(navigation, screen, jobs, cx),
+        UiStyle::Caderno => caderno::shell(navigation, screen, jobs, cx),
     }
 }
 
@@ -361,6 +474,7 @@ pub fn featured_video(video: crate::parts::FeaturedVideo, cx: &App) -> AnyElemen
     match current(cx) {
         UiStyle::Bancada => bancada::featured_video(video, cx),
         UiStyle::Palco => palco::featured_video(video, cx),
+        UiStyle::Caderno => caderno::featured_video(video, cx),
     }
 }
 
@@ -370,6 +484,7 @@ pub fn video_table(table: crate::parts::VideoTable, cx: &App) -> AnyElement {
     match current(cx) {
         UiStyle::Bancada => bancada::video_table(table, cx),
         UiStyle::Palco => palco::video_table(table, cx),
+        UiStyle::Caderno => caderno::video_table(table, cx),
     }
 }
 
@@ -380,6 +495,7 @@ pub fn form_columns(cx: &App) -> usize {
     match current(cx) {
         UiStyle::Bancada => bancada::form_columns(cx),
         UiStyle::Palco => palco::form_columns(cx),
+        UiStyle::Caderno => caderno::form_columns(cx),
     }
 }
 
@@ -389,6 +505,7 @@ pub fn page_form_columns(cx: &App) -> usize {
     match current(cx) {
         UiStyle::Bancada => bancada::page_form_columns(cx),
         UiStyle::Palco => palco::page_form_columns(cx),
+        UiStyle::Caderno => caderno::page_form_columns(cx),
     }
 }
 
@@ -411,6 +528,7 @@ pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
     let screen = match current(cx) {
         UiStyle::Bancada => bancada::screen(parts, cx),
         UiStyle::Palco => palco::screen(parts, cx),
+        UiStyle::Caderno => caderno::screen(parts, cx),
     };
     if dock.is_none() && overlay.is_none() {
         return screen;
@@ -533,6 +651,27 @@ mod tests {
             jobs_open,
             ..Room::default()
         }
+    }
+
+    #[test]
+    fn the_navigation_s_menu_starts_collapsed_and_a_tour_holds_it_open() {
+        let opened = NavigationMenu {
+            open: true,
+            ..NavigationMenu::default()
+        };
+        // Collapsed to its button: what the user opened stays open, and
+        // a tour that lights a place opens it without a press.
+        assert!(opened.clone().told(false, true).shown());
+        assert!(NavigationMenu::default().told(true, true).shown());
+        assert!(!NavigationMenu::default().told(false, true).shown());
+        // The tour over, what it held open is put away again.
+        let held = NavigationMenu::default().told(true, true);
+        assert!(!held.told(false, true).shown());
+        // Whole again, or in a style with no menu button: nothing stays
+        // open for the next time, whatever a tour lights.
+        assert!(!opened.clone().told(false, false).shown());
+        assert!(!opened.told(true, false).open);
+        assert!(!NavigationMenu::default().told(true, false).shown());
     }
 
     #[test]

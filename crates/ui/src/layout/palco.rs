@@ -178,6 +178,7 @@ mod tests {
         inspector: 330.,
         inspector_narrow: 300.,
         aside: 0.,
+        page: 920.,
     };
 
     fn fit(window: f32, jobs_open: bool) -> Fit {

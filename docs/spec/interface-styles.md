@@ -179,7 +179,7 @@ Starting values, tuned by each style's slice without adding a role. Sizes in px 
 | | **Bancada** | **Palco** | **Caderno** |
 | --- | --- | --- | --- |
 | Idea | The editor's language for the whole app: a studio tool | The picture in front, in the project's color | The video as a document read top to bottom |
-| Families | Geist; Geist Mono for figures | Barlow; Barlow Condensed (as *Barlow Titling*) for heading, title and display | Instrument Sans |
+| Families | Geist; Geist Mono for figures | Barlow; Barlow Condensed (as *Barlow Titling*) for heading, title and display | Instrument Sans; its tabular figures (as *Instrument Sans Tabular*) for figures |
 | caption / body / heading / title / display | 11 / 13 / 15 / 18 / 24 | 12 / 14 / 22 / 30 / 40 | 13 / 15 / 18 / 28 / 34 |
 | Corners (control / panel) | 5 / 8 | 10 / 18, buttons fully round | 8 / 12 |
 | Levels told apart by | Tone and hairlines; shadow on overlays only | A card one tone above a ground tinted with the accent, with a shadow in light themes; no hairlines | Rules and white space; no panels; one wash for what is open |
@@ -189,7 +189,7 @@ Starting values, tuned by each style's slice without adding a role. Sizes in px 
 | Row | 26 / 30 / 34 | 32 / 36 / 40 | 28 / 32 / 36 |
 | Row with a miniature | 56 / 64 / 72 | 64 / 72 / 80 | 56 / 64 / 72 |
 | Panel padding and gap | 12 / 16 / 20 | 16 / 20 / 24 | 16 / 20 / 24 |
-| Header / strip / toolbar | 48 / 44 / 44 | 56 / 48 / in the strip | 56 / 44 / 40 |
+| Header / strip / toolbar | 48 / 44 / 44 | 56 / 48 / in the strip | 52 / 44 / 40 |
 | Inspector / aside, from 1200 wide | 372 / 288 | 330 / none (cards under the content) | 372 / 240 |
 | Default scenes view | Table | Gallery | Reading |
 | Default accent (*Automatic*) | The theme's | The open project's color | The theme's |
@@ -197,7 +197,8 @@ Starting values, tuned by each style's slice without adding a role. Sizes in px 
 
 - **Bancada** is for long sessions: more per screen, figures in columns, the same manner as the editor from start to end. It keeps the list-with-inspector structure the screens already have, so it comes first and is the default.
 - **Palco** fits what the product makes. Its gallery of upright miniatures shows at a glance what otherwise takes opening scene by scene: whether a character, an object and the color hold from scene to scene. It depends on pictures (a new project is mostly placeholders) and is roomier on forms and tables.
-- **Caderno** is the calmest and reads best on Script and Narration. It shows less per screen. Its default view of scenes, *reading*, opens the picked scene in place, in the list, with what the inspector shows; it is the one part that does not exist yet, so it comes last.
+- **Caderno** is the calmest and reads best on Script and Narration. It shows less per screen. Its default view of scenes, *reading*, opens the picked scene in place, in the list, with what the inspector shows; it was the one part that did not exist, so it came last.
+- **As built for Caderno (#406).** The text of a page keeps to a **measure** of 680 (`columns.page`; 920 in Bancada and Palco), as does the record beside a list; a page with sections beside it and a table keep the full width. A card is its content under a rule; what is open (the scene opened in place) sits on the **wash**, the theme's panel tone, with an outline as well under a terminal theme and in place of the wash under high contrast. The navigation's rows carry a dot in place of an icon, and the current one is told by weight and by the dot in the accent. Below 960 px of window width the navigation is a menu button on a strip over the screen; it opens the column over the content and gives it the keyboard, closes on a choice, on Esc and on a click outside, and stays open while a tour or a pointer of the help assistant lights one of its rows. The header is 52 high, so that a video's scenes still start within the first 180 px of a 1000 × 700 window. The reading view keeps its rows to the measure, opens a scene with its pictures beside its fields when the video is upright, and gives way to the table below 720 px of room.
 
 As built for Palco (#405):
 
@@ -316,12 +317,12 @@ More styles and more choices are meant to follow. What each costs is fixed here 
 **A new style** is:
 
 1. a value of `UiStyle`, with its code;
-2. its values as data: families (embedded with their license as static files, regular and semibold, under a family name the text system of Windows finds, with tabular figures or a family for figures, and optionally one for titles), the five text roles, heights and paddings for the three densities, corners and the shape of buttons, the widths of the columns and the heights of the bars, how levels are told apart (with the tint of the ground and the shadow of a card where its manner has them) and what *Automatic* means for its accent; its default scenes view is a method of `UiStyle`;
-3. one arrangement in `crates/ui/src/layout/`: how it frames the columns of a screen (docked panels or floating cards, `Frame`), the navigation's frame, whole and collapsed, what it draws over a screen's body (the header, the strip, and whether the toolbar shares the strip's row), and its videos. What goes in the columns, and how they yield in narrower windows, is shared by every arrangement (`layout/common.rs`), so a style adds no second copy of it;
+2. its values as data: families (embedded with their license as static files, regular and semibold, under a family name the text system of Windows finds, with tabular figures or a family for figures, and optionally one for titles), the five text roles, heights and paddings for the three densities, corners and the shape of buttons, the widths of the columns, the measure of a page's text and the heights of the bars, how levels are told apart (with the tint of the ground and the shadow of a card where its manner has them, or the wash and the outline of what is open where its manner has no panels) and what *Automatic* means for its accent; its default scenes view is a method of `UiStyle`;
+3. one arrangement in `crates/ui/src/layout/`: how it frames the columns of a screen (docked panels or floating cards, `Frame`), the navigation's frame and the manner of its rows (icons or text), whole and collapsed (a rail, or a button that opens the column over the content: then the shell gives it the names it shows and holds it open while a tour lights a row), what it draws over a screen's body (the header, the strip, and whether the toolbar shares the strip's row), and its videos. What goes in the columns, and how they yield in narrower windows, is shared by every arrangement (`layout/common.rs`), so a style adds no second copy of it;
 4. its card (a small drawing and one line), a section in `docs/design/styles.md` and a paragraph in the Guide;
 5. its job of the showcase walk (a name in the look job's matrix), and the contrast pairs of its surface manner.
 
-It changes no screen module, adds no text role, level or family of parts, and drops or rewords nothing a screen builds. A style that needs a part no screen builds yet (as Caderno needs a scene that opens in place) adds it as a part, available to every style. The slices of Palco (#405) and Caderno (#406) are the first two uses of this list, and correct it where it proves wrong: Palco's corrected items 2, 3 and 5, and found that a terminal theme's hold on the title and display sizes must reach the heading as well.
+It changes no screen module, adds no text role, level or family of parts, and drops or rewords nothing a screen builds. A style that needs a part no screen builds yet (as Caderno needs a scene that opens in place) adds it as a part, available to every style. The slices of Palco (#405) and Caderno (#406) are the first two uses of this list, and correct it where it proves wrong: Palco's corrected items 2, 3 and 5, and found that a terminal theme's hold on the title and display sizes must reach the heading as well. Caderno's corrected items 2 and 3 (the measure, a manner without panels, the manner of the navigation's rows and a collapsed form that is not a rail), and found three things the list had not counted: a family whose figures are proportional by default needs a second family cut from it with tabular figures, since the text system picks no font feature per run; a style whose bars are taller must still let a video's scenes start within 180 px of the top at 1000 × 700, which the walk checks; and a new scenes view, unlike a new style, does touch one screen module, for its entry in the view switch of Scenes (item 1 of *A new choice*).
 
 **A new choice** (corners, a font, a navigation on the other side, a scenes view, a theme of the user's own) is:
 

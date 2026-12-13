@@ -2239,6 +2239,8 @@ ideas_count = "Ideias esperando você: {n}"
 videos_count = "Vídeos em andamento: {n}"
 close_details = "Fechar os detalhes"
 show_details = "Mostrar os detalhes"
+open_navigation = "Abrir a navegação"
+close_navigation = "Fechar a navegação"
 
 [stage.note]
 dossier_researching = "Pesquisando ou escrevendo"
@@ -2429,28 +2431,34 @@ floating = "Uma caixa ao lado da cena escolhida. Arraste-a para onde quiser."
 [ui_style]
 bancada = "Bancada"
 palco = "Palco"
+caderno = "Caderno"
 not_saved = "Não foi possível salvar o estilo da interface. Tente de novo."
 
 [ui_style.description]
 bancada = "Uma ferramenta de estúdio para sessões longas: barra lateral com os lugares do projeto, e os detalhes ao lado do que você escolhe."
 palco = "A imagem na frente, na cor do projeto: navegação flutuante, cartões, e as cenas de um vídeo como galeria."
+caderno = "O vídeo como um documento lido de cima a baixo: uma coluna de texto para navegar, linhas e espaço em branco no lugar de painéis, e a cena que abre onde está."
 
 [scenes_view]
 style = "A do estilo da interface"
 table = "Tabela"
 gallery = "Galeria"
+reading = "Leitura"
 switch = "Visualização das cenas"
 gallery_narrow = "Galeria: a janela está estreita demais para ela, então as cenas aparecem na tabela"
+reading_narrow = "Leitura: a janela está estreita demais para ela, então as cenas aparecem na tabela"
 not_saved = "Não foi possível salvar como as cenas aparecem. Tente de novo."
 
 [scenes_view.description]
 style = "A visualização que o estilo da interface escolhido traz."
 table = "Uma linha por cena, com imagem, clipe, modelo e custo em colunas."
 gallery = "Uma imagem por cena, no formato do vídeo, com o número, o tempo e a narração embaixo."
+reading = "Uma linha por cena, com o tempo, a narração sobre o prompt e uma imagem pequena. A cena que você escolhe abre onde está, com seus detalhes; nenhum painel aparece ao lado das cenas."
 
 [scenes_view.of_style]
 table = "Agora: a tabela."
 gallery = "Agora: a galeria."
+reading = "Agora: a leitura."
 
 [status]
 jobs = "{n} tarefas em andamento"
@@ -4192,7 +4200,7 @@ scene_found = "O que mostra"
 compose_now = "Compor agora"
 themes_in_line = "Sugerir na linha de um estilo"
 video_list = "Todos os vídeos"
-scenes_view = "Tabela ou galeria"
+scenes_view = "Tabela, galeria ou leitura"
 appearance_scenes_view = "Visualização das cenas"
 appearance_sidebar = "Barra lateral"
 appearance_start_screen = "Tela inicial"
@@ -4211,8 +4219,8 @@ themes_in_line = "Propõe ideias novas no território da seção Temas de um est
 video_list = "Com um vídeo aberto, traz de volta a lista dos vídeos do projeto: cada um com uma imagem pequena da primeira cena, as etapas e o próximo passo. Vídeos na navegação faz o mesmo enquanto a tela está nela."
 scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada, mídia encontrada entre as mídias aprovadas do dossiê e as importações declaradas (mostrada como é, nunca desenhada nem animada), ou composta pelo Bardo a partir de um formulário. Para filmagem encontrada, de onde ela toca."
 compose_now = "Aparece enquanto cenas compostas ou fotos do produto aguardam o clipe ou a imagem: faz todas, de graça, sem chave. O Bardo também compõe uma cena sozinho quando ela muda."
-scenes_view = "Mostra as cenas em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, ou em galeria, com cartões e a imagem na frente. A escolha vale para todos os vídeos e também está em Configurações › Aparência. Aparece quando o vídeo já tem cenas."
-appearance_scenes_view = "Como as etapas Cenas e Clipes mostram as cenas de um vídeo: em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, ou em galeria, com cartões e a imagem na frente. As duas etapas têm a mesma escolha, acima das cenas."
+scenes_view = "Mostra as cenas em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, em galeria, com cartões e a imagem na frente, ou em leitura, uma linha por cena com a cena escolhida aberta onde está. A escolha vale para todos os vídeos e também está em Configurações › Aparência. Aparece quando o vídeo já tem cenas."
+appearance_scenes_view = "Como as etapas Cenas e Clipes mostram as cenas de um vídeo: em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, em galeria, com cartões e a imagem na frente, ou em leitura, uma linha por cena com a cena escolhida aberta onde está. As duas etapas têm a mesma escolha, acima das cenas."
 appearance_sidebar = "Se a barra lateral mostra os lugares pelo nome ou só como ícones: conforme o espaço da janela, sempre inteira ou sempre recolhida."
 appearance_start_screen = "Onde o Bardo abre: na Visão geral ou no vídeo que estava aberto por último."
 appearance_chat_placement = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel embaixo ou numa caixa flutuante ao lado da cena. O cabeçalho do chat tem a mesma escolha."

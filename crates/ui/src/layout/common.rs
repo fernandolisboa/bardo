@@ -37,8 +37,12 @@ pub(super) const NAV_GAP: f32 = 8.;
 /// A list of records beside the one open.
 pub(super) const LIST_WIDTH: f32 = 300.;
 pub(super) const COMPACT_LIST_WIDTH: f32 = 240.;
-/// The longest a page's text runs.
-pub(super) const PAGE_WIDTH: f32 = 920.;
+/// The longest a page's text runs, unless the style names a measure of
+/// its own ([`Fit::measure`]); a page of tables keeps this one.
+pub(super) const PAGE_WIDTH: f32 = Columns::PAGE;
+/// The dot before the current place in a navigation of text, and the
+/// room every row keeps for it.
+pub(super) const NAV_DOT: f32 = 6.;
 /// The padding around a record beside its list.
 pub(super) const RECORD_PAD: f32 = 24.;
 /// The most of the main column's height that what leads a stage (its
@@ -141,18 +145,24 @@ impl Fit {
         self.columns.aside <= 0. || !self.class.aside_beside()
     }
 
+    /// The longest a page's text runs in the style on screen, in px at
+    /// 100%: the width of the content's column.
+    pub(super) fn measure(self) -> f32 {
+        self.columns.page
+    }
+
     /// The room a record's form has beside its list, in px at 100%: the
     /// screen less the list and the ground around it, no wider than a
     /// page, less the record's padding on each side.
     pub(super) fn record(self) -> f32 {
-        (self.screen - self.list() - self.frame.gutter()).min(PAGE_WIDTH) - 2. * RECORD_PAD
+        (self.screen - self.list() - self.frame.gutter()).min(self.measure()) - 2. * RECORD_PAD
     }
 
     /// The room a form has on a page with no list beside it (Settings),
     /// in px at 100%: the screen less its padding on each side, no wider
     /// than a page.
     pub(super) fn page(self) -> f32 {
-        (self.screen - 2. * RECORD_PAD).min(PAGE_WIDTH)
+        (self.screen - 2. * RECORD_PAD).min(self.measure())
     }
 
     /// What the main column keeps of the screen's width with an
@@ -179,6 +189,32 @@ pub(super) fn nav_rows(
     rail: bool,
     cx: &App,
 ) -> (Vec<AnyElement>, Vec<AnyElement>) {
+    nav_rows_as(nav, rail, NavRows::Icons, cx)
+}
+
+/// How a style draws a row of the navigation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum NavRows {
+    /// Its icon before its name; the current place has the selection's
+    /// tint.
+    Icons,
+    /// Its name alone; the current place is in the strong weight after a
+    /// dot in the accent, and the pinned places are in the caption's
+    /// size.
+    Text,
+}
+
+/// [`nav_rows`] in a style's manner.
+pub(super) fn nav_rows_as(
+    nav: &Navigation,
+    rail: bool,
+    manner: NavRows,
+    cx: &App,
+) -> (Vec<AnyElement>, Vec<AnyElement>) {
+    let texts = manner == NavRows::Text;
+    // The pinned places of a navigation of text are in the caption's
+    // size: set once the sections' rows are drawn.
+    let small = std::cell::Cell::new(false);
     let look = look(cx);
     let t = look.tokens;
     let figures = cx.theme().mono_font_family.clone();
@@ -193,10 +229,28 @@ pub(super) fn nav_rows(
                badge: Option<AnyElement>| {
         let place = item.place;
         let pick = Rc::clone(&pick);
-        let icon = Icon::new(icons::destination(item.home))
-            .size(kit::scaled(NAV_ICON))
-            .flex_none();
-        let row = nav_row(("nav", item.home as usize), selected, cx);
+        // A navigation of text keeps the icon for its rail alone; whole,
+        // a row starts with the room of the current place's dot.
+        let icon = if texts && !rail {
+            div()
+                .flex_none()
+                .size(kit::scaled(NAV_DOT))
+                .rounded_full()
+                .when(selected, |dot| dot.bg(t.accent))
+                .into_any_element()
+        } else {
+            Icon::new(icons::destination(item.home))
+                .size(kit::scaled(NAV_ICON))
+                .flex_none()
+                .into_any_element()
+        };
+        let row = nav_row(
+            ("nav", item.home as usize),
+            selected,
+            texts && !rail,
+            small.get(),
+            cx,
+        );
         let row = if rail {
             let tip = tip.unwrap_or_else(|| item.label.clone());
             row.relative()
@@ -298,6 +352,7 @@ pub(super) fn nav_rows(
             .into_any_element()
     });
     let groups: Vec<AnyElement> = groups.collect();
+    small.set(texts && !rail);
 
     let pinned = nav.pinned.iter().map(|item| match item.place {
         Destination::Jobs => {
@@ -380,6 +435,8 @@ pub(super) fn nav_rows(
 fn nav_row(
     id: impl Into<ElementId>,
     selected: bool,
+    text: bool,
+    small: bool,
     cx: &App,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
     let t = look(cx).tokens;
@@ -391,9 +448,19 @@ fn nav_row(
         .gap_2()
         .rounded(t.radius)
         .cursor_pointer()
-        .text_body()
         .map(|row| {
-            if selected {
+            if small {
+                row.text_caption()
+            } else {
+                row.text_body()
+            }
+        })
+        .map(|row| {
+            if selected && text {
+                // In a navigation of text the place on screen is told by
+                // weight and by the dot before it, never by a ground.
+                row.text_color(t.text).font_semibold()
+            } else if selected {
                 // The place on screen is told by tint, ink and weight.
                 row.bg(t.selected).text_color(t.accent_text).font_semibold()
             } else {
@@ -484,6 +551,13 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     lead.extend(toolbar.map(|toolbar| {
         kit::anchor_in(TourAnchor::Toolbar, toolbar, scroll.as_ref()).into_any_element()
     }));
+    // A page of sections holds tables (Costs): they take the room a page
+    // has, whatever the style's measure for text.
+    let page_measure = if sections.is_some() {
+        PAGE_WIDTH.max(fit.measure())
+    } else {
+        fit.measure()
+    };
     if let Some(sections) = sections {
         let (tabs, shown) = section_tabs(sections, cx);
         lead.push(tabs);
@@ -523,7 +597,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                 .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
                                 .child(
                                     v_flex()
-                                        .max_w(kit::scaled(PAGE_WIDTH))
+                                        .max_w(kit::scaled(fit.measure()))
                                         .p_6()
                                         .gap_4()
                                         .children(lead)
@@ -550,7 +624,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                             };
                             bar.flex_none().child(
                                 div()
-                                    .max_w(kit::scaled(PAGE_WIDTH))
+                                    .max_w(kit::scaled(fit.measure()))
                                     .px_6()
                                     .py_3()
                                     .child(pinned),
@@ -601,7 +675,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .max_w(kit::scaled(PAGE_WIDTH))
+                            .max_w(kit::scaled(page_measure))
                             .gap_4()
                             .children(content)
                             .children(aside_under),
@@ -794,7 +868,65 @@ fn main_with_inspector(
         .as_ref()
         .is_some_and(|collection| collection.kind == CollectionKind::Grid)
         && super::scenes_form(cx) == ScenesForm::Table;
+    // As the reading view: the picked scene opens in the list and holds
+    // what the inspector holds, so no inspector shows beside it.
+    let reading = collection
+        .as_ref()
+        .is_some_and(|collection| collection.kind == CollectionKind::Grid)
+        && super::scenes_form(cx).opens_in_place();
+    let mut inspector = inspector;
     let main = match collection {
+        Some(collection) if reading => {
+            let led = !lead.is_empty() || !notices.is_empty();
+            let open = inspector.take();
+            #[cfg(feature = "showcase")]
+            BEFORE_COLLECTION.set(0.);
+            v_flex()
+                .id("screen-main")
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .children(bar)
+                .when(led, |main| {
+                    main.child(
+                        v_flex()
+                            .id("screen-lead")
+                            .flex_shrink(1.)
+                            .max_h(relative(TABLE_LEAD_AT_MOST))
+                            .overflow_y_scroll()
+                            .px_4()
+                            .py_3()
+                            .gap_2()
+                            .child(
+                                v_flex()
+                                    .max_w(kit::scaled(scenes::READING_WIDTH))
+                                    .gap_2()
+                                    .children(lead)
+                                    .children(noticed(notices, false)),
+                            ),
+                    )
+                })
+                .child(if floating {
+                    // The rows in a card of their own over the ground.
+                    div()
+                        .flex()
+                        .flex_1()
+                        .min_h_0()
+                        .px(gutter)
+                        .pb(gutter)
+                        .child(
+                            kit::floating(cx)
+                                .flex_1()
+                                .min_w_0()
+                                .h_full()
+                                .overflow_hidden()
+                                .child(scenes::reading(collection, open, content, cx)),
+                        )
+                        .into_any_element()
+                } else {
+                    scenes::reading(collection, open, content, cx)
+                })
+        }
         Some(collection) if table => {
             let led = !lead.is_empty() || !notices.is_empty();
             let width = fit.main(inspector.is_some());
@@ -1191,6 +1323,12 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
 /// size: its padding on each side, its icon, the gap, and what follows.
 pub(super) fn nav_row_width(nav: &Navigation, window: &Window, cx: &App) -> f32 {
     2. * NAV_ROW_PAD + NAV_ICON + NAV_GAP + widest_nav_row(nav, NAV_GAP, window, cx)
+}
+
+/// [`nav_row_width`] for a navigation of text ([`NavRows::Text`]): the
+/// dot's room in place of the icon's.
+pub(super) fn nav_text_row_width(nav: &Navigation, window: &Window, cx: &App) -> f32 {
+    2. * NAV_ROW_PAD + NAV_DOT + NAV_GAP + widest_nav_row(nav, NAV_GAP, window, cx)
 }
 
 /// What the widest row of the navigation needs after its icon, in px at

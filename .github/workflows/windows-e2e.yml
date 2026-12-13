@@ -161,7 +161,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        style: [bancada, palco]
+        style: [bancada, palco, caderno]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
