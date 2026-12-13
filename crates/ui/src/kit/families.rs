@@ -278,11 +278,16 @@ pub fn in_group(choice: impl IntoElement, ix: usize, count: usize) -> Div {
         .child(choice)
 }
 
+/// Where a choice's name is drawn when the keyboard reaches it: over
+/// popovers (100), as the library's tooltips are.
+const NAME_PRIORITY: usize = 200;
+
 /// A choice drawn by its screen (a card, a swatch) that the keyboard
 /// reaches like a button: a tab stop with the focus ring, picked with
 /// Enter or Space as with a click, named for screen readers and in its
-/// tooltip, and says to them whether it is the `chosen` one. `content` is what it shows; the caller shapes the box it
-/// returns (its corners, its edge when `chosen`).
+/// tooltip, and says to them whether it is the `chosen` one. `content` is
+/// what it shows; the caller shapes the box it returns (its corners, its
+/// edge when `chosen`).
 pub fn choice(
     id: impl Into<gpui_kit::ElementId>,
     name: impl Into<SharedString>,
@@ -295,7 +300,10 @@ pub fn choice(
     let id: gpui_kit::ElementId = id.into();
     let name: SharedString = name.into();
     let focus = window
-        .use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle())
+        // A handle of its own is a tab stop only if the handle says so.
+        .use_keyed_state(id.clone(), cx, |_, cx| {
+            cx.focus_handle().tab_index(0).tab_stop(true)
+        })
         .read(cx)
         .clone();
     // A tooltip shows on hover alone: reached by the keyboard, the choice
@@ -313,7 +321,8 @@ pub fn choice(
                 .text_caption()
                 .child(name.clone()),
         )
-        .with_priority(1)
+        // As a tooltip is: over a popover the choice may be in.
+        .with_priority(NAME_PRIORITY)
     });
     let on_pick = Rc::new(on_pick);
     let by_key = Rc::clone(&on_pick);

@@ -16,7 +16,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{Icon, IconName, IndexPath, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, Entity, EventEmitter, SharedString, Subscription, Window, div,
+    AnyElement, ClickEvent, Context, Entity, EventEmitter, KeyBinding, NoAction, SharedString,
+    Subscription, Window, div,
 };
 
 use crate::appearance::{self, look};
@@ -24,6 +25,19 @@ use crate::appearance_choices::{self, CardFor, OnPick, ThemeSelect};
 use crate::icons::Lucide;
 use crate::kit::{self, TextRoles as _};
 use crate::shell::tr;
+
+/// The panel's key context.
+const CONTEXT: &str = "AppearancePanel";
+
+/// Inside a popover the library binds Enter and Space to closing it,
+/// ahead of whatever has the keyboard. In the panel they pick the choice
+/// in focus instead, as a click does, and the panel stays open.
+pub fn init(cx: &mut gpui_kit::App) {
+    cx.bind_keys([
+        KeyBinding::new("enter", NoAction, Some(CONTEXT)),
+        KeyBinding::new("space", NoAction, Some(CONTEXT)),
+    ]);
+}
 
 /// The panel's width, in px at 100%.
 const WIDTH: f32 = 436.;
@@ -276,6 +290,7 @@ impl AppearanceButton {
         let all = tr(bardo, Text::AppearancePanelAll);
         let theme_label = tr(bardo, Text::AppearanceTheme);
         v_flex()
+            .key_context(CONTEXT)
             .w(kit::scaled(WIDTH))
             .gap_3()
             .when(self.over_editor, |panel| {

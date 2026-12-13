@@ -239,6 +239,7 @@ fn main() -> anyhow::Result<()> {
             appearance::init(bardo.ui_style(), appearance::Choices::of(&bardo), cx);
             editor::init(cx);
             guide_screen::init(cx);
+            appearance_panel::init(cx);
             layout::follow(&bardo, cx);
             let title = SharedString::from(bardo.text(bardo_app::Text::AppName).into_owned());
             let options = WindowOptions {
