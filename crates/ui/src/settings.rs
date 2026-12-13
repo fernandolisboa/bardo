@@ -17,10 +17,11 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
-    BytePlusFieldError, ChatPlacement, DecisionEngineId, HelpModel, KeyCheckOutcome, LicenceCode,
-    MetricsSyncOnStart, Network, Provider, ResearchDepth, ReuseThreshold, ReviewModel, ScenesView,
-    ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme, UiThemePreference,
+    Accent, AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
+    BytePlusFieldError, ChatPlacement, DecisionEngineId, Density, HelpModel, KeyCheckOutcome,
+    LicenceCode, MetricsSyncOnStart, ModeChoice, Network, Provider, ResearchDepth, ReuseThreshold,
+    ReviewModel, ScenesView, SidebarMode, StartScreen, ThemeFamily, ThemeMode, UiLanguage, UiStyle,
+    UiTheme,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, Control, Destination, DisplayInfo, GpuInfo,
@@ -37,38 +38,18 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ClipboardItem, ElementId, Entity, Hsla, MouseButton, ScrollHandle,
+    AnyElement, App, ClickEvent, ClipboardItem, ElementId, Entity, Hsla, ScrollHandle,
     SharedString, Subscription, Task, Window, div, point, px, rems, rgb,
 };
 
 use crate::appearance::{self, look};
+use crate::appearance_choices;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{FieldHint, Form, FormField, FormGroup, Header, PlaceTabs, ScreenParts};
 use crate::shell::tr;
 use crate::{guide, layout};
-
-/// One theme in a light or dark picker.
-#[derive(Clone)]
-struct ThemeChoice {
-    value: UiTheme,
-    title: SharedString,
-}
-
-impl SearchableListItem for ThemeChoice {
-    type Value = UiTheme;
-
-    fn title(&self) -> SharedString {
-        self.title.clone()
-    }
-
-    fn value(&self) -> &UiTheme {
-        &self.value
-    }
-}
-
-type ThemeSelect = Entity<SelectState<SearchableVec<ThemeChoice>>>;
 
 /// One choice of when a start syncs metrics.
 #[derive(Clone)]
@@ -133,17 +114,6 @@ fn sync_choices(bardo: &Bardo) -> SearchableVec<SyncChoice> {
                 title: tr(bardo, Text::MetricsSyncOption(value)),
             })
             .to_vec(),
-    )
-}
-
-fn theme_choices(bardo: &Bardo, mode: ThemeMode) -> SearchableVec<ThemeChoice> {
-    SearchableVec::new(
-        UiTheme::of_mode(mode)
-            .map(|value| ThemeChoice {
-                value,
-                title: tr(bardo, Text::UiThemeName(value)),
-            })
-            .collect::<Vec<_>>(),
     )
 }
 
@@ -246,9 +216,6 @@ pub struct SettingsScreen {
     plan_rows: HashMap<Provider, PlanRow>,
     byteplus: BytePlusFields,
     credentials: HashMap<Network, CredentialsRow>,
-    /// The light and dark slots of "follow Windows".
-    light_theme: ThemeSelect,
-    dark_theme: ThemeSelect,
     /// When a start syncs metrics.
     metrics_sync: SyncSelect,
     /// Why the last metrics setting was not saved.
@@ -280,7 +247,7 @@ pub struct SettingsScreen {
     diagnostics_notice: Option<DiagnosticsNotice>,
     /// What the labels and pickers were last set from; other changes to
     /// Bardo leave them, and an open picker, alone.
-    labeled: Option<(UiLanguage, UiThemePreference)>,
+    labeled: Option<UiLanguage>,
     /// The tab's scroll, so the tour brings its parts into view.
     scroll: ScrollHandle,
     /// The Backup tab, which polls the job queue on its own.
@@ -374,40 +341,6 @@ impl SettingsScreen {
                 (network, row)
             })
             .collect();
-        let (light, dark) = follow_pair(bardo.read(cx).ui_theme());
-        let mut select = |mode, theme: UiTheme| {
-            let choices = theme_choices(bardo.read(cx), mode);
-            let at = UiTheme::of_mode(mode).position(|t| t == theme).unwrap_or(0);
-            cx.new(|cx| SelectState::new(choices, Some(IndexPath::new(at)), window, cx))
-        };
-        let light_theme = select(ThemeMode::Light, light);
-        let dark_theme = select(ThemeMode::Dark, dark);
-        for (select, mode) in [
-            (&light_theme, ThemeMode::Light),
-            (&dark_theme, ThemeMode::Dark),
-        ] {
-            subscriptions.push(cx.subscribe_in(
-                select,
-                window,
-                move |this, _, event: &SelectEvent<SearchableVec<ThemeChoice>>, window, cx| {
-                    let SelectEvent::Confirm(Some(theme)) = event else {
-                        return;
-                    };
-                    let (light, dark) = follow_pair(this.bardo.read(cx).ui_theme());
-                    let preference = match mode {
-                        ThemeMode::Light => UiThemePreference::FollowSystem {
-                            light: *theme,
-                            dark,
-                        },
-                        ThemeMode::Dark => UiThemePreference::FollowSystem {
-                            light,
-                            dark: *theme,
-                        },
-                    };
-                    this.set_theme(preference, window, cx);
-                },
-            ));
-        }
         let metrics_sync = {
             let bardo = bardo.read(cx);
             let choices = sync_choices(bardo);
@@ -497,8 +430,6 @@ impl SettingsScreen {
             plan_rows: HashMap::new(),
             byteplus,
             credentials,
-            light_theme,
-            dark_theme,
             metrics_sync,
             metrics_error: None,
             depth_error: None,
@@ -607,10 +538,10 @@ impl SettingsScreen {
         }
     }
 
-    /// Placeholders and theme names follow the interface language.
+    /// Placeholders follow the interface language.
     fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let bardo = self.bardo.read(cx);
-        let now = (bardo.ui_language(), bardo.ui_theme());
+        let now = bardo.ui_language();
         if self.labeled == Some(now) {
             return;
         }
@@ -631,17 +562,6 @@ impl SettingsScreen {
             row.client_secret
                 .update(cx, |input, cx| input.set_placeholder(secret, window, cx));
         }
-        let (light, dark) = follow_pair(self.bardo.read(cx).ui_theme());
-        for (select, mode, theme) in [
-            (self.light_theme.clone(), ThemeMode::Light, light),
-            (self.dark_theme.clone(), ThemeMode::Dark, dark),
-        ] {
-            let choices = theme_choices(self.bardo.read(cx), mode);
-            select.update(cx, |select, cx| {
-                select.set_items(choices, window, cx);
-                select.set_selected_value(&theme, window, cx);
-            });
-        }
         let bardo = self.bardo.read(cx);
         let (choices, setting) = (sync_choices(bardo), bardo.metrics_sync_setting());
         self.metrics_sync.update(cx, |select, cx| {
@@ -657,45 +577,60 @@ impl SettingsScreen {
         cx.notify();
     }
 
-    /// Saves how the theme is picked and shows the theme it picks now.
-    fn set_theme(
-        &mut self,
-        preference: UiThemePreference,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let result = self.bardo.update(cx, |bardo, cx| {
-            let result = bardo.set_ui_theme(preference);
-            cx.notify();
-            result
-        });
-        match result {
-            Ok(()) => {
-                self.appearance_error = None;
-                appearance::follow(preference, appearance::system_mode(window), cx);
-            }
-            Err(_) => self.appearance_error = Some(Text::UiThemeNotSaved),
-        }
+    /// Notes what a change to an Appearance choice came to: nothing to
+    /// say when it was saved, why when it was not.
+    fn changed(&mut self, saved: Result<(), Text>, cx: &mut Context<Self>) {
+        self.appearance_error = saved.err();
         cx.notify();
+    }
+
+    /// Saves which of the two themes shows and shows it.
+    fn set_mode(&mut self, mode: ModeChoice, window: &mut Window, cx: &mut Context<Self>) {
+        let saved = appearance_choices::set_mode(&self.bardo, mode, window, cx);
+        self.changed(saved, cx);
+    }
+
+    /// Saves `theme` as the theme of its own mode; it shows at once when
+    /// that mode is the one showing.
+    fn set_theme(&mut self, theme: UiTheme, window: &mut Window, cx: &mut Context<Self>) {
+        let saved = appearance_choices::set_theme_of_mode(&self.bardo, theme, window, cx);
+        self.changed(saved, cx);
     }
 
     /// Saves the interface style and arranges every screen in it at once.
     fn set_style(&mut self, chosen: UiStyle, cx: &mut Context<Self>) {
+        let saved = appearance_choices::set_style(&self.bardo, chosen, cx);
+        self.changed(saved, cx);
+    }
+
+    fn set_accent(&mut self, accent: Accent, window: &mut Window, cx: &mut Context<Self>) {
+        let saved = appearance_choices::set_accent(&self.bardo, accent, window, cx);
+        self.changed(saved, cx);
+    }
+
+    fn set_density(&mut self, density: Density, window: &mut Window, cx: &mut Context<Self>) {
+        let saved = appearance_choices::set_density(&self.bardo, density, window, cx);
+        self.changed(saved, cx);
+    }
+
+    /// Saves how the sidebar shows; the shell fits it on its next frame.
+    fn set_sidebar(&mut self, sidebar: SidebarMode, cx: &mut Context<Self>) {
         let result = self.bardo.update(cx, |bardo, cx| {
-            let result = bardo.set_ui_style(chosen);
+            let result = bardo.set_ui_sidebar(sidebar);
             cx.notify();
             result
         });
-        match result {
-            Ok(()) => {
-                self.appearance_error = None;
-                let bardo = self.bardo.read(cx);
-                let (style, scenes) = (bardo.ui_style(), bardo.scenes_form());
-                layout::show(style, scenes, cx);
-            }
-            Err(_) => self.appearance_error = Some(Text::UiStyleNotSaved),
-        }
-        cx.notify();
+        self.changed(result.map_err(|_| Text::SidebarNotSaved), cx);
+    }
+
+    /// Saves what Bardo opens on, from its next start.
+    fn set_start_screen(&mut self, start: StartScreen, cx: &mut Context<Self>) {
+        let result = self.bardo.update(cx, |bardo, cx| {
+            let result = bardo.set_start_screen(start);
+            cx.notify();
+            result
+        });
+        self.changed(result.map_err(|_| Text::StartScreenNotSaved), cx);
     }
 
     /// Saves how a video's scenes are shown; the Scenes and Clips stages
@@ -1789,12 +1724,17 @@ impl SettingsScreen {
         .into_any_element()
     }
 
-    fn render_tab(&self, tab: SettingsTab, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+    fn render_tab(
+        &self,
+        tab: SettingsTab,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         match tab {
             SettingsTab::Keys => self.render_keys(window, cx),
             SettingsTab::Networks => self.render_networks(cx),
             SettingsTab::Publishing => self.render_publishing(cx),
-            SettingsTab::Appearance => self.render_appearance(cx),
+            SettingsTab::Appearance => self.render_appearance(window, cx),
             SettingsTab::Metrics => self.render_metrics(window, cx),
             SettingsTab::Dossier => self.render_dossier(cx),
             SettingsTab::MediaBanks => self.media_banks.clone().into_any_element(),
@@ -1979,114 +1919,55 @@ impl SettingsScreen {
             .into_any_element()
     }
 
-    /// Settings › Appearance: the interface style, the theme, then the
-    /// choices about the scenes, the chat and the help.
-    fn render_appearance(&self, cx: &mut Context<Self>) -> AnyElement {
+    /// Settings › Appearance, in the order of the interface styles spec:
+    /// the interface style; the mode and the theme for light and for
+    /// dark; the accent; the density; the sidebar; the hints; the scenes
+    /// view; the start screen; the chat placement. The interface language
+    /// and Ask Bardo's model follow them.
+    fn render_appearance(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let this = cx.entity().downgrade();
         // One card per interface style, however many there are.
-        let chosen_style = self.bardo.read(cx).ui_style();
-        let styles: Vec<AnyElement> = UiStyle::ALL
-            .iter()
-            .map(|style| self.style_card(*style, *style == chosen_style, cx))
-            .collect();
-        let cards: Vec<AnyElement> = {
-            let fixed = match self.bardo.read(cx).ui_theme() {
-                UiThemePreference::Fixed(theme) => Some(theme),
-                UiThemePreference::FollowSystem { .. } => None,
-            };
-            UiTheme::ALL
+        let styles = {
+            let this = this.clone();
+            let on_pick: appearance_choices::OnPick<UiStyle> = Rc::new(move |style, _, cx| {
+                let _ = this.update(cx, |this, cx| this.set_style(style, cx));
+            });
+            appearance_choices::style_cards(
+                &self.bardo,
+                appearance_choices::CardFor::Settings,
+                on_pick,
+                window,
+                cx,
+            )
+        };
+        let preference = self.bardo.read(cx).ui_theme();
+        // The themes of each mode, as cards in their own colors: the one
+        // of each slot is chosen, whichever mode shows.
+        let mut theme_cards = |mode: ThemeMode, cx: &mut Context<Self>| -> Vec<AnyElement> {
+            let themes: Vec<UiTheme> = UiTheme::of_mode(mode).collect();
+            let count = themes.len();
+            themes
                 .into_iter()
-                .map(|theme| self.theme_card(theme, fixed == Some(theme), cx))
+                .enumerate()
+                .map(|(ix, theme)| {
+                    let chosen = preference.of_mode(mode) == theme;
+                    kit::in_group(self.theme_card(theme, chosen, window, cx), ix, count)
+                        .into_any_element()
+                })
                 .collect()
         };
+        let light_cards = theme_cards(ThemeMode::Light, cx);
+        let dark_cards = theme_cards(ThemeMode::Dark, cx);
+        let accent_control = {
+            let this = this.clone();
+            let on_pick: appearance_choices::OnPick<Accent> = Rc::new(move |accent, window, cx| {
+                let _ = this.update(cx, |this, cx| this.set_accent(accent, window, cx));
+            });
+            appearance_choices::accent_control(&self.bardo, "accent", on_pick, window, cx)
+        };
+        let system = appearance::system_mode(window);
         let bardo = self.bardo.read(cx);
         let tokens = look(cx).tokens;
-        let preference = bardo.ui_theme();
-        let following = matches!(preference, UiThemePreference::FollowSystem { .. });
-
-        let option = |id: &'static str, on: bool, title: Text, hint: Text, cx: &App| {
-            let t = look(cx).tokens;
-            // Wraps the follow row's pickers under its text when the window
-            // (or a monospace theme font) leaves no room beside it.
-            h_flex()
-                .id(id)
-                .flex_wrap()
-                .gap_3()
-                .p_3()
-                .rounded(t.radius_lg)
-                .border(t.border_width)
-                .border_color(if on { t.accent_edge } else { t.frame })
-                .bg(if on { t.selected } else { t.surface })
-                .cursor_pointer()
-                .child(radio(on, cx))
-                .child(
-                    v_flex()
-                        .flex_1()
-                        .min_w(kit::scaled(240.))
-                        .child(div().font_semibold().child(tr(bardo, title)))
-                        .child(kit::field_note(tr(bardo, hint), cx)),
-                )
-        };
-
-        let follow = option(
-            "theme-follow",
-            following,
-            Text::AppearanceFollowSystem,
-            Text::AppearanceFollowSystemHint,
-            cx,
-        )
-        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-            let preference = this.bardo.read(cx).ui_theme();
-            if let UiThemePreference::Fixed(_) = preference {
-                let (light, dark) = follow_pair(preference);
-                this.set_theme(UiThemePreference::FollowSystem { light, dark }, window, cx);
-            }
-        }))
-        .child(
-            h_flex()
-                .gap_2()
-                // Opening a picker is not a click on the row: from a fixed
-                // theme it would switch to following Windows at once.
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .child(
-                    div()
-                        .text_body()
-                        .text_color(tokens.text2)
-                        .child(tr(bardo, Text::AppearanceLight)),
-                )
-                .child(
-                    div()
-                        .w(kit::scaled(200.))
-                        .child(kit::select(&self.light_theme)),
-                )
-                .child(
-                    div()
-                        .text_body()
-                        .text_color(tokens.text2)
-                        .child(tr(bardo, Text::AppearanceDark)),
-                )
-                .child(
-                    div()
-                        .w(kit::scaled(200.))
-                        .child(kit::select(&self.dark_theme)),
-                ),
-        );
-
-        let always = option(
-            "theme-fixed",
-            !following,
-            Text::AppearanceFixed,
-            Text::AppearanceFixedHint,
-            cx,
-        )
-        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-            if matches!(
-                this.bardo.read(cx).ui_theme(),
-                UiThemePreference::FollowSystem { .. }
-            ) {
-                let current = look(cx).theme;
-                this.set_theme(UiThemePreference::Fixed(current), window, cx);
-            }
-        }));
 
         let current_language = bardo.ui_language();
         let language_switch = kit::segmented(
@@ -2103,7 +1984,6 @@ impl SettingsScreen {
             cx,
         );
 
-        let scroll = Some(&self.scroll);
         // What a mark beside a title said, under the title or the choice,
         // with the guide's link. A choice of segments holds no focus, so
         // its hint always shows.
@@ -2119,28 +1999,159 @@ impl SettingsScreen {
         };
 
         let style_group = FormGroup::new(tr(bardo, Text::AppearanceStyle))
-            .body(
+            .body(styles)
+            .anchor(TourAnchor::Control(Control::AppearanceStyle));
+
+        // Which of the two themes shows, and what Windows is in now when
+        // it is Windows that says.
+        let mode_field = FormField::new(
+            tr(bardo, Text::AppearanceMode),
+            choice(
+                kit::segmented(
+                    "theme-mode",
+                    ModeChoice::ALL.map(|mode| tr(bardo, Text::ModeChoiceName(mode))),
+                    ModeChoice::ALL
+                        .into_iter()
+                        .position(|mode| mode == preference.mode),
+                    cx.listener(|this, picked: &usize, window, cx| {
+                        if let Some(mode) = ModeChoice::ALL.get(*picked) {
+                            this.set_mode(*mode, window, cx);
+                        }
+                    }),
+                    cx,
+                ),
                 h_flex()
                     .flex_wrap()
-                    .items_stretch()
-                    .gap_3()
-                    .children(styles),
-            )
-            .anchor(TourAnchor::Control(Control::AppearanceStyle));
+                    .gap_1()
+                    .text_caption()
+                    .text_color(tokens.text2)
+                    .child(tr(bardo, Text::ModeChoiceDescription(preference.mode)))
+                    .when(preference.mode == ModeChoice::System, |line| {
+                        line.child(tr(bardo, Text::ModeOfSystem(system)))
+                    })
+                    .into_any_element(),
+            ),
+        )
+        .hint(said(Text::AppearanceModeHint, guide::refs::SETTINGS_FOLLOW))
+        .wide()
+        .anchor(TourAnchor::Control(Control::AppearanceFollow));
+        let cards = |cards: Vec<AnyElement>| h_flex().flex_wrap().gap_3().children(cards);
         let theme_group = FormGroup::new(tr(bardo, Text::AppearanceTheme))
-            .body(kit::anchor_in(
-                TourAnchor::Control(Control::AppearanceFollow),
-                follow,
-                scroll,
-            ))
-            .body(kit::anchor_in(
-                TourAnchor::Control(Control::AppearanceTheme),
-                v_flex()
-                    .gap_3()
-                    .child(always)
-                    .child(h_flex().flex_wrap().gap_3().children(cards)),
-                scroll,
-            ));
+            .field(mode_field)
+            // One theme per mode, the light ones over the dark ones.
+            .field(
+                FormField::unlabeled(
+                    v_flex()
+                        .gap_3()
+                        .child(kit::field(
+                            tr(bardo, Text::AppearanceLight),
+                            None,
+                            cards(light_cards).into_any_element(),
+                            None,
+                        ))
+                        .child(kit::field(
+                            tr(bardo, Text::AppearanceDark),
+                            None,
+                            cards(dark_cards).into_any_element(),
+                            None,
+                        )),
+                )
+                .wide()
+                .anchor(TourAnchor::Control(Control::AppearanceTheme)),
+            )
+            .field(
+                FormField::new(tr(bardo, Text::AppearanceAccent), accent_control)
+                    .hint(said(
+                        Text::AppearanceAccentHint,
+                        guide::refs::SETTINGS_ACCENT,
+                    ))
+                    .wide()
+                    .anchor(TourAnchor::Control(Control::AppearanceAccent)),
+            );
+
+        // How much fits on screen, and how the sidebar shows.
+        let density = bardo.ui_density();
+        let density_field = FormField::new(
+            tr(bardo, Text::AppearanceDensity),
+            h_flex().flex_wrap().child(kit::segmented(
+                "density",
+                Density::ALL.map(|choice| tr(bardo, Text::DensityName(choice))),
+                Density::ALL
+                    .into_iter()
+                    .position(|choice| choice == density),
+                cx.listener(|this, picked: &usize, window, cx| {
+                    if let Some(choice) = Density::ALL.get(*picked) {
+                        this.set_density(*choice, window, cx);
+                    }
+                }),
+                cx,
+            )),
+        )
+        .hint(said(
+            Text::AppearanceDensityHint,
+            guide::refs::SETTINGS_DENSITY,
+        ))
+        .wide()
+        .anchor(TourAnchor::Control(Control::AppearanceDensity));
+        let sidebar = bardo.ui_sidebar();
+        let sidebar_field = FormField::new(
+            tr(bardo, Text::AppearanceSidebar),
+            choice(
+                kit::segmented(
+                    "sidebar-mode",
+                    SidebarMode::ALL.map(|choice| tr(bardo, Text::SidebarModeName(choice))),
+                    SidebarMode::ALL
+                        .into_iter()
+                        .position(|choice| choice == sidebar),
+                    cx.listener(|this, picked: &usize, _, cx| {
+                        if let Some(choice) = SidebarMode::ALL.get(*picked) {
+                            this.set_sidebar(*choice, cx);
+                        }
+                    }),
+                    cx,
+                ),
+                kit::field_note(tr(bardo, Text::SidebarModeDescription(sidebar)), cx)
+                    .into_any_element(),
+            ),
+        )
+        .hint(said(
+            Text::AppearanceSidebarHint,
+            guide::refs::SETTINGS_SIDEBAR,
+        ))
+        .wide()
+        .anchor(TourAnchor::Control(Control::AppearanceSidebar));
+        let room_group = FormGroup::new(tr(bardo, Text::FormGroupRoom))
+            .field(density_field)
+            .field(sidebar_field);
+
+        // What Bardo opens on.
+        let start = bardo.start_screen();
+        let start_field = FormField::new(
+            tr(bardo, Text::AppearanceStartScreen),
+            choice(
+                kit::segmented(
+                    "start-screen",
+                    StartScreen::ALL.map(|choice| tr(bardo, Text::StartScreenName(choice))),
+                    StartScreen::ALL
+                        .into_iter()
+                        .position(|choice| choice == start),
+                    cx.listener(|this, picked: &usize, _, cx| {
+                        if let Some(choice) = StartScreen::ALL.get(*picked) {
+                            this.set_start_screen(*choice, cx);
+                        }
+                    }),
+                    cx,
+                ),
+                kit::field_note(tr(bardo, Text::StartScreenDescription(start)), cx)
+                    .into_any_element(),
+            ),
+        )
+        .hint(said(
+            Text::AppearanceStartScreenHint,
+            guide::refs::SETTINGS_START_SCREEN,
+        ))
+        .wide()
+        .anchor(TourAnchor::Control(Control::AppearanceStartScreen));
 
         // How a video's scenes are shown: the choice, and what it shows.
         let scenes_view = bardo.scenes_view();
@@ -2210,9 +2221,6 @@ impl SettingsScreen {
         ))
         .wide()
         .anchor(TourAnchor::Control(Control::AppearanceChatPlacement));
-        let working_group = FormGroup::new(tr(bardo, Text::FormGroupScenesChat))
-            .field(scenes_field)
-            .field(chat_field);
 
         let language_field = FormField::new(
             tr(bardo, Text::UiLanguageLabel),
@@ -2264,13 +2272,25 @@ impl SettingsScreen {
         ))
         .wide()
         .anchor(TourAnchor::Control(Control::AppearanceHelpModel));
+        // The spec's order: the hints, the scenes view, the start screen,
+        // the chat placement.
+        let working_group = FormGroup::new(tr(bardo, Text::FormGroupScenesChat))
+            .field(tours_field)
+            .field(scenes_field)
+            .field(start_field)
+            .field(chat_field);
         let help_group = FormGroup::new(tr(bardo, Text::FormGroupLanguageHelp))
             .field(language_field)
-            .field(tours_field)
             .field(help_field);
 
         let form = self.tab_form(
-            vec![style_group, theme_group, working_group, help_group],
+            vec![
+                style_group,
+                theme_group,
+                room_group,
+                working_group,
+                help_group,
+            ],
             cx,
         );
         v_flex()
@@ -2942,93 +2962,15 @@ impl SettingsScreen {
         self.tab_form(vec![sync], cx)
     }
 
-    /// An interface style as a sketch of where things go, its name and one
-    /// line.
-    fn style_card(&self, style: UiStyle, chosen: bool, cx: &mut Context<Self>) -> AnyElement {
-        let bardo = self.bardo.read(cx);
-        let t = look(cx).tokens;
-        let block = |color: Hsla| div().rounded(t.radius).bg(color);
-        let sketch = match style {
-            UiStyle::Bancada => h_flex()
-                .size_full()
-                .gap(kit::scaled(6.))
-                .child(
-                    v_flex()
-                        .w(kit::scaled(34.))
-                        .h_full()
-                        .gap_1()
-                        .p_1()
-                        .bg(t.surface)
-                        .child(block(t.accent).w_full().h(kit::scaled(5.)))
-                        .child(block(t.border_strong).w_full().h(kit::scaled(5.)))
-                        .child(block(t.border_strong).w_full().h(kit::scaled(5.))),
-                )
-                .child(
-                    v_flex()
-                        .flex_1()
-                        .h_full()
-                        .gap_1()
-                        .py_1()
-                        .child(
-                            block(t.border_strong)
-                                .w(kit::scaled(60.))
-                                .h(kit::scaled(6.)),
-                        )
-                        .child(div().grid().grid_cols(3).gap_1().children((0..6).map(|ix| {
-                            block(if ix == 2 { t.accent } else { t.sunken })
-                                .h(kit::scaled(18.))
-                                .border(t.border_width)
-                                .border_color(t.border)
-                        }))),
-                )
-                .child(block(t.surface).w(kit::scaled(40.)).h_full())
-                .into_any_element(),
-        };
-        v_flex()
-            .id(("interface-style-card", style as usize))
-            .w(kit::scaled(260.))
-            .overflow_hidden()
-            .rounded(t.radius_lg)
-            .border(t.border_width)
-            .border_color(if chosen { t.accent } else { t.frame })
-            .when(chosen, |card| card.border_2())
-            .bg(t.surface)
-            .cursor_pointer()
-            .hover(|card| card.border_color(t.accent_edge))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.set_style(style, cx)))
-            .child(div().h(kit::scaled(84.)).p_2().bg(t.app).child(sketch))
-            .child(
-                v_flex()
-                    .px(kit::scaled(10.))
-                    .py_2()
-                    .gap(kit::scaled(2.))
-                    .border_t_1()
-                    .border_color(t.border)
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .items_center()
-                            .child(radio(chosen, cx))
-                            .child(
-                                div()
-                                    .text_body()
-                                    .font_semibold()
-                                    .child(tr(bardo, Text::UiStyleName(style))),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .text_caption()
-                            .text_color(t.text2)
-                            .child(tr(bardo, Text::UiStyleDescription(style))),
-                    ),
-            )
-            .into_any_element()
-    }
-
     /// A theme in its own colors: a small preview, its name and kind, and
     /// the contrast level its text meets.
-    fn theme_card(&self, theme: UiTheme, chosen: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn theme_card(
+        &self,
+        theme: UiTheme,
+        chosen: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::Stateful<gpui_kit::Div> {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let p = bardo_app::palette(theme);
@@ -3099,20 +3041,16 @@ impl SettingsScreen {
             "AA"
         };
         let contrast = bardo.text_with(Text::AppearanceContrast, &[("level", level)]);
-        v_flex()
-            .id(("theme-card", theme as usize))
+        let name = tr(bardo, Text::UiThemeName(theme));
+        let content = v_flex()
             .w(kit::scaled(186.))
             .overflow_hidden()
             .rounded(t.radius_lg)
             .border(t.border_width)
-            .border_color(if chosen { t.accent } else { t.frame })
+            .border_color(if chosen { t.accent_edge } else { t.frame })
             .when(chosen, |card| card.border_2())
             .bg(t.surface)
-            .cursor_pointer()
             .hover(|card| card.border_color(t.accent_edge))
-            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                this.set_theme(UiThemePreference::Fixed(theme), window, cx)
-            }))
             .child(preview)
             .child(
                 v_flex()
@@ -3127,7 +3065,7 @@ impl SettingsScreen {
                             .whitespace_nowrap()
                             .overflow_hidden()
                             .text_ellipsis()
-                            .child(tr(bardo, Text::UiThemeName(theme))),
+                            .child(name.clone()),
                     )
                     .child(
                         h_flex()
@@ -3150,42 +3088,21 @@ impl SettingsScreen {
                                     .tooltip(crate::kit::tip(contrast.clone())),
                             ),
                     ),
-            )
-            .into_any_element()
+            );
+        let this = cx.entity().downgrade();
+        kit::choice(
+            ("theme-card", theme as usize),
+            name,
+            chosen,
+            content,
+            move |window, cx| {
+                let _ = this.update(cx, |this, cx| this.set_theme(theme, window, cx));
+            },
+            window,
+            cx,
+        )
+        .rounded(t.radius_lg)
     }
-}
-
-/// The light and dark themes "follow Windows" uses: the saved pair, or
-/// the default pair with the fixed theme in its own slot.
-fn follow_pair(preference: UiThemePreference) -> (UiTheme, UiTheme) {
-    let (light, dark) = match UiThemePreference::default() {
-        UiThemePreference::FollowSystem { light, dark } => (light, dark),
-        UiThemePreference::Fixed(theme) => (theme, theme),
-    };
-    match preference {
-        UiThemePreference::FollowSystem { light, dark } => (light, dark),
-        UiThemePreference::Fixed(theme) => match theme.mode() {
-            ThemeMode::Light => (theme, dark),
-            ThemeMode::Dark => (light, theme),
-        },
-    }
-}
-
-fn radio(on: bool, cx: &App) -> impl IntoElement {
-    let t = look(cx).tokens;
-    div()
-        .flex_none()
-        .size(kit::scaled(16.))
-        .rounded_full()
-        .bg(t.raised)
-        .border_color(if on { t.accent } else { t.border_strong })
-        .map(|dot| {
-            if on {
-                dot.border(kit::fixed(5.))
-            } else {
-                dot.border_1()
-            }
-        })
 }
 
 pub(crate) fn outcome_tone(outcome: KeyCheckOutcome) -> Tone {

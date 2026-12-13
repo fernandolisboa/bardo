@@ -11,7 +11,9 @@ use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{Accent, Density, ThemeMode, UiStyle, UiTheme, UiThemePreference};
+use bardo_app::bardo_domain::{
+    Accent, Density, ProjectColor, ThemeMode, UiStyle, UiTheme, UiThemePreference,
+};
 use bardo_app::{
     Bars, Columns, EditorPalette, MiniatureSlots, Palette, Resolved, Rgb, TextRole, UiFont,
 };
@@ -123,7 +125,7 @@ pub struct Tokens {
 
 impl Tokens {
     fn new(look: &Resolved) -> Self {
-        let p: &Palette = look.colors;
+        let p: &Palette = &look.colors;
         let size = |px: f32| rems(look.rems(px));
         let role = |role: TextRole| rems(look.text_rems(role));
         Self {
@@ -330,6 +332,9 @@ thread_local! {
     /// Whether the library's Medium size class suits the style's
     /// controls; Small otherwise. See [`medium_controls`].
     static MEDIUM_CONTROLS: Cell<bool> = const { Cell::new(false) };
+    /// The theme on screen, for what is colored by a theme without an
+    /// `App` in hand (a project's swatch).
+    static THEME: Cell<Option<UiTheme>> = const { Cell::new(None) };
     /// The shadow under an overlay; see [`overlay_shadow`].
     static OVERLAY_SHADOW: RefCell<Vec<BoxShadow>> = const { RefCell::new(Vec::new()) };
 }
@@ -340,6 +345,11 @@ thread_local! {
 /// the overlay's outline stands in for it.
 pub fn overlay_shadow() -> Vec<BoxShadow> {
     OVERLAY_SHADOW.with_borrow(Clone::clone)
+}
+
+/// The theme on screen. Before any theme is shown, the default look's.
+pub fn theme_on_screen() -> UiTheme {
+    THEME.get().unwrap_or(UiTheme::Graphite)
 }
 
 /// The tokens on screen. Before any theme is shown (a test that draws no
@@ -376,7 +386,12 @@ pub fn editor_color(role: EditorColor) -> Hsla {
 pub struct Look {
     pub style: UiStyle,
     pub theme: UiTheme,
+    /// The accent as chosen; what shows also depends on the theme and
+    /// on the open project.
     pub accent: Accent,
+    /// The open project's color, which the accent takes when it is the
+    /// project's.
+    pub project: Option<ProjectColor>,
     pub density: Density,
     pub tokens: Tokens,
     /// The platform's interface and monospace families, for a theme that
@@ -387,7 +402,47 @@ pub struct Look {
 
 impl Look {
     fn resolved(&self) -> Resolved {
-        bardo_app::resolve(self.style, self.theme, self.accent, self.density)
+        bardo_app::resolve_in(
+            self.style,
+            self.theme,
+            self.accent,
+            self.project,
+            self.density,
+        )
+    }
+}
+
+/// What a profile chose about colors and room, with the open project's
+/// color: everything [`apply`] needs besides the interface style, which
+/// comes with the arrangement (`layout::show`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Choices {
+    pub theme: UiThemePreference,
+    pub accent: Accent,
+    pub density: Density,
+    pub project: Option<ProjectColor>,
+}
+
+impl Choices {
+    /// `theme` with every other choice at its default.
+    #[cfg(test)]
+    pub fn themed(theme: UiThemePreference) -> Self {
+        Self {
+            theme,
+            accent: Accent::default(),
+            density: Density::default(),
+            project: None,
+        }
+    }
+
+    /// `bardo`'s profile's, and its open project's color.
+    pub fn of(bardo: &bardo_app::Bardo) -> Self {
+        Self {
+            theme: bardo.ui_theme(),
+            accent: bardo.ui_accent(),
+            density: bardo.ui_density(),
+            project: bardo.open_project_color(),
+        }
     }
 }
 
@@ -411,9 +466,10 @@ fn mode_of(appearance: WindowAppearance) -> ThemeMode {
     }
 }
 
-/// Embeds Bardo's fonts and shows `style` in the theme `preference` picks
-/// for the system's current appearance. Call once, after `gpui_kit::init`.
-pub fn init(style: UiStyle, preference: UiThemePreference, cx: &mut App) {
+/// Embeds Bardo's fonts and shows `style` under `choices`, in the theme
+/// they pick for the system's current appearance. Call once, after
+/// `gpui_kit::init`.
+pub fn init(style: UiStyle, choices: Choices, cx: &mut App) {
     let fonts = EMBEDDED_FONTS
         .iter()
         .map(|&font| Cow::Borrowed(font))
@@ -427,15 +483,19 @@ pub fn init(style: UiStyle, preference: UiThemePreference, cx: &mut App) {
     let system_mono = theme.mono_font_family.clone();
     // A first guess before any window exists; the shell confirms it with
     // its window's appearance once it opens.
-    let chosen = preference.resolve(mode_of(cx.window_appearance()));
-    // Accent and density stay at their defaults until the Appearance
-    // choices store them.
-    let (accent, density) = (Accent::default(), Density::default());
-    let resolved = bardo_app::resolve(style, chosen, accent, density);
+    let chosen = choices.theme.resolve(mode_of(cx.window_appearance()));
+    let Choices {
+        accent,
+        density,
+        project,
+        ..
+    } = choices;
+    let resolved = bardo_app::resolve_in(style, chosen, accent, project, density);
     cx.set_global(Look {
         style,
         theme: chosen,
         accent,
+        project,
         density,
         tokens: Tokens::new(&resolved),
         system_font,
@@ -457,8 +517,6 @@ pub fn restyle(style: UiStyle, cx: &mut App) {
 }
 
 /// Repaints every window at `density`, keeping the style and the theme.
-/// Only the kit's test moves it until the Appearance choices store a
-/// density.
 #[cfg(test)]
 pub fn set_density(density: Density, cx: &mut App) {
     if density != look(cx).density {
@@ -467,12 +525,24 @@ pub fn set_density(density: Density, cx: &mut App) {
     }
 }
 
-/// Shows the theme `preference` picks while the system is in `mode`.
-pub fn follow(preference: UiThemePreference, mode: ThemeMode, cx: &mut App) {
-    let theme = preference.resolve(mode);
-    if theme != look(cx).theme {
-        show(theme, cx);
+/// Shows `choices` while the system is in `mode`: the theme they pick,
+/// the accent, the density. Windows repaint only when one of them moved,
+/// so this is cheap to call whenever the profile or the open project may
+/// have changed. Screens keep their state: only what they are painted
+/// with changes.
+pub fn apply(choices: Choices, mode: ThemeMode, cx: &mut App) {
+    let theme = choices.theme.resolve(mode);
+    let now = look(cx);
+    if (theme, choices.accent, choices.density, choices.project)
+        == (now.theme, now.accent, now.density, now.project)
+    {
+        return;
     }
+    let look = cx.global_mut::<Look>();
+    look.accent = choices.accent;
+    look.density = choices.density;
+    look.project = choices.project;
+    show(theme, cx);
 }
 
 /// Repaints every window in `theme`, under the style and density on
@@ -486,6 +556,7 @@ pub fn show(theme: UiTheme, cx: &mut App) {
     TOKENS.set(Some(look.tokens));
     let comfortable =
         bardo_app::resolve(look.style, theme, look.accent, Density::Comfortable).sizes;
+    THEME.set(Some(theme));
     MEDIUM_CONTROLS.set(comfortable.control > 32.);
     EDITOR.set(Some(EditorTokens::new(&EditorPalette::for_theme(theme))));
     let config = Rc::new(config(
@@ -535,7 +606,7 @@ fn config(
         // shadow does; terminal and high contrast themes separate
         // surfaces by tone, frame and outline alone.
         shadow: Some(!look.overlay_shadow.is_empty()),
-        colors: colors(look.colors),
+        colors: colors(&look.colors),
         highlight: None,
     }
 }

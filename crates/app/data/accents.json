@@ -1,0 +1,41 @@
+{
+  "tint": { "light": 0.16, "dark": 0.2 },
+  "colors": {
+    "amber": {
+      "light": { "fill": "#EDA01D", "on": "#141414", "text": "#8B5904", "edge": "#AF740E" },
+      "dark": { "fill": "#EDA01D", "on": "#141414", "text": "#F2BA5A", "edge": "#EDA01D" },
+      "themes": {
+        "paper": { "fill": "#F2A33A", "on": "#1A1206", "text": "#8A4F00", "edge": "#AF740E" },
+        "sand": { "fill": "#E39A35", "on": "#1A1206", "text": "#7D4700", "edge": "#A86E0C" }
+      }
+    },
+    "teal": {
+      "light": { "fill": "#29AEA0", "on": "#141414", "text": "#126E64", "edge": "#218C82" },
+      "dark": { "fill": "#29AEA0", "on": "#141414", "text": "#6EDDD2", "edge": "#29AEA0" }
+    },
+    "violet": {
+      "light": { "fill": "#865AD3", "on": "#FFFFFF", "text": "#5421AB", "edge": "#865AD3" },
+      "dark": { "fill": "#865AD3", "on": "#FFFFFF", "text": "#B092E2", "edge": "#8F66D6" }
+    },
+    "rose": {
+      "light": { "fill": "#DF496C", "on": "#141414", "text": "#B8143A", "edge": "#DF496C" },
+      "dark": { "fill": "#DF496C", "on": "#141414", "text": "#E98199", "edge": "#DF496C" }
+    },
+    "sky": {
+      "light": { "fill": "#1CA4E3", "on": "#141414", "text": "#096590", "edge": "#1786BA" },
+      "dark": { "fill": "#1CA4E3", "on": "#141414", "text": "#60BFEB", "edge": "#1CA4E3" }
+    },
+    "lime": {
+      "light": { "fill": "#81B82E", "on": "#141414", "text": "#496C13", "edge": "#618B23" },
+      "dark": { "fill": "#81B82E", "on": "#141414", "text": "#B0DB70", "edge": "#81B82E" }
+    },
+    "orange": {
+      "light": { "fill": "#EE792B", "on": "#141414", "text": "#A44404", "edge": "#D05D11" },
+      "dark": { "fill": "#EE792B", "on": "#141414", "text": "#F2975A", "edge": "#EE792B" }
+    },
+    "slate": {
+      "light": { "fill": "#6F819B", "on": "#141414", "text": "#496183", "edge": "#6F819B" },
+      "dark": { "fill": "#6F819B", "on": "#141414", "text": "#99A6B8", "edge": "#6F819B" }
+    }
+  }
+}

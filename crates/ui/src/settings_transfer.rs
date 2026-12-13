@@ -24,7 +24,7 @@ use gpui_kit::{
     Subscription, Task, Window, div,
 };
 
-use crate::appearance::{self, look};
+use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::layout;
@@ -389,11 +389,11 @@ impl SettingsFilePanel {
             cx.notify();
             outcome
         });
-        // The theme, the interface style and the scenes view may have come
-        // in with the preferences.
+        // The theme, the accent, the density, the interface style and the
+        // scenes view may have come in with the preferences.
+        crate::appearance_choices::show(&self.bardo, window, cx);
         let bardo = self.bardo.read(cx);
-        let (theme, style, scenes) = (bardo.ui_theme(), bardo.ui_style(), bardo.scenes_form());
-        appearance::follow(theme, appearance::system_mode(window), cx);
+        let (style, scenes) = (bardo.ui_style(), bardo.scenes_form());
         layout::show(style, scenes, cx);
         // The file's secrets go as the opened file drops.
         self.import = Import::Done(outcome);

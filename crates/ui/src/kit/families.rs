@@ -202,8 +202,9 @@ pub fn segmented<S: Into<Segment>>(
         .hover(t.hover)
         .active(t.hover);
     let corner = (t.radius - fixed(2.)).max(fixed(0.));
+    let segments: Vec<Segment> = segments.into_iter().map(Into::into).collect();
+    let count = segments.len();
     let buttons = segments.into_iter().enumerate().map(|(ix, segment)| {
-        let segment: Segment = segment.into();
         let chosen = selected == Some(ix);
         let on_pick = Rc::clone(&on_pick);
         Button::new(gpui_kit::ElementId::NamedInteger(id.clone(), ix as u64))
@@ -239,6 +240,7 @@ pub fn segmented<S: Into<Segment>>(
                     )
                     .into_any_element(),
             })
+            .map(|button| in_group(button, ix, count))
     });
     h_flex()
         .flex_none()
@@ -250,6 +252,94 @@ pub fn segmented<S: Into<Segment>>(
         .border_color(t.border)
         .rounded(t.radius)
         .children(buttons)
+}
+
+/// One of `count` choices of a group the keyboard drives, the `ix`-th:
+/// the arrow keys move the focus to the choice before or after it and
+/// stop at the group's ends, so Tab is what leaves the group
+/// (docs/spec/interface-styles.md, "The Appearance button"). The choices
+/// have to be tab stops one after the other, as a row of buttons is.
+pub fn in_group(choice: impl IntoElement, ix: usize, count: usize) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {
+            if event.keystroke.modifiers.modified() {
+                return;
+            }
+            match event.keystroke.key.as_str() {
+                "left" | "up" if ix > 0 => window.focus_prev(cx),
+                "right" | "down" if ix + 1 < count => window.focus_next(cx),
+                "left" | "up" | "right" | "down" => {}
+                _ => return,
+            }
+            cx.stop_propagation();
+        })
+        .child(choice)
+}
+
+/// A choice drawn by its screen (a card, a swatch) that the keyboard
+/// reaches like a button: a tab stop with the focus ring, picked with
+/// Enter or Space as with a click, named for screen readers and in its
+/// tooltip, and says to them whether it is the `chosen` one. `content` is what it shows; the caller shapes the box it
+/// returns (its corners, its edge when `chosen`).
+pub fn choice(
+    id: impl Into<gpui_kit::ElementId>,
+    name: impl Into<SharedString>,
+    chosen: bool,
+    content: impl IntoElement,
+    on_pick: impl Fn(&mut Window, &mut App) + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) -> gpui_kit::Stateful<Div> {
+    let id: gpui_kit::ElementId = id.into();
+    let name: SharedString = name.into();
+    let focus = window
+        .use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle())
+        .read(cx)
+        .clone();
+    // A tooltip shows on hover alone: reached by the keyboard, the choice
+    // says its name under itself, over whatever is there.
+    let named = (focus.is_focused(window) && window.last_input_was_keyboard()).then(|| {
+        gpui_kit::deferred(
+            super::overlay(cx)
+                .absolute()
+                .top_full()
+                .left_0()
+                .mt_1()
+                .px_2()
+                .py_1()
+                .whitespace_nowrap()
+                .text_caption()
+                .child(name.clone()),
+        )
+        .with_priority(1)
+    });
+    let on_pick = Rc::new(on_pick);
+    let by_key = Rc::clone(&on_pick);
+    div()
+        .id(id)
+        .relative()
+        .flex_none()
+        .track_focus(&focus)
+        .tab_index(0)
+        .role(gpui_kit::Role::RadioButton)
+        .aria_label(name.clone())
+        .aria_selected(chosen)
+        .cursor_pointer()
+        .tooltip(super::tip(name))
+        .on_click(move |_, window, cx| on_pick(window, cx))
+        .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {
+            if !event.keystroke.modifiers.modified()
+                && matches!(event.keystroke.key.as_str(), "enter" | "space")
+            {
+                by_key(window, cx);
+                cx.stop_propagation();
+            }
+        })
+        .child(content)
+        .children(named)
+        .child(focus_ring_while(focus, tokens().focus, true))
 }
 
 /// An action as its icon alone (a plus when it has none), its label in

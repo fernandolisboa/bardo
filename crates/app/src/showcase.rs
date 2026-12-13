@@ -7,7 +7,7 @@
 //! expects. Nothing here runs in a build a user gets.
 
 use bardo_domain::{
-    ScenesForm, ScenesView, ThemeMode, UiLanguage, UiStyle, UiTheme, UiThemePreference,
+    Density, ScenesForm, ScenesView, ThemeMode, UiLanguage, UiStyle, UiTheme, UiThemePreference,
 };
 use serde::Serialize;
 
@@ -24,11 +24,14 @@ pub enum ShowcasePlace {
     /// The Ask panel (#423) open over the Overview, on the newest saved
     /// conversation in the shot's language.
     AskPanel,
+    /// The title bar's Appearance panel (#404) open over the Overview.
+    AppearancePanel,
 }
 
 impl ShowcasePlace {
     /// Every place: the screens, the stages and the Settings tabs in the
-    /// guide's order, then the Guide screen and the Ask panel. The Videos
+    /// guide's order, then the Guide screen, the Ask panel and the
+    /// Appearance panel. The Videos
     /// screen is its list of videos (#400); the Settings and Global
     /// library screens always show one of their tabs, which stand for
     /// them.
@@ -42,7 +45,11 @@ impl ShowcasePlace {
                 )
             })
             .map(ShowcasePlace::Place)
-            .chain([ShowcasePlace::Guide, ShowcasePlace::AskPanel])
+            .chain([
+                ShowcasePlace::Guide,
+                ShowcasePlace::AskPanel,
+                ShowcasePlace::AppearancePanel,
+            ])
             .collect()
     }
 
@@ -53,6 +60,7 @@ impl ShowcasePlace {
             ShowcasePlace::Place(place) => place.code().replace('/', "-"),
             ShowcasePlace::Guide => Destination::Guide.code().to_owned(),
             ShowcasePlace::AskPanel => "ask-panel".to_owned(),
+            ShowcasePlace::AppearancePanel => "appearance-panel".to_owned(),
         }
     }
 }
@@ -90,7 +98,20 @@ pub struct Shot {
     /// How scenes are shown: the style's own way but on the shots of
     /// [`SCENES_PLACES`] taken once per other view.
     pub scenes: ScenesView,
+    /// The density: comfortable but on the shots of [`DENSITY_PLACES`]
+    /// taken once per other density (#404).
+    pub density: Density,
 }
+
+/// The places the walk photographs in every density: lists, a table, a
+/// page of cards and a form.
+pub const DENSITY_PLACES: [ShowcasePlace; 5] = [
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Overview)),
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Videos)),
+    ShowcasePlace::Place(GuidePlace::Stage(Stage::Scenes)),
+    ShowcasePlace::Place(GuidePlace::Screen(Destination::Costs)),
+    ShowcasePlace::Place(GuidePlace::Settings(SettingsTab::Appearance)),
+];
 
 /// The places that show a video's scenes, which the walk photographs in
 /// every scenes view.
@@ -106,23 +127,25 @@ pub fn base_theme() -> UiTheme {
 }
 
 /// The places every theme is shown on: the busiest ones, with lists,
-/// cards, charts, inputs and the timeline, and the Ask panel, an overlay
-/// over a screen.
-pub const THEMED_PLACES: [ShowcasePlace; 5] = [
+/// cards, charts, inputs and the timeline, and the Ask panel and the
+/// Appearance panel, overlays over a screen.
+pub const THEMED_PLACES: [ShowcasePlace; 6] = [
     ShowcasePlace::Place(GuidePlace::Stage(Stage::Render)),
     ShowcasePlace::Place(GuidePlace::Stage(Stage::Edit)),
     ShowcasePlace::Place(GuidePlace::Screen(Destination::Costs)),
     ShowcasePlace::Place(GuidePlace::Settings(SettingsTab::Appearance)),
     ShowcasePlace::AskPanel,
+    ShowcasePlace::AppearancePanel,
 ];
 
 impl Shot {
     /// The shots in the order they are shown, each once, style by style
     /// (the look job may run one style at a time): every place in both
     /// languages; the scenes in every view the style does not show by
-    /// itself; every theme on [`THEMED_PLACES`]; every place at the
-    /// narrowest size, in Portuguese, whose words run longest. Nothing
-    /// counts the styles or the views: a new one adds its shots.
+    /// itself; every theme on [`THEMED_PLACES`]; [`DENSITY_PLACES`] in
+    /// every other density; every place at the narrowest size, in
+    /// Portuguese, whose words run longest. Nothing counts the styles, the
+    /// views or the densities: a new one adds its shots.
     pub fn plan() -> Vec<Shot> {
         UiStyle::ALL
             .iter()
@@ -140,6 +163,7 @@ impl Shot {
             size,
             place,
             scenes,
+            density: Density::default(),
         };
         // The views that draw the scenes another way than the style's own.
         let other_views = || {
@@ -195,6 +219,20 @@ impl Shot {
                 ));
             }
         }
+        for density in Density::ALL {
+            for place in DENSITY_PLACES {
+                shots.push(Shot {
+                    density,
+                    ..shot(
+                        base,
+                        UiLanguage::EnUs,
+                        ShotSize::WIDE,
+                        place,
+                        ScenesView::Style,
+                    )
+                });
+            }
+        }
         for place in ShowcasePlace::all() {
             shots.push(shot(
                 base,
@@ -227,12 +265,18 @@ impl Shot {
         shots
     }
 
-    /// The place as files and checks name it: the place's code, and the
-    /// scenes view when the shot picks one (`projects-scenes-table`).
+    /// The place as files and checks name it: the place's code, the
+    /// scenes view when the shot picks one (`projects-scenes-table`) and
+    /// the density when it is not the comfortable one (`costs-compact`).
     pub fn place_code(&self) -> String {
-        match self.scenes {
+        let place = match self.scenes {
             ScenesView::Style => self.place.code(),
             view => format!("{}-{}", self.place.code(), view.code()),
+        };
+        if self.density == Density::default() {
+            place
+        } else {
+            format!("{place}-{}", self.density.code())
         }
     }
 
@@ -265,7 +309,7 @@ impl Shot {
             self.style,
             self.theme,
             bardo_domain::Accent::Automatic,
-            bardo_domain::Density::Comfortable,
+            self.density,
         );
         let (columns, bars) = (resolved.columns, resolved.bars);
         let navigation_style = if crate::WindowClass::of(self.size.width as f32).navigation_whole()
@@ -288,6 +332,7 @@ impl Shot {
             theme: self.theme.code(),
             language: self.language.tag(),
             place: self.place_code(),
+            density: self.density.code(),
             width: self.size.width,
             height: self.size.height,
             title: title.to_owned(),
@@ -318,6 +363,8 @@ pub struct ShotReady {
     pub language: &'static str,
     /// The place, with the scenes view when the shot picks one.
     pub place: String,
+    /// The density the shot is drawn in (#404).
+    pub density: &'static str,
     pub width: u32,
     pub height: u32,
     /// The window's title.
@@ -506,7 +553,8 @@ mod tests {
                     shot.language,
                     shot.size,
                     shot.place,
-                    form(shot)
+                    form(shot),
+                    shot.density
                 )),
                 "{}",
                 shot.name()
@@ -547,6 +595,8 @@ mod tests {
         assert!(places.contains(&ShowcasePlace::Guide));
         assert!(places.contains(&ShowcasePlace::AskPanel));
         assert_eq!(ShowcasePlace::AskPanel.code(), "ask-panel");
+        assert!(places.contains(&ShowcasePlace::AppearancePanel));
+        assert_eq!(ShowcasePlace::AppearancePanel.code(), "appearance-panel");
         assert!(!places.contains(&ShowcasePlace::Place(GuidePlace::Screen(
             Destination::Settings
         ))));
@@ -565,6 +615,7 @@ mod tests {
             size: ShotSize::NARROW,
             place: ShowcasePlace::Guide,
             scenes: ScenesView::Style,
+            density: Density::default(),
         };
         let seen = BarsSeen {
             navigation: 48.,
@@ -633,6 +684,7 @@ mod tests {
             size: ShotSize::WIDE,
             place: SCENES_PLACES[0],
             scenes: ScenesView::Table,
+            density: Density::default(),
         };
         assert_eq!(
             shot.name(),
@@ -641,6 +693,40 @@ mod tests {
         assert_eq!(
             shot.ready("Bardo", None, 0, BarsSeen::default()).place,
             "videos-scenes-table"
+        );
+    }
+
+    /// Issue #404: lists, a table, cards and a form in every density.
+    #[test]
+    fn the_density_places_are_shown_in_every_density_in_every_style() {
+        for style in UiStyle::ALL {
+            for density in Density::ALL {
+                for place in DENSITY_PLACES {
+                    let shown: Vec<Shot> = Shot::plan_of(*style)
+                        .into_iter()
+                        .filter(|shot| {
+                            shot.place == place
+                                && shot.density == density
+                                && shot.size == ShotSize::WIDE
+                        })
+                        .collect();
+                    assert!(!shown.is_empty(), "{place:?} in {density:?}");
+                    let ready = shown[0].ready("Bardo", None, 0, BarsSeen::default());
+                    assert_eq!(ready.density, density.code());
+                    assert_eq!(
+                        ready.place.ends_with(density.code()),
+                        density != Density::default(),
+                        "only another density is in the name"
+                    );
+                }
+            }
+        }
+        // Everywhere else the walk keeps the comfortable density.
+        assert!(
+            Shot::plan()
+                .iter()
+                .filter(|shot| !DENSITY_PLACES.contains(&shot.place))
+                .all(|shot| shot.density == Density::default())
         );
     }
 

@@ -8,6 +8,8 @@
 mod accounts;
 mod ad_angles;
 mod appearance;
+mod appearance_choices;
+mod appearance_panel;
 mod backup;
 mod brand;
 mod channels;
@@ -234,7 +236,7 @@ fn main() -> anyhow::Result<()> {
         .with_assets(icons::BardoAssets)
         .run(move |cx: &mut App| {
             gpui_kit::init(cx);
-            appearance::init(bardo.ui_style(), bardo.ui_theme(), cx);
+            appearance::init(bardo.ui_style(), appearance::Choices::of(&bardo), cx);
             editor::init(cx);
             guide_screen::init(cx);
             layout::follow(&bardo, cx);

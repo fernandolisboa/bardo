@@ -18,7 +18,7 @@ The tabs run across the top of the screen and go onto another line when the wind
 - **API keys**: the decision engine, and one key per AI provider, kept in Windows Credential Manager. See [Your API keys](api-keys.md).
 - **Networks**: the apps Bardo signs in to YouTube, Instagram and TikTok with. See [Network app credentials](app-credentials.md).
 - **Publishing**: whether scheduled Reels go out while Bardo is closed. See [Publishing while Bardo is closed](background-agent.md).
-- **Appearance**: the interface style, the theme, the interface language, how scenes are shown, where the scene chat opens and the hints, below.
+- **Appearance**: the interface style, the mode and the themes, the accent, the density, the sidebar, the start screen, the interface language, how scenes are shown, where the scene chat opens and the hints, below. The choices tried most often are also one click away on every screen, behind the [Appearance button](#appearance-button) of the title bar.
 - **Metrics**: when your posts' numbers sync by themselves. See [Syncing metrics](metrics-sync.md).
 - **Storage**: the base folder, where new projects get their folder. See [Storage](storage.md).
 - **Backup**: backing up your work, the weekly automatic backups and restoring. See [Backup and restore](backup.md).
@@ -26,7 +26,7 @@ The tabs run across the top of the screen and go onto another line when the wind
 
 The tabs are one row under the header; the ones a narrow window has no room for wait in the **⋯** at its end. Each tab has its own tour: **Tour this screen** in the help menu (the **?** in the header), or Shift+F1, starts the one of the tab you are on.
 
-Every tab is a form in groups: a group's name in small capitals, then its fields, side by side in two columns when the window has the room and one under the other when it does not. What explains a group stands under its name, and what explains a field under the field: a field you type in or pick from shows it while you are in it, a switch or a choice of buttons always. Where that line has more to say, it ends with **More in the guide**, which opens the section about it. When a change could not be saved, a notice over its field says why. What the provider keys, the plans, the networks' apps and the interface style are is in the help button's menu, at the top of the screen. An info mark stays where a choice sets what a later click costs. On Appearance, **Scenes and chat** holds the scenes view and the scene chat, and **Language and help** the interface language, the hints and Ask Bardo's model.
+Every tab is a form in groups: a group's name in small capitals, then its fields, side by side in two columns when the window has the room and one under the other when it does not. What explains a group stands under its name, and what explains a field under the field: a field you type in or pick from shows it while you are in it, a switch or a choice of buttons always. Where that line has more to say, it ends with **More in the guide**, which opens the section about it. When a change could not be saved, a notice over its field says why. What the provider keys, the plans, the networks' apps and the interface style are is in the help button's menu, at the top of the screen. An info mark stays where a choice sets what a later click costs. On Appearance, **Theme** holds the mode, the themes and the accent; **Room on screen** the density and the sidebar; **As you work** the hints, the scenes view, the start screen and the scene chat; and **Language and help** the interface language and Ask Bardo's model.
 
 <a id="interface-style"></a>
 ## Interface style
@@ -42,9 +42,11 @@ Bancada takes the place of the two earlier layouts, Workspace and Studio. A prof
 Bardo's window goes down to 640 × 600, half of a laptop screen at 150 % scale, so it fits beside another window. A narrower window makes room rather than cut anything. Under 1200 px wide, the summaries beside a screen go under it and the details beside what you pick narrow. Under 960 px, the sidebar becomes a column of icons (point at one for its name), the jobs line leaves the title bar for the **Jobs** icon's tooltip, the Jobs panel opens over the screen rather than beside it, and the details lie over the right side of the list: they show when you pick an item, and their **Close the details** button, or Esc, puts them away until the next pick or until **Show the details**, the button left at that corner. The editor works at any width: in a narrow window its bin tabs, tools and transport go onto more lines, but its picture has the most room in a wide window.
 
 <a id="follow"></a>
-## Following Windows
+## Mode
 
-**Follow Windows** switches between a light and a dark theme of your choice when Windows switches between light and dark mode. Pick both beside it.
+**Mode** says which of your two themes shows: **Light**, **Dark**, or **Windows**, which switches between them when Windows switches between its light and dark mode (the line under the choice says which one Windows is in now). You pick one theme for the light mode and one for the dark mode, under it; changing the mode never changes either.
+
+A profile from before the mode existed keeps what it had: one that always showed the same theme opens in that theme, in its mode, and one that followed Windows still does, with the same two themes.
 
 <a id="theme"></a>
 ## Theme
@@ -58,7 +60,44 @@ Ten interface themes, each checked for text contrast (the card says which WCAG l
 | High contrast | High contrast light, High contrast dark |
 | Terminal | Black Gold, Brass, Phosphor (dark), Phosphor Light |
 
-A light or a dark theme is colors only: its font and the shape of its corners come from the [interface style](#interface-style) (Bancada draws in Geist, with figures in Geist Mono). The terminal themes draw everything in a monospace font with square corners, and the high contrast themes keep the Windows font and thicker outlines, in every interface style. **Always the same theme** ([show me](bardo:show/settings/appearance#appearance-theme)) keeps the one you click.
+A light or a dark theme is colors only: its font and the shape of its corners come from the [interface style](#interface-style) (Bancada draws in Geist, with figures in Geist Mono). The terminal themes draw everything in a monospace font with square corners, and the high contrast themes keep the Windows font and thicker outlines, in every interface style. The themes are cards in two rows, **Light** and **Dark** ([show me](bardo:show/settings/appearance#appearance-theme)): a click makes a theme the one of its mode, and it shows at once when that mode is the one showing. The arrow keys move among the cards, and Enter or Space picks one.
+
+<a id="accent"></a>
+## Accent
+
+The accent is the color of a screen's main button, the selected row and tab, the links and the switches that are on. Three ways to choose it ([show me](bardo:show/settings/appearance#appearance-accent)):
+
+- **Automatic** (the default): the theme's own accent.
+- **The open project's**: the color of the open project, so each project looks like itself. With no project open, the theme's own accent shows.
+- one of the **eight colors** a project can have, each named when you point at it or reach it with the keyboard.
+
+Every color is drawn for the theme it is shown in, so text on it and beside it keeps its contrast, and it never looks like a warning or an error. The focus outline, the warnings and the errors keep their own colors. The high contrast and terminal themes bring their own accent: under one of them the control shows that accent alone and says so, and your choice is kept for the other themes.
+
+<a id="density"></a>
+## Density
+
+How much room rows, fields, buttons and the space between them take ([show me](bardo:show/settings/appearance#appearance-density)): **Compact** fits more on the screen, **Comfortable** is the default, **Spacious** gives each thing more air. Text keeps its size in all three, and so do pictures and the editor.
+
+<a id="sidebar"></a>
+## Sidebar
+
+Whether the sidebar shows its places by name or as a column of icons ([show me](bardo:show/settings/appearance#appearance-sidebar)):
+
+- **Automatic** (the default): whole from 960 px of window, icons only in a narrower one.
+- **Always whole**: by name in any window. In a narrow window the screen beside it gets what is left.
+- **Always collapsed**: icons only in any window, so the screen gets the room. Point at an icon for its name.
+
+<a id="start-screen"></a>
+## Start screen
+
+Where Bardo opens ([show me](bardo:show/settings/appearance#appearance-start-screen)): on the **Overview** (the default), or on the **last video open**, at the stage it is at. If that video is gone (deleted, archived, or in a project that is not the open one), Bardo opens on the Overview. After a backup is restored Bardo opens on what the restore needs from you, whatever is chosen here.
+
+<a id="appearance-button"></a>
+## The Appearance button
+
+In the title bar of every screen, and over the editor, the **Appearance** button ([show me](bardo:show/settings/appearance#appearance-button)) opens a small panel with the choices tried most often: the interface style, the mode, the theme of the mode showing, the accent and the density. Each choice applies at once and is saved; the panel stays open so you can try another, and the screen under it keeps its place, its selection and whatever you were typing. Its last line, **All options in Settings › Appearance**, opens this tab. In a window under 960 px wide the button shows its icon only.
+
+With the keyboard: Tab reaches the button and the groups of the panel, the arrow keys move inside a group, Enter or Space picks, and Esc closes the panel and returns to the button. Over the editor the panel says **The editor keeps its own look**: the editor draws in its own darker colors in every theme.
 
 <a id="language"></a>
 ## Interface language

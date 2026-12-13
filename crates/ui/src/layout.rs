@@ -10,7 +10,7 @@
 
 mod bancada;
 
-use bardo_app::bardo_domain::{ScenesForm, UiStyle};
+use bardo_app::bardo_domain::{ScenesForm, SidebarMode, UiStyle};
 use bardo_app::{Destination, WindowClass};
 use gpui_kit::component::v_flex;
 use gpui_kit::prelude::*;
@@ -94,6 +94,8 @@ pub struct Room {
     /// The whole navigation's width ([`navigation_width`]): the style's
     /// own, or what its longest entry needs when that is more.
     pub nav: f32,
+    /// How the profile wants the sidebar shown (#404).
+    pub sidebar: SidebarMode,
 }
 
 impl Global for Room {}
@@ -106,6 +108,7 @@ impl Default for Room {
             height: 780.,
             jobs_open: false,
             nav: 204.,
+            sidebar: SidebarMode::Automatic,
         }
     }
 }
@@ -116,6 +119,12 @@ impl Room {
     /// carries the jobs line.
     pub fn class(self) -> WindowClass {
         WindowClass::of(self.window)
+    }
+
+    /// Whether the navigation shows whole: by the window's room, unless
+    /// the profile asked for it always whole or always collapsed (#404).
+    pub fn navigation_whole(self) -> bool {
+        self.sidebar.whole(self.class().navigation_whole())
     }
 
     /// The class the columns beside a screen (the inspector, the aside)

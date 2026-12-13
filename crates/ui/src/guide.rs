@@ -334,6 +334,11 @@ pub mod refs {
     pub const DECISION_ENGINE: GuideRef = at("api-keys", "decision-engine");
     pub const HIGGSFIELD_PLAN: GuideRef = at("api-keys", "higgsfield-plan");
     pub const SETTINGS_INTERFACE_STYLE: GuideRef = at("settings", "interface-style");
+    pub const SETTINGS_FOLLOW: GuideRef = at("settings", "follow");
+    pub const SETTINGS_ACCENT: GuideRef = at("settings", "accent");
+    pub const SETTINGS_DENSITY: GuideRef = at("settings", "density");
+    pub const SETTINGS_SIDEBAR: GuideRef = at("settings", "sidebar");
+    pub const SETTINGS_START_SCREEN: GuideRef = at("settings", "start-screen");
     pub const SETTINGS_SCENES_VIEW: GuideRef = at("settings", "scenes-view");
     pub const SETTINGS_TOURS: GuideRef = at("settings", "tours");
     pub const SETTINGS_CHAT_PLACEMENT: GuideRef = at("settings", "chat-placement");
@@ -357,7 +362,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 176] = [
+    pub const ALL: [GuideRef; 181] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -522,6 +527,11 @@ pub mod refs {
         DECISION_ENGINE,
         HIGGSFIELD_PLAN,
         SETTINGS_INTERFACE_STYLE,
+        SETTINGS_FOLLOW,
+        SETTINGS_ACCENT,
+        SETTINGS_DENSITY,
+        SETTINGS_SIDEBAR,
+        SETTINGS_START_SCREEN,
         SETTINGS_SCENES_VIEW,
         SETTINGS_TOURS,
         SETTINGS_CHAT_PLACEMENT,

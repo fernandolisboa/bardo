@@ -121,10 +121,32 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         Control::AppearanceHelpModel,
     ),
     // The Appearance tour holds its seven steps; the scenes view is named
-    // by pointers on its own (#395).
+    // by pointers on its own (#395), and so are the sidebar, the start
+    // screen, the scene chat, the language and the title bar's Appearance
+    // button (#404).
     (
         GuidePlace::Settings(SettingsTab::Appearance),
         Control::AppearanceScenesView,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Appearance),
+        Control::AppearanceSidebar,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Appearance),
+        Control::AppearanceStartScreen,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Appearance),
+        Control::AppearanceChatPlacement,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Appearance),
+        Control::AppearanceLanguage,
+    ),
+    (
+        GuidePlace::Settings(SettingsTab::Appearance),
+        Control::AppearanceButton,
     ),
     // The Script tour's checks step lights the dossier check only in
     // place of an ad's claims check, so pointers name it on their own
@@ -377,7 +399,7 @@ pub fn settings_tab_name(tab: SettingsTab) -> Text {
 }
 
 impl Control {
-    pub const ALL: [Control; 224] = [
+    pub const ALL: [Control; 229] = [
         Control::ResearchChannel,
         Control::ResearchSeeds,
         Control::ResearchRun,
@@ -578,6 +600,11 @@ impl Control {
         Control::AppearanceScenesView,
         Control::AppearanceTheme,
         Control::AppearanceFollow,
+        Control::AppearanceAccent,
+        Control::AppearanceDensity,
+        Control::AppearanceSidebar,
+        Control::AppearanceStartScreen,
+        Control::AppearanceButton,
         Control::AppearanceLanguage,
         Control::AppearanceTours,
         Control::AppearanceChatPlacement,
@@ -809,6 +836,11 @@ impl Control {
             Control::AppearanceScenesView => "appearance-scenes-view",
             Control::AppearanceTheme => "appearance-theme",
             Control::AppearanceFollow => "appearance-follow",
+            Control::AppearanceAccent => "appearance-accent",
+            Control::AppearanceDensity => "appearance-density",
+            Control::AppearanceSidebar => "appearance-sidebar",
+            Control::AppearanceStartScreen => "appearance-start-screen",
+            Control::AppearanceButton => "appearance-button",
             Control::AppearanceLanguage => "appearance-language",
             Control::AppearanceTours => "appearance-tours",
             Control::AppearanceChatPlacement => "appearance-chat-placement",

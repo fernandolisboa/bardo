@@ -7,6 +7,8 @@
 use std::fmt;
 use std::str::FromStr;
 
+use crate::ProjectColor;
+
 /// One of the interface themes Bardo ships. A base theme is colors
 /// alone; a terminal or high contrast theme also keeps corners, an
 /// outline width and a font of its own in every interface style. A theme
@@ -131,17 +133,49 @@ impl FromStr for UiTheme {
     }
 }
 
-/// How a profile picks its theme: follow the system's light/dark setting
-/// with a theme for each, or always the same theme.
+/// Which of a profile's two themes shows (CONTEXT.md, "Mode"): the light
+/// one, the dark one, or whichever the system is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ModeChoice {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+impl ModeChoice {
+    pub const ALL: [ModeChoice; 3] = [ModeChoice::Light, ModeChoice::Dark, ModeChoice::System];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            ModeChoice::System => "system",
+            ModeChoice::Light => "light",
+            ModeChoice::Dark => "dark",
+        }
+    }
+
+    /// The choice that always shows `mode`.
+    pub fn always(mode: ThemeMode) -> Self {
+        match mode {
+            ThemeMode::Light => ModeChoice::Light,
+            ThemeMode::Dark => ModeChoice::Dark,
+        }
+    }
+}
+
+/// How a profile picks its theme: a theme for light and one for dark,
+/// both kept whatever shows, and the mode that says which shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum UiThemePreference {
-    FollowSystem { light: UiTheme, dark: UiTheme },
-    Fixed(UiTheme),
+pub struct UiThemePreference {
+    pub mode: ModeChoice,
+    pub light: UiTheme,
+    pub dark: UiTheme,
 }
 
 impl Default for UiThemePreference {
     fn default() -> Self {
-        UiThemePreference::FollowSystem {
+        UiThemePreference {
+            mode: ModeChoice::System,
             light: UiTheme::Paper,
             dark: UiTheme::Graphite,
         }
@@ -149,23 +183,69 @@ impl Default for UiThemePreference {
 }
 
 impl UiThemePreference {
-    /// The theme to show while the system appearance is `system`.
-    pub fn resolve(self, system: ThemeMode) -> UiTheme {
-        match self {
-            UiThemePreference::FollowSystem { light, dark } => match system {
-                ThemeMode::Light => light,
-                ThemeMode::Dark => dark,
-            },
-            UiThemePreference::Fixed(theme) => theme,
+    /// Follows the system with a theme for each of its modes.
+    pub fn follow_system(light: UiTheme, dark: UiTheme) -> Self {
+        UiThemePreference {
+            mode: ModeChoice::System,
+            light,
+            dark,
         }
     }
 
-    /// Stored form: `system:<light>:<dark>` or `fixed:<theme>`.
-    pub fn code(self) -> String {
-        match self {
-            UiThemePreference::FollowSystem { light, dark } => format!("system:{light}:{dark}"),
-            UiThemePreference::Fixed(theme) => format!("fixed:{theme}"),
+    /// Always `theme`: its mode chosen, the other slot at its default.
+    /// What a stored `fixed:<theme>` of an older Bardo reads as.
+    pub fn fixed(theme: UiTheme) -> Self {
+        UiThemePreference::default()
+            .with_theme(theme)
+            .with_mode(ModeChoice::always(theme.mode()))
+    }
+
+    /// The same themes under another mode.
+    pub fn with_mode(self, mode: ModeChoice) -> Self {
+        UiThemePreference { mode, ..self }
+    }
+
+    /// `theme` in the slot of its own mode; the other slot and the mode
+    /// stay.
+    pub fn with_theme(self, theme: UiTheme) -> Self {
+        match theme.mode() {
+            ThemeMode::Light => UiThemePreference {
+                light: theme,
+                ..self
+            },
+            ThemeMode::Dark => UiThemePreference {
+                dark: theme,
+                ..self
+            },
         }
+    }
+
+    /// The mode that shows while the system is in `system`.
+    pub fn showing(self, system: ThemeMode) -> ThemeMode {
+        match self.mode {
+            ModeChoice::System => system,
+            ModeChoice::Light => ThemeMode::Light,
+            ModeChoice::Dark => ThemeMode::Dark,
+        }
+    }
+
+    /// The theme of `mode`'s slot.
+    pub fn of_mode(self, mode: ThemeMode) -> UiTheme {
+        match mode {
+            ThemeMode::Light => self.light,
+            ThemeMode::Dark => self.dark,
+        }
+    }
+
+    /// The theme to show while the system appearance is `system`.
+    pub fn resolve(self, system: ThemeMode) -> UiTheme {
+        self.of_mode(self.showing(system))
+    }
+
+    /// Stored form: `<mode>:<light>:<dark>`, the mode being `system`,
+    /// `light` or `dark`.
+    pub fn code(self) -> String {
+        format!("{}:{}:{}", self.mode.code(), self.light, self.dark)
     }
 
     /// Reads the stored form; anything this version does not know (a theme
@@ -182,20 +262,27 @@ pub struct UnknownUiThemePreference(pub String);
 impl FromStr for UiThemePreference {
     type Err = UnknownUiThemePreference;
 
+    /// Reads `<mode>:<light>:<dark>`, and the `fixed:<theme>` an older
+    /// Bardo stored, which is that theme's mode with the other slot at
+    /// its default.
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let unknown = || UnknownUiThemePreference(s.to_owned());
         let parts: Vec<&str> = s.split(':').collect();
         match parts.as_slice() {
-            ["system", light, dark] => {
+            [mode, light, dark] => {
+                let mode = ModeChoice::ALL
+                    .into_iter()
+                    .find(|choice| choice.code() == *mode)
+                    .ok_or_else(unknown)?;
                 let light: UiTheme = light.parse().map_err(|_| unknown())?;
                 let dark: UiTheme = dark.parse().map_err(|_| unknown())?;
                 // Each slot takes a theme of its own mode.
                 if light.mode() != ThemeMode::Light || dark.mode() != ThemeMode::Dark {
                     return Err(unknown());
                 }
-                Ok(UiThemePreference::FollowSystem { light, dark })
+                Ok(UiThemePreference { mode, light, dark })
             }
-            ["fixed", theme] => Ok(UiThemePreference::Fixed(
+            ["fixed", theme] => Ok(UiThemePreference::fixed(
                 theme.parse().map_err(|_| unknown())?,
             )),
             _ => Err(unknown()),
@@ -319,15 +406,170 @@ impl FromStr for Density {
 }
 
 /// The color of the primary action and of what is chosen (CONTEXT.md,
-/// "Accent"). Only the style's own choice exists for now; the project
-/// colors and the open project's color join it with the Appearance
-/// choices, as more variants.
+/// "Accent"). It applies under base themes; a terminal or high contrast
+/// theme brings its own and the choice is kept for later.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Accent {
     /// What the interface style picks: the theme's own accent in
     /// Bancada.
     #[default]
     Automatic,
+    /// The open project's color; the theme's own while none is open.
+    Project,
+    /// One of the project colors, whatever project is open.
+    Color(ProjectColor),
+}
+
+impl Accent {
+    /// Every accent, in the order the control offers them. A project
+    /// color added later joins by itself.
+    pub fn all() -> impl Iterator<Item = Accent> {
+        [Accent::Automatic, Accent::Project]
+            .into_iter()
+            .chain(ProjectColor::ALL.into_iter().map(Accent::Color))
+    }
+
+    /// Stored form: `auto`, `project` or a project color's code.
+    pub fn code(self) -> &'static str {
+        match self {
+            Accent::Automatic => "auto",
+            Accent::Project => "project",
+            Accent::Color(color) => color.code(),
+        }
+    }
+
+    /// Reads the stored form; a value this version does not know gives
+    /// the default.
+    pub fn from_code_or_default(code: &str) -> Self {
+        code.parse().unwrap_or_default()
+    }
+}
+
+impl fmt::Display for Accent {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown accent: {0}")]
+pub struct UnknownAccent(pub String);
+
+impl FromStr for Accent {
+    type Err = UnknownAccent;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Accent::all()
+            .find(|accent| accent.code() == s)
+            .ok_or_else(|| UnknownAccent(s.to_owned()))
+    }
+}
+
+/// Whether the navigation shows whole or collapsed to its rail
+/// (CONTEXT.md, "Sidebar").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum SidebarMode {
+    /// Whole while the window has room for it, collapsed below.
+    #[default]
+    Automatic,
+    Whole,
+    Collapsed,
+}
+
+impl SidebarMode {
+    pub const ALL: [SidebarMode; 3] = [
+        SidebarMode::Automatic,
+        SidebarMode::Whole,
+        SidebarMode::Collapsed,
+    ];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            SidebarMode::Automatic => "auto",
+            SidebarMode::Whole => "whole",
+            SidebarMode::Collapsed => "collapsed",
+        }
+    }
+
+    pub fn from_code_or_default(code: &str) -> Self {
+        code.parse().unwrap_or_default()
+    }
+
+    /// Whether the navigation shows whole in a window that, left to
+    /// itself, would show it whole (`room`) or not.
+    pub fn whole(self, room: bool) -> bool {
+        match self {
+            SidebarMode::Automatic => room,
+            SidebarMode::Whole => true,
+            SidebarMode::Collapsed => false,
+        }
+    }
+}
+
+impl fmt::Display for SidebarMode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown sidebar mode: {0}")]
+pub struct UnknownSidebarMode(pub String);
+
+impl FromStr for SidebarMode {
+    type Err = UnknownSidebarMode;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        SidebarMode::ALL
+            .into_iter()
+            .find(|mode| mode.code() == s)
+            .ok_or_else(|| UnknownSidebarMode(s.to_owned()))
+    }
+}
+
+/// What Bardo opens on (CONTEXT.md, "Start screen").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum StartScreen {
+    #[default]
+    Overview,
+    /// The video opened last; the Overview while there is none.
+    LastVideo,
+}
+
+impl StartScreen {
+    pub const ALL: [StartScreen; 2] = [StartScreen::Overview, StartScreen::LastVideo];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            StartScreen::Overview => "overview",
+            StartScreen::LastVideo => "last-video",
+        }
+    }
+
+    pub fn from_code_or_default(code: &str) -> Self {
+        code.parse().unwrap_or_default()
+    }
+}
+
+impl fmt::Display for StartScreen {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown start screen: {0}")]
+pub struct UnknownStartScreen(pub String);
+
+impl FromStr for StartScreen {
+    type Err = UnknownStartScreen;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        StartScreen::ALL
+            .into_iter()
+            .find(|start| start.code() == s)
+            .ok_or_else(|| UnknownStartScreen(s.to_owned()))
+    }
 }
 
 /// A way the scenes of a video are drawn on the Scenes and Clips stages
@@ -588,29 +830,66 @@ mod tests {
     }
 
     #[test]
-    fn a_fixed_theme_ignores_the_system() {
-        let preference = UiThemePreference::Fixed(UiTheme::BlackGold);
+    fn a_fixed_theme_ignores_the_system_and_keeps_the_other_slot() {
+        let preference = UiThemePreference::fixed(UiTheme::BlackGold);
         assert_eq!(preference.resolve(ThemeMode::Light), UiTheme::BlackGold);
         assert_eq!(preference.resolve(ThemeMode::Dark), UiTheme::BlackGold);
+        assert_eq!(preference.mode, ModeChoice::Dark);
+        assert_eq!(preference.light, UiTheme::Paper);
+    }
+
+    #[test]
+    fn the_mode_picks_a_slot_and_never_empties_the_other() {
+        let both = UiThemePreference::follow_system(UiTheme::Brass, UiTheme::Slate);
+        let light = both.with_mode(ModeChoice::Light);
+        assert_eq!(light.resolve(ThemeMode::Dark), UiTheme::Brass);
+        let dark = light.with_mode(ModeChoice::Dark);
+        assert_eq!(dark.resolve(ThemeMode::Light), UiTheme::Slate);
+        assert_eq!(dark.with_mode(ModeChoice::System), both);
+        // A theme goes to the slot of its own mode, whatever shows.
+        let picked = dark.with_theme(UiTheme::Sand);
+        assert_eq!((picked.light, picked.dark), (UiTheme::Sand, UiTheme::Slate));
+        assert_eq!(picked.mode, ModeChoice::Dark);
     }
 
     #[test]
     fn preferences_round_trip_through_their_code() {
         let preferences = [
             UiThemePreference::default(),
-            UiThemePreference::FollowSystem {
-                light: UiTheme::Brass,
-                dark: UiTheme::BlackGold,
-            },
-            UiThemePreference::Fixed(UiTheme::PhosphorLight),
+            UiThemePreference::follow_system(UiTheme::Brass, UiTheme::BlackGold),
+            UiThemePreference::fixed(UiTheme::PhosphorLight),
+            UiThemePreference::follow_system(UiTheme::Sand, UiTheme::Slate)
+                .with_mode(ModeChoice::Dark),
         ];
         for preference in preferences {
             assert_eq!(preference.code().parse(), Ok(preference));
         }
         assert_eq!(UiThemePreference::default().code(), "system:paper:graphite");
         assert_eq!(
-            UiThemePreference::Fixed(UiTheme::BlackGold).code(),
-            "fixed:black-gold"
+            UiThemePreference::fixed(UiTheme::BlackGold).code(),
+            "dark:paper:black-gold"
+        );
+    }
+
+    /// What an older Bardo stored: that theme's mode, the other slot at
+    /// its default.
+    #[test]
+    fn a_stored_fixed_theme_reads_as_its_mode() {
+        assert_eq!(
+            "fixed:brass".parse(),
+            Ok(UiThemePreference {
+                mode: ModeChoice::Light,
+                light: UiTheme::Brass,
+                dark: UiTheme::Graphite,
+            })
+        );
+        assert_eq!(
+            "fixed:slate".parse(),
+            Ok(UiThemePreference {
+                mode: ModeChoice::Dark,
+                light: UiTheme::Paper,
+                dark: UiTheme::Slate,
+            })
         );
     }
 
@@ -621,6 +900,8 @@ mod tests {
             "fixed:neon",
             "system:paper",
             "system:graphite:paper",
+            "light:graphite:paper",
+            "dusk:paper:graphite",
             "auto",
             "fixed:paper:extra",
         ] {
@@ -630,6 +911,51 @@ mod tests {
                 "{code}"
             );
         }
+    }
+
+    #[test]
+    fn accents_round_trip_and_an_unknown_one_is_automatic() {
+        let all: Vec<Accent> = Accent::all().collect();
+        assert_eq!(all.len(), 2 + ProjectColor::ALL.len());
+        for accent in &all {
+            assert_eq!(accent.code().parse::<Accent>(), Ok(*accent));
+        }
+        let mut codes: Vec<_> = all.iter().map(|accent| accent.code()).collect();
+        codes.sort_unstable();
+        codes.dedup();
+        assert_eq!(codes.len(), all.len());
+        assert_eq!(
+            Accent::from_code_or_default("teal"),
+            Accent::Color(ProjectColor::Teal)
+        );
+        assert_eq!(Accent::from_code_or_default("magenta"), Accent::Automatic);
+    }
+
+    #[test]
+    fn the_sidebar_follows_the_window_only_when_automatic() {
+        for room in [true, false] {
+            assert_eq!(SidebarMode::Automatic.whole(room), room);
+            assert!(SidebarMode::Whole.whole(room));
+            assert!(!SidebarMode::Collapsed.whole(room));
+        }
+        for mode in SidebarMode::ALL {
+            assert_eq!(mode.code().parse::<SidebarMode>(), Ok(mode));
+        }
+        assert_eq!(
+            SidebarMode::from_code_or_default("left"),
+            SidebarMode::Automatic
+        );
+    }
+
+    #[test]
+    fn start_screens_round_trip_and_an_unknown_one_is_the_overview() {
+        for start in StartScreen::ALL {
+            assert_eq!(start.code().parse::<StartScreen>(), Ok(start));
+        }
+        assert_eq!(
+            StartScreen::from_code_or_default("costs"),
+            StartScreen::Overview
+        );
     }
 
     #[test]

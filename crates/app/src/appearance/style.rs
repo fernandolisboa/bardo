@@ -8,9 +8,10 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use bardo_domain::{Accent, Density, ThemeFamily, ThemeMode, UiStyle, UiTheme};
+use bardo_domain::{Accent, Density, ProjectColor, ThemeFamily, ThemeMode, UiStyle, UiTheme};
 use serde::Deserialize;
 
+use super::accent::{AutomaticAccent, accent_shown, with_accent};
 use super::{Palette, Rgb, UiFont, palette};
 
 /// Every style's values, keyed by `UiStyle::code`.
@@ -298,6 +299,8 @@ struct StyleValues {
     miniatures: MiniatureSlots,
     /// The width of hairlines and outlines.
     outline: f32,
+    /// What the *Automatic* accent is in this style.
+    automatic_accent: AutomaticAccent,
     levels: SurfaceManner,
     overlay_shadow: OverlayShadow,
 }
@@ -335,9 +338,12 @@ impl Levels {
 /// theme, accent and density.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Resolved {
-    /// The theme's colors. The accent is the palette's own while the only
-    /// accent is the automatic one.
-    pub colors: &'static Palette,
+    /// The theme's colors, under the accent on screen: the theme's own, or
+    /// a project color in its place.
+    pub colors: Palette,
+    /// The project color that took the place of the theme's accent, if
+    /// one did.
+    pub accent: Option<ProjectColor>,
     pub levels: Levels,
     /// The family of every text.
     pub family: UiFont,
@@ -392,14 +398,34 @@ impl Resolved {
 /// - A high contrast theme keeps its corners, its thicker outlines and its
 ///   font, and draws an outline where a style draws a shadow.
 /// - A density moves heights and paddings, never a text size.
+/// - An accent moves the accent's colors and the tint of what is chosen,
+///   never a level, a status tone or the focus ring.
 ///
 /// The theme's family says which of these apply, never one of its values.
 pub fn resolve(style: UiStyle, theme: UiTheme, accent: Accent, density: Density) -> Resolved {
+    resolve_in(style, theme, accent, None, density)
+}
+
+/// [`resolve`] with the open project's color, which the accent takes when
+/// the choice (or the style's *Automatic*) is the project's.
+///
+/// - The accent applies under a base theme. A terminal or high contrast
+///   theme brings its own and keeps it.
+/// - The focus ring keeps the theme's color under every accent.
+pub fn resolve_in(
+    style: UiStyle,
+    theme: UiTheme,
+    accent: Accent,
+    project: Option<ProjectColor>,
+    density: Density,
+) -> Resolved {
     let values = values(style);
-    let colors = palette(theme);
     let family = theme.family();
-    // The only accent leaves the theme's own untouched.
-    let Accent::Automatic = accent;
+    let accent = accent_shown(values.automatic_accent, theme, accent, project);
+    let colors = match accent {
+        Some(color) => with_accent(palette(theme), theme, color),
+        None => palette(theme).clone(),
+    };
     let text = values.text.map(|role, size| {
         let size = match (family, role) {
             (ThemeFamily::Terminal, TextRole::Title) => size.min(TERMINAL_TITLE),
@@ -421,13 +447,13 @@ pub fn resolve(style: UiStyle, theme: UiTheme, accent: Accent, density: Density)
         (ThemeFamily::Base, ThemeMode::Dark) => values.overlay_shadow.dark.clone(),
     };
     Resolved {
-        colors,
         levels: Levels {
             ground: colors.app,
             panel: colors.surface,
             raised: colors.raised,
             overlay: colors.overlay,
         },
+        accent,
         family: own_font.unwrap_or_else(|| UiFont::Embedded(values.family.clone())),
         figures,
         text,
@@ -447,6 +473,7 @@ pub fn resolve(style: UiStyle, theme: UiTheme, accent: Accent, density: Density)
         outline: colors.border_width.map_or(values.outline, f32::from),
         manner: values.levels,
         overlay_shadow,
+        colors,
     }
 }
 
@@ -791,5 +818,89 @@ mod tests {
                 "{style} {theme}"
             );
         }
+    }
+
+    /// Issue #404: an accent moves the accent's own colors and the tint of
+    /// what is chosen, and nothing else a theme holds.
+    #[test]
+    fn an_accent_changes_the_accent_and_the_tint_alone() {
+        for theme in of_family(ThemeFamily::Base) {
+            let own = resolve(
+                UiStyle::Bancada,
+                theme,
+                Accent::Automatic,
+                Density::default(),
+            );
+            assert_eq!(&own.colors, palette(theme), "{theme}");
+            assert_eq!(own.accent, None);
+            for color in ProjectColor::ALL {
+                let look = resolve(
+                    UiStyle::Bancada,
+                    theme,
+                    Accent::Color(color),
+                    Density::default(),
+                );
+                assert_eq!(look.accent, Some(color));
+                let values = crate::project_color(color, theme);
+                assert_eq!(look.colors.accent, values.fill, "{theme}");
+                assert_eq!(look.colors.accent_text, values.text, "{theme}");
+                let reset = Palette {
+                    accent: own.colors.accent,
+                    on_accent: own.colors.on_accent,
+                    accent_text: own.colors.accent_text,
+                    accent_edge: own.colors.accent_edge,
+                    selected: own.colors.selected,
+                    ..look.colors.clone()
+                };
+                assert_eq!(reset, own.colors, "{theme} {}", color.code());
+                assert_eq!(look.levels, own.levels);
+                assert_eq!(look.sizes, own.sizes);
+            }
+        }
+    }
+
+    /// A terminal or high contrast theme brings its own accent: the choice
+    /// changes nothing there.
+    #[test]
+    fn a_terminal_or_high_contrast_theme_keeps_its_own_accent() {
+        for theme in UiTheme::ALL {
+            if theme.family() == ThemeFamily::Base {
+                continue;
+            }
+            for accent in Accent::all() {
+                let look = resolve_in(
+                    UiStyle::Bancada,
+                    theme,
+                    accent,
+                    Some(ProjectColor::Violet),
+                    Density::default(),
+                );
+                assert_eq!(&look.colors, palette(theme), "{theme} {accent}");
+                assert_eq!(look.accent, None);
+            }
+        }
+    }
+
+    /// *The open project's* is that project's color, and the theme's own
+    /// accent while none is open. Bancada's *Automatic* never follows the
+    /// project.
+    #[test]
+    fn the_project_s_accent_follows_the_open_project() {
+        let at = |accent, project| {
+            resolve_in(
+                UiStyle::Bancada,
+                UiTheme::Graphite,
+                accent,
+                project,
+                Density::default(),
+            )
+            .accent
+        };
+        assert_eq!(
+            at(Accent::Project, Some(ProjectColor::Sky)),
+            Some(ProjectColor::Sky)
+        );
+        assert_eq!(at(Accent::Project, None), None);
+        assert_eq!(at(Accent::Automatic, Some(ProjectColor::Sky)), None);
     }
 }

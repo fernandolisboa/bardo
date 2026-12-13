@@ -22,7 +22,9 @@ use gpui_kit::{
 
 use crate::accounts::AccountsScreen;
 use crate::ad_angles::OpenProject;
-use crate::appearance::{self, look};
+use crate::appearance::look;
+use crate::appearance_choices;
+use crate::appearance_panel::{AppearanceButton, OpenAppearanceSettings};
 use crate::channels::ChannelsScreen;
 use crate::costs::CostsScreen;
 use crate::editor::{EditorEvent, EditorScreen};
@@ -93,6 +95,8 @@ pub struct Shell {
     settings: Entity<SettingsScreen>,
     /// The title bar's project switcher.
     switcher: Entity<ProjectSwitcher>,
+    /// The title bar's Appearance button and its panel (#404).
+    appearance: Entity<AppearanceButton>,
     /// The project open when the screens last loaded: a first channel or
     /// a settings file can open one without the switcher.
     open_project: Option<ProjectId>,
@@ -168,6 +172,7 @@ impl Shell {
         let costs = cx.new(|cx| CostsScreen::new(bardo.clone(), window, cx));
         let settings = cx.new(|cx| SettingsScreen::new(bardo.clone(), window, cx));
         let switcher = cx.new(|cx| ProjectSwitcher::new(bardo.clone(), window, cx));
+        let appearance_button = cx.new(|cx| AppearanceButton::new(bardo.clone(), window, cx));
         let jobs = cx.new(|cx| JobsPanel::new(bardo.clone(), window, cx));
         let missed = cx.new(|cx| MissedPosts::new(bardo.clone(), window, cx));
         let update_notes = cx.new(|cx| crate::updates::UpdateNotes::new(bardo.clone(), cx));
@@ -175,12 +180,16 @@ impl Shell {
         let guide_screen = cx.new(|cx| GuideScreen::new(bardo.clone(), window, cx));
         // The startup theme guessed the system's appearance before any
         // window existed; this window knows it.
-        appearance::follow(
-            bardo.read(cx).ui_theme(),
-            appearance::system_mode(window),
-            cx,
-        );
+        appearance_choices::show(&bardo, window, cx);
         let subscriptions = vec![
+            // The panel's last line: the rest of the choices.
+            cx.subscribe_in(
+                &appearance_button,
+                window,
+                |this, _, _: &OpenAppearanceSettings, window, cx| {
+                    this.go(GuidePlace::Settings(SettingsTab::Appearance), window, cx);
+                },
+            ),
             // Overview's Continue and Open: the video at its next step.
             cx.subscribe_in(
                 &overview,
@@ -292,14 +301,17 @@ impl Shell {
             cx.observe(&projects, |this, _, cx| this.refresh_counts(cx)),
             // The title follows the interface language, and the update
             // bar what the last check found.
+            // The look follows the profile's choices and the open
+            // project's color, whoever changed them (an import, the
+            // switcher, a project's own settings).
             cx.observe_in(&bardo, window, |_, bardo, window, cx| {
                 window.set_window_title(&bardo.read(cx).text(Text::AppName));
+                appearance_choices::show(&bardo, window, cx);
                 cx.notify();
             }),
-            // "Follow Windows" switches with the system's light/dark setting.
+            // The mode *Windows* switches with the system's light or dark.
             cx.observe_window_appearance(window, |this, window, cx| {
-                let preference = this.bardo.read(cx).ui_theme();
-                appearance::follow(preference, appearance::system_mode(window), cx);
+                appearance_choices::show(&this.bardo, window, cx);
             }),
             cx.subscribe_in(
                 &accounts,
@@ -424,6 +436,7 @@ impl Shell {
             costs,
             settings,
             switcher,
+            appearance: appearance_button,
             open_project,
             jobs,
             jobs_open: false,
@@ -446,6 +459,10 @@ impl Shell {
         // Bardo opens on what a restore needs from the user next.
         if shell.bardo.read(cx).backup_view().last_restore.is_some() {
             shell.go(GuidePlace::Settings(SettingsTab::Backup), window, cx);
+        } else if let Some(video) = shell.bardo.read(cx).start_video() {
+            // The start screen the profile chose (#404): the video that
+            // was open last, at the stage it is at.
+            shell.open_video(video, None, window, cx);
         }
         shell
     }
@@ -454,6 +471,8 @@ impl Shell {
     /// and Costs on it.
     fn project_switched(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_project = open_project_of(&self.bardo, cx);
+        // The accent may be the open project's color.
+        appearance_choices::show(&self.bardo, window, cx);
         self.overview.update(cx, |overview, cx| overview.reload(cx));
         self.channels
             .update(cx, |channels, cx| channels.reload(window, cx));
@@ -1580,7 +1599,11 @@ impl Render for Shell {
                 Some(navigation) => layout::navigation_width(navigation, window, cx),
                 None => layout::Room::default().nav,
             },
+            sidebar: self.bardo.read(cx).ui_sidebar(),
         };
+        let over_editor = self.editor.is_some() && !self.guide_over_editor;
+        self.appearance
+            .update(cx, |button, cx| button.set_over_editor(over_editor, cx));
         // The screens draw after the shell, fitted to the window.
         layout::set_room(room, cx);
         // An inspector that lies over the collection (a narrow window)
@@ -1706,6 +1729,7 @@ impl Render for Shell {
                             .is_none()
                             .then(|| self.switcher.clone().into_any_element()),
                     )
+                    .appearance(self.appearance.clone().into_any_element())
                     .jobs(jobs_line),
             )
             .child(
@@ -2082,6 +2106,8 @@ impl Shell {
         self.jobs_open = false;
         self.guide.update(cx, |guide, cx| guide.close_cards(cx));
         self.bardo.update(cx, |bardo, _| bardo.close_ask_panel());
+        self.appearance
+            .update(cx, |button, cx| button.show(false, window, cx));
         match place {
             bardo_app::ShowcasePlace::Place(place) => {
                 // The Brief stage opened an ad project; the stages after
@@ -2104,6 +2130,11 @@ impl Shell {
                 self.ask_bardo(window, cx);
                 self.guide_screen
                     .update(cx, |screen, cx| screen.show_newest_question(window, cx));
+            }
+            bardo_app::ShowcasePlace::AppearancePanel => {
+                self.go(GuidePlace::Screen(Destination::Overview), window, cx);
+                self.appearance
+                    .update(cx, |button, cx| button.show(true, window, cx));
             }
         }
         cx.notify();

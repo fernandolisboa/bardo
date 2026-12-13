@@ -417,6 +417,38 @@ impl Bardo {
         }
     }
 
+    /// The video Bardo opens on, when the profile's start screen is the
+    /// last video open (#404): the one opened last among the videos the
+    /// video list shows (the open project's, or the loose ones), archived
+    /// ones left out. `None` opens on the Overview: the choice is the
+    /// Overview, no video was ever opened, or the one opened last is put
+    /// away or in another project.
+    pub fn start_video(&self) -> Option<VideoProjectId> {
+        if self.profile.start_screen != bardo_domain::StartScreen::LastVideo {
+            return None;
+        }
+        let (last, _) = self
+            .themes
+            .opened_projects(self.profile.id)
+            .ok()?
+            .into_iter()
+            .max_by_key(|(_, at)| *at)?;
+        let listed = self.video_list(false).ok()?;
+        listed.iter().any(|video| video.id == last).then_some(last)
+    }
+
+    /// The open project's color: what the accent takes when it is the
+    /// project's, and a placeholder's swatch. `None` with no project open.
+    pub fn open_project_color(&self) -> Option<bardo_domain::ProjectColor> {
+        if self.loose_open() {
+            return None;
+        }
+        self.open_project()
+            .ok()
+            .flatten()
+            .map(|project| project.details.color())
+    }
+
     /// The ideas that wait and the videos not posted yet, over `channels`:
     /// what the Overview lists and the navigation counts, read once for
     /// both so the two never disagree.
@@ -1336,6 +1368,53 @@ mod tests {
                 view.others().map(|video| video.id).collect::<Vec<_>>(),
                 [gemini, voyager]
             );
+        }
+
+        /// Issue #404: the start screen. The last video open is the one
+        /// opened last, never one only created; the Overview's choice, or
+        /// no video opened yet, opens on the Overview.
+        #[test]
+        fn bardo_opens_on_the_last_video_open_only_when_asked_to() {
+            let (mut app, _) = app();
+            let space = app
+                .create_channel(ChannelDraft {
+                    name: "Space Archives".into(),
+                    ..ChannelDraft::default()
+                })
+                .unwrap();
+            let apollo = start(&app, space.id, "Apollo", 10);
+            let voyager = start(&app, space.id, "Voyager", 20);
+            app.video_opened(apollo);
+            assert_eq!(app.start_video(), None, "the Overview is the default");
+            app.set_start_screen(bardo_domain::StartScreen::LastVideo)
+                .unwrap();
+            assert_eq!(app.start_video(), Some(apollo));
+            app.video_opened(voyager);
+            assert_eq!(app.start_video(), Some(voyager));
+
+            // In another project, where that video is not listed, Bardo
+            // opens on the Overview.
+            app.create_project(bardo_domain::ProjectDraft {
+                name: "Cooking".into(),
+                ..Default::default()
+            })
+            .unwrap();
+            assert_eq!(app.start_video(), None);
+        }
+
+        #[test]
+        fn a_profile_that_opened_no_video_starts_on_the_overview() {
+            let (mut app, _) = app();
+            let space = app
+                .create_channel(ChannelDraft {
+                    name: "Space Archives".into(),
+                    ..ChannelDraft::default()
+                })
+                .unwrap();
+            start(&app, space.id, "Apollo", 10);
+            app.set_start_screen(bardo_domain::StartScreen::LastVideo)
+                .unwrap();
+            assert_eq!(app.start_video(), None);
         }
 
         #[test]
