@@ -96,7 +96,15 @@ pub struct TextRequest {
 /// (budgets) builds on these.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct TokenUsage {
+    /// Every token sent: instructions, prompt and pictures, those read
+    /// back from the provider's prompt cache included.
     pub input_tokens: u64,
+    /// The part of `input_tokens` the provider read back from its prompt
+    /// cache, which it prices far below the rest (OpenAI counts them
+    /// apart, #565). Never more than `input_tokens`.
+    pub cached_input_tokens: u64,
+    /// Every token written, the reasoning before the answer included: it
+    /// is billed as output.
     pub output_tokens: u64,
 }
 

@@ -613,6 +613,7 @@ mod tests {
             usage: TokenUsage {
                 input_tokens: 100,
                 output_tokens: 50,
+                cached_input_tokens: 0,
             },
             generated_at: time(1_800_000_010),
             job: None,

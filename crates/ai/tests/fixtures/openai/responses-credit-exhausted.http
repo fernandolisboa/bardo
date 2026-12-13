@@ -1,0 +1,11 @@
+HTTP/2 429 
+content-type: application/json
+
+{
+  "error": {
+    "message": "Your organization has no prepaid credits remaining. Add credits to continue using the API.",
+    "type": "insufficient_quota",
+    "param": null,
+    "code": "credit_balance_exhausted"
+  }
+}

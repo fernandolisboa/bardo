@@ -1,0 +1,10 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+x-request-id: req_fixture
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_fixture0001","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"instructions":"You plan videos for a faceless channel.","max_output_tokens":16000,"model":"gpt-6.2-sol-2026-11-20","output":[],"reasoning":{"effort":"medium","summary":null},"store":false,"text":{"format":{"type":"text"}},"usage":null},"sequence_number":0}
+
+event: response.failed
+data: {"type":"response.failed","response":{"id":"resp_fixture0001","object":"response","created_at":1765600000,"status":"failed","error":{"code":"invalid_prompt","message":"Invalid prompt: your prompt was flagged as potentially violating our usage policy."},"incomplete_details":null,"instructions":"You plan videos for a faceless channel.","max_output_tokens":16000,"model":"gpt-6.2-sol-2026-11-20","output":[],"reasoning":{"effort":"medium","summary":null},"store":false,"text":{"format":{"type":"json_schema","name":"answer","strict":true,"schema":{"type":"object"}}},"usage":null},"sequence_number":1}
+

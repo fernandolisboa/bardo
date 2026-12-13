@@ -301,6 +301,7 @@ pub(crate) mod tests {
             usage: TokenUsage {
                 input_tokens: 900,
                 output_tokens: 300,
+                cached_input_tokens: 0,
             },
             generated_at: time(5_000),
             job: None,

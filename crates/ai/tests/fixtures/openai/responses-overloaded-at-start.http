@@ -1,0 +1,7 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+x-request-id: req_fixture
+
+event: error
+data: {"type":"error","code":"server_is_overloaded","message":"The model is currently overloaded. Please try again later.","param":null,"sequence_number":0}
+

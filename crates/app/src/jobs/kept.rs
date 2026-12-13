@@ -23,12 +23,20 @@ pub(crate) enum Kept {
     Answered(KeptAnswer),
 }
 
+fn is_zero(count: &u64) -> bool {
+    *count == 0
+}
+
 /// An answer kept in a job's checkpoint.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct KeptAnswer {
     text: String,
     model: String,
     input_tokens: u64,
+    /// The part of `input_tokens` read from the provider's prompt cache;
+    /// absent from answers kept before it was counted.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    cached_input_tokens: u64,
     output_tokens: u64,
     /// Its record in Costs, for a job that moves the record once what
     /// the answer makes exists.
@@ -49,6 +57,7 @@ impl From<&GeneratedText> for KeptAnswer {
             text: generated.text.clone(),
             model: generated.model.clone(),
             input_tokens: generated.usage.input_tokens,
+            cached_input_tokens: generated.usage.cached_input_tokens,
             output_tokens: generated.usage.output_tokens,
             cost: None,
         }
@@ -63,6 +72,7 @@ impl From<KeptAnswer> for GeneratedText {
             usage: TokenUsage {
                 input_tokens: kept.input_tokens,
                 output_tokens: kept.output_tokens,
+                cached_input_tokens: kept.cached_input_tokens,
             },
         }
     }

@@ -4265,6 +4265,7 @@ pub(crate) mod tests {
         *h.text.usage.lock().unwrap() = TokenUsage {
             input_tokens: 9_000,
             output_tokens: 40_000,
+            cached_input_tokens: 0,
         };
         h.answer(plan_answer());
         done(
@@ -6636,6 +6637,7 @@ pub(crate) mod tests {
             *h.text.usage.lock().unwrap() = bardo_domain::TokenUsage {
                 input_tokens: 900,
                 output_tokens: 2_400,
+                cached_input_tokens: 0,
             };
             let id = plan_arriving(&h, &app, project.id, plan_answer());
             let asked = h.text.requests().len();

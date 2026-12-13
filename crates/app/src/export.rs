@@ -1997,6 +1997,7 @@ pub(crate) mod tests {
         *s.h.text.usage.lock().unwrap() = TokenUsage {
             input_tokens: 2_000,
             output_tokens: 600,
+            cached_input_tokens: 0,
         };
         done(
             &s.app,
