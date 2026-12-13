@@ -489,6 +489,10 @@ pub struct ProviderFailure {
     /// answer says: an answer cut at the token limit is billed in full.
     /// Boxed, so a result that carries a failure stays small.
     pub billed: Option<Box<BilledUse>>,
+    /// Who failed the call, when it is not the provider the call was
+    /// planned for: the Claude plan, for a text request the Claude route
+    /// sent there (ADR-0060). Costs records what it billed under it.
+    pub provider: Option<Provider>,
 }
 
 /// What a provider's answer says a call used, and so billed.
@@ -505,7 +509,14 @@ impl ProviderFailure {
             kind,
             detail: detail.into(),
             billed: None,
+            provider: None,
         }
+    }
+
+    /// The same failure, as `provider`'s.
+    pub fn by(mut self, provider: Provider) -> Self {
+        self.provider = Some(provider);
+        self
     }
 
     /// The failure of a call whose answer reported what it used.

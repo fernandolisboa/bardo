@@ -40,6 +40,11 @@ use crate::idle::Watched;
 use crate::openai_stream::{self, StreamEnd, StreamedAnswer};
 use crate::retry::{Backoff, PaidAnswer, Sleeper, lost_upstream, thread_sleeper, unanswered};
 
+/// What the answers of this adapter are recorded under until the OpenAI
+/// provider exists (#570 adds `Provider::OpenAi` and sets it here). No job
+/// writes through this adapter before then.
+const REPORTED_AS: bardo_domain::Provider = bardo_domain::Provider::Claude;
+
 pub const RESPONSES_URL: &str = "https://api.openai.com/v1/responses";
 
 /// The main models the user chooses among, the default first (read on
@@ -424,6 +429,7 @@ pub fn read_answer(answer: StreamedAnswer, asked: &str) -> Result<GeneratedText,
         text: answer.text,
         model,
         usage,
+        provider: REPORTED_AS,
     })
 }
 

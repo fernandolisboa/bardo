@@ -220,6 +220,11 @@ fn main() -> anyhow::Result<()> {
     // Public post numbers catch up in the background when the profile's
     // setting says they are due.
     bardo.sync_metrics_on_start();
+    // With the Claude plan first, its Claude Code is checked off the UI
+    // thread, so the first text job knows at once whether it answers.
+    if let Some(check) = bardo.claude_plan_check_at_start() {
+        std::thread::spawn(move || check.run());
+    }
     // Connections close to expiring are renewed off the UI thread.
     let renewal = bardo.connection_renewal();
     std::thread::spawn(move || renewal.run());

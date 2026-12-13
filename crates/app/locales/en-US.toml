@@ -3092,6 +3092,15 @@ limit_reached = "Your plan's usage limit is reached right now. Check again after
 model_missing = "Your plan doesn't include the model Bardo checks with."
 failed = "Claude Code ended with an error. Try again; Bardo's log has what it said."
 
+[claude_route]
+label = "Claude route"
+hint = "How Bardo writes its text with Claude. API key: the Claude API, paid in dollars from your key. Claude plan: your own Claude plan's usage, through your Claude Code, at no charge in Bardo. Research on the web still uses the API key."
+api_key = "API key"
+plan = "Claude plan"
+plan_needs_check = "Check the Claude plan above first: it can be chosen once a check passes."
+not_saved = "Couldn't keep this choice. Try again."
+costs_plan_runs = "Claude plan: {runs} runs this month, at no charge. At the API's rates they would cost {value}."
+
 [consent_page]
 done = "Bardo is connected. You can close this tab."
 failed = "Bardo didn't connect. Go back to Bardo to see why."
@@ -4073,7 +4082,7 @@ body = "Keys go to Windows Credential Manager under your Windows account, never 
 
 [tour.keys.plan]
 title = "Plans you sign in to"
-body = "Two plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers."
+body = "Two plans take no key. The Higgsfield plan pays clips from your plan's credits: Sign in opens Higgsfield in the browser. The Claude plan, lit here, writes with your Claude plan's usage through the Claude Code you installed and signed in to: Check shows its version and sign-in and proves a tiny run answers. Once it passes, Claude route under it sends Bardo's text to the plan."
 
 [tour.appearance]
 name = "Appearance tour"
@@ -4255,6 +4264,7 @@ new_product = "New product"
 style_render_line = "Render line"
 style_menu = "A style's actions"
 analysis_limit = "Analysis limit"
+claude_route = "Claude route"
 script_dossier_check = "Dossier check"
 appearance_help_model = "Ask Bardo"
 scene_found = "What it shows"
@@ -4275,6 +4285,7 @@ new_product = "Opens an empty brief for a new product: in the open project, on i
 style_render_line = "What a learned style sets for the render of the videos that use it. It stays empty until the style has been learned from its reference videos."
 style_menu = "The ⋯ button beside a learned style's name: Delete, which first shows where the style is used; Bring into the project for a global style; Export to another project, Make global, Unlink and Save to file; and, to bring a style in, Import from another project and Open item file."
 analysis_limit = "The most minutes of one reference video Bardo analyses when it learns a style. A longer video is analysed as an excerpt of this length."
+claude_route = "Which way Bardo's Claude text goes: the API key, paid in dollars, or your Claude plan through your Claude Code. The plan can be picked once its check passes."
 script_dossier_check = "Ties what the script states to the dossier's confirmed entries and lists the statements none backs, and the myths told as fact. It locks nothing. Shown on a video whose dossier was started."
 appearance_help_model = "Which model answers your questions about Bardo: the quick one, for a fraction of a cent, or the one Bardo writes everything else with. Each question shows its price before you ask."
 themes_in_line = "Proposes new ideas in the territory of a learned style's Themes section, never retelling a reference video's subject. Shown when a style of the project, or a global one, has a Themes section."
@@ -6570,6 +6581,7 @@ same = "{now} · already set"
 row = "Ask Bardo"
 up_to = "up to {amount}"
 price_unknown = "price unknown"
+on_plan = "on your Claude plan"
 no_key = "Add a Claude key to ask. A project's own key is not used for help."
 open_keys = "Open {place}"
 busy = "Another question is being answered. Wait for it, or stop it on its page."

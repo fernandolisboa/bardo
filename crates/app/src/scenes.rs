@@ -1306,7 +1306,7 @@ impl SceneHandler {
             id: GenerationId::new(),
             owner: self.owner,
             project,
-            provider: Provider::Claude,
+            provider: generated.provider,
             model: generated.model,
             template: TemplateUsed {
                 id: id::<TemplateVersionId>(&payload.template)?,
@@ -1431,7 +1431,7 @@ impl SceneHandler {
         })?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::ScenePlan,
                 usage: generated.usage.into(),

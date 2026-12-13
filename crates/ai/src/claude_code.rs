@@ -28,7 +28,7 @@ use std::time::{Duration, Instant};
 
 use bardo_domain::{
     ClaudeAuth, ClaudeCode, ClaudeCodeFailure, ClaudeCodeFailureKind, ClaudeCodeVersion,
-    ClaudeSignIn,
+    ClaudeSignIn, GeneratedText, ProviderFailure, Stop, TextFormat, TextRequest, TokenUsage,
 };
 use serde_json::Value;
 
@@ -168,6 +168,27 @@ pub struct PlanRunSettings {
     pub effort: &'static str,
     pub max_turns: u32,
     pub max_output_tokens: u32,
+    /// The JSON Schema of a JSON answer, compact, for `--json-schema`;
+    /// `None` for prose.
+    pub json_schema: Option<String>,
+}
+
+/// The turns a written answer may take: one, and room for Claude Code's
+/// own structured-output tool to try a JSON answer again.
+pub const WRITING_TURNS: u32 = 3;
+
+/// The longest JSON Schema passed on the command line, in bytes. Windows
+/// takes a command line of up to 32,767 characters; the rest of the
+/// arguments and the paths fit in what this leaves. Every schema Bardo
+/// writes with is a few kilobytes.
+pub const LONGEST_SCHEMA: usize = 24_000;
+
+/// How long `argument` is once quoted on a Windows command line: its
+/// quotes and the backslashes before them are escaped, and it is put in
+/// quotes. Counted for every platform, so a schema that fits here fits
+/// there.
+pub fn quoted_length(argument: &str) -> usize {
+    argument.len() + 2 + argument.chars().filter(|c| matches!(c, '"' | '\\')).count()
 }
 
 impl PlanRunSettings {
@@ -178,8 +199,48 @@ impl PlanRunSettings {
             effort: claude::LOWEST_EFFORT,
             max_turns: 1,
             max_output_tokens: claude::LOWEST_MAX_TOKENS,
+            json_schema: None,
         }
     }
+
+    /// What `request` is run with: the model, effort and room the Claude
+    /// API route sends it with (`claude::model_id`, `claude::effort_settings`,
+    /// `claude::max_tokens`), and its schema when it asks for JSON, read
+    /// and written again on one line.
+    pub fn for_request(request: &TextRequest) -> Result<Self, ClaudeCodeFailure> {
+        let (effort, _) = claude::effort_settings(request.effort);
+        let json_schema = match &request.format {
+            TextFormat::Prose => None,
+            TextFormat::Json { schema } => {
+                let value: Value = serde_json::from_str(schema).map_err(|error| {
+                    ClaudeCodeFailure::new(
+                        ClaudeCodeFailureKind::Failed,
+                        format!("invalid output schema: {error}"),
+                    )
+                })?;
+                Some(value.to_string())
+            }
+        };
+        Ok(Self {
+            model: claude::model_id(request.model),
+            effort,
+            max_turns: WRITING_TURNS,
+            max_output_tokens: claude::max_tokens(request.effort, request.answer_tokens),
+            json_schema,
+        })
+    }
+}
+
+/// Whether `program` is a batch launcher (`claude.cmd`, an npm install):
+/// `cmd.exe` reads its arguments again, so nothing but plain flags goes
+/// on its command line.
+pub fn is_batch_launcher(program: &Path) -> bool {
+    program
+        .extension()
+        .and_then(OsStr::to_str)
+        .is_some_and(|extension| {
+            extension.eq_ignore_ascii_case("cmd") || extension.eq_ignore_ascii_case("bat")
+        })
 }
 
 /// The arguments of a plan run, in order. Nothing the user wrote is among
@@ -211,6 +272,14 @@ pub fn plan_arguments(settings: &PlanRunSettings, instructions: &Path) -> Vec<Os
         args.push(flag.into());
         args.push(value.into());
     }
+    // Claude Code takes a schema only inline (checked on 2.1.346: a path
+    // is read as JSON and refused). The schema is Bardo's own, never the
+    // user's text, and a run that would put it through `cmd.exe` is not
+    // started (`PlanText::write`).
+    if let Some(schema) = &settings.json_schema {
+        args.push("--json-schema".into());
+        args.push(schema.into());
+    }
     for flag in [
         "--safe-mode",
         "--strict-mcp-config",
@@ -241,6 +310,34 @@ pub fn user_message(text: &str) -> String {
             "role": "user",
             "content": [{ "type": "text", "text": text }],
         },
+        "parent_tool_use_id": null,
+    })
+    .to_string()
+}
+
+/// The user message of `request`, as `--input-format stream-json` takes
+/// it: its pictures first, each after its label when it has one, then the
+/// task, as the Claude API route sends them.
+pub fn request_message(request: &TextRequest) -> String {
+    use base64::Engine as _;
+    let mut blocks: Vec<Value> = Vec::new();
+    for image in &request.images {
+        if let Some(label) = image.label.as_ref().filter(|label| !label.is_empty()) {
+            blocks.push(serde_json::json!({ "type": "text", "text": label }));
+        }
+        blocks.push(serde_json::json!({
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": image.format.mime(),
+                "data": base64::engine::general_purpose::STANDARD.encode(&image.bytes),
+            },
+        }));
+    }
+    blocks.push(serde_json::json!({ "type": "text", "text": request.prompt }));
+    serde_json::json!({
+        "type": "user",
+        "message": { "role": "user", "content": blocks },
         "parent_tool_use_id": null,
     })
     .to_string()
@@ -495,6 +592,18 @@ pub struct RunEvents {
     pub result: Option<Result<(), String>>,
     /// `api_error_status` of the result, when it had one.
     pub status: Option<u64>,
+    /// The model that answered, as the messages name it.
+    pub model: Option<String>,
+    /// What the run used, from its result: every token sent (those
+    /// written to and read from the prompt cache included), the part read
+    /// from the cache, and every token written.
+    pub usage: Option<TokenUsage>,
+    /// The result's text (`result`).
+    pub answer: Option<String>,
+    /// The result's `structured_output`, for a JSON answer.
+    pub structured: Option<Value>,
+    /// The result's `stop_reason`, such as `max_tokens`.
+    pub stop_reason: Option<String>,
 }
 
 impl RunEvents {
@@ -548,6 +657,15 @@ impl RunEvents {
                 if let Some(error) = event.get("error").and_then(Value::as_str) {
                     self.error = Some(error.to_owned());
                 }
+                if let Some(model) = event
+                    .get("message")
+                    .and_then(|message| message.get("model"))
+                    .and_then(Value::as_str)
+                    // Claude Code's own notices (a limit) name `<synthetic>`.
+                    .filter(|model| !model.is_empty() && !model.starts_with('<'))
+                {
+                    self.model = Some(model.to_owned());
+                }
             }
             (Some("rate_limit_event"), _) => {
                 let status = event
@@ -564,6 +682,19 @@ impl RunEvents {
                     .and_then(Value::as_bool)
                     .unwrap_or(true);
                 self.status = event.get("api_error_status").and_then(Value::as_u64);
+                self.usage = event.get("usage").map(read_run_usage);
+                self.answer = event
+                    .get("result")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+                self.structured = event
+                    .get("structured_output")
+                    .filter(|value| !value.is_null())
+                    .cloned();
+                self.stop_reason = event
+                    .get("stop_reason")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
                 self.result = Some(if !is_error && subtype == Some("success") {
                     Ok(())
                 } else {
@@ -616,6 +747,20 @@ impl RunEvents {
             }
         };
         ClaudeCodeFailure::new(kind, detail)
+    }
+}
+
+/// A run's usage as Bardo counts tokens: every token sent, cache
+/// included, with the part read back from the cache apart.
+fn read_run_usage(usage: &Value) -> TokenUsage {
+    let count = |name: &str| usage.get(name).and_then(Value::as_u64).unwrap_or(0);
+    let cache_read = count("cache_read_input_tokens");
+    TokenUsage {
+        input_tokens: count("input_tokens")
+            .saturating_add(count("cache_creation_input_tokens"))
+            .saturating_add(cache_read),
+        cached_input_tokens: cache_read,
+        output_tokens: count("output_tokens"),
     }
 }
 
@@ -693,17 +838,96 @@ pub fn run_once_from(
     text: &str,
     limit: Duration,
 ) -> Result<RunEvents, ClaudeCodeFailure> {
-    let folder = RunFolder::new(runs_under)?;
-    let instructions = folder.write_instructions(instructions)?;
+    run_plan(
+        inherited,
+        program,
+        runs_under,
+        settings,
+        instructions,
+        &user_message(text),
+        RunWatch {
+            stop: &Stop::never(),
+            idle: limit,
+            whole: Some(limit),
+        },
+    )
+    .map_err(|failed| failed.failure)
+}
+
+/// How a plan run is watched.
+pub struct RunWatch<'a> {
+    /// Asked often: the run is ended once it says so.
+    pub stop: &'a Stop,
+    /// How long the run may say nothing once its request is written.
+    pub idle: Duration,
+    /// How long the whole run may take; `None` for no bound but `idle`.
+    pub whole: Option<Duration>,
+}
+
+/// A plan run that did not end with a result.
+#[derive(Debug)]
+pub struct RunFailed {
+    pub failure: ClaudeCodeFailure,
+    /// Whether the request had been written to the run, so the plan may
+    /// have counted it.
+    pub written: bool,
+    /// Whether the run was ended because `stop` asked.
+    pub stopped: bool,
+    /// What the run said until then.
+    pub events: Box<RunEvents>,
+}
+
+/// How often a waiting run looks at `stop`, as the API route does.
+const STOP_POLL: Duration = crate::idle::STOP_POLL;
+
+/// One plan run of `message` (one stream-json user message) with
+/// `instructions`, read to its end. It is ended at once, with nothing
+/// written, unless the plan pays; when `stop` asks; once it has said
+/// nothing for `watch.idle` after its request was written; and once
+/// `watch.whole` has passed since it started.
+pub fn run_plan(
+    inherited: Vec<(OsString, OsString)>,
+    program: &Path,
+    runs_under: &Path,
+    settings: &PlanRunSettings,
+    instructions: &str,
+    message: &str,
+    watch: RunWatch<'_>,
+) -> Result<RunEvents, RunFailed> {
+    let before = |failure: ClaudeCodeFailure| RunFailed {
+        failure,
+        written: false,
+        stopped: false,
+        events: Box::default(),
+    };
+    if watch.stop.asked() {
+        return Err(RunFailed {
+            stopped: true,
+            ..before(ClaudeCodeFailure::new(
+                ClaudeCodeFailureKind::Unreachable,
+                crate::http::GIVEN_UP_UNSENT,
+            ))
+        });
+    }
+    let folder = RunFolder::new(runs_under).map_err(before)?;
+    let instructions = folder.write_instructions(instructions).map_err(before)?;
     let args = plan_arguments(settings, &instructions);
     let started = Instant::now();
+    let whole_by = watch.whole.map(|whole| started + whole);
     let environment = plan_environment(inherited, settings.max_output_tokens);
-    let mut running = Running::start(program, &args, &folder.work(), environment)?;
+    let mut running =
+        Running::start(program, &args, &folder.work(), environment).map_err(before)?;
     let mut stdin = running.stdin();
     let (lines, errors) = running.output();
     let mut events = RunEvents::default();
     let unreachable =
         |detail: &str| ClaudeCodeFailure::new(ClaudeCodeFailureKind::Unreachable, detail);
+    let failed = |failure: ClaudeCodeFailure, events: RunEvents, written: bool| RunFailed {
+        failure,
+        written,
+        stopped: false,
+        events: Box::new(events),
+    };
 
     // Before any request, the run is asked who would pay. Claude Code
     // sends `system/init` only once a request has come, too late to stop
@@ -712,24 +936,37 @@ pub fn run_once_from(
         .as_mut()
         .map(|stdin| writeln!(stdin, "{}", initialize_request()).and_then(|()| stdin.flush()));
     if !matches!(asked, Some(Ok(()))) {
-        return Err(unreachable("could not ask who pays"));
+        return Err(before(unreachable("could not ask who pays")));
     }
-    let start_by = started + START_TIMEOUT.min(limit);
+    let start_by = match whole_by {
+        Some(whole_by) => whole_by.min(started + START_TIMEOUT),
+        None => started + START_TIMEOUT,
+    };
     while events.key_source.is_none() {
-        match lines.recv_timeout(start_by.saturating_duration_since(Instant::now())) {
+        let wait = start_by
+            .saturating_duration_since(Instant::now())
+            .min(STOP_POLL);
+        match lines.recv_timeout(wait) {
             Ok(line) => events.read(&line),
-            Err(RecvTimeoutError::Timeout) => {
-                return Err(unreachable("no answer to initialize in time"));
+            Err(RecvTimeoutError::Timeout) if watch.stop.asked() => {
+                return Err(RunFailed {
+                    stopped: true,
+                    ..before(unreachable(crate::http::GIVEN_UP_UNSENT))
+                });
             }
+            Err(RecvTimeoutError::Timeout) if Instant::now() >= start_by => {
+                return Err(before(unreachable("no answer to initialize in time")));
+            }
+            Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
                 drop(running);
                 let said = errors
                     .recv_timeout(Duration::from_secs(2))
                     .unwrap_or_default();
-                return Err(unreachable(&format!(
+                return Err(before(unreachable(&format!(
                     "ended before saying who pays: {}",
                     said.trim()
-                )));
+                ))));
             }
         }
     }
@@ -738,25 +975,72 @@ pub fn run_once_from(
         // Ended before its standard input closes, so it never reads an end.
         running.end();
         drop(stdin);
-        return Err(not_the_plan(&source));
+        return Err(failed(not_the_plan(&source), events, false));
+    }
+    if watch.stop.asked() {
+        running.end();
+        drop(stdin);
+        return Err(RunFailed {
+            stopped: true,
+            ..failed(unreachable(crate::http::GIVEN_UP_UNSENT), events, false)
+        });
     }
     let Some(mut stdin) = stdin else {
-        return Err(unreachable("no standard input"));
+        return Err(failed(unreachable("no standard input"), events, false));
     };
-    let written = writeln!(stdin, "{}", user_message(text)).and_then(|()| stdin.flush());
+    let written = writeln!(stdin, "{message}").and_then(|()| stdin.flush());
     drop(stdin);
     if let Err(error) = written {
-        return Err(unreachable(&error.to_string()));
+        // A pipe that broke while the request went in: part of it may
+        // have reached the run.
+        return Err(failed(
+            ClaudeCodeFailure::new(ClaudeCodeFailureKind::Failed, error.to_string()),
+            events,
+            true,
+        ));
     }
-    let until = started + limit;
+    let mut heard = Instant::now();
     while events.result.is_none() {
-        match lines.recv_timeout(until.saturating_duration_since(Instant::now())) {
-            Ok(line) => events.read(&line),
+        match lines.recv_timeout(STOP_POLL) {
+            Ok(line) => {
+                heard = Instant::now();
+                events.read(&line);
+            }
             Err(RecvTimeoutError::Timeout) => {
-                return Err(ClaudeCodeFailure::new(
-                    ClaudeCodeFailureKind::Failed,
-                    "no result in time",
-                ));
+                let now = Instant::now();
+                if watch.stop.asked() {
+                    running.end();
+                    return Err(RunFailed {
+                        stopped: true,
+                        ..failed(
+                            ClaudeCodeFailure::new(
+                                ClaudeCodeFailureKind::Failed,
+                                "given up while the plan was writing",
+                            ),
+                            events,
+                            true,
+                        )
+                    });
+                }
+                if now.duration_since(heard) >= watch.idle {
+                    running.end();
+                    return Err(failed(
+                        ClaudeCodeFailure::new(
+                            ClaudeCodeFailureKind::Failed,
+                            format!("said nothing for {} s", watch.idle.as_secs()),
+                        ),
+                        events,
+                        true,
+                    ));
+                }
+                if whole_by.is_some_and(|whole_by| now >= whole_by) {
+                    running.end();
+                    return Err(failed(
+                        ClaudeCodeFailure::new(ClaudeCodeFailureKind::Failed, "no result in time"),
+                        events,
+                        true,
+                    ));
+                }
             }
             Err(RecvTimeoutError::Disconnected) => break,
         }
@@ -765,23 +1049,175 @@ pub fn run_once_from(
     let said = errors
         .recv_timeout(Duration::from_millis(500))
         .unwrap_or_default();
-    match &events.result {
+    match events.result.clone() {
         Some(Ok(())) => Ok(events),
         Some(Err(detail)) => {
-            let detail = detail.clone();
-            Err(events.failure(detail))
+            let failure = events.failure(detail);
+            Err(failed(failure, events, true))
         }
-        None => Err(events.failure(format!(
-            "ended without a result ({status:?}): {}",
-            said.trim()
-        ))),
+        None => {
+            let failure = events.failure(format!(
+                "ended without a result ({status:?}): {}",
+                said.trim()
+            ));
+            Err(failed(failure, events, true))
+        }
     }
+}
+
+/// How long a plan run may say nothing once its request is written,
+/// as long as the API route lets a stream stay silent (`crates/ai/src/idle.rs`).
+pub const IDLE_LIMIT: Duration = Duration::from_secs(5 * 60);
+
+/// How many plan runs go at once.
+pub const RUNS_AT_ONCE: usize = 2;
+
+/// At most [`RUNS_AT_ONCE`] plan runs at a time. A request that waits for
+/// its turn gives it up when `stop` asks, having sent nothing.
+#[derive(Debug, Default)]
+pub struct RunLimiter {
+    running: std::sync::Mutex<usize>,
+    freed: std::sync::Condvar,
+}
+
+/// A turn to run, given back when dropped.
+pub struct Turn<'a> {
+    limiter: &'a RunLimiter,
+}
+
+impl RunLimiter {
+    /// Waits for a turn; `None` when `stop` asked meanwhile.
+    pub fn turn(&self, stop: &Stop) -> Option<Turn<'_>> {
+        let mut running = self.running.lock().unwrap_or_else(|e| e.into_inner());
+        while *running >= RUNS_AT_ONCE {
+            if stop.asked() {
+                return None;
+            }
+            running = self
+                .freed
+                .wait_timeout(running, STOP_POLL)
+                .unwrap_or_else(|e| e.into_inner())
+                .0;
+        }
+        if stop.asked() {
+            return None;
+        }
+        *running += 1;
+        Some(Turn { limiter: self })
+    }
+
+    /// The runs going now.
+    pub fn running(&self) -> usize {
+        *self.running.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+impl Drop for Turn<'_> {
+    fn drop(&mut self) {
+        let mut running = self
+            .limiter
+            .running
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        *running = running.saturating_sub(1);
+        self.limiter.freed.notify_one();
+    }
+}
+
+/// What a plan run that did not answer means for the text it was asked
+/// for, as the Claude API route reads the same failures: a run ended
+/// before its request was written cost nothing; one ended after it may
+/// have drawn from the plan.
+pub fn text_failure(failed: RunFailed, asked: &str) -> ProviderFailure {
+    use ClaudeCodeFailureKind as Kind;
+    use bardo_domain::ProviderFailureKind as Fails;
+    let RunFailed {
+        failure,
+        written,
+        stopped,
+        events,
+    } = failed;
+    let detail = format!("Claude plan: {}", failure.detail);
+    let model = events.model.clone().unwrap_or_else(|| asked.to_owned());
+    let kind = match (failure.kind, written) {
+        (_, false) if stopped => Fails::Unreachable,
+        (_, true) if stopped => Fails::AnswerLost,
+        (Kind::Missing | Kind::NotClaudeCode | Kind::NotThePlan | Kind::SignInRefused, _) => {
+            Fails::Rejected
+        }
+        (Kind::LimitReached, _) => Fails::LimitReached,
+        (Kind::ModelMissing, _) => {
+            return ProviderFailure::new(
+                Fails::NotAllowed,
+                format!("Claude plan: the plan does not include the model {model}"),
+            )
+            .by(bardo_domain::Provider::ClaudePlan);
+        }
+        (Kind::Unreachable, _) => Fails::Unreachable,
+        (Kind::Failed, false) => Fails::Unreachable,
+        // A run that answered with an error Bardo does not tell apart
+        // (a prompt too long, a picture refused) is read as the API
+        // route reads the same error; one that ended with no result
+        // after its request went in may have drawn from the plan.
+        (Kind::Failed, true) if events.result.is_some() => Fails::Unexpected,
+        (Kind::Failed, true) => Fails::AnswerLost,
+    };
+    let failure = ProviderFailure::new(kind, detail).by(bardo_domain::Provider::ClaudePlan);
+    match events.usage {
+        Some(usage) if usage != TokenUsage::default() => failure.billed(model, usage.into()),
+        _ => failure,
+    }
+}
+
+/// The text a plan run that ended with a result wrote, read as the
+/// Claude API route reads an answer: a JSON request's answer is its
+/// `structured_output`, and one that ends without it, or an answer cut
+/// at the token limit, fails as an unreadable answer, with what it used.
+pub fn read_text(
+    events: RunEvents,
+    json: bool,
+    asked: &str,
+) -> Result<GeneratedText, ProviderFailure> {
+    use bardo_domain::ProviderFailureKind as Fails;
+    let model = events.model.clone().unwrap_or_else(|| asked.to_owned());
+    let usage = events.usage.unwrap_or_default();
+    let unexpected = |detail: &str| {
+        let failure = ProviderFailure::new(Fails::Unexpected, format!("Claude plan: {detail}"))
+            .by(bardo_domain::Provider::ClaudePlan);
+        if usage == TokenUsage::default() {
+            failure
+        } else {
+            failure.billed(model.clone(), usage.into())
+        }
+    };
+    if events.stop_reason.as_deref() == Some("max_tokens") {
+        return Err(unexpected("the answer was cut at the token limit"));
+    }
+    let text = if json {
+        match &events.structured {
+            Some(value) => value.to_string(),
+            None => return Err(unexpected("the answer has no structured output")),
+        }
+    } else {
+        events.answer.clone().unwrap_or_default()
+    };
+    if text.trim().is_empty() {
+        return Err(unexpected("the answer has no text"));
+    }
+    Ok(GeneratedText {
+        text,
+        model,
+        usage,
+        provider: bardo_domain::Provider::ClaudePlan,
+    })
 }
 
 /// The user's Claude Code, as found on this computer.
 pub struct LocalClaudeCode {
     /// Where the runs' folders go (under the data home).
     runs_under: PathBuf,
+    /// At most two plan runs at a time.
+    limiter: RunLimiter,
 }
 
 impl LocalClaudeCode {
@@ -794,7 +1230,10 @@ impl LocalClaudeCode {
                 let _ = std::fs::remove_dir_all(entry.path());
             }
         }
-        Self { runs_under }
+        Self {
+            runs_under,
+            limiter: RunLimiter::default(),
+        }
     }
 
     /// An empty folder to run a short question from.
@@ -833,6 +1272,7 @@ impl ClaudeCode for LocalClaudeCode {
     }
 
     fn tiny_run(&self, program: &Path) -> Result<(), ClaudeCodeFailure> {
+        let _turn = self.limiter.turn(&Stop::never());
         run_once(
             program,
             &self.runs_under,
@@ -843,6 +1283,84 @@ impl ClaudeCode for LocalClaudeCode {
         )
         .map(|_| ())
     }
+
+    fn write(
+        &self,
+        program: &Path,
+        request: &TextRequest,
+        stop: &Stop,
+    ) -> Result<GeneratedText, ProviderFailure> {
+        write_text(
+            std::env::vars_os().collect(),
+            program,
+            &self.runs_under,
+            &self.limiter,
+            request,
+            stop,
+            IDLE_LIMIT,
+        )
+    }
+}
+
+/// [`ClaudeCode::write`] from the `inherited` environment, with `idle` as
+/// the silence a run may keep.
+pub fn write_text(
+    inherited: Vec<(OsString, OsString)>,
+    program: &Path,
+    runs_under: &Path,
+    limiter: &RunLimiter,
+    request: &TextRequest,
+    stop: &Stop,
+    idle: Duration,
+) -> Result<GeneratedText, ProviderFailure> {
+    use bardo_domain::ProviderFailureKind as Fails;
+    let asked = claude::model_id(request.model);
+    let refused = |kind: Fails, detail: String| {
+        ProviderFailure::new(kind, format!("Claude plan: {detail}"))
+            .by(bardo_domain::Provider::ClaudePlan)
+    };
+    let settings = PlanRunSettings::for_request(request)
+        .map_err(|failure| refused(Fails::Unexpected, failure.detail))?;
+    if let Some(schema) = &settings.json_schema {
+        if is_batch_launcher(program) {
+            return Err(refused(
+                Fails::Rejected,
+                "a JSON answer needs Claude Code's own program (claude.exe), not a claude.cmd launcher"
+                    .to_owned(),
+            ));
+        }
+        let quoted = quoted_length(schema);
+        if quoted > LONGEST_SCHEMA {
+            return Err(refused(
+                Fails::Unexpected,
+                format!(
+                    "the answer's schema is too long for a plan run ({quoted} characters quoted)"
+                ),
+            ));
+        }
+    }
+    let Some(_turn) = limiter.turn(stop) else {
+        return Err(refused(
+            Fails::Unreachable,
+            crate::http::GIVEN_UP_UNSENT.to_owned(),
+        ));
+    };
+    let json = settings.json_schema.is_some();
+    let events = run_plan(
+        inherited,
+        program,
+        runs_under,
+        &settings,
+        &request.instructions,
+        &request_message(request),
+        RunWatch {
+            stop,
+            idle,
+            whole: None,
+        },
+    )
+    .map_err(|failed| text_failure(failed, asked))?;
+    read_text(events, json, asked)
 }
 
 #[cfg(test)]

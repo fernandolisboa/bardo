@@ -245,7 +245,7 @@ pub use claims_check::{
 };
 pub use claude_code::{
     ClaudeAuth, ClaudeCode, ClaudeCodeFailure, ClaudeCodeFailureKind, ClaudeCodeVersion,
-    ClaudeSignIn,
+    ClaudeRoute, ClaudeSignIn,
 };
 pub use clip::{
     ClipDurations, ClipEditRequest, ClipEditing, ClipFit, ClipGenerator, ClipHandle, ClipImage,

@@ -334,6 +334,7 @@ pub mod refs {
     pub const DECISION_ENGINE: GuideRef = at("api-keys", "decision-engine");
     pub const HIGGSFIELD_PLAN: GuideRef = at("api-keys", "higgsfield-plan");
     pub const CLAUDE_PLAN: GuideRef = at("claude-plan", "card");
+    pub const CLAUDE_ROUTE: GuideRef = at("claude-plan", "route");
     pub const SETTINGS_INTERFACE_STYLE: GuideRef = at("settings", "interface-style");
     pub const SETTINGS_FOLLOW: GuideRef = at("settings", "follow");
     pub const SETTINGS_ACCENT: GuideRef = at("settings", "accent");
@@ -364,7 +365,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 183] = [
+    pub const ALL: [GuideRef; 184] = [
         RESEARCH_SEEDS,
         RESEARCH_RUN,
         RESEARCH_SCORES,
@@ -529,6 +530,7 @@ pub mod refs {
         DECISION_ENGINE,
         HIGGSFIELD_PLAN,
         CLAUDE_PLAN,
+        CLAUDE_ROUTE,
         SETTINGS_INTERFACE_STYLE,
         SETTINGS_FOLLOW,
         SETTINGS_ACCENT,

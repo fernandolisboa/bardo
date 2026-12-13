@@ -107,14 +107,33 @@ fn repository_failure(error: RepositoryError) -> SecretStoreError {
 pub(crate) struct KeyRing {
     store: Arc<dyn SecretStore>,
     projects: Arc<dyn ProjectKeyRepository>,
+    /// With the Claude plan first, a checked plan counts as a saved
+    /// Claude key (#548, ADR-0028 §1).
+    route: crate::claude_route::ClaudeRouteHandle,
 }
 
 impl KeyRing {
     pub(crate) fn new(
         store: Arc<dyn SecretStore>,
         projects: Arc<dyn ProjectKeyRepository>,
+        route: crate::claude_route::ClaudeRouteHandle,
     ) -> Self {
-        Self { store, projects }
+        Self {
+            store,
+            projects,
+            route,
+        }
+    }
+
+    /// `key`, or the plan's stand-in for a Claude key that is not saved
+    /// while the plan comes first.
+    fn or_plan(&self, provider: Provider, key: Option<ApiKey>) -> Option<ApiKey> {
+        match key {
+            None if provider == Provider::Claude && self.route.plan_counts_as_key() => {
+                Some(crate::claude_route::plan_key())
+            }
+            key => key,
+        }
     }
 }
 
@@ -142,14 +161,14 @@ impl SecretStore for KeyRing {
                 if key.is_some() {
                     note(provider, KeyPayer::Project(project));
                 }
-                Ok(key)
+                Ok(self.or_plan(provider, key))
             }
             KeyPayer::App => {
                 let key = self.store.get(owner, provider)?;
                 if key.is_some() {
                     note(provider, KeyPayer::App);
                 }
-                Ok(key)
+                Ok(self.or_plan(provider, key))
             }
         }
     }
@@ -243,6 +262,27 @@ impl Bardo {
     /// the project's own when it has one, else the app's (or a plan's
     /// sign-in). What screens check before queueing paid work.
     pub(crate) fn key_state_for(&self, project: Option<ProjectId>, provider: Provider) -> KeyState {
+        let state = self.saved_key_state_for(project, provider);
+        // With the Claude plan first, a checked plan counts as a saved
+        // Claude key (#548, ADR-0028 §1).
+        if state == KeyState::NotSet
+            && provider == Provider::Claude
+            && self.claude_route.plan_counts_as_key()
+        {
+            return KeyState::Saved {
+                hint: String::new(),
+            };
+        }
+        state
+    }
+
+    /// `key_state_for` without the Claude plan standing in for a key:
+    /// what web research checks, as it stays on the API key (#550).
+    pub(crate) fn saved_key_state_for(
+        &self,
+        project: Option<ProjectId>,
+        provider: Provider,
+    ) -> KeyState {
         match self.payer_for(project, provider) {
             KeyPayer::Project(project) if !provider.signs_in() => {
                 self.provider_keys.project_status(project, provider).state
@@ -527,7 +567,11 @@ mod tests {
             let profile = UserProfile::new(UiLanguage::EnUs);
             db.save(&profile).unwrap();
             let store = Arc::new(MemorySecretStore::default());
-            let ring = Arc::new(KeyRing::new(Arc::clone(&store) as _, Arc::clone(&db) as _));
+            let ring = Arc::new(KeyRing::new(
+                Arc::clone(&store) as _,
+                Arc::clone(&db) as _,
+                crate::claude_route::ClaudeRouteHandle::default(),
+            ));
             Self {
                 db,
                 store,

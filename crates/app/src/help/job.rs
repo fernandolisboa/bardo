@@ -241,7 +241,7 @@ impl HelpQuestionHandler {
         self.costs.record_as(
             id,
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::Help,
                 usage,

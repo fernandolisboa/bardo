@@ -18,10 +18,10 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     Accent, AppCredentialsFieldError, Attribution, BYTEPLUS_DEFAULT_REGION, BytePlusField,
-    BytePlusFieldError, ChatPlacement, DecisionEngineId, Density, HelpModel, InterfaceSize,
-    KeyCheckOutcome, LicenceCode, MetricsSyncOnStart, ModeChoice, Network, Provider, ResearchDepth,
-    ReuseThreshold, ReviewModel, ScenesView, SidebarMode, StartScreen, ThemeFamily, ThemeMode,
-    UiLanguage, UiStyle, UiTheme,
+    BytePlusFieldError, ChatPlacement, ClaudeRoute, DecisionEngineId, Density, HelpModel,
+    InterfaceSize, KeyCheckOutcome, LicenceCode, MetricsSyncOnStart, ModeChoice, Network, Provider,
+    ResearchDepth, ReuseThreshold, ReviewModel, ScenesView, SidebarMode, StartScreen, ThemeFamily,
+    ThemeMode, UiLanguage, UiStyle, UiTheme,
 };
 use bardo_app::{
     AgentStatus, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome, Control,
@@ -219,6 +219,8 @@ pub struct SettingsScreen {
     /// What the Claude plan's field says of the last choice of a file
     /// that failed (the dialog, or keeping the choice).
     claude_said: Option<Text>,
+    /// Why the Claude route was not changed, until it is picked again.
+    route_said: Option<Text>,
     byteplus: BytePlusFields,
     credentials: HashMap<Network, CredentialsRow>,
     /// When a start syncs metrics.
@@ -435,6 +437,7 @@ impl SettingsScreen {
             plan_rows: HashMap::new(),
             claude_check: None,
             claude_said: None,
+            route_said: None,
             byteplus,
             credentials,
             metrics_sync,
@@ -1928,6 +1931,58 @@ impl SettingsScreen {
             .anchor(TourAnchor::Control(Control::ClaudePlanCard))
     }
 
+    /// Which way Claude text goes (#548): the API key, or the Claude plan
+    /// once a check of the card above passed.
+    fn claude_route_field(&self, cx: &mut Context<Self>) -> FormField {
+        let bardo = self.bardo.read(cx);
+        let route = bardo.claude_route();
+        let can_plan = bardo.claude_plan_can_be_chosen() || route == ClaudeRoute::Plan;
+        let segments = ClaudeRoute::ALL.map(|option| {
+            kit::Segment::from(tr(bardo, Text::ClaudeRouteOption(option)))
+                .disabled(option == ClaudeRoute::Plan && !can_plan)
+        });
+        let picker = kit::segmented(
+            "claude-route",
+            segments,
+            ClaudeRoute::ALL.iter().position(|option| *option == route),
+            cx.listener(|this, picked: &usize, _, cx| {
+                let Some(route) = ClaudeRoute::ALL.get(*picked).copied() else {
+                    return;
+                };
+                let set = this.bardo.update(cx, |bardo, cx| {
+                    let set = bardo.set_claude_route(route);
+                    cx.notify();
+                    set
+                });
+                this.route_said = set.err().map(|error| error.message());
+                cx.notify();
+            }),
+            cx,
+        );
+        // Why the plan cannot be picked yet, said where the choice is.
+        let note = (!can_plan).then(|| tr(bardo, Text::ClaudeRoutePlanNeedsCheck));
+        let control = v_flex()
+            .min_w_0()
+            .gap_1()
+            .child(h_flex().child(picker))
+            .children(note.map(|note| {
+                div()
+                    .min_w_0()
+                    .text_caption()
+                    .text_color(look(cx).tokens.text2)
+                    .child(note)
+            }));
+        FormField::new(tr(bardo, Text::ClaudeRouteLabel), control)
+            .failed(self.route_said.map(|said| tr(bardo, said)))
+            .hint(FieldHint::while_focused(
+                tr(bardo, Text::ClaudeRouteHint),
+                tr(bardo, Text::GuideMoreInGuide),
+                guide::refs::CLAUDE_ROUTE,
+                true,
+            ))
+            .anchor(TourAnchor::Control(Control::ClaudeRoute))
+    }
+
     /// Settings › API keys: the decision engine and the analysis limit,
     /// then the providers' keys and the plans Bardo signs in to instead
     /// of a key.
@@ -1941,6 +1996,7 @@ impl SettingsScreen {
             .map(|(index, status)| self.plan_field(status, index == 0, cx))
             .collect();
         plans.push(self.claude_plan_field(cx));
+        plans.push(self.claude_route_field(cx));
         let statuses = self.bardo.read(cx).provider_keys();
         let first_saved = statuses
             .iter()

@@ -2481,6 +2481,15 @@ pub enum Text {
     ClaudePlanChooseFile,
     ClaudePlanUseFound,
     ClaudePlanNotSaved,
+    /// The Claude route (#548, ADR-0060): which way Claude text goes.
+    ClaudeRouteLabel,
+    ClaudeRouteHint,
+    ClaudeRouteOption(bardo_domain::ClaudeRoute),
+    /// Why the plan cannot be picked yet.
+    ClaudeRoutePlanNeedsCheck,
+    ClaudeRouteNotSaved,
+    /// Costs: the month's plan runs. Placeholders: `{runs}`, `{value}`.
+    CostsPlanRuns,
     NetworkAccountStillConnected,
     ConsentPageDone,
     ConsentPageFailed,
@@ -3513,6 +3522,7 @@ pub enum Text {
     /// Placeholder: `{amount}`: the most a question can cost.
     AskUpTo,
     AskPriceUnknown,
+    AskOnPlan,
     AskNoKey,
     /// Placeholder: `{place}`: Settings › API keys.
     AskOpenKeys,
@@ -6169,6 +6179,7 @@ impl Text {
             Text::AskRow => "ask.row",
             Text::AskUpTo => "ask.up_to",
             Text::AskPriceUnknown => "ask.price_unknown",
+            Text::AskOnPlan => "ask.on_plan",
             Text::AskNoKey => "ask.no_key",
             Text::AskOpenKeys => "ask.open_keys",
             Text::AskBusy => "ask.busy",
@@ -6937,6 +6948,13 @@ impl Text {
             Text::ClaudePlanChooseFile => "claude_plan.choose_file",
             Text::ClaudePlanUseFound => "claude_plan.use_found",
             Text::ClaudePlanNotSaved => "claude_plan.not_saved",
+            Text::ClaudeRouteLabel => "claude_route.label",
+            Text::ClaudeRouteHint => "claude_route.hint",
+            Text::ClaudeRouteOption(bardo_domain::ClaudeRoute::ApiKey) => "claude_route.api_key",
+            Text::ClaudeRouteOption(bardo_domain::ClaudeRoute::Plan) => "claude_route.plan",
+            Text::ClaudeRoutePlanNeedsCheck => "claude_route.plan_needs_check",
+            Text::ClaudeRouteNotSaved => "claude_route.not_saved",
+            Text::CostsPlanRuns => "claude_route.costs_plan_runs",
             Text::ConsentPageDone => "consent_page.done",
             Text::ConsentPageFailed => "consent_page.failed",
             Text::ProviderKeyStoreFailed => "provider_keys.error.store_failed",
@@ -12654,7 +12672,13 @@ mod tests {
             Text::ClaudePlanChooseFile,
             Text::ClaudePlanUseFound,
             Text::ClaudePlanNotSaved,
+            Text::ClaudeRouteLabel,
+            Text::ClaudeRouteHint,
+            Text::ClaudeRoutePlanNeedsCheck,
+            Text::ClaudeRouteNotSaved,
+            Text::CostsPlanRuns,
         ]);
+        texts.extend(bardo_domain::ClaudeRoute::ALL.map(Text::ClaudeRouteOption));
         texts.extend(
             [
                 bardo_domain::ClaudeSignIn::ApiKey,
@@ -14294,6 +14318,7 @@ mod tests {
             Text::AskRow,
             Text::AskUpTo,
             Text::AskPriceUnknown,
+            Text::AskOnPlan,
             Text::AskNoKey,
             Text::AskOpenKeys,
             Text::AskBusy,

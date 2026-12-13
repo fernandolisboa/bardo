@@ -329,7 +329,7 @@ impl PersonaLookHandler {
         }?;
         self.costs.record(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::PersonaLook,
                 usage: generated.usage.into(),

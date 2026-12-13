@@ -372,7 +372,7 @@ impl ScriptHandler {
         let generated = generated?;
         self.costs.record_for_project(
             PaidCall {
-                provider: Provider::Claude,
+                provider: generated.provider,
                 model: &generated.model,
                 purpose: CostPurpose::Script,
                 usage: generated.usage.into(),
@@ -386,7 +386,7 @@ impl ScriptHandler {
             id: GenerationId::new(),
             owner: self.owner,
             project,
-            provider: Provider::Claude,
+            provider: generated.provider,
             model: generated.model,
             template: payload.template()?,
             instructions: payload.instructions,
@@ -1405,6 +1405,7 @@ mod tests {
                 costs: Arc::clone(&first.db) as _,
                 themes: Arc::clone(&first.db) as _,
                 in_flight: std::sync::Arc::default(),
+                route: Default::default(),
             },
         };
         handler

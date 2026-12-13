@@ -115,6 +115,10 @@ pub struct GeneratedText {
     /// The model that wrote it, for the record.
     pub model: String,
     pub usage: TokenUsage,
+    /// Who wrote it, and so what Costs records it under: the Claude API,
+    /// or the user's Claude plan when the Claude route sent it there
+    /// (ADR-0060).
+    pub provider: crate::Provider,
 }
 
 /// Asked while an answer is awaited: whether whoever wanted it no longer

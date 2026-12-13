@@ -928,6 +928,7 @@ mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                route: Default::default(),
             },
         };
         let id = MediaAssetId::new();
