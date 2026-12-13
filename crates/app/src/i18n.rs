@@ -12,6 +12,7 @@ use bardo_domain::ProductionMode;
 use bardo_domain::ProjectColor;
 use bardo_domain::SceneKind;
 use bardo_domain::VideoLength;
+use bardo_domain::{Accent, Density, ModeChoice, SidebarMode, StartScreen};
 use bardo_domain::{AdAngleFieldError, AdFramework, BriefFieldError, BriefNotReady};
 use bardo_domain::{
     AnalysisPart, ApiKeyError, AppCredentialsFieldError, AspectRatio, BackdropDirection,
@@ -2280,13 +2281,46 @@ pub enum Text {
     SettingsKeysTab,
     SettingsAppearanceTab,
     AppearanceTheme,
-    AppearanceFollowSystem,
-    AppearanceFollowSystemHint,
     AppearanceLight,
     AppearanceDark,
-    AppearanceFixed,
-    AppearanceFixedHint,
     AppearanceContrast,
+    /// The Appearance choices (#404), in Settings › Appearance and in the
+    /// title bar's Appearance panel. The mode says which of the two
+    /// themes shows.
+    AppearanceMode,
+    AppearanceModeHint,
+    ModeChoiceName(ModeChoice),
+    ModeChoiceDescription(ModeChoice),
+    /// Under *Windows*: which mode Windows is in now.
+    ModeOfSystem(ThemeMode),
+    AppearanceAccent,
+    AppearanceAccentHint,
+    /// A color of the accent is a project color's name, never a theme's.
+    AccentName(Accent),
+    /// Under a terminal or high contrast theme.
+    AppearanceAccentOfTheme,
+    /// *The open project's* with no project open.
+    AppearanceAccentNoProject,
+    AccentNotSaved,
+    AppearanceDensity,
+    AppearanceDensityHint,
+    DensityName(Density),
+    DensityNotSaved,
+    AppearanceSidebar,
+    AppearanceSidebarHint,
+    SidebarModeName(SidebarMode),
+    SidebarModeDescription(SidebarMode),
+    SidebarNotSaved,
+    AppearanceStartScreen,
+    AppearanceStartScreenHint,
+    StartScreenName(StartScreen),
+    StartScreenDescription(StartScreen),
+    StartScreenNotSaved,
+    /// The title bar's button and its panel.
+    AppearanceButton,
+    AppearancePanelAll,
+    AppearanceEditorKeeps,
+    FormGroupRoom,
     UiThemeNotSaved,
     UiThemeName(UiTheme),
     UiThemeKind(UiTheme),
@@ -8120,13 +8154,73 @@ impl Text {
             Text::SettingsKeysTab => "settings.keys_tab",
             Text::SettingsAppearanceTab => "settings.appearance_tab",
             Text::AppearanceTheme => "appearance.theme",
-            Text::AppearanceFollowSystem => "appearance.follow_system",
-            Text::AppearanceFollowSystemHint => "appearance.follow_system_hint",
             Text::AppearanceLight => "appearance.light",
             Text::AppearanceDark => "appearance.dark",
-            Text::AppearanceFixed => "appearance.fixed",
-            Text::AppearanceFixedHint => "appearance.fixed_hint",
             Text::AppearanceContrast => "appearance.contrast",
+            Text::AppearanceMode => "appearance.mode.title",
+            Text::AppearanceModeHint => "appearance.mode.hint",
+            Text::ModeChoiceName(mode) => match mode {
+                ModeChoice::Light => "appearance.mode.light",
+                ModeChoice::Dark => "appearance.mode.dark",
+                ModeChoice::System => "appearance.mode.system",
+            },
+            Text::ModeChoiceDescription(mode) => match mode {
+                ModeChoice::Light => "appearance.mode.description.light",
+                ModeChoice::Dark => "appearance.mode.description.dark",
+                ModeChoice::System => "appearance.mode.description.system",
+            },
+            Text::ModeOfSystem(mode) => match mode {
+                ThemeMode::Light => "appearance.mode.now.light",
+                ThemeMode::Dark => "appearance.mode.now.dark",
+            },
+            Text::AppearanceAccent => "appearance.accent.title",
+            Text::AppearanceAccentHint => "appearance.accent.hint",
+            Text::AccentName(accent) => match accent {
+                Accent::Automatic => "appearance.accent.automatic",
+                Accent::Project => "appearance.accent.project",
+                Accent::Color(color) => {
+                    return format!("project_color.{}", color.code()).into();
+                }
+            },
+            Text::AppearanceAccentOfTheme => "appearance.accent.of_theme",
+            Text::AppearanceAccentNoProject => "appearance.accent.no_project",
+            Text::AccentNotSaved => "appearance.accent.not_saved",
+            Text::AppearanceDensity => "appearance.density.title",
+            Text::AppearanceDensityHint => "appearance.density.hint",
+            Text::DensityName(density) => match density {
+                Density::Compact => "appearance.density.compact",
+                Density::Comfortable => "appearance.density.comfortable",
+                Density::Spacious => "appearance.density.spacious",
+            },
+            Text::DensityNotSaved => "appearance.density.not_saved",
+            Text::AppearanceSidebar => "appearance.sidebar.title",
+            Text::AppearanceSidebarHint => "appearance.sidebar.hint",
+            Text::SidebarModeName(mode) => match mode {
+                SidebarMode::Automatic => "appearance.sidebar.automatic",
+                SidebarMode::Whole => "appearance.sidebar.whole",
+                SidebarMode::Collapsed => "appearance.sidebar.collapsed",
+            },
+            Text::SidebarModeDescription(mode) => match mode {
+                SidebarMode::Automatic => "appearance.sidebar.description.automatic",
+                SidebarMode::Whole => "appearance.sidebar.description.whole",
+                SidebarMode::Collapsed => "appearance.sidebar.description.collapsed",
+            },
+            Text::SidebarNotSaved => "appearance.sidebar.not_saved",
+            Text::AppearanceStartScreen => "appearance.start_screen.title",
+            Text::AppearanceStartScreenHint => "appearance.start_screen.hint",
+            Text::StartScreenName(start) => match start {
+                StartScreen::Overview => "appearance.start_screen.overview",
+                StartScreen::LastVideo => "appearance.start_screen.last_video",
+            },
+            Text::StartScreenDescription(start) => match start {
+                StartScreen::Overview => "appearance.start_screen.description.overview",
+                StartScreen::LastVideo => "appearance.start_screen.description.last_video",
+            },
+            Text::StartScreenNotSaved => "appearance.start_screen.not_saved",
+            Text::AppearanceButton => "appearance.button",
+            Text::AppearancePanelAll => "appearance.panel_all",
+            Text::AppearanceEditorKeeps => "appearance.editor_keeps",
+            Text::FormGroupRoom => "forms.room",
             Text::UiThemeNotSaved => "error.ui_theme_not_saved",
             Text::UiThemeName(theme) => match theme {
                 UiTheme::Paper => "ui_theme.paper",
@@ -12223,13 +12317,40 @@ mod tests {
         texts.push(Text::SettingsKeysTab);
         texts.push(Text::SettingsAppearanceTab);
         texts.push(Text::AppearanceTheme);
-        texts.push(Text::AppearanceFollowSystem);
-        texts.push(Text::AppearanceFollowSystemHint);
         texts.push(Text::AppearanceLight);
         texts.push(Text::AppearanceDark);
-        texts.push(Text::AppearanceFixed);
-        texts.push(Text::AppearanceFixedHint);
         texts.push(Text::AppearanceContrast);
+        texts.extend([
+            Text::AppearanceMode,
+            Text::AppearanceModeHint,
+            Text::AppearanceAccent,
+            Text::AppearanceAccentHint,
+            Text::AppearanceAccentOfTheme,
+            Text::AppearanceAccentNoProject,
+            Text::AccentNotSaved,
+            Text::AppearanceDensity,
+            Text::AppearanceDensityHint,
+            Text::DensityNotSaved,
+            Text::AppearanceSidebar,
+            Text::AppearanceSidebarHint,
+            Text::SidebarNotSaved,
+            Text::AppearanceStartScreen,
+            Text::AppearanceStartScreenHint,
+            Text::StartScreenNotSaved,
+            Text::AppearanceButton,
+            Text::AppearancePanelAll,
+            Text::AppearanceEditorKeeps,
+            Text::FormGroupRoom,
+        ]);
+        texts.extend(ModeChoice::ALL.map(Text::ModeChoiceName));
+        texts.extend(ModeChoice::ALL.map(Text::ModeChoiceDescription));
+        texts.extend([ThemeMode::Light, ThemeMode::Dark].map(Text::ModeOfSystem));
+        texts.extend(Accent::all().map(Text::AccentName));
+        texts.extend(Density::ALL.map(Text::DensityName));
+        texts.extend(SidebarMode::ALL.map(Text::SidebarModeName));
+        texts.extend(SidebarMode::ALL.map(Text::SidebarModeDescription));
+        texts.extend(StartScreen::ALL.map(Text::StartScreenName));
+        texts.extend(StartScreen::ALL.map(Text::StartScreenDescription));
         texts.push(Text::UiThemeNotSaved);
         texts.extend(UiTheme::ALL.map(Text::UiThemeName));
         texts.extend(UiTheme::ALL.map(Text::UiThemeKind));

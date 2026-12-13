@@ -21,7 +21,6 @@ use bardo_app::bardo_domain::UiThemePreference;
 use bardo_app::{Bardo, Shot, Text};
 use gpui_kit::{App, AsyncWindowContext, Entity, Window, px, size};
 
-use crate::appearance;
 use crate::layout;
 use crate::shell::Shell;
 
@@ -117,7 +116,8 @@ fn show(shot: &Shot, shell: &Entity<Shell>, window: &mut Window, cx: &mut App) {
     let saved = bardo.update(cx, |bardo: &mut Bardo, cx| {
         let saved = bardo
             .set_ui_language(shot.language)
-            .and_then(|()| bardo.set_ui_theme(UiThemePreference::Fixed(shot.theme)))
+            .and_then(|()| bardo.set_ui_theme(UiThemePreference::fixed(shot.theme)))
+            .and_then(|()| bardo.set_ui_density(shot.density))
             .and_then(|()| bardo.set_ui_style(shot.style))
             .and_then(|()| bardo.set_scenes_view(shot.scenes));
         cx.notify();
@@ -126,7 +126,7 @@ fn show(shot: &Shot, shell: &Entity<Shell>, window: &mut Window, cx: &mut App) {
     if let Err(error) = saved {
         tracing::warn!("the showcase could not save the shot's appearance: {error}");
     }
-    appearance::show(shot.theme, cx);
+    crate::appearance_choices::show(&bardo, window, cx);
     layout::show(shot.style, shot.scenes.form(shot.style), cx);
     let wanted = size(px(shot.size.width as f32), px(shot.size.height as f32));
     if window.viewport_size() != wanted {

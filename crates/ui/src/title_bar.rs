@@ -99,6 +99,9 @@ pub struct TitleBar {
     /// The project switcher, after the mark; outside the drag area, so it
     /// takes clicks.
     switcher: Option<AnyElement>,
+    /// The Appearance button (#404), right of the drag area; outside it,
+    /// so it takes clicks.
+    appearance: Option<AnyElement>,
     /// The jobs line, before the window's buttons.
     jobs: Option<JobsLine>,
 }
@@ -124,6 +127,7 @@ impl TitleBar {
             colors,
             dev: None,
             switcher: None,
+            appearance: None,
             jobs: None,
         }
     }
@@ -135,6 +139,12 @@ impl TitleBar {
 
     pub fn switcher(mut self, switcher: Option<AnyElement>) -> Self {
         self.switcher = switcher;
+        self
+    }
+
+    /// The Appearance button, on every screen and over the editor.
+    pub fn appearance(mut self, appearance: AnyElement) -> Self {
+        self.appearance = Some(appearance);
         self
     }
 
@@ -191,6 +201,14 @@ impl RenderOnce for TitleBar {
             .flex_shrink_0()
             .min_w(kit::scaled(DRAG_MIN_WIDTH));
         let jobs = self.jobs.map(|jobs| jobs_line(jobs, colors));
+        let appearance = self.appearance.map(|button| {
+            h_flex()
+                .flex_none()
+                .h_full()
+                .items_center()
+                .px_1()
+                .child(button)
+        });
         h_flex()
             .id("title-bar")
             .flex_none()
@@ -203,6 +221,7 @@ impl RenderOnce for TitleBar {
             .child(drag)
             .children(switcher)
             .child(rest)
+            .children(appearance)
             .children(jobs)
             .when(draws_buttons(window), |bar| {
                 bar.child(buttons(colors, window))

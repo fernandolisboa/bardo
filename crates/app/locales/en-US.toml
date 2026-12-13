@@ -87,7 +87,8 @@ market = "Market and narrator"
 videos = "Videos"
 production = "Production defaults"
 editing = "Editing defaults"
-scenes_chat = "Scenes and chat"
+scenes_chat = "As you work"
+room = "Room on screen"
 language_help = "Language and help"
 item_actions = "Item actions"
 
@@ -2150,13 +2151,69 @@ track_no_room = "Music you placed fills the start of the music track. Move or de
 
 [appearance]
 theme = "Theme"
-follow_system = "Follow Windows"
-follow_system_hint = "Switches between your light and dark theme when Windows does."
 light = "Light"
 dark = "Dark"
-fixed = "Always the same theme"
-fixed_hint = "Pick it below."
 contrast = "Text contrast meets WCAG {level}"
+button = "Appearance"
+panel_all = "All options in Settings › Appearance"
+editor_keeps = "The editor keeps its own look"
+
+[appearance.mode]
+title = "Mode"
+hint = "Which of your two themes shows. Bardo keeps one theme for light and one for dark, whichever is showing."
+light = "Light"
+dark = "Dark"
+system = "Windows"
+
+[appearance.mode.description]
+light = "Always your light theme."
+dark = "Always your dark theme."
+system = "Switches between your light and dark theme when Windows does."
+
+[appearance.mode.now]
+light = "Windows is in light mode now."
+dark = "Windows is in dark mode now."
+
+[appearance.accent]
+title = "Accent"
+hint = "The color of a screen's main action and of what is chosen. Automatic keeps the theme's own; The open project's takes the color of the project you have open."
+automatic = "Automatic"
+project = "The open project's"
+of_theme = "This theme brings its own accent. Your choice is kept for the other themes."
+no_project = "No project is open, so the theme's own accent shows."
+not_saved = "Could not save the accent. Try again."
+
+[appearance.density]
+title = "Density"
+hint = "How much fits on screen: the height of rows and controls and the room around them. Text keeps its size."
+compact = "Compact"
+comfortable = "Comfortable"
+spacious = "Spacious"
+not_saved = "Could not save the density. Try again."
+
+[appearance.sidebar]
+title = "Sidebar"
+hint = "Whether the sidebar shows its places by name or as icons only."
+automatic = "Automatic"
+whole = "Always whole"
+collapsed = "Always collapsed"
+not_saved = "Could not save how the sidebar shows. Try again."
+
+[appearance.sidebar.description]
+automatic = "Whole from 960 px of window width, collapsed to icons below."
+whole = "Whole in every window, however narrow."
+collapsed = "Icons only in every window. Each icon says its place when you point at it."
+
+[appearance.start_screen]
+title = "Start screen"
+hint = "What Bardo shows when it opens."
+overview = "Overview"
+last_video = "Last video open"
+not_saved = "Could not save the start screen. Try again."
+
+[appearance.start_screen.description]
+overview = "Bardo opens on the Overview."
+last_video = "Bardo opens on the video you opened last, or on the Overview when that video is no longer among the open project's videos."
 
 [ui_theme]
 paper = "Paper"
@@ -3961,23 +4018,23 @@ body = "Where every screen places its parts and the shape they take. Bancada is 
 
 [tour.appearance.theme]
 title = "Themes"
-body = "Ten themes: light, dark, high contrast and terminal. Each card says the text contrast it meets."
+body = "Ten themes: light, dark, high contrast and terminal. Each card says the text contrast it meets. Pick one for the light mode and one for the dark mode."
 
 [tour.appearance.follow]
-title = "Follow Windows"
-body = "Switches between a light and a dark theme of your choice when Windows switches modes. Always the same theme keeps the one you click."
+title = "Mode"
+body = "Light, Dark, or Windows. With Windows, Bardo switches between your light and your dark theme when Windows switches its own mode."
 
-[tour.appearance.language]
-title = "Interface language"
-body = "Bardo's own words, this guide included, in English or Portuguese. What Claude writes follows each channel's language instead."
+[tour.appearance.accent]
+title = "Accent"
+body = "The color of the main button, the selected row and the links. Automatic takes the theme's own; The open project's takes the color of the project you have open; or pick one of eight. High contrast and terminal themes keep their own."
 
-[tour.appearance.chat-placement]
-title = "Scene chat"
-body = "Where Adjust with AI opens the scene chat: beside the scene, in a dock at the bottom, or in a floating box next to the scene. The chat's header has the same choice."
+[tour.appearance.density]
+title = "Density"
+body = "How much room rows, fields and buttons take: compact fits more on screen, spacious gives each more air. Text keeps its size."
 
 [tour.appearance.tours]
 title = "Tours on new screens"
-body = "Hints: the help button of a screen reads Tour this screen until you take or skip its tour. Tours never start on their own. After it, choose which model answers Ask Bardo."
+body = "Hints: the help button of a screen reads Tour this screen until you take or skip its tour. Tours never start on their own."
 
 
 [tour.metrics-sync]
@@ -4136,6 +4193,11 @@ themes_in_line = "Suggest in the line of a style"
 video_list = "All videos"
 scenes_view = "Table or gallery"
 appearance_scenes_view = "Scenes view"
+appearance_sidebar = "Sidebar"
+appearance_start_screen = "Start screen"
+appearance_chat_placement = "Scene chat"
+appearance_language = "Interface language"
+appearance_button = "Appearance button"
 
 [pointer_body]
 new_product = "Opens an empty brief for a new product: in the open project, on its Products entry, or in the global library on its Products tab."
@@ -4150,6 +4212,11 @@ scene_found = "On a picked scene of a video that is no ad: drawn, found media fr
 compose_now = "Shown while composed scenes or product shots wait for their clip or picture: makes them all, for free, with no key. Bardo also composes a scene by itself when it changes."
 scenes_view = "Shows the scenes as a table, one row per scene with its image, clip, model and cost in columns, or as a gallery of cards with the picture in front. The choice holds for every video and is also in Settings › Appearance. Shown once the video has scenes."
 appearance_scenes_view = "How the Scenes and Clips stages show a video's scenes: as a table, one row per scene with its image, clip, model and cost in columns, or as a gallery of cards with the picture in front. Both stages have the same choice, above the scenes."
+appearance_sidebar = "Whether the sidebar shows its places by name or as icons only: by the room the window has, always whole, or always collapsed."
+appearance_start_screen = "Where Bardo opens: on the Overview, or on the video you had open last."
+appearance_chat_placement = "Where Adjust with AI opens the scene chat: beside the scene, in a dock at the bottom, or in a floating box next to the scene. The chat's header has the same choice."
+appearance_language = "Bardo's own words, this guide included, in English or Portuguese. What Claude writes follows each channel's language instead."
+appearance_button = "In the title bar of every screen: opens a small panel with the interface style, the mode, the theme, the accent and the density. Each choice applies at once and the panel stays open. Its last line opens Settings › Appearance."
 
 [pointer_card]
 got_it = "Got it"

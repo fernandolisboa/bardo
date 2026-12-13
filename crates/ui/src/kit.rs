@@ -49,8 +49,8 @@ pub use bars::{
     FactsMore, StripStage, Tabs, header_line, more_menu, stage_strip, tab_row, toolbar_line,
 };
 pub use families::{
-    RowLook, Segment, action, action_icon, chip, chip_with, chosen_mark, fact, facts, focus_ring,
-    focus_ring_while, segmented,
+    RowLook, Segment, action, action_icon, chip, chip_with, choice, chosen_mark, fact, facts,
+    focus_ring, focus_ring_while, in_group, segmented,
 };
 pub use forms::{
     field_error, field_note, form, form_field, form_group, guide_note, holds_focus, save_bar,
@@ -325,20 +325,12 @@ pub fn select<D: SearchableListDelegate + 'static>(state: &Entity<SelectState<D>
         .rounded(t.radius)
 }
 
-/// A project's color (#333): mid tones that read on light and dark
-/// grounds alike, the same in every theme so a project keeps its color.
+/// A project's color (#333) as the theme on screen shows it: the values
+/// are data beside the themes (`bardo_app::project_color`), the same ones
+/// the accent takes when it is a project color.
 pub fn project_color(color: ProjectColor) -> Hsla {
-    let (hue, saturation, lightness) = match color {
-        ProjectColor::Amber => (38., 0.85, 0.52),
-        ProjectColor::Teal => (174., 0.62, 0.42),
-        ProjectColor::Violet => (262., 0.58, 0.6),
-        ProjectColor::Rose => (346., 0.7, 0.58),
-        ProjectColor::Sky => (199., 0.78, 0.5),
-        ProjectColor::Lime => (84., 0.6, 0.45),
-        ProjectColor::Orange => (24., 0.85, 0.55),
-        ProjectColor::Slate => (215., 0.18, 0.52),
-    };
-    gpui_kit::hsla(hue / 360., saturation, lightness, 1.)
+    let fill = bardo_app::project_color(color, crate::appearance::theme_on_screen()).fill;
+    gpui_kit::rgb(fill.0).into()
 }
 
 /// A project's color as a small round swatch.
@@ -943,9 +935,92 @@ mod tests {
             gpui_kit::init(cx);
             appearance::init(
                 UiStyle::Bancada,
-                UiThemePreference::Fixed(UiTheme::Paper),
+                appearance::Choices::themed(UiThemePreference::fixed(UiTheme::Paper)),
                 cx,
             );
+        });
+    }
+
+    /// Issue #404: a choice repaints with what it chose and nothing
+    /// else; a theme that brings its own accent keeps it, and the choice
+    /// waits for the other themes.
+    #[gpui_kit::test]
+    fn the_appearance_choices_show_at_once(cx: &mut TestAppContext) {
+        use bardo_app::bardo_domain::{Accent, ModeChoice, ThemeMode};
+        init(cx);
+        cx.update(|cx| {
+            let paper = appearance::Choices::themed(UiThemePreference::fixed(UiTheme::Paper));
+            let own = tokens().accent;
+            let control = tokens().control;
+            // A color of the eight stands in for the theme's accent.
+            let violet = appearance::Choices {
+                accent: Accent::Color(ProjectColor::Violet),
+                ..paper
+            };
+            appearance::apply(violet, ThemeMode::Light, cx);
+            assert_ne!(tokens().accent, own);
+            assert_eq!(tokens().control, control, "the accent moves no size");
+            // The open project's color, and the theme's own with none open.
+            let project = appearance::Choices {
+                accent: Accent::Project,
+                project: Some(ProjectColor::Violet),
+                ..paper
+            };
+            let colored = tokens().accent;
+            appearance::apply(project, ThemeMode::Light, cx);
+            assert_eq!(tokens().accent, colored);
+            appearance::apply(
+                appearance::Choices {
+                    project: None,
+                    ..project
+                },
+                ThemeMode::Light,
+                cx,
+            );
+            assert_eq!(tokens().accent, own);
+            // The density moves the controls and keeps the accent.
+            appearance::apply(
+                appearance::Choices {
+                    density: Density::Compact,
+                    ..violet
+                },
+                ThemeMode::Light,
+                cx,
+            );
+            assert!(tokens().control.0 < control.0);
+            assert_eq!(tokens().accent, colored);
+            // The mode picks which of the two themes shows.
+            let both = appearance::Choices {
+                theme: UiThemePreference::follow_system(UiTheme::Paper, UiTheme::Graphite),
+                ..paper
+            };
+            appearance::apply(both, ThemeMode::Dark, cx);
+            assert_eq!(look(cx).theme, UiTheme::Graphite);
+            appearance::apply(
+                appearance::Choices {
+                    theme: both.theme.with_mode(ModeChoice::Light),
+                    ..both
+                },
+                ThemeMode::Dark,
+                cx,
+            );
+            assert_eq!(look(cx).theme, UiTheme::Paper);
+            // A high contrast theme keeps its own accent.
+            let high = appearance::Choices {
+                theme: UiThemePreference::fixed(UiTheme::HighContrastDark),
+                ..paper
+            };
+            appearance::apply(high, ThemeMode::Dark, cx);
+            let its_own = tokens().accent;
+            appearance::apply(
+                appearance::Choices {
+                    accent: Accent::Color(ProjectColor::Violet),
+                    ..high
+                },
+                ThemeMode::Dark,
+                cx,
+            );
+            assert_eq!(tokens().accent, its_own);
         });
     }
 

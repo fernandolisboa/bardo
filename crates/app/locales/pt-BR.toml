@@ -87,7 +87,8 @@ market = "Mercado e narrador"
 videos = "Vídeos"
 production = "Padrões de produção"
 editing = "Padrões da edição"
-scenes_chat = "Cenas e chat"
+scenes_chat = "Ao trabalhar"
+room = "Espaço na tela"
 language_help = "Idioma e ajuda"
 item_actions = "Ações do item"
 
@@ -2150,14 +2151,69 @@ track_no_room = "A música que você colocou ocupa o início da trilha de músic
 
 [appearance]
 theme = "Tema"
-follow_system = "Seguir o Windows"
-follow_system_hint = "Troca entre o seu tema claro e o escuro quando o Windows troca."
 light = "Claro"
 dark = "Escuro"
-fixed = "Sempre o mesmo tema"
-fixed_hint = "Escolha abaixo."
 contrast = "O contraste do texto atende ao WCAG {level}"
+button = "Aparência"
+panel_all = "Todas as opções em Configurações › Aparência"
+editor_keeps = "O editor mantém a própria aparência"
 
+[appearance.mode]
+title = "Modo"
+hint = "Qual dos seus dois temas aparece. O Bardo guarda um tema para o claro e um para o escuro, seja qual for o que está na tela."
+light = "Claro"
+dark = "Escuro"
+system = "Windows"
+
+[appearance.mode.description]
+light = "Sempre o seu tema claro."
+dark = "Sempre o seu tema escuro."
+system = "Troca entre o seu tema claro e o escuro quando o Windows troca."
+
+[appearance.mode.now]
+light = "O Windows está no modo claro agora."
+dark = "O Windows está no modo escuro agora."
+
+[appearance.accent]
+title = "Destaque"
+hint = "A cor da ação principal de uma tela e do que está escolhido. Automático mantém a do tema; Do projeto usa a cor do projeto que você tem aberto."
+automatic = "Automático"
+project = "Do projeto"
+of_theme = "Este tema traz o próprio destaque. Sua escolha fica guardada para os outros temas."
+no_project = "Nenhum projeto está aberto, então aparece o destaque do tema."
+not_saved = "Não foi possível salvar o destaque. Tente de novo."
+
+[appearance.density]
+title = "Densidade"
+hint = "Quanto cabe na tela: a altura das linhas e dos controles e o espaço em volta deles. O texto mantém o tamanho."
+compact = "Compacta"
+comfortable = "Confortável"
+spacious = "Espaçosa"
+not_saved = "Não foi possível salvar a densidade. Tente de novo."
+
+[appearance.sidebar]
+title = "Barra lateral"
+hint = "Se a barra lateral mostra os lugares pelo nome ou só os ícones."
+automatic = "Automática"
+whole = "Sempre inteira"
+collapsed = "Sempre recolhida"
+not_saved = "Não foi possível salvar como a barra lateral aparece. Tente de novo."
+
+[appearance.sidebar.description]
+automatic = "Inteira a partir de 960 px de largura da janela, recolhida em ícones abaixo disso."
+whole = "Inteira em qualquer janela, por mais estreita que seja."
+collapsed = "Só os ícones em qualquer janela. Cada ícone diz o lugar quando você aponta para ele."
+
+[appearance.start_screen]
+title = "Tela inicial"
+hint = "O que o Bardo mostra ao abrir."
+overview = "Visão geral"
+last_video = "Último vídeo aberto"
+not_saved = "Não foi possível salvar a tela inicial. Tente de novo."
+
+[appearance.start_screen.description]
+overview = "O Bardo abre na Visão geral."
+last_video = "O Bardo abre no vídeo que você abriu por último, ou na Visão geral quando esse vídeo não está mais entre os vídeos do projeto aberto."
 [ui_theme]
 paper = "Papel"
 sand = "Areia"
@@ -3961,23 +4017,23 @@ body = "Onde cada tela coloca suas partes e a forma que elas têm. A Bancada é 
 
 [tour.appearance.theme]
 title = "Temas"
-body = "Dez temas: claros, escuros, de alto contraste e de terminal. Cada cartão diz o contraste de texto que atende."
+body = "Dez temas: claros, escuros, de alto contraste e de terminal. Cada cartão diz o contraste de texto que atende. Escolha um para o modo claro e um para o modo escuro."
 
 [tour.appearance.follow]
-title = "Seguir o Windows"
-body = "Troca entre um tema claro e um escuro, à sua escolha, quando o Windows troca de modo. Sempre o mesmo tema fica com o que você clicar."
+title = "Modo"
+body = "Claro, Escuro ou Windows. Com Windows, o Bardo troca entre o seu tema claro e o seu tema escuro quando o Windows troca de modo."
 
-[tour.appearance.language]
-title = "Idioma da interface"
-body = "As palavras do próprio Bardo, este guia incluído, em português ou inglês. O que o Claude escreve segue o idioma de cada canal."
+[tour.appearance.accent]
+title = "Destaque"
+body = "A cor do botão principal, da linha selecionada e dos links. Automático usa a do próprio tema; Do projeto usa a cor do projeto aberto; ou escolha uma de oito. Os temas de alto contraste e de terminal mantêm a deles."
 
-[tour.appearance.chat-placement]
-title = "Chat da cena"
-body = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel embaixo ou numa caixa flutuante ao lado da cena. O cabeçalho do chat tem a mesma escolha."
+[tour.appearance.density]
+title = "Densidade"
+body = "Quanto espaço linhas, campos e botões ocupam: compacta mostra mais na tela, espaçosa dá mais ar a cada um. O texto mantém o tamanho."
 
 [tour.appearance.tours]
 title = "Tours em telas novas"
-body = "Dicas: o botão de ajuda de uma tela mostra Tour desta tela até você fazer ou pular o tour dela. Os tours nunca começam sozinhos. Depois dele, escolha qual modelo responde o Pergunte ao Bardo."
+body = "Dicas: o botão de ajuda de uma tela mostra Tour desta tela até você fazer ou pular o tour dela. Os tours nunca começam sozinhos."
 
 
 [tour.metrics-sync]
@@ -4136,6 +4192,11 @@ themes_in_line = "Sugerir na linha de um estilo"
 video_list = "Todos os vídeos"
 scenes_view = "Tabela ou galeria"
 appearance_scenes_view = "Visualização das cenas"
+appearance_sidebar = "Barra lateral"
+appearance_start_screen = "Tela inicial"
+appearance_chat_placement = "Chat da cena"
+appearance_language = "Idioma da interface"
+appearance_button = "Botão Aparência"
 
 [pointer_body]
 new_product = "Abre um briefing vazio para um produto novo: no projeto aberto, na entrada Produtos dele, ou na biblioteca global, na aba Produtos."
@@ -4150,6 +4211,11 @@ scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada,
 compose_now = "Aparece enquanto cenas compostas ou fotos do produto aguardam o clipe ou a imagem: faz todas, de graça, sem chave. O Bardo também compõe uma cena sozinho quando ela muda."
 scenes_view = "Mostra as cenas em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, ou em galeria, com cartões e a imagem na frente. A escolha vale para todos os vídeos e também está em Configurações › Aparência. Aparece quando o vídeo já tem cenas."
 appearance_scenes_view = "Como as etapas Cenas e Clipes mostram as cenas de um vídeo: em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, ou em galeria, com cartões e a imagem na frente. As duas etapas têm a mesma escolha, acima das cenas."
+appearance_sidebar = "Se a barra lateral mostra os lugares pelo nome ou só como ícones: conforme o espaço da janela, sempre inteira ou sempre recolhida."
+appearance_start_screen = "Onde o Bardo abre: na Visão geral ou no vídeo que estava aberto por último."
+appearance_chat_placement = "Onde Ajustar com IA abre o chat da cena: ao lado da cena, num painel embaixo ou numa caixa flutuante ao lado da cena. O cabeçalho do chat tem a mesma escolha."
+appearance_language = "As palavras do próprio Bardo, este guia incluído, em português ou inglês. O que o Claude escreve segue o idioma de cada canal."
+appearance_button = "Na barra de título de toda tela: abre um painel pequeno com o estilo da interface, o modo, o tema, o destaque e a densidade. Cada escolha vale na hora e o painel continua aberto. A última linha abre Configurações › Aparência."
 
 [pointer_card]
 got_it = "Entendi"

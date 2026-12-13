@@ -5,9 +5,9 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::{
-    AnalysisLimit, ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, HelpModel,
-    MetricsSyncOnStart, PrivacyConsent, RepositoryError, ScenesView, Score, UiStyle,
-    UiThemePreference,
+    Accent, AnalysisLimit, ChatPlacement, DEFAULT_CUT_FLOOR, DecisionEngineId, Density, HelpModel,
+    MetricsSyncOnStart, PrivacyConsent, RepositoryError, ScenesView, Score, SidebarMode,
+    StartScreen, UiStyle, UiThemePreference,
 };
 
 /// Identifies a user profile. Every entity carries the owning profile so more
@@ -95,6 +95,15 @@ pub struct UserProfile {
     /// How a video's scenes are shown: the style's own way until the user
     /// picks the table or the gallery.
     pub scenes_view: ScenesView,
+    /// The color of the primary action and of what is chosen, under base
+    /// themes.
+    pub ui_accent: Accent,
+    /// How much fits on screen.
+    pub ui_density: Density,
+    /// Whether the navigation shows whole, collapsed, or by the window.
+    pub ui_sidebar: SidebarMode,
+    /// What Bardo opens on.
+    pub start_screen: StartScreen,
     /// When a start syncs publication metrics by itself.
     pub metrics_sync: MetricsSyncOnStart,
     /// The score a cut suggestion needs to show unless the user asks for
@@ -153,6 +162,10 @@ impl UserProfile {
             ui_theme: UiThemePreference::default(),
             ui_style: UiStyle::default(),
             scenes_view: ScenesView::default(),
+            ui_accent: Accent::default(),
+            ui_density: Density::default(),
+            ui_sidebar: SidebarMode::default(),
+            start_screen: StartScreen::default(),
             metrics_sync: MetricsSyncOnStart::default(),
             cut_suggestion_floor: DEFAULT_CUT_FLOOR,
             decision_engine: DecisionEngineId::default(),

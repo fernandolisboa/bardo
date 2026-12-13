@@ -1,7 +1,8 @@
 use bardo_domain::{
-    AnalysisLimit, ChatPlacement, DecisionEngineId, HelpModel, MetricsSyncOnStart, PrivacyConsent,
-    ProfileId, ProfileRepository, RepositoryError, ResearchDepth, ReuseThreshold, ReviewModel,
-    ScenesView, Score, UiLanguage, UiStyle, UiThemePreference, UserProfile,
+    Accent, AnalysisLimit, ChatPlacement, DecisionEngineId, Density, HelpModel, MetricsSyncOnStart,
+    PrivacyConsent, ProfileId, ProfileRepository, RepositoryError, ResearchDepth, ReuseThreshold,
+    ReviewModel, ScenesView, Score, SidebarMode, StartScreen, UiLanguage, UiStyle,
+    UiThemePreference, UserProfile,
 };
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
@@ -18,7 +19,8 @@ impl ProfileRepository for Database {
                         privacy_version, privacy_accepted_at, decision_engine,
                         video_summary, chat_placement, help_model, analysis_limit,
                         research_depth, allow_share_alike, media_review_model,
-                        reuse_threshold, scenes_view
+                        reuse_threshold, scenes_view, ui_accent, ui_density,
+                        ui_sidebar, start_screen
                  FROM user_profile
                  ORDER BY created_at, rowid LIMIT 1",
                 [],
@@ -46,6 +48,10 @@ impl ProfileRepository for Database {
                         row.get::<_, String>(19)?,
                         row.get::<_, i64>(20)?,
                         row.get::<_, String>(21)?,
+                        row.get::<_, String>(22)?,
+                        row.get::<_, String>(23)?,
+                        row.get::<_, String>(24)?,
+                        row.get::<_, String>(25)?,
                     ))
                 },
             )
@@ -75,6 +81,10 @@ impl ProfileRepository for Database {
             media_review_model,
             reuse_threshold,
             scenes_view,
+            ui_accent,
+            ui_density,
+            ui_sidebar,
+            start_screen,
         )) = row
         else {
             return Ok(None);
@@ -85,6 +95,10 @@ impl ProfileRepository for Database {
             ui_theme: UiThemePreference::from_code_or_default(&ui_theme),
             ui_style: UiStyle::from_code_or_default(&ui_style),
             scenes_view: ScenesView::from_code_or_default(&scenes_view),
+            ui_accent: Accent::from_code_or_default(&ui_accent),
+            ui_density: Density::from_code_or_default(&ui_density),
+            ui_sidebar: SidebarMode::from_code_or_default(&ui_sidebar),
+            start_screen: StartScreen::from_code_or_default(&start_screen),
             metrics_sync: MetricsSyncOnStart::from_code_or_default(&metrics_sync),
             cut_suggestion_floor: Score::new(u8::try_from(cut_floor).map_err(boxed)?),
             decision_engine: DecisionEngineId::from_code_or_default(&decision_engine),
@@ -120,9 +134,10 @@ impl ProfileRepository for Database {
                                            decision_engine, video_summary, chat_placement,
                                            help_model, analysis_limit, research_depth,
                                            allow_share_alike, media_review_model,
-                                           reuse_threshold, scenes_view)
+                                           reuse_threshold, scenes_view, ui_accent,
+                                           ui_density, ui_sidebar, start_screen)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                         ?17, ?18, ?19, ?20, ?21, ?22)
+                         ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)
                  ON CONFLICT (id) DO UPDATE SET
                      ui_language = excluded.ui_language,
                      ui_theme = excluded.ui_theme,
@@ -144,7 +159,11 @@ impl ProfileRepository for Database {
                      allow_share_alike = excluded.allow_share_alike,
                      media_review_model = excluded.media_review_model,
                      reuse_threshold = excluded.reuse_threshold,
-                     scenes_view = excluded.scenes_view",
+                     scenes_view = excluded.scenes_view,
+                     ui_accent = excluded.ui_accent,
+                     ui_density = excluded.ui_density,
+                     ui_sidebar = excluded.ui_sidebar,
+                     start_screen = excluded.start_screen",
                 params![
                     profile.id.to_string(),
                     profile.ui_language.tag(),
@@ -170,6 +189,10 @@ impl ProfileRepository for Database {
                     profile.media_review_model.code(),
                     profile.reuse_threshold.percent(),
                     profile.scenes_view.code(),
+                    profile.ui_accent.code(),
+                    profile.ui_density.code(),
+                    profile.ui_sidebar.code(),
+                    profile.start_screen.code(),
                 ],
             )
             .map_err(boxed)?;
@@ -179,7 +202,7 @@ impl ProfileRepository for Database {
 
 #[cfg(test)]
 mod tests {
-    use bardo_domain::UiTheme;
+    use bardo_domain::{ProjectColor, UiTheme};
 
     use super::*;
 
@@ -324,9 +347,49 @@ mod tests {
             UiThemePreference::default()
         );
 
-        profile.ui_theme = UiThemePreference::Fixed(UiTheme::BlackGold);
+        profile.ui_theme = UiThemePreference::fixed(UiTheme::BlackGold);
         db.save(&profile).unwrap();
         assert_eq!(db.load_default().unwrap(), Some(profile));
+    }
+
+    /// Issue #404: what an older Bardo stored still reads, as that theme's
+    /// mode, and the four new choices come back as saved; a value this
+    /// version does not know is the default.
+    #[test]
+    fn the_appearance_choices_are_saved_and_an_older_theme_still_reads() {
+        let db = Database::open_in_memory().unwrap();
+        let mut profile = UserProfile::new(UiLanguage::EnUs);
+        db.save(&profile).unwrap();
+        db.conn()
+            .execute("UPDATE user_profile SET ui_theme = 'fixed:brass'", [])
+            .unwrap();
+        let stored = db.load_default().unwrap().unwrap();
+        assert_eq!(stored.ui_theme, UiThemePreference::fixed(UiTheme::Brass));
+        assert_eq!(stored.ui_theme.dark, UiTheme::Graphite);
+        assert_eq!(stored.ui_accent, Accent::Automatic);
+        assert_eq!(stored.ui_density, Density::Comfortable);
+        assert_eq!(stored.ui_sidebar, SidebarMode::Automatic);
+        assert_eq!(stored.start_screen, StartScreen::Overview);
+
+        profile.ui_accent = Accent::Color(ProjectColor::Teal);
+        profile.ui_density = Density::Compact;
+        profile.ui_sidebar = SidebarMode::Collapsed;
+        profile.start_screen = StartScreen::LastVideo;
+        db.save(&profile).unwrap();
+        assert_eq!(db.load_default().unwrap(), Some(profile));
+
+        db.conn()
+            .execute(
+                "UPDATE user_profile SET ui_accent = 'magenta', ui_density = 'tiny',
+                                         ui_sidebar = 'left', start_screen = 'costs'",
+                [],
+            )
+            .unwrap();
+        let stored = db.load_default().unwrap().unwrap();
+        assert_eq!(stored.ui_accent, Accent::Automatic);
+        assert_eq!(stored.ui_density, Density::Comfortable);
+        assert_eq!(stored.ui_sidebar, SidebarMode::Automatic);
+        assert_eq!(stored.start_screen, StartScreen::Overview);
     }
 
     #[test]

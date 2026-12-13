@@ -8,6 +8,20 @@ installer, and its notes there are the section below.
 
 ### Appearance
 
+- **Appearance choices and the Appearance button** (#404): Settings ›
+  Appearance gains the **Mode** (Light, Dark, or Windows) with one theme
+  for each, picked from cards; the **Accent** (the theme's own, the open
+  project's color, or one of eight colors, each drawn for the theme it
+  shows in); the **Density** (compact, comfortable, spacious); how the
+  **Sidebar** shows (by the window's room, always whole, always
+  collapsed); and the **Start screen** (the Overview or the last video
+  open). The **Appearance** button in the title bar, on every screen and
+  over the editor, opens a panel with the interface style, the mode, the
+  theme, the accent and the density: each applies at once and the panel
+  stays open. Every choice is saved to the profile and travels in the
+  settings file; a profile or a file from before keeps its theme. The
+  tab's groups are now **Theme**, **Room on screen**, **As you work** and
+  **Language and help**.
 - **Interface styles take the layouts' place** (#395): Settings › Appearance
   has **Interface style** where the layout was, with **Bancada** as the
   first style. The Workspace and Studio layouts are gone: a profile on either
@@ -120,9 +134,7 @@ installer, and its notes there are the section below.
   type in or pick from shows it while you are in it. What a mark beside a
   title said is in the help button's menu. The marks where a choice sets
   what a later click costs stay. A change that could not be saved says
-  why in a notice over its field. Appearance gathers the scenes
-  view and the scene chat under **Scenes and chat**, and the language, the
-  hints and Ask Bardo's model under **Language and help**.
+  why in a notice over its field.
 - **Styles as forms in groups** (#554): a learned style lists its name,
   render line, sections, names kept out and suggested settings as one
   form in groups, two columns when the window has the room, and **Save**

@@ -13,6 +13,7 @@
     "bars": { "header": 48, "tabs": 36, "strip": 44, "toolbar": 44 },
     "miniatures": { "featured": 144, "inset": 5, "gallery_upright": 222, "gallery_wide": 124 },
     "outline": 1,
+    "automatic_accent": "theme",
     "levels": "tone-and-hairlines",
     "overlay_shadow": {
       "light": [

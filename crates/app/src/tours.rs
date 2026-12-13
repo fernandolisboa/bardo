@@ -502,8 +502,18 @@ pub enum Control {
     AppearanceScenesView,
     /// Settings › Appearance: the interface themes.
     AppearanceTheme,
-    /// Settings › Appearance: following Windows' light or dark mode.
+    /// Settings › Appearance: the mode (light, dark, or as Windows).
     AppearanceFollow,
+    /// Settings › Appearance: the accent.
+    AppearanceAccent,
+    /// Settings › Appearance: the density.
+    AppearanceDensity,
+    /// Settings › Appearance: how the sidebar shows.
+    AppearanceSidebar,
+    /// Settings › Appearance: the screen Bardo opens on.
+    AppearanceStartScreen,
+    /// The title bar's Appearance button, on every screen.
+    AppearanceButton,
     /// Settings › Appearance: the interface language.
     AppearanceLanguage,
     /// Settings › Appearance: "Offer tours on new screens".
@@ -1740,16 +1750,16 @@ pub const KEYS: Tour = {
     }
 };
 
-/// Settings › Appearance: the interface style, the theme or following
-/// Windows, the interface language, how scenes are shown, where the scene
-/// chat opens, and the "new" mark on screens' tours.
+/// Settings › Appearance: the interface style, the mode, the themes, the
+/// accent, the density, and the "new" mark on screens' tours. The other
+/// choices of the tab are named by pointers on their own.
 pub const APPEARANCE: Tour = {
     const AT: TourPlace = TourPlace::Settings(SettingsTab::Appearance);
     const PAGE: &str = "settings";
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Appearance,
-        version: 3,
+        version: 4,
         place: Some(AT),
         steps: &[
             TourStep::at("tab", TourAnchor::Toolbar)
@@ -1767,14 +1777,14 @@ pub const APPEARANCE: Tour = {
                 .on(AT)
                 .missing(TAB)
                 .learn(PAGE, "theme"),
-            TourStep::at("chat-placement", control(Control::AppearanceChatPlacement))
+            TourStep::at("accent", control(Control::AppearanceAccent))
                 .on(AT)
                 .missing(TAB)
-                .learn(PAGE, "chat-placement"),
-            TourStep::at("language", control(Control::AppearanceLanguage))
+                .learn(PAGE, "accent"),
+            TourStep::at("density", control(Control::AppearanceDensity))
                 .on(AT)
                 .missing(TAB)
-                .learn(PAGE, "language"),
+                .learn(PAGE, "density"),
             TourStep::at("tours", control(Control::AppearanceTours))
                 .on(AT)
                 .missing(TAB)

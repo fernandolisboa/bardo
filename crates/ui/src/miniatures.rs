@@ -83,14 +83,7 @@ impl MiniatureLoader {
 /// The open project's color, for the swatch of a placeholder; `None`
 /// with no project open (a video outside any project has no swatch).
 fn swatch(bardo: &Bardo) -> Option<ProjectColor> {
-    if bardo.loose_open() {
-        return None;
-    }
-    bardo
-        .open_project()
-        .ok()
-        .flatten()
-        .map(|project| project.details.color())
+    bardo.open_project_color()
 }
 
 /// Sweeps the cache of miniatures once, in the background: what nothing

@@ -5,14 +5,16 @@
 //! style and a theme are checked without a window; the UI maps it onto its
 //! toolkit.
 
+mod accent;
 mod style;
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+pub use accent::{AccentColors, project_color};
 pub use style::{
     Bars, Columns, Levels, MiniatureSlots, REM, Resolved, SMALLEST_TEXT, ShadowLayer, Sizes,
-    SurfaceManner, TextRole, TypeScale, WindowClass, resolve,
+    SurfaceManner, TextRole, TypeScale, WindowClass, resolve, resolve_in,
 };
 
 use bardo_domain::{ThemeFamily, ThemeMode, UiTheme};

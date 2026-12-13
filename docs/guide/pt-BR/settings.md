@@ -18,7 +18,7 @@ As abas ficam no alto da tela e passam para outra linha quando a janela é estre
 - **Chaves de API**: o motor de decisão e uma chave por provedor de IA, guardada no Gerenciador de Credenciais do Windows. Veja [Suas chaves de API](api-keys.md).
 - **Redes**: os apps com que o Bardo entra no YouTube, no Instagram e no TikTok. Veja [Credenciais de app das redes](app-credentials.md).
 - **Publicação**: se os Reels agendados saem com o Bardo fechado. Veja [Publicar com o Bardo fechado](background-agent.md).
-- **Aparência**: o estilo da interface, o tema, o idioma da interface, como as cenas aparecem, onde o chat da cena abre e as dicas, abaixo.
+- **Aparência**: o estilo da interface, o modo e os temas, o destaque, a densidade, a barra lateral, a tela inicial, o idioma da interface, como as cenas aparecem, onde o chat da cena abre e as dicas, abaixo. As escolhas que mais se experimentam também ficam a um clique em toda tela, no [botão Aparência](#appearance-button) da barra de título.
 - **Métricas**: quando os números dos seus posts sincronizam sozinhos. Veja [Sincronizar métricas](metrics-sync.md).
 - **Armazenamento**: a pasta base, onde os projetos novos ganham a pasta deles. Veja [Armazenamento](storage.md).
 - **Backup**: o backup do seu trabalho, os backups automáticos semanais e a restauração. Veja [Backup e restauração](backup.md).
@@ -26,7 +26,7 @@ As abas ficam no alto da tela e passam para outra linha quando a janela é estre
 
 As abas ficam numa linha sob o cabeçalho; as que não cabem numa janela estreita esperam no **⋯** do fim dela. Cada aba tem o próprio tour: **Tour desta tela** no menu de ajuda (o **?** do cabeçalho), ou Shift+F1, começa o da aba em que você está.
 
-Cada aba é um formulário em grupos: o nome do grupo em letras pequenas maiúsculas e, depois, os campos dele, lado a lado em duas colunas quando a janela tem espaço e um embaixo do outro quando não tem. O que explica um grupo fica embaixo do nome dele, e o que explica um campo, embaixo do campo: um campo em que você digita ou escolhe numa lista mostra a explicação enquanto você está nele; uma chave de ligar ou uma escolha em botões mostra sempre. Quando essa linha tem mais a dizer, ela termina com **Mais no guia**, que abre a seção sobre o assunto. Quando uma mudança não pôde ser salva, um aviso em cima do campo diz por quê. O que são as chaves de provedores, os planos, os apps das redes e o estilo da interface está no menu do botão de ajuda, no alto da tela. Uma marca de informação continua onde uma escolha define quanto um clique posterior custa. Em Aparência, **Cenas e chat** reúne a visualização das cenas e o chat da cena, e **Idioma e ajuda**, o idioma da interface, as dicas e o modelo do Pergunte ao Bardo.
+Cada aba é um formulário em grupos: o nome do grupo em letras pequenas maiúsculas e, depois, os campos dele, lado a lado em duas colunas quando a janela tem espaço e um embaixo do outro quando não tem. O que explica um grupo fica embaixo do nome dele, e o que explica um campo, embaixo do campo: um campo em que você digita ou escolhe numa lista mostra a explicação enquanto você está nele; uma chave de ligar ou uma escolha em botões mostra sempre. Quando essa linha tem mais a dizer, ela termina com **Mais no guia**, que abre a seção sobre o assunto. Quando uma mudança não pôde ser salva, um aviso em cima do campo diz por quê. O que são as chaves de provedores, os planos, os apps das redes e o estilo da interface está no menu do botão de ajuda, no alto da tela. Uma marca de informação continua onde uma escolha define quanto um clique posterior custa. Em Aparência, **Tema** reúne o modo, os temas e o destaque; **Espaço na tela**, a densidade e a barra lateral; **Ao trabalhar**, as dicas, a visualização das cenas, a tela inicial e o chat da cena; e **Idioma e ajuda**, o idioma da interface e o modelo do Pergunte ao Bardo.
 
 <a id="interface-style"></a>
 ## Estilo da interface
@@ -42,9 +42,11 @@ A Bancada entra no lugar dos dois layouts anteriores, Workspace e Studio. Um per
 A janela do Bardo vai até 640 × 600, metade de uma tela de notebook em escala de 150 %, para caber ao lado de outra janela. Uma janela mais estreita abre espaço em vez de cortar algo. Com menos de 1200 px de largura, os resumos ao lado da tela passam para baixo dela e os detalhes ao lado do que você escolhe estreitam. Com menos de 960 px, a barra lateral vira uma coluna de ícones (aponte para um para ver o nome), a linha de tarefas sai da barra de título e vai para a dica do ícone **Tarefas**, o painel Tarefas abre por cima da tela em vez de ao lado, e os detalhes ficam por cima do lado direito da lista: aparecem quando você escolhe um item, e o botão **Fechar os detalhes** deles, ou Esc, os guarda até a próxima escolha ou até **Mostrar os detalhes**, o botão que fica naquele canto. O editor funciona em qualquer largura: numa janela estreita as abas do painel de cenas e mídia, as ferramentas e os controles de reprodução passam para mais linhas, mas a imagem tem mais espaço numa janela larga.
 
 <a id="follow"></a>
-## Seguir o Windows
+## Modo
 
-**Seguir o Windows** troca entre um tema claro e um escuro, à sua escolha, quando o Windows troca entre o modo claro e o escuro. Escolha os dois ao lado.
+**Modo** diz qual dos seus dois temas aparece: **Claro**, **Escuro** ou **Windows**, que troca entre eles quando o Windows troca entre o modo claro e o escuro (a linha embaixo da escolha diz em qual o Windows está agora). Você escolhe um tema para o modo claro e um para o modo escuro, logo abaixo; mudar o modo nunca muda nenhum dos dois.
+
+Um perfil de antes de o modo existir fica com o que tinha: o que mostrava sempre o mesmo tema abre nesse tema, no modo dele, e o que seguia o Windows continua seguindo, com os mesmos dois temas.
 
 <a id="theme"></a>
 ## Tema
@@ -58,7 +60,44 @@ Dez temas de interface, cada um conferido quanto ao contraste do texto (o cartã
 | Alto contraste | Alto contraste claro, Alto contraste escuro |
 | Terminal | Ouro Negro, Latão, Fósforo (escuro), Fósforo Claro |
 
-Um tema claro ou escuro é só cores: a fonte e a forma dos cantos vêm do [estilo da interface](#interface-style) (a Bancada desenha em Geist, com os números em Geist Mono). Os temas de terminal desenham tudo numa fonte monoespaçada, com cantos retos, e os de alto contraste mantêm a fonte do Windows e contornos mais grossos, em qualquer estilo da interface. **Sempre o mesmo tema** ([mostrar](bardo:show/settings/appearance#appearance-theme)) fica com o que você clicar.
+Um tema claro ou escuro é só cores: a fonte e a forma dos cantos vêm do [estilo da interface](#interface-style) (a Bancada desenha em Geist, com os números em Geist Mono). Os temas de terminal desenham tudo numa fonte monoespaçada, com cantos retos, e os de alto contraste mantêm a fonte do Windows e contornos mais grossos, em qualquer estilo da interface. Os temas são cartões em duas fileiras, **Claro** e **Escuro** ([mostrar](bardo:show/settings/appearance#appearance-theme)): um clique faz de um tema o tema do modo dele, e ele aparece na hora quando esse é o modo à mostra. As setas andam entre os cartões, e Enter ou Espaço escolhe um.
+
+<a id="accent"></a>
+## Destaque
+
+O destaque é a cor do botão principal de uma tela, da linha e da aba selecionadas, dos links e das chaves ligadas. Três jeitos de escolher ([mostrar](bardo:show/settings/appearance#appearance-accent)):
+
+- **Automático** (o padrão): o destaque do próprio tema.
+- **Do projeto**: a cor do projeto aberto, para cada projeto ter a própria cara. Sem projeto aberto, aparece o destaque do tema.
+- uma das **oito cores** que um projeto pode ter, cada uma com o nome quando você aponta para ela ou chega nela pelo teclado.
+
+Cada cor é desenhada para o tema em que aparece, então o texto sobre ela e ao lado dela mantém o contraste, e ela nunca parece um aviso ou um erro. O contorno de foco, os avisos e os erros mantêm as próprias cores. Os temas de alto contraste e de terminal trazem o próprio destaque: num deles o controle mostra só esse destaque e diz isso, e a sua escolha fica guardada para os outros temas.
+
+<a id="density"></a>
+## Densidade
+
+Quanto espaço as linhas, os campos, os botões e os vãos entre eles ocupam ([mostrar](bardo:show/settings/appearance#appearance-density)): **Compacta** mostra mais na tela, **Confortável** é o padrão, **Espaçosa** dá mais ar a cada coisa. O texto mantém o tamanho nas três, e as imagens e o editor também.
+
+<a id="sidebar"></a>
+## Barra lateral
+
+Se a barra lateral mostra os lugares pelo nome ou como uma coluna de ícones ([mostrar](bardo:show/settings/appearance#appearance-sidebar)):
+
+- **Automática** (o padrão): inteira a partir de 960 px de janela, só ícones numa janela mais estreita.
+- **Sempre inteira**: pelo nome em qualquer janela. Numa janela estreita a tela ao lado fica com o que sobra.
+- **Sempre recolhida**: só ícones em qualquer janela, para a tela ter o espaço. Aponte para um ícone para ver o nome.
+
+<a id="start-screen"></a>
+## Tela inicial
+
+Onde o Bardo abre ([mostrar](bardo:show/settings/appearance#appearance-start-screen)): na **Visão geral** (o padrão) ou no **último vídeo aberto**, na etapa em que ele está. Se esse vídeo não existe mais (apagado, arquivado ou de um projeto que não é o aberto), o Bardo abre na Visão geral. Depois de restaurar um backup, o Bardo abre no que a restauração precisa de você, seja qual for a escolha aqui.
+
+<a id="appearance-button"></a>
+## O botão Aparência
+
+Na barra de título de toda tela, e sobre o editor, o botão **Aparência** ([mostrar](bardo:show/settings/appearance#appearance-button)) abre um painel pequeno com as escolhas que mais se experimentam: o estilo da interface, o modo, o tema do modo à mostra, o destaque e a densidade. Cada escolha vale na hora e fica salva; o painel continua aberto para você tentar outra, e a tela embaixo dele mantém o lugar, a seleção e o que você estava digitando. A última linha, **Todas as opções em Configurações › Aparência**, abre esta aba. Numa janela com menos de 960 px de largura o botão mostra só o ícone.
+
+Pelo teclado: Tab chega ao botão e aos grupos do painel, as setas andam dentro de um grupo, Enter ou Espaço escolhe, e Esc fecha o painel e volta para o botão. Sobre o editor o painel diz **O editor mantém a própria aparência**: o editor desenha nas próprias cores, mais escuras, em qualquer tema.
 
 <a id="language"></a>
 ## Idioma da interface

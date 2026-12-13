@@ -78,7 +78,7 @@ struct Fit {
 
 impl Fit {
     fn of(room: Room, columns: Columns) -> Self {
-        let rail = !room.class().navigation_whole();
+        let rail = !room.navigation_whole();
         let nav = if rail {
             columns.rail
         } else {
@@ -451,8 +451,12 @@ fn sidebar(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
                     .child(nav.jobs.to_string())
                     .into_any_element()
             });
-            let tip =
-                rail.then(|| SharedString::from(format!("{} · {}", item.label, nav.jobs_line)));
+            // The jobs line leaves the title bar by the window's class,
+            // whatever the sidebar was asked to be: its words are here
+            // whenever it is not there.
+            let line_here = rail || !super::window_class(cx).navigation_whole();
+            let tip = line_here
+                .then(|| SharedString::from(format!("{} · {}", item.label, nav.jobs_line)));
             row(item, nav.jobs_open, tip, None, badge)
                 .tour_anchor(TourAnchor::NavPlace(item.place), Side::Right, None)
                 .into_any_element()
@@ -1514,6 +1518,32 @@ mod tests {
             },
             COLUMNS,
         )
+    }
+
+    /// Issue #404: the sidebar follows the window's room unless the
+    /// profile asked for it always whole or always collapsed.
+    #[test]
+    fn the_sidebar_is_whole_or_a_rail_as_the_profile_asks() {
+        use bardo_app::bardo_domain::SidebarMode;
+        let fit = |window: f32, sidebar| {
+            Fit::of(
+                Room {
+                    window,
+                    sidebar,
+                    ..Room::default()
+                },
+                COLUMNS,
+            )
+        };
+        assert!(!fit(1260., SidebarMode::Automatic).rail);
+        assert!(fit(640., SidebarMode::Automatic).rail);
+        assert!(!fit(640., SidebarMode::Whole).rail);
+        assert!(fit(1260., SidebarMode::Collapsed).rail);
+        assert_eq!(fit(1260., SidebarMode::Collapsed).nav, COLUMNS.rail);
+        // A collapsed sidebar leaves its room to the screen.
+        assert!(
+            fit(1260., SidebarMode::Collapsed).screen > fit(1260., SidebarMode::Automatic).screen
+        );
     }
 
     /// Issue #402's acceptance: two columns at 1260 px, one at 640.

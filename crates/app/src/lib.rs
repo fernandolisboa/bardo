@@ -125,20 +125,21 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use bardo_domain::{
-    AdRepository, AgentTask, BackupStore, CaptureRepository, ChannelRepository, ChapterRepository,
-    ChatPlacement, ClipGenerator, ConnectionSecrets, ConsentReceiver, CostRepository,
-    CutSuggestionRepository, DecisionEngine, ExportFiles, ExportRepository, ImageGenerator,
-    InsightsReader, JobRepository, KeyChecker, LocalizationRepository, MarketData,
-    MediaAssetRepository, MusicGenerator, MusicPromptRepository, MusicTrackRepository,
-    NarrationRepository, NetworkAccountRepository, NetworkConnectionRepository, NetworkSignIn,
-    NicheResearchRepository, OwnerAnalytics, Persona, PersonaRepository, ProductRepository,
-    ProfileRepository, ProjectFiles, ProjectRepository, PublicationRepository, RUNNER_ALIVE,
-    Redactor, RenderRepository, RepositoryError, RunnerRole, ScenePlanRepository, ScenesForm,
-    ScriptRepository, SecretStore, SpeechAligner, SpeechSynthesizer, SpeechTranscriber,
-    StagingRepository, TemplateRepository, TextGenerator, ThemeRepository, ThumbnailRepository,
-    TimelineRepository, TourProgressRepository, UiLanguage, UiStyle, UiThemePreference,
-    UserProfile, VideoStats, VideoUploader, VoiceChanger, VoiceIsolator, VoiceLibrary,
-    VoicePreviews, VoiceSampleStore, YouTubeDataStore, Zone, running_since,
+    Accent, AdRepository, AgentTask, BackupStore, CaptureRepository, ChannelRepository,
+    ChapterRepository, ChatPlacement, ClipGenerator, ConnectionSecrets, ConsentReceiver,
+    CostRepository, CutSuggestionRepository, DecisionEngine, Density, ExportFiles,
+    ExportRepository, ImageGenerator, InsightsReader, JobRepository, KeyChecker,
+    LocalizationRepository, MarketData, MediaAssetRepository, MusicGenerator,
+    MusicPromptRepository, MusicTrackRepository, NarrationRepository, NetworkAccountRepository,
+    NetworkConnectionRepository, NetworkSignIn, NicheResearchRepository, OwnerAnalytics, Persona,
+    PersonaRepository, ProductRepository, ProfileRepository, ProjectFiles, ProjectRepository,
+    PublicationRepository, RUNNER_ALIVE, Redactor, RenderRepository, RepositoryError, RunnerRole,
+    ScenePlanRepository, ScenesForm, ScriptRepository, SecretStore, SidebarMode, SpeechAligner,
+    SpeechSynthesizer, SpeechTranscriber, StagingRepository, StartScreen, TemplateRepository,
+    TextGenerator, ThemeRepository, ThumbnailRepository, TimelineRepository,
+    TourProgressRepository, UiLanguage, UiStyle, UiThemePreference, UserProfile, VideoStats,
+    VideoUploader, VoiceChanger, VoiceIsolator, VoiceLibrary, VoicePreviews, VoiceSampleStore,
+    YouTubeDataStore, Zone, running_since,
 };
 use bardo_domain::{InstallerRunner, InstallerStore, PlanSignIn, ReleaseFeed, VisionModels};
 use bardo_media::{AudioOutput, MediaEngine};
@@ -160,9 +161,9 @@ pub use ad_publishing::{AdPublishing, PostsCheckView};
 pub use ad_scenes::{KindChanged, SceneKinds, ShotImage};
 pub use agent::{AgentError, AgentStatus, AgentWork};
 pub use appearance::{
-    Bars, Columns, EditorPalette, Levels, MiniatureSlots, Palette, REM, Resolved, Rgb, Rgba,
-    SMALLEST_TEXT, ShadowLayer, Sizes, SurfaceManner, TextRole, TrackColors, TypeScale, UiFont,
-    WindowClass, palette, resolve,
+    AccentColors, Bars, Columns, EditorPalette, Levels, MiniatureSlots, Palette, REM, Resolved,
+    Rgb, Rgba, SMALLEST_TEXT, ShadowLayer, Sizes, SurfaceManner, TextRole, TrackColors, TypeScale,
+    UiFont, WindowClass, palette, project_color, resolve, resolve_in,
 };
 pub use backup::{
     AutomaticBackups, BackupCheck, BackupJob, BackupStartError, BackupView, MediaSizeCheck,
@@ -1877,6 +1878,87 @@ impl Bardo {
         }
         let updated = UserProfile {
             scenes_view: view,
+            ..self.profile.clone()
+        };
+        self.profiles.save(&updated)?;
+        self.profile = updated;
+        Ok(())
+    }
+
+    /// The accent the profile chose. What shows also depends on the theme
+    /// and on the open project ([`resolve_in`]).
+    pub fn ui_accent(&self) -> Accent {
+        self.profile.ui_accent
+    }
+
+    /// Changes the accent and remembers it. On failure the current one
+    /// stays.
+    pub fn set_ui_accent(&mut self, accent: Accent) -> Result<(), AppError> {
+        if accent == self.profile.ui_accent {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            ui_accent: accent,
+            ..self.profile.clone()
+        };
+        self.profiles.save(&updated)?;
+        self.profile = updated;
+        Ok(())
+    }
+
+    /// How much fits on screen.
+    pub fn ui_density(&self) -> Density {
+        self.profile.ui_density
+    }
+
+    /// Changes the density and remembers it. On failure the current one
+    /// stays.
+    pub fn set_ui_density(&mut self, density: Density) -> Result<(), AppError> {
+        if density == self.profile.ui_density {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            ui_density: density,
+            ..self.profile.clone()
+        };
+        self.profiles.save(&updated)?;
+        self.profile = updated;
+        Ok(())
+    }
+
+    /// Whether the navigation shows whole, collapsed, or by the window.
+    pub fn ui_sidebar(&self) -> SidebarMode {
+        self.profile.ui_sidebar
+    }
+
+    /// Changes how the navigation shows and remembers it. On failure the
+    /// current choice stays.
+    pub fn set_ui_sidebar(&mut self, sidebar: SidebarMode) -> Result<(), AppError> {
+        if sidebar == self.profile.ui_sidebar {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            ui_sidebar: sidebar,
+            ..self.profile.clone()
+        };
+        self.profiles.save(&updated)?;
+        self.profile = updated;
+        Ok(())
+    }
+
+    /// What Bardo opens on.
+    pub fn start_screen(&self) -> StartScreen {
+        self.profile.start_screen
+    }
+
+    /// Changes what Bardo opens on and remembers it. On failure the
+    /// current choice stays.
+    pub fn set_start_screen(&mut self, start: StartScreen) -> Result<(), AppError> {
+        if start == self.profile.start_screen {
+            return Ok(());
+        }
+        let updated = UserProfile {
+            start_screen: start,
             ..self.profile.clone()
         };
         self.profiles.save(&updated)?;
@@ -4603,9 +4685,42 @@ mod tests {
     #[test]
     fn theme_choice_survives_a_restart() {
         let profiles = FakeProfiles::default();
-        let fixed = UiThemePreference::Fixed(bardo_domain::UiTheme::BlackGold);
+        let fixed = UiThemePreference::fixed(bardo_domain::UiTheme::BlackGold);
         start(&profiles, None).set_ui_theme(fixed).unwrap();
         assert_eq!(start(&profiles, None).ui_theme(), fixed);
+    }
+
+    /// Issue #404: each Appearance choice survives a restart, and a save
+    /// that fails keeps the current one.
+    #[test]
+    fn the_appearance_choices_survive_a_restart() {
+        use bardo_domain::{Accent, Density, ProjectColor, SidebarMode, StartScreen};
+        let profiles = FakeProfiles::default();
+        let mut app = start(&profiles, None);
+        assert_eq!(app.ui_accent(), Accent::Automatic);
+        assert_eq!(app.ui_density(), Density::Comfortable);
+        assert_eq!(app.ui_sidebar(), SidebarMode::Automatic);
+        assert_eq!(app.start_screen(), StartScreen::Overview);
+        app.set_ui_accent(Accent::Color(ProjectColor::Rose))
+            .unwrap();
+        app.set_ui_density(Density::Compact).unwrap();
+        app.set_ui_sidebar(SidebarMode::Whole).unwrap();
+        app.set_start_screen(StartScreen::LastVideo).unwrap();
+        let mut again = start(&profiles, None);
+        assert_eq!(again.ui_accent(), Accent::Color(ProjectColor::Rose));
+        assert_eq!(again.ui_density(), Density::Compact);
+        assert_eq!(again.ui_sidebar(), SidebarMode::Whole);
+        assert_eq!(again.start_screen(), StartScreen::LastVideo);
+
+        profiles.fail_saves.set(true);
+        assert!(again.set_ui_accent(Accent::Project).is_err());
+        assert!(again.set_ui_density(Density::Spacious).is_err());
+        assert!(again.set_ui_sidebar(SidebarMode::Collapsed).is_err());
+        assert!(again.set_start_screen(StartScreen::Overview).is_err());
+        assert_eq!(again.ui_accent(), Accent::Color(ProjectColor::Rose));
+        assert_eq!(again.ui_density(), Density::Compact);
+        assert_eq!(again.ui_sidebar(), SidebarMode::Whole);
+        assert_eq!(again.start_screen(), StartScreen::LastVideo);
     }
 
     #[test]
@@ -4614,7 +4729,7 @@ mod tests {
         let mut app = start(&profiles, None);
         profiles.fail_saves.set(true);
 
-        let fixed = UiThemePreference::Fixed(bardo_domain::UiTheme::Phosphor);
+        let fixed = UiThemePreference::fixed(bardo_domain::UiTheme::Phosphor);
         assert!(app.set_ui_theme(fixed).is_err());
         assert_eq!(app.ui_theme(), UiThemePreference::default());
     }
@@ -4722,7 +4837,7 @@ mod tests {
         let mut app = Bardo::start(repositories, testing::providers(), Some("en-US")).unwrap();
         app.set_ui_language(UiLanguage::PtBr).unwrap();
         assert_eq!(app.ui_language(), UiLanguage::PtBr);
-        let fixed = UiThemePreference::Fixed(bardo_domain::UiTheme::Brass);
+        let fixed = UiThemePreference::fixed(bardo_domain::UiTheme::Brass);
         app.set_ui_theme(fixed).unwrap();
         assert_eq!(app.ui_theme(), fixed);
         app.set_scenes_view(bardo_domain::ScenesView::Table)

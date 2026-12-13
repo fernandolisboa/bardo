@@ -705,7 +705,7 @@ mod tests {
     }
 
     /// The screens that tag their own controls, in every style alike.
-    const SCREENS: [&str; 51] = [
+    const SCREENS: [&str; 52] = [
         include_str!("research.rs"),
         include_str!("themes.rs"),
         include_str!("performance.rs"),
@@ -755,6 +755,7 @@ mod tests {
         include_str!("costs.rs"),
         include_str!("jobs.rs"),
         include_str!("project_switcher.rs"),
+        include_str!("appearance_panel.rs"),
         include_str!("overview.rs"),
         include_str!("parts.rs"),
     ];

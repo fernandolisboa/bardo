@@ -22,13 +22,13 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, AppCredentials, BankCode, BankKey, Budget, CaptionHighlight, ChannelDraft,
+    Accent, ApiKey, AppCredentials, BankCode, BankKey, Budget, CaptionHighlight, ChannelDraft,
     ChatPlacement, ClipFit, ClipModelRef, ConnectedIdentity, ConnectionStatus, DecisionEngineId,
-    Meter, MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount, NetworkAccountDraft,
-    NetworkConnection, Persona, Product, ProductBrief, ProductDraft, ProductKind, ProductOwnership,
-    ProductionMode, Provider, Rate, Resolution, ScenesView, Score, StretchLimit, StyleChoice,
-    ThumbnailLook, TokenSet, Transition, UiLanguage, UiStyle, UiThemePreference, VideoFormat,
-    VoiceFlag,
+    Density, Meter, MetricsSyncOnStart, Money, MotionDefault, Network, NetworkAccount,
+    NetworkAccountDraft, NetworkConnection, Persona, Product, ProductBrief, ProductDraft,
+    ProductKind, ProductOwnership, ProductionMode, Provider, Rate, Resolution, ScenesView, Score,
+    SidebarMode, StartScreen, StretchLimit, StyleChoice, ThumbnailLook, TokenSet, Transition,
+    UiLanguage, UiStyle, UiThemePreference, VideoFormat, VoiceFlag,
 };
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};
@@ -389,6 +389,15 @@ struct PreferencesEntry {
     /// How a video's scenes are shown.
     #[serde(default)]
     scenes_view: Option<String>,
+    /// The Appearance choices (#404), each by its stored code.
+    #[serde(default)]
+    accent: Option<String>,
+    #[serde(default)]
+    density: Option<String>,
+    #[serde(default)]
+    sidebar: Option<String>,
+    #[serde(default)]
+    start_screen: Option<String>,
     #[serde(default)]
     metrics_sync: Option<String>,
     #[serde(default)]
@@ -1110,6 +1119,10 @@ impl Bardo {
                 theme: Some(profile.ui_theme.code()),
                 style: Some(profile.ui_style.code().to_owned()),
                 scenes_view: Some(profile.scenes_view.code().to_owned()),
+                accent: Some(profile.ui_accent.code().to_owned()),
+                density: Some(profile.ui_density.code().to_owned()),
+                sidebar: Some(profile.ui_sidebar.code().to_owned()),
+                start_screen: Some(profile.start_screen.code().to_owned()),
                 metrics_sync: Some(profile.metrics_sync.code().to_owned()),
                 cut_suggestion_floor: Some(profile.cut_suggestion_floor.value()),
                 screen_tours: Some(profile.offer_screen_tours),
@@ -1574,11 +1587,16 @@ impl Bardo {
         {
             self.set_ui_language(language).map_err(failed)?;
         }
-        if let Some(code) = &entry.theme {
-            let theme = UiThemePreference::from_code_or_default(code);
-            if theme.code() == *code {
-                self.set_ui_theme(theme).map_err(failed)?;
-            }
+        // A theme preference is read strictly: one this copy does not
+        // know keeps the current one. The `fixed:<theme>` of a file from
+        // before the mode is converted, never compared with what this
+        // copy would write.
+        if let Some(theme) = entry
+            .theme
+            .as_deref()
+            .and_then(|code| code.parse::<UiThemePreference>().ok())
+        {
+            self.set_ui_theme(theme).map_err(failed)?;
         }
         // A style or a view this copy does not know keeps the current one.
         if let Some(style) = entry
@@ -1594,6 +1612,36 @@ impl Bardo {
             .and_then(|code| code.parse::<ScenesView>().ok())
         {
             self.set_scenes_view(view).map_err(failed)?;
+        }
+        // The same for each Appearance choice: an accent, a density, a
+        // sidebar or a start screen this copy lacks keeps its own.
+        if let Some(accent) = entry
+            .accent
+            .as_deref()
+            .and_then(|code| code.parse::<Accent>().ok())
+        {
+            self.set_ui_accent(accent).map_err(failed)?;
+        }
+        if let Some(density) = entry
+            .density
+            .as_deref()
+            .and_then(|code| code.parse::<Density>().ok())
+        {
+            self.set_ui_density(density).map_err(failed)?;
+        }
+        if let Some(sidebar) = entry
+            .sidebar
+            .as_deref()
+            .and_then(|code| code.parse::<SidebarMode>().ok())
+        {
+            self.set_ui_sidebar(sidebar).map_err(failed)?;
+        }
+        if let Some(start) = entry
+            .start_screen
+            .as_deref()
+            .and_then(|code| code.parse::<StartScreen>().ok())
+        {
+            self.set_start_screen(start).map_err(failed)?;
         }
         if let Some(code) = &entry.metrics_sync {
             let sync = MetricsSyncOnStart::from_code_or_default(code);
@@ -2035,6 +2083,7 @@ pub(crate) mod tests {
         ConnectionSecrets as _, ContentLanguage, GenerationPresets, NetworkConnectionRepository,
         PersonaDraft, SecretStore as _, UiTheme, VoiceRef,
     };
+    use bardo_domain::{ModeChoice, ProjectColor};
 
     use super::*;
     use crate::scenes::tests::Harness;
@@ -2054,7 +2103,7 @@ pub(crate) mod tests {
         app.save_app_credentials(Network::InstagramReels, META_ID, META_SECRET)
             .unwrap();
         app.set_ui_language(UiLanguage::PtBr).unwrap();
-        app.set_ui_theme(UiThemePreference::Fixed(UiTheme::Slate))
+        app.set_ui_theme(UiThemePreference::fixed(UiTheme::Slate))
             .unwrap();
         app.set_scenes_view(ScenesView::Table).unwrap();
         app.set_auto_backup(false).unwrap();
@@ -2481,7 +2530,7 @@ pub(crate) mod tests {
                 .unwrap()
         );
         assert_eq!(other.profile().ui_language, UiLanguage::PtBr);
-        assert_eq!(other.ui_theme(), UiThemePreference::Fixed(UiTheme::Slate));
+        assert_eq!(other.ui_theme(), UiThemePreference::fixed(UiTheme::Slate));
         assert_eq!(other.ui_style(), app.ui_style());
         assert_eq!(other.scenes_view(), ScenesView::Table);
         assert!(!other.profile().auto_backup);
@@ -3084,7 +3133,7 @@ pub(crate) mod tests {
             let choices = app.settings_to_import(&file);
             let outcome = app.import_settings(&file, &items(&choices));
             assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
-            assert_eq!(app.ui_theme(), UiThemePreference::Fixed(UiTheme::Slate));
+            assert_eq!(app.ui_theme(), UiThemePreference::fixed(UiTheme::Slate));
             assert_eq!(app.ui_style(), UiStyle::default(), "{layout}");
             assert_eq!(app.scenes_view(), ScenesView::Gallery, "{layout}");
         }
@@ -3105,6 +3154,109 @@ pub(crate) mod tests {
         assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
         assert_eq!(app.ui_style(), UiStyle::default());
         assert_eq!(app.scenes_view(), ScenesView::Table);
+    }
+
+    /// Issue #404: the four Appearance choices and the theme's mode
+    /// survive an export and an import into another copy.
+    #[test]
+    fn the_appearance_choices_survive_an_export_and_an_import() {
+        let dir = tempfile::tempdir().unwrap();
+        let h = Harness::new();
+        let mut app = h.start();
+        let theme = UiThemePreference::follow_system(UiTheme::Sand, UiTheme::Slate)
+            .with_mode(ModeChoice::Light);
+        app.set_ui_theme(theme).unwrap();
+        app.set_ui_accent(Accent::Color(ProjectColor::Violet))
+            .unwrap();
+        app.set_ui_density(Density::Spacious).unwrap();
+        app.set_ui_sidebar(SidebarMode::Collapsed).unwrap();
+        app.set_start_screen(StartScreen::LastVideo).unwrap();
+        let path = export(&app, &[SettingsItem::Preferences], dir.path());
+        let file = open(&app, &path);
+        let json = serde_json::to_value(file.contents.preferences.as_ref().unwrap()).unwrap();
+        assert_eq!(json["theme"], "light:sand:slate");
+        assert_eq!(json["accent"], "violet");
+        assert_eq!(json["density"], "spacious");
+        assert_eq!(json["sidebar"], "collapsed");
+        assert_eq!(json["start_screen"], "last-video");
+
+        let other_home = Harness::new();
+        let mut other = other_home.start();
+        let file = open(&other, &path);
+        let choices = other.settings_to_import(&file);
+        let outcome = other.import_settings(&file, &items(&choices));
+        assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
+        assert_eq!(other.ui_theme(), theme);
+        assert_eq!(other.ui_accent(), Accent::Color(ProjectColor::Violet));
+        assert_eq!(other.ui_density(), Density::Spacious);
+        assert_eq!(other.ui_sidebar(), SidebarMode::Collapsed);
+        assert_eq!(other.start_screen(), StartScreen::LastVideo);
+    }
+
+    /// A file from before this slice has no key for the new choices and a
+    /// theme in either older form: the theme comes in intact and the
+    /// choices keep what this copy had.
+    #[test]
+    fn a_file_from_before_the_appearance_choices_imports_with_its_theme_intact() {
+        for (stored, expected) in [
+            ("fixed:brass", UiThemePreference::fixed(UiTheme::Brass)),
+            (
+                "system:sand:black-gold",
+                UiThemePreference::follow_system(UiTheme::Sand, UiTheme::BlackGold),
+            ),
+        ] {
+            let json = serde_json::json!({"preferences": {"theme": stored}});
+            let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
+            let h = Harness::new();
+            let mut app = h.start();
+            app.set_ui_accent(Accent::Project).unwrap();
+            app.set_ui_density(Density::Compact).unwrap();
+            app.set_ui_sidebar(SidebarMode::Whole).unwrap();
+            app.set_start_screen(StartScreen::LastVideo).unwrap();
+            let file = open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap();
+            let choices = app.settings_to_import(&file);
+            let outcome = app.import_settings(&file, &items(&choices));
+            assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
+            assert_eq!(app.ui_theme(), expected, "{stored}");
+            assert_eq!(app.ui_accent(), Accent::Project);
+            assert_eq!(app.ui_density(), Density::Compact);
+            assert_eq!(app.ui_sidebar(), SidebarMode::Whole);
+            assert_eq!(app.start_screen(), StartScreen::LastVideo);
+        }
+    }
+
+    /// A value a newer Bardo wrote and this copy does not know keeps the
+    /// current one, choice by choice.
+    #[test]
+    fn an_appearance_choice_this_copy_lacks_keeps_its_own() {
+        let json = serde_json::json!({
+            "preferences": {
+                "theme": "dusk:paper:graphite",
+                "accent": "magenta",
+                "density": "tiny",
+                "sidebar": "right",
+                "start_screen": "costs",
+            },
+        });
+        let bytes = seal_cheaply(json.to_string().as_bytes(), &password());
+        let h = Harness::new();
+        let mut app = h.start();
+        let theme = UiThemePreference::fixed(UiTheme::Sand);
+        app.set_ui_theme(theme).unwrap();
+        app.set_ui_accent(Accent::Color(ProjectColor::Lime))
+            .unwrap();
+        app.set_ui_density(Density::Compact).unwrap();
+        app.set_ui_sidebar(SidebarMode::Whole).unwrap();
+        app.set_start_screen(StartScreen::LastVideo).unwrap();
+        let file = open_bytes(&bytes, &password(), PathBuf::from("x")).unwrap();
+        let choices = app.settings_to_import(&file);
+        let outcome = app.import_settings(&file, &items(&choices));
+        assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
+        assert_eq!(app.ui_theme(), theme);
+        assert_eq!(app.ui_accent(), Accent::Color(ProjectColor::Lime));
+        assert_eq!(app.ui_density(), Density::Compact);
+        assert_eq!(app.ui_sidebar(), SidebarMode::Whole);
+        assert_eq!(app.start_screen(), StartScreen::LastVideo);
     }
 
     #[test]

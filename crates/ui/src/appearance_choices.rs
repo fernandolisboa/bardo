@@ -1,0 +1,467 @@
+//! The Appearance choices (issue #404) as Settings › Appearance and the
+//! title bar's Appearance panel both show them: saving a choice and
+//! showing it at once, an interface style's card, and the accent control.
+//! One place, so the two never differ in what a choice does or says.
+//! Nothing here counts the interface styles or the project colors: a new
+//! one is one more card or swatch, and the cards wrap into rows.
+
+use std::rc::Rc;
+
+use bardo_app::bardo_domain::{
+    Accent, Density, ModeChoice, ProjectColor, ThemeFamily, ThemeMode, UiStyle, UiTheme,
+    UiThemePreference,
+};
+use bardo_app::{Bardo, Text};
+use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
+use gpui_kit::component::select::SelectState;
+use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
+use gpui_kit::prelude::*;
+use gpui_kit::{AnyElement, App, Entity, Hsla, SharedString, Window, div, rgb};
+
+use crate::appearance::{self, look};
+use crate::kit::{self, TextRoles as _};
+use crate::layout;
+use crate::shell::tr;
+
+/// One theme in a picker of the themes of one mode.
+#[derive(Clone)]
+pub(crate) struct ThemeChoice {
+    value: UiTheme,
+    title: SharedString,
+}
+
+impl SearchableListItem for ThemeChoice {
+    type Value = UiTheme;
+
+    fn title(&self) -> SharedString {
+        self.title.clone()
+    }
+
+    fn value(&self) -> &UiTheme {
+        &self.value
+    }
+}
+
+pub(crate) type ThemeSelect = Entity<SelectState<SearchableVec<ThemeChoice>>>;
+
+/// The themes that fit `mode`'s slot, by name.
+pub(crate) fn theme_choices(bardo: &Bardo, mode: ThemeMode) -> SearchableVec<ThemeChoice> {
+    SearchableVec::new(
+        UiTheme::of_mode(mode)
+            .map(|value| ThemeChoice {
+                value,
+                title: tr(bardo, Text::UiThemeName(value)),
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// Shows what `bardo`'s profile chose, with the open project's color:
+/// the theme of the mode showing, the accent and the density. Cheap when
+/// nothing moved, so whoever changes a choice, switches the project or
+/// hears Windows change its mode calls it.
+pub(crate) fn show(bardo: &Entity<Bardo>, window: &Window, cx: &mut App) {
+    let choices = appearance::Choices::of(bardo.read(cx));
+    appearance::apply(choices, appearance::system_mode(window), cx);
+}
+
+/// Saves one choice through `save` and shows the look it gives at once.
+/// On failure the look on screen stays and `failed` is what to say.
+fn change(
+    bardo: &Entity<Bardo>,
+    save: impl FnOnce(&mut Bardo) -> Result<(), bardo_app::AppError>,
+    failed: Text,
+    window: &Window,
+    cx: &mut App,
+) -> Result<(), Text> {
+    let saved = bardo.update(cx, |bardo, cx| {
+        let saved = save(bardo);
+        cx.notify();
+        saved
+    });
+    saved.map_err(|_| failed)?;
+    show(bardo, window, cx);
+    Ok(())
+}
+
+/// Saves how the theme is picked and shows the theme it picks now.
+pub(crate) fn set_theme(
+    bardo: &Entity<Bardo>,
+    preference: UiThemePreference,
+    window: &Window,
+    cx: &mut App,
+) -> Result<(), Text> {
+    change(
+        bardo,
+        |bardo| bardo.set_ui_theme(preference),
+        Text::UiThemeNotSaved,
+        window,
+        cx,
+    )
+}
+
+/// Saves which of the two themes shows.
+pub(crate) fn set_mode(
+    bardo: &Entity<Bardo>,
+    mode: ModeChoice,
+    window: &Window,
+    cx: &mut App,
+) -> Result<(), Text> {
+    let preference = bardo.read(cx).ui_theme().with_mode(mode);
+    set_theme(bardo, preference, window, cx)
+}
+
+/// Saves `theme` as the theme of its own mode; the mode stays.
+pub(crate) fn set_theme_of_mode(
+    bardo: &Entity<Bardo>,
+    theme: UiTheme,
+    window: &Window,
+    cx: &mut App,
+) -> Result<(), Text> {
+    let preference = bardo.read(cx).ui_theme().with_theme(theme);
+    set_theme(bardo, preference, window, cx)
+}
+
+/// Saves the accent and paints with it at once.
+pub(crate) fn set_accent(
+    bardo: &Entity<Bardo>,
+    accent: Accent,
+    window: &Window,
+    cx: &mut App,
+) -> Result<(), Text> {
+    change(
+        bardo,
+        |bardo| bardo.set_ui_accent(accent),
+        Text::AccentNotSaved,
+        window,
+        cx,
+    )
+}
+
+/// Saves the density and fits every screen to it at once.
+pub(crate) fn set_density(
+    bardo: &Entity<Bardo>,
+    density: Density,
+    window: &Window,
+    cx: &mut App,
+) -> Result<(), Text> {
+    change(
+        bardo,
+        |bardo| bardo.set_ui_density(density),
+        Text::DensityNotSaved,
+        window,
+        cx,
+    )
+}
+
+/// Saves the interface style and arranges every screen in it at once.
+pub(crate) fn set_style(bardo: &Entity<Bardo>, style: UiStyle, cx: &mut App) -> Result<(), Text> {
+    let saved = bardo.update(cx, |bardo, cx| {
+        let saved = bardo.set_ui_style(style);
+        cx.notify();
+        saved
+    });
+    saved.map_err(|_| Text::UiStyleNotSaved)?;
+    let scenes = bardo.read(cx).scenes_form();
+    layout::show(style, scenes, cx);
+    Ok(())
+}
+
+/// What a choice of the group runs.
+pub(crate) type OnPick<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
+
+/// Where an interface style's card is drawn.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CardFor {
+    /// Settings › Appearance: the sketch, the name and one line about it.
+    Settings,
+    /// The Appearance panel: the sketch over the name.
+    Panel,
+}
+
+/// A small drawing of where `style` puts things.
+fn style_sketch(style: UiStyle, cx: &App) -> AnyElement {
+    let t = look(cx).tokens;
+    let block = |color: Hsla| div().rounded(t.radius).bg(color);
+    match style {
+        UiStyle::Bancada => h_flex()
+            .size_full()
+            .gap(kit::scaled(6.))
+            .child(
+                v_flex()
+                    .w(kit::scaled(34.))
+                    .h_full()
+                    .gap_1()
+                    .p_1()
+                    .bg(t.surface)
+                    .child(block(t.accent).w_full().h(kit::scaled(5.)))
+                    .child(block(t.border_strong).w_full().h(kit::scaled(5.)))
+                    .child(block(t.border_strong).w_full().h(kit::scaled(5.))),
+            )
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .gap_1()
+                    .py_1()
+                    .child(
+                        block(t.border_strong)
+                            .w(kit::scaled(60.))
+                            .max_w_full()
+                            .h(kit::scaled(6.)),
+                    )
+                    .child(div().grid().grid_cols(3).gap_1().children((0..6).map(|ix| {
+                        block(if ix == 2 { t.accent } else { t.sunken })
+                            .h(kit::scaled(18.))
+                            .border(t.border_width)
+                            .border_color(t.border)
+                    }))),
+            )
+            .child(block(t.surface).w(kit::scaled(40.)).h_full())
+            .into_any_element(),
+    }
+}
+
+/// The dot of a choice among cards: filled when chosen.
+pub(crate) fn radio(on: bool, cx: &App) -> impl IntoElement + use<> {
+    let t = look(cx).tokens;
+    div()
+        .flex_none()
+        .size(kit::scaled(16.))
+        .rounded_full()
+        .bg(t.raised)
+        .border_color(if on { t.accent } else { t.border_strong })
+        .map(|dot| {
+            if on {
+                dot.border(kit::fixed(5.))
+            } else {
+                dot.border_1()
+            }
+        })
+}
+
+/// One card per interface style, however many there are, each a sketch of
+/// its arrangement and its name; the chosen one has the selection's edge
+/// and its name in the strong weight. The cards wrap into rows, and the
+/// arrow keys move among them.
+pub(crate) fn style_cards(
+    bardo: &Entity<Bardo>,
+    card: CardFor,
+    on_pick: OnPick<UiStyle>,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
+    let t = look(cx).tokens;
+    let (chosen_style, texts) = {
+        let bardo = bardo.read(cx);
+        let texts: Vec<(SharedString, SharedString)> = UiStyle::ALL
+            .iter()
+            .map(|style| {
+                (
+                    tr(bardo, Text::UiStyleName(*style)),
+                    tr(bardo, Text::UiStyleDescription(*style)),
+                )
+            })
+            .collect();
+        (bardo.ui_style(), texts)
+    };
+    let count = UiStyle::ALL.len();
+    let (width, sketch_height) = match card {
+        CardFor::Settings => (260., 84.),
+        CardFor::Panel => (124., 64.),
+    };
+    let mut cards = Vec::with_capacity(count);
+    for (ix, (style, (name, description))) in UiStyle::ALL.iter().zip(texts).enumerate() {
+        let style = *style;
+        let chosen = style == chosen_style;
+        let label = h_flex()
+            .gap_2()
+            .items_center()
+            .when(card == CardFor::Settings, |row| {
+                row.child(radio(chosen, cx))
+            })
+            .child(
+                div()
+                    .text_body()
+                    .when(chosen || card == CardFor::Settings, |name| {
+                        name.font_semibold()
+                    })
+                    .child(name.clone()),
+            );
+        let content = v_flex()
+            .w(kit::scaled(width))
+            .overflow_hidden()
+            .rounded(t.radius_lg)
+            .border(t.border_width)
+            .border_color(if chosen { t.accent_edge } else { t.frame })
+            .when(chosen, |card| card.border_2())
+            .bg(t.surface)
+            .hover(|card| card.border_color(t.accent_edge))
+            .child(
+                div()
+                    .h(kit::scaled(sketch_height))
+                    .p_2()
+                    .bg(t.app)
+                    .child(style_sketch(style, cx)),
+            )
+            .child(
+                v_flex()
+                    .px(kit::scaled(10.))
+                    .py_2()
+                    .gap(kit::scaled(2.))
+                    .border_t_1()
+                    .border_color(t.border)
+                    .child(label)
+                    .when(card == CardFor::Settings, |text| {
+                        text.child(div().text_caption().text_color(t.text2).child(description))
+                    }),
+            );
+        let on_pick = Rc::clone(&on_pick);
+        let id = match card {
+            CardFor::Settings => ("interface-style-card", style as usize),
+            CardFor::Panel => ("interface-style-choice", style as usize),
+        };
+        cards.push(kit::in_group(
+            kit::choice(
+                id,
+                name,
+                chosen,
+                content,
+                move |window, cx| on_pick(style, window, cx),
+                window,
+                cx,
+            )
+            .rounded(t.radius_lg),
+            ix,
+            count,
+        ));
+    }
+    h_flex()
+        .flex_wrap()
+        .items_stretch()
+        .gap_3()
+        .children(cards)
+        .into_any_element()
+}
+
+/// The side of a swatch of the accent control, in px at 100%.
+const SWATCH: f32 = 20.;
+
+/// The accent control: *Automatic* and *The open project's* as two small
+/// buttons, then a round swatch per project color, each named to screen
+/// readers, on hover and on focus, the chosen one ringed. A color is
+/// named as a project color, never as a theme. Under a theme that brings
+/// its own accent the control shows that accent alone and says why; the
+/// stored choice is kept and nothing here changes it.
+pub(crate) fn accent_control(
+    bardo: &Entity<Bardo>,
+    id: &'static str,
+    on_pick: OnPick<Accent>,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
+    let (theme, t) = (look(cx).theme, look(cx).tokens);
+    let note = |text: SharedString| div().text_caption().text_color(t.text2).child(text);
+    if theme.family() != ThemeFamily::Base {
+        let own = bardo_app::palette(theme).accent;
+        let why = tr(bardo.read(cx), Text::AppearanceAccentOfTheme);
+        return h_flex()
+            .flex_wrap()
+            .gap_2()
+            .items_center()
+            .child(
+                div()
+                    .flex_none()
+                    .size(kit::scaled(SWATCH))
+                    .rounded_full()
+                    .bg(Hsla::from(rgb(own.0))),
+            )
+            .child(note(why))
+            .into_any_element();
+    }
+    let kinds = [Accent::Automatic, Accent::Project];
+    let (chosen, kind_names, color_names, said) = {
+        let bardo = bardo.read(cx);
+        let chosen = bardo.ui_accent();
+        // What the choice gives when it is not a color in sight: the
+        // chosen color's name, or that no project is open.
+        let said = match chosen {
+            Accent::Project if bardo.open_project_color().is_none() => {
+                Some(tr(bardo, Text::AppearanceAccentNoProject))
+            }
+            Accent::Color(color) => Some(tr(bardo, Text::ProjectColorName(color))),
+            _ => None,
+        };
+        (
+            chosen,
+            kinds.map(|accent| tr(bardo, Text::AccentName(accent))),
+            ProjectColor::ALL.map(|color| tr(bardo, Text::AccentName(Accent::Color(color)))),
+            said,
+        )
+    };
+    let pick_kind = Rc::clone(&on_pick);
+    let kind_buttons = kit::segmented(
+        id,
+        kind_names,
+        kinds.into_iter().position(|accent| accent == chosen),
+        move |picked: &usize, window, cx| {
+            if let Some(accent) = kinds.get(*picked) {
+                pick_kind(*accent, window, cx);
+            }
+        },
+        cx,
+    );
+    let count = ProjectColor::ALL.len();
+    // Apart from the two buttons' ids, which are `id` and their place.
+    let colors_id = SharedString::from(format!("{id}-color"));
+    let mut swatches = Vec::with_capacity(count);
+    for (ix, (color, name)) in ProjectColor::ALL.into_iter().zip(color_names).enumerate() {
+        let accent = Accent::Color(color);
+        let picked = chosen == accent;
+        let on_pick = Rc::clone(&on_pick);
+        let swatch = div()
+            .p(kit::scaled(1.))
+            .rounded_full()
+            .border_2()
+            .border_color(if picked {
+                t.text
+            } else {
+                gpui_kit::transparent_black()
+            })
+            .child(kit::project_swatch(color, SWATCH - 6.));
+        swatches.push(kit::in_group(
+            kit::choice(
+                gpui_kit::ElementId::NamedInteger(colors_id.clone(), ix as u64),
+                name,
+                picked,
+                swatch,
+                move |window, cx| on_pick(accent, window, cx),
+                window,
+                cx,
+            )
+            .rounded_full(),
+            ix,
+            count,
+        ));
+    }
+    v_flex()
+        .min_w_0()
+        .gap_1()
+        .child(
+            h_flex()
+                .flex_wrap()
+                .gap_2()
+                .items_center()
+                .child(kind_buttons)
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap(kit::scaled(2.))
+                        .items_center()
+                        .children(swatches),
+                ),
+        )
+        .children(said.map(note))
+        .into_any_element()
+}
