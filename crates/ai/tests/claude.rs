@@ -258,7 +258,8 @@ fn reads_the_text_blocks_model_and_usage() {
         generated.usage,
         TokenUsage {
             input_tokens: 412,
-            output_tokens: 893
+            output_tokens: 893,
+            cached_input_tokens: 0,
         }
     );
 }

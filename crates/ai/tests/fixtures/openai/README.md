@@ -1,0 +1,64 @@
+# OpenAI fixtures
+
+Raw HTTP responses (status line, headers, body) that the OpenAI text
+generation tests (`tests/openai.rs`, #565) replay instead of calling the
+Responses API (`POST /v1/responses`).
+
+Written on 2026-12-13 from the documented response, streaming-event and
+error shapes (developers.openai.com: *Responses*, *Streaming events*,
+*Error codes*, *Rate limits*), because recording them needs a real key
+and spends credits. Re-record them when generation misbehaves with a real
+key; the QA pass's capture run records them for real (ADR-0059).
+
+An answer is a stream of server-sent events (`content-type:
+text/event-stream`): `response.created`, `response.in_progress`, the
+reasoning item, the message item, text deltas, and one of the three ends
+(`response.completed`, `response.incomplete`, `response.failed`), which
+carries the response with its status and usage. The usage counts every
+token sent (`input_tokens`, with the part read from the prompt cache in
+`input_tokens_details.cached_tokens`) and every token written
+(`output_tokens`, with the reasoning in
+`output_tokens_details.reasoning_tokens`).
+
+- `responses-prose.http`: a prose answer in three deltas; 1,024 of its
+  1,840 input tokens came from the cache, 410 of its 612 output tokens
+  are reasoning.
+- `responses-themes.http`: a structured-output (JSON) answer.
+- `responses-pictures.http`: a JSON answer about pictures sent with the
+  task.
+- `responses-quick.http`: an answer by the quick model (`gpt-6-luna`).
+- `responses-themes-not-streamed.http`: the same answer as one response
+  object, as a server that does not stream hands it over.
+- `responses-dropped-midway.http`: a stream that ends inside an event,
+  after part of the text arrived: a lost answer without a count.
+- `responses-error-midway.http`: an `error` event after part of the text
+  arrived: a lost answer.
+- `responses-overloaded-at-start.http`: an `error` event before anything
+  else, so nothing was generated.
+- `responses-refusal.http`: a refusal content part instead of the text.
+- `responses-content-filter.http`: an answer the moderation stopped
+  (`incomplete`, `content_filter`).
+- `responses-max-output-tokens.http`: an answer cut at the token limit
+  (`incomplete`, `max_output_tokens`).
+- `responses-failed.http`: a response that failed on OpenAI's side after
+  it began (`failed`, `server_error`).
+- `responses-invalid-prompt.http`: a prompt OpenAI's usage policy flagged
+  (`failed`, `invalid_prompt`).
+
+Error statuses answer with a JSON body, `{"error": {"message", "type",
+"param", "code"}}`:
+
+- `responses-rejected.http`: 401, `invalid_api_key`.
+- `responses-rate-limited.http`: 429, `rate_limit_exceeded`, with
+  `retry-after`.
+- `responses-slow-down.http`: 429, `slow_down`, with `retry-after`.
+- `responses-credit-exhausted.http`: 429, `credit_balance_exhausted`
+  (type `insufficient_quota`): waiting does not lift it.
+- `responses-spend-limit.http`: 429, `project_spend_limit_exceeded`.
+- `responses-overloaded.http`: 503, `server_is_overloaded`, with
+  `retry-after`.
+- `responses-server-error.http`: 500 in OpenAI's own words.
+- `responses-context-too-long.http`: 400, `context_length_exceeded`.
+- `responses-country.http`: 403, a country OpenAI does not serve.
+- `responses-model-not-found.http`: 404, `model_not_found`.
+- `responses-bad-gateway.http`: 502 from a gateway, not OpenAI speaking.

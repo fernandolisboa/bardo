@@ -90,6 +90,7 @@ fn usual_usage(h: &Harness) {
     *h.text.usage.lock().unwrap() = TokenUsage {
         input_tokens: 12_480,
         output_tokens: 388,
+        cached_input_tokens: 0,
     };
 }
 
@@ -231,6 +232,7 @@ fn the_most_a_question_can_bill_stays_under_its_bound() {
     *h.text.usage.lock().unwrap() = TokenUsage {
         input_tokens: estimate.first.input_tokens,
         output_tokens: estimate.first.output_tokens,
+        cached_input_tokens: 0,
     };
     h.answer(look(&a_section_not_sent(&app, &sent)));
     h.answer(second_answer(&sent));

@@ -1305,6 +1305,7 @@ mod tests {
             usage: TokenUsage {
                 input_tokens: 120,
                 output_tokens: 1_290,
+                cached_input_tokens: 0,
             },
             generated_at: time(1_800_000_010),
             job: Some(JobId::new()),

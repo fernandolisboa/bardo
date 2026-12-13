@@ -2055,6 +2055,7 @@ pub(crate) mod tests {
             let usage = TokenUsage {
                 input_tokens: 412,
                 output_tokens: 16_000,
+                cached_input_tokens: 0,
             };
             *h.text.failure.lock().unwrap() = Some(
                 ProviderFailure::new(
@@ -2210,6 +2211,7 @@ pub(crate) mod tests {
             *h.text.usage.lock().unwrap() = TokenUsage {
                 input_tokens: 900,
                 output_tokens: 4_321,
+                cached_input_tokens: 0,
             };
             h.answer(crate::scenes::tests::SCRIPT.to_owned());
             done(

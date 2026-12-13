@@ -74,6 +74,7 @@ fn a_story_bible_writes_fiction_that_waits_and_keeps_the_confirmed_facts() {
     *h.text.usage.lock().unwrap() = bardo_domain::TokenUsage {
         input_tokens: 3_000,
         output_tokens: 2_000,
+        cached_input_tokens: 0,
     };
     typed(
         &app,

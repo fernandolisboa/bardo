@@ -1,0 +1,62 @@
+HTTP/2 200 
+content-type: application/json
+
+{
+  "id": "resp_fixture0001",
+  "object": "response",
+  "created_at": 1765600000,
+  "status": "completed",
+  "error": null,
+  "incomplete_details": null,
+  "instructions": "You plan videos for a faceless channel.",
+  "max_output_tokens": 16000,
+  "model": "gpt-6.2-sol-2026-11-20",
+  "output": [
+    {
+      "id": "rs_fixture0001",
+      "type": "reasoning",
+      "summary": []
+    },
+    {
+      "id": "msg_fixture0001",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "{\"themes\":[\"The cosmonauts the Soviet Union erased\",\"Voyager's golden record, track by track\",\"Why Apollo 18 never flew\"]}",
+          "annotations": [],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "reasoning": {
+    "effort": "medium",
+    "summary": null
+  },
+  "store": false,
+  "text": {
+    "format": {
+      "type": "json_schema",
+      "name": "answer",
+      "strict": true,
+      "schema": {
+        "type": "object"
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 412,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "output_tokens": 388,
+    "output_tokens_details": {
+      "reasoning_tokens": 301
+    },
+    "total_tokens": 800
+  }
+}

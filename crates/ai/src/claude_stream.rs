@@ -432,6 +432,7 @@ mod tests {
             TokenUsage {
                 input_tokens: 412,
                 output_tokens: 893,
+                cached_input_tokens: 0,
             }
         );
     }
@@ -552,6 +553,7 @@ mod tests {
             TokenUsage {
                 input_tokens: 424,
                 output_tokens: 120,
+                cached_input_tokens: 0,
             }
         );
         // An answer that used neither says so.
@@ -833,6 +835,7 @@ mod tests {
             TokenUsage {
                 input_tokens: 892,
                 output_tokens: 3_040,
+                cached_input_tokens: 0,
             }
         );
     }

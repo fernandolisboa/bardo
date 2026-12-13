@@ -1,0 +1,12 @@
+HTTP/2 429 
+content-type: application/json
+retry-after: 4
+
+{
+  "error": {
+    "message": "Rate limit reached for gpt-6.2-sol in organization org-fixture on tokens per min (TPM): Limit 30000, Used 29800, Requested 1840. Please try again in 3.28s.",
+    "type": "tokens",
+    "param": null,
+    "code": "rate_limit_exceeded"
+  }
+}

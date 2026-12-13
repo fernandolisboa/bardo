@@ -465,7 +465,11 @@ pub(crate) enum Answered {
 
 /// An answer read whole: an error, which is short, or an answer that was
 /// not streamed.
-fn buffered(status: u16, headers: Vec<(String, String)>, body: impl Read) -> HttpResponse {
+pub(crate) fn buffered(
+    status: u16,
+    headers: Vec<(String, String)>,
+    body: impl Read,
+) -> HttpResponse {
     let mut bytes = Vec::new();
     // What could not be read still tells the status.
     let _ = body
@@ -483,7 +487,7 @@ fn buffered(status: u16, headers: Vec<(String, String)>, body: impl Read) -> Htt
 /// are read past and dropped: neither form needs them. The headers are not
 /// asked: a path that rewrites them does not change what the body is. An
 /// answer that fails before it begins says why.
-fn comes_whole(body: &mut impl BufRead) -> std::io::Result<bool> {
+pub(crate) fn comes_whole(body: &mut impl BufRead) -> std::io::Result<bool> {
     /// More of nothing than this is not the start of an answer.
     const MOST_BLANK: usize = 64 * 1024;
     let mut dropped = 0;
@@ -685,7 +689,7 @@ pub(crate) fn send_paid<T: Transport>(
 
 /// Waits before sending again, in short steps when somebody may stop the
 /// wait. False once `stop` asked.
-fn pause(sleep: &Sleeper, wait: Duration, stop: &Stop) -> bool {
+pub(crate) fn pause(sleep: &Sleeper, wait: Duration, stop: &Stop) -> bool {
     if !stop.may_ask() {
         sleep(wait);
         return true;
