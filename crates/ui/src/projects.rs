@@ -1187,6 +1187,23 @@ impl ProjectsScreen {
         self.project
     }
 
+    /// The stages the open video shows, a locked one with what it waits
+    /// on, for the command palette (#407); none while no video is open.
+    pub fn stages_offered(&self, cx: &App) -> Vec<bardo_app::StageOffered> {
+        if self.project.is_none() {
+            return Vec::new();
+        }
+        let bardo = self.bardo.read(cx);
+        self.stages()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|status| bardo_app::StageOffered {
+                stage: status.stage,
+                locked: (status.state == StageState::Locked).then(|| bardo.stage_note(status.note)),
+            })
+            .collect()
+    }
+
     pub fn current_stage(&self) -> Option<Stage> {
         self.project?;
         Some(

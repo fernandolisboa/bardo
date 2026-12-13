@@ -97,7 +97,7 @@ Onde o Bardo abre ([mostrar](bardo:show/settings/appearance#appearance-start-scr
 <a id="appearance-button"></a>
 ## O botão Aparência
 
-Na barra de título de toda tela, e sobre o editor, o botão **Aparência** ([mostrar](bardo:show/settings/appearance#appearance-button)) abre um painel pequeno com as escolhas que mais se experimentam: o estilo da interface, o modo, o tema do modo à mostra, o destaque e a densidade. Cada escolha vale na hora e fica salva; o painel continua aberto para você tentar outra, e a tela embaixo dele mantém o lugar, a seleção e o que você estava digitando. A última linha, **Todas as opções em Configurações › Aparência**, abre esta aba. Numa janela com menos de 960 px de largura o botão mostra só o ícone.
+Na barra de título de toda tela, e sobre o editor, o botão **Aparência** ([mostrar](bardo:show/settings/appearance#appearance-button)) abre um painel pequeno com as escolhas que mais se experimentam: o estilo da interface, o modo, o tema do modo à mostra, o destaque e a densidade. Cada escolha vale na hora e fica salva; o painel continua aberto para você tentar outra, e a tela embaixo dele mantém o lugar, a seleção e o que você estava digitando. A última linha, **Todas as opções em Configurações › Aparência**, abre esta aba. O [Buscar ou ir para](what-bardo-is.md#search) também abre o painel, e oferece cada uma das escolhas dele pelo nome. Numa janela com menos de 960 px de largura o botão mostra só o ícone.
 
 Pelo teclado: Tab chega ao botão e aos grupos do painel, as setas andam dentro de um grupo, Enter ou Espaço escolhe, e Esc fecha o painel e volta para o botão. Sobre o editor o painel diz **O editor mantém a própria aparência**: o editor desenha nas próprias cores, mais escuras, em qualquer tema.
 

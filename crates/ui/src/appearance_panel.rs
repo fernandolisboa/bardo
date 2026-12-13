@@ -118,6 +118,12 @@ impl AppearanceButton {
         }
     }
 
+    /// Opens the panel, as the button does: the command palette's
+    /// *Appearance…* (#407). The panel takes the keyboard.
+    pub fn open_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.set_open(true, window, cx);
+    }
+
     /// Opens or closes the panel, as the button does: for the showcase
     /// walk.
     #[cfg(feature = "showcase")]

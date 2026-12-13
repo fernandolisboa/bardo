@@ -1,9 +1,9 @@
 //! The window's title bar (issue #104), drawn by Bardo in the interface
 //! theme in place of the native caption: Bardo's mark and name, the
-//! project switcher (issue #333), a drag area, the jobs line (issue #398)
-//! and the minimize / maximize / close buttons. The drag area between the
-//! switcher and the jobs line is also the room kept for *Search or go
-//! to…* and the Appearance button, which later slices draw there.
+//! project switcher (issue #333), a drag area, *Search or go to…* (issue
+//! #407) with the Appearance button (issue #404) right of it in the
+//! bar's centre, a second drag area, the jobs line (issue #398) and the
+//! minimize / maximize / close buttons.
 //!
 //! On Windows every part declares what it is ([`WindowControlArea`]) and
 //! the system does the rest, as it does for its own caption: dragging,
@@ -99,8 +99,11 @@ pub struct TitleBar {
     /// The project switcher, after the mark; outside the drag area, so it
     /// takes clicks.
     switcher: Option<AnyElement>,
-    /// The Appearance button (#404), right of the drag area; outside it,
-    /// so it takes clicks.
+    /// *Search or go to…* (#407), in the bar's centre; outside the drag
+    /// areas, so it takes clicks.
+    search: Option<AnyElement>,
+    /// The Appearance button (#404), right of the search; outside the
+    /// drag areas, so it takes clicks.
     appearance: Option<AnyElement>,
     /// The jobs line, before the window's buttons.
     jobs: Option<JobsLine>,
@@ -127,6 +130,7 @@ impl TitleBar {
             colors,
             dev: None,
             switcher: None,
+            search: None,
             appearance: None,
             jobs: None,
         }
@@ -139,6 +143,12 @@ impl TitleBar {
 
     pub fn switcher(mut self, switcher: Option<AnyElement>) -> Self {
         self.switcher = switcher;
+        self
+    }
+
+    /// *Search or go to…*, on every screen and over the editor.
+    pub fn search(mut self, search: AnyElement) -> Self {
+        self.search = Some(search);
         self
     }
 
@@ -200,7 +210,15 @@ impl RenderOnce for TitleBar {
             .flex_1()
             .flex_shrink_0()
             .min_w(kit::scaled(DRAG_MIN_WIDTH));
+        // The second drag area holds the search and the Appearance
+        // button in the bar's centre; it is the first to give way.
+        let after = drag_area("title-bar-drag-after", window, cx)
+            .flex_1()
+            .min_w_0();
         let jobs = self.jobs.map(|jobs| jobs_line(jobs, colors));
+        // The field narrows itself before the drag area does: it sits in
+        // the bar's own row, with the width and the floor it brings.
+        let search = self.search;
         let appearance = self.appearance.map(|button| {
             h_flex()
                 .flex_none()
@@ -221,7 +239,9 @@ impl RenderOnce for TitleBar {
             .child(drag)
             .children(switcher)
             .child(rest)
+            .children(search)
             .children(appearance)
+            .child(after)
             .children(jobs)
             .when(draws_buttons(window), |bar| {
                 bar.child(buttons(colors, window))

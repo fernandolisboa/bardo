@@ -27,12 +27,14 @@ pub enum ShowcasePlace {
     AskPanel,
     /// The title bar's Appearance panel (#404) open over the Overview.
     AppearancePanel,
+    /// The command palette (#407) open over the Overview, nothing typed.
+    CommandPalette,
 }
 
 impl ShowcasePlace {
     /// Every place: the screens, the stages and the Settings tabs in the
-    /// guide's order, then the Guide screen, the Ask panel and the
-    /// Appearance panel. The Videos
+    /// guide's order, then the Guide screen, the Ask panel, the
+    /// Appearance panel and the command palette. The Videos
     /// screen is its list of videos (#400); the Settings and Global
     /// library screens always show one of their tabs, which stand for
     /// them.
@@ -50,6 +52,7 @@ impl ShowcasePlace {
                 ShowcasePlace::Guide,
                 ShowcasePlace::AskPanel,
                 ShowcasePlace::AppearancePanel,
+                ShowcasePlace::CommandPalette,
             ])
             .collect()
     }
@@ -62,6 +65,7 @@ impl ShowcasePlace {
             ShowcasePlace::Guide => Destination::Guide.code().to_owned(),
             ShowcasePlace::AskPanel => "ask-panel".to_owned(),
             ShowcasePlace::AppearancePanel => "appearance-panel".to_owned(),
+            ShowcasePlace::CommandPalette => "command-palette".to_owned(),
         }
     }
 }
@@ -149,15 +153,16 @@ pub fn base_theme() -> UiTheme {
 }
 
 /// The places every theme is shown on: the busiest ones, with lists,
-/// cards, charts, inputs and the timeline, and the Ask panel and the
-/// Appearance panel, overlays over a screen.
-pub const THEMED_PLACES: [ShowcasePlace; 6] = [
+/// cards, charts, inputs and the timeline, and the Ask panel, the
+/// Appearance panel and the command palette, overlays over a screen.
+pub const THEMED_PLACES: [ShowcasePlace; 7] = [
     ShowcasePlace::Place(GuidePlace::Stage(Stage::Render)),
     ShowcasePlace::Place(GuidePlace::Stage(Stage::Edit)),
     ShowcasePlace::Place(GuidePlace::Screen(Destination::Costs)),
     ShowcasePlace::Place(GuidePlace::Settings(SettingsTab::Appearance)),
     ShowcasePlace::AskPanel,
     ShowcasePlace::AppearancePanel,
+    ShowcasePlace::CommandPalette,
 ];
 
 impl Shot {
@@ -670,6 +675,8 @@ mod tests {
         assert_eq!(ShowcasePlace::AskPanel.code(), "ask-panel");
         assert!(places.contains(&ShowcasePlace::AppearancePanel));
         assert_eq!(ShowcasePlace::AppearancePanel.code(), "appearance-panel");
+        assert!(places.contains(&ShowcasePlace::CommandPalette));
+        assert_eq!(ShowcasePlace::CommandPalette.code(), "command-palette");
         assert!(!places.contains(&ShowcasePlace::Place(GuidePlace::Screen(
             Destination::Settings
         ))));

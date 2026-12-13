@@ -97,7 +97,7 @@ Where Bardo opens ([show me](bardo:show/settings/appearance#appearance-start-scr
 <a id="appearance-button"></a>
 ## The Appearance button
 
-In the title bar of every screen, and over the editor, the **Appearance** button ([show me](bardo:show/settings/appearance#appearance-button)) opens a small panel with the choices tried most often: the interface style, the mode, the theme of the mode showing, the accent and the density. Each choice applies at once and is saved; the panel stays open so you can try another, and the screen under it keeps its place, its selection and whatever you were typing. Its last line, **All options in Settings › Appearance**, opens this tab. In a window under 960 px wide the button shows its icon only.
+In the title bar of every screen, and over the editor, the **Appearance** button ([show me](bardo:show/settings/appearance#appearance-button)) opens a small panel with the choices tried most often: the interface style, the mode, the theme of the mode showing, the accent and the density. Each choice applies at once and is saved; the panel stays open so you can try another, and the screen under it keeps its place, its selection and whatever you were typing. Its last line, **All options in Settings › Appearance**, opens this tab. [Search or go to](what-bardo-is.md#search) opens the panel too, and offers each of its choices by name. In a window under 960 px wide the button shows its icon only.
 
 With the keyboard: Tab reaches the button and the groups of the panel, the arrow keys move inside a group, Enter or Space picks, and Esc closes the panel and returns to the button. Over the editor the panel says **The editor keeps its own look**: the editor draws in its own darker colors in every theme.
 

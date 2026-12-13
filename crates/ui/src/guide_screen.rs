@@ -426,6 +426,23 @@ impl GuideScreen {
         cx.notify();
     }
 
+    /// The command palette's *Ask Bardo* row (#407): `question` typed in
+    /// the field and not sent, the keyboard after it. The results and the
+    /// Ask Bardo row with its price show as if it had been typed here;
+    /// asking stays the user's Ctrl+Enter or their press on that row.
+    pub fn type_question(&mut self, question: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.budget = None;
+        self.problem = None;
+        self.search.update(cx, |search, cx| {
+            search.set_value(question.to_owned(), window, cx);
+            search.focus(window, cx);
+        });
+        self.query = question.to_owned();
+        self.cursor.typed();
+        self.list_scroll.scroll_to_item(0);
+        cx.notify();
+    }
+
     /// The newest saved conversation in the interface's language (else the
     /// newest), with nothing typed: what the look job's walk photographs
     /// in the Ask panel.
