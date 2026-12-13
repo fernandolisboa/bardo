@@ -1092,7 +1092,10 @@ mod tests {
         if let [_, later_name, ..] = PROGRAM_NAMES {
             std::fs::write(first.join(later_name), b"").unwrap();
             let found = find_installations(Some(&path), None);
-            assert_eq!(found, vec![first.join(later_name), second.join(name)]);
+            assert_eq!(
+                found,
+                vec![first.join(later_name), second.join(name), native.join(name)]
+            );
         }
         assert!(find_installations(None, None).is_empty());
         std::fs::remove_dir_all(root).unwrap();
